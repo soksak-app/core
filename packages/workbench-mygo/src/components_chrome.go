@@ -97,7 +97,9 @@ func (s *Shell) drawChrome(c *ui.Context) {
 			}
 		})
 		s.drawSettingsChip(c)
-		s.chromeTools(c, func() { s.drawChromeActs(c, browsing) })
+		// The tools take the push of the project home, the screen of body[data-screen=home] of the page, while the window browses and the
+		// settings tab is not in front (screenOfWindow of settings-chip.js).
+		s.chromeTools(c, func() { s.drawChromeActs(c, browsing) }, browsing && !s.settingsTabInFront())
 	}).ObserveInput(s.placeInput(FrameScope()))
 }
 
@@ -215,8 +217,12 @@ func (s *Shell) actColor(on, hovered bool) ui.Color {
 // generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // chromeTools draws the group of tools at the end of the title bar: a row of no element name, and children draws its items.
-func (s *Shell) chromeTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-1"))).Children(children)
+func (s *Shell) chromeTools(c *ui.Context, children func(), inbodyscreenhome bool) {
+	row := ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-1")))
+	if inbodyscreenhome {
+		row.Margin(0, 0, 0, ui.Auto)
+	}
+	row.Children(children)
 }
 
 // generated:end chromeTools

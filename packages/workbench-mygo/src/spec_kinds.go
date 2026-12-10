@@ -463,7 +463,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.chromeSwitch(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"), specFlag(n, "pressed"))
 	}
 	kinds["chromeTools"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.chromeTools(c, children)
+		s.chromeTools(c, children, specFlag(n, "inbodyscreenhome"))
 	}
 	kinds["chromeToolSeparator"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeToolSeparator(c)

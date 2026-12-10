@@ -654,14 +654,16 @@ impl RenderOnce for ChromeSwitch {
 /// ChromeTools is the group of tools at the end of the title bar: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct ChromeTools {
+    inbodyscreenhome: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ChromeTools {
     /// new returns the group of tools at the end of the title bar.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(inbodyscreenhome: bool, look: FrameLook) -> Self {
         Self {
+            inbodyscreenhome,
             look,
             children: Vec::new(),
         }
@@ -703,6 +705,7 @@ impl RenderOnce for ChromeTools {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-1"))
+            .when(self.inbodyscreenhome, |row| row.ml_auto())
             .children(self.children)
     }
 }

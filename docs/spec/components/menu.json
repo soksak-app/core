@@ -200,7 +200,17 @@
         "page": {
           "class": "chrome-bar__acts"
         }
-      }
+      },
+      "holders": [
+        {
+          "context": "body",
+          "flag": "screen",
+          "value": "home",
+          "look": {
+            "push": "end"
+          }
+        }
+      ]
     },
     {
       "name": "chromeToolSeparator",

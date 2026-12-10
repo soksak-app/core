@@ -1,7 +1,7 @@
 // Holder rules of a row (F1987-45.33, docs/spec/host-parity.md#components-from-one-spec): a holder draws the place of a row it holds, as
 // .card-sidebar[data-side=left] > .set {margin-right} and .chrome[data-tools=all] .chrome__acts {display:none} on the page. The spec
 // names the holder and its condition on the held row, and each host reads the same entry: the page from its CSS context, mygo and
-// gpuikit from a flag that the holder sets. A row takes background, border, margin and hidden from a holder.
+// gpuikit from a flag that the holder sets. A row takes background, border, margin, hidden and push (F1987-51.03) from a holder.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -52,7 +52,7 @@ const read = (holders) => readSpec({ components: [side(), body(holders)] }, DECL
 test("the reader takes a margin and hidden of a holder on a row and refuses a field a row does not take", () => {
   assert.doesNotThrow(() => read(MARGIN));
   assert.doesNotThrow(() => read(HIDDEN));
-  assert.throws(() => read([{ ...MARGIN[0], look: { weight: "weight-strong" } }]), /the holder sampleSide draws over a row only background, border, margin and hidden/);
+  assert.throws(() => read([{ ...MARGIN[0], look: { weight: "weight-strong" } }]), /the holder sampleSide draws over a row only background, border, margin, hidden and push/);
   assert.throws(() => read([{ ...MARGIN[0], look: { margin: ["nothing"] } }]), /margin nothing is no step u- of the scale and no chrome metric/);
   assert.throws(() => read([{ ...HIDDEN[0], look: { hidden: false } }]), /hidden is not true/);
 });
