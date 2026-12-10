@@ -637,6 +637,9 @@ func (s *Shell) genericList(c *ui.Context, children func(), layout string) {
 	if layout == "grid" {
 		row = ui.Row(c).Wrap()
 	}
+	if layout == "grid" {
+		row.Row().Wrap()
+	}
 	row.Children(children)
 }
 

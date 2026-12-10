@@ -129,13 +129,9 @@ func (s *Shell) sidebarHeadTitle(c *ui.Context, text string) {
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarHeadLayout draws the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line,
-// showing text in the color fg3. A nonempty name exposes the item as the element of that name, whose text the commands read.
+// showing text in the color fg3. It is the element name.
 func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
-	at := c
-	if name != "" {
-		at = s.binder.Name(c, name, "")
-	}
-	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
+	ui.Text(s.binder.Name(c, name, ""), text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarHeadLayout
@@ -507,11 +503,16 @@ func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children fu
 // generated:end sidebarTabsBox
 // generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-// sidebarSet draws the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
-// the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name, and children draws its
-// items.
-func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
-	row := sizeAxes(ui.Column(c), width, height)
+// sidebarSet draws the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row;
+// a tabs set holds its tab strip and selected section: a row of no element name, and children draws its items.
+func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), horizontalList, insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
+	row := sizeAxes(ui.Scroll(c), width, height).Grow(1).Shrink(1)
+	if horizontalList {
+		row = sizeAxes(ui.Scroll(c), width, height).Grow(1).Shrink(1)
+	}
+	if horizontalList {
+		row.Row()
+	}
 	if insidebarcardsideleft {
 		row.Margin(0, float32(s.options.Declared.ChromeNumber("divider", "px")), 0, 0)
 	}

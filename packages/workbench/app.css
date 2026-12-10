@@ -875,7 +875,6 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 /* Sidebar. The section starts at the top without a set title row or a placeholder, and ends with a 26pt status line.
    The section head is a band one step lighter than the sidebar, and a collapsed section keeps only the head. All colors come from theme tokens. */
 /* The warning line of a window sidebar takes the status line; its text is cut at the end and its whole text is the tooltip. */
-.set{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column}
 /* The status line has the same height and text as the card foot, so the bottom lines of the sidebar and the neighboring card lie in one line. */
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
 /* generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
@@ -924,11 +923,10 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 .set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}
 .set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))}
 .set__section[data-height=fill] > .set__body{flex:1 1 auto}
-.set[data-orientation=horizontal][data-layout=list] > .set__section{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
-.set[data-orientation=horizontal][data-layout=list] > .set__section > .set__body{flex:1 1 auto;min-height:0}
+.set--horizontal-list > .set__section{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
+.set--horizontal-list > .set__section > .set__body{flex:1 1 auto;min-height:0}
 /* generated:end sidebarSection */
 /* A horizontal list divides the section width within the same height and scrolls each body. */
-.set[data-orientation=horizontal][data-layout=list]{flex-direction:row;min-width:0}
 
 
 /* generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
@@ -1227,7 +1225,8 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 .sidebar-tabs-box{display:flex;flex-direction:column}
 /* generated:end sidebarTabsBox */
 /* generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
-.set{display:flex;flex-direction:column}
+.set{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:auto}
+.set.set--horizontal-list{flex-direction:row}
 .card-sidebar[data-side="left"] > .set{margin:0 var(--divider) 0 0}
 .card-sidebar[data-side="right"] > .set{margin:0 0 0 var(--divider)}
 .card-sidebar[data-side="top"] > .set{margin:0 0 var(--divider) 0}
