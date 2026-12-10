@@ -145,10 +145,7 @@ button.notice-bell:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .notice-bell__count[data-tone="problem"]{background:var(--no)}
 /* generated:end chromeBellCount */
 
-/* Project tab row. Its height is set by --chrome-row-h. */
-.tabs{display:flex;align-items:stretch;gap:var(--tabs-gap);flex:1 1 auto;min-width:0;
-  height:var(--chrome-row-h);padding-block:var(--tabs-pad);overflow:hidden}
-.tabs--project{align-self:center}
+/* The project tab row of the title bar is projectTabs of docs/spec/components/menu.json; its height is set by --chrome-row-h. */
 
 /* Space tab row. It sits directly above the plane, so the bottom of a tab continues into the plane. */
 /* The row is as high as its padding, a tab and its rule, as .ptabs of the design is, so it takes no height of .tabs. The height is fixed,
@@ -552,6 +549,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .work{display:flex;flex-direction:column;position:relative;flex:1 1 auto;min-width:0;min-height:0}
 /* generated:end workScreen */
+/* generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.tabs{display:flex;gap:var(--tabs-gap);position:relative;overflow:hidden;height:var(--chrome-row-h);padding-block:var(--tabs-pad);align-self:center;align-items:stretch;flex:1 1 auto;min-width:0}
+/* generated:end projectTabs */
 /* generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .closed-hint{display:flex;align-items:center;gap:var(--u-4);position:absolute;bottom:var(--u-8);right:var(--u-8);z-index:3;padding:var(--u-4) var(--u-6) var(--u-4) var(--u-8);border:var(--bw) solid var(--line2);border-radius:var(--r-1);background:var(--bg2);box-shadow:0 var(--closed-hint-shadow-y) var(--closed-hint-shadow-blur) rgb(0 0 0 / var(--closed-hint-shadow-opacity));font-size:var(--set-text-sm);color:var(--fg2)}
 .closed-hint[hidden]{display:none}

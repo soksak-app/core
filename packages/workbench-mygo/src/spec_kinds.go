@@ -510,6 +510,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["workScreen"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.workScreen(c, children)
 	}
+	kinds["projectTabs"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.projectTabs(c, children)
+	}
 	kinds["closedHint"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.closedHint(c, specText(n, "text"), children)
 	}

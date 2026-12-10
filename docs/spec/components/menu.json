@@ -1141,6 +1141,42 @@
       }
     },
     {
+      "name": "projectTabs",
+      "family": "menu",
+      "summary": "the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "alignItems": "stretch",
+        "gap": "tabs-gap",
+        "flex": "auto",
+        "shrink": "width",
+        "height": "chrome-row-h",
+        "paddingBlock": [
+          "tabs-pad"
+        ],
+        "clip": true,
+        "alignSelf": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "tabs"
+        }
+      }
+    },
+    {
       "name": "closedHint",
       "family": "menu",
       "summary": "the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button",

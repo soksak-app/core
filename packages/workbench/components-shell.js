@@ -42,8 +42,11 @@ export function chromeBar(doc = document) {
   const brand = chromeBrandElement(doc, { name: "core.chrome.projects", label: "soksak", icon: "brand-logo" });
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
+  // The project tab row is projectTabs of the spec; tabs--project names it for the frame zoom and the text size of the title bar.
+  const projectBar = projectTabsApply(part("div", "projectBar", null, {}, doc));
+  projectBar.classList.add("tabs--project");
   const bar = chromeBarElement(doc, { brand: [brand],
-    children: [part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip, chromeToolsApply(part("div", "chromeActs", "", {}, doc))] });
+    children: [projectBar, settingsChip, chromeToolsApply(part("div", "chromeActs", "", {}, doc))] });
   bar.dataset.expose = "core.chrome.bar";
   bar.querySelector(":scope > .chrome-bar__drag").id = "winDrag";
   return bar;
@@ -286,6 +289,18 @@ export function workScreenApply(root) {
   return root;
 }
 // generated:end workScreen
+// generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for in the document doc and returns it. */
+export function projectTabsElement(doc) {
+  return projectTabsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of projectTabs on root, an element that the caller holds, and returns root. */
+export function projectTabsApply(root) {
+  root.className = "tabs";
+  return root;
+}
+// generated:end projectTabs
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the div of the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button in the document doc and returns it. */
 export function closedHintElement(doc, { text, children = [] } = {}) {
