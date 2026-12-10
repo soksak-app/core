@@ -151,9 +151,13 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
+  // A variant and a size are the names of the design, the same check as the view component kit makes (formButton).
+  if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
+  if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
   // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
   const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
-  if (title !== null) el.title = title;
+  // The tip of an icon-only button is its label, which the part gives it (docs/spec/host-parity.md); another button shows its title.
+  if (title !== null && !iconOnly) el.title = title;
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
   mark(el, command, params);
