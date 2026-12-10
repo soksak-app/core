@@ -16,7 +16,7 @@ use crate::{
     },
     declarations::declarations,
     platform::MAC_KEYS,
-    shell::{Draw, Project},
+    shell::{Draw, Project, Screen},
     shortcuts::{keystroke, shortcut_hint, shortcut_row},
 };
 
@@ -185,9 +185,11 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         open,
         confirm: draw.model.selected_row().map(|_| confirm),
     };
+    // The home hides on the work screen, as the page hides it under body[data-screen=workspace] (screenOfWindow of settings-chip.js).
     home_frame(
         f32::from(width),
         f32::from(height),
+        draw.model.screen() != Screen::Home,
         &look,
         bound,
         [

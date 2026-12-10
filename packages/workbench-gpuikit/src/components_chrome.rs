@@ -2183,7 +2183,7 @@ impl ProjectTabs {
     /// new returns the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for.
     pub fn new(look: FrameLook) -> Self {
         Self {
-            look: look.unframed(),
+            look,
             children: Vec::new(),
         }
     }

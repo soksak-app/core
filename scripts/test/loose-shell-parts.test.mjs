@@ -92,3 +92,32 @@ test("the settings tab is settingsTab, which grows in the work area and hides wh
   const hand = ".settings-tab[hidden]{display:none}\n.settings-tab{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;background:var(--bg)}";
   assert.deepEqual(apartFromHand("packages/workbench/home.css", hand, markup), []);
 });
+
+// The project home hides on the work screen by the holder context of the body (F1987-56.04): homeScreen holds {context: body, flag:
+// screen, value: workspace, look: {hidden: true}}, which the page writes as body[data-screen="workspace"] .home-screen{display:none},
+// in place of the hand rule body[data-screen=workspace] #home of home.css. mygo and gpuikit pass the flag from the screen in front,
+// as the page sets body[data-screen] by screenOfWindow of settings-chip.js.
+test("the project home hides on the work screen by the holder context of the body", () => {
+  assert.deepEqual(specOf("home", "homeScreen").holders, [{ context: "body", flag: "screen", value: "workspace", look: { hidden: true } }]);
+  assert.match(blockOf("packages/workbench/home.css", "homeScreen") ?? "", /^body\[data-screen="workspace"\] \.home-screen\{display:none\}$/m);
+  assert.ok(!looseSelectors().includes("body[data-screen=workspace] #home"), "the loose rule body[data-screen=workspace] #home stays");
+  const markup = ['<body data-screen="workspace"><section id="home" class="home-screen"></section><div id="workarea" class="workarea"></div></body>',
+    '<body data-screen="home"><section id="home" class="home-screen"></section></body>'];
+  assert.deepEqual(apartFromHand("packages/workbench/home.css", "body[data-screen=workspace] #home{display:none}", markup), []);
+  assert.match(read("packages/workbench-mygo/src/home_page.go"), /s\.homeScreen\(c, func\(\) \{[\s\S]*?\}, !s\.inHome\(\) \|\| s\.settingsTabInFront\(\)\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_home.rs"), /HomeScreen::new\(workspace, look\.frame\)/);
+  assert.match(read("packages/workbench-gpuikit/src/home_page.rs"), /draw\.model\.screen\(\) != Screen::Home/);
+});
+
+// The project tab row of the title bar follows the frame text factor (F1987-56.06, docs/spec/text-size.md#rendering): projectTabs is a
+// row of the frame, so the page zooms it under :root[data-frame-text], as the hand rule :root[data-frame-text] .chrome-bar >
+// .tabs--project of app.css did, and mygo and gpuikit draw its height, its padding and its gap at the frame factor.
+test("the project tab row is a row of the frame, which zooms by the frame text factor", () => {
+  assert.equal(specOf("menu", "projectTabs").look.frame, true);
+  assert.match(blockOf("packages/workbench/app.css", "projectTabs") ?? "", /^:root\[data-frame-text\] \.tabs\{zoom:var\(--frame-text\)\}$/m);
+  assert.ok(!looseSelectors().includes(":root[data-frame-text] .chrome-bar > .tabs--project"), "the loose rule of the frame zoom of the project tabs stays");
+  const markup = ['<header class="chrome-bar"><div id="projectBar" class="tabs tabs--project"></div></header>'];
+  assert.deepEqual(apartFromHand("packages/workbench/app.css", ":root[data-frame-text] .chrome-bar > .tabs--project,\n:root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}", markup), []);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) projectTabs\(c \*ui\.Context, children func\(\)\) \{\n\tui\.Row\(c\)\.Height\(s\.frameLength\(s\.metrics\.chromeRowH\)\)/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_chrome.rs").split("pub struct ProjectTabs")[1].split("impl ParentElement")[0], /look\.unframed\(\)/);
+});

@@ -563,7 +563,7 @@ func (s *Shell) workScreen(c *ui.Context, children func()) {
 // projectTabs draws the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it
 // has no room for: a row of no element name, and children draws its items.
 func (s *Shell) projectTabs(c *ui.Context, children func()) {
-	ui.Row(c).Height(s.metrics.chromeRowH).PaddingY(s.metrics.tabsPad).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).Gap(s.metrics.tabsGap).Clip().Children(children)
+	ui.Row(c).Height(s.frameLength(s.metrics.chromeRowH)).PaddingY(s.frameLength(s.metrics.tabsPad)).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Clip().Children(children)
 }
 
 // generated:end projectTabs
