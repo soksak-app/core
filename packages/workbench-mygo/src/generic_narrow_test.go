@@ -37,10 +37,12 @@ func narrowShell(t *testing.T) *Shell {
 func TestGenericTextAreaHoldsItsWholeHintAtANarrowWidth(t *testing.T) {
 	const hint = "메시지… (Enter 전송, @이름 지목, @all 모두)"
 	s := narrowShell(t)
+	// The field of the probe: the room column of 168 points less the send button and the gap of the row.
+	const width float32 = 100
 	height := func(draft string) float32 {
 		var field ui.Rect
 		tester := ui.NewTester(func(c *ui.Context) {
-			ui.Column(c).Width(100).Children(func() {
+			ui.Column(c).Width(width).Children(func() {
 				s.genericTextArea(c, "room.input", &draft, hint, false, 2, 8).AfterLayout(func(r ui.Rect) { field = r })
 			})
 		}, 400, 400)
