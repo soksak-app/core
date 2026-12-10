@@ -27,6 +27,9 @@ use soksak_workbench_gpuikit::{
 #[derive(Default)]
 struct Host {
     writes: Vec<Value>,
+    /// held is the list `held` of the plugin state that the host reports, and logs the arguments of the calls `log`.
+    held: Value,
+    logs: Vec<Value>,
 }
 
 type Shared = Arc<Mutex<Host>>;
@@ -284,7 +287,18 @@ fn open(
     app: &mut TestAppContext,
     host: Shared,
 ) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
+    open_with(app, host, Map::new())
+}
+
+/// open_with opens the window of open with the stored common settings common over the model.
+fn open_with(
+    app: &mut TestAppContext,
+    host: Shared,
+    common: Map<String, Value>,
+) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
+    let held = host.lock().expect("the host").held.clone();
+    let held = if held.is_null() { json!([]) } else { held };
     let binder = Rc::new(Binder::default());
     let calls: Calls = Arc::new(move |name, argument| {
         match name {
@@ -292,7 +306,7 @@ fn open(
             "pluginsState" => {
                 return Ok(
                     json!({"core": "1.0.0", "registry": null, "index": null, "folders": 1, "firstRun": false,
-                           "starter": null, "held": [],
+                           "starter": null, "held": held,
                            "installed": {"format": 3, "plugins": {"acme": {"version": "1.0.0", "path": "/plugins/acme/1.0.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}}),
                 );
             }
@@ -302,6 +316,12 @@ fn open(
             _ if roles::is_read(name, &argument) => return Ok(roles::status()),
             _ => {}
         }
+        if name == "log" {
+            host.lock()
+                .map_err(|error| error.to_string())?
+                .logs
+                .push(argument.clone());
+        }
         if name == "workspace" && argument["kind"] == "settings" {
             host.lock()
                 .map_err(|error| error.to_string())?
@@ -310,7 +330,8 @@ fn open(
         }
         Ok(Value::Null)
     });
-    let model = model();
+    let mut model = model();
+    model.common.extend(common);
     let (shell, cx) = app.add_window_view({
         let binder = binder.clone();
         move |window, cx| Shell::new(binder, model, calls, window, cx)
@@ -674,4 +695,112 @@ fn a_plugin_page_draws_its_search_as_the_item_search() {
         Some("textbox"),
         "the item search is a text field"
     );
+}
+
+/// recorded returns how often the log of host holds the record `workbench.record.error` of the text text.
+fn recorded(host: &Shared, text: &str) -> usize {
+    host.lock()
+        .expect("the host")
+        .logs
+        .iter()
+        .flat_map(|log| {
+            log["request"]["events"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .filter(|event| {
+            event["event"] == "workbench.record.error" && event["fields"]["text"] == text
+        })
+        .count()
+}
+
+/// draws runs a few frames, so the errors that a frame queued reach the log.
+fn draws(cx: &mut VisualTestContext) {
+    for _ in 0..3 {
+        cx.update(|window, _| window.refresh());
+        redraw(cx);
+    }
+}
+
+/// A held operation of an action that this build does not know, as the host may report, draws its row without the held action and
+/// records its error once. This proves the fallback of 25.78, which was Green before this test.
+#[test]
+fn a_held_action_that_is_not_known_draws_no_held_row_and_records_once() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock().expect("the host").held =
+        json!([{"plugin": "acme", "action": "rebuild", "sidecars": []}]);
+    let (shell, binder, cx) = open(&mut app, host.clone());
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "installed"}),
+    );
+    draws(cx);
+    assert_eq!(
+        recorded(&host, "plugin acme holds an unknown action rebuild"),
+        1
+    );
+    let texts: Vec<String> = binder
+        .tree()
+        .into_iter()
+        .filter_map(|element| element.facts.text)
+        .collect();
+    assert!(
+        !texts.iter().any(|text| text.contains("끝내고")),
+        "no held action is drawn: {texts:?}"
+    );
+}
+
+/// A stored mode that is no text draws the theme swatches in the dark scheme and records its error once.
+#[test]
+fn a_stored_mode_that_is_no_text_draws_the_swatches_dark_and_records_once() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    let common = Map::from_iter([("mode".to_string(), json!(5))]);
+    let (shell, binder, cx) = open_with(&mut app, host.clone(), common);
+    perform(&shell, cx, "core.settings-tab.nav", json!({"page": "look"}));
+    draws(cx);
+    assert_eq!(recorded(&host, "the shown setting mode is no text"), 1);
+    assert!(
+        !named(&binder, "core.settings-tab.theme").is_empty(),
+        "the swatches are drawn"
+    );
+}
+
+/// A stored gap and size outside their ranges draw the Slider and the Stepper clamped into the range, each recording its error once.
+#[test]
+fn a_stored_value_outside_its_range_draws_clamped_and_records_once() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    let common = Map::from_iter([
+        ("gap".to_string(), json!(99)),
+        ("size".to_string(), json!(99)),
+    ]);
+    let (shell, _, cx) = open_with(&mut app, host.clone(), common);
+    perform(&shell, cx, "core.settings-tab.nav", json!({"page": "look"}));
+    draws(cx);
+    let logs = host.lock().expect("the host").logs.clone();
+    let errors: Vec<String> = logs
+        .iter()
+        .flat_map(|log| {
+            log["request"]["events"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .filter(|event| event["event"] == "workbench.record.error")
+        .filter_map(|event| event["fields"]["text"].as_str().map(str::to_string))
+        .collect();
+    let slider = errors
+        .iter()
+        .filter(|text| text.starts_with("the slider") && text.contains("value 99"))
+        .count();
+    let stepper = errors
+        .iter()
+        .filter(|text| text.starts_with("the stepper") && text.contains("value 99"))
+        .count();
+    assert_eq!((slider, stepper), (1, 1), "the records {errors:?}");
 }
