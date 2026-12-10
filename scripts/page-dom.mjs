@@ -22,7 +22,7 @@ export const PAGE_DOM_INPUT = "SOK_PAGE_DOM";
  * The files of the folder and of the folders below it, outside node_modules and behind no symbolic link: a link of a package manager
  * there leads into a cycle. Each path stands from the repository root.
  */
-function filesOf(dir, root) {
+export function filesOf(dir, root) {
   const out = [];
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
     const path = `${dir}/${entry.name}`;

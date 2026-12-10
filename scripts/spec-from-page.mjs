@@ -132,7 +132,7 @@ const HANDLE_DRAWS = Object.freeze({
  * The look of declarations for a part kind: {look, todo}. Each declaration either becomes a look field or a todo item that names it;
  * a declaration that the kind draws by itself (consumed) is neither.
  */
-function lookOf(decls, kind, where, consumed = {}) {
+export function lookOf(decls, kind, where, consumed = {}) {
   const look = {};
   const todo = [];
   const values = Object.fromEntries(decls);
@@ -483,7 +483,7 @@ function bodyOf(text, symbol, at = null) {
 }
 
 /** The functions of the page files whose bodies create an element of the class base: {file, fn, variable, tag, text, args}. */
-function creatorsOf(base, files) {
+export function creatorsOf(base, files) {
   const found = [];
   const b = escape(base);
   // The class may stand anywhere in the class list of the element.
@@ -613,7 +613,7 @@ function pageFacts(base, part, files) {
 
 /** The page sources: the stylesheets and the code of packages/workbench as path → text, read once. */
 let pageCache = null;
-function pageSources(read) {
+export function pageSources(read) {
   if (read === readRepo && pageCache !== null) return pageCache;
   const listing = JSON.parse(read(INVENTORY));
   const paths = new Set();
@@ -724,7 +724,7 @@ function holderOf(rule, base, kind, components, parts, owners = new Map(), self 
 // A CSS place names the class alone or after its tag, as button.set-fold.
 // A part whose only plain class is a modifier of a shared class, as .tabs--space of the row .tabs, takes the modifier: its rules are the
 // rules of the part, and the shared class is the class of another part.
-const baseClassOf = (part) => {
+export const baseClassOf = (part) => {
   const classes = (part.page ?? []).map((place) => /^(?:[a-z]+)?\.([\w-]+)$/.exec(place.symbol)?.[1]).filter((name) => name !== undefined);
   return classes.find((name) => !name.includes("--")) ?? classes[0] ?? null;
 };
@@ -808,6 +808,14 @@ function builds(fn, code, depth = 0) {
   }
   if (depth === 0 || result) known.set(fn, result);
   return result;
+}
+
+/**
+ * The spec draft of a class that no part of the inventory names: the element the page code builds by hand under that class
+ * (F1987-27.99). The draft is the draft of a part of that class in the family, named by the class: {component, todo}.
+ */
+export function convertClass(base, family, read = readRepo) {
+  return draftOf({ name: camel(base.replace(/__/g, "-")), family, summary: `the element of the class .${base}`, page: [] }, read, base, new Set());
 }
 
 /**
@@ -1095,7 +1103,7 @@ function draftOf(part, read, given, seen) {
 }
 
 /** The owner of each page class: the part of the inventory whose first class it is, or the component of the spec that writes it. */
-function classOwners(listing, read) {
+export function classOwners(listing, read) {
   const owners = new Map();
   for (const family of Object.keys(FAMILIES)) {
     let spec;
