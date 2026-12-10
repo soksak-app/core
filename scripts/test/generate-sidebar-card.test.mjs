@@ -14,7 +14,9 @@ const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
 const SIDEBAR = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/sidebar.json"), "utf8"));
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
-const card = () => readSpec({ components: [SIDEBAR.components.find((each) => each.name === "sidebarCard")] }, DECLARATION)[0];
+// The side is read with the parts that its flag folded holds, sidebarSet and sidebarStatus, whose holder rules read that flag (F1987-54.02).
+const HELD = ["sidebarCard", "sidebarSet", "sidebarStatus"];
+const card = () => readSpec({ components: HELD.map((name) => SIDEBAR.components.find((each) => each.name === name)) }, DECLARATION)[0];
 
 test("the sidebar card is a clipped column on the card color with its line on the inner edge of its side", () => {
   const component = card();
@@ -35,7 +37,8 @@ test("every host draws the line of the side on its inner edge", () => {
   assert.match(css, /\.card-sidebar\[data-side="top"\]\{border-width:0 0 var\(--bw\) 0/);
   assert.match(css, /\.card-sidebar\[data-side="left"\]\{grid-row:2 \/ -1;grid-column:1\}/);
   const go = writerOf("mygo")(component);
-  assert.match(go, /func \(s \*Shell\) sidebarCard\(c \*ui\.Context, children func\(\), side string\) ui\.Element \{/);
+  // The side takes the flag folded, which the holder rules of its set and its status line read (F1987-54.02).
+  assert.match(go, /func \(s \*Shell\) sidebarCard\(c \*ui\.Context, children func\(\), folded bool, side string\) ui\.Element \{/);
   const rust = writerOf("gpuikit")(component);
   assert.match(rust, /pub struct SidebarCard \{/);
 });

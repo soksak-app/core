@@ -166,6 +166,19 @@ function sweep() {
 }
 
 /**
+ * Sizes a section by the spec (sidebarSection, whose look sectionHeight writes the rules): an integer height is the height of the body,
+ * and a fill section takes the room that the other sections leave, down to the least height with its caption
+ * (docs/spec/plugins.md#sections, docs/spec/cases/layout/section-heights.json). The section of the selected tab of a tabs set is a fill
+ * section below the tab strip (sidebarSet).
+ */
+function sizeSection(entry, tabs) {
+  const height = tabs ? "fill" : entry.section.height;
+  entry.element.dataset.height = String(height);
+  if (height === "fill") entry.element.style.removeProperty("--section-height");
+  else entry.element.style.setProperty("--section-height", `${height}px`);
+}
+
+/**
  * Applies the selected tab to the elements. Every section of the set keeps its surface mounted; the section of an unselected tab is
  * hidden, as an inactive tab is hidden (docs/spec/plugins.md#sections).
  */
@@ -178,12 +191,7 @@ function apply(record) {
       entry.tab.setAttribute("aria-selected", String(selected));
       entry.element.hidden = !selected;
     }
-    // An integer height is the height of the section; fill sections share the height left after the other sections
-    // (docs/spec/plugins.md#sections).
-    const height = entry.section.height;
-    entry.element.dataset.height = String(height);
-    if (height === "fill") entry.element.style.removeProperty("--section-height");
-    else entry.element.style.setProperty("--section-height", `${height}px`);
+    sizeSection(entry, record.layout === "tabs");
     seat(entry);
     // The kept set of a hidden window sidebar shows no section: a placement that holds them mounts them (mountPlacedSections).
     const shown = !record.context.hidden && (record.layout === "tabs" ? choice.tab === id : true);
@@ -252,6 +260,8 @@ export function drawSet(container, sidebar, set, context, footer = null) {
     // There is no set title line, and the warning of a missing plugin is a notice of the notification path (reconcileMissing), so the
     // sections start at the top (docs/spec/plugins.md#missing-plugins).
     container.replaceChildren();
+    // The set is the column of its strip and its sections, drawn by sidebarSet: a tabs strip at its content height, then the section.
+    parts.sidebarSetApply(container, { size: [null, null] });
     let strip = null;
     if (set.layout === "tabs") {
       strip = parts.setTabStrip(sidebar);

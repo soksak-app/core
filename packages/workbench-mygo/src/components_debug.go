@@ -145,6 +145,30 @@ func (s *Shell) debugHead(c *ui.Context, items func()) {
 
 // generated:end debugHead
 
+// generated:begin debugClose by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugClose draws the close button of the debug card, the icon button of the head that closes the view: the declared icon icon at the
+// named stroke act in the color muted, and label is its name and its tooltip. It presses the command command with params under the element
+// name name.
+func (s *Shell) debugClose(c *ui.Context, name, command, label, icon, item string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Size(s.metrics.actW, s.metrics.actH).Shrink(0).Center().Radius(s.step("r-2"))
+	color := s.palette.Muted
+	// The hover draws the icon in the token fg and the background in inset.
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	button.Children(func() {
+		size := s.metrics.actIcon
+		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
+	})
+	return button
+}
+
+// generated:end debugClose
+
 // drawDebugProgress composes the progress of a save of the logs folder: the generated debugProgress row of the generated bar, named
 // core.debug.progress, and the generated text of the written and the total megabytes.
 func (s *Shell) drawDebugProgress(c *ui.Context, operation *DebugOperation) {
@@ -341,8 +365,8 @@ func (st DebugStyle) mono(text ui.Element) ui.Element {
 }
 
 // DebugStyle is the look of the pane of the card: the colors of the theme, the chrome metrics of workbench.json that the rules of the
-// debug view of packages/workbench/app.css name and the drawing of the close switch. The layer and the card are the generated
-// debugScrim and debugCard.
+// debug view of packages/workbench/app.css name. The layer, the card and its close button are the generated debugScrim, debugCard and
+// debugClose.
 type DebugStyle struct {
 	Background, Rail, Fg, Muted        ui.Color
 	ButtonRadius                       float32
@@ -351,5 +375,4 @@ type DebugStyle struct {
 	FieldPadY, Space1, Space2, Space3  float32
 	LineHeight, TextControl, TextSmall float32
 	Plain                              PlainControls
-	Close                              func(c *ui.Context, button ui.Element, title string)
 }

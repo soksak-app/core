@@ -212,10 +212,12 @@ pub struct HomeKeys {
 
 /// home_frame draws the launcher of the project home at width by height: the scroll area on the home background, and in it the
 /// column of the home width, centred inside its padding, whose children stand the gap apart. The launcher is the key context
-/// [`HOME_KEY_CONTEXT`], whose actions run the presses of keys while the keyboard is inside the launcher.
+/// [`HOME_KEY_CONTEXT`], whose actions run the presses of keys while the keyboard is inside the launcher. workspace hides the
+/// launcher while the work screen is in front, as the page hides it under body[data-screen=workspace].
 pub fn home_frame(
     width: f32,
     height: f32,
+    workspace: bool,
     look: &HomeLook,
     keys: HomeKeys,
     body: impl IntoIterator<Item = impl IntoElement>,
@@ -240,7 +242,7 @@ pub fn home_frame(
         .w(px(width))
         .h(px(height))
         .child(
-            HomeScreen::new(look.frame)
+            HomeScreen::new(workspace, look.frame)
                 .child(HomePad::new(look.frame).child(HomePanel::new(look.frame).children(body))),
         )
 }
@@ -250,6 +252,7 @@ pub fn home_frame(
 /// HomeScreen is the screen of the project home on bg1, which scrolls the launcher: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct HomeScreen {
+    inbodyscreenworkspace: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     scroll: Option<gpui_kit::ScrollHandle>,
@@ -257,8 +260,9 @@ pub struct HomeScreen {
 
 impl HomeScreen {
     /// new returns the screen of the project home on bg1, which scrolls the launcher.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(inbodyscreenworkspace: bool, look: FrameLook) -> Self {
         Self {
+            inbodyscreenworkspace,
             look: look.unframed(),
             children: Vec::new(),
             scroll: None,
@@ -314,6 +318,7 @@ impl RenderOnce for HomeScreen {
             .overflow_y_scroll()
             .when_some(self.scroll.clone(), |row, scroll| row.track_scroll(&scroll))
             .bg(p.bg1)
+            .when(self.inbodyscreenworkspace, |row| row.hidden())
             .children(self.children)
     }
 }

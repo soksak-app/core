@@ -172,11 +172,18 @@ func (s *Shell) controlsSegmented(c *ui.Context, name, choice, label, item strin
 			if on {
 				button.FontWeight(s.weight("weight-strong"))
 				color = s.palette.Fg
-				ring := faded(s.palette.Rail, s.chromePercent("set-seg-on-mix"))
-				button.Background(s.palette.AccSoft).DrawOver(func(painter *ui.Painter, box ui.Rect) {
-					painter.Stroke(box, ring, s.metrics.setRIn, s.palette.BorderWidth)
-				})
+				button.Background(s.palette.AccSoft)
 			}
+			focused := button.FocusVisible()
+			ring := faded(s.palette.Rail, s.chromePercent("set-seg-on-mix"))
+			button.FocusRing(false).DrawOver(func(painter *ui.Painter, box ui.Rect) {
+				if on {
+					painter.Stroke(box, ring, s.metrics.setRIn, s.palette.BorderWidth)
+				}
+				if focused {
+					painter.Stroke(box, s.palette.Rail, s.metrics.setRIn, float32(s.options.Declared.ChromeNumber("focus-outline", "px")))
+				}
+			})
 			if !on && !dead && button.Hovered() {
 				color = s.palette.Fg
 			}
@@ -834,6 +841,16 @@ func (s *Shell) controlsSearchIcon(c *ui.Context) ui.Element {
 }
 
 // generated:end controlsSearchIcon
+
+// generated:begin controlsIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsIcon draws the bare icon a view of the component kit draws, the svg of its markup: the declared icon icon at the stroke icon, and
+// returns it.
+func (s *Shell) controlsIcon(c *ui.Context, icon string) ui.Element {
+	return ui.Icon(c, s.declaredIcon(icon, "icon")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Fg)
+}
+
+// generated:end controlsIcon
 
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 

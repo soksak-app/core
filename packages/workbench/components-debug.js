@@ -1,7 +1,7 @@
 // The components of the debug view (F1290-15): each one builds one object of the view. debug-ui.js composes them and sets the
 // state of each one, so the view draws no element of its own.
 import { mark } from "./commands.js";
-import { icon } from "./icons.js";
+import { designIcon } from "./icons.js";
 import { cardButtonElement } from "./components-card.js";
 
 /** A button of the view that runs the command of its control with the parameters; fill makes it as wide as its cell. */
@@ -33,9 +33,7 @@ export function debugCard(name) {
   el.id = "debug";
   el.dataset.nativeModal = "dialog";
   el.innerHTML =
-    '<header class="set-card__head">' +
-      `<button class="act" type="button" data-key="close" data-expose="core.debug.close" data-command="core.debug.close" title="닫는다">${icon("close")}</button>` +
-    '</header>' +
+    '<header class="set-card__head"></header>' +
     '<div data-part="pane">' +
       '<div class="dbg-card__actions"></div>' +
       '<div data-part="progress" hidden></div>' +
@@ -56,7 +54,10 @@ export function debugCard(name) {
         '<div class="dbg-card__rows" data-rows="core.debug.timeline.rows"></div>' +
       '</div>' +
     '</div>';
-  debugHeadApply(el.querySelector(".set-card__head")).prepend(debugTitleElement(document, { text: name }));
+  // The head holds the title and the close button of the spec, debugTitle and debugClose (F1987-60.05).
+  const close = debugCloseElement(document, { name: "core.debug.close", label: "닫는다", icon: "close", item: "close" });
+  mark(close, "core.debug.close");
+  debugHeadApply(el.querySelector(".set-card__head")).append(debugTitleElement(document, { text: name }), close);
   const pane = el.querySelector('[data-part="pane"]');
   pane.removeAttribute("data-part");
   debugPaneApply(pane);
@@ -392,3 +393,17 @@ export function debugHeadApply(root) {
   return root;
 }
 // generated:end debugHead
+// generated:begin debugClose by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the close button of the debug card, the icon button of the head that closes the view in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function debugCloseElement(doc, { name, label, icon, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "act";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "act");
+  return el;
+}
+// generated:end debugClose

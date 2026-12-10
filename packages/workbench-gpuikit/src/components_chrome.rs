@@ -1454,6 +1454,7 @@ pub struct PickerLayer {
     name: SharedString,
     label: SharedString,
     grouped: bool,
+    inplanegutter: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
@@ -1465,6 +1466,7 @@ impl PickerLayer {
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         grouped: bool,
+        inplanegutter: bool,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -1472,6 +1474,7 @@ impl PickerLayer {
             name: name.into(),
             label: label.into(),
             grouped,
+            inplanegutter,
             look,
             children: Vec::new(),
         }
@@ -2060,13 +2063,15 @@ impl RenderOnce for PickerItem {
 /// element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct WorkArea {
+    inbodyscreenhome: bool,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl WorkArea {
     /// new returns the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(inbodyscreenhome: bool, _look: FrameLook) -> Self {
         Self {
+            inbodyscreenhome,
             children: Vec::new(),
         }
     }
@@ -2102,7 +2107,12 @@ impl ParentElement for WorkArea {
 
 impl RenderOnce for WorkArea {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div().flex().flex_auto().min_h_0().children(self.children)
+        div()
+            .flex()
+            .flex_auto()
+            .min_h_0()
+            .when(self.inbodyscreenhome, |row| row.hidden())
+            .children(self.children)
     }
 }
 
@@ -2175,15 +2185,17 @@ impl RenderOnce for WorkScreen {
 /// has no room for: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct ProjectTabs {
+    inbodyscreenhome: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ProjectTabs {
     /// new returns the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(inbodyscreenhome: bool, look: FrameLook) -> Self {
         Self {
-            look: look.unframed(),
+            inbodyscreenhome,
+            look,
             children: Vec::new(),
         }
     }
@@ -2231,6 +2243,7 @@ impl RenderOnce for ProjectTabs {
             .flex_auto()
             .min_w_0()
             .self_center()
+            .when(self.inbodyscreenhome, |row| row.hidden())
             .children(self.children)
     }
 }

@@ -203,7 +203,13 @@ test("the writers draw the square icon box from the steps and the chrome radius 
 // ---- the settings chip of the title bar --------------------------------------------------------------------------------------------------
 
 const text = (path) => readFileSync(join(REPOSITORY, path), "utf8");
-const menu = () => readSpec(JSON.parse(text("docs/spec/components/menu.json")), DECLARATION);
+/** The components of menu.json with planeGutter of card.json, the holder of pickerLayer (F1987-60.08). */
+const menuWithHolders = (read) => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const gutter = JSON.parse(read("docs/spec/components/card.json")).components.find((each) => each.name === "planeGutter");
+  return { ...menu, components: [...menu.components, gutter] };
+};
+const menu = () => readSpec(menuWithHolders(text), DECLARATION);
 
 // The design spaces the group by the gap of the bar that holds it (.tb gap, .tgroup has no margin), so the group has no margin of its own;
 // the hosts agree on the padding u-6 of the chip, where the design draws 10px, and keep it.

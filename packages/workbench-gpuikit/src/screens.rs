@@ -573,21 +573,15 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     let head = debug_head(
         &style,
         "디버그",
-        DebugActions::new(style.look.unframed()).part(
-            CardButton::new(
-                binder,
-                "core.debug.close",
-                "닫기",
-                "",
-                "",
-                "",
-                false,
-                false,
-                false,
-                style.look.unframed(),
-            )
-            .on_press(close.clone()),
-        ),
+        crate::components_debug::DebugClose::new(
+            binder,
+            "core.debug.close",
+            "닫는다",
+            "close",
+            "close",
+            style.look.unframed(),
+        )
+        .on_press(close.clone()),
     );
     let state_files = draw.model.debug_state_files();
     let (bar, body) = match (&shown.viewing, &shown.state) {
