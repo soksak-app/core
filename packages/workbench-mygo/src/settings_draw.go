@@ -148,7 +148,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 // shownAccountPlugins returns the plugins whose accounts the settings tab shows: each loaded plugin that declares accounts on the agent
 // page, and the plugin of a plugin page when it declares accounts.
 func (s *Shell) shownAccountPlugins() []string {
-	w := &s.settingsTab
+	w := &s.settingsState
 	if !w.open {
 		return nil
 	}
@@ -175,7 +175,7 @@ func (s *Shell) declaringPlugins() []string {
 // settingsForFrame updates the model of the tab before the window chooses its foreground focus scope. The model is built again only when
 // its key changed (docs/spec/settings.md#performance).
 func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	w.width, w.height = float64(width), float64(height)
 	w.locale = c.Locale()
 	s.tellLanguage(w.locale)
@@ -198,7 +198,7 @@ func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
 
 // settingsModelNow returns the model of the current state. It builds the model only when the key of the state changed.
 func (s *Shell) settingsModelNow() (*settingsModel, error) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := s.settingsKeyOf(w.locale)
 	if w.model == nil || w.key != key {
 		model, err := s.settingsBuild()
@@ -217,7 +217,7 @@ func (s *Shell) settingsModelNow() (*settingsModel, error) {
 // settingsKeyOf returns the key of the model of the current state. The plugins are fixed for the life of the window, so len(s.plugins)
 // is a sufficient key.
 func (s *Shell) settingsKeyOf(locale string) settingsKey {
-	w := &s.settingsTab
+	w := &s.settingsState
 	// The operation of a plugin is part of the key, so a running action and its end redraw the plugin rows (docs/spec/settings.md#plugins).
 	var operation PluginOperation
 	if current := s.pluginOperations.Status().Operation; current != nil {
@@ -255,7 +255,7 @@ func (s *Shell) settingsText(name string) float32 {
 }
 
 // settingsTabInFront tells whether the settings tab is in front. The chrome of the window draws the tab only while this is true.
-func (s *Shell) settingsTabInFront() bool { return s.settingsTab.open && s.settingsTab.front }
+func (s *Shell) settingsTabInFront() bool { return s.settingsState.open && s.settingsState.front }
 
 // keepReveal ends the reveal of a group when a person scrolled the pane since the last draw. The reveal writes its offset in the
 // frame that it moves the pane, and the ui records that offset in the ScrollState (Revealed, RevealX, RevealY); a reveal that moved

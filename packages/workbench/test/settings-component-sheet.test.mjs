@@ -27,11 +27,11 @@ test("the page of the component sheet draws one row of each form component, in t
   const section = manifest.settings[0].sections[0];
   const group = document.querySelector(`.set-group[data-group="${section.id}"]`);
   assert.ok(group, `the plugin page draws no section ${section.id}`);
-  const rows = [...group.querySelectorAll(".set-row")];
+  const rows = [...group.querySelectorAll(":is(.set-row, .set-row-wide)")];
   // The sheet names a component that the spec draws by its spec part, controlsToggle, whose declared component is Toggle (F1987-24.08).
   assert.deepEqual(rows.map((row) => row.dataset.component), sheet.components.map((component) => component.name.replace(/^controls/, "")));
   const wide = new Set(["Theme", "Order", "Status", "Chip"]);
-  assert.deepEqual(rows.map((row) => [row.dataset.component, row.querySelector(".set-row__name")?.textContent, row.classList.contains("set-row--wide")]),
+  assert.deepEqual(rows.map((row) => [row.dataset.component, row.querySelector(".set-row__name")?.textContent, row.classList.contains("set-row-wide")]),
     section.items.map((item) => [item.component, item.label, wide.has(item.component)]));
   assert.deepEqual((await ctx.status("core.settings-tab")).errors, []);
 });

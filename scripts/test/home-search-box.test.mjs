@@ -7,11 +7,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const page = read("../components-home.js");
-const css = read("../home.css");
-const go = read("../../workbench-mygo/src/components_home.go");
-const rust = read("../../workbench-gpuikit/src/components_home.rs");
-const controls = read("../../workbench-gpuikit/src/components_controls.rs");
+const page = read("../../packages/workbench/components-home.js");
+const css = read("../../packages/workbench/home.css");
+const go = read("../../packages/workbench-mygo/src/components_home.go");
+const rust = read("../../packages/workbench-gpuikit/src/components_home.rs");
+const controls = read("../../packages/workbench-gpuikit/src/components_controls.rs");
 
 /** The text of source outside its generated blocks. */
 const hand = (source) => source.replace(/[^\n]*generated:begin [\s\S]*?generated:end [^\n]*\n/g, "");

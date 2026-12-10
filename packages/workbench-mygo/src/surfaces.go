@@ -704,6 +704,9 @@ type surfaceLine struct {
 	visible bool
 	dim     bool
 	box     layout.Rect
+	// layer and raise order the host of the surface among the hosts of the window, so a raise of a layer is a change of its line.
+	layer int
+	raise int
 }
 
 // surfaceLines moves each surface that the frame seats to its box, and returns the lines of the surfaces.
@@ -718,21 +721,22 @@ func (s *Shell) surfaceLines() []surfaceLine {
 		if visible {
 			held.box = box
 		}
-		lines = append(lines, surfaceLine{held: held, unit: s.units[held.tab.Plugin], visible: visible, dim: visible && s.surfaceDimmed(id), box: held.box})
+		lines = append(lines, surfaceLine{held: held, unit: s.units[held.tab.Plugin], visible: visible, dim: visible && s.surfaceDimmed(id), box: held.box,
+			layer: s.seatLayer(held), raise: s.layerRaise(s.tabOfSurface(id))})
 	}
 	return lines
 }
 
 // seatLayer is the layer of the seat of a held surface, which orders its surface host among the hosts of the window
-// (docs/spec/native-surfaces.md#surface-host-container): 30 for a dialog, 20 for the tab of a layer, whose record carries the mark of the
-// layer, and for the overlay of such a tab, which takes the seat of the layer, and 10 for the surface of a card, a sidebar, another overlay
+// (docs/spec/native-surfaces.md#surface-host-container): dialogSeatLayer (30) for a dialog, layerSeatLayer (20) for the tab of a
+// layer, whose record carries the mark of the layer, and for the overlay of such a tab, which takes the seat of the layer, and 10 for the surface of a card, a sidebar, another overlay
 // or a service.
 func (s *Shell) seatLayer(held *heldSurface) int {
 	if held.dialog != nil {
-		return 30
+		return dialogSeatLayer
 	}
 	if held.tab.IsLayer() || s.layerOf(s.tabOfSurface(held.tab.ID)) != nil {
-		return 20
+		return layerSeatLayer
 	}
 	return 10
 }

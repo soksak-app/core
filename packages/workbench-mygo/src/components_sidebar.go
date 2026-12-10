@@ -9,26 +9,14 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// cardSurface draws the surface of the card id in its rectangle: it clips its content and takes the input of the card.
-func (s *Shell) cardSurface(c *ui.Context, id string, rect layout.Rect, inset float32, children func()) {
-	ui.Box(s.binder.Name(c, "core.card", id)).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
-		Size(float32(rect.W), float32(rect.H)).Background(s.palette.Card).Border(s.palette.CardBorder(), s.palette.Edge).Radius(s.palette.CardRadius()).
-		ObserveInput(s.placeInput(CardScope(id))).Clip().Column().Children(children)
-}
-
 // sidebarContent draws the box in which the frame of a sidebar is drawn.
 func sidebarContent(c *ui.Context, box layout.Rect, children func()) {
-	ui.Box(c).Size(float32(box.W), float32(box.H)).Children(children)
+	ui.Column(c).Size(float32(box.W), float32(box.H)).Clip().Children(children)
 }
 
 // sideToggleIcon draws the panel icon of a side in the header control of the side, in color.
 func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) {
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
-}
-
-// sidebarWhole draws the whole of a sidebar at its size, clipped to it.
-func sidebarWhole(c *ui.Context, width, height float32) ui.Element {
-	return ui.Column(c).Size(width, height).Clip()
 }
 
 // sidebarNamedSet draws the set of a named sidebar in its size, with the insets of the set and the name of the sidebar.
@@ -72,9 +60,10 @@ func hiddenSection(c *ui.Context, binder *Binder, item, name string, children fu
 	ui.Box(binder.Name(c, "core.sidebar.section.header", item)).Size(0, 0).Role(ui.RoleListItem).Label(name).Children(children)
 }
 
-// seatBox draws the box of the body of a section, which is the seat of its section surface, in box.
-func seatBox(c *ui.Context, place SidebarSeat, box layout.Rect, children func()) {
-	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Size(float32(box.W), float32(box.H)).Children(children)
+// seatBox draws the seat of a section, the element of the surface that the body of the section holds: it fills the body, which is sized
+// by sidebarSectionBody, and keeps the key, the group and the label of its surface.
+func seatBox(c *ui.Context, place SidebarSeat, children func()) {
+	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().Children(children)
 }
 
 // verticalScroll draws the scroll area of a vertical list in its size.
@@ -87,29 +76,35 @@ func listColumn(c *ui.Context, width float32, children func()) {
 	ui.Column(c).Width(width).Children(children)
 }
 
-// sectionColumn draws the column of a section in a vertical list, which fills the width.
-func sectionColumn(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, children func()) {
-	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).FillWidth().Role(ui.RoleGroup).Label(section.Name).Children(children)
+// generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSection draws one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at
+// the size its layout measures as the element name labelled by label of the item item: a row of the size width by height, and children
+// draws its items.
+func (s *Shell) sidebarSection(c *ui.Context, name, label, item string, width, height float32, children func()) {
+	sizeAxes(ui.Column(s.binder.Name(c, name, item)), width, height).Role(ui.RoleGroup).Label(label).Children(children)
 }
+
+// generated:end sidebarSection
+
+// generated:begin sidebarSectionBody by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSectionBody draws the body of a section: the slot where the view of its section surface is placed, at the size its layout
+// measures: a row of no element name, and children draws its items.
+func (s *Shell) sidebarSectionBody(c *ui.Context, width, height float32, children func()) {
+	sizeAxes(ui.Row(c), width, height).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end sidebarSectionBody
 
 // sectionRow draws the row of the sections of a horizontal list in its size.
 func sectionRow(c *ui.Context, width, room float32, children func()) {
 	ui.Row(c).Size(width, room).Children(children)
 }
 
-// sectionColumnWide draws the column of a section in a horizontal list at its width, which fills the height.
-func sectionColumnWide(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, wide float32, children func()) {
-	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Width(wide).FillHeight().Role(ui.RoleGroup).Label(section.Name).Children(children)
-}
-
 // setTabs draws the column that holds the tab strip and the body of the selected section.
 func setTabs(c *ui.Context, width, room float32, children func()) {
 	ui.Column(c).Size(width, room).Children(children)
-}
-
-// setSection draws the column of the selected section of a tab list, in which its body is drawn.
-func setSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, children func()) {
-	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Role(ui.RoleGroup).Label(section.Name).Children(children)
 }
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
@@ -151,7 +146,7 @@ func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
 // generated:end sidebarHeadLayout
 // generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-// hovered is the hover of the part cardFrame, which the caller passes; the row shows while it holds.
+// hovered is the hover of the part sidebarWindow, which the caller passes; the row shows while it holds.
 // sidebarFoldHold draws the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the
 // sidebar card or the keyboard focus is in it, keyed by its side: a row of no element name, and children draws its items.
 func (s *Shell) sidebarFoldHold(c *ui.Context, item string, children func(), hovered bool) {
@@ -278,6 +273,7 @@ func (s *Shell) sidebarGrip(c *ui.Context, side ui.Rect, name, command, key, edg
 // column on the card color that fills the place of the side, with its line on the inner edge of its side: a row of no element name, and
 // children draws its items. It returns the row, which its caller places.
 func (s *Shell) sidebarCard(c *ui.Context, children func(), side string) ui.Element {
+	side = s.choiceOr("sidebarCard", "side", side, "left", "left", "right", "top", "bottom")
 	row := ui.Column(c).FillHeight().FillWidth().Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Edge).Clip()
 	if side == "right" {
 		row.BorderWidth(0, 0, 0, s.palette.BorderWidth)
@@ -299,6 +295,7 @@ func (s *Shell) sidebarCard(c *ui.Context, children func(), side string) ui.Elem
 // end, that holds the button of the side and is shown while the content area of the stage is hovered: a row of no element name, and
 // children draws its items.
 func (s *Shell) sidebarEdge(c *ui.Context, children func(), side string, hovered bool) {
+	side = s.choiceOr("sidebarEdge", "side", side, "left", "left", "right", "top", "bottom")
 	row := ui.Row(c).AlignItems(ui.Center).Justify(ui.Center).Absolute()
 	if side == "left" {
 		row.Left(s.metrics.sidebarEdgeInset).TopPercent(30).Width(s.metrics.sidebarEdgeW).BottomPercent(30)
@@ -326,6 +323,7 @@ func (s *Shell) sidebarEdge(c *ui.Context, children func(), side string, hovered
 // in one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3. It presses the command
 // command with params under the element name name.
 func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, item string, params any, side string) ui.Element {
+	side = s.choiceOr("sidebarEdgeButton", "side", side, "top", "left", "right", "top", "bottom")
 	color, background, edge := s.palette.Fg3, ui.Color{}, ui.Color{}
 	vertical := false
 	if side == "left" {
@@ -420,29 +418,27 @@ type SidebarMetrics struct {
 	// text of a chip in the font stack TabFont, TabPadY and TabPadX its padding, TabRadius its radius and TabBg its background; TabGap
 	// is the gap between the chips, TabsMb the margin below the row, and TabMissOpacity the opacity of the chip of a missing section.
 	TabText, TabPadY, TabPadX, TabRadius, TabGap, TabsMb, TabMissOpacity float32
-	// TabRingW and TabRingMix are the width and the accent share of the ring of the selected chip, an inset shadow that takes no room
-	// (set-tab-ring-w and set-tab-ring-mix).
-	TabRingW, TabRingMix float32
-	TabFont              string
-	TabBg                ui.Color
-	HeadH                float32
+	// TabRingMix is the accent share of the ring of the selected chip, an inset shadow that takes no room (set-tab-ring-mix).
+	TabRingMix float32
+	TabFont    string
+	TabBg      ui.Color
+	HeadH      float32
 	// SidebarHeadGap is the gap between the items of the head of a window sidebar, the design .sb-h metric sidebar-head-gap; the head is
 	// HeadH high, the head of a card (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	SidebarHeadGap float32
 	FootH          float32
 	SectionMinH    float32
-	// SectionHeadWeight and SectionHeadFont are the weight and the font stack of the name of a section, which the page draws in the font of
-	// the system whatever font the settings choose.
-	SectionHeadWeight float32
-	SectionHeadFont   string
+	// TabWeight and TabWeightOn are the weights of the text of a chip and of the selected chip, which sidebarTab draws (weight-regular
+	// and weight-strong). SectionHeadFont is the font stack of the name of a section, which the page draws in the font of the system
+	// whatever font the settings choose.
+	TabWeight, TabWeightOn float32
+	// TabLine is the line height of the text of a chip as a share of its size (sidebar-section-line), rounded up as sidebarTab draws it.
+	TabLine         float32
+	SectionHeadFont string
 	// SectionHeadLine is the line height of the name of a section, the ratio of the chrome metrics that every text of the workbench has.
 	SectionHeadLine float32
 	// ChipOnMix is the share of the accent that the selected tab of a `tabs` set takes as its background (the design .c-seg-b.on).
 	ChipOnMix float32
-	// SectionHeadMix and SectionHeadHoverMix are the shares of the text color over the card in a section band, and in a band under
-	// the pointer.
-	SectionHeadMix      float32
-	SectionHeadHoverMix float32
 	// StatusPad is the side padding of a status line; its gap is the step u-3 of the generated sidebarStatus. BorderWidth and
 	// StatusText follow the settings of the window: the width of a line and the size of a caption.
 	StatusPad, BorderWidth, StatusText float32
@@ -458,11 +454,11 @@ type SidebarMetrics struct {
 func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width float32) float32 {
 	rows, x := float32(1), float32(0)
 	for _, id := range frame.Order {
-		name, weight := id, int(metrics.SectionHeadWeight)
+		name, weight := id, int(metrics.TabWeight)
 		if section, ok := sectionOf(frame, id); ok {
 			name = section.Name
 			if section.ID == frame.Tab {
-				weight = 600
+				weight = int(metrics.TabWeightOn)
 			}
 		}
 		chip := spanWidth(c, ui.Span{Text: name, Size: metrics.TabText, Font: metrics.TabFont, Weight: weight}) + 2*metrics.TabPadX
@@ -485,6 +481,19 @@ func sidebarColors(metrics *SidebarMetrics, palette Palette) {
 	metrics.Warn, metrics.Rail = palette.Focus, palette.Rail
 }
 
+// generated:begin sidebarWindow by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarWindow draws the frame of a window sidebar: a card at one side of the work area that holds the head row and the set, clipped to
+// its rectangle as the element name labelled by label of the item item: a row, and children draws its items. It returns the row, which its
+// caller places.
+func (s *Shell) sidebarWindow(c *ui.Context, name, item, label string, children func(hovered bool), left, top, width, height float32) ui.Element {
+	row := ui.Column(s.binder.Name(c, name, item)).Background(s.palette.Card).BorderWidth(s.palette.CardBorder(), s.palette.CardBorder(), s.palette.CardBorder(), s.palette.CardBorder()).BorderColor(s.palette.Edge).Radius(s.palette.CardRadius()).Clip().Absolute().Left(left).Top(top).Width(width).Height(height).Role(ui.RoleGroup).Label(label)
+	return row.Children(func() {
+		children(row.Hovered())
+	})
+}
+
+// generated:end sidebarWindow
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarHead draws the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its
@@ -511,7 +520,7 @@ func (s *Shell) sidebarLineHold(c *ui.Context, children func()) {
 // sidebarTabsBox draws the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip: a row of no
 // element name, and children draws its items.
 func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children func()) {
-	ui.Column(c).Size(width, height).Children(children)
+	sizeAxes(ui.Column(c), width, height).Children(children)
 }
 
 // generated:end sidebarTabsBox

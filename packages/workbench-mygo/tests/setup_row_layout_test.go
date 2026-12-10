@@ -43,7 +43,8 @@ func TestTheSetupRowKeepsItsStateInTheControlColumn(t *testing.T) {
 	if !ok {
 		t.Fatalf("the file %q of the row is not in the tree", file)
 	}
-	want := row.Bounds.X + row.Bounds.W - 260
+	// The row is settingsRow of the spec, which carries the padding of a row, so its control column ends set-row-pad-x inside it.
+	want := row.Bounds.X + row.Bounds.W - 14 - 260
 	if math.Abs(float64(caption.Bounds.X-want)) > 0.5 {
 		t.Fatalf("the file caption starts at x %v, the control column of the row at %v (row %+v)", caption.Bounds.X, want, row.Bounds)
 	}

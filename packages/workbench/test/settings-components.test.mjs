@@ -69,7 +69,7 @@ test("Button has the variants and the sizes of the design and runs its command",
   for (const variant of ["ghost", "danger"]) {
     assert.equal(place(sc.button({ label: variant, variant, command: "core.settings.open" })).dataset.variant, variant);
   }
-  assert.throws(() => sc.button({ label: "x", variant: "loud", command: "core.settings.open" }), /button variant loud is not one of/);
+  assert.throws(() => sc.button({ label: "x", variant: "loud", command: "core.settings.open" }), /controlsButton variant loud is not one of/);
 });
 
 test("Toggle is the switch of the design and runs its command with the other state", () => {
@@ -286,20 +286,18 @@ test("the searches of 설치됨 and 찾아보기 are the Search of the design", 
 // background with the rule border, and the rail border while the set is edited.
 test("SetList draws each set as the set card of the design", () => {
   const set = { id: "one", title: "하나", layout: "list", sections: [] };
-  const plain = style(place(sc.setRow({ set, usedBy: [] })));
-  assert.deepEqual([...sides(plain, "padding"), plain.columnGap, plain.borderRadius, plain.backgroundColor],
-    ["var(--set-card-pad-y)", "var(--set-card-pad-x)", "var(--set-card-pad-y)", "var(--set-card-pad-x)", "var(--set-card-gap)", "var(--set-card-r)", "var(--bg)"]);
+  // The card is the generated settingsSetCard, whose rule states its padding, gap, corner, background and edges (F1987-40.05).
+  const sheet = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  const card = sheet.match(/\n\.set-set\{([^}]*)\}/)?.[1] ?? "";
+  for (const part of ["padding:var(--set-card-pad-y) var(--set-card-pad-x)", "gap:var(--set-card-gap)", "border-radius:var(--set-card-r)", "background:var(--bg)",
+    "border:var(--bw) solid var(--rule)"]) assert.ok(card.includes(part), `the set card has no ${part}: ${card}`);
+  assert.match(sheet, /\n\.set-set\.set-set--on\{border-color:var\(--rail\)\}/);
   assert.equal(place(sc.setRow({ set, usedBy: [], editing: true })).classList.contains("set-set--on"), true);
   // The lines of the body stand set-card-line-gap apart (.set-meta and .miss-note have the margin 6 of the design), and the head holds
   // the name, the badge and the users set-card-name-gap apart (.set-n).
   const row = place(sc.setRow({ set, usedBy: [] }));
-  assert.equal(style(row.querySelector(".set-set__body")).rowGap, "var(--set-card-line-gap)");
-  assert.equal(style(row.querySelector(".set-set__head")).columnGap, "var(--set-card-name-gap)");
-  // The DOM of the tests computes no border color from a custom property, so the rules state the colors.
-  const sheet = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
-  const rule = (selector) => sheet.match(new RegExp(`\\n${selector.replace(".", "\\.")} \\{([^}]*)\\}`))?.[1] ?? "";
-  assert.match(rule(".set-set"), /border-color: var\(--rule\);/);
-  assert.match(rule(".set-set--on"), /border-color: var\(--rail\);/);
+  assert.equal(style(row.querySelector(".set-set__body")).gap, "var(--set-card-line-gap)");
+  assert.equal(style(row.querySelector(".set-set__head")).gap, "var(--set-card-name-gap)");
 });
 
 // The head of the page installed is the toolbar of the design: one wrapping line of the Search set-tool-search-w wide, the filter as the Segmented
@@ -351,7 +349,7 @@ test("Theme draws one swatch per theme in the colors of the mode, and the chosen
   const chosen = grid.children[1];
   assert.equal(chosen.getAttribute("aria-checked"), "true");
   assert.equal(chosen.dataset.command, "core.settings.theme");
-  assert.equal(chosen.querySelector(".set-theme__n").textContent, themes[1].name);
+  assert.equal(chosen.querySelector(".set-theme__label").textContent, themes[1].name);
   assert.equal(style(chosen.querySelector(".set-theme__pv")).height, "var(--theme-box-h)");
   assert.equal(style(grid).gap, "var(--theme-grid-gap)");
 });

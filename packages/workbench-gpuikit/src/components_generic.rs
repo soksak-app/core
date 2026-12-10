@@ -59,7 +59,13 @@ impl GenericText {
             mono,
             accented,
             text_size: text_size.into(),
-            tone: tone.into(),
+            tone: crate::components::choice_or(
+                "genericText",
+                "tone",
+                tone.into(),
+                "default",
+                &["default", "muted", "warn", "accent"],
+            ),
             text_weight: text_weight.into(),
             look: look.unframed(),
         }
@@ -197,7 +203,13 @@ impl GenericElapsedText {
             named: None,
             label: label.into(),
             accented,
-            tone: tone.into(),
+            tone: crate::components::choice_or(
+                "genericElapsedText",
+                "tone",
+                tone.into(),
+                "default",
+                &["default", "muted", "warn", "accent"],
+            ),
             look: look.unframed(),
         }
     }
@@ -284,6 +296,21 @@ impl GenericRow {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for GenericRow {
@@ -327,8 +354,20 @@ impl GenericColumn {
     ) -> Self {
         Self {
             fill,
-            align: align.into(),
-            scroll: scroll.into(),
+            align: crate::components::choice_or(
+                "genericColumn",
+                "align",
+                align.into(),
+                "stretch",
+                &["stretch", "start", "center", "end"],
+            ),
+            scroll: crate::components::choice_or(
+                "genericColumn",
+                "scroll",
+                scroll.into(),
+                "none",
+                &["none", "y"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -338,6 +377,21 @@ impl GenericColumn {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -396,7 +450,13 @@ impl GenericButton {
             name: name.into(),
             label: label.into(),
             disabled,
-            tone: tone.into(),
+            tone: crate::components::choice_or(
+                "genericButton",
+                "tone",
+                tone.into(),
+                "default",
+                &["default", "accent"],
+            ),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -862,6 +922,11 @@ impl RenderOnce for GenericSelect {
             let state = state.read(cx);
             (state.open, state.at, state.trigger, state.focus.clone())
         };
+        // The list closes as the focus leaves the box, as by Tab, Shift+Tab or a command; a choice gives the focus back to the box.
+        let open = open && focus.is_focused(window);
+        if !open && state.read(cx).open {
+            state.update(cx, |state, _| state.open = false);
+        }
         let count = self.options.len();
         // The list opens with the checked option highlighted, else the first.
         let set_open: Change<bool> = Rc::new({
@@ -1000,15 +1065,6 @@ impl RenderOnce for GenericSelect {
             .when(!off, |face| {
                 let press = press.clone();
                 face.on_click(move |_, window, cx| press(window, cx))
-            })
-            // Tab closes the list as the focus leaves the box.
-            .on_key_down({
-                let set_open = set_open.clone();
-                move |event: &KeyDownEvent, window, cx| {
-                    if open && event.keystroke.key == "tab" {
-                        set_open(false, window, cx);
-                    }
-                }
             })
             .child(select)
             .on_prepaint({
@@ -1286,8 +1342,20 @@ impl GenericCard {
         look: FrameLook,
     ) -> Self {
         Self {
-            tone: tone.into(),
-            color: color.into(),
+            tone: crate::components::choice_or(
+                "genericCard",
+                "tone",
+                tone.into(),
+                "default",
+                &["default", "start", "end", "warn", "answering", "none"],
+            ),
+            color: crate::components::choice_or(
+                "genericCard",
+                "color",
+                color.into(),
+                "none",
+                &["none", "0", "1", "2", "3", "4", "5"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1297,6 +1365,21 @@ impl GenericCard {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -1848,7 +1931,13 @@ impl GenericList {
     /// new returns the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout grid.
     pub fn new(layout: impl Into<SharedString>, _look: FrameLook) -> Self {
         Self {
-            layout: layout.into(),
+            layout: crate::components::choice_or(
+                "genericList",
+                "layout",
+                layout.into(),
+                "column",
+                &["column", "grid"],
+            ),
             children: Vec::new(),
         }
     }
@@ -1857,6 +1946,21 @@ impl GenericList {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -1904,6 +2008,21 @@ impl GenericListRow {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for GenericListRow {
@@ -1948,6 +2067,21 @@ impl GenericListScroll {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -2007,6 +2141,21 @@ impl GenericListSpace {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for GenericListSpace {
@@ -2064,6 +2213,21 @@ impl GenericCaretMirror {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -2283,6 +2447,21 @@ impl GenericSuggestAnchor {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }

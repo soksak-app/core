@@ -329,13 +329,13 @@ export function verify(controls = null) {
         `다른 scale 에 놓인 표면 ${elsewhere.length}${elsewhere.length ? ` (${elsewhere.join(", ")}, display ${scale})` : ""} · ` +
         `${placed.settled ? "정지" : "갱신 중"} (seq ${placed.seq})${landedAt}`);
 
-  const transformed = [...plane.querySelectorAll(".card")]
+  const transformed = [...plane.querySelectorAll("[data-card-id]")]
     .filter((el) => el.style.transform && el.style.transform !== "none").length;
   add("V8 뷰가 transform 을 안 쓴다", transformed === 0, `${transformed}개 카드에 transform`);
 
   // V9 — if the stroke of the outline passes inside the card, the native surface covers it in the application.
   const origin = plane.getBoundingClientRect();
-  const renderedCards = [...plane.querySelectorAll(".card")].map((el) => {
+  const renderedCards = [...plane.querySelectorAll("[data-card-id]")].map((el) => {
     const r = el.getBoundingClientRect();
     return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
   });

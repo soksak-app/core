@@ -5,6 +5,9 @@ import { fitLines } from "./components-form.js";
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end in the document doc, showing text, exposed when name is a string. */
 export function genericTextElement(doc, { name = null, text = "", textSize = "default", tone = "default", textWeight = "default", mono = false, accented = false } = {}) {
+  if (!["default","caption"].includes(textSize)) throw new Error(`genericText textSize ${textSize} is not one of default, caption`);
+  if (!["default","muted","warn","accent"].includes(tone)) throw new Error(`genericText tone ${tone} is not one of default, muted, warn, accent`);
+  if (!["default","strong"].includes(textWeight)) throw new Error(`genericText textWeight ${textWeight} is not one of default, strong`);
   const el = doc.createElement("span");
   el.className = "spec-text";
   el.dataset.textSize = textSize;
@@ -35,6 +38,7 @@ export function genericDividerElement(doc, { label = "" } = {}) {
 // generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form time, the clock time of the start after its first hour in the document doc, showing label, exposed when name is a string. */
 export function genericElapsedTextElement(doc, { name = null, label = "", tone = "default", accented = false } = {}) {
+  if (!["default","muted","warn","accent"].includes(tone)) throw new Error(`genericElapsedText tone ${tone} is not one of default, muted, warn, accent`);
   const el = doc.createElement("span");
   el.className = "spec-elapsed";
   el.dataset.tone = tone;
@@ -61,6 +65,8 @@ export function genericRowApply(root) {
 // generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates the div of a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props in the document doc and returns it. */
 export function genericColumnElement(doc, { fill = false, align = "stretch", scroll = "none" } = {}) {
+  if (!["stretch","start","center","end"].includes(align)) throw new Error(`genericColumn align ${align} is not one of stretch, start, center, end`);
+  if (!["none","y"].includes(scroll)) throw new Error(`genericColumn scroll ${scroll} is not one of none, y`);
   return genericColumnApply(doc.createElement("div"), { fill, align, scroll });
 }
 
@@ -77,6 +83,7 @@ export function genericColumnApply(root, { fill = false, align = "stretch", scro
 // generated:begin genericButton by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates a push button of a spec surface: its label in an edged box, filled with the accent for the tone accent in the document doc, showing label, exposed as the element name. */
 export function genericButtonElement(doc, { name, label, tone = "default", disabled = false } = {}) {
+  if (!["default","accent"].includes(tone)) throw new Error(`genericButton tone ${tone} is not one of default, accent`);
   const el = doc.createElement("button");
   el.className = "spec-button";
   el.type = "button";
@@ -287,6 +294,8 @@ export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows 
 // generated:begin genericCard by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates the div of a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border in the document doc and returns it. */
 export function genericCardElement(doc, { tone = "default", color = "none" } = {}) {
+  if (!["default","start","end","warn","answering","none"].includes(tone)) throw new Error(`genericCard tone ${tone} is not one of default, start, end, warn, answering, none`);
+  if (!["none","0","1","2","3","4","5"].includes(color)) throw new Error(`genericCard color ${color} is not one of none, 0, 1, 2, 3, 4, 5`);
   return genericCardApply(doc.createElement("div"), { tone, color });
 }
 
@@ -407,6 +416,7 @@ export function genericRichTextElement(doc, { blocks = [], onAccent = false } = 
 // generated:begin genericList by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates the div of the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout grid in the document doc and returns it. */
 export function genericListElement(doc, { layout = "column" } = {}) {
+  if (!["column","grid"].includes(layout)) throw new Error(`genericList layout ${layout} is not one of column, grid`);
   return genericListApply(doc.createElement("div"), { layout });
 }
 

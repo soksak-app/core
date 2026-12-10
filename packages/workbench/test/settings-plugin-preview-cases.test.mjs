@@ -16,7 +16,7 @@ const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();
 
-const section = () => document.querySelector('#settingsTab [data-expose="core.settings-tab.pane"] > section');
+const section = () => document.querySelector('#settingsTab [data-expose="core.settings-tab.pane"] > .set-group');
 const text = (el) => el?.textContent ?? null;
 const badges = (root) => [...root.querySelectorAll(".set-badge")].map((el) => [el.textContent, el.dataset.tone]);
 
@@ -50,12 +50,12 @@ test("every case of pages of settings-plugin-preview.json shows the page before 
     await ctx.run("core.settings-tab.nav", { page: "browse" });
     await ctx.run("core.settings-tab.plugin", { plugin });
     const box = section().querySelector(":scope > .set-box");
-    const card = box.querySelector('.set-row[data-row="install"]');
+    const card = box.querySelector('.set-plugin-preview[data-row="install"]');
     const requires = box.querySelector('.set-row[data-row="requires"]');
     const need = [...requires.querySelectorAll(".set-need")];
     assert.deepEqual({
       title: text(card.querySelector(".set-row__name")),
-      badges: badges(card.querySelector(".set-row__label")),
+      badges: badges(card.querySelector(".set-plugin-row__head")),
       meta: text(card.querySelector(".set-plugin-meta")),
       install: text(card.querySelector('[data-expose="core.settings-tab.plugins.action"]')),
       info: ["category", "maker", "installs", "updated", "sidecars", "contributes"].map((key) => {

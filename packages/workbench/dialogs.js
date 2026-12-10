@@ -68,12 +68,10 @@ export function openDialog({ plugin, name, params, opener, signal, modal }) {
   if (modal !== null) throw new Error(`view call runtime.dialog.open: the window shows the modal ${modal}`);
   if (signal.aborted) throw new Error("cancelled");
   const surface = declared.surface(opener, params);
-  const slot = parts.dialogSeat();
+  const slot = parts.dialogSeatElement(document);
   slot.dataset.nativeSurface = "view";
   slot.dataset.nativeSurfaceId = surface.surfaceId;
   slot.dataset.nativeSeat = "dialog";
-  // The dialog stands over every other surface; the native container keeps its host above the others (docs/spec/native-surfaces.md).
-  slot.dataset.nativeLayer = "30";
   slot.dataset.nativePlugin = plugin;
   slot.dataset.nativeTitle = name;
   slot.dataset.nativeDim = "false";
@@ -156,12 +154,10 @@ export function openModal({ plugin, params, place, opener }) {
   const id = `dialog/${nameOfWindow()}/${plugin}/${MODAL_DIALOG}-${modalCount}`;
   const surface = { ...registeredPlugin(plugin).surface(id), surfaceId: id, pluginId: plugin, params, section: null,
     dialog: { name: MODAL_DIALOG, opener }, modal: true };
-  const slot = parts.dialogSeat();
+  const slot = parts.dialogSeatElement(document);
   slot.dataset.nativeSurface = "view";
   slot.dataset.nativeSurfaceId = id;
   slot.dataset.nativeSeat = "dialog";
-  // The modal stands over every other surface, as a dialog does (docs/spec/native-surfaces.md).
-  slot.dataset.nativeLayer = "30";
   slot.dataset.nativePlugin = plugin;
   slot.dataset.nativeTitle = MODAL_DIALOG;
   slot.dataset.nativeDim = "false";

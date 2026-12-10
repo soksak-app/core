@@ -16,6 +16,10 @@ use crate::{
     surfaces::SurfaceSlots,
 };
 
+/// Prepainting is the proof that a report comes from the prepaint of an element of this module, which alone can make it: the frame
+/// starts its reports when the root prepaints, so no render reports ([Binder::report]).
+pub struct Prepainting(());
+
 /// Root is the root element of a window: it fills the window with its children, starts the element tree and the surface slots of
 /// the frame when its prepaint begins and commits them when its paint begins, where the frame decides its surface lines before GPUI
 /// presents it (K3). GPUI prepaints the root, the deferred draws, the prompt and the tooltip before it paints the root
@@ -246,7 +250,11 @@ impl Bound {
     pub fn command(mut self, command: impl Into<SharedString>) -> Self {
         let command = command.into();
         if !declarations().is_command(&command) {
-            panic!("command {command} is not declared");
+            // An undeclared command, as a spec of a plugin may name, leaves the element without a command.
+            return crate::components::fell_back(
+                format!("command {command} is not declared"),
+                self,
+            );
         }
         self.command = Some(command);
         self
@@ -279,10 +287,11 @@ impl Bound {
     /// in the layout holds its parts as children, so a part of an element in the layout, or a part in the layout, stops the build.
     pub fn part(mut self, part: Bound) -> Self {
         if self.child.is_some() || part.child.is_some() {
-            panic!(
+            let text = format!(
                 "{}: the part {} is recorded only out of the layout",
                 self.name, part.name
             );
+            return crate::components::fell_back(text, self);
         }
         self.parts.push(part);
         self
@@ -364,7 +373,8 @@ impl Bound {
             self.binder.record_focus(focus);
         }
         if let Some((key, value)) = self.report.take() {
-            self.binder.report_at(self.name.clone(), key, value, bounds);
+            self.binder
+                .report_at(&Prepainting(()), self.name.clone(), key, value, bounds);
         }
         if let (Some(key), Some(bounds)) = (self.measure.take(), bounds) {
             let value = serde_json::json!({
@@ -373,7 +383,8 @@ impl Bound {
                 "w": f32::from(bounds.size.width),
                 "h": f32::from(bounds.size.height),
             });
-            self.binder.report(self.name.clone(), key, value);
+            self.binder
+                .report(&Prepainting(()), self.name.clone(), key, value);
         }
         for part in &mut self.parts {
             part.record(None, window);
@@ -465,7 +476,8 @@ impl Element for Bound {
 /// declared returns name when the declaration holds it as an element name and stops the build with the name otherwise.
 fn declared(name: SharedString) -> SharedString {
     if !declarations().is_element(&name) {
-        panic!("element name {name} is not declared");
+        // An undeclared name, as a spec of a plugin may give, keeps its name and queues its error.
+        return crate::components::fell_back(format!("element name {name} is not declared"), name);
     }
     name
 }
@@ -535,6 +547,7 @@ impl Element for Measured {
         cx: &mut App,
     ) {
         self.binder.report(
+            &Prepainting(()),
             self.name.clone(),
             self.key.clone(),
             serde_json::json!({
@@ -562,6 +575,83 @@ impl Element for Measured {
         if let Some(child) = child {
             child.paint(window, cx);
         }
+    }
+}
+
+/// Reported is an element of no size that reports value under name for key in the frame that draws it. The binder starts the reports
+/// of a frame when its root prepaints, after the render of the views, so a component reports in prepaint, as [Measured] does, and a
+/// value that the render computes reaches the frame through this element.
+pub struct Reported {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    value: Option<serde_json::Value>,
+}
+
+impl Reported {
+    /// new returns the element that reports value under name for key.
+    pub fn new(
+        binder: Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        value: serde_json::Value,
+    ) -> Self {
+        Self {
+            binder,
+            name: name.into(),
+            key: key.into(),
+            value: Some(value),
+        }
+    }
+}
+
+impl Element for Reported {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        (window.request_layout(Style::default(), [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+        // default: a second prepaint of the same element reports the value it reported first.
+        let value = self.value.clone().unwrap_or(serde_json::Value::Null);
+        self.binder
+            .report(&Prepainting(()), self.name.clone(), self.key.clone(), value);
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
     }
 }
 

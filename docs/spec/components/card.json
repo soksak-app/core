@@ -105,7 +105,8 @@
         "text": {
           "scale": "text-caption-at-base",
           "color": "muted"
-        }
+        },
+        "gridRow": "-2 / -1"
       },
       "states": [],
       "behaviors": [],
@@ -322,7 +323,15 @@
         "page": {
           "class": "ui-button"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "debugTimelineRow",
+          "look": {
+            "fixed": true
+          }
+        }
+      ]
     },
     {
       "name": "cardToolRow",
@@ -366,7 +375,21 @@
           "class": "chrome__acts",
           "tag": "span"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "cardOverlayRow",
+          "after": true,
+          "look": {
+            "margin": [
+              "u-0",
+              "u-0",
+              "u-0",
+              "u-0"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "cardTabStrip",
@@ -606,7 +629,8 @@
         "align": "center",
         "gap": "card-acts-gap",
         "fixed": true,
-        "push": "end"
+        "push": "end",
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
@@ -639,6 +663,39 @@
       }
     },
     {
+      "name": "planeRailBox",
+      "family": "card",
+      "summary": "the box that places the rail of the plane at its inset, in its size",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "rail",
+          "kind": "children"
+        },
+        {
+          "name": "inset",
+          "kind": "length"
+        },
+        {
+          "name": "size",
+          "kind": "size"
+        }
+      ],
+      "parts": {
+        "kind": "box",
+        "children": "rail"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "plane-rail-box"
+        }
+      }
+    },
+    {
       "name": "planeFocusMark",
       "family": "card",
       "summary": "the focus mark at the four corners of the focused card body",
@@ -651,7 +708,8 @@
       "look": {
         "color": "focus",
         "length": "focus-mark-len",
-        "thick": "focus-mark-t"
+        "thick": "focus-mark-t",
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
@@ -690,6 +748,26 @@
               "alpha": "sp-line-crossing-mix"
             }
           }
+        },
+        {
+          "modifier": "virtual",
+          "root": {
+            "setting": "fullRule",
+            "value": "over"
+          },
+          "look": {
+            "level": 70
+          }
+        },
+        {
+          "modifier": "virtual",
+          "root": {
+            "setting": "fullRule",
+            "value": "none"
+          },
+          "look": {
+            "hidden": true
+          }
         }
       ],
       "targets": {
@@ -727,7 +805,8 @@
         "border": "drop-border",
         "edge": "focus",
         "radius": "r",
-        "seam": "square"
+        "seam": "square",
+        "level": "drop"
       },
       "states": [],
       "behaviors": [],
@@ -785,7 +864,8 @@
           "alpha": "sp-grip-mix"
         },
         "active": "focus",
-        "transition": "grip-transition"
+        "transition": "grip-transition",
+        "level": "divider"
       },
       "states": [],
       "behaviors": [
@@ -1123,7 +1203,8 @@
       "targets": {
         "page": {
           "class": "bar-tab__root",
-          "grow": "group__rename"
+          "grow": "group__rename",
+          "fill": "project-column"
         }
       }
     },
@@ -1248,14 +1329,22 @@
         "rows": [
           "head-h",
           "foot-h"
-        ]
+        ],
+        "children": {
+          "head": "chrome",
+          "foot": "status",
+          "slot": "slot"
+        },
+        "sidebars": "sidebarCard",
+        "focusLevel": "divider"
       },
       "states": [],
       "behaviors": [],
       "targets": {
         "page": {
           "class": "card",
-          "focused": "focused"
+          "focused": "focused",
+          "identity": "card-id"
         }
       }
     },
@@ -1295,6 +1384,66 @@
         "page": {
           "class": "tab",
           "name": "tab__name",
+          "card": "card"
+        }
+      }
+    },
+    {
+      "name": "groupCard",
+      "family": "card",
+      "summary": "the frame and the body of a group card",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "group"
+      },
+      "look": {
+        "head": "card",
+        "line": {
+          "gap": "edge",
+          "seam": "rule"
+        },
+        "body": {
+          "of": "bg",
+          "into": "card",
+          "fade": "group-fill-fade"
+        },
+        "frame": "edge",
+        "owned": "rail",
+        "focus": "focus",
+        "focusFade": "group-focus-fade"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "group",
+          "focus": "group-focus"
+        }
+      }
+    },
+    {
+      "name": "cardHead",
+      "family": "card",
+      "summary": "the head row of a content card",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "head",
+        "dot": "cardHeadDot"
+      },
+      "look": {
+        "pad": "card-head-pad",
+        "gap": "card-head-gap",
+        "line": "line"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome",
           "card": "card"
         }
       }

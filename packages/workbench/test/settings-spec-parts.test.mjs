@@ -39,7 +39,7 @@ test("the meta line of a plugin row is the paragraph settingsPluginMeta on the p
   assert.match(blockOf(CSS, "settingsPluginMeta"), /font-family:var\(--ui-mono-font\);font-size:var\(--set-text-xs\)/);
   assert.match(blockOf(CSS, "settingsPluginMeta"), /padding:var\(--set-plugin-meta-gap\) 0 0 0/);
   assert.ok(!read("packages/workbench/components-plugins.js").includes("function plugMeta("), "the page keeps plugMeta");
-  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginMetaElement\(document, \{ text: /g)?.length, 3);
+  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginMetaElement\(document, \{ text: /g)?.length, 4);
 });
 
 test("the list of plugin rows is the column settingsPluginList on the page", () => {
@@ -108,7 +108,7 @@ test("the group name above a row of a search result is the line settingsSearchCr
 test("the side of the page head is the column settingsHeadScope on the page", () => {
   generated("settingsHeadScope", ".set-head__scope");
   assert.equal(parts.settingsHeadScopeElement(document).className, "set-head__scope");
-  assert.match(blockOf(CSS, "settingsHeadScope"), /\.set-head__scope\{display:flex;flex-direction:column;align-items:flex-start\}/);
+  assert.match(blockOf(CSS, "settingsHeadScope"), /\.set-head__scope\{display:flex;flex-direction:column;align-items:flex-start;min-width:0\}/);
   const components = read("packages/workbench/settings-components.js");
   assert.match(handOf(components), /const side = settingsHeadScopeElement\(document\);/);
   assert.ok(!handOf(components).includes('element("div", "set-head__scope")'), "the page keeps a hand side of the head");
@@ -158,12 +158,24 @@ test("the chips of Browse are the radios settingsBrowseCategory on the page, eac
   assert.match(read("packages/workbench/settings-plugins.js"), /settingsBrowseCategoryElement\(document, \{/);
 });
 
-test("the side list of a sidebar group is the list settingsSideList on the page, named by its label, with no border", () => {
+test("the side list of a sidebar group is the list settingsSideList on the page, named by its label, with no border but the rule between two rows", () => {
   generated("settingsSideList", ".set-side-list");
   const list = parts.settingsSideListElement(document, { label: "사이드바" });
   assert.equal(list.getAttribute("role"), "list");
   assert.equal(list.getAttribute("aria-label"), "사이드바");
   assert.equal(list.className, "set-side-list");
-  assert.ok(!/border/.test(blockOf(CSS, "settingsSideList")), "the side list draws no border");
+  assert.ok(!/border/.test(blockOf(CSS, "settingsSideList").replace(".set-side-list>*+*{border-top:var(--bw) solid var(--rule)}", "")),
+    "the side list draws no border but the rule between two rows");
   assert.match(read("packages/workbench/settings-components.js"), /settingsSideListElement\(document, \{ label \}\)/);
+});
+
+// A row of chips and badges in one line is settingsChips of the spec (F1987-45.47): a span, u-2 apart, centered across, wrapping.
+test("a row of chips is the line settingsChips on the page, and chipRow draws it", async () => {
+  generated("settingsChips", ".set-chips");
+  assert.equal(parts.settingsChipsElement(document).outerHTML, '<span class="set-chips"></span>');
+  assert.match(blockOf(CSS, "settingsChips"), /\.set-chips\{display:flex;align-items:center;gap:var\(--u-2\);flex-wrap:wrap\}/);
+  const { chipRow } = await import("../settings-components.js");
+  const row = chipRow([document.createElement("i")]);
+  assert.equal(row.outerHTML, '<span class="set-chips"><i></i></span>');
+  assert.match(read("packages/workbench/settings-components.js"), /settingsChipsElement\(document\)/);
 });

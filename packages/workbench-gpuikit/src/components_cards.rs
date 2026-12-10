@@ -19,7 +19,7 @@ use crate::{
     binder::{Amount, Binder, Press},
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
-    components_binder::Bound,
+    components_binder::{Bound, Reported},
     components_controls::{
         Badge, Choice, ControlsOverlayToggle, ControlsSegmented, Tone, choosing,
     },
@@ -292,7 +292,6 @@ impl CardHead {
 
 impl RenderOnce for CardHead {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
         // The strip keeps its scroll position across frames in the window, under the key of the card.
         let strip = window
             .use_keyed_state(
@@ -341,20 +340,13 @@ impl RenderOnce for CardHead {
             .into_iter()
             .map(|(side_key, tool)| head_tool(&binder, side_key, tool, look, true))
             .collect();
-        let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
-        let row = div()
-            .w(self.size.0)
-            .h(self.size.1)
-            .flex_shrink_0()
-            .flex()
-            .flex_row()
-            .items_center()
-            .px(d.length("card-head-pad"))
-            .gap(d.length("card-head-gap"))
-            .overflow_hidden()
-            .border_b(look.palette.bw)
-            .border_color(self.line)
-            .child(CardHeadDot::new(head_dot_look(look)))
+        // The tool row stands directly after the row of the overlay toggles while the tab has toggles and the head draws no badge
+        // between them, as the page draws .chrome__overlays:not([hidden]) + .chrome__acts, which a fold into ⋯ keeps (cardToolRow of
+        // the spec, F1987-46.2).
+        let after = !toggles.is_empty() && self.badge.is_none();
+        let tools = tool_parts(&binder, &key, look, (self.tools, tools_fit), after);
+        // The row is cardHead of the spec, with its dot first.
+        let row = card_head_row(look, self.size.0, self.size.1, self.line)
             .child(button(
                 ("core.card.space-apps", "core.space.apps"),
                 "card-tabs",
@@ -466,13 +458,14 @@ fn head_acts(tools: &[HeadTool], tools_fit: ToolsFit) -> Map<String, Value> {
 }
 
 /// tool_parts draws the tools of the head of key in the stage tools_fit: in the stage `bar` the tool row with the two group split
-/// tools in one frame, in the stage `menu` the kept tools, and each tool that the stage does not show out of the layout.
+/// tools in one frame, in the stage `menu` the kept tools, and each tool that the stage does not show out of the layout. after tells
+/// that the tool row stands directly after the shown row of the overlay toggles, where it takes no free room of the head (F1987-46.2).
 fn tool_parts(
     binder: &Rc<Binder>,
     key: &SharedString,
     look: Look,
-    tools: Vec<HeadTool>,
-    tools_fit: ToolsFit,
+    (tools, tools_fit): (Vec<HeadTool>, ToolsFit),
+    after: bool,
 ) -> Vec<AnyElement> {
     let pair = paired(&tools);
     let tool_button =
@@ -494,7 +487,7 @@ fn tool_parts(
             }
             // The row is cardToolRow of the spec: the tools inside its framed padding at the end of the head.
             vec![
-                CardToolRow::new(head_dot_look(look))
+                CardToolRow::new(after, head_dot_look(look))
                     .children(row)
                     .into_any_element(),
             ]
@@ -632,6 +625,21 @@ impl CardBody {
     pub fn new() -> Self {
         Self::default()
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardBody {
@@ -692,6 +700,21 @@ impl CardStatus {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -790,6 +813,21 @@ impl CardSurfaceStatus {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -1003,6 +1041,7 @@ impl RenderOnce for TabRenameField {
         let cancel = self.cancel.clone();
         let start = declarations().length("tab-pad-x") - p.bw - look.length("bar-tab-root-pad");
         let field = div()
+            .id(ElementId::Name(format!("{}/rename/box", self.name).into()))
             .flex()
             .items_center()
             .when(self.grow, |field| {
@@ -1029,6 +1068,8 @@ impl RenderOnce for TabRenameField {
             .child(Input::new(&self.state));
         let focus = self.state.focus_handle(cx);
         let (state, change) = (self.state.clone(), self.change.clone());
+        // The Input of gpui-base gives its editor no role, so the box of the field takes the role of the spec and its value as its name.
+        let field = crate::components::accessible(field, "textbox", state.read(cx).value());
         crate::components_binder::Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus)
@@ -1115,18 +1156,6 @@ impl SpaceTab {
         self
     }
 
-    /// on_rename sets the handler that a double press runs.
-    pub fn on_rename(mut self, rename: Press) -> Self {
-        self.rename = Some(rename);
-        self
-    }
-
-    /// close sets the close control of the chip.
-    pub fn close(mut self, close: SpaceTabClose) -> Self {
-        self.close = Some(close);
-        self
-    }
-
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
         self.commands = self
@@ -1142,6 +1171,18 @@ impl SpaceTab {
         control.command = self.commands.press().cloned();
         control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
+    }
+
+    /// on_rename sets the handler that a double press runs.
+    pub fn on_rename(mut self, rename: Press) -> Self {
+        self.rename = Some(rename);
+        self
+    }
+
+    /// close sets the close control of the chip.
+    pub fn close(mut self, close: SpaceTabClose) -> Self {
+        self.close = Some(close);
+        self
     }
 }
 
@@ -1172,15 +1213,14 @@ impl RenderOnce for SpaceTab {
         };
         let (high, pad) = (look.length("space-tab-h"), look.length("space-tab-pad"));
         let size = look.text("text-control-at-base");
-        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let (_, gap) = crate::components_activity::activity_mark(size);
         let key = self.key.clone();
         let close = self
             .close
             .map(|close| close.drawn(key, color, size, window, cx));
         let press = self.press.clone();
         let rename = self.rename.clone();
-        let chip = div()
-            .id(id)
+        let chip = crate::components::accessible(div().id(id), "button", self.title.clone())
             .flex()
             .items_center()
             .flex_none()
@@ -1204,8 +1244,9 @@ impl RenderOnce for SpaceTab {
                     crate::components_activity::ActivityIcon::new(
                         &self.binder,
                         (name, self.key.clone()),
-                        activity,
-                        icon,
+                        activity.clone(),
+                        d.activity_name(&activity).to_string(),
+                        size,
                         crate::components::Look {
                             palette: look.palette,
                             size: look.size,
@@ -1281,25 +1322,28 @@ impl SpaceTabClose {
             cx,
         );
         let press = self.press.clone();
-        let mark = div()
-            .id(ElementId::Name(format!("{}/{}", self.name, key).into()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .h(look.line(size))
-            .ml(look.length("bar-tab-gap"))
-            .px(look.length("bar-tab-x-pad"))
-            .text_size(size)
-            .text_color(color)
-            .when(!hover, |mark| {
-                mark.opacity(declarations().number("bar-tab-x-opacity"))
-            })
-            .on_hover(on_hover)
-            .on_click(move |_, window, cx| {
-                cx.stop_propagation();
-                press(window, cx)
-            })
-            .child("✕");
+        let mark = crate::components::accessible(
+            div().id(ElementId::Name(format!("{}/{}", self.name, key).into())),
+            "button",
+            "✕",
+        )
+        .flex()
+        .items_center()
+        .flex_none()
+        .h(look.line(size))
+        .ml(look.length("bar-tab-gap"))
+        .px(look.length("bar-tab-x-pad"))
+        .text_size(size)
+        .text_color(color)
+        .when(!hover, |mark| {
+            mark.opacity(declarations().number("bar-tab-x-opacity"))
+        })
+        .on_hover(on_hover)
+        .on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            press(window, cx)
+        })
+        .child("✕");
         crate::components_binder::Bound::new(self.binder, self.name, mark)
             .role("button")
             .text("✕")
@@ -1309,6 +1353,192 @@ impl SpaceTabClose {
 }
 
 // generated:end spaceTabClose
+// generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// card_head_row returns the head row of a content card of width by height in the colors of look: a row with the padding card-head-pad and
+/// the gap card-head-gap, clipped, with its line under it in line, the line of its seam, and the dot CardHeadDot first; CardHead adds its
+/// buttons and tabs.
+pub fn card_head_row(look: Look, width: Pixels, height: Pixels, line: Rgba) -> Div {
+    let d = declarations();
+    div()
+        .w(width)
+        .h(height)
+        .flex_shrink_0()
+        .flex()
+        .flex_row()
+        .items_center()
+        .px(d.length("card-head-pad"))
+        .gap(d.length("card-head-gap"))
+        .overflow_hidden()
+        .border_b(look.palette.bw)
+        .border_color(line)
+        .child(CardHeadDot::new(head_dot_look(look)))
+}
+
+// generated:end cardHead
+
+// generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule
+/// and the rail.
+#[derive(Clone, Copy, Debug)]
+pub struct GroupTokens {
+    pub bg: Rgba,
+    pub card: Rgba,
+    pub edge: Rgba,
+    pub rule: Rgba,
+    pub rail: Rgba,
+}
+
+/// GroupColors are the colors of a group card at its level (`groupLook` of the page): its header, the line under its header, its body
+/// and the line of its frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GroupColors {
+    pub head: Rgba,
+    pub line: Rgba,
+    pub body: Rgba,
+    pub frame: Rgba,
+}
+
+impl GroupColors {
+    /// of returns the colors of the frame and the body of a group card whose members stand on level, from tokens, whether the cards share
+    /// one line (seam) and the chrome value group-fill-fade (fade): the header in card; the line under it in edge with a gap and in rule at
+    /// the seam; the body bg mixed into card by fade to the power of level, each channel of eight bits rounded, as the shared cases of
+    /// `docs/spec/cases/group-look.json` state; the frame in rail for a group that a plugin owns (owned) and in edge otherwise.
+    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64, owned: bool) -> GroupColors {
+        let share = fade.powi(level);
+        let eight = |channel: f32| (f64::from(channel) * 255.).round();
+        let channel =
+            |a: f32, b: f32| ((eight(a) * share + eight(b) * (1. - share)).round() / 255.) as f32;
+        let (bg, card) = (tokens.bg, tokens.card);
+        GroupColors {
+            head: tokens.card,
+            line: if seam { tokens.rule } else { tokens.edge },
+            body: Rgba {
+                r: channel(bg.r, card.r),
+                g: channel(bg.g, card.g),
+                b: channel(bg.b, card.b),
+                a: 1.,
+            },
+            frame: if owned { tokens.rail } else { tokens.edge },
+        }
+    }
+
+    /// level returns the colors of a group card whose members stand on level in the colors of look, owned when a plugin owns it, with
+    /// the chrome value group-fill-fade.
+    pub fn level(look: &Look, level: i32, seam: bool, owned: bool) -> GroupColors {
+        let p = look.palette;
+        let tokens = GroupTokens {
+            bg: p.bg,
+            card: p.card,
+            edge: p.edge,
+            rule: p.rule,
+            rail: p.rail,
+        };
+        GroupColors::of(
+            tokens,
+            level,
+            seam,
+            f64::from(declarations().number("group-fill-fade")),
+            owned,
+        )
+    }
+}
+
+/// group_focus_color returns the color of the frame line of a group card that holds the focused card depth levels below it, 1 for the group
+/// card that holds the card directly: focus mixed into edge by the chrome value group-focus-fade to the power of depth.
+pub fn group_focus_color(palette: &Palette, depth: usize) -> Rgba {
+    let fade = declarations().number("group-focus-fade");
+    // default: a depth beyond i32 fades as the deepest depth.
+    let depth = i32::try_from(depth).unwrap_or(i32::MAX);
+    mix(palette.focus, fade.powi(depth), palette.edge)
+}
+
+/// group_card draws the frame and the body of a group card key at its rectangle rect in the stage, the element `core.group` with the role
+/// `group`, which runs press when the binder presses it: its body in the body color of colors, clipped to the radius of frame, with its
+/// header at its top, and its frame over the body. At the seam it draws no frame of its own, except the mark of the focus, which colors the
+/// line of the plane around it. The element reports for key `focus`, the number of levels from the focused card up to the group card, or
+/// null.
+pub fn group_card(
+    binder: &Rc<Binder>,
+    look: &Look,
+    (key, rect): (SharedString, Bounds<Pixels>),
+    press: Press,
+    (colors, frame): (GroupColors, Frame),
+    focus: Option<usize>,
+    header: impl IntoElement,
+) -> impl IntoElement {
+    let (width, height) = (rect.size.width, rect.size.height);
+    let framed = frame.border > Pixels::ZERO || frame.color != look.palette.edge;
+    div()
+        .absolute()
+        .left(rect.origin.x)
+        .top(rect.origin.y)
+        .w(width)
+        .h(height)
+        .child(
+            Bound::new(
+                binder.clone(),
+                "core.group",
+                div()
+                    .relative()
+                    .size_full()
+                    .child(
+                        div()
+                            .size_full()
+                            .rounded(frame.radius)
+                            .overflow_hidden()
+                            .bg(colors.body)
+                            .child(header),
+                    )
+                    .when(framed, |card| {
+                        card.child(group_frame(look, frame, px(0.), px(0.), width, height))
+                    }),
+            )
+            .role("group")
+            .on_press(press)
+            .report(key, json!({ "focus": focus })),
+        )
+}
+
+/// group_frame draws the frame of a group card at left and top in its parent, width by height, over the header, so the line runs
+/// around the whole card. With a border, frame draws the border and the radius of a card; at the seam the card has no border of its
+/// own, and the frame draws the line of the theme border width one line outside the rectangle, square, so the mark of the focus
+/// colors that line.
+pub fn group_frame(
+    look: &Look,
+    frame: Frame,
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+) -> impl IntoElement {
+    let line = look.palette.bw;
+    let seam = frame.border == Pixels::ZERO;
+    div()
+        .absolute()
+        .when(seam, |outline| {
+            outline
+                .left(left - line)
+                .top(top - line)
+                .w(width + line * 2.)
+                .h(height + line * 2.)
+                .border(line)
+        })
+        .when(!seam, |outline| {
+            outline
+                .left(left)
+                .top(top)
+                .w(width)
+                .h(height)
+                .border(frame.border)
+                .rounded(frame.radius)
+        })
+        .border_color(frame.color)
+}
+
+// generated:end groupCard
+
 // generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window. It is a type of the component
@@ -1341,6 +1571,7 @@ pub struct CardTab {
     focused: bool,
     look: Look,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     close: Option<Press>,
     menu: Option<TabMenu>,
     shown: bool,
@@ -1365,6 +1596,7 @@ impl CardTab {
             focused: false,
             look,
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             close: None,
             menu: None,
             shown: true,
@@ -1426,6 +1658,23 @@ impl CardTab {
         self
     }
 
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new("core.card.tab", self.title.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
     /// on_close sets the handler that a press of the close control runs.
     pub fn on_close(mut self, close: Press) -> Self {
         self.close = Some(close);
@@ -1440,7 +1689,13 @@ impl CardTab {
 }
 
 impl RenderOnce for CardTab {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         if !self.shown {
             let mut tab = Bound::absent(self.binder.clone(), "core.card.tab")
                 .role("button")
@@ -1530,12 +1785,13 @@ impl RenderOnce for CardTab {
                 })
             })
             .when_some(self.activity, |tab, activity| {
-                let (icon, gap) = activity_mark(size);
+                let (_, gap) = activity_mark(size);
                 tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(
                     &self.binder,
                     ("core.activity.tab", self.key.clone()),
-                    activity,
-                    icon,
+                    activity.clone(),
+                    declarations().activity_name(&activity).to_string(),
+                    size,
                     self.look,
                 )))
             })
@@ -1723,6 +1979,7 @@ pub fn card_status(
                     "",
                     false,
                     false,
+                    false,
                     look.unframed(),
                 )
                 .on_press(press),
@@ -1735,132 +1992,6 @@ pub fn card_status(
         .min_w_0()
         .children(failure)
         .child(CardStatusText::new(status, color, look.unframed()))
-}
-
-/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule
-/// and the rail.
-#[derive(Clone, Copy, Debug)]
-pub struct GroupTokens {
-    pub bg: Rgba,
-    pub card: Rgba,
-    pub edge: Rgba,
-    pub rule: Rgba,
-    pub rail: Rgba,
-}
-
-/// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header,
-/// its body and the line of its frame.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GroupColors {
-    pub head: Rgba,
-    pub line: Rgba,
-    pub body: Rgba,
-    pub frame: Rgba,
-}
-
-impl GroupColors {
-    /// of returns the colors of a group card whose members stand on level, from tokens, whether the cards share one line (seam) and
-    /// the chrome value `group-fill-fade` (fade) ([drawing](../../../docs/spec/groups.md#drawing)): the header in card, as the head of
-    /// a content card; the line under it in edge with a gap and in rule at the seam; the body bg mixed into card by fade to the power
-    /// of level, each channel of eight bits rounded, as the shared cases of `docs/spec/cases/group-look.json` state; the frame in rail
-    /// for a group that a plugin owns (owned) and in edge otherwise, so an owned group stands apart from a group of the person.
-    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64, owned: bool) -> GroupColors {
-        let share = fade.powi(level);
-        let eight = |channel: f32| (f64::from(channel) * 255.).round();
-        let channel =
-            |a: f32, b: f32| ((eight(a) * share + eight(b) * (1. - share)).round() / 255.) as f32;
-        let (bg, card) = (tokens.bg, tokens.card);
-        GroupColors {
-            head: card,
-            line: if seam { tokens.rule } else { tokens.edge },
-            body: Rgba {
-                r: channel(bg.r, card.r),
-                g: channel(bg.g, card.g),
-                b: channel(bg.b, card.b),
-                a: 1.,
-            },
-            frame: if owned { tokens.rail } else { tokens.edge },
-        }
-    }
-
-    /// level returns the colors of a group card whose members stand on level in the colors of look, owned when a plugin owns it, with
-    /// the chrome value `group-fill-fade`.
-    pub fn level(look: &Look, level: i32, seam: bool, owned: bool) -> GroupColors {
-        let p = look.palette;
-        let tokens = GroupTokens {
-            bg: p.bg,
-            card: p.card,
-            edge: p.edge,
-            rule: p.rule,
-            rail: p.rail,
-        };
-        GroupColors::of(
-            tokens,
-            level,
-            seam,
-            f64::from(declarations().number("group-fill-fade")),
-            owned,
-        )
-    }
-}
-
-/// group_focus_color returns the color of the frame line of a group card that holds the focused card depth levels below it, 1 for
-/// the group card that holds the card directly: the focus color mixed into edge by the chrome value `group-focus-fade` to the power
-/// of depth ([focus](../../../docs/spec/groups.md#focus)).
-pub fn group_focus_color(palette: &Palette, depth: usize) -> Rgba {
-    let fade = declarations().number("group-focus-fade");
-    // default: a depth beyond i32 fades as the deepest depth.
-    let depth = i32::try_from(depth).unwrap_or(i32::MAX);
-    mix(palette.focus, fade.powi(depth), palette.edge)
-}
-
-/// group_card draws the group card key at its rectangle rect in the stage, the element `core.group` with the role `group`, which runs
-/// press when the binder presses it: its body in the body color of colors, clipped to the radius of frame, with its header at its
-/// top, and its frame over the body, so the line runs around the whole card and over the ends of the header. At the seam it draws no
-/// frame of its own, except the mark of the focus, which colors the line of the plane around it. The element reports for key `focus`,
-/// the number of levels from the focused card up to the group card, or null for a group card that holds no focused card, as the
-/// page marks the frame with `data-focus`. The body has no pointer handler, so a press on a card inside the group card runs the
-/// handler of that card ([drawing](../../../docs/spec/groups.md#drawing), [focus](../../../docs/spec/groups.md#focus)).
-pub fn group_card(
-    binder: &Rc<Binder>,
-    look: &Look,
-    (key, rect): (SharedString, Bounds<Pixels>),
-    press: Press,
-    (colors, frame): (GroupColors, Frame),
-    focus: Option<usize>,
-    header: impl IntoElement,
-) -> impl IntoElement {
-    let (width, height) = (rect.size.width, rect.size.height);
-    let framed = frame.border > Pixels::ZERO || frame.color != look.palette.edge;
-    div()
-        .absolute()
-        .left(rect.origin.x)
-        .top(rect.origin.y)
-        .w(width)
-        .h(height)
-        .child(
-            Bound::new(
-                binder.clone(),
-                "core.group",
-                div()
-                    .relative()
-                    .size_full()
-                    .child(
-                        div()
-                            .size_full()
-                            .rounded(frame.radius)
-                            .overflow_hidden()
-                            .bg(colors.body)
-                            .child(header),
-                    )
-                    .when(framed, |card| {
-                        card.child(group_frame(look, frame, px(0.), px(0.), width, height))
-                    }),
-            )
-            .role("group")
-            .on_press(press)
-            .report(key, json!({ "focus": focus })),
-        )
 }
 
 /// GroupPresses are the presses of a group header that run no head tool and no gesture of its name: ⋯.
@@ -2056,7 +2187,7 @@ impl RenderOnce for GroupHeader {
         acts.insert("tools".into(), json!(tools_fit.name()));
         acts.insert("choices".into(), json!(choices_fit.name()));
         let size = look.text("text-small-at-base");
-        let (icon, gap) = activity_mark(size);
+        let (_, gap) = activity_mark(size);
         let activity = self.activity.map(|activity| {
             div()
                 .flex_none()
@@ -2064,8 +2195,9 @@ impl RenderOnce for GroupHeader {
                 .child(ActivityIcon::new(
                     &self.binder,
                     ("core.activity.group", self.key.clone()),
-                    activity,
-                    icon,
+                    activity.clone(),
+                    d.activity_name(&activity).to_string(),
+                    size,
                     look,
                 ))
         });
@@ -2125,10 +2257,13 @@ impl RenderOnce for GroupHeader {
                 .label("배치")
                 .on_choose(choosing(offered.choose))
             });
-        let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
+        // A group header has no overlay toggles, so its tool row stands after none (F1987-46.2).
+        let tools = tool_parts(&self.binder, &self.key, look, (self.tools, tools_fit), false);
         // The header reports for its group card the state of each tool, as the head of a content card reports its acts.
-        self.binder.report(
-            "core.group.header".into(),
+        // The report is an element, which reports in the prepaint of the frame.
+        let report = Reported::new(
+            self.binder.clone(),
+            "core.group.header",
             self.key.clone(),
             Value::Object(acts),
         );
@@ -2147,44 +2282,8 @@ impl RenderOnce for GroupHeader {
         .children(choices)
         .children(tools)
         .child(more);
-        div().w(self.size.0).flex_none().child(row)
+        div().w(self.size.0).flex_none().child(row).child(report)
     }
-}
-
-/// group_frame draws the frame of a group card at left and top in its parent, width by height, over the header, so the line runs
-/// around the whole card. With a border, frame draws the border and the radius of a card; at the seam the card has no border of its
-/// own, and the frame draws the line of the theme border width one line outside the rectangle, square, so the mark of the focus
-/// colors that line.
-pub fn group_frame(
-    look: &Look,
-    frame: Frame,
-    left: Pixels,
-    top: Pixels,
-    width: Pixels,
-    height: Pixels,
-) -> impl IntoElement {
-    let line = look.palette.bw;
-    let seam = frame.border == Pixels::ZERO;
-    div()
-        .absolute()
-        .when(seam, |outline| {
-            outline
-                .left(left - line)
-                .top(top - line)
-                .w(width + line * 2.)
-                .h(height + line * 2.)
-                .border(line)
-        })
-        .when(!seam, |outline| {
-            outline
-                .left(left)
-                .top(top)
-                .w(width)
-                .h(height)
-                .border(frame.border)
-                .rounded(frame.radius)
-        })
-        .border_color(frame.color)
 }
 
 /// StageDrag holds the handlers of the drag of a group header over the stage
@@ -2405,6 +2504,7 @@ pub struct CardButton {
     accessible: SharedString,
     disabled: bool,
     fill: bool,
+    indebugtimelinerow: bool,
     look: FrameLook,
     press: Option<Press>,
     commands: crate::settings_controls::Gestures,
@@ -2421,6 +2521,7 @@ impl CardButton {
         accessible: impl Into<SharedString>,
         disabled: bool,
         fill: bool,
+        indebugtimelinerow: bool,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -2432,6 +2533,7 @@ impl CardButton {
             accessible: accessible.into(),
             disabled,
             fill,
+            indebugtimelinerow,
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -2502,6 +2604,7 @@ impl CardButton {
                 button.hover(move |style| style.border_color(hover_border))
             })
             .when(self.fill, |button| button.w_full())
+            .when(self.indebugtimelinerow, |button| button.flex_none())
             .when(self.disabled, |button| {
                 button
                     .opacity(self.look.opacity("alpha-4"))
@@ -2856,6 +2959,21 @@ impl CardToolPair {
         self.key = Some(key.into());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardToolPair {
@@ -2913,6 +3031,21 @@ impl CardOverlayRow {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -2985,6 +3118,62 @@ impl RenderOnce for PlaneRail {
 }
 
 // generated:end planeRail
+// generated:begin planeRailBox by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneRailBox is the box that places the rail of the plane at its inset, in its size: an absolute box at the inset inset from the top
+/// left of its parent, in the size size, which holds the children that its caller adds.
+#[derive(IntoElement)]
+pub struct PlaneRailBox {
+    inset: Pixels,
+    size: (Pixels, Pixels),
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl PlaneRailBox {
+    /// new returns the box of the inset inset in the size size, of no child.
+    pub fn new(inset: Pixels, size: (Pixels, Pixels)) -> Self {
+        Self {
+            inset,
+            size,
+            children: Vec::new(),
+        }
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for PlaneRailBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for PlaneRailBox {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        div()
+            .absolute()
+            .left(self.inset)
+            .top(self.inset)
+            .w(self.size.0)
+            .h(self.size.1)
+            .children(self.children)
+    }
+}
+
+// generated:end planeRailBox
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// PlaneFocusMark is the focus mark at the four corners of the focused card body: at each corner of its rectangle an arm along the top or
@@ -3095,6 +3284,9 @@ pub struct PlaneDropPreview {
 }
 
 impl PlaneDropPreview {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 40;
+
     /// new returns the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it at rect in
     /// the stage.
     pub fn new(
@@ -3201,6 +3393,9 @@ pub struct PlaneDivider {
 }
 
 impl PlaneDivider {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 4;
+
     /// new returns the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center at rect in
     /// the stage, the element name keyed by key on the axis axis, x or y.
     pub fn new(
@@ -3217,7 +3412,13 @@ impl PlaneDivider {
             rect,
             name: name.into(),
             key: key.into(),
-            axis: axis.into(),
+            axis: crate::components::choice_or(
+                "planeDivider",
+                "axis",
+                axis.into(),
+                "x",
+                &["x", "y"],
+            ),
             grip,
             held,
             commands: Gestures::default(),
@@ -3435,6 +3636,21 @@ impl GroupHead {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for GroupHead {
@@ -3603,14 +3819,16 @@ impl RenderOnce for GroupName {
 /// name. Its children are its items.
 #[derive(IntoElement)]
 pub struct CardToolRow {
+    aftercardoverlayrow: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl CardToolRow {
     /// new returns the framed row of the tools of a card or group head, which keeps its width at the end of the head.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(aftercardoverlayrow: bool, look: FrameLook) -> Self {
         Self {
+            aftercardoverlayrow,
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -3620,6 +3838,21 @@ impl CardToolRow {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -3649,6 +3882,7 @@ impl RenderOnce for CardToolRow {
             .border_l(p.bw)
             .border_color(p.edge)
             .rounded(self.look.step("r-2"))
+            .when(self.aftercardoverlayrow, |row| row.ml(gpui_kit::px(0.)))
             .children(self.children)
     }
 }
@@ -3680,6 +3914,21 @@ impl CardTabStrip {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -3732,6 +3981,21 @@ impl SpaceRow {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -4108,6 +4372,21 @@ impl CardLineHold {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardLineHold {
@@ -4163,6 +4442,21 @@ impl CardSpecSurface {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardSpecSurface {
@@ -4178,3 +4472,59 @@ impl RenderOnce for CardSpecSurface {
 }
 
 // generated:end cardSpecSurface
+
+/// plane_rail_from_path returns the rail outline of the plane whose path text is path, with the look look.
+pub fn plane_rail_from_path(path: String, look: FrameLook) -> PlaneRail {
+    PlaneRail::new(move |builder, origin| rail_steps(&path, builder, origin), look)
+}
+
+/// rail_steps adds the steps of the path text path, its moves, lines, arcs and closes in plane points, to builder from origin.
+fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pixels>) {
+    let at = |x: f64, y: f64| Point {
+        x: origin.x + px(x as f32),
+        y: origin.y + px(y as f32),
+    };
+    let mut command = ' ';
+    let mut numbers: Vec<f64> = Vec::new();
+    let flush = |command: char, numbers: &mut Vec<f64>, builder: &mut gpui_kit::PathBuilder| {
+        match (command, numbers.as_slice()) {
+            ('M', [x, y]) => builder.move_to(at(*x, *y)),
+            ('L', [x, y]) => builder.line_to(at(*x, *y)),
+            ('A', [rx, ry, rotation, large, sweep, x, y]) => builder.arc_to(
+                Point {
+                    x: px(*rx as f32),
+                    y: px(*ry as f32),
+                },
+                px(*rotation as f32),
+                *large != 0.,
+                *sweep != 0.,
+                at(*x, *y),
+            ),
+            ('Z', []) => builder.close(),
+            // silent: the outline writes only these steps, so no other step reaches here.
+            _ => {}
+        }
+        numbers.clear();
+    };
+    let mut word = String::new();
+    for ch in path.chars().chain(std::iter::once(' ')) {
+        if matches!(ch, 'M' | 'L' | 'A' | 'Z') || ch.is_whitespace() {
+            if !word.is_empty() {
+                // silent: the outline writes numbers of two places, which parse.
+                numbers.push(word.parse().unwrap_or(0.));
+                word.clear();
+            }
+            if !ch.is_whitespace() {
+                if command != ' ' {
+                    flush(command, &mut numbers, builder);
+                }
+                command = ch;
+            }
+        } else {
+            word.push(ch);
+        }
+    }
+    if command != ' ' {
+        flush(command, &mut numbers, builder);
+    }
+}

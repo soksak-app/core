@@ -55,7 +55,7 @@ test("the group draws its rows with their labels, and the delay is indented and 
 test("the delay is enabled while the switch is on", (t) => {
   const root = drawn(t, { autoDismissProblemToasts: true });
   const group = [...root.querySelectorAll(".set-group[role=group]")].find((el) => el.querySelector(".set-group__name").textContent === "알림");
-  const delay = [...group.querySelectorAll(":scope > .set-box > .set-row")].at(-1);
+  const delay = [...group.querySelectorAll(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)")].at(-1);
   const controls = [...delay.querySelectorAll("input, button")];
   assert.ok(controls.length > 0 && controls.every((el) => !el.disabled), "the delay is enabled while the switch is on");
 });

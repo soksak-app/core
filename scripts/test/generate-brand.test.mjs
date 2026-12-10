@@ -50,8 +50,8 @@ test("the reader takes an image icon at a text size -at-base in a mode color, an
 });
 
 // The page draws the markup of the declared icon with its own box and no paint, as high as the size times the metric over text-base and
-// as wide as its box keeps it, in the mode color of dark and a rule of the light mode. The page zooms the row of the frame that holds it,
-// so frame adds no rule.
+// as wide as its box keeps it, in the mode color of dark and a rule of the light mode. A button of the frame zooms by the frame text factor
+// unless its page target inherits frame from a container that zooms (F1987-51.02).
 test("a button of an image icon of the page draws the icon markup at its scale in a rule per mode", () => {
   const [component] = readOne(sampleLogo());
   assert.equal(writerOf("page", 0)(component), [
@@ -73,6 +73,8 @@ test("a button of an image icon of the page draws the icon markup at its scale i
     ":root[data-mode=light] button.sample-logo{color:var(--brand-text-light)}",
     "button.sample-logo > svg{height:calc(var(--size) * var(--brand-logo-at-base) / var(--text-base));width:auto}",
     "button.sample-logo:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}",
+    // A button of the frame that no zoomed row holds zooms by the frame text factor (F1987-46.4).
+    ":root[data-frame-text] button.sample-logo{zoom:var(--frame-text)}",
   ].join("\n"));
 });
 

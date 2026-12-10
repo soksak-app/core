@@ -25,6 +25,23 @@ test("the parts of the top layer are the toasts and the notice center", (t) => {
   assert.deepEqual(parts.map(({ id }) => id), ["toast 0", "toast 1", "notice-center"]);
 });
 
+// A shown layer of a spec tab has no view: the page draws its tree in the seat of the layer, which lies under the native views of the
+// cards, so the seat is a part of the top layer as the item `spec <surface>`, under the toasts and in the order of the raises, as the
+// gpuikit workbench sends it (docs/spec/spec-renderer.md#elements-of-a-spec-surface, docs/spec/native-surfaces.md#top-layer). A hidden
+// layer and the layer of a view, which the host raises itself, are no part.
+test("the shown spec layers are parts of the top layer under the toasts, lowest raise first", (t) => {
+  const dom = new JSDOM(`<!doctype html><body><div class="plane">
+    <div class="layer-seat slot" data-native-surface-id="s-high" data-native-raise="3"><div class="spec-surface"></div></div>
+    <div class="layer-seat slot" data-native-surface-id="s-low" data-native-raise="1"><div class="spec-surface"></div></div>
+    <div class="layer-seat slot" data-native-surface-id="s-hidden" data-native-raise="2" hidden><div class="spec-surface"></div></div>
+    <div class="layer-seat slot" data-native-surface-id="v-view" data-native-raise="4"></div>
+    </div><div id="toasts"><div class="toast"></div></div></body>`);
+  t.after(() => dom.window.close());
+  const parts = topLayerParts(dom.window.document);
+  assert.deepEqual(parts.map(({ id }) => id), ["spec s-low", "spec s-high", "toast 0"]);
+  assert.equal(parts[0].element, dom.window.document.querySelector('[data-native-surface-id="s-low"]'));
+});
+
 // A part without a box draws nothing, so it has no drawing; a drawing carries its rect, its radius and its copy.
 test("a drawing of a part carries its box, its radius and its copy", (t) => {
   const window = page(t);

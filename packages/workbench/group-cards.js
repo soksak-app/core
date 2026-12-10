@@ -3,7 +3,7 @@
 // the name of the group and the head buttons of the group in the style of the head of a content card.
 import { framePair, iconOf } from "./card-tools.js";
 import { bind } from "./commands.js";
-import { cardHeadButtonElement, groupNameDraw } from "./components-card.js";
+import { cardHeadButtonElement, groupHeadApply, groupNameDraw } from "./components-card.js";
 import {
   drawGroupFocus, groupCardElement, groupChoices, markOwnedGroup, placeGroupCard,
 } from "./components-cards.js";
@@ -153,7 +153,7 @@ function markHeldFocus(el, d) {
 export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused, renaming, renameField }) {
   const live = new Set();
   const order = tree.order();
-  const elementOf = (id, node) => planeEl.querySelector(node ? `:scope > .group[data-group-card="${CSS.escape(id)}"]` : `:scope > .card[data-card-id="${CSS.escape(id)}"]`);
+  const elementOf = (id, node) => planeEl.querySelector(node ? `:scope > .group[data-group-card="${CSS.escape(id)}"]` : `:scope > [data-card-id="${CSS.escape(id)}"]`);
   // From the last entry to the first, so the box after each group card already stands at its place.
   for (let index = order.length - 1; index >= 0; index--) {
     const { id, node } = order[index];
@@ -179,7 +179,8 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     markHeldFocus(el, tree.focusDistance(id, focused));
     const header = el.querySelector(".group__head");
     // The height and the colors of groupHead are its parameters, which its group gives (docs/spec/groups.md#headers).
-    Object.assign(header.style, { height: `${head}px`, backgroundColor: look.head, borderBottomColor: look.line });
+    header.style.height = `${head}px`;
+    groupHeadApply(header, { head: look.head, line: look.line });
     const name = header.querySelector(".group__name");
     groupNameDraw(name, { text: node.name });
     drawRename(header, name, renaming?.kind === "group" && renaming.id === id, renameField);

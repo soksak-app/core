@@ -150,6 +150,7 @@ impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         // The button is ControlsButton of the spec (docs/spec/components/controls.json), its title its tip; an icon-only button is the
         // IconButton of the spec.
+        // default: a button without a title shows no tip, as ControlsButton draws none for an empty tip.
         let tip = self.title.unwrap_or_default();
         let button = ControlsButton::new(
             &self.binder,
@@ -1012,9 +1013,25 @@ impl Number {
         look: Look,
     ) -> Self {
         let name: SharedString = name.into();
-        if min >= max || value < min || value > max {
-            panic!("the stepper {name} has the value {value} outside the range {min} to {max}");
-        }
+        // A stored value outside the range, or a range that holds no value, draws clamped into a range of at least one step.
+        let max = if min >= max {
+            crate::components::fell_back(
+                format!("the stepper {name} has the range {min} to {max}"),
+                min + 1,
+            )
+        } else {
+            max
+        };
+        let value = if value < min || value > max {
+            crate::components::fell_back(
+                format!(
+                    "the stepper {name} has the value {value} outside the range {min} to {max}"
+                ),
+                value.clamp(min, max),
+            )
+        } else {
+            value
+        };
         Self {
             binder: binder.clone(),
             name,
@@ -1048,10 +1065,11 @@ impl Number {
     /// step sets the distance of one step; a step that is not positive is refused.
     pub fn step(mut self, step: i64) -> Self {
         if step <= 0 {
-            panic!(
+            let text = format!(
                 "the stepper {} has the step {step}, not a positive step",
                 self.name
             );
+            return crate::components::fell_back(text, self);
         }
         self.step = step;
         self
@@ -1184,11 +1202,19 @@ impl Slider {
     ) -> Self {
         let name: SharedString = name.into();
         let unit: SharedString = unit.into();
+        // A stored value outside the range, a range that holds no value or a step that is not positive draws clamped to a range of at
+        // least one step and the step 1.
         if min >= max || value < min || value > max || step <= 0 || unit.is_empty() {
-            panic!(
-                "the slider {name} has the value {value} in the range {min} to {max} with the step {step} and the unit {unit:?}"
+            crate::components::fell_back(
+                format!(
+                    "the slider {name} has the value {value} in the range {min} to {max} with the step {step} and the unit {unit:?}"
+                ),
+                (),
             );
         }
+        let max = max.max(min + 1);
+        let value = value.clamp(min, max);
+        let step = step.max(1);
         Self {
             binder: binder.clone(),
             name,
@@ -2045,6 +2071,11 @@ impl RenderOnce for ControlsSelect {
             let state = state.read(cx);
             (state.open, state.at, state.trigger, state.focus.clone())
         };
+        // The list closes as the focus leaves the box, as by Tab, Shift+Tab or a command; a choice gives the focus back to the box.
+        let open = open && focus.is_focused(window);
+        if !open && state.read(cx).open {
+            state.update(cx, |state, _| state.open = false);
+        }
         let count = self.options.len();
         // The list opens with the checked option highlighted, else the first.
         let set_open: Change<bool> = Rc::new({
@@ -2183,15 +2214,6 @@ impl RenderOnce for ControlsSelect {
             .when(!off, |face| {
                 let press = press.clone();
                 face.on_click(move |_, window, cx| press(window, cx))
-            })
-            // Tab closes the list as the focus leaves the box.
-            .on_key_down({
-                let set_open = set_open.clone();
-                move |event: &KeyDownEvent, window, cx| {
-                    if open && event.keystroke.key == "tab" {
-                        set_open(false, window, cx);
-                    }
-                }
             })
             .child(select)
             .on_prepaint({
@@ -2585,6 +2607,21 @@ impl ControlsBox {
         self.key = Some(key.into());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsBox {
@@ -2608,7 +2645,13 @@ impl RenderOnce for ControlsBox {
             .border_l(p.bw)
             .border_color(p.rule)
             .rounded(self.look.length("set-box-r"))
-            .children(self.children)
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
     }
 }
 
@@ -2648,6 +2691,21 @@ impl ToastUndo {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -3036,6 +3094,21 @@ impl ControlsChip {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsChip {
@@ -3310,6 +3383,21 @@ impl ControlsKeyItem {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsKeyItem {
@@ -3348,6 +3436,21 @@ impl ControlsKeyLine {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -3436,6 +3539,21 @@ impl ControlsChoiceBody {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsChoiceBody {
@@ -3484,6 +3602,21 @@ impl ControlsChoiceRow {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -3547,6 +3680,21 @@ impl ControlsFolder {
     /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
     pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
         self.key = Some(key.into());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -3965,6 +4113,21 @@ impl ControlsNumber {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsNumber {
@@ -4166,6 +4329,21 @@ impl ControlsStepRule {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsStepRule {
@@ -4323,6 +4501,21 @@ impl ControlsStepUnit {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsStepUnit {
@@ -4426,6 +4619,21 @@ impl ControlsSliderValueBox {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -4684,6 +4892,21 @@ impl ControlsSearchBox {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsSearchBox {
@@ -4885,6 +5108,21 @@ impl ControlsSearchKey {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsSearchKey {
@@ -5003,8 +5241,20 @@ impl ControlsButton {
             icon_only,
             disabled,
             selected,
-            variant: variant.into(),
-            size: size.into(),
+            variant: crate::components::choice_or(
+                "controlsButton",
+                "variant",
+                variant.into(),
+                "secondary",
+                &["secondary", "primary", "ghost", "danger"],
+            ),
+            size: crate::components::choice_or(
+                "controlsButton",
+                "size",
+                size.into(),
+                "md",
+                &["md", "sm"],
+            ),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -5354,6 +5604,21 @@ impl ControlsTextBox {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsTextBox {
@@ -5391,6 +5656,7 @@ pub struct ControlsHelpLine {
     binder: Rc<Binder>,
     name: SharedString,
     item: SharedString,
+    text: SharedString,
     shown: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -5402,6 +5668,7 @@ impl ControlsHelpLine {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         item: impl Into<SharedString>,
+        text: impl Into<SharedString>,
         shown: bool,
         look: FrameLook,
     ) -> Self {
@@ -5409,6 +5676,7 @@ impl ControlsHelpLine {
             binder: binder.clone(),
             name: name.into(),
             item: item.into(),
+            text: text.into(),
             shown,
             look: look.unframed(),
             children: Vec::new(),
@@ -5421,6 +5689,21 @@ impl ControlsHelpLine {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for ControlsHelpLine {
@@ -5431,17 +5714,21 @@ impl ParentElement for ControlsHelpLine {
 
 impl RenderOnce for ControlsHelpLine {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let row = crate::components::accessible(div().id(id), "status", self.name.clone())
             .flex()
             .items_center()
             .gap(self.look.step("u-2"))
             .mt(self.look.step("u-2"))
-            .when(!(self.shown), |row| row.absolute().w_0().overflow_hidden())
+            .text_size(self.look.length("set-text-help"))
+            .line_height(gpui_kit::relative(d.number("set-help-line")))
+            .when(!(self.shown), |row| row.hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
             .role("status")
+            .text(self.text.clone())
     }
 }
 
@@ -5557,6 +5844,21 @@ impl ControlsSlider {
     /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
     pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
         self.key = Some(key.into());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }

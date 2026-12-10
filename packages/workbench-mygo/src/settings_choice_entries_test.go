@@ -9,7 +9,7 @@ func TestEachSegmentIsOneChoiceEntryOfItsSetting(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the settings store is refused: %v", err)
 	}
-	s := &Shell{settings: store, settingsTab: newSettingsTab()}
+	s := &Shell{settings: store, settingsState: newSettingsTab()}
 	b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
 	if err := s.buildLook(b); err != nil {
 		t.Fatalf("the look page is refused: %v", err)

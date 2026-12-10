@@ -388,6 +388,27 @@ fn an_add_creates_the_home_stores_the_record_and_reads_the_state() {
     );
 }
 
+/// account_plugins lists only the plugins that declare accounts, and each of them reads its declaration and its row New account,
+/// which the account rows of the settings tab and the identifier fields of the window rely on.
+#[test]
+fn every_plugin_of_account_plugins_reads_its_declaration_and_its_row_new_account() {
+    let environment =
+        json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
+    let plain = json!({"id": "plain", "name": "Plain", "mark": "P", "icon": "<path d=\"M2 2h12\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}}});
+    let model =
+        Model::declared("main", &environment, &[manifest(), plain]).expect("the declared model");
+    assert_eq!(model.account_plugins(), ["agent"]);
+    for plugin in model.account_plugins() {
+        model.account_plugin(&plugin).expect("the declaration of the accounts");
+        model.new_account(&plugin).expect("the row New account");
+    }
+    assert_eq!(
+        model.account_plugin("plain").err().as_deref(),
+        Some("plugin plain declares no accounts")
+    );
+}
+
 #[test]
 fn a_removal_runs_logout_first_and_keeps_the_account_when_it_fails() {
     let mut app = TestAppContext::single();

@@ -50,7 +50,10 @@ test("every generated gpuikit part of an element and a role gives its div the ro
   // (gpui-base 0.12.0 src/input/base/mod.rs:267, src/number_input.rs:348), and a toggle draws its Switch,
   // which gives Role::Switch (src/switch.rs:367). A tab strip draws the Tabs of gpui-base, which gives
   // itself Role::TabList (src/tabs.rs:507).
-  const own = new Set(["radios", "field", "toggle"]);
+  // A range draws the Slider of gpui-base, which gives Role::Slider (src/slider.rs:742).
+  // A rename field draws the bare Input of gpui-base over its input state (tabRenameField), which renders the state and sets a role
+  // only after set_accessibility (gpui-base 0.12.0 src/input/base/state.rs:1111, 5628), so its box takes the role through accessible.
+  const own = new Set(["radios", "field", "toggle", "range"]);
   const parts = repositorySpec().filter((component) => component.role !== null && component.element !== null && !own.has(component.parts.kind));
   assert.ok(parts.length >= 6, parts.map((component) => component.name).join(", "));
   for (const component of parts) {
@@ -70,7 +73,7 @@ test("components.rs maps each role of Bound to the role of the accessibility tre
   const source = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
   assert.match(source, /pub fn accessible\(\n?\s*element: Stateful<Div>,\n?\s*role: &str,\n?\s*label: impl Into<SharedString>,?\n?\) -> ObservedElement<Stateful<Div>> \{/);
   for (const [role, kit] of [["button", "Button"], ["link", "Link"], ["radio", "RadioButton"], ["radiogroup", "RadioGroup"], ["group", "Group"],
-    ["img", "Image"], ["heading", "Heading"], ["paragraph", "Paragraph"], ["combobox", "ComboBox"]]) {
+    ["img", "Image"], ["heading", "Heading"], ["paragraph", "Paragraph"], ["combobox", "ComboBox"], ["textbox", "TextInput"]]) {
     assert.ok(source.includes(`"${role}" => Role::${kit},`), `${role} → Role::${kit}`);
   }
   assert.match(source, /pub fn toggled\(on: bool\) -> Toggled \{/);

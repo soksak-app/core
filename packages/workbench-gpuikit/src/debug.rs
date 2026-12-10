@@ -63,10 +63,14 @@ const VERSION_MEMBERS: [&str; 3] = ["core", "os", "installed"];
 
 /// STATE_FILE matches the path of a state file of the list, `logs/state-<time>.json`.
 static STATE_FILE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^logs/state-[^/]+\.json$").expect("the pattern of a state file"));
+    // invariant: a constant pattern, which the tests of this module compile.
+    LazyLock::new(|| {
+        Regex::new(r"^logs/state-[^/]+\.json$").expect("the pattern of a state file")
+    });
 
 /// IDENTIFIER matches a key that a path of a comparison joins with `.`.
 static IDENTIFIER: LazyLock<Regex> = LazyLock::new(|| {
+    // invariant: a constant pattern, which the tests of this module compile.
     Regex::new(r"^[A-Za-z_][A-Za-z0-9_-]*$").expect("the pattern of an identifier")
 });
 

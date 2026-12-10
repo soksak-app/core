@@ -66,6 +66,8 @@ const clamped = (radius, height) => Math.min(radius, height / 2);
 
 // sel: the selector of the part; prop: the property; part: the index of the number in the value; clampBy: the selector whose height
 // clamps the radius; derive: a function of the resolved values of other parts.
+// The badge, the chip badge, the order row and the status row are generated parts too (controlsBadge, settingsOrderRow, settingsStatusRow):
+// a padding shorthand gives its sides by position, and the text size is on the text part.
 const MAP = {
   // The button and the switch are the generated parts controlsButton and controlsToggle (docs/spec/components/controls.json): the size
   // sm is data-size, the label holds the text, and the icon-only button is a square of the height of its size.
@@ -82,7 +84,7 @@ const MAP = {
     "icon-width.sm": { derive: (v) => v('button.set-btn[data-size="sm"]', "height") },
     "disabled-opacity": { sel: "button.set-btn:disabled", prop: "opacity" },
   },
-  controlsToggle: {
+  Toggle: {
     width: { sel: "button.set-toggle", prop: "width" },
     height: { sel: "button.set-toggle", prop: "height" },
     radius: { sel: "button.set-toggle", prop: "border-radius", clampBy: "button.set-toggle" },
@@ -160,10 +162,10 @@ const MAP = {
   },
   Badge: {
     height: { sel: ".set-badge", prop: "height" },
-    "padding-x": { sel: ".set-badge", prop: "padding-left" },
+    "padding-x": { sel: ".set-badge", prop: "padding", part: 1 },
     gap: { sel: ".set-badge", prop: "gap" },
     radius: { sel: ".set-badge", prop: "border-radius", clampBy: ".set-badge" },
-    "font-size": { sel: ".set-badge", prop: "font-size" },
+    "font-size": { sel: ".set-badge__text", prop: "font-size" },
   },
   Chip: {
     height: { sel: ".set-chip", prop: "height" },
@@ -173,17 +175,17 @@ const MAP = {
     radius: { sel: ".set-chip", prop: "border-radius" },
     "border-width": { sel: ".set-chip", prop: "border" },
     "font-size": { sel: ".set-chip__text", prop: "font-size" },
-    "badge-height": { sel: ".set-chip .set-badge", prop: "height" },
-    "badge-font-size": { sel: ".set-chip .set-badge", prop: "font-size" },
+    "badge-height": { sel: ".set-badge--chip", prop: "height" },
+    "badge-font-size": { sel: ".set-badge.set-badge--chip>.set-badge__text", prop: "font-size" },
     "remove-button": { sel: "button.set-chip__x", prop: "width" },
     "miss-opacity": { sel: ".set-chip.set-chip--missing", prop: "opacity" },
   },
   Order: {
     "row-height": { sel: ".set-order-row", prop: "height" },
-    "row-padding-left": { sel: ".set-order-row", prop: "padding-left" },
-    "row-padding-right": { sel: ".set-order-row", prop: "padding-right" },
+    "row-padding-left": { sel: ".set-order-row", prop: "padding", part: 3 },
+    "row-padding-right": { sel: ".set-order-row", prop: "padding", part: 1 },
     "row-gap": { sel: ".set-order-row", prop: "gap" },
-    "row-font-size": { sel: ".set-order-row", prop: "font-size" },
+    "row-font-size": { sel: ".set-order-row__label", prop: "font-size" },
     "number-width": { sel: ".set-order-row__n", prop: "width" },
     "list-radius": { sel: ".set-order", prop: "border-radius" },
     "list-border-width": { sel: ".set-order", prop: "border" },
@@ -191,20 +193,20 @@ const MAP = {
   Theme: {
     "grid-min-column": { sel: ".set-themes", prop: "grid-template-columns" },
     "grid-gap": { sel: ".set-themes", prop: "gap" },
-    "card-padding": { sel: ".set-theme", prop: "padding" },
-    "card-radius": { sel: ".set-theme", prop: "border-radius" },
+    "card-padding": { sel: "button.set-theme", prop: "padding" },
+    "card-radius": { sel: "button.set-theme", prop: "border-radius" },
     "preview-height": { sel: ".set-theme__pv", prop: "height" },
     "preview-radius": { sel: ".set-theme__pv", prop: "border-radius" },
-    "name-font-size": { sel: ".set-theme__n", prop: "font-size" },
+    "name-font-size": { sel: ".set-theme__label", prop: "font-size" },
   },
   Status: {
-    "column-1": { sel: ".set-status__row", prop: "grid-template-columns" },
+    "column-1": { sel: ".set-status__row__badge", prop: "width" },
     gap: { sel: ".set-status__row", prop: "gap" },
-    "padding-y": { sel: ".set-status__row", prop: "padding-top" },
-    "padding-x": { sel: ".set-status__row", prop: "padding-left" },
+    "padding-y": { sel: ".set-status__row", prop: "padding", part: 0 },
+    "padding-x": { sel: ".set-status__row", prop: "padding", part: 3 },
     "list-radius": { sel: ".set-status", prop: "border-radius" },
-    "label-font-size": { sel: ".set-status__l", prop: "font-size" },
-    "path-font-size": { sel: ".set-status__p", prop: "font-size" },
+    "label-font-size": { sel: ".set-status__row__title", prop: "font-size" },
+    "path-font-size": { sel: ".set-status__row__path", prop: "font-size" },
   },
 };
 

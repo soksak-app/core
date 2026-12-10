@@ -8,15 +8,18 @@ mod window;
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{IntoElement, Role, TestAppContext, base::test_support, px};
+use gpui_kit::{
+    Bounds, IntoElement, ParentElement, Pixels, Role, Styled, TestAppContext, base::test_support,
+    div, px,
+};
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::logo_shape,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
-        ChromeToolSeparator, SettingsChip, chrome_height,
+        ChromeToolSeparator, ChromeTools, SettingsChip, chrome_height,
     },
-    components_tabs::{BarTab, TabKind},
+    components_home::ProjectTab,
     declarations::declarations,
 };
 use window::{draw, frame_look, named, press};
@@ -49,72 +52,72 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
     let look = frame_look(1.);
     let (binder, _, cx) = draw(app, (0, 900.), move |binder, _| {
         vec![
-            ChromeBar::new(binder, "core.chrome.bar", (px(900.), px(70.)), look)
-                .brand(
-                    ChromeBrand::new(binder, "core.chrome.projects", "soksak", "brand-logo", look)
-                        .on_press(presses[0].clone()),
-                )
-                .tab(
-                    BarTab::new(
-                        binder,
-                        "core.project-tab",
-                        "p1",
-                        "core",
-                        TabKind::Project,
-                        look,
-                    )
-                    .on(true),
-                )
-                .tab(
-                    ChromeBarAdd::new(binder, "core.project-tab.add", "+", "project", look)
-                        .on_press(presses[5].clone()),
-                )
-                .chip(
-                    SettingsChip::new(
-                        binder,
-                        (
-                            "core.settings-tab.chip".into(),
-                            "core.settings-tab.close".into(),
-                        ),
-                        ("설정".into(), "설정 탭 닫기".into()),
-                        true,
-                        look,
-                    )
-                    .on_open(presses[1].clone())
-                    .on_close(presses[2].clone()),
-                )
-                .tool(
-                    ChromeSwitch::new(
-                        binder,
-                        "core.chrome.left",
-                        "왼쪽 사이드바 보이기",
-                        "panel-left",
-                        true,
-                        look,
-                    )
-                    .on_press(presses[3].clone()),
-                )
-                .tool(ChromeToolSeparator::new(look))
-                .tool(ChromeAct::new(
+            ChromeBar::new(
+                binder,
+                "core.chrome.bar",
+                chrome_height(&look),
+                px(70.),
+                look,
+            )
+            .brand(
+                ChromeBrand::new(binder, "core.chrome.projects", "soksak", "brand-logo", look)
+                    .on_press(presses[0].clone()),
+            )
+            .part(
+                ProjectTab::new(binder, "core.project-tab", "p1", "core", look).on(true),
+            )
+            .part(
+                ChromeBarAdd::new(binder, "core.project-tab.add", "+", "project", look)
+                    .on_press(presses[5].clone()),
+            )
+            // The holder of the project tabs takes the room of the bar that is left, as chrome_bar composes it.
+            .part(div().flex_1())
+            .part(
+                SettingsChip::new(
                     binder,
-                    "core.chrome.settings",
-                    "설정",
-                    "settings",
+                    (
+                        "core.settings-tab.chip".into(),
+                        "core.settings-tab.close".into(),
+                    ),
+                    ("설정".into(), "설정 탭 닫기".into()),
+                    true,
                     look,
-                ))
-                .tool(
-                    ChromeBell::new(
-                        binder,
-                        "core.chrome.notices",
-                        "알림 센터, 읽지 않음 3개",
-                        "bell",
-                        false,
-                        look,
-                    )
-                    .on_press(presses[4].clone())
-                    .count(ChromeBellCount::new("problem", "3", look)),
                 )
-                .into_any_element(),
+                .on_open(presses[1].clone())
+                .on_close(presses[2].clone()),
+            )
+            .part(
+                ChromeSwitch::new(
+                    binder,
+                    "core.chrome.left",
+                    "왼쪽 사이드바 보이기",
+                    "panel-left",
+                    true,
+                    look,
+                )
+                .on_press(presses[3].clone()),
+            )
+            .part(ChromeToolSeparator::new(look))
+            .part(ChromeAct::new(
+                binder,
+                "core.chrome.settings",
+                "설정",
+                "settings",
+                look,
+            ))
+            .part(
+                ChromeBell::new(
+                    binder,
+                    "core.chrome.notices",
+                    "알림 센터, 읽지 않음 3개",
+                    "bell",
+                    false,
+                    look,
+                )
+                .on_press(presses[4].clone())
+                .count(ChromeBellCount::new("problem", "3", look)),
+            )
+            .into_any_element(),
         ]
     });
     let bars = named(&binder, "core.chrome.bar");
@@ -199,42 +202,48 @@ fn an_act_reports_its_label_and_the_on_state_of_a_switch(app: &mut TestAppContex
     let look = frame_look(1.);
     let (_, _, cx) = draw(app, (0, 900.), move |binder, _| {
         vec![
-            ChromeBar::new(binder, "core.chrome.bar", (px(900.), px(70.)), look)
-                .tool(ChromeSwitch::new(
+            ChromeBar::new(
+                binder,
+                "core.chrome.bar",
+                chrome_height(&look),
+                px(70.),
+                look,
+            )
+            .part(ChromeSwitch::new(
+                binder,
+                "core.chrome.left",
+                "왼쪽 사이드바 보이기",
+                "panel-left",
+                true,
+                look,
+            ))
+            .part(ChromeSwitch::new(
+                binder,
+                "core.chrome.right",
+                "오른쪽 사이드바 보이기",
+                "panel-right",
+                false,
+                look,
+            ))
+            .part(ChromeAct::new(
+                binder,
+                "core.chrome.settings",
+                "설정",
+                "settings",
+                look,
+            ))
+            .part(
+                ChromeBell::new(
                     binder,
-                    "core.chrome.left",
-                    "왼쪽 사이드바 보이기",
-                    "panel-left",
+                    "core.chrome.notices",
+                    "알림 센터, 읽지 않음 2개",
+                    "bell",
                     true,
                     look,
-                ))
-                .tool(ChromeSwitch::new(
-                    binder,
-                    "core.chrome.right",
-                    "오른쪽 사이드바 보이기",
-                    "panel-right",
-                    false,
-                    look,
-                ))
-                .tool(ChromeAct::new(
-                    binder,
-                    "core.chrome.settings",
-                    "설정",
-                    "settings",
-                    look,
-                ))
-                .tool(
-                    ChromeBell::new(
-                        binder,
-                        "core.chrome.notices",
-                        "알림 센터, 읽지 않음 2개",
-                        "bell",
-                        true,
-                        look,
-                    )
-                    .count(ChromeBellCount::new("", "2", look)),
                 )
-                .into_any_element(),
+                .count(ChromeBellCount::new("", "2", look)),
+            )
+            .into_any_element(),
         ]
     });
     let buttons = cx.update(|window, _| {
@@ -255,4 +264,60 @@ fn an_act_reports_its_label_and_the_on_state_of_a_switch(app: &mut TestAppContex
             "no button {label:?} with the on state {on:?} in {buttons:?}"
         );
     }
+}
+
+/// The tools of the title bar stand at the end of the bar on the project home, as the page pushes body[data-screen=home]
+/// .chrome-bar__acts by margin-left auto, and right after the parts before them elsewhere (F1987-51.03).
+#[gpui_kit::test]
+fn the_tools_stand_at_the_end_of_the_bar_on_the_project_home(app: &mut TestAppContext) {
+    let (brand, settings) = tools_after_brand(app, true);
+    assert_eq!(
+        settings.right(),
+        brand.origin.x + px(900.),
+        "the tools end at the end of the bar on the home"
+    );
+}
+
+#[gpui_kit::test]
+fn the_tools_follow_the_parts_before_them_off_the_project_home(app: &mut TestAppContext) {
+    let (brand, settings) = tools_after_brand(app, false);
+    assert_eq!(
+        settings.origin.x,
+        brand.right(),
+        "the tools follow the brand off the home"
+    );
+}
+
+/// tools_after_brand draws the brand and the tools of one act in a row of 900 and returns the bounds of the brand and of the act.
+fn tools_after_brand(
+    app: &mut TestAppContext,
+    home: bool,
+) -> (Bounds<Pixels>, Bounds<Pixels>) {
+    let look = frame_look(1.);
+    let (binder, _, _) = draw(app, (0, 900.), move |binder, _| {
+        vec![
+            div()
+                .flex()
+                .w(px(900.))
+                .child(ChromeBrand::new(
+                    binder,
+                    "core.chrome.projects",
+                    "soksak",
+                    "brand-logo",
+                    look,
+                ))
+                .child(ChromeTools::new(home, look).child(ChromeAct::new(
+                    binder,
+                    "core.chrome.settings",
+                    "설정",
+                    "settings",
+                    look,
+                )))
+                .into_any_element(),
+        ]
+    });
+    (
+        named(&binder, "core.chrome.projects")[0].bounds.unwrap(),
+        named(&binder, "core.chrome.settings")[0].bounds.unwrap(),
+    )
 }

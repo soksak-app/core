@@ -44,10 +44,13 @@ test("a missing copy is reported with its source", () => {
 
 // The view component kit (scripts/generate-view-ui.mjs): the tracked files of plugin-api follow the form components of the workbench, and a
 // change of a source without a new generation is a finding that names the file.
-const KIT_SOURCES = ["packages/workbench/components-form.js", "packages/workbench/settings.css", "packages/workbench/components-room.js",
+// settings-components.js holds the generated block of the surface that the kit copies beside the shapes (F1987-40.22).
+const KIT_SOURCES = ["packages/workbench/components-form.js", "packages/workbench/settings-components.js", "packages/workbench/settings.css", "packages/workbench/components-room.js",
   "packages/workbench/room.css", "packages/workbench/app.css",
   "packages/workbench/workbench.json", "packages/workbench/settings.js", "packages/workbench/icons.js", "packages/workbench/chrome-metrics.js",
-  "packages/workbench/theme-tokens.js", "packages/workbench/accent-foreground.js", "packages/workbench/scale.js"];
+  "packages/workbench/theme-tokens.js", "packages/workbench/accent-foreground.js", "packages/workbench/scale.js",
+  // The kit copies the generated block settingsSurface of the settings components (F1987-40.22).
+  "packages/workbench/settings-components.js"];
 
 /** A tree with the sources of the kit and the generated files as the repository holds them. */
 function kitTree() {
@@ -76,7 +79,8 @@ test("the kit carries the room components of components-room.js and room.css", a
 });
 
 for (const [source, edit, generated] of [
-  ["packages/workbench/settings.css", (text) => text.replace(".set-badge {\n  display: inline-flex;", ".set-badge {\n  display: flex;"), VIEW_UI_FILES.style],
+  // A rule of a kit class, which the kit stylesheet takes, whatever form the generated blocks of settings.css write.
+  ["packages/workbench/settings.css", (text) => `${text}\n.set-badge {\n  outline: 0;\n}\n`, VIEW_UI_FILES.style],
   ["packages/workbench/components-form.js", (text) => `${text}\n// a change of the shapes\n`, VIEW_UI_FILES.shapes],
   ["packages/workbench/components-room.js", (text) => `${text}\n// a change of the room shapes\n`, VIEW_UI_FILES.room],
   ["packages/workbench/room.css", (text) => `${text}\n.room-probe {\n  color: var(--fg);\n}\n`, VIEW_UI_FILES.roomStyle],

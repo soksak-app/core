@@ -136,10 +136,10 @@ type metrics struct {
 	homePadTop, homePadX, homePadBottom float32
 
 	// The radius of the project list of the home (docs/design/settings-projects-plugins.html, .ln-list).
-	homeListR                                                                                                          float32
-	homeRowPadY, homeRowMinH                                                                                           float32
-	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon, homeSearchPadStart, homeSearchPadEnd, homeSearchGap      float32
-	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
+	homeListR                                                                                                     float32
+	homeRowPadY, homeRowMinH                                                                                      float32
+	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon, homeSearchPadStart, homeSearchPadEnd, homeSearchGap float32
+	homeBrandGap, homeBrandBelow, homeBrandMark, homeRaGap, homeNameText, setText, setTextHelp, setTextXs         float32
 	// The two gaps of a key line (set-keys-gap-x and set-keys-gap-y), and the height, the padding and the gap of a choice row (set-row-h,
 	// set-row-pad-x, set-row-pad-y and set-row-gap), which the generated controlsKeyLine and controlsChoiceRow read.
 	setKeysGapX, setKeysGapY, setRowH, setRowPadX, setRowPadY, setRowGap float32
@@ -226,11 +226,8 @@ type metrics struct {
 	// button, the box of an icon button, the height of the filter segment and the place of the unread dot (notice-radius, notice-radius-sm,
 	// notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
 	noticeRadius, noticeRadiusSm, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
-	// The paddings of the sections of the center, top, right, bottom and left (notice-head-pad, notice-bar-pad, notice-group-pad,
-	// notice-item-pad, notice-foot-pad and notice-empty-pad).
-	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad [4]float32
-	// noticeFilterPad is the side padding of a filter of the center (notice-filter-pad).
-	noticeFilterPad float32
+	// The padding of an entry of the center, top, right, bottom and left (notice-item-pad).
+	noticeItemPad [4]float32
 	// The texts of the center: the size of its title and of the time and source of an entry, and the radius of the source chip
 	// (notice-title-size, notice-src-size and notice-radius-xs).
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
@@ -287,8 +284,8 @@ type metrics struct {
 	spGripThickness, spGripLength, gripMix, gripDot, gripDotSpacing float32
 	gripTransition                                                  time.Duration
 	// The state of the surface of the active tab in the status row of its card (.surface-status of packages/workbench/app.css).
-	surfaceStatusGap, surfaceStatusMargin, spinner, spinnerBorder float32
-	spinnerTurn                                                   time.Duration
+	surfaceStatusGap, surfaceStatusMargin, spinner float32
+	spinnerTurn                                    time.Duration
 	// groupFillFade is the share of bg in the body of a group card for each level, the chrome value group-fill-fade, read at the precision
 	// of the page, which mixes in float64 (docs/spec/groups.md#drawing).
 	groupFillFade float64
@@ -400,7 +397,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-brand-gap", &m.homeBrandGap)
 	read("home-brand-below", &m.homeBrandBelow)
 	read("home-brand-mark", &m.homeBrandMark)
-	read("home-name-gap", &m.homeNameGap)
 	read("home-ra-gap", &m.homeRaGap)
 	read("home-name-text", &m.homeNameText)
 	read("set-text", &m.setText)
@@ -582,13 +578,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-seg-h", &m.noticeSegH)
 	read("notice-dot-top", &m.noticeDotTop)
 	read("notice-dot-left", &m.noticeDotLeft)
-	read("notice-head-pad", &m.noticeHeadPad)
-	read("notice-bar-pad", &m.noticeBarPad)
-	read("notice-group-pad", &m.noticeGroupPad)
 	read("notice-item-pad", &m.noticeItemPad)
-	read("notice-foot-pad", &m.noticeFootPad)
-	read("notice-empty-pad", &m.noticeEmptyPad)
-	read("notice-filter-pad", &m.noticeFilterPad)
 	read("notice-title-size", &m.noticeTitleSize)
 	read("notice-src-size", &m.noticeSrcSize)
 	read("notice-radius-xs", &m.noticeRadiusXs)
@@ -675,7 +665,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("surface-status-gap", &m.surfaceStatusGap)
 	read("surface-status-margin", &m.surfaceStatusMargin)
 	read("spinner", &m.spinner)
-	read("spinner-border", &m.spinnerBorder)
 	turn, ok := declared.Seconds("spinner-turn")
 	if !ok {
 		failed = errors.New("the chrome metric spinner-turn has no time")
@@ -869,7 +858,7 @@ type Shell struct {
 	installed     []InstalledPlugin
 
 	settings    *SettingsStore
-	settingsTab settingsTab
+	settingsState settingsTab
 	// dialog is the open dialog surface of the window, or nil (docs/spec/plugins.md#dialogs).
 	dialog *dialogSurface
 	// modals are the modals of the window, the shown one first and then the waiting ones, modalCount counts the modals that the
@@ -1142,7 +1131,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.settingsTab = newSettingsTab()
+	s.settingsState = newSettingsTab()
 	var definitions []SettingDefinition
 	if s.plugins, definitions, err = readLoadedPlugins(installed, options.Environment); err != nil {
 		return nil, err
@@ -1586,16 +1575,12 @@ func (s *Shell) View(c *ui.Context) {
 	width, height := c.Size()
 	s.followSize(width, height)
 	theme := *c.Theme()
-	theme.Background = s.palette.Bg
-	theme.Text = s.palette.Fg
 	theme.TextMuted = s.palette.Muted
 	theme.Border = s.palette.Edge
 	theme.Danger = s.palette.No
 	theme.FontSize = theme.Rem(1) * float32(s.text.Frame())
-	theme.Font = s.fontFamily()
-	// The outline of button:focus-visible of the page: inside the edge, in the focus color.
-	outline := s.options.Declared.ChromeNumber("focus-outline", "px")
-	theme.Focus, theme.FocusRingWidth, theme.FocusRingOffset = s.palette.Focus, float32(outline), -float32(outline)
+	// The colors, the font and the focus ring of the document, as the page draws button:focus-visible: inside the edge, in the focus color.
+	s.documentRootTheme(&theme)
 	c.SetTheme(&theme)
 	contentHeight := max(0, height-s.chromeHeight()-s.statusBarHeight())
 	s.settingsForFrame(c, width, contentHeight)
@@ -1610,7 +1595,7 @@ func (s *Shell) View(c *ui.Context) {
 		root.Blur(s.dialogBackdropBlur()).Cache()
 	}
 	root.Children(func() {
-		s.drawChrome(c, width)
+		s.drawChrome(c)
 		switch {
 		case s.settingsTabInFront():
 			// The settings tab stands in the content rectangle and no surface of the window is drawn meanwhile, so each surface stays

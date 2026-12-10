@@ -8,10 +8,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as generator from "../generate-components.mjs";
-import { readSpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
-const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
 const specOf = (file) => JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components", file), "utf8")).components;
 const COMPONENTS = [...specOf("sidebar.json"), ...specOf("card.json")];
 const find = (name) => {
@@ -19,7 +17,9 @@ const find = (name) => {
   assert.ok(component, `${name} is a component of the spec`);
   return component;
 };
-const readNamed = (name) => readSpec({ components: COMPONENTS }, DECLARATION).find((component) => component.name === name);
+// A holder of a part may stand in another family, so a read component comes from the whole spec (F1987-45.33).
+const SPEC = generator.repositorySpec();
+const readNamed = (name) => SPEC.find((component) => component.name === name);
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 /** The place lengths of a modifier that are set, the null ones unset. */
 const setLengths = (modifier) => Object.fromEntries(Object.entries(modifier.place).filter(([, value]) => value !== null));

@@ -16,7 +16,10 @@ function seamStyle(theme, seam, column) {
   const vars = new Map([...Object.entries(declared.chrome).map(([name, value]) => [`--${name}`, value]),
     ...Object.entries(theme.light).map(([name, value]) => [`--${name}`, value]), ["--r", theme.shape.r], ["--bw", theme.shape.bw],
     // The share that the plane writes on a marked frame (markHeldFocus of group-cards.js).
-    ["--group-focus", "60%"]]);
+    ["--group-focus", "60%"],
+    // The colors that groupHeadApply sets on the header from groupLook of components-card.js: the head in card, its line in rule at the
+    // seam and in edge with a gap (docs/spec/groups.md#drawing).
+    ["--group__head-head", theme.light.card], ["--group__head-line", seam === "line" ? theme.light.rule : theme.light.edge]]);
   // jsdom computes no style of a pseudo-element, so the line of the frame, the ::after box of a group card, is computed on a child
   // element that the rules of ::after select instead.
   const resolved = css.replace(/var\(\s*(--[\w-]+)\s*\)/g, (whole, name) => vars.get(name) ?? whole).replaceAll(".group::after", ".group > .after")

@@ -148,7 +148,8 @@
             ],
             "gap": "set-seg-b-gap",
             "radius": "set-r-in",
-            "reset": "font"
+            "reset": "font",
+            "icon": "set-menu-icon"
           },
           "states": [
             {
@@ -632,7 +633,8 @@
         },
         "radius": "set-box-r",
         "background": "card",
-        "container": true
+        "container": true,
+        "between": "rule"
       },
       "states": [],
       "behaviors": [],
@@ -2146,6 +2148,11 @@
           "kind": "item"
         },
         {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
           "name": "children",
           "kind": "children"
         },
@@ -2156,7 +2163,8 @@
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": "children",
+        "text": "text"
       },
       "look": {
         "align": "center",

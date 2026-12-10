@@ -1,0 +1,76 @@
+// The parts of the workbench shell that loose hand rules of the stylesheets drew (F1987-48): each part is a component of the spec, the page
+// makes its element by the generated factory or apply function, and its look is the generated block, so no loose rule of its class stays.
+// The test reads the spec, the page sources and the stylesheets of the repository; it spawns nothing.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { unplacedRules } from "../component-coverage.mjs";
+import { drawnDifferences } from "../loose-rules.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
+const specOf = (family, name) => JSON.parse(read(`docs/spec/components/${family}.json`)).components.find((each) => each.name === name);
+const looseSelectors = () => unplacedRules().map((rule) => rule.selector.replace(/\s+/g, " "));
+/**
+ * What the stylesheets of the page draw apart on the elements of markup when the hand rule stands again at the end of its stylesheet,
+ * by the oracle of scripts/loose-rules.mjs: an empty list means the generated blocks draw what the hand rule drew.
+ */
+const apartFromHand = (path, hand, markup) => {
+  const sheets = ["packages/workbench/app.css", "packages/workbench/settings.css", "packages/workbench/home.css"];
+  const after = sheets.map(read);
+  const before = sheets.map((each, at) => (each === path ? `${after[at]}\n${hand}\n` : after[at]));
+  return drawnDifferences({ before, after, markup });
+};
+/** The text of the generated block of a component in a stylesheet, or null. */
+const blockOf = (path, name) => new RegExp(`generated:begin ${name} [^\\n]*\\n([\\s\\S]*?)\\n/\\* generated:end ${name} \\*/`).exec(read(path))?.[1] ?? null;
+
+test("the picker of the plane is pickerLayer, whose look hides it while it is hidden", () => {
+  assert.equal(specOf("menu", "pickerLayer").look.hidden, true);
+  assert.match(blockOf("packages/workbench/app.css", "pickerLayer") ?? "", /^\.picker\[hidden\]\{display:none\}$/m);
+  const shell = read("packages/workbench/components-shell.js");
+  assert.doesNotMatch(shell, /part\("div", "picker", "picker"/, "the plane makes the picker by hand");
+  assert.match(shell, /pickerLayerApply\(part\("div", "picker"/);
+  assert.ok(!looseSelectors().includes(".picker[hidden]"), "the loose rule .picker[hidden] stays");
+  const markup = ['<main class="stage"><div class="plane"><div id="picker" class="picker" hidden></div><div id="picker2" class="picker"></div></div></main>'];
+  assert.deepEqual(apartFromHand("packages/workbench/app.css", ".picker[hidden]{display:none}", markup), []);
+});
+
+test("the project home is homeScreen, whose look hides it while it is hidden", () => {
+  assert.equal(specOf("home", "homeScreen").look.hidden, true);
+  assert.match(blockOf("packages/workbench/home.css", "homeScreen") ?? "", /^\.home-screen\[hidden\]\{display:none\}$/m);
+  assert.match(read("packages/workbench/components-shell.js"), /homeScreenApply\(part\("section", "home"/, "the shell makes the home by hand");
+  assert.ok(!looseSelectors().includes("#home[hidden]"), "the loose rule #home[hidden] stays");
+  const markup = ['<body data-screen="home"><section id="home" class="home-screen" hidden></section><section id="home2" class="home-screen"></section></body>'];
+  assert.deepEqual(apartFromHand("packages/workbench/home.css", "#home[hidden]{display:none}", markup), []);
+});
+
+test("the work area and the work screen are workArea and workScreen, which grow from their content as flex auto", () => {
+  assert.deepEqual(specOf("menu", "workArea").look, { flex: "auto", shrink: "height" });
+  assert.deepEqual(specOf("menu", "workScreen").look, { direction: "column", flex: "auto", shrink: "both", position: "relative" });
+  assert.match(blockOf("packages/workbench/app.css", "workArea") ?? "", /^\.workarea\{display:flex;flex:1 1 auto;min-height:0\}$/m);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) workScreen\(c \*ui\.Context, children func\(\)\) \{\n\tui\.Column\(c\)\.Grow\(1\)\.Shrink\(1\)\.MinWidth\(0\)\.MinHeight\(0\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_chrome.rs"), /pub struct WorkScreen \{/);
+  const shell = read("packages/workbench/components-shell.js");
+  assert.match(shell, /workAreaApply\(part\("div", "workarea"/);
+  assert.match(shell, /workScreenApply\(part\("div", "work"/);
+  for (const selector of [".workarea", ".work"]) assert.ok(!looseSelectors().includes(selector), `the loose rule ${selector} stays`);
+});
+
+test("the project tab row of the title bar is projectTabs, centered in the bar, which grows from its tabs and clips the rest", () => {
+  const look = specOf("menu", "projectTabs").look;
+  assert.deepEqual([look.alignSelf, look.alignItems, look.flex, look.clip, look.height, look.paddingBlock], ["center", "stretch", "auto", true, "chrome-row-h", ["tabs-pad"]]);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) projectTabs\(c \*ui\.Context, children func\(\)\) \{\n\tui\.Row\(c\)[^\n]*\.AlignSelf\(ui\.Center\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_chrome.rs"), /pub struct ProjectTabs \{/);
+  assert.match(read("packages/workbench/components-shell.js"), /projectTabsApply\(part\("div", "projectBar"/);
+  for (const selector of [".tabs", ".tabs--project"]) assert.ok(!looseSelectors().includes(selector), `the loose rule ${selector} stays`);
+});
+
+test("the application background is appBackground, a plate of bg over the whole body behind every part", () => {
+  assert.deepEqual(specOf("menu", "appBackground").look, { fill: "bg", cover: true, behind: true });
+  assert.equal(blockOf("packages/workbench/app.css", "appBackground"), ".app-background{position:absolute;pointer-events:none;background:var(--bg);inset:0;z-index:-1}");
+  assert.match(read("packages/workbench/components-shell.js"), /return appBackgroundElement\(part\("div", null, null, \{ "aria-hidden": "true" \}, doc\)\);/);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) appBackground\(p \*ui\.Painter, rect ui\.Rect\)/);
+  assert.ok(!looseSelectors().includes(".app-background"), "the loose rule .app-background stays");
+});

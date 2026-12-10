@@ -64,15 +64,15 @@ func buttonInkRuns(f *shellFixture, button ui.ElementNode) [][2]float32 {
 }
 
 // labelBearing returns the distance, in DIPs, from the start of the box of label to its first ink, and the width of its ink, when the
-// label is drawn alone at x 0 in the font stack and the size given, fg on bg, and its ink is read as buttonInkRuns reads it. The first
+// label is drawn alone at x 0 in the font, the size and the weight given, fg on bg, and its ink is read as buttonInkRuns reads it. The first
 // glyph of a label starts its ink after its left side bearing, which the font gives and the design does not state: on Linux the ink
 // of the label of the open folder button starts 1 point into its box and that of the new project button at its start.
-func labelBearing(f *shellFixture, label, font string, size float32) (float32, float32) {
+func labelBearing(f *shellFixture, label, font string, size float32, weight int) (float32, float32) {
 	f.t.Helper()
 	palette := f.palette()
 	tester := ui.NewTester(func(c *ui.Context) {
 		ui.Row(c).Size(400, 40).Background(palette.Bg).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, label).SingleLine().Font(font).FontSize(size).TextColor(palette.Fg)
+			ui.Text(c, label).SingleLine().Font(font).FontSize(size).FontWeight(weight).TextColor(palette.Fg)
 		})
 	}, 400, 40)
 	tester.Frame()
@@ -105,19 +105,20 @@ func labelBearing(f *shellFixture, label, font string, size float32) (float32, f
 // TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel checks each action button of the home (docs/design/settings-projects-plugins.html, .ln-acts): the icon
 // of the declared size act-icon stands at the button's padding u-6, and the label starts the declared gap home-acts-gap after it.
 // The icon is decorative for assistive technology, so the check reads its ink in the frame. The ink of the label starts at the start
-// of its box and the left side bearing of its first glyph, which labelBearing measures in the font and at the size of the label: the
-// font stack of the font setting, and the control text size of the size setting.
+// of its box and the left side bearing of its first glyph, which labelBearing measures in the font, at the size and in the weight of the
+// label: the declared UI font ui-font, set-text (12.5) and set-btn-weight (500), as .c-btn of the design declares and the spec
+// homeActionButton draws (docs/spec/components/home.json).
 func TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	chrome := declaredChrome(t)
 	iconSize, gap, pad := chrome["act-icon"], chrome["home-acts-gap"], chrome["u-6"]
-	catalog, err := workbench.ReadSettingsCatalog()
+	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)
-	font := catalog.Stack(values["font"].(string))
-	size := float32(values["size"].(float64)) * chrome["text-control-at-base"] / chrome["text-base"]
+	font := declared.ChromeValue("ui-font")
+	size := float32(declared.ChromeNumber("set-text", "px"))
+	weight := int(declared.ChromeNumber("set-btn-weight", ""))
 	for _, label := range []string{"새 프로젝트", "폴더 열기", "git 저장소 가져오기"} {
 		button, ok := homeButtonNode(f.tester.ElementTree(), label)
 		if !ok {
@@ -134,9 +135,9 @@ func TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel(t *testing.T) {
 			t.Errorf("the first ink of %s spans %v to %v, want the icon inside %v to %v", label, iconStart, iconEnd, pad, pad+iconSize)
 			continue
 		}
-		bearing, alone := labelBearing(f, label, font, size)
+		bearing, alone := labelBearing(f, label, font, size, weight)
 		if labelInk < alone-1 || labelInk > alone+1 {
-			t.Errorf("the ink of the label %s is %v wide in the button and %v alone at %v points: the button draws another font or size", label, labelInk, alone, size)
+			t.Errorf("the ink of the label %s is %v wide in the button and %v alone at %v points: the button draws another font, size or weight", label, labelInk, alone, size)
 			continue
 		}
 		if want := pad + iconSize + gap; labelStart-bearing < want-1 || labelStart-bearing > want+1 {

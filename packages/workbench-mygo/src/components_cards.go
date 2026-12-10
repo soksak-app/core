@@ -11,50 +11,11 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// groupBodyStyle is the look of the body of a group card: its fill and its corner radius, which is the radius of a card.
-type groupBodyStyle struct {
-	fill   ui.Color
-	radius float32
-}
-
-// groupBodyLook returns the look of the body of a group card at its level, the Body color of GroupLook and the card radius.
-func groupBodyLook(palette Palette, level int, fade float64) groupBodyStyle {
-	return groupBodyStyle{fill: palette.GroupLook(level, fade, false).Body, radius: palette.CardRadius()}
-}
-
-// groupBody applies the look of a group card body to its element el.
-func groupBody(el ui.Element, look groupBodyStyle) ui.Element {
-	return el.Background(look.fill).Radius(look.radius)
-}
-
 // cardLook is the look of the frame of a content card, the .card of the design: its fill, the width and the color of its border,
 // and its corner radius (docs/spec/example-model.md#example-model).
 type cardLook struct {
 	fill, border        ui.Color
 	borderWidth, radius float32
-}
-
-// groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the
-// header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).
-func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
-	ui.Box(c).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)).
-		Border(s.palette.CardBorder(), s.frameColor(id)).Radius(s.palette.CardRadius()).PassThrough()
-}
-
-// groupHeadBox draws the clipped box of the header of a group card, whose header rectangle is head, with the rounded top corners of the
-// card; children draw the header in it, across its width.
-func (s *Shell) groupHeadBox(c *ui.Context, head layout.Rect, inset float32, children func()) {
-	radius := s.palette.CardRadius()
-	ui.Column(c).AlignItems(ui.Stretch).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().
-		Children(children)
-}
-
-// groupSeamFrame draws the line of the group card id at the seam, where the frame has no border of its own: the mark of its focus colors
-// that line (docs/spec/groups.md#drawing).
-func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
-	line := s.palette.BorderWidth
-	ui.Box(c).Absolute().Left(float32(rect.X)+inset-line).Top(float32(rect.Y)+inset-line).Size(float32(rect.W)+2*line, float32(rect.H)+2*line).
-		Border(line, s.frameColor(id)).PassThrough()
 }
 
 // blurLayer draws the layer that clears the focus on a press, over the plane: draw paints under its content, drawOver paints over it.
@@ -70,17 +31,6 @@ func cardSlot(c *ui.Context, left, top, width, height float32, children func()) 
 // cardStatusColumn draws the status line of a card under its sides, at the given position inside its body.
 func cardStatusColumn(c *ui.Context, left, top, width, height float32, children func()) {
 	ui.Column(c).Absolute().Left(left).Top(top).Size(width, height).Children(children)
-}
-
-// cardHeader draws the header row of the card id, a band of width and height at the top of the card, with its head buttons and tabs.
-func (s *Shell) cardHeader(c *ui.Context, id string, width, height float32, children func()) {
-	m := s.metrics
-	ui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(m.cardHeadPad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
-		Role(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).Children(func() {
-		// The dot of the accent stands first in the header, as the design .card-h draws it (docs/spec/groups.md#headers).
-		s.cardHeadDot(c)
-		children()
-	})
 }
 
 // growRow draws a row that takes the room that its parent leaves.
@@ -182,7 +132,7 @@ func (s *Shell) tabRenameField(c *ui.Context, name string, value *string, width,
 // ellipsis and at most bar-tab-max-w wide, in fg3 on nothing, in fg on acc-soft while on, and on the hover fill while the pointer stands on
 // it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the
 // close button that spaceTabClose draws over the room that the chip keeps for it after the title.
-func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {
+func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(text float32), close func() ui.Element) {
 	size := s.frameFont(s.textControl())
 	pad := s.frameLength(s.metrics.spaceTabPad)
 	high := s.frameLength(s.metrics.spaceTabH)
@@ -216,7 +166,7 @@ func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() 
 			})
 		})
 		if activity != nil {
-			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })
+			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(size) })
 		}
 		if close != nil {
 			s.spaceTabClose(c, close(), color, size, high, pad)
@@ -242,6 +192,95 @@ func (s *Shell) spaceTabClose(c *ui.Context, closing ui.Element, color ui.Color,
 }
 
 // generated:end spaceTabClose
+// generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardHeader draws the head row of a content card of the card id, a band of width and height at the top of the card: the element
+// core.card.header, a row with the padding card-head-pad and the gap card-head-gap, clipped, with its line under it in line, and the dot
+// cardHeadDot first; children draw its buttons and tabs.
+func (s *Shell) cardHeader(c *ui.Context, id string, width, height float32, children func()) {
+	ui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(s.metrics.cardHeadPad).AlignItems(ui.Center).Gap(s.metrics.cardHeadGap).Clip().
+		Role(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).Children(func() {
+		s.cardHeadDot(c)
+		children()
+	})
+}
+
+// generated:end cardHead
+
+// generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// groupBodyStyle is the look of the body of a group card: its fill and its corner radius, which is the radius of a card.
+type groupBodyStyle struct {
+	fill   ui.Color
+	radius float32
+}
+
+// groupBodyLook returns the look of the body of a group card at its level, the Body color of GroupLook (bg mixed into card) and the card radius.
+func groupBodyLook(palette Palette, level int, fade float64) groupBodyStyle {
+	return groupBodyStyle{fill: palette.GroupLook(level, fade, false).Body, radius: palette.CardRadius()}
+}
+
+// groupBody applies the look of a group card body to its element el.
+func groupBody(el ui.Element, look groupBodyStyle) ui.Element {
+	return el.Background(look.fill).Radius(look.radius)
+}
+
+// frameColor is the color of the frame line of the group card id: rail for an owned group, which the mark of the focus does not color;
+// otherwise focus mixed into edge by group-focus-fade to the power of the levels up to the focused card while id holds it and focusInd is
+// border, and the frame of GroupLook otherwise (docs/spec/groups.md#focus).
+func (s *Shell) frameColor(id string) ui.Color {
+	owned := s.groupOwned(id)
+	frame := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, owned).Frame
+	d := s.groupFocus(id)
+	if owned || d == nil || s.settings.Value("focusInd") == "corner" {
+		return frame
+	}
+	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
+}
+
+// groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the
+// header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).
+func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
+	ui.Box(c).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)).
+		Border(s.palette.CardBorder(), s.frameColor(id)).Radius(s.palette.CardRadius()).PassThrough()
+}
+
+// groupHeadBox draws the clipped box of the header of a group card, whose header rectangle is head, with the rounded top corners of the
+// card; children draw the header in it, across its width.
+func (s *Shell) groupHeadBox(c *ui.Context, head layout.Rect, inset float32, children func()) {
+	radius := s.palette.CardRadius()
+	ui.Column(c).AlignItems(ui.Stretch).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().
+		Children(children)
+}
+
+// groupSeamFrame draws the line of the group card id at the seam, where the frame has no border of its own: the mark of its focus colors
+// that line (docs/spec/groups.md#drawing).
+func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
+	line := s.palette.BorderWidth
+	ui.Box(c).Absolute().Left(float32(rect.X)+inset-line).Top(float32(rect.Y)+inset-line).Size(float32(rect.W)+2*line, float32(rect.H)+2*line).
+		Border(line, s.frameColor(id)).PassThrough()
+}
+
+// groupCardFrame draws the frame and the body of a group card id on its drawn rectangle rect: the element core.group, whose press clears
+// the focus and which lets the pointer through to the plane, with its body in the fill of its level, its header in the header box, and its
+// frame over them. At the seam the frame has no border, and the mark of the focus colors the line of the plane around it; a nested group
+// card and the focused card draw later, so the innermost mark owns a line that several marked boxes end on (docs/spec/groups.md#drawing).
+func (s *Shell) groupCardFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
+	record, _ := s.planes.Group(id) // silent: drawWork draws a group card of the tree.
+	head, _ := s.groupHeadRect(id)  // silent: a group card has a header.
+	card := s.binder.Press(c, "core.group", "core.card.focus", id, focusParam{})
+	s.anchored("core.group/"+id, card)
+	groupBody(card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
+		Size(float32(rect.W), float32(rect.H)), groupBodyLook(s.palette, s.planes.Level(id)+1, s.metrics.groupFillFade)).PassThrough()
+	s.groupHeadBox(c, head, inset, func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })
+	s.groupFrame(c, id, rect, inset)
+	if s.palette.Seam() && s.frameColor(id) != s.palette.Edge {
+		s.groupSeamFrame(c, id, rect, inset)
+	}
+}
+
+// generated:end groupCard
+
 // generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardTabPillStyle is the look of the button of a tab of a card head: its corner radius, and its fill, fg at alpha-2, when the tab is on.
@@ -320,7 +359,7 @@ func (s *Shell) cardTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 		})
 		if activity != "" {
 			ui.Box(c).Absolute().Left(iconAt).Top(padY + (line-icon)/2).Children(func() {
-				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
+				s.drawActivity(c, "core.activity.tab", tab.ID, activity, size)
 			})
 		}
 		// owned-held: a tab of a card of an owned group shows its close button only when it is closable (docs/spec/example-model.md#card-tools).
@@ -384,15 +423,6 @@ func (s *Shell) planeGutterPlane(c *ui.Context, name string, inset, width, heigh
 }
 
 // generated:end planeGutter
-
-// cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
-// (.chrome and .status of packages/workbench/app.css).
-func (s *Shell) cardLine() ui.Color {
-	if s.palette.Seam() {
-		return s.palette.Rule
-	}
-	return s.palette.Edge
-}
 
 // panelIcon returns the declared icon of a side of a card at the named stroke icon.
 func (s *Shell) panelIcon(side layout.Side) *ui.SVG {
@@ -460,19 +490,6 @@ func (s *Shell) parsedIcon(document string) *ui.SVG {
 	return icon
 }
 
-// frameColor is the color of the frame line of the group card id: rail for an owned group, which the mark of the focus does not color
-// (docs/spec/groups.md#drawing); otherwise the focus color mixed into edge by group-focus-fade to the power of the levels up to the
-// focused card while id holds it and focusInd is border, and edge otherwise (docs/spec/groups.md#focus).
-func (s *Shell) frameColor(id string) ui.Color {
-	owned := s.groupOwned(id)
-	frame := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, owned).Frame
-	d := s.groupFocus(id)
-	if owned || d == nil || s.settings.Value("focusInd") == "corner" {
-		return frame
-	}
-	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
-}
-
 // glideStrip scrolls the tab strip of a card to the left offset to in a smooth glide.
 func glideStrip(state *ui.ScrollState, to float32) {
 	state.ScrollTo(to, 0, ui.Smooth)
@@ -513,13 +530,13 @@ func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
 
 // cardButton draws the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box,
 // showing label in the color fg. It presses the command command with params under the element name name.
-func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element {
+func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill, indebugtimelinerow bool) ui.Element {
 	background, edge := s.palette.Bg, s.palette.Edge
 	spoken := label
 	if accessible != "" {
 		spoken = accessible
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Tooltip(title).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
 	if title != "" {
 		button.Tooltip(title)
 	}
@@ -529,6 +546,9 @@ func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, acc
 	}
 	if fill {
 		button.FillWidth()
+	}
+	if indebugtimelinerow {
+		button.Shrink(0)
 	}
 	// The hover draws the border in rail (packages/workbench/app.css .ui-button:hover).
 	hovered := button.Hovered()
@@ -573,6 +593,15 @@ func (s *Shell) planeRail(p *ui.Painter, path *ui.Path) {
 }
 
 // generated:end planeRail
+// generated:begin planeRailBox by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeRailBox draws the box that places the rail of the plane at its inset, in its size: its children at the inset inset from the top left
+// of its parent, in the size size.
+func (s *Shell) planeRailBox(c *ui.Context, inset, sizeW, sizeH float32, children func()) {
+	ui.Column(c).Absolute().Left(inset).Top(inset).Width(sizeW).Height(sizeH).Children(children)
+}
+
+// generated:end planeRailBox
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // planeFocusMark paints the focus mark at the four corners of the focused card body around rect with p: at each corner an arm along the top
@@ -620,7 +649,7 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 	if s.palette.Seam() {
 		border, radius = s.palette.BorderWidth, 0
 	}
-	ui.Box(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(label).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).
+	ui.Box(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(label).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).ZIndex(40).
 		Radius(radius).Background(fill).Border(border, s.palette.Focus)
 }
 
@@ -633,13 +662,14 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 // gestures, the double press and the drag. It returns its grip, sp-grip-thickness across and sp-grip-length along the line at the center of
 // rect, in muted at sp-grip-mix and in focus under the pointer, the focus of the keys or while held, and grip.
 func (s *Shell) planeDivider(c *ui.Context, rect ui.Rect, name, command, key, axis string, grip, held bool, input func(ui.InputEvent) bool) (ui.Rect, ui.Color, bool) {
+	axis = s.choiceOr("planeDivider", "axis", axis, "x", "x", "y")
 	s.binder.Control(c, name, command, key)
 	cursor, across, along := ui.CursorResizeEW, s.metrics.spGripThickness, s.metrics.spGripLength
 	if axis == "y" {
 		cursor, across, along = ui.CursorResizeNS, along, across
 	}
 	// The focus stays where it is under a press, as a press on a divider is a drag and not a move of the keys.
-	box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
+	box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).ZIndex(4).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
 		HandleInput(input)
 	color := faded(s.palette.Muted, s.chromePercent("sp-grip-mix"))
 	if box.Hovered() || box.FocusVisible() || held {
@@ -713,8 +743,12 @@ func (s *Shell) groupName(c *ui.Context, name, command, key string, params any, 
 
 // cardToolRow draws the framed row of the tools of a card or group head, which keeps its width at the end of the head: a row of no element
 // name, and children draws its items.
-func (s *Shell) cardToolRow(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).Padding(s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2")).Children(children)
+func (s *Shell) cardToolRow(c *ui.Context, children func(), aftercardoverlayrow bool) {
+	row := ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).Padding(s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2"))
+	if aftercardoverlayrow {
+		row.Margin(0, 0, 0, 0)
+	}
+	row.Children(children)
 }
 
 // generated:end cardToolRow

@@ -5,9 +5,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    AnyElement, App, Bounds, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, WindowControlArea,
+    StatefulInteractiveElement, Styled, Window,
     base::{TextSelection, TextSelectionLayer, input::Copy},
     div,
     prelude::FluentBuilder,
@@ -135,103 +135,6 @@ impl RenderOnce for ChromeToolSeparator {
 
 // generated:end chromeToolSeparator
 
-/// ChromeBar is the bar of the window, a band of the card color with its edge under it: the brand, the tabs of the projects, which
-/// take the room that is left, the chip of the settings tab and the tools. The bar moves the window, and the controls of the window
-/// keep controls_width at its start. It is the element of its name with the role group.
-#[derive(IntoElement)]
-pub struct ChromeBar {
-    binder: Rc<Binder>,
-    name: SharedString,
-    width: Pixels,
-    controls_width: Pixels,
-    look: FrameLook,
-    brand: Option<AnyElement>,
-    tabs: Vec<AnyElement>,
-    chip: Option<AnyElement>,
-    tools: Vec<AnyElement>,
-}
-
-impl ChromeBar {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        (width, controls_width): (Pixels, Pixels),
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            width,
-            controls_width,
-            look,
-            brand: None,
-            tabs: Vec::new(),
-            chip: None,
-            tools: Vec::new(),
-        }
-    }
-
-    pub fn brand(mut self, brand: impl IntoElement) -> Self {
-        self.brand = Some(brand.into_any_element());
-        self
-    }
-
-    pub fn tab(mut self, tab: impl IntoElement) -> Self {
-        self.tabs.push(tab.into_any_element());
-        self
-    }
-
-    pub fn chip(mut self, chip: impl IntoElement) -> Self {
-        self.chip = Some(chip.into_any_element());
-        self
-    }
-
-    pub fn tool(mut self, tool: impl IntoElement) -> Self {
-        self.tools.push(tool.into_any_element());
-        self
-    }
-}
-
-impl RenderOnce for ChromeBar {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let look = self.look;
-        let p = look.palette;
-        let bar = div()
-            .id(ElementId::Name(self.name.clone()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .w(self.width)
-            .h(chrome_height(&look))
-            .pl(d.length("u-6") + self.controls_width)
-            .pr(d.length("u-4"))
-            .gap(d.length("u-6"))
-            .bg(p.card)
-            .border_b(p.bw)
-            .border_color(p.edge)
-            .window_control_area(WindowControlArea::Drag)
-            // The brand is ChromeBrand of docs/spec/components/menu.json; its margin is the place of the bar.
-            .children(
-                self.brand
-                    .map(|brand| div().flex_none().mr(look.step("u-1")).child(brand)),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .gap(look.length("tabs-gap"))
-                    .children(self.tabs),
-            )
-            .children(self.chip)
-            .child(ChromeTools::new(look).children(self.tools));
-        Bound::new(self.binder, self.name, bar).role("group")
-    }
-}
-
 /// Down is the handler that the pointer going down runs with the place in the window where it went down.
 type Down = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
 
@@ -330,22 +233,15 @@ impl ParentElement for WindowRoot {
 
 impl RenderOnce for WindowRoot {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = self.look.palette;
         // GPUI sends a key to the elements on the path of the focus, so the root holds the keyboard while no element holds it.
         if let Some((focus, _)) = &self.keys
             && window.focused(cx).is_none()
         {
             window.focus(focus, cx);
         }
-        div()
-            .flex()
-            .flex_col()
+        document_root(&self.look, &self.font)
             .w(self.size.0)
             .h(self.size.1)
-            .overflow_hidden()
-            .bg(p.bg)
-            .text_color(p.fg)
-            .stack_font(&self.font)
             // The window holds the selection of its selectable texts (F1987-8.61): the text selection layer of gpui-base, and the copy
             // key that gpui_kit::init binds in the key context Root, which copies the selected text, as the Root of gpui-base does.
             .key_context("Root")
@@ -751,14 +647,16 @@ impl RenderOnce for ChromeSwitch {
 /// ChromeTools is the group of tools at the end of the title bar: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct ChromeTools {
+    inbodyscreenhome: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ChromeTools {
     /// new returns the group of tools at the end of the title bar.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(inbodyscreenhome: bool, look: FrameLook) -> Self {
         Self {
+            inbodyscreenhome,
             look,
             children: Vec::new(),
         }
@@ -768,6 +666,21 @@ impl ChromeTools {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -785,6 +698,7 @@ impl RenderOnce for ChromeTools {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-1"))
+            .when(self.inbodyscreenhome, |row| row.ml_auto())
             .children(self.children)
     }
 }
@@ -1007,6 +921,21 @@ impl ChromeSettingsChip {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -1311,7 +1240,13 @@ impl ChromeBarAdd {
             binder: binder.clone(),
             name: name.into(),
             text: text.into(),
-            place: place.into(),
+            place: crate::components::choice_or(
+                "chromeBarAdd",
+                "place",
+                place.into(),
+                "project",
+                &["project", "space", "column"],
+            ),
             look,
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -1407,6 +1342,107 @@ impl RenderOnce for ChromeBarAdd {
 }
 
 // generated:end chromeBarAdd
+// generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBar is the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the
+/// settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start: a row in card, recorded
+/// as the element of its name with the role group. Its children are its items.
+#[derive(IntoElement)]
+pub struct ChromeBar {
+    binder: Rc<Binder>,
+    name: SharedString,
+    height: Pixels,
+    controls: Pixels,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    brand: Vec<gpui_kit::AnyElement>,
+}
+
+impl ChromeBar {
+    /// new returns the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        height: Pixels,
+        controls: Pixels,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            height,
+            controls,
+            look: look.unframed(),
+            children: Vec::new(),
+            brand: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// brand adds part as the next part of the brand of the row.
+    pub fn brand(mut self, part: impl IntoElement) -> Self {
+        self.brand.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for ChromeBar {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ChromeBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(self.height)
+            .gap(self.look.step("u-6"))
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-6") + self.controls)
+            .w_full()
+            .window_control_area(gpui_kit::WindowControlArea::Drag)
+            .bg(p.card)
+            .border_b(p.bw)
+            .border_color(p.edge)
+            .child(
+                div()
+                    .flex()
+                    .mr(self.look.step("u-1"))
+                    .flex_none()
+                    .children(self.brand),
+            )
+            .children(self.children);
+        Bound::new(self.binder, self.name, row).role("group")
+    }
+}
+
+// generated:end chromeBar
 
 // generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
@@ -1445,6 +1481,21 @@ impl PickerLayer {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -1524,6 +1575,21 @@ impl DialogBackdrop {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for DialogBackdrop {
@@ -1546,6 +1612,75 @@ impl RenderOnce for DialogBackdrop {
 }
 
 // generated:end dialogBackdrop
+// generated:begin documentRoot by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// document_root returns the document of a workbench window, the root that holds every other part: a column in bg with the text in fg in
+/// the font stack font of the font setting, which clips what leaves it; the caller gives it its size and its children.
+pub fn document_root(look: &FrameLook, font: &FontStack) -> gpui_kit::Div {
+    div()
+        .flex()
+        .flex_col()
+        .overflow_hidden()
+        .bg(look.palette.bg)
+        .text_color(look.palette.fg)
+        .stack_font(font)
+}
+
+// generated:end documentRoot
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// DIALOG_SEAT_LAYER is the layer of the seat of a plugin dialog or a modal surface, the content of the window below the title bar over
+/// every other surface, dialog-seat-z.
+pub const DIALOG_SEAT_LAYER: u8 = 30;
+
+/// dialog_seat returns the frame (x, y, w, h) of the seat of a plugin dialog or a modal surface, the content of the window below the title
+/// bar over every other surface: the content of a window of width by height below its title bar of row high.
+pub fn dialog_seat(row: f64, width: f64, height: f64) -> (f64, f64, f64, f64) {
+    (0., row, width, (height - row).max(0.))
+}
+
+// generated:end dialogSeat
+// generated:begin layerSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// LAYER_SEAT_LAYER is the layer of the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog,
+/// layer-seat-z.
+pub const LAYER_SEAT_LAYER: u8 = 20;
+
+// generated:end layerSeat
+
+// generated:begin appBackground by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// AppBackground is the background of the window in bg, over the whole body behind every part, which the compositor cuts the native
+/// surfaces out of, placed by its caller at its rectangle in the stage.
+#[derive(IntoElement)]
+pub struct AppBackground {
+    rect: Bounds<Pixels>,
+    look: FrameLook,
+}
+
+impl AppBackground {
+    /// new returns the background of the window in bg, over the whole body behind every part, which the compositor cuts the native surfaces
+    /// out of at rect in the stage.
+    pub fn new(rect: Bounds<Pixels>, look: FrameLook) -> Self {
+        Self { rect, look }
+    }
+}
+
+impl RenderOnce for AppBackground {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let fill = self.look.palette.bg;
+        div()
+            .absolute()
+            .left(self.rect.origin.x)
+            .top(self.rect.origin.y)
+            .w(self.rect.size.width)
+            .h(self.rect.size.height)
+            .bg(fill)
+    }
+}
+
+// generated:end appBackground
+
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
@@ -1596,6 +1731,10 @@ impl RenderOnce for PickerHead {
 /// name. Its children are its items.
 #[derive(IntoElement)]
 pub struct PickerGroup {
+    binder: Rc<Binder>,
+    group: SharedString,
+    label: SharedString,
+    plane: Option<SharedString>,
     depth: u32,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -1603,8 +1742,19 @@ pub struct PickerGroup {
 
 impl PickerGroup {
     /// new returns the heading of a group of the picker, the map of its plane and its name at the depth of the group.
-    pub fn new(depth: u32, look: FrameLook) -> Self {
+    pub fn new(
+        binder: &Rc<Binder>,
+        group: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        plane: Option<SharedString>,
+        depth: u32,
+        look: FrameLook,
+    ) -> Self {
         Self {
+            binder: binder.clone(),
+            group: group.into(),
+            label: label.into(),
+            plane,
             depth,
             look,
             children: Vec::new(),
@@ -1615,6 +1765,21 @@ impl PickerGroup {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -1636,6 +1801,45 @@ impl RenderOnce for PickerGroup {
             .pb(self.look.step("u-2"))
             .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
             .w_full()
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.group-icon",
+                    div()
+                        .w(self.look.step("u-12"))
+                        .h(self.look.step("size-lead"))
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .when_some(self.plane.clone(), |slot, path| {
+                            slot.child(
+                                svg()
+                                    .path(path)
+                                    .w(self.look.step("u-12"))
+                                    .h(self.look.step("size-lead"))
+                                    .text_color(self.look.palette.muted),
+                            )
+                        }),
+                )
+                .item(self.group.clone()),
+            )
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.group-name",
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(self.look.step("size-small"))
+                        .text_color(self.look.palette.muted)
+                        .child(self.label.clone()),
+                )
+                .item(self.group.clone())
+                .text(self.label.clone()),
+            )
             .children(self.children)
     }
 }
@@ -1850,6 +2054,189 @@ impl RenderOnce for PickerItem {
 }
 
 // generated:end pickerItem
+// generated:begin workArea by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// WorkArea is the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct WorkArea {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl WorkArea {
+    /// new returns the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for WorkArea {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WorkArea {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_auto().min_h_0().children(self.children)
+    }
+}
+
+// generated:end workArea
+
+// generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// WorkScreen is the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed
+/// settings hint is placed: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct WorkScreen {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl WorkScreen {
+    /// new returns the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed settings hint is placed.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for WorkScreen {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WorkScreen {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .relative()
+            .flex_auto()
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end workScreen
+
+// generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ProjectTabs is the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it
+/// has no room for: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ProjectTabs {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ProjectTabs {
+    /// new returns the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for ProjectTabs {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ProjectTabs {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .relative()
+            .overflow_hidden()
+            .h(self.look.length("chrome-row-h"))
+            .gap(self.look.length("tabs-gap"))
+            .pt(self.look.length("tabs-pad"))
+            .pb(self.look.length("tabs-pad"))
+            .items_stretch()
+            .flex_auto()
+            .min_w_0()
+            .self_center()
+            .children(self.children)
+    }
+}
+
+// generated:end projectTabs
+
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ClosedHint is the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work
@@ -1878,6 +2265,21 @@ impl ClosedHint {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -1962,6 +2364,21 @@ impl TopLayerCopy {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for TopLayerCopy {
@@ -2006,6 +2423,21 @@ impl TopLayerSheet {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }

@@ -14,10 +14,10 @@ use soksak_workbench_gpuikit::{
     components::{Palette, read_font_families},
     components_binder::Root,
     components_settings::{
-        BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
-        PreviewTone, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName, SettingsPluginNeeds,
-        foot, key_line, look_preview, main_column, menu, page_head, pane as settings_pane, section,
-        settings_row, settings_tab, toast, wide_row,
+        BackLink, KeyPair, Line, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard,
+        PreviewLook, PreviewTone, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName,
+        SettingsPluginNeeds, foot, key_line, look_preview, main_column, menu, page_head,
+        pane as settings_pane, section, settings_row, settings_tab, toast, wide_row,
     },
     declarations::declarations,
     settings_controls::Command,
@@ -251,7 +251,7 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
             } else {
                 settings_row(&pane, label, "", control, None::<AnyElement>).into_any_element()
             };
-            (false, row)
+            (false, Line::row(row))
         });
         div()
             .w_full()
@@ -324,7 +324,7 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
                 "plain",
                 "",
                 "",
-                rows.map(|row| (false, row)),
+                rows.map(|row| (false, Line::row(row))),
                 Vec::<AnyElement>::new(),
             ))
             .into_any_element()
@@ -363,7 +363,7 @@ fn a_sub_row_starts_at_the_sub_row_padding() {
                 width: 40.,
                 height: 10.,
             };
-            (sub, control)
+            (sub, Line::own(control))
         });
         div()
             .w(px(600.))
@@ -620,7 +620,7 @@ fn the_title_of_a_section_is_the_heading_core_settings_tab_section_title() {
                 "theme",
                 "테마",
                 "보이는 값.",
-                [(false, div().h(px(20.)))],
+                [(false, Line::own(div().h(px(20.))))],
                 Vec::<AnyElement>::new(),
             ))
             .into_any_element()
@@ -1096,12 +1096,14 @@ fn an_order_draws_its_rows_one_after_another_with_their_moves() {
     assert_eq!(*log.borrow(), ["왼쪽 down", "오른쪽 up"]);
 }
 
-/// A side list draws each side as the element core.settings-tab.side with the role listitem, set-side-row-min-h high with its padding,
-/// the number at set-side-pad-start and the side name in set-side-name-w after it; the set select stands in its column of
-/// set-order-select-w, u-4 before the further controls and the moves (docs/spec/settings.md#order-rows).
+/// A side list draws each side as the generated settingsSideRow, the element core.settings-tab.side-row with the role listitem,
+/// set-side-row-min-h high with its padding, the rule line of the list between two rows, the number at set-side-pad-start and the
+/// side name set-side-n and u-4 after it; the set select stands in its column of set-order-select-w, u-4 before the further controls
+/// and the moves (docs/spec/settings.md#order-rows).
 #[test]
 fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
     let look = look();
+    let bw = look.palette.bw;
     let log = Rc::new(RefCell::new(Vec::new()));
     let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
         let rows = sides(&log)
@@ -1130,14 +1132,17 @@ fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
     });
     let rows: Vec<&Recorded> = tree
         .iter()
-        .filter(|element| element.name == "core.settings-tab.side")
+        .filter(|element| element.name == "core.settings-tab.side-row")
         .collect();
     assert_eq!(rows.len(), 4);
     assert!(rows.iter().all(|row| row.role == Some("listitem")));
     let first = rows[0].bounds.expect("a row in the layout");
     let second = rows[1].bounds.expect("a row in the layout");
     assert_eq!(first.size.height, px(metric("set-side-row-min-h")));
-    assert_eq!(second.origin.y, first.origin.y + first.size.height);
+    assert_eq!(
+        second.origin.y,
+        first.origin.y + first.size.height + bw
+    );
     let number = text(&texts, "1").bounds();
     assert_eq!(number.origin.x, px(metric("set-side-pad-start")));
     let name = text(&texts, "왼쪽").bounds();
@@ -1145,7 +1150,6 @@ fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
         name.origin.x,
         number.origin.x + px(metric("set-side-n") + metric("u-4"))
     );
-    assert_eq!(name.size.width, px(metric("set-side-name-w")));
     let select = bounds(&tree, "select 0");
     let switch = bounds(&tree, "switch 0");
     assert_eq!(
@@ -1516,8 +1520,9 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
         cards[0].origin.x + border + px(metric("u-6") + metric("set-label-w") + metric("u-6"))
     );
     assert!(field.origin.y > cards[0].origin.y + cards[0].size.height + px(metric("u-4")));
+    // The error line is controlsHelpLine of the spec, whose role is status in every host (docs/spec/components/controls.json).
     let error = element(&tree, "core.settings-tab.text-error");
-    assert_eq!(error.role, Some("alert"));
+    assert_eq!(error.role, Some("status"));
     assert!(
         error
             .facts
@@ -1654,11 +1659,13 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
             .and_then(|element| element.bounds)
             .expect("the row of web"),
     );
+    // A row and its notices are one item of settingsPluginList, whose look between draws the rule line, bw thick, between two items.
     let notice = bounds(&tree, "core.settings-tab.plugins.incompatible");
+    let bw = look.palette.bw;
     assert_eq!(notice.origin.y, app.origin.y + app.size.height);
-    assert_eq!(outdated.origin.y, notice.origin.y + notice.size.height);
-    assert_eq!(plain.origin.y, outdated.origin.y + outdated.size.height);
-    assert_eq!(web.origin.y, plain.origin.y + plain.size.height);
+    assert_eq!(outdated.origin.y, notice.origin.y + notice.size.height + bw);
+    assert_eq!(plain.origin.y, outdated.origin.y + outdated.size.height + bw);
+    assert_eq!(web.origin.y, plain.origin.y + plain.size.height + bw);
     let pad = px(metric("set-plugin-row-pad-x"));
     let lead = bounds(&tree, "mark probeplain");
     assert_eq!(lead.origin.x, plain.origin.x + pad);
@@ -2059,9 +2066,10 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
             .press
             .is_none()
     );
+    // The error line is controlsHelpLine of the spec, whose role is status in every host (docs/spec/components/controls.json).
     assert_eq!(
         element(&tree, "core.settings-tab.text-error").role,
-        Some("alert")
+        Some("status")
     );
     let mut pressed: Vec<Press> = Vec::new();
     for name in [
@@ -3182,7 +3190,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         "rows",
         "",
         "",
-        [(false, row()), (true, row())],
+        [(false, Line::own(row())), (true, Line::own(row()))],
         Vec::<AnyElement>::new(),
     );
     let foot = foot(&pane, "저장됨", Some(toast(binder, &pane, "바꿈", div())));
@@ -3434,7 +3442,7 @@ fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box()
                 "untitled",
                 "",
                 "",
-                [(false, div().h(px(20.)))],
+                [(false, Line::own(div().h(px(20.))))],
                 [SettingsSectionNote::new(note, pane.parts)],
             ))
             .into_any_element()
@@ -3446,7 +3454,8 @@ fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box()
             > px(metric("set-desc-after-gap") + metric("set-grp-d-gap") + metric("set-text-help")),
         "the frame of the note holds its gaps and its line"
     );
-    assert!(line.size.width <= px(metric("w-reading")));
+    // w-reading is a width of the scale, not a chrome metric, and follows neither the text size nor the radius.
+    assert!(line.size.width <= px(declarations().scale_steps(13., 10.)["w-reading"]));
 }
 
 /// The description of a row is the paragraph ControlsRowDescription of the spec under the name of its row, within the label column
@@ -3582,7 +3591,7 @@ fn the_box_of_a_section_is_a_group_named_after_the_section(app: &mut TestAppCont
                     "look",
                     "모양",
                     "",
-                    [(false, row)],
+                    [(false, Line::row(row))],
                     Vec::<AnyElement>::new(),
                 ))
                 .into_any_element()
@@ -3814,7 +3823,7 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
                     "first",
                     "",
                     "",
-                    [(false, row())],
+                    [(false, Line::row(row()))],
                     Vec::<AnyElement>::new(),
                 ))
                 .child(section(
@@ -3823,7 +3832,7 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
                     "second",
                     "",
                     "",
-                    [(false, row())],
+                    [(false, Line::row(row()))],
                     Vec::<AnyElement>::new(),
                 ))
                 .into_any_element()

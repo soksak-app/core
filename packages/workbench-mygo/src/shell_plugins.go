@@ -25,7 +25,7 @@ func (s *Shell) showSettingsPage(page, filter string) error {
 	}
 	s.closeDebug()
 	s.closePicker()
-	w := &s.settingsTab
+	w := &s.settingsState
 	// The page opens as core.settings.open and core.settings-tab.nav open it, as in packages/workbench/core-exposure.js: the tab comes to
 	// the front, also from behind the work screen (docs/spec/settings.md#opening-and-closing), and reads the stored state of each
 	// declared secret key (docs/spec/settings.md#secret-settings).
@@ -149,7 +149,7 @@ func (s *Shell) drawPluginPlaceholder(c *ui.Context, tab layout.Tab) {
 	if action != "" {
 		command := "core.plugins." + action
 		button = func() {
-			s.cardButton(c, "core.card.placeholder-action", command, label, tab.Plugin, "", "", pluginParam{Plugin: tab.Plugin}, false, false)
+			s.cardButton(c, "core.card.placeholder-action", command, label, tab.Plugin, "", "", pluginParam{Plugin: tab.Plugin}, false, false, false)
 		}
 	}
 	s.drawPlaceholder(c, line, button)

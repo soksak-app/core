@@ -513,7 +513,8 @@ function sources(directory, extension, root) {
       else if (entry.name.endsWith(extension)) result.push(child);
     }
   };
-  walk(directory);
+  // A root without the directory, as a fixture root of the audit, holds no source of it.
+  if (existsSync(join(root, directory))) walk(directory);
   return result.sort();
 }
 

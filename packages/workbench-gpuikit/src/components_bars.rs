@@ -23,7 +23,10 @@ use crate::{
 pub struct StatusBar {
     binder: Rc<Binder>,
     name: SharedString,
-    size: (Pixels, Pixels),
+    size: (
+        crate::components_spec::SpecLength,
+        crate::components_spec::SpecLength,
+    ),
     top_line: Pixels,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -34,7 +37,10 @@ impl StatusBar {
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
-        size: (Pixels, Pixels),
+        size: (
+            crate::components_spec::SpecLength,
+            crate::components_spec::SpecLength,
+        ),
         top_line: Pixels,
         look: FrameLook,
     ) -> Self {
@@ -54,6 +60,21 @@ impl StatusBar {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for StatusBar {
@@ -70,8 +91,16 @@ impl RenderOnce for StatusBar {
             .flex()
             .items_center()
             .flex_none()
-            .w(self.size.0)
-            .h(self.size.1)
+            .when_some(self.size.0.px(), |row, width| row.w(width))
+            .when(
+                self.size.0 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0(),
+            )
+            .when_some(self.size.1.px(), |row, height| row.h(height))
+            .when(
+                self.size.1 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
+            )
             .px(self.look.length("statusbar-pad"))
             .gap(self.look.length("statusbar-gap"))
             .bg(p.bg2)
@@ -96,7 +125,10 @@ pub struct WorkStatusBarValues {
 /// bar of a window of the size size whose top line has the width top_line; press gives the handler that runs the command of a button.
 pub fn work_status_bar(
     binder: &Rc<Binder>,
-    size: (Pixels, Pixels),
+    size: (
+        crate::components_spec::SpecLength,
+        crate::components_spec::SpecLength,
+    ),
     top_line: Pixels,
     look: FrameLook,
     values: WorkStatusBarValues,
@@ -147,7 +179,10 @@ pub struct HomeStatusBarValues {
 /// button.
 pub fn home_status_bar(
     binder: &Rc<Binder>,
-    size: (Pixels, Pixels),
+    size: (
+        crate::components_spec::SpecLength,
+        crate::components_spec::SpecLength,
+    ),
     top_line: Pixels,
     look: FrameLook,
     values: HomeStatusBarValues,

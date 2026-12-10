@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { ROW_WIDTH_RULES } from "../chrome-metrics.js";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
@@ -52,20 +51,19 @@ test("the settings tab draws its text in the UI font and an address in the mono 
 test("a section is the bordered box of the design with a line between its rows", () => {
   const card = section.querySelector(":scope > .set-box");
   assert.ok(card, "the section draws no box");
-  const rows = [...card.children];
-  assert.equal(rows.length, 2);
-  assert.ok(rows.every((el) => el.classList.contains("set-row")), "the box holds only the rows");
+  // Each row is settingsRow, which carries the padding of a row (.c-row, F1987-31.16).
+  const lines = [...card.children];
+  assert.equal(lines.length, 2);
+  assert.ok(lines.every((el) => el.classList.contains("set-row")), "the box holds only the rows");
   // .c-card{border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
   assert.equal(declared(".set-box", "border"), "var(--bw) solid var(--rule)");
   assert.deepEqual([declared(".set-box", "border-radius"), declared(".set-box", "background")], ["var(--set-box-r)", "var(--card)"]);
   assert.equal(chrome["set-box-r"], "10px");
-  // .c-row{padding:10px 14px;gap:16px;border-top:1px solid var(--line)} and .c-row:first-child{border-top:0}
-  const [first, second] = rows.map(style);
-  assert.deepEqual(sides(second, "padding"), ["var(--set-row-pad-y)", "var(--set-row-pad-x)", "var(--set-row-pad-y)", "var(--set-row-pad-x)"]);
-  assert.equal(second.columnGap, "var(--set-row-gap)");
-  assert.equal(second.borderTopStyle, "solid");
-  assert.deepEqual([declared(".set-box > .set-row", "border-top-width"), declared(".set-box > .set-row", "border-top-color")], ["var(--bw)", "var(--rule)"]);
-  assert.equal(first.borderTopStyle, "none");
+  // .c-row{padding:10px 14px;gap:16px;border-top:1px solid var(--line)} and .c-row:first-child{border-top:0}: the box draws the line
+  // between two of its items (controlsBox between).
+  assert.equal(declared(".set-row", "padding"), "var(--set-row-pad-y) var(--set-row-pad-x)");
+  assert.equal(style(lines[0]).gap, "var(--set-row-gap)");
+  assert.ok(readFileSync(new URL("../settings.css", import.meta.url), "utf8").includes(".set-box>*+*{border-top:var(--bw) solid var(--rule)}"));
   assert.deepEqual(["set-row-pad-y", "set-row-pad-x", "set-row-gap"].map((name) => chrome[name]), ["10px", "14px", "16px"]);
   // .c-grp{margin-bottom:22px}, .c-grp-t{font-size:12px;font-weight:650;margin:0 0 2px 2px}, .c-grp-d{font-size:11.5px;margin:0 0 8px 2px}
   // The section is settingsSection of the spec, whose margin is one shorthand, which jsdom keeps only in the rule.
@@ -100,18 +98,21 @@ test("the row of an item that depends on a switch is the sub row of the design w
     ] }] });
   tab.replaceChildren(subSection);
   const [parent, sub] = subSection.querySelector(":scope > .set-box").children;
-  assert.equal(style(parent).paddingLeft, "var(--set-row-pad-x)");
-  // The sub row stands in the line settingsRowBranch of the spec, which starts it set-row-sub-pad inside the box and draws its branch.
+  assert.ok(parent.classList.contains("set-row"), `the row is ${parent.className}`);
+  // The sub row stands in the line settingsRowBranch of the spec, which draws its branch; the row starts set-row-sub-pad inside the box.
   assert.ok(sub.classList.contains("set-row-branch"), `the sub row stands in ${sub.className}`);
-  assert.equal(declared(".set-row-branch", "padding"), "var(--set-row-pad-y) var(--set-row-pad-x) var(--set-row-pad-y) var(--set-row-sub-pad)");
+  assert.ok(sub.firstElementChild.classList.contains("set-row--sub"), "the sub row is no settingsRow sub");
+  assert.equal(declared(".set-row-branch", "padding"), null, "the line of a sub row adds a padding of its own");
+  assert.equal(declared(".set-row.set-row--sub", "padding-left"), "var(--set-row-sub-pad)");
   assert.equal(style(sub).position, "relative");
   const branch = ".set-row-branch::before";
   assert.deepEqual(["left", "top", "height", "width", "border-left", "border-bottom", "border-bottom-left-radius"].map((name) => declared(branch, name)), [
     "var(--set-row-sub-branch-x)", "calc(0px - var(--bw))", "calc(var(--center) + var(--bw))", "var(--set-row-sub-branch-w)",
     "var(--bw) solid var(--edge)", "var(--bw) solid var(--edge)", "var(--set-row-sub-branch-r)",
   ]);
-  // A narrow box keeps the start of the sub row, so the branch line stays before its label (docs/spec/settings.md#rows).
-  assert.match(ROW_WIDTH_RULES, /\.set-box > \.set-row-branch \{\s*padding: var\(--u-2\) var\(--u-6\) var\(--u-2\) var\(--set-row-sub-pad\);\s*\}/);
+  // A narrow box keeps the start of the sub row, so the branch line stays before its label: the start of settingsRow sub, two classes,
+  // draws over the padding of a narrow row, one class (docs/spec/settings.md#rows, F1987-31.16).
+  assert.ok(readFileSync(new URL("../settings.css", import.meta.url), "utf8").includes("@container (width < 480px){.set-row{gap:var(--u-6);padding:var(--u-2) var(--u-6);"));
   assert.deepEqual(["set-row-sub-pad", "set-row-sub-branch-x", "set-row-sub-branch-w", "set-row-sub-branch-r"].map((name) => chrome[name]),
     ["36px", "20px", "9px", "5px"]);
 });

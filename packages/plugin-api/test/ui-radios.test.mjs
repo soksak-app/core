@@ -105,10 +105,12 @@ test("a disabled group reports nothing and keeps its radio checked", async () =>
 test("the page rules draw the box, the radio and its states hover, checked and disabled from the spec", () => {
   assert.equal(writer("page", 1)(read()), [
     ".set-segmented{display:inline-flex;flex:none;gap:var(--set-seg-pad);box-sizing:border-box;height:var(--field-h);padding-top:var(--set-seg-pad);padding-right:var(--set-seg-pad);padding-bottom:var(--set-seg-pad);padding-left:var(--set-seg-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}",
-    ".set-segmented__b{display:inline-flex;align-items:center;gap:var(--set-seg-b-gap);padding-top:0;padding-right:var(--set-seg-b-pad);padding-bottom:0;padding-left:var(--set-seg-b-pad);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg2);font-family:var(--ui-font);font-size:var(--set-text-sm);white-space:nowrap;cursor:pointer}",
+    ".set-segmented__b{font:inherit;letter-spacing:inherit;display:inline-flex;align-items:center;gap:var(--set-seg-b-gap);padding-top:0;padding-right:var(--set-seg-b-pad);padding-bottom:0;padding-left:var(--set-seg-b-pad);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg2);font-family:var(--ui-font);font-size:var(--set-text-sm);white-space:nowrap;cursor:pointer}",
     ".set-segmented__b:hover:not(:disabled){color:var(--fg)}",
     '.set-segmented__b[aria-checked="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}',
     ".set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}",
+    // The icon of a choice keeps the side of the item look icon (F1987-51.01).
+    ".set-segmented__b svg{flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon)}",
   ].join("\n"));
 });
 

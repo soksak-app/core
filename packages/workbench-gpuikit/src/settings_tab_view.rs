@@ -19,7 +19,7 @@ use crate::{
     },
     components_home::{HomeLook, mark},
     components_settings::{
-        Account, BackLink, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount, OrderItem,
+        Account, BackLink, BrowseHead, KeyPair, Line, MenuGroup, MenuItem, NewAccount, OrderItem,
         PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone, ScopeMark, SetCard,
         SetEditor, SettingsBrowseColumn, SettingsPane, SettingsPluginActions, SettingsPluginNeed,
         SettingsPluginNeedName, SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote,
@@ -50,7 +50,13 @@ use crate::{
 pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
-        .expect("the settings pane");
+        .unwrap_or_else(|error| {
+            crate::components::draw_error(format!("the settings pane: {error}"));
+            let fallback = crate::shell::default_look();
+            // invariant: the built-in default theme, whose pane a test draws.
+            SettingsPane::declared(&fallback.theme, &fallback.scheme, draw.look.size)
+                .expect("the default settings pane")
+        });
     let groups = menu_groups(model);
     let find = Search::new(
         draw.binder,
@@ -139,26 +145,29 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .map(|item| {
             (
                 false,
-                contribution_line(draw.binder, &draw.look, contributions::line(item))
-                    .into_any_element(),
+                Line::own(contribution_line(
+                    draw.binder,
+                    &draw.look,
+                    contributions::line(item),
+                )),
             )
         })
-        .chain(shown.plugin.iter().flat_map(|(plugin, _)| {
-            plugin_info(draw, &look, &plugin.id)
-                .into_iter()
-                .map(|(sub, row)| (sub, row.into_any_element()))
-        }))
+        .chain(
+            shown
+                .plugin
+                .iter()
+                .flat_map(|(plugin, _)| plugin_info(draw, &look, &plugin.id)),
+        )
         .chain(shown.plugin.as_ref().map(|(plugin, _)| {
             (
                 false,
-                settings_row(
+                Line::row(settings_row(
                     &look,
                     "제거",
                     "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.",
                     plugin_removal(draw, &look, &plugin.id),
                     Vec::<Caption>::new(),
-                )
-                .into_any_element(),
+                )),
             )
         }))
         .collect();
@@ -194,7 +203,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 "플러그인이 선언한 설정.",
                 [(
                     false,
-                    Caption::new("이 플러그인에는 설정이 없다.", draw.look),
+                    Line::own(Caption::new("이 플러그인에는 설정이 없다.", draw.look)),
                 )],
                 None::<Caption>,
             )
@@ -220,7 +229,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 "plugin-sections",
                 "섹션",
                 "이 플러그인이 사이드바에 제공하는 섹션.",
-                [(false, value_chips(draw.binder, draw.look, chips))],
+                [(false, Line::own(value_chips(draw.binder, draw.look, chips)))],
                 None::<Caption>,
             )
             .into_any_element(),
@@ -386,7 +395,8 @@ fn choose<V: AsRef<str> + 'static>(presses: Vec<(V, Press)>) -> Chosen {
             .iter()
             .find(|(choice, _)| choice.as_ref() == value.as_ref())
         else {
-            panic!("the control offers no value {value}");
+            // A value that the control does not offer runs nothing.
+            return crate::components::draw_error(format!("the control offers no value {value}"));
         };
         press(window, cx)
     })
@@ -606,7 +616,10 @@ fn declared_page(id: &str) -> Value {
         .find(|page| page["id"] == id)
     {
         Some(page) => page.clone(),
-        None => panic!("workbench.json declares no settings page {id}"),
+        None => crate::components::fell_back(
+            format!("workbench.json declares no settings page {id}"),
+            Value::Null,
+        ),
     }
 }
 
@@ -648,7 +661,6 @@ fn page_section(
     declared: &Value,
     prefix: &str,
 ) -> impl IntoElement {
-    let row = |item: &Value| item_row(draw, look, item, prefix);
     // A section of an Order is the side list of a sidebar group in the box of the section, with the line under the box
     // ([order rows](../../../docs/spec/settings.md#order-rows)).
     if let Some(item) = declared["items"]
@@ -680,14 +692,20 @@ fn page_section(
             &applied.font,
             applied.size,
         )
-        .expect("the look preview");
+        .unwrap_or_else(|error| {
+            crate::components::draw_error(format!("the look preview: {error}"));
+            let d = crate::shell::default_look();
+            // invariant: the built-in default look, whose preview a test draws.
+            PreviewLook::declared(&d.theme, &d.scheme, d.radius, d.gap, &d.font, d.size)
+                .expect("the default look preview")
+        });
         return section(
             draw.binder,
             look,
             text(&declared["id"]),
             "",
             "",
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(look_preview(
                 &preview,
                 text(&declared["label"]).to_string(),
@@ -708,7 +726,7 @@ fn page_section(
             text(&declared["id"]),
             text(&declared["label"]),
             text(&declared["description"]),
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(sets(draw)),
         )
         .into_any_element();
@@ -727,7 +745,7 @@ fn page_section(
             text(&declared["id"]),
             text(&declared["label"]),
             text(&declared["description"]),
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(browse_page(draw, head, list)),
         )
         .into_any_element();
@@ -741,7 +759,7 @@ fn page_section(
             text(&declared["id"]),
             text(&declared["label"]),
             text(&declared["description"]),
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(installed_page(draw, head, list)),
         )
         .into_any_element();
@@ -756,20 +774,23 @@ fn page_section(
                     // ([agents](../../../docs/spec/settings.md#agents)).
                     "AccountList" => {
                         account_lists(draw, look, item, draw.model.account_plugins(), true)
-                            .into_iter()
-                            .map(|(sub, row)| (sub, row.into_any_element()))
-                            .collect::<Vec<_>>()
                     }
                     // The SetupStatus of the agents page draws the setup parts that the window read last
                     // ([agents](../../../docs/spec/settings.md#agents)).
                     "SetupStatus" => setup_rows(draw, look, item)
                         .into_iter()
-                        .map(|row| (false, row.into_any_element()))
+                        .map(|row| (false, Line::row(row)))
                         .collect(),
-                    _ => row(item)
-                        .map(|row| (item.get("dependsOn").is_some(), row.into_any_element()))
-                        .into_iter()
-                        .collect(),
+                    // The row of an item that depends on a switch is a sub row, drawn with the sub pane.
+                    _ => item_row(
+                        draw,
+                        &look.sub(item.get("dependsOn").is_some()),
+                        item,
+                        prefix,
+                    )
+                    .map(|row| (item.get("dependsOn").is_some(), Line::row(row)))
+                    .into_iter()
+                    .collect(),
                 })
                 .collect()
         })
@@ -813,10 +834,13 @@ fn page_section(
 fn declared_command(item: &Value, position: usize) -> &str {
     match item["commands"][position].as_str() {
         Some(command) => command,
-        None => panic!(
-            "the {} item has no command {}",
-            text(&item["component"]),
-            position + 1
+        None => crate::components::fell_back(
+            format!(
+                "the {} item has no command {}",
+                text(&item["component"]),
+                position + 1
+            ),
+            "",
         ),
     }
 }
@@ -832,9 +856,9 @@ fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
     let browse = &model.settings.browse;
     let command = declared_command(head, 0);
     if command != "core.settings-tab.browse" {
-        panic!(
+        crate::components::draw_error(format!(
             "the BrowseHead item declares the command {command} in place of core.settings-tab.browse"
-        );
+        ));
     }
     let (install, open, more) = (
         declared_command(list, 0),
@@ -967,7 +991,9 @@ fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
 fn installed_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
     let model = draw.model;
     if declared_command(head, 0) != "core.settings-tab.search" {
-        panic!("the PluginHead item declares no search core.settings-tab.search first");
+        crate::components::draw_error(
+            "the PluginHead item declares no search core.settings-tab.search first".to_string(),
+        );
     }
     let (filter, update_all, browse) = (
         declared_command(head, 1),
@@ -1157,7 +1183,11 @@ fn held_action(draw: &Draw, plugin: &str) -> Option<(String, Press)> {
     let sessions: u64 = sessions?.iter().sum();
     let action = text(&held["action"]);
     let Some((_, command, label)) = HELD_ACTIONS.iter().find(|(name, _, _)| *name == action) else {
-        panic!("plugin {plugin} holds an unknown action {action}");
+        // An action that the host holds and this build does not know shows no held row.
+        return crate::components::fell_back(
+            format!("plugin {plugin} holds an unknown action {action}"),
+            None,
+        );
     };
     Some((
         format!("세션 {sessions}개를 끝내고 {label}"),
@@ -1171,7 +1201,10 @@ fn held_action(draw: &Draw, plugin: &str) -> Option<(String, Press)> {
 fn setup_rows(draw: &Draw, look: &SettingsPane, item: &Value) -> Vec<impl IntoElement> {
     let command = |position: usize| match item["commands"][position].as_str() {
         Some(command) => command,
-        None => panic!("the SetupStatus item has no command {}", position + 1),
+        None => crate::components::fell_back(
+            format!("the SetupStatus item has no command {}", position + 1),
+            "",
+        ),
     };
     let state = match draw
         .model
@@ -1561,7 +1594,8 @@ fn item_row(
         }
         "Number" | "Slider" => {
             let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);
-            let shown = value.as_i64().filter(|shown| (min..=max).contains(shown))?;
+            // A stored value outside the range draws clamped, and the control records it once, as a read of runtime data.
+            let shown = value.as_i64()?;
             let field = draw.fields.settings_numbers.get(&key)?.state();
             // An entry is sent as typed; the store refuses a value that is not an integer inside the range
             // ([controls](../../../docs/spec/settings.md#controls)).
@@ -1692,19 +1726,15 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                         );
                         return Some((
                             false,
-                            result_row(
+                            Line::own(result_row(
                                 look,
                                 &row.group,
                                 order_row(&draw.look, card, None::<Caption>),
-                            )
-                            .into_any_element(),
+                            )),
                         ));
                     }
                     let drawn = item_row(draw, look, &row.item, &prefix)?;
-                    Some((
-                        false,
-                        result_row(look, &row.group, drawn).into_any_element(),
-                    ))
+                    Some((false, Line::row(result_row(look, &row.group, drawn))))
                 })
                 .collect();
             section(
@@ -1739,7 +1769,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 "plugins",
                 "설치된 플러그인",
                 "",
-                Vec::<(bool, Caption)>::new(),
+                Vec::<(bool, Line)>::new(),
                 Some(plugin_list(draw.binder, &draw.look, Vec::new(), rows)),
             )
             .into_any_element(),
@@ -2094,20 +2124,29 @@ fn theme_row(
     let scheme = match model.shown_setting("mode").as_str() {
         Some("system") => model.appearance.clone()?,
         Some(mode) => mode.to_string(),
-        None => panic!("the shown setting mode is no text"),
+        None => crate::components::fell_back(
+            "the shown setting mode is no text".to_string(),
+            "dark".to_string(),
+        ),
     };
     let Some(themes) = declarations().setting_choices("theme") else {
-        panic!("workbench.json declares no choices of the setting theme");
+        return crate::components::fell_back(
+            "workbench.json declares no choices of the setting theme".to_string(),
+            None,
+        );
     };
     let swatches = themes
         .into_iter()
-        .map(|theme| {
+        .filter_map(|theme| {
             let theme = value_text(&theme);
             let palette = match Palette::declared(&theme, &scheme) {
                 Ok(palette) => palette,
-                Err(error) => panic!("the swatch of {theme}: {error}"),
+                Err(error) => {
+                    crate::components::draw_error(format!("the swatch of {theme}: {error}"));
+                    return None;
+                }
             };
-            ThemeSwatch {
+            Some(ThemeSwatch {
                 palette,
                 on: shown == theme.as_str(),
                 press: draw.press(
@@ -2115,7 +2154,7 @@ fn theme_row(
                     json!({"name": theme, "scope": model.settings_scope()}),
                 ),
                 name: theme.into(),
-            }
+            })
         })
         .collect();
     Some(wide_row(
@@ -2138,7 +2177,10 @@ fn core_account_list() -> Value {
         .cloned()
     {
         Some(item) => item,
-        None => panic!("workbench.json declares no AccountList on the agents page"),
+        None => crate::components::fell_back(
+            "workbench.json declares no AccountList on the agents page".to_string(),
+            Value::Null,
+        ),
     }
 }
 
@@ -2153,24 +2195,29 @@ fn account_lists(
     item: &Value,
     plugins: Vec<String>,
     headed: bool,
-) -> Vec<(bool, impl IntoElement)> {
+) -> Vec<(bool, Line)> {
     let model = draw.model;
     let command = |position: usize| match item["commands"][position].as_str() {
         Some(command) => command,
-        None => panic!("the AccountList item has no command {}", position + 1),
+        None => crate::components::fell_back(
+            format!("the AccountList item has no command {}", position + 1),
+            "",
+        ),
     };
     let (add, remove, login, cancel, logout) =
         (command(0), command(1), command(2), command(3), command(4));
     plugins
         .into_iter()
-        .map(|plugin| {
+        .filter_map(|plugin| {
             // The plugins are those that declare accounts, so their declaration and their row New account are read.
             let declared = match model.account_plugin(&plugin) {
                 Ok(declared) => declared,
+                // invariant: account_plugins lists only plugins that declare accounts.
                 Err(error) => panic!("the account list of {plugin}: {error}"),
             };
             let (id, kind) = match model.new_account(&plugin) {
                 Ok(fields) => fields,
+                // invariant: account_plugins lists only plugins that declare accounts, whose row new_account reads.
                 Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
             let name = match headed {
@@ -2235,9 +2282,9 @@ fn account_lists(
                     })
                     .collect(),
                 Err(error) => {
-                    return (
+                    return Some((
                         false,
-                        wide_row(
+                        Line::row(wide_row(
                             look,
                             name,
                             "",
@@ -2248,11 +2295,11 @@ fn account_lists(
                                 error,
                             ),
                             Vec::<Caption>::new(),
-                        )
-                        .into_any_element(),
-                    );
+                        )),
+                    ));
                 }
             };
+            // invariant: the shell makes the identifier field of each plugin of account_plugins before the frame draws it.
             let Some(field) = draw.fields.account_ids.get(&plugin) else {
                 panic!("the window keeps no identifier field of {plugin}");
             };
@@ -2278,6 +2325,7 @@ fn account_lists(
             // The records of the plugin were read for its rows above, so the check of the typed identifier reads them.
             let error = match model.new_account_error(&plugin) {
                 Ok(error) => error,
+                // invariant: the records of the plugin read above, or the row returned with their error before this line.
                 Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
             let form = NewAccount {
@@ -2307,10 +2355,10 @@ fn account_lists(
                 rows,
                 account_new(draw.binder, &draw.look, id_field, form),
             );
-            (
+            Some((
                 false,
-                wide_row(look, name, "", list, Vec::<Caption>::new()).into_any_element(),
-            )
+                Line::row(wide_row(look, name, "", list, Vec::<Caption>::new())),
+            ))
         })
         .collect()
 }
@@ -2497,7 +2545,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                 .unwrap_or_else(|error| panic!("the order {}: {error}", list.order));
             let up = (index > 0).then(|| change(&list.order, swapped(index - 1, index)));
             let down = (index + 1 < order.len()).then(|| change(&list.order, swapped(index, index + 1)));
-            let mut row = OrderItem::new(name, up, down);
+            let mut row = OrderItem::new(name, up, down).item(side.to_string());
             let shown = model.shown_setting(side);
             let on = shown != Value::Bool(false);
             let place = list.places.as_ref().map(|prefix| format!("{prefix}{side}"));
@@ -2613,6 +2661,7 @@ fn order_line(draw: &Draw, look: &SettingsPane, list: &SideList) -> Option<impl 
         let keys = SIDES
             .iter()
             .filter_map(|side| {
+                // invariant: the built-in shortcuts.json declares the toggle of each of the constant SIDES, which a test reads.
                 let row = shortcut_row(
                     declarations().shortcuts(),
                     "core.sidebar.toggle",
@@ -2622,6 +2671,7 @@ fn order_line(draw: &Draw, look: &SettingsPane, list: &SideList) -> Option<impl 
                 let key = key_text(&row.command, &row.key, MAC_KEYS).expect("shortcuts.json");
                 (!key.is_empty()).then(|| KeyPair {
                     key: key.into(),
+                    // invariant: SIDES are the four sides that side_name names.
                     label: crate::settings_sets::side_name(side)
                         .expect("a side")
                         .into(),
@@ -2762,7 +2812,9 @@ fn value_text(value: &Value) -> String {
 fn tone(name: &str) -> Tone {
     match Tone::named(name) {
         Some(tone) => tone,
-        None => panic!("no badge has the tone {name}"),
+        None => {
+            crate::components::fell_back(format!("no badge has the tone {name}"), Tone::Neutral)
+        }
     }
 }
 
@@ -2771,7 +2823,7 @@ fn tone(name: &str) -> Tone {
 /// each contribution, and in one line the badge Development build of an installed version newer than the release, the switch, the button
 /// `Update to <latest>` and the action of a held operation; then one row Requires for each missing required plugin with its install
 /// button. While a plugin operation runs, every action is disabled ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, impl IntoElement)> {
+fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, Line)> {
     let rows = draw.model.plugin_rows();
     let Some(row) = rows.iter().find(|row| row["id"] == id) else {
         return Vec::new();
@@ -2867,14 +2919,13 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, impl In
     }
     let mut info = vec![(
         false,
-        settings_row(
+        Line::row(settings_row(
             look,
             "사용",
             &meta.join(" · "),
             actions,
             Vec::<Caption>::new(),
-        )
-        .into_any_element(),
+        )),
     )];
     for need in row["needs"].as_array().into_iter().flatten() {
         let need = text(need);
@@ -2892,13 +2943,12 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, impl In
         .variant(Variant::Primary);
         info.push((
             false,
-            warn_row(
+            Line::row(warn_row(
                 look,
                 "필요",
                 &format!("필요한 {name}({need}) 플러그인이 설치되어 있지 않다."),
                 install,
-            )
-            .into_any_element(),
+            )),
         ));
     }
     info
@@ -2982,16 +3032,18 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
             draw.press("core.plugins.install", json!({"plugin": page.id})),
         )
         .busy(busy);
-    let mut rows = vec![(
-        false,
-        plugin_row(draw.binder, &draw.look, card).into_any_element(),
-    )];
+    let mut rows = vec![(false, Line::own(plugin_row(draw.binder, &draw.look, card)))];
     let value = |text: String| Caption::new(text, draw.look);
     for (label, shown) in page.info.iter().take(4) {
         rows.push((
             false,
-            settings_row(look, label, "", value(shown.clone()), Vec::<Caption>::new())
-                .into_any_element(),
+            Line::row(settings_row(
+                look,
+                label,
+                "",
+                value(shown.clone()),
+                Vec::<Caption>::new(),
+            )),
         ));
     }
     // The row Requires is one wrapping line of the names with their badges, the .pl-v of the design, not a column.
@@ -3020,13 +3072,18 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
     };
     rows.push((
         false,
-        settings_row(look, "필요", "", needs, Vec::<Caption>::new()).into_any_element(),
+        Line::row(settings_row(look, "필요", "", needs, Vec::<Caption>::new())),
     ));
     for (label, shown) in page.info.iter().skip(4) {
         rows.push((
             false,
-            settings_row(look, label, "", value(shown.clone()), Vec::<Caption>::new())
-                .into_any_element(),
+            Line::row(settings_row(
+                look,
+                label,
+                "",
+                value(shown.clone()),
+                Vec::<Caption>::new(),
+            )),
         ));
     }
     let body = section(

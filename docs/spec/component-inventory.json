@@ -334,7 +334,7 @@
       "name": "activityIcon",
       "family": "status",
       "summary": "the activity glyph before the name of a tab, a group header, a space tab or a project tab: attention, failed, running or idle, with the activity name as label and tooltip",
-      "spec": null,
+      "spec": "activityIcon",
       "design": [],
       "page": [
         {
@@ -342,52 +342,20 @@
           "symbol": ".activity"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".tab .activity"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab .activity"
-        },
-        {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "activityIcon"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "activityGlyph"
-        },
-        {
-          "file": "packages/workbench/activity.js",
-          "symbol": "drawActivity"
+          "symbol": "activityIconElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_activity.go",
-          "symbol": "drawActivityIcon"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_activity.go",
-          "symbol": "activityColor"
-        },
-        {
-          "file": "packages/workbench-mygo/src/activity.go",
-          "symbol": "activityMark"
+          "symbol": "activityIcon"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_activity.rs",
           "symbol": "ActivityIcon"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_activity.rs",
-          "symbol": "activity_color"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_activity.rs",
-          "symbol": "activity_mark"
         }
       ]
     },
@@ -2022,7 +1990,7 @@
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardFrameElement"
+          "symbol": "cardFrameApply"
         }
       ],
       "mygo": [
@@ -2054,7 +2022,7 @@
       "name": "cardHead",
       "family": "card",
       "summary": "the head row of a content card: accent dot, tab-list/space-apps button, tab strip, overlay toggles, tool row or ⋯; folds strip/one/ham by width",
-      "spec": null,
+      "spec": "cardHead",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2073,48 +2041,20 @@
           "symbol": ".chrome"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card > .chrome"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardHead"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "fitChrome"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "createCardTools"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "updateCardTools"
+          "symbol": "cardHeadApply"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "cardHeader"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawHead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawToolRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardLine"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "CardHead"
+          "symbol": "card_head_row"
         }
       ]
     },
@@ -2573,7 +2513,7 @@
       "name": "groupCard",
       "family": "card",
       "summary": "the frame and body of a group card: body fill by level, frame line over the header, focus tint by depth",
-      "spec": null,
+      "spec": "groupCard",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2587,34 +2527,26 @@
           "symbol": ".group"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".group::after"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "groupCardApply"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after"
-        },
-        {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "groupCardElement"
-        },
-        {
-          "file": "packages/workbench/components-cards.js",
+          "file": "packages/workbench/components-card.js",
           "symbol": "placeGroupCard"
         },
         {
-          "file": "packages/workbench/components-cards.js",
+          "file": "packages/workbench/components-card.js",
           "symbol": "drawGroupFocus"
         },
         {
-          "file": "packages/workbench/group-look.js",
+          "file": "packages/workbench/components-card.js",
           "symbol": "groupLook"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/group_cards.go",
-          "symbol": "drawGroupCard"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "groupCardFrame"
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
@@ -2657,10 +2589,6 @@
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
           "symbol": "group_focus_color"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "group"
         }
       ]
     },
@@ -3105,7 +3033,7 @@
       "name": "sidebarWindow",
       "family": "sidebar",
       "summary": "the frame of a window sidebar: a card at one side of the work area that holds the head row and the set",
-      "spec": null,
+      "spec": "sidebarWindow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3141,39 +3069,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".card[data-place]"
+          "symbol": ".sidebar-window"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card:has(> .sidebar-head)"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardArticle"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarWindowApply"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "cardSurface"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sidebarWhole"
-        },
-        {
-          "file": "packages/workbench-mygo/src/sidebar_screen.go",
-          "symbol": "DrawSidebar"
+          "symbol": "sidebarWindow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "card_surface"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "sidebar_whole"
+          "symbol": "SidebarWindow"
         }
       ]
     },
@@ -3464,8 +3376,8 @@
     {
       "name": "sidebarSection",
       "family": "sidebar",
-      "summary": "one section of a set: its caption (list) and its body slot where the plugin section view is placed, with its height rule",
-      "spec": null,
+      "summary": "one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at the size its layout measures",
+      "spec": "sidebarSection",
       "design": [],
       "page": [
         {
@@ -3473,64 +3385,49 @@
           "symbol": ".set__section"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__section:not([data-height=fill]):not([hidden])"
-        },
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarSectionElement"
+        }
+      ],
+      "mygo": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__section[data-height=fill]:not([hidden])"
-        },
+          "file": "packages/workbench-mygo/src/components_sidebar.go",
+          "symbol": "sidebarSection"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
+          "symbol": "SidebarSection"
+        }
+      ]
+    },
+    {
+      "name": "sidebarSectionBody",
+      "family": "sidebar",
+      "summary": "the body of a section: the slot where the view of its section surface is placed, at the size its layout measures",
+      "spec": "sidebarSectionBody",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".set__body"
         },
         {
           "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setSection"
-        },
-        {
-          "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setBody"
+          "symbol": "sidebarSectionBodyElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sectionColumn"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sectionColumnWide"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "setSection"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "seatBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/sidebar_screen.go",
-          "symbol": "SectionHeights"
+          "symbol": "sidebarSectionBody"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_column"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_column_wide"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "set_section"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "seat_box"
+          "symbol": "SidebarSectionBody"
         }
       ]
     },
@@ -3807,6 +3704,42 @@
       ]
     },
     {
+      "name": "sidebarMissingNote",
+      "family": "sidebar",
+      "summary": "the warning of a plugin whose sections a sidebar cannot show, which is a warning notice of the sidebar (docs/spec/plugins.md#missing-plugins), so no workbench draws a note of its own",
+      "spec": null,
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 106,
+          "selector": ".miss-note"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 107,
+          "selector": ".miss-note .c-btn"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 108,
+          "selector": ".miss-note.sb"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 109,
+          "selector": ".miss-note.sb .c-btn"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 915,
+          "selector": "missingNote"
+        }
+      ],
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
       "name": "sidebarNoSet",
       "family": "sidebar",
       "summary": "the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen",
@@ -3845,7 +3778,7 @@
       "name": "chromeBar",
       "family": "menu",
       "summary": "The title bar of the window: a band that holds the brand, the project tabs, the settings tab chip and the tools, and that drags the window.",
-      "spec": null,
+      "spec": "chromeBar",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3864,40 +3797,20 @@
           "symbol": ".chrome-bar"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome-bar__drag"
-        },
-        {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "chromeBar"
-        },
-        {
-          "file": "packages/workbench/title-tools.js",
-          "symbol": "titleTools"
-        },
-        {
-          "file": "packages/workbench/index.html",
-          "symbol": "drawBars"
+          "symbol": "chromeBarElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawChrome"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawChromeActs"
+          "symbol": "chromeBar"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "ChromeBar"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "chrome_height"
         }
       ]
     },
@@ -4454,42 +4367,18 @@
         {
           "file": "packages/workbench/app.css",
           "symbol": ".picker__group"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__group svg"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__group rect"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "pickerGroup"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
           "symbol": "pickerGroup"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerGroup"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "planeMap"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "PickerGroup"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_group"
         }
       ]
     },
@@ -4547,33 +4436,30 @@
       "name": "dialogSeat",
       "family": "menu",
       "summary": "The place of a plugin dialog or modal surface: the content of the window below the title bar, over every other surface.",
-      "spec": null,
+      "spec": "dialogSeat",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".slot.dialog-seat"
+          "symbol": ".dialog-seat"
         },
         {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "dialogSeat"
-        },
-        {
-          "file": "packages/workbench/dialog-seat.js",
-          "symbol": "drawDialogSeat"
-        },
-        {
-          "file": "packages/workbench/dialogs.js",
-          "symbol": "openDialog"
+          "symbol": "dialogSeatElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/dialog_surface.go",
-          "symbol": "drawDialogSurface"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "dialogSeat"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "dialog_seat"
+        }
+      ]
     },
     {
       "name": "dialogBackdrop",
@@ -6365,13 +6251,43 @@
       "name": "settingsTab",
       "family": "settings",
       "summary": "the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text",
-      "spec": null,
+      "spec": "settingsTab",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 295,
           "selector": ".set-root"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".settings-tab"
         },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "settingsTabElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsTab"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsTab"
+        }
+      ]
+    },
+    {
+      "name": "settingsSurface",
+      "family": "settings",
+      "summary": "the surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings tab",
+      "spec": "settingsSurface",
+      "design": [
         {
           "file": "canvas/Components.dc.html",
           "line": 409,
@@ -6386,35 +6302,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".settings-tab"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-surface"
         },
         {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formSurface"
-        },
-        {
-          "file": "packages/workbench/settings-ui.js",
-          "symbol": "mountSettingsTab"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "workArea"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSurfaceElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsTab"
+          "symbol": "settingsSurface"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "settings_tab"
+          "symbol": "SettingsSurface"
         }
       ]
     },
@@ -7256,8 +7160,8 @@
     {
       "name": "settingsRow",
       "family": "settings",
-      "summary": "a settings row: label area and the 260 control column; variants wide (control under the label, full width) and indent/sub (dependent item)",
-      "spec": null,
+      "summary": "a settings row: label area and the 260 control column, which a narrow box lays out by its breakpoints (the label a share of the row, then stacked)",
+      "spec": "settingsRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7268,11 +7172,6 @@
           "file": "docs/design/settings-projects-plugins.html",
           "line": 315,
           "selector": ".c-row:first-child"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 316,
-          "selector": ".c-row.wide"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7306,11 +7205,6 @@
         },
         {
           "file": "canvas/Components.dc.html",
-          "line": 306,
-          "selector": ".set-row--wide"
-        },
-        {
-          "file": "canvas/Components.dc.html",
           "line": 932,
           "selector": ".set-row"
         }
@@ -7322,67 +7216,152 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-row--wide"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-row"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-row"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formRow"
-        },
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "row"
-        },
-        {
-          "file": "packages/workbench/settings-pages.js",
-          "symbol": "settingRow"
-        },
-        {
-          "file": "packages/workbench/chrome-metrics.js",
-          "symbol": "ROW_WIDTH_RULES"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-row__label"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-row__lead"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBoxRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawWideRow"
+          "symbol": "settingsRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
+          "symbol": "SettingsRow"
+        }
+      ]
+    },
+    {
+      "name": "settingsRowPad",
+      "family": "settings",
+      "summary": "the line of a row in the box of its section: the padding of a row, which a narrow box makes smaller",
+      "spec": "settingsRowPad",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 314,
+          "selector": ".c-row"
         },
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "settings_row"
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 315,
+          "selector": ".c-row:first-child"
         },
         {
+          "file": "canvas/Components.dc.html",
+          "line": 229,
+          "selector": ".set-box > .set-row"
+        },
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 240,
+          "selector": ".set-box > .set-row:first-child"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row-pad"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsRowPadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsRowPad"
+        }
+      ],
+      "gpuikit": [
+        {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "wide_row"
+          "symbol": "SettingsRowPad"
+        }
+      ]
+    },
+    {
+      "name": "settingsRowWide",
+      "family": "settings",
+      "summary": "a wide settings row (.c-row.wide): the label over the control across the whole row, and the scope marks that wrap after it",
+      "spec": "settingsRowWide",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 316,
+          "selector": ".c-row.wide"
+        },
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 306,
+          "selector": ".set-row--wide"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 323,
+          "selector": ".c-row.wide .c-ctl"
+        },
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 310,
+          "selector": ".set-row--wide > .set-row__control"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row-wide"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsRowWideElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsRowWide"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsRowWide"
+        }
+      ]
+    },
+    {
+      "name": "settingsRowLead",
+      "family": "settings",
+      "summary": "the label area of a row that leads with a mark (.c-l): the mark, then the name with its description",
+      "spec": "settingsRowLead",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row-lead"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsRowLeadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsRowLead"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsRowLead"
         }
       ]
     },
@@ -7497,17 +7476,12 @@
       "name": "settingsRowControl",
       "family": "settings",
       "summary": "the control column of a row: the control and the scope marks at its end",
-      "spec": null,
+      "spec": "settingsRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 322,
           "selector": ".c-ctl"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 323,
-          "selector": ".c-row.wide .c-ctl"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7523,11 +7497,6 @@
           "file": "canvas/Components.dc.html",
           "line": 336,
           "selector": ".set-row__control"
-        },
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 310,
-          "selector": ".set-row--wide > .set-row__control"
         }
       ],
       "page": [
@@ -7536,40 +7505,70 @@
           "symbol": ".set-row__control"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-row--wide > .set-row__control"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formRow"
+          "symbol": "settingsRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSetupRow"
+          "symbol": "settingsRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "settings_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_setup.rs",
-          "symbol": "setup_row"
+          "symbol": "SettingsRow"
         }
       ]
     },
     {
-      "name": "settingsRowScopeMarks",
+      "name": "settingsRowScopeBadge",
       "family": "settings",
-      "summary": "the scope marks of a row: <project> 값 badge + reset, 전역 전용 badge, or the applied chip <project>: <value> that opens the project scope",
-      "spec": null,
+      "summary": "the scope badges of a row in the project scope: `<project> 값` (acc) of a setting that the project overrides, and `전역 전용` (neutral) of a global setting: a placement of controlsBadge, the Badge of the view kit, whose label and tone each host picks from its model (docs/spec/settings.md#scope-of-a-control)",
+      "spec": "controlsBadge",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 1084,
+          "selector": "scopeChips"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 255,
+          "selector": ".c-badge"
+        }
+      ],
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "settingsRowReset",
+      "family": "settings",
+      "summary": "the reset control of a project override in the project scope: the icon-only ghost Button sm of the icon settings-reset, titled `<label> 전역 값으로 되돌리기`, whose press runs core.settings.reset: a placement of controlsIconButton, the icon-only controlsButton (docs/spec/settings.md#reset-of-project-values)",
+      "spec": "controlsButton",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 1084,
+          "selector": "scopeChips"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 185,
+          "selector": ".c-btn.icon"
+        }
+      ],
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "settingsRowAppliedMark",
+      "family": "settings",
+      "summary": "the applied chip of a row in the common scope, `<project>: <value>` of a setting that the project overrides, whose press opens the project scope: a placement of controlsAppliedMark (docs/spec/settings.md#scope-of-a-control)",
+      "spec": "controlsAppliedMark",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7582,42 +7581,15 @@
           "selector": ".c-linkchip"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "scopeMarks"
-        },
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "resetButton"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "appliedChip"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/settings_tab_view.go",
-          "symbol": "overrideControls"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "scope_mark"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/settings_tab_view.rs",
-          "symbol": "scope_marks"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "settingsSearchHead",
       "family": "settings",
-      "summary": "the head of a search result: “<query>” 찾기, the count line, and the scope control or 전역 전용 badge",
-      "spec": null,
+      "summary": "the head of a search result: the page head settingsPageHead with the title “<query>” 찾기, the count line as its description, and the scope control or 전역 전용 badge",
+      "spec": "settingsPageHead",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7632,24 +7604,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "searchHead"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-head"
         },
         {
-          "file": "packages/workbench/settings-search.js",
-          "symbol": "searchPage"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPageHeadElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_search.go",
-          "symbol": "buildSearch"
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPageHead"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/settings_tab_view.rs",
-          "symbol": "search_column"
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPageHead"
         }
       ]
     },
@@ -7777,7 +7749,7 @@
       "name": "settingsPluginRow",
       "family": "settings",
       "summary": "one plugin row of Installed (also the core update row and an outdated sidecar row): the Mark and head as lead, the actions in the control column",
-      "spec": null,
+      "spec": "settingsPluginRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7805,52 +7777,55 @@
           "symbol": ".set-plugin-row__lead"
         },
         {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugRow"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugLead"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "appUpdateRow"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "outdatedRow"
-        },
-        {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "pluginRow"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginLead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "installedRows"
+          "symbol": "settingsPluginRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "PluginRow"
+          "symbol": "SettingsPluginRow"
+        }
+      ]
+    },
+    {
+      "name": "settingsPluginName",
+      "family": "settings",
+      "summary": "name button of a catalog plugin row",
+      "spec": "settingsPluginName",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 101,
+          "selector": ".bl-n"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "button.set-button--name"
         },
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_row_lines"
-        },
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginNameElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginName"
+        }
+      ],
+      "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_row"
+          "symbol": "SettingsPluginName"
         }
       ]
     },
@@ -8211,7 +8186,7 @@
       "name": "settingsBrowseRow",
       "family": "settings",
       "summary": "one catalog row of Browse: Mark, name button, official/needs badges, description, meta, and Install button or installed badge",
-      "spec": null,
+      "spec": "settingsPluginRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8236,40 +8211,20 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "browseRow"
-        },
-        {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "entryName"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-button--name"
+          "symbol": "settingsPluginRowElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "catalogRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "browseMeta"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
+          "symbol": "settingsPluginRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "PluginRow"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_row_lines"
+          "symbol": "SettingsPluginRow"
         }
       ]
     },
@@ -8319,10 +8274,45 @@
       ]
     },
     {
+      "name": "settingsChips",
+      "family": "settings",
+      "summary": "a row of chips and badges in one line: the chips of a Chip row and the badges of a Badge row",
+      "spec": "settingsChips",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 257,
+          "selector": ".c-chips"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-chips"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsChipsElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsChips"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsChips"
+        }
+      ]
+    },
+    {
       "name": "settingsPluginPreviewRow",
       "family": "settings",
       "summary": "first row of a plugin page before install: Mark, name with official badge, meta line, install button",
-      "spec": null,
+      "spec": "settingsPluginPreviewRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8332,25 +8322,26 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "previewSection"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-plugin-preview"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-row__lead"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginPreviewRowElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "buildPluginTab"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
+          "symbol": "settingsPluginPreviewRow"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPluginPreviewRow"
+        }
+      ]
     },
     {
       "name": "settingsPluginNeeds",
@@ -8536,7 +8527,7 @@
       "name": "settingsAccountRow",
       "family": "settings",
       "summary": "one account: id (mono), kind value (mono, tooltip label), login badge, until/source/error/usage lines, login/logout and remove buttons",
-      "spec": null,
+      "spec": "settingsAccount",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8555,60 +8546,20 @@
           "symbol": ".set-account"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-account__head"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-account__name"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-account__buttons"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccount"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountHead"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountName"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountKind"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountButtons"
-        },
-        {
-          "file": "packages/workbench/settings-account-list.js",
-          "symbol": "accountRow"
-        },
-        {
-          "file": "packages/workbench/settings-account-list.js",
-          "symbol": "loginBadge"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawAccountRow"
+          "symbol": "settingsAccount"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "Account"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "account_row"
+          "symbol": "SettingsAccount"
         }
       ]
     },
@@ -8616,7 +8567,7 @@
       "name": "settingsAccountNew",
       "family": "settings",
       "summary": "the new-account line: identifier field (mono), kind select, primary Add with plus, and the id error line",
-      "spec": null,
+      "spec": "settingsAccountNew",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8631,36 +8582,199 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountNew"
-        },
-        {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-account__kind"
+          "symbol": ".set-account-new"
         },
         {
-          "file": "packages/workbench/settings-account-list.js",
-          "symbol": "accountList"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountNewElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_tab_view.go",
-          "symbol": "accountRows"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
+          "symbol": "settingsAccountNew"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "NewAccount"
+          "symbol": "SettingsAccountNew"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountHead",
+      "family": "settings",
+      "summary": "head of an account row",
+      "spec": "settingsAccountHead",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 283,
+          "selector": ".acct-st"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account__head"
         },
         {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountHeadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountHead"
+        }
+      ],
+      "gpuikit": [
+        {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "account_new"
+          "symbol": "SettingsAccountHead"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountName",
+      "family": "settings",
+      "summary": "identifier of an account",
+      "spec": "settingsAccountName",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 281,
+          "selector": ".acct-row"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account__name"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountNameElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountName"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsAccountName"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountKind",
+      "family": "settings",
+      "summary": "kind value of an account",
+      "spec": "settingsAccountKind",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 281,
+          "selector": ".acct-row"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account__kind"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountKindElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountKind"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsAccountKind"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountButtons",
+      "family": "settings",
+      "summary": "buttons of an account",
+      "spec": "settingsAccountButtons",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 281,
+          "selector": ".acct-row"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account__buttons"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountButtonsElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountButtons"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsAccountButtons"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountKindBox",
+      "family": "settings",
+      "summary": "box of the kind select of a new account",
+      "spec": "settingsAccountKindBox",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 284,
+          "selector": ".acct-add"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account-new__kind"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountKindBoxElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountKindBox"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsAccountKindBox"
         }
       ]
     },
@@ -8738,7 +8852,7 @@
       "name": "settingsSetCard",
       "family": "settings",
       "summary": "the card of one sidebar set: name, layout badge, used-by caption, section chips (missing form), Edit/Delete or the delete confirmation",
-      "spec": null,
+      "spec": "settingsSetCard",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8772,60 +8886,195 @@
           "symbol": ".set-set"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-set--on"
-        },
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetCardElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetCard"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetCard"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetBody",
+      "family": "settings",
+      "summary": "body of a set card: its head over its chips",
+      "spec": "settingsSetBody",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 286,
+          "selector": ".set-row"
+        }
+      ],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-set__body"
         },
         {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetBodyElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetBody"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetBody"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetHead",
+      "family": "settings",
+      "summary": "head of a set card: name, layout badge, usage line",
+      "spec": "settingsSetHead",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 286,
+          "selector": ".set-n"
+        }
+      ],
+      "page": [
+        {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-set__head"
         },
         {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetHeadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetHead"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetHead"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetTitle",
+      "family": "settings",
+      "summary": "name of a set on its card",
+      "spec": "settingsSetTitle",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 286,
+          "selector": ".set-n"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-set__title"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetTitleElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetTitle"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetTitle"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetActions",
+      "family": "settings",
+      "summary": "actions of a set card",
+      "spec": "settingsSetActions",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 286,
+          "selector": ".set-act"
+        }
+      ],
+      "page": [
+        {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-set__actions"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetActionsElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetActions"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetActions"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetConfirm",
+      "family": "settings",
+      "summary": "confirmation of the removal of a set",
+      "spec": "settingsSetConfirm",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 286,
+          "selector": ".set-act"
+        }
+      ],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-confirm"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "setRow"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "setConfirm"
-        },
-        {
-          "file": "packages/workbench/settings-sets.js",
-          "symbol": "setRowOf"
+          "symbol": "settingsSetConfirmElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSetCard"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_sets_page.go",
-          "symbol": "setRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_sets_page.go",
-          "symbol": "sectionChips"
+          "symbol": "settingsSetConfirm"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "SetCard"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "set_card"
+          "symbol": "SettingsSetConfirm"
         }
       ]
     },
@@ -8833,7 +9082,7 @@
       "name": "settingsSetEditor",
       "family": "settings",
       "summary": "the editor of the edited set: Name field, Layout segment, Sections chips with remove + Add section select, saving caption and Done",
-      "spec": null,
+      "spec": "settingsSetEditor",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8857,40 +9106,195 @@
           "symbol": ".set-edit"
         },
         {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditor"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditor"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorLine",
+      "family": "settings",
+      "summary": "one line of the set editor",
+      "spec": "settingsSetEditorLine",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".set-edit"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-edit__line"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorLineElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditorLine"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditorLine"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorLabel",
+      "family": "settings",
+      "summary": "label column of a line of the set editor",
+      "spec": "settingsSetEditorLabel",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".lab"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-edit__label"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorLabelElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditorLabel"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditorLabel"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorValue",
+      "family": "settings",
+      "summary": "value column of a line of the set editor",
+      "spec": "settingsSetEditorValue",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".set-edit"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-edit__value"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorValueElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditorValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditorValue"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorSections",
+      "family": "settings",
+      "summary": "the chips and the select Add section… of the set editor",
+      "spec": "settingsSetEditorSections",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".set-secs"
+        }
+      ],
+      "page": [
+        {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-secs"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetEditorSectionsElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetEditorSections"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetEditorSections"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetEditorName",
+      "family": "settings",
+      "summary": "name of a line of the set editor",
+      "spec": "settingsSetEditorName",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 291,
+          "selector": ".lab"
+        }
+      ],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".lab"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "setEditor"
+          "symbol": "settingsSetEditorNameElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_sets_page.go",
-          "symbol": "setEditorBody"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_sets_page.go",
-          "symbol": "sectionAdder"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBareRows"
+          "symbol": "settingsSetEditorName"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "SetEditor"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "set_editor"
+          "symbol": "SettingsSetEditorName"
         }
       ]
     },
@@ -8933,7 +9337,7 @@
       "name": "settingsSideRow",
       "family": "settings",
       "summary": "one side row of a side list: number, side name, marks and note, set select, extra controls and the ↑ ↓ buttons (split from settingsSideList, F1987-17.06)",
-      "spec": null,
+      "spec": "settingsSideRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8973,71 +9377,136 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-side__n"
+          "symbol": ".set-side-row__n"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-side__name"
+          "symbol": ".set-side-row__label"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-side__spare"
+          "symbol": ".set-side-row__spare"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSideRowElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSideRow"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSideRow"
+        }
+      ]
+    },
+    {
+      "name": "settingsSideSelect",
+      "family": "settings",
+      "summary": "column of the set select of a side row",
+      "spec": "settingsSideSelect",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 113,
+          "selector": ".sl-r"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-side__select"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSideSelectElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSideSelect"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSideSelect"
+        }
+      ]
+    },
+    {
+      "name": "settingsSideNote",
+      "family": "settings",
+      "summary": "note of a side row",
+      "spec": "settingsSideNote",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 120,
+          "selector": ".sl-sp"
+        }
+      ],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-side__note"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSideNoteElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSideNote"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSideNote"
+        }
+      ]
+    },
+    {
+      "name": "settingsSideMoves",
+      "family": "settings",
+      "summary": "buttons up and down of a side row",
+      "spec": "settingsSideMoves",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 121,
+          "selector": ".sl-mv"
+        }
+      ],
+      "page": [
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-side__buttons"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "sideList"
-        },
-        {
-          "file": "packages/workbench/settings-sides.js",
-          "symbol": "workspaceSideSection"
-        },
-        {
-          "file": "packages/workbench/settings-sides.js",
-          "symbol": "pluginSideSection"
-        },
-        {
-          "file": "packages/workbench/settings-sides.js",
-          "symbol": "linkSelect"
+          "symbol": "settingsSideMovesElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSideList"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSideRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawOrderButtons"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_sides.go",
-          "symbol": "sideRows"
+          "symbol": "settingsSideMoves"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "OrderItem"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "side_list"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "move_buttons"
+          "symbol": "SettingsSideMoves"
         }
       ]
     },
@@ -9192,8 +9661,8 @@
     {
       "name": "settingsThemeSwatch",
       "family": "settings",
-      "summary": "one theme swatch: preview box with rail bar and two cards (first with dot), the theme name under it",
-      "spec": null,
+      "summary": "one theme swatch: the radio of a theme, its preview (settingsThemePreview) over the theme name",
+      "spec": "settingsThemeSwatch",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9219,43 +9688,163 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-theme"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-theme__pv"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-theme__n"
+          "symbol": "button.set-theme"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "theme"
+          "symbol": "settingsThemeSwatchElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSwatch"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "NewSwatchColors"
+          "symbol": "settingsThemeSwatch"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "ThemeSwatch"
+          "symbol": "SettingsThemeSwatch"
+        }
+      ]
+    },
+    {
+      "name": "settingsThemePreview",
+      "family": "settings",
+      "summary": "preview box of a theme swatch in the colors of its theme",
+      "spec": "settingsThemePreview",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 241,
+          "selector": ".c-theme-pv"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-theme__pv"
         },
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "theme_swatch"
-        },
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsThemePreviewElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsThemePreview"
+        }
+      ],
+      "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "swatch_colors"
+          "symbol": "SettingsThemePreview"
+        }
+      ]
+    },
+    {
+      "name": "settingsThemeRail",
+      "family": "settings",
+      "summary": "rail bar at the start of a theme preview",
+      "spec": "settingsThemeRail",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 241,
+          "selector": ".c-theme-pv i"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-theme__rail"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsThemeRailElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsThemeRail"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsThemeRail"
+        }
+      ]
+    },
+    {
+      "name": "settingsThemeCard",
+      "family": "settings",
+      "summary": "one of the two cards of a theme preview",
+      "spec": "settingsThemeCard",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 241,
+          "selector": ".c-theme-pv b"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-theme__card"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsThemeCardElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsThemeCard"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsThemeCard"
+        }
+      ]
+    },
+    {
+      "name": "settingsThemeDot",
+      "family": "settings",
+      "summary": "dot of the first card of a theme preview",
+      "spec": "settingsThemeDot",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 241,
+          "selector": ".c-theme-pv b:first-of-type::after"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-theme__dot"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsThemeDotElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsThemeDot"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsThemeDot"
         }
       ]
     },
@@ -10371,10 +10960,87 @@
       ]
     },
     {
+      "name": "projectTab",
+      "family": "home",
+      "summary": "a project tab chip of the title bar: activity icon, name, close; in front on its project color at project-tab-mix, or on the rail at alpha-3 for a project of no color",
+      "spec": "projectTab",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 64,
+          "selector": ".ptab"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 65,
+          "selector": ".ptab.on"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".bar-tab"
+        },
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".bar-tab[data-on=true]"
+        },
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".bar-tab__name"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectTabElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectTab"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectTab"
+        }
+      ]
+    },
+    {
+      "name": "projectTabClose",
+      "family": "home",
+      "summary": "the close mark of a project tab chip",
+      "spec": "projectTabClose",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".bar-tab__x"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectTabCloseElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectTabClose"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectTabClose"
+        }
+      ]
+    },
+    {
       "name": "projectColumnTab",
       "family": "home",
       "summary": "a project tab in the column: name centred (with the activity mark), close × over the top right on hover/focus",
-      "spec": null,
+      "spec": "projectColumnTab",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10394,36 +11060,61 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".project-column .bar-tab"
         },
         {
-          "file": "packages/workbench/app.css",
+          "file": "packages/workbench/home.css",
+          "symbol": ".project-column .bar-tab[data-on=true]"
+        },
+        {
+          "file": "packages/workbench/home.css",
           "symbol": ".project-column .bar-tab__name"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".project-column .bar-tab__x"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTab"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTabClose"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectColumnTabElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_projects.go",
-          "symbol": "drawColumnTab"
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectColumnTab"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_projects.rs",
-          "symbol": "column_tab"
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectColumnTab"
+        }
+      ]
+    },
+    {
+      "name": "projectColumnTabClose",
+      "family": "home",
+      "summary": "the close mark of a project tab in the column, over its top right corner on hover or focus",
+      "spec": "projectColumnTabClose",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/home.css",
+          "symbol": ".project-column .bar-tab__x"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectColumnTabCloseElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "projectColumnTabClose"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "ProjectColumnTabClose"
         }
       ]
     },

@@ -96,7 +96,11 @@
       ],
       "targets": {
         "page": {
-          "class": "chrome-act"
+          "class": "chrome-act",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the button zoom by --frame-text on the page"
         }
       }
     },
@@ -160,7 +164,11 @@
       ],
       "targets": {
         "page": {
-          "class": "tb-tg"
+          "class": "tb-tg",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the button zoom by --frame-text on the page"
         }
       }
     },
@@ -192,7 +200,17 @@
         "page": {
           "class": "chrome-bar__acts"
         }
-      }
+      },
+      "holders": [
+        {
+          "context": "body",
+          "flag": "screen",
+          "value": "home",
+          "look": {
+            "push": "end"
+          }
+        }
+      ]
     },
     {
       "name": "chromeToolSeparator",
@@ -291,7 +309,11 @@
       ],
       "targets": {
         "page": {
-          "class": "notice-bell"
+          "class": "notice-bell",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the button zoom by --frame-text on the page"
         }
       }
     },
@@ -541,6 +563,93 @@
       }
     },
     {
+      "name": "chromeBar",
+      "family": "menu",
+      "summary": "the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "controls",
+          "kind": "length"
+        },
+        {
+          "name": "brand",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "placed": true,
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "fixed": true,
+              "margin": [
+                "u-0",
+                "u-1",
+                "u-0",
+                "u-0"
+              ]
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "brand"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "titleBar": "controls",
+        "height": "height",
+        "align": "center",
+        "gap": "u-6",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "u-6"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "edge"
+        },
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome-bar",
+          "tag": "header"
+        }
+      }
+    },
+    {
       "name": "chromeBarAdd",
       "family": "menu",
       "summary": "the add button + at the end of a tab strip or of the column of the projects",
@@ -687,7 +796,8 @@
           "blur": "u-16",
           "opacity": "picker-shadow-alpha"
         },
-        "line": "line-height"
+        "line": "line-height",
+        "hidden": true
       },
       "states": [],
       "modifiers": [
@@ -743,6 +853,100 @@
       }
     },
     {
+      "name": "documentRoot",
+      "family": "menu",
+      "summary": "the document of a workbench window, the root that holds every other part",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "document"
+      },
+      "look": {
+        "scheme": "dark",
+        "fill": "bg",
+        "color": "fg",
+        "line": "line-height",
+        "focus": "focus",
+        "ring": "focus-outline"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "document-root"
+        }
+      }
+    },
+    {
+      "name": "dialogSeat",
+      "family": "menu",
+      "summary": "the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {
+        "layer": "dialog-seat-z",
+        "top": "chrome"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dialog-seat"
+        }
+      }
+    },
+    {
+      "name": "layerSeat",
+      "family": "menu",
+      "summary": "the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {
+        "layer": "layer-seat-z",
+        "top": "frame"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-seat"
+        }
+      }
+    },
+    {
+      "name": "appBackground",
+      "family": "menu",
+      "summary": "the background of the window in bg, over the whole body behind every part, which the compositor cuts the native surfaces out of",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "plate"
+      },
+      "look": {
+        "fill": "bg",
+        "cover": true,
+        "behind": true
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "app-background"
+        }
+      }
+    },
+    {
       "name": "pickerHead",
       "family": "menu",
       "summary": "the question line at the top of a picker layer, in the caption size spaced by the tracking of a section",
@@ -786,18 +990,20 @@
       "element": null,
       "role": null,
       "params": [
-        {
-          "name": "children",
-          "kind": "children"
-        },
-        {
-          "name": "depth",
-          "kind": "depth"
-        }
+        { "name": "group", "kind": "item" },
+        { "name": "plane", "kind": "svg" },
+        { "name": "bounds", "kind": "text", "default": "0 0 16 10" },
+        { "name": "label", "kind": "text" },
+        { "name": "children", "kind": "children" },
+        { "name": "depth", "kind": "depth" }
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": [
+          { "kind": "svg", "svg": "plane", "box": "bounds", "name": "core.picker.group-icon", "look": { "size": "size-lead", "width": "u-12", "stroke": "picker-group", "color": "muted" } },
+          { "kind": "text", "text": "label", "name": "core.picker.group-name", "look": { "size": "size-small", "wrap": "ellipsis", "color": "muted" } },
+          { "kind": "slot", "children": "children" }
+        ]
       },
       "look": {
         "align": "center",
@@ -971,6 +1177,100 @@
       }
     },
     {
+      "name": "workArea",
+      "family": "menu",
+      "summary": "the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "flex": "auto",
+        "shrink": "height"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "workarea"
+        }
+      }
+    },
+    {
+      "name": "workScreen",
+      "family": "menu",
+      "summary": "the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed settings hint is placed",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "flex": "auto",
+        "shrink": "both",
+        "position": "relative"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "work"
+        }
+      }
+    },
+    {
+      "name": "projectTabs",
+      "family": "menu",
+      "summary": "the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "alignItems": "stretch",
+        "gap": "tabs-gap",
+        "flex": "auto",
+        "shrink": "width",
+        "height": "chrome-row-h",
+        "paddingBlock": [
+          "tabs-pad"
+        ],
+        "clip": true,
+        "alignSelf": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "tabs"
+        }
+      }
+    },
+    {
       "name": "closedHint",
       "family": "menu",
       "summary": "the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button",
@@ -1034,7 +1334,8 @@
           "x": "u-8",
           "y": "u-8"
         },
-        "level": "rail"
+        "level": "rail",
+        "hidden": true
       },
       "states": [],
       "behaviors": [],

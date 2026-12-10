@@ -560,7 +560,13 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
 /// and the state button of a state file ([debug view](../../../docs/spec/debug.md)).
 pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let style = DebugStyle::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
-        .expect("the debug view");
+        .unwrap_or_else(|error| {
+            crate::components::draw_error(format!("the debug view: {error}"));
+            let d = crate::shell::default_look();
+            // invariant: the built-in default theme, whose debug view a test draws.
+            DebugStyle::declared(&d.theme, &d.scheme, draw.look.size)
+                .expect("the default debug view")
+        });
     let binder = draw.binder;
     let shown = &draw.model.debug;
     let close = draw.press("core.debug.close", json!({}));
@@ -577,6 +583,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 false,
                 false,
+                false,
                 style.look.unframed(),
             )
             .on_press(close.clone()),
@@ -586,6 +593,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     let (bar, body) = match (&shown.viewing, &shown.state) {
         (None, None) if shown.timeline.is_some() => {
             let Some(timeline) = shown.timeline.as_ref() else {
+                // invariant: the arm matched only with a shown timeline.
                 unreachable!("the arm holds a shown timeline");
             };
             let (bar, body) = timeline_pane(draw, &style, timeline, window, cx);
@@ -599,6 +607,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 "",
                 "",
+                false,
                 false,
                 false,
                 style.look.unframed(),
@@ -692,6 +701,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 false,
                 false,
+                false,
                 style.look.unframed(),
             )
             .on_press(draw.press("core.debug.list", json!({})));
@@ -748,6 +758,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                                     "",
                                     false,
                                     true,
+                                    false,
                                     style.look.unframed(),
                                 )
                                 .on_press(draw.press("core.debug.state", file.clone()))
@@ -761,6 +772,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                                 "",
                                 false,
                                 true,
+                                false,
                                 style.look.unframed(),
                             )
                             .on_press(draw.press("core.debug.view", file.clone())),
@@ -773,6 +785,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                                 "",
                                 false,
                                 true,
+                                false,
                                 style.look.unframed(),
                             )
                             .on_press(draw.press("core.debug.save", file)),
@@ -793,6 +806,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 saving,
                 false,
+                false,
                 style.look.unframed(),
             )
             .on_press(draw.press("core.debug.save-all", json!({})));
@@ -803,6 +817,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 "",
                 "",
+                false,
                 false,
                 false,
                 style.look.unframed(),
@@ -870,6 +885,7 @@ fn timeline_pane(
             "",
             false,
             false,
+            false,
             style.look.unframed(),
         )
         .on_press(draw.press("core.debug.list", json!({}))),
@@ -880,6 +896,7 @@ fn timeline_pane(
             "",
             "",
             "",
+            false,
             false,
             false,
             style.look.unframed(),
@@ -898,6 +915,7 @@ fn timeline_pane(
                 "",
                 "",
                 "",
+                false,
                 false,
                 false,
                 style.look.unframed(),
@@ -978,6 +996,7 @@ fn timeline_pane(
                 "",
                 false,
                 false,
+                false,
                 style.look.unframed(),
             )
             .on_press(draw.press("core.debug.timeline.save", json!({}))),
@@ -1004,6 +1023,7 @@ fn timeline_pane(
                 label,
                 false,
                 false,
+                true,
                 style.look.unframed(),
             )
             .on_press(draw.press(
@@ -1019,6 +1039,7 @@ fn timeline_pane(
                 "행 주변 보기",
                 false,
                 false,
+                true,
                 style.look.unframed(),
             )
             .on_press(draw.press("core.debug.timeline.context", json!({"row": index}))),

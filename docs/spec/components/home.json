@@ -21,7 +21,8 @@
         "direction": "column",
         "background": "bg1",
         "scroll": true,
-        "grow": true
+        "grow": true,
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
@@ -739,7 +740,7 @@
         ]
       },
       "look": {
-        "gap": "u-3",
+        "gap": "home-name-gap",
         "color": "fg",
         "alignSelf": "start"
       },
@@ -1661,6 +1662,193 @@
       "targets": {
         "page": {
           "class": "project-row"
+        }
+      }
+    },
+    {
+      "name": "projectTab",
+      "family": "home",
+      "summary": "a project tab chip of the title bar or of the row under the work area: its activity icon, its title and its close control, in front on the color of its project",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "on",
+          "kind": "flag"
+        },
+        {
+          "name": "tint",
+          "kind": "color",
+          "default": {
+            "of": "rail",
+            "alpha": "alpha-3"
+          }
+        }
+      ],
+      "parts": {
+        "kind": "chip",
+        "text": "text",
+        "on": "on",
+        "close": "projectTabClose"
+      },
+      "look": {
+        "height": "project-chip-h",
+        "pad": "project-chip-pad",
+        "gap": "bar-tab-gap",
+        "radius": "bar-tab-radius",
+        "maxWidth": "bar-tab-max-w",
+        "color": "fg3",
+        "on": {
+          "color": "fg",
+          "fill": {
+            "of": "tint",
+            "alpha": "project-tab-mix"
+          }
+        },
+        "hover": "chip"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab",
+          "name": "bar-tab__name"
+        }
+      }
+    },
+    {
+      "name": "projectTabClose",
+      "family": "home",
+      "summary": "the close control of a project tab",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        }
+      ],
+      "parts": {
+        "kind": "chipClose"
+      },
+      "look": {
+        "gap": "bar-tab-gap",
+        "padX": "bar-tab-x-pad",
+        "opacity": "bar-tab-x-opacity"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab__x"
+        }
+      }
+    },
+    {
+      "name": "projectColumnTab",
+      "family": "home",
+      "summary": "a project tab of the column of the project tabs, as wide as the column with its title in the middle and its close control over its top right corner, in front on the color of its project",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "on",
+          "kind": "flag"
+        },
+        {
+          "name": "tint",
+          "kind": "color",
+          "default": {
+            "of": "rail",
+            "alpha": "alpha-3"
+          }
+        }
+      ],
+      "parts": {
+        "kind": "chip",
+        "text": "text",
+        "on": "on",
+        "close": "projectColumnTabClose"
+      },
+      "look": {
+        "height": "project-tab-h",
+        "pad": "project-tab-pad",
+        "gap": "bar-tab-gap",
+        "radius": "bar-tab-radius",
+        "maxWidth": "bar-tab-max-w",
+        "color": "fg3",
+        "on": {
+          "color": "fg",
+          "fill": {
+            "of": "tint",
+            "alpha": "project-tab-mix"
+          }
+        },
+        "hover": "chip",
+        "column": "project-tab-x-inset"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab",
+          "name": "bar-tab__name",
+          "scope": "project-column"
+        }
+      }
+    },
+    {
+      "name": "projectColumnTabClose",
+      "family": "home",
+      "summary": "the close control of a project tab of the column, shown while the pointer or the keyboard focus is on its tab",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        }
+      ],
+      "parts": {
+        "kind": "chipClose"
+      },
+      "look": {
+        "gap": "bar-tab-gap",
+        "padX": "bar-tab-x-pad",
+        "opacity": "bar-tab-x-opacity",
+        "inset": "project-tab-x-inset"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab__x",
+          "scope": "project-column",
+          "chip": "bar-tab"
         }
       }
     },

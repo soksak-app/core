@@ -40,9 +40,11 @@ pub fn key_bindings(cx: &App) -> Vec<KeyBinding> {
     let keys = key_rows().map(|(command, params)| {
         shortcut_row(table, command, &params)
             .and_then(|row| keystroke(command, &row.key, MAC_KEYS))
+            // invariant: the built-in shortcuts.json, whose keys a test presses.
             .expect("shortcuts.json")
     });
     home_key_bindings(keys.each_ref().map(String::as_str), cx)
+        // invariant: the built-in keys above, which a test binds.
         .expect("the keys of the project home")
 }
 

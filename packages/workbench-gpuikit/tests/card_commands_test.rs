@@ -156,6 +156,40 @@ fn open(
     (binder, shell, cx)
 }
 
+/// open_sent opens the window as open does and keeps the argument of each syncSurfaces call that the shell sends to the host.
+fn open_sent(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (
+    Entity<Shell>,
+    &mut VisualTestContext,
+    Arc<Mutex<Vec<Value>>>,
+) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let calls: Calls = Arc::new({
+        let sent = sent.clone();
+        move |name, argument| match name {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "syncSurfaces" => {
+                sent.lock()
+                    .expect("the sent requests")
+                    .push(argument.clone());
+                Ok(json!({"ticket": 1, "placements": []}))
+            }
+            _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
+        }
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(900.), px(800.)));
+    redraw(cx);
+    (shell, cx, sent)
+}
+
 /// redraw runs the pending work of the window and draws the next frame.
 fn redraw(cx: &mut VisualTestContext) {
     cx.run_until_parked();
@@ -3158,4 +3192,132 @@ fn the_base_window_takes_the_keys_of_the_selection_layer_of_the_top_layer() {
         tab,
         "Enter in the base window picks the focused item"
     );
+}
+
+// The menu of a tool is a cover that the gpuikit workbench draws itself, so the shell gives its box to the host as an item of the
+// member topLayer of syncSurfaces, which the status of the window states as topLayer (surfaces.top-layer.status-states-the-layer);
+// the shell states no top layer of its own as the mygo workbench does, and closing the menu sends the layer empty.
+#[gpui_kit::test]
+fn an_open_menu_is_an_item_of_the_top_layer_that_the_shell_sends_the_host(
+    app: &mut TestAppContext,
+) {
+    let (shell, cx, sent) = open_sent(app, model(pair(0.5, 0.5)));
+    let last = |sent: &Arc<Mutex<Vec<Value>>>| {
+        sent.lock()
+            .expect("the sent requests")
+            .last()
+            .map(|request| request["topLayer"].clone())
+    };
+    let before = last(&sent);
+    assert!(
+        before
+            .as_ref()
+            .is_none_or(|layer| layer.as_array().is_none_or(Vec::is_empty)),
+        "no cover is open: {before:?}"
+    );
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "a", "menu": "add"}),
+    );
+    let open = last(&sent).expect("a frame with the menu sends syncSurfaces");
+    let items = open.as_array().expect("the items of the top layer");
+    assert!(
+        !items.is_empty(),
+        "the open menu is an item of the top layer: {open}"
+    );
+    for item in items {
+        assert!(
+            item["rect"]["w"].as_f64().is_some_and(|w| w > 0.),
+            "an item has a box: {item}"
+        );
+    }
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "a", "menu": "add"}),
+    );
+    // A request without an item leaves the member out, which the host reads as an empty layer that it keeps.
+    let closed = last(&sent).expect("a frame without the menu sends syncSurfaces");
+    assert!(
+        closed.is_null() || closed == json!([]),
+        "the closed menu leaves the layer empty: {closed}"
+    );
+}
+
+/// The header of a group card reports the state of its tools in the frame that draws it, as the head of a content card does: a header
+/// in the stage bar shows every tool and no ⋯, so it refuses the press of ⋯, and ⋯ of a narrow group header opens the tool menu with
+/// the enabled tools that the header folds, in their order ([headers](../../../docs/spec/groups.md#headers)).
+#[test]
+fn the_tool_menu_of_a_narrow_group_header_opens_from_its_reported_tools() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(grouped()), 560.);
+    let report = || {
+        binder
+            .reported("core.group.header", "card-3")
+            .expect("the header of card-3 reports its tools")
+    };
+    // A wide group header shows every tool and no ⋯, so it refuses the press of ⋯.
+    assert_eq!(report()["tools"], "bar");
+    assert_eq!(
+        refused(&shell, cx, "core.card.tools", json!({"card": "card-3"})).as_deref(),
+        Some("card card-3 has no tool menu button")
+    );
+    assert_eq!(status(&shell, cx, "core.picker")["open"], false);
+    cx.simulate_resize(size(px(320.), px(800.)));
+    redraw(cx);
+    let head = report();
+    assert!(
+        head["tools"] != "bar",
+        "the header of card-3 folds its tools: {head}"
+    );
+    assert_eq!(drawn(&binder, "core.card.tools"), 4, "⋯ is in the layout");
+    let folded: Vec<(&str, &str)> = [
+        ("split-x", "x"),
+        ("split-y", "y"),
+        ("group-x", "gx"),
+        ("group-y", "gy"),
+        ("leader", "leader"),
+        ("fullscreen", "fullscreen"),
+        ("close", "group-menu"),
+    ]
+    .into_iter()
+    .filter(|(status, _)| head[status]["enabled"] == true && head[status]["hidden"] == true)
+    .collect();
+    assert!(
+        !folded.is_empty(),
+        "the header folds tools into its menu: {head}"
+    );
+    // The failures of the refusal above stay in the window, so only the failures that this press adds count.
+    let before = failures(&shell, cx).len();
+    perform(&shell, cx, "core.card.tools", json!({"card": "card-3"}));
+    let after = failures(&shell, cx);
+    assert_eq!(
+        after.len(),
+        before,
+        "the tool menu of card-3 opens: {:?}",
+        &after[before..]
+    );
+    let picker = status(&shell, cx, "core.picker");
+    assert_eq!(
+        (&picker["open"], &picker["title"]),
+        (&json!(true), &json!("카드 도구")),
+        "{picker}"
+    );
+    assert_eq!(
+        keys(&picker),
+        folded.iter().map(|(_, key)| *key).collect::<Vec<_>>(),
+        "the enabled tools that the header does not show, in its order"
+    );
+    for ((status, _), item) in folded
+        .iter()
+        .zip(picker["items"].as_array().into_iter().flatten())
+    {
+        assert_eq!(
+            item["name"], head[status]["title"],
+            "the name of the tool {status}"
+        );
+    }
 }

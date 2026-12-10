@@ -75,3 +75,17 @@ func TestTheProjectHomeTitleBarShowsTheLogoAndSettingsOnly(t *testing.T) {
 		}
 	}
 }
+
+// The tools of the title bar end where they end on the work screen on the project home too, as the page pushes
+// body[data-screen=home] .chrome-bar__acts to the end of the bar (F1987-51.03).
+func TestTheProjectHomeToolsStandAtTheEndOfTheBar(t *testing.T) {
+	f, _, _ := twoProjects(t)
+	work := f.box("core.chrome.notices", "")
+	f.run("core.projects.browse", nil)
+	f.settle()
+	home := f.box("core.chrome.notices", "")
+	bar := f.box("core.chrome.bar", "")
+	if home.X+home.W != work.X+work.W || home.X+home.W > bar.X+bar.W {
+		t.Fatalf("the bell of the project home ends at %v, want %v, the end of the work screen tools in the bar %v", home.X+home.W, work.X+work.W, bar)
+	}
+}

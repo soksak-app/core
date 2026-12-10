@@ -33,7 +33,7 @@ func (s *Shell) bellCount(c *ui.Context) func() {
 // the tab to the front, and the close control, which runs core.settings.close. The group and the open button take the state active
 // while the tab is in front (docs/spec/components/menu.json).
 func (s *Shell) drawSettingsChip(c *ui.Context) {
-	if !s.settingsTab.open {
+	if !s.settingsState.open {
 		return
 	}
 	front := s.settingsTabInFront()
@@ -80,26 +80,27 @@ func (s *Shell) modeValue(name string) string {
 
 // drawChrome draws the chrome bar of the window, a band of the card color with its edge under it: the logo, the tabs of the projects and the
 // switches. The project home has no layout, so its bar leaves out the project list and the balance.
-func (s *Shell) drawChrome(c *ui.Context, width float32) {
+func (s *Shell) drawChrome(c *ui.Context) {
 	browsing := s.browsing || s.opened() == nil
-	ui.Row(s.binder.Name(c, "core.chrome.bar", "")).Size(width, s.chromeHeight()).Padding(0, s.step("u-4"), 0, s.metrics.spacePad+s.controlsWidth).AlignItems(ui.Center).Gap(s.step("u-6")).
-		Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).DragWindow().
-		ObserveInput(s.placeInput(FrameScope())).Role(ui.RoleGroup).Label("core.chrome.bar").Children(func() {
-		// The logo is chromeBrand of docs/spec/components/menu.json; its margin is the place of the bar.
-		ui.Row(c).Shrink(0).MarginEnd(s.frameLength(s.step("u-1"))).Children(func() {
-			s.chromeBrand(c, "core.chrome.projects", "core.projects.browse", "soksak", "brand-logo", nil)
-		})
+	// The bar is chromeBar of docs/spec/components/menu.json; the frame scope takes the text size input over it.
+	s.chromeBar(c, "core.chrome.bar", s.chromeHeight(), s.controlsWidth, func() {
+		// The logo is chromeBrand of docs/spec/components/menu.json.
+		s.chromeBrand(c, "core.chrome.projects", "core.projects.browse", "soksak", "brand-logo", nil)
+	}, func() {
+		// The project tabs take the room of the bar that is left, tabs-gap apart.
 		ui.Row(c).Grow(1).MinWidth(0).Clip().AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(func() {
 			if !browsing && s.projectTabsPlace() == "top" {
 				for _, project := range s.projects {
-					s.drawBarTab(c, s.projectTab(c, project))
+					s.drawProjectTab(c, project, false, 0)
 				}
 				s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", nil, "project")
 			}
 		})
 		s.drawSettingsChip(c)
-		s.chromeTools(c, func() { s.drawChromeActs(c, browsing) })
-	})
+		// The tools take the push of the project home, the screen of body[data-screen=home] of the page, while the window browses and the
+		// settings tab is not in front (screenOfWindow of settings-chip.js).
+		s.chromeTools(c, func() { s.drawChromeActs(c, browsing) }, browsing && !s.settingsTabInFront())
+	}).ObserveInput(s.placeInput(FrameScope()))
 }
 
 // drawChromeActs draws the window tools of the title bar for the screen in front (docs/spec/external-sidebars.md#window-tools): on the
@@ -197,11 +198,30 @@ func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, p
 
 // generated:end chromeSwitch
 
-// drawWindowRoot draws the root of the window: the column that holds the chrome, the cards and the status bar, with the background
-// and text colour of the palette, and the watched element of the binder.
+// drawWindowRoot draws the root of the window: the document documentRoot that holds the chrome, the cards and the status bar, as the
+// watched element of the binder.
 func (s *Shell) drawWindowRoot(c *ui.Context, width, height float32) ui.Element {
-	return s.binder.Watched(ui.Column(c).Size(width, height).Background(s.palette.Bg).TextColor(s.palette.Fg).KeepAll().Clip())
+	return s.binder.Watched(s.documentRoot(c, width, height))
 }
+
+// generated:begin documentRoot by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// documentRoot draws the document of a workbench window, the root that holds every other part: the column of width by height in bg with the
+// text in fg, which keeps every word whole and clips what leaves it.
+func (s *Shell) documentRoot(c *ui.Context, width, height float32) ui.Element {
+	return ui.Column(c).Size(width, height).Background(s.palette.Bg).TextColor(s.palette.Fg).KeepAll().Clip()
+}
+
+// documentRootTheme sets on theme the colors of the document of a workbench window, the root that holds every other part, bg and fg, the
+// font stack of the font setting, and the focus ring of a control that the keyboard focuses: focus-outline wide in focus, inside the edge
+// of the control.
+func (s *Shell) documentRootTheme(theme *ui.Theme) {
+	theme.Background, theme.Text, theme.Font = s.palette.Bg, s.palette.Fg, s.fontFamily()
+	outline := float32(s.options.Declared.ChromeNumber("focus-outline", "px"))
+	theme.Focus, theme.FocusRingWidth, theme.FocusRingOffset = s.palette.Focus, outline, -outline
+}
+
+// generated:end documentRoot
 
 // actColor is the colour of the icon or text of a switch of the title bar: fg2 at rest, and fg when hovered. The on state does not
 // change the colour: in the design cascade .c-btn.ghost (docs/design/settings-projects-plugins.html line 180) comes after .tb-tg[aria-pressed=true]
@@ -216,8 +236,12 @@ func (s *Shell) actColor(on, hovered bool) ui.Color {
 // generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // chromeTools draws the group of tools at the end of the title bar: a row of no element name, and children draws its items.
-func (s *Shell) chromeTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-1"))).Children(children)
+func (s *Shell) chromeTools(c *ui.Context, children func(), inbodyscreenhome bool) {
+	row := ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-1")))
+	if inbodyscreenhome {
+		row.Margin(0, 0, 0, ui.Auto)
+	}
+	row.Children(children)
 }
 
 // generated:end chromeTools
@@ -340,6 +364,7 @@ func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, ico
 // chromeBarAdd draws the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted. It
 // presses the command command with params under the element name name.
 func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) ui.Element {
+	place = s.choiceOr("chromeBarAdd", "place", place, "project", "project", "space", "column")
 	background := ui.Color{}
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.frameLength(s.step("size-title"))).AlignItems(ui.Center).Justify(ui.Center).Radius(s.frameLength(s.metrics.barTabRadius))
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.barTabRadius))
@@ -365,6 +390,21 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 }
 
 // generated:end chromeBarAdd
+// generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeBar draws the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the
+// settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start as the element name, which
+// is also its label: a row, and each nested part draws its items. It returns the row, which its caller places.
+func (s *Shell) chromeBar(c *ui.Context, name string, height, controls float32, brand, children func()) ui.Element {
+	return ui.Row(s.binder.Name(c, name, "")).Height(height).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-6")+controls).FillWidth().DragWindow().AlignItems(ui.Center).Gap(s.step("u-6")).Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).Role(ui.RoleGroup).Label(name).Children(func() {
+		ui.Row(c).Margin(0, s.step("u-1"), 0, 0).Shrink(0).Children(func() {
+			brand()
+		})
+		children()
+	})
+}
+
+// generated:end chromeBar
 
 // generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
@@ -396,6 +436,40 @@ func (s *Shell) dialogBackdropBlur() float32 {
 }
 
 // generated:end dialogBackdrop
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// dialogSeatLayer is the layer of the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every
+// other surface, dialog-seat-z, which orders its surface host among the hosts of the window.
+const dialogSeatLayer = 30
+
+// dialogSeat is the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface: the
+// box of the content of a window of width by height below the title bar, at which mygo places the native view of the seat over every other
+// element.
+func (s *Shell) dialogSeat(width, height float32) layout.Rect {
+	top := s.chromeHeight()
+	return layout.Rect{X: 0, Y: float64(top), W: float64(width), H: float64(max(0, height-top))}
+}
+
+// generated:end dialogSeat
+// generated:begin layerSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// layerSeatLayer is the layer of the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog,
+// layer-seat-z, which orders its surface host among the hosts of the window.
+const layerSeatLayer = 20
+
+// generated:end layerSeat
+
+// generated:begin appBackground by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// appBackground paints the background of the window in bg, over the whole body behind every part, which the compositor cuts the native
+// surfaces out of in rect with p.
+func (s *Shell) appBackground(p *ui.Painter, rect ui.Rect) {
+	fill := s.palette.Bg
+	p.Fill(rect, fill, 0)
+}
+
+// generated:end appBackground
+
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
@@ -408,9 +482,17 @@ func (s *Shell) pickerHead(c *ui.Context, text string) {
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerGroup draws the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
-// name, and children draws its items.
-func (s *Shell) pickerGroup(c *ui.Context, children func(), depth int) {
-	ui.Row(c).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Children(children)
+// name, and each nested part draws its items.
+func (s *Shell) pickerGroup(c *ui.Context, group, plane, bounds, label string, children func(), depth int) {
+	ui.Row(c).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Children(func() {
+		ui.Box(s.binder.Name(c, "core.picker.group-icon", group)).Size(s.frameLength(s.step("u-12")), s.frameLength(s.step("size-lead"))).Role(ui.RoleGroup).Label("core.picker.group-icon").Center().Children(func() {
+			if svg := s.svgIcon(plane, bounds, "picker-group"); svg != nil {
+				ui.Icon(c, svg).Size(s.frameLength(s.step("u-12")), s.frameLength(s.step("size-lead"))).TextColor(s.palette.Muted)
+			}
+		})
+		ui.Text(s.binder.Name(c, "core.picker.group-name", group), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.frameLength(s.step("size-small"))).TextColor(s.palette.Muted)
+		children()
+	})
 }
 
 // generated:end pickerGroup
@@ -456,6 +538,36 @@ func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bound
 }
 
 // generated:end pickerItem
+// generated:begin workArea by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// workArea draws the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs: a row of
+// no element name, and children draws its items.
+func (s *Shell) workArea(c *ui.Context, children func()) {
+	ui.Row(c).Grow(1).Shrink(1).MinHeight(0).Children(children)
+}
+
+// generated:end workArea
+
+// generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// workScreen draws the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed
+// settings hint is placed: a row of no element name, and children draws its items.
+func (s *Shell) workScreen(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end workScreen
+
+// generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// projectTabs draws the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it
+// has no room for: a row of no element name, and children draws its items.
+func (s *Shell) projectTabs(c *ui.Context, children func()) {
+	ui.Row(c).Height(s.metrics.chromeRowH).PaddingY(s.metrics.tabsPad).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).Gap(s.metrics.tabsGap).Clip().Children(children)
+}
+
+// generated:end projectTabs
+
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // closedHint draws the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the

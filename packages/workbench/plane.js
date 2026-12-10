@@ -44,7 +44,7 @@ import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceh
 import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
-import { layerSeat, pickerLayerElement } from "./components-shell.js";
+import { layerSeatElement, pickerLayerApply, pickerLayerElement } from "./components-shell.js";
 import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
@@ -96,7 +96,7 @@ export const pressSurface = (tabId) => {
   // default: a surface without the seat of a layer is the tab of its id.
   raiseLayer(slot?.dataset.layerTab ?? tabId);
   // default: a press whose surface has no slot reaches no card (null); the record names it.
-  const card = slot?.closest(".card")?.dataset.cardId ?? null;
+  const card = slot?.closest("[data-card-id]")?.dataset.cardId ?? null;
   const decision = !slot ? "no-slot" : card === focusedId ? "focused" : "focus";
   emitEvent("debug", "workbench.surface.press", { surface: tabId, card, focused: focusedId, decision });
   slot?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -373,7 +373,7 @@ function updateCard(el, card, rect) {
   // The head and the status line of a content card are keyed by the card, as mygo keys them and gpuikit records the item (F2117).
   setData(chrome, "key", card.id);
   setData(status, "key", card.id);
-  let statusText = status.querySelector(".status__text");
+  let statusText = status.querySelector(":scope > .status__text");
   if (!statusText) {
     statusText = parts.cardStatusTextElement(document);
     status.appendChild(statusText);
@@ -769,7 +769,7 @@ export const dragState = () => {
    which includes the border, so the border is added for the tab strip to end where the drawn head ends. At the seam the border is 0, so
    the value is not written but measured from the drawn card. */
 const cardBorder = () => {
-  const el = plane.querySelector(".card");
+  const el = plane.querySelector("[data-card-id]");
   return el ? parseFloat(getComputedStyle(el).borderTopWidth) : 0;
 };
 
@@ -843,7 +843,7 @@ function bindPlane() {
   plane.dataset.expose = "core.plane";
   bind(plane, "core.card.focus", { card: null },
     // default: a press target that is no element, such as the document, has no closest and is in no card.
-    { event: "pointerdown", when: (e) => e.button === 0 && !e.target.closest?.(".card, .group, button, input") });
+    { event: "pointerdown", when: (e) => e.button === 0 && !e.target.closest?.("[data-card-id], .group, button, input") });
 }
 
 // A press on the name of a group card, which fills its header outside its buttons, its tool menu and its rename field, drags the group
@@ -1984,7 +1984,7 @@ function drawActivities() {
   for (const b of plane.querySelectorAll(".chrome__tabs .tab[data-tab-id]")) {
     drawActivity(b, b.querySelector(".tab__name"), Object.hasOwn(tabs, b.dataset.tabId) ? tabs[b.dataset.tabId] : null, "core.activity.tab");
   }
-  for (const chrome of plane.querySelectorAll(".card[data-card-id] > .chrome:has(> .chrome__overlays)")) {
+  for (const chrome of plane.querySelectorAll("[data-card-id] > .chrome:has(> .chrome__overlays)")) {
     // default: a head outside the cards of the grid draws no toggle.
     const card = grid.card(chrome.parentElement.dataset.cardId);
     if (card) drawOverlayToggles(chrome, card);
@@ -2012,7 +2012,7 @@ export function redrawActivities() {
 function centreTabs() {
   for (const strip of plane.querySelectorAll(".chrome__tabs")) {
     const chrome = strip.parentElement;
-    const card = grid.card(strip.closest(".card")?.dataset.cardId);
+    const card = grid.card(strip.closest("[data-card-id]")?.dataset.cardId);
     if (!card?.data) continue;
     fitChrome(chrome, strip);
     if (!tabDrag) centreTab(strip, card.data.activeId);
@@ -2319,8 +2319,8 @@ function build(kept) {
         queueMicrotask(settle);
       }
       keepHiddenSidebars();
-      // The seat of the dialog covers the content of the window below the title bar, the first row of the window.
-      drawDialogSeat(plane, document.querySelector(".chrome-bar").getBoundingClientRect().bottom);
+      // The seat of the dialog, the generated dialogSeat, covers the content of the window below the title bar.
+      drawDialogSeat(plane);
       drawLayerSeats();
       const fullscreen = view.fullscreenCard;
       drawGroupCards(plane, tree, drawnRects(fullscreen), { head: HEADER, fullscreen, focused: focusedId,
@@ -2357,7 +2357,7 @@ setVisibleTab((id) => {
 
 // When a surface announces a tab title, only the tab name is rewritten. The layout does not change, so nothing is redrawn or stored.
 const redrawTabReports = () => {
-  for (const el of document.querySelectorAll(".card[data-card-id]")) {
+  for (const el of document.querySelectorAll("[data-card-id]")) {
     const card = grid?.card(el.dataset.cardId);
     const chrome = el.querySelector(".chrome");
     if (!card?.data || !chrome) continue;
@@ -2370,7 +2370,7 @@ const redrawTabReports = () => {
       name.parentElement.dataset.tabState = data.tabState;
     }
     paintTabTips(chrome, card);
-    const statusText = el.querySelector(":scope > .status .status__text");
+    const statusText = el.querySelector(":scope > .status > .status__text");
     // default: a card not drawn yet has no folded-side text.
     if (statusText && !isPlace(card.id)) paintFoot(statusText, card, cardStatusText(card, tabsOf(card), cardFolds.get(card.id) ?? null));
     if (statusText && !isPlace(card.id) && activeTab(card)) setTabError(activeTab(card).id, tabError(activeTab(card).id));
@@ -2550,7 +2550,7 @@ function knownPlugin(id) {
 }
 
 /** The element of a card. The tool buttons and the tab list button are inside it. */
-const cardElement = (id) => plane.querySelector(`.card[data-card-id="${CSS.escape(id)}"]`);
+const cardElement = (id) => plane.querySelector(`[data-card-id="${CSS.escape(id)}"]`);
 
 // default: it is null when there is no fullscreen card.
 export const fullscreenCard = () => view?.fullscreenCard ?? null;
@@ -2680,6 +2680,7 @@ export function openCardTools(id) {
     active: b.getAttribute("aria-pressed") === "true" }));
   // A group header that folded the choices of its owner lists them first, the stored choice pressed (docs/spec/groups.md#owned-groups).
   const owned = group && holder.dataset.choices === "menu" ? ownedGroup(id).owned : null;
+  // default: a header of no folded owned group lists no choices.
   const choiceItems = (owned?.choices ?? []).map((choice) => ({ key: `choice-${choice}`, name: choice, mark: "", svg: "",
     active: choice === owned.choice }));
   const items = [...choiceItems, ...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
@@ -2769,7 +2770,7 @@ export function openSpaceApps(id) {
     const sx = 16 / grid.width;
     const sy = 10 / grid.height;
     return `<rect x="${(r.x * sx).toFixed(2)}" y="${(r.y * sy).toFixed(2)}" width="${(r.w * sx).toFixed(2)}" ` +
-      `height="${(r.h * sy).toFixed(2)}" rx=".6" data-own="${card.id === own}"/>`;
+      `height="${(r.h * sy).toFixed(2)}" rx=".6" fill="${card.id === own ? "currentColor" : "none"}"/>`;
   }).join("");
   const groups = slicedCards(grid.toJSON().root).map(({ card: cardId, depth }, index) => {
     const card = grid.card(cardId);
@@ -4211,8 +4212,6 @@ export function railState() {
 /** The frame of a layer placed without one, and the least size of a frame, in points of the content of the window. */
 export const LAYER_FRAME = Object.freeze({ x: 80, y: 80, width: 640, height: 420 });
 export const LAYER_LEAST = Object.freeze({ width: 200, height: 120 });
-/** The layer of a layer seat among the surface hosts: above the cards (10) and below a dialog (30). */
-const LAYER_SEAT = "20";
 
 /* The order of the layers of this window by the id of their tab, {turn, raise}: turn is the number of the place or of the last raise after
    which the layer stands above the layers of lower turns, and raise the number of its last raise, 0 while it was never raised
@@ -4618,7 +4617,9 @@ function drawLayerSeats() {
     const id = layer.tab.id;
     let seat = plane.querySelector(`:scope > .layer-seat[data-layer-tab="${CSS.escape(id)}"]`);
     if (seat === null) {
-      seat = layerSeat();
+      // The seat is layerSeat of the spec, which sets its layer among the surface hosts; it is a slot of the compositor as well.
+      seat = layerSeatElement(document);
+      seat.classList.add("slot");
       seat.dataset.layerTab = id;
       plane.append(seat);
     }
@@ -4628,7 +4629,6 @@ function drawLayerSeats() {
     setData(seat, "nativeSurface", "view");
     setData(seat, "nativeSurfaceId", seated);
     setData(seat, "nativeSeat", "layer");
-    setData(seat, "nativeLayer", LAYER_SEAT);
     setData(seat, "nativeRaise", String(orderOf(id).raise));
     setData(seat, "nativePlugin", surface.pluginId);
     setData(seat, "nativeTitle", layer.tab.title);

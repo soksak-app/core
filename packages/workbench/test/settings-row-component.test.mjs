@@ -35,7 +35,7 @@ const { row } = await import("../settings-controls.js");
 const { rangeOf } = await import("../settings-rows.js");
 
 /** The row elements of the pane by their key. */
-const rows = () => new Map([...document.querySelectorAll(".set-row[data-row]")].map((el) => [el.dataset.row, el]));
+const rows = () => new Map([...document.querySelectorAll(":is(.set-row, .set-row-wide)[data-row]")].map((el) => [el.dataset.row, el]));
 /** The effective value of a common setting, which the pane shows in the common scope. */
 const valueOf = (key) => ctx.settings.scopedValue(key, "common");
 /** The element of a row, failing when the page does not show it. */
@@ -81,6 +81,7 @@ test("every row of a core page has a label cell with the name and a control colu
 });
 
 test("a row without a label keeps an empty label cell and its control in the control column", () => {
+  // The row is settingsRow itself, which carries its padding.
   const el = row({ label: "", control: document.createElement("input"), key: "probe" });
   assert.equal(el.dataset.row, "probe");
   assert.equal(el.firstElementChild.className, "set-row__label");
@@ -114,7 +115,7 @@ test("each form draws its control in the control column of its row", async () =>
   assert.equal(size.querySelectorAll("button").length, 2);
   assert.ok(size.querySelector("input.set-num"), "the stepper has no number input");
   // The theme row takes the whole row, with the swatch grid in it.
-  assert.ok(rowOf("theme").classList.contains("set-row--wide"));
+  assert.ok(rowOf("theme").classList.contains("set-row-wide"));
   assert.ok(rowOf("theme").querySelector(".set-themes .set-theme"), "the theme row has no swatch");
 });
 

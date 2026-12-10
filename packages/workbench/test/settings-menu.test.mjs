@@ -25,7 +25,8 @@ await ctx.run("core.settings-tab.nav", { page: "look" });
 const menu = () => document.querySelector("#settingsTab > .set-menu");
 
 test("the menu has the width and the padding of the design and starts at the top of the tab", () => {
-  assert.equal(getComputedStyle(document.getElementById("settingsTab")).gridTemplateColumns, "var(--set-menu-w) minmax(0, 1fr)");
+  // The tab is settingsTab, a row of the menu, which keeps set-menu-w (settingsMenu), and the main column.
+  assert.equal(getComputedStyle(document.getElementById("settingsTab")).display, "flex");
   // The menu is settingsMenu of the spec; jsdom does not expand a shorthand of several var() values, so the padding is read as written.
   const rule = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((item) => item.selectorText === ".set-menu");
   assert.equal(rule.style.getPropertyValue("padding"), "var(--set-menu-pad-y) var(--set-menu-pad-x)");

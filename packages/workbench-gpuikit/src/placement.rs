@@ -21,13 +21,10 @@ use crate::{
 /// KINDS are the kinds of the declaration entries of the start values of a view, in the order of their members.
 const KINDS: [&str; 3] = ["status", "commands", "element"];
 
-/// The layer of the seat of a card, a sidebar, a hidden mount and a service, and the layer of the seat of a layer, which order the
-/// surface hosts of the window ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+/// The layer of the seat of a card, a sidebar, a hidden mount and a service, which orders the surface hosts of the window
+/// ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)); the seat of a layer stands at
+/// LAYER_SEAT_LAYER of the spec part layerSeat.
 const CARD_LAYER: u8 = 10;
-const LAYER_LAYER: u8 = 20;
-/// The layer of the seat of a dialog surface, above every other surface host of the window
-/// ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)).
-const DIALOG_LAYER: u8 = 30;
 
 /// Held is what the host of the window holds from the preparations that it took: the surfaces whose composition it holds, the start
 /// values of each view as they were sent, the entries of the surfaces of the last preparation and that preparation without its
@@ -735,7 +732,7 @@ pub fn build(
         };
         let seat = layer_seat(model, &layer);
         let mut entry = json!({
-            "id": id, "layer": LAYER_LAYER, "raise": seat["raise"], "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
+            "id": id, "layer": crate::components_chrome::LAYER_SEAT_LAYER, "raise": seat["raise"], "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
             "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
         });
         next.surfaces.push(entry.clone());
@@ -777,18 +774,19 @@ pub fn build(
             .find(|loaded| loaded.id == dialog.plugin)
             .ok_or_else(|| format!("surface {id}: plugin {} is not loaded", dialog.plugin))?;
         let number = |value: Pixels| f64::from(f32::from(value));
-        let top = number(placement.row);
-        let (w, h) = (
+        // The seat is dialogSeat of docs/spec/components/menu.json, the content of the window below the title bar.
+        let (x, top, w, h) = crate::components_chrome::dialog_seat(
+            number(placement.row),
             number(placement.viewport.width),
-            (number(placement.viewport.height) - top).max(0.),
+            number(placement.viewport.height),
         );
         let mut entry = json!({
-            "id": id, "layer": DIALOG_LAYER, "x": 0., "y": top, "w": w, "h": h, "visible": true, "dim": false,
+            "id": id, "layer": crate::components_chrome::DIALOG_SEAT_LAYER, "x": x, "y": top, "w": w, "h": h, "visible": true, "dim": false,
             "plugin": plugin.id, "composition": dialog.composition, "programs": plugin.programs,
         });
         next.surfaces.push(entry.clone());
         next.frames
-            .insert(id.clone(), json!({"x": 0., "y": top, "w": w, "h": h}));
+            .insert(id.clone(), json!({"x": x, "y": top, "w": w, "h": h}));
         let start = json!({
             "params": dialog.params,
             "origin": {"directory": null},

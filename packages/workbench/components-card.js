@@ -7,7 +7,7 @@ import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./key-text.js";
 import { statusSpacerElement } from "./components-bars.js";
-import { sidebarHeadApply, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarCardElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
+import { sidebarHeadApply, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarCardElement, sidebarHeadTitleElement, sidebarStatusElement, sidebarWindowApply } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -34,8 +34,8 @@ export function drawCardTextZoom(el, textZoom) {
 }
 
 export function cardArticle(place) {
-  // The frame is cardFrame of the spec; plane.js sets its focus flag.
-  const el = cardFrameElement(document.createElement("article"));
+  // A window sidebar is the frame sidebarWindow of the spec, and a content card the frame cardFrame; plane.js sets its focus flag.
+  const el = place ? sidebarWindowApply(document.createElement("article")) : cardFrameApply(document.createElement("article"));
   el.dataset.expose = "core.card";
   if (place) {
     // The head row is sidebarHead of the spec, which draws no line below it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
@@ -56,9 +56,9 @@ export function cardSet() {
 
 /** The head of a content card. */
 export function cardHead() {
-  const head = element("header", "chrome");
+  // The row is cardHead of the spec, with its dot first.
+  const head = cardHeadApply(document.createElement("header"));
   head.dataset.expose = "core.card.header";
-  head.append(cardHeadDotElement(document));
   return head;
 }
 
@@ -364,6 +364,56 @@ export function spaceTabCloseElement(doc, { name }) {
   return el;
 }
 // generated:end spaceTabClose
+// generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the head row of a content card, puts the dot cardHeadDot first in it, and returns root; its caller names it. */
+export function cardHeadApply(root) {
+  root.className = "chrome";
+  root.append(cardHeadDotElement(root.ownerDocument));
+  return root;
+}
+// generated:end cardHead
+
+// generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * The colors of the frame and the body of a group card whose members stand on level, from the tokens of its theme and mode (colors), whether the cards share
+ * one line (seam) and the chrome value group-fill-fade (fade): head is card; line is edge with a gap and rule at the seam;
+ * body is bg mixed into card by fade to the power of level, each channel rounded; frame is rail for a group
+ * that a plugin owns (owned) and edge otherwise (docs/spec/cases/group-look.json).
+ */
+export function groupLook(colors, level, { seam, fade, owned }) {
+  const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const [a, b] = [rgb(colors["bg"]), rgb(colors["card"])];
+  const share = fade ** level;
+  return {
+    head: colors["card"],
+    line: seam ? colors["rule"] : colors["edge"],
+    body: `#${a.map((c, i) => Math.round(c * share + b[i] * (1 - share)).toString(16).padStart(2, "0")).join("")}`,
+    frame: owned ? colors["rail"] : colors["edge"],
+  };
+}
+
+/** Sets the class of root to the frame and the body of a group card, and returns root; its caller binds it and adds its header. */
+export function groupCardApply(root) {
+  root.className = "group";
+  return root;
+}
+
+/** Places the group card el at its rectangle rect in the plane with the fill background, the body color of groupLook, as --group-body. */
+export function placeGroupCard(el, rect, background) {
+  Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });
+  if (el.style.getPropertyValue("--group-body") !== background) el.style.setProperty("--group-body", background);
+}
+
+/** Sets the share of the focus fade of a group card, group-focus-fade to the power of the levels up to the focused card, or removes it for null. */
+export function drawGroupFocus(el, share) {
+  if (share === null) {
+    if (el.style.getPropertyValue("--group-focus") !== "") el.style.removeProperty("--group-focus");
+    return;
+  }
+  if (el.style.getPropertyValue("--group-focus") !== share) el.style.setProperty("--group-focus", share);
+}
+// generated:end groupCard
+
 // generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates a tab of a card head in the document doc: a span with its name name and the close mark cardTabClose; title is its tooltip. */
 export function cardTabElement(doc, { name, title }) {
@@ -380,7 +430,7 @@ export function cardTabElement(doc, { name, title }) {
 
 // generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Sets the class of root to the frame of a content card, and returns root; its caller sets data-focused while the card has the focus. */
-export function cardFrameElement(root) {
+export function cardFrameApply(root) {
   root.className = "card";
   return root;
 }
@@ -456,6 +506,13 @@ export function planeRailElement(doc) {
   return el;
 }
 // generated:end planeRail
+// generated:begin planeRailBox by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the box that places the rail of the plane at its inset, in its size and returns root; its caller appends the children to it. */
+export function planeRailBoxApply(root) {
+  root.className = "plane-rail-box";
+  return root;
+}
+// generated:end planeRailBox
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /**
  * Sets the class of root to the focus mark at the four corners of the focused card body, and returns root; its caller places root over the
@@ -527,8 +584,16 @@ export function groupHeadElement(doc, { head = "", line = "" } = {}) {
 /** Sets the class and the attributes of groupHead on root, an element that the caller holds, and returns root. */
 export function groupHeadApply(root, { head = "", line = "" } = {}) {
   root.className = "group__head";
-  if (head !== "") root.style.setProperty("--group__head-head", head);
-  if (line !== "") root.style.setProperty("--group__head-line", line);
+  if (head !== "") {
+    root.style.setProperty("--group__head-head", head);
+  } else {
+    root.style.removeProperty("--group__head-head");
+  }
+  if (line !== "") {
+    root.style.setProperty("--group__head-line", line);
+  } else {
+    root.style.removeProperty("--group__head-line");
+  }
   return root;
 }
 // generated:end groupHead
