@@ -61,3 +61,20 @@ test("gpuikit takes the flag that the holder sets and places the button in when"
   const placed = write("gpuikit", "rust")(read(PLACED));
   assert.ok(/\.when\(self\.insamplerow, \|button\| \{?\s*button\.mt\([^)]*"u-2"[^)]*\)\)?\s*\.self_end\(\)/.test(placed), placed);
 });
+
+/** A text that its row holds, with the holder rules holders. */
+const text = (holders) => ({
+  name: "sampleText", family: "debug", summary: "a sample text", element: null, role: null,
+  params: [{ name: "text", kind: "text" }], parts: { kind: "text", text: "text" }, look: { color: "fg", size: "set-text-sm" },
+  states: [], holders, behaviors: [], targets: { page: { class: "sample-text" } },
+});
+
+test("a text takes the same placement from its holder on every host", () => {
+  const held = readSpec({ components: [holder(), text([{ holder: "sampleRow", look: { fixed: true, margin: ["u-2", "u-0", "u-0", "u-0"] } }])] }, DECLARATION)[1];
+  const css = write("page", "css")(held).split("\n");
+  assert.ok(css.includes(".sample-row .sample-text{margin:var(--u-2) 0 0 0;flex:0 0 auto}"), css.join("\n"));
+  const go = write("mygo", "go")(held);
+  assert.ok(/if insamplerow \{\n\t\tline\.Margin\(s\.step\("u-2"\), 0, 0, 0\)\.Shrink\(0\)\n\t\}/.test(go), go);
+  const rust = write("gpuikit", "rust")(held);
+  assert.ok(/\.when\(self\.insamplerow, \|text\| \{\s*text\.mt\(self\.look\.step\("u-2"\)\)\.flex_none\(\)/.test(rust), rust);
+});
