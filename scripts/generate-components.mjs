@@ -12345,7 +12345,11 @@ function rustRow(component) {
   const colors = paramsOf(component, "color").map((param) => rustSnake(param.name));
   // A padding of the border of a card reads whether the card stands at the seam, which its caller tells, as a plate does.
   const seamed = look.padX?.border !== undefined || look.border?.seam !== undefined ? ["seam"] : [];
-  const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
+  // A row of reveal that leaves under the hover of its group takes that hover as the flag hovered, which its caller tells, as mygo does:
+  // gpui prepaints no hidden element, so a style of the hover that showed it would paint an element that the frame never prepainted,
+  // which panics (F1987-35.30).
+  const leavesByHover = look.reveal?.leave === true && look.reveal.hover !== undefined;
+  const flags = [...paramsOf(component, "flag").map((param) => rustSnake(param.name)), ...(leavesByHover ? ["hovered"] : [])];
   // The depth of a row of an indent follows its flags.
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   // A column of scroll keeps its position in the scroll handle of its scroll parameter, which its caller holds across frames.
@@ -12588,11 +12592,14 @@ function rustRow(component) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
     // A row that leaves takes no place, display none, until the hover of its group shows it as a flex row (F1987-25.12).
     const leave = look.reveal.leave === true;
-    const hover = look.reveal.hover === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
+    // A row at no opacity shows under the hover of its group by the style of the hover, which changes no layout; a row that leaves
+    // shows by hovered, which its caller tells (F1987-35.30).
+    const hover = look.reveal.hover === undefined || leave ? "" : `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.opacity(1.))`;
     const rest = leave ? "row.hidden()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
     // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
-    const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(look.reveal.focus !== undefined ? ["within"] : [])];
+    const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(leave && look.reveal.hover !== undefined ? ["self.hovered"] : []),
+      ...(look.reveal.focus !== undefined ? ["within"] : [])];
     calls.push(`.when(!(${terms.join(" || ")}), |row| {`, ...shown, "})");
   }
   // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of

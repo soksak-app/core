@@ -164,41 +164,80 @@ impl SidebarLook {
     }
 }
 
-/// card_surface draws the surface of the card id in its rectangle with the card background, the card line and the card radius, and
-/// clips its children (element `core.card`), whose bounds the binder keeps for id ([Binder::reported_bounds]).
-#[allow(clippy::too_many_arguments)]
-pub fn card_surface(
-    binder: &Rc<Binder>,
-    id: &str,
+/// CardSurface is the surface of the card id of a window sidebar in its rectangle with the card background, the card line and the card
+/// radius, which clips its children (element `core.card`), whose bounds the binder keeps for id ([Binder::reported_bounds]). It keeps
+/// whether the pointer is over it, and its head is drawn with that hover, as the fold of the head shows under it (sidebarFoldHold of the
+/// spec, F1987-35.30).
+#[derive(IntoElement)]
+pub struct CardSurface {
+    binder: Rc<Binder>,
+    id: SharedString,
     rect: Bounds<Pixels>,
-    inset: f32,
     border: f32,
     radius: f32,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.card",
-        // The card is the group whose hover shows the fold of its head (sidebarFoldHold of the spec).
-        div()
-            .group("card")
-            .absolute()
-            .left(rect.origin.x + px(inset))
-            .top(rect.origin.y + px(inset))
-            .w(rect.size.width)
-            .h(rect.size.height)
-            .bg(look.card)
-            .border(px(border))
-            .border_color(look.edge)
-            .rounded(px(radius))
-            .overflow_hidden()
-            .flex()
-            .flex_col()
-            .children(children),
-    )
-    .item(id.to_string())
-    .report(id.to_string(), serde_json::Value::Null)
+    look: SidebarLook,
+    head: Box<dyn FnOnce(bool) -> AnyElement>,
+    rest: Vec<AnyElement>,
+}
+
+impl CardSurface {
+    /// new returns the surface of the card id at rect, whose head draws head with the hover of the card, above rest.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        id: impl Into<SharedString>,
+        rect: Bounds<Pixels>,
+        border: f32,
+        radius: f32,
+        look: &SidebarLook,
+        head: impl FnOnce(bool) -> AnyElement + 'static,
+        rest: impl IntoIterator<Item = AnyElement>,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            id: id.into(),
+            rect,
+            border,
+            radius,
+            look: look.clone(),
+            head: Box::new(head),
+            rest: rest.into_iter().collect(),
+        }
+    }
+}
+
+impl RenderOnce for CardSurface {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("core.card/{}/hover", self.id).into()),
+            window,
+            cx,
+        );
+        let head = (self.head)(hovered);
+        Bound::new(
+            self.binder.clone(),
+            "core.card",
+            div()
+                .id(ElementId::Name(format!("core.card/{}", self.id).into()))
+                .on_hover(on_hover)
+                .absolute()
+                .left(self.rect.origin.x)
+                .top(self.rect.origin.y)
+                .w(self.rect.size.width)
+                .h(self.rect.size.height)
+                .bg(self.look.card)
+                .border(px(self.border))
+                .border_color(self.look.edge)
+                .rounded(px(self.radius))
+                .overflow_hidden()
+                .flex()
+                .flex_col()
+                .child(head)
+                .children(self.rest),
+        )
+        .item(self.id.to_string())
+        .report(self.id.to_string(), serde_json::Value::Null)
+    }
 }
 
 /// sidebar_content draws the box in which the frame of a sidebar is drawn.
@@ -663,14 +702,16 @@ impl RenderOnce for SidebarHeadLayout {
 #[derive(IntoElement)]
 pub struct SidebarFoldHold {
     item: SharedString,
+    hovered: bool,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SidebarFoldHold {
     /// new returns the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side.
-    pub fn new(item: impl Into<SharedString>, _look: FrameLook) -> Self {
+    pub fn new(item: impl Into<SharedString>, hovered: bool, _look: FrameLook) -> Self {
         Self {
             item: item.into(),
+            hovered,
             children: Vec::new(),
         }
     }
@@ -703,9 +744,7 @@ impl RenderOnce for SidebarFoldHold {
             .flex()
             .items_center()
             .flex_none()
-            .when(!(within), |row| {
-                row.hidden().group_hover("card", |style| style.flex())
-            })
+            .when(!(self.hovered || within), |row| row.hidden())
             .children(self.children)
     }
 }
