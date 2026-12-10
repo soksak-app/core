@@ -91,10 +91,14 @@ func (s *Shell) genericElapsedText(c *ui.Context, name, label string, accented b
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-// genericRow draws a horizontal stack of a spec surface: its children centered across it with a small gap: a row of no element name, and
-// children draws its items.
-func (s *Shell) genericRow(c *ui.Context, children func()) {
-	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-3")).Children(children)
+// genericRow draws a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop
+// wrap: a row of no element name, and children draws its items.
+func (s *Shell) genericRow(c *ui.Context, children func(), wrap bool) {
+	row := ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-3"))
+	if wrap {
+		row.Wrap()
+	}
+	row.Children(children)
 }
 
 // generated:end genericRow
@@ -217,12 +221,13 @@ func (s *Shell) genericChoiceGroup(c *ui.Context, name, choice, label, item stri
 
 // generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-// genericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it: the
-// box of the role combobox under the element name name that shows the chosen choice of options and its list of an option per choice
-// (ui.SelectBase), option names each option by its value, as Item builds its row in the context of the select; item tells the selects of
-// one name apart, and press gives the params of the command of a choice of a new value. A now that is no value and an empty list are
-// reported once, and the box is then disabled and shows no text. It returns the box, which the caller sizes.
-func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) ui.Element {
+// genericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it; it
+// gives way to the room of its line by its prop shrink, its chosen text ending with an ellipsis: the box of the role combobox under the
+// element name name that shows the chosen choice of options and its list of an option per choice (ui.SelectBase), option names each option
+// by its value, as Item builds its row in the context of the select; item tells the selects of one name apart, and press gives the params
+// of the command of a choice of a new value. A now that is no value and an empty list are reported once, and the box is then disabled and
+// shows no text. It returns the box, which the caller sizes.
+func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item string, options []RadioChoice, now *string, disabled, shrink bool, command string, press func(value string) map[string]any) ui.Element {
 	known := false
 	for _, choice := range options {
 		known = known || now != nil && choice.Value == *now
@@ -318,6 +323,9 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 	*focused = within
 	if trigger.Changed() && !off {
 		run(press(value))
+	}
+	if shrink {
+		trigger.Shrink(1).MinWidth(0)
 	}
 	return trigger
 }

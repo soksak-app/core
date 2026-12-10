@@ -304,7 +304,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericElapsedText(c, n.Expose, s.specClock(n), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "tone", "default"))
 	}
 	kinds["Row"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericRow(c, children)
+		s.genericRow(c, children, specFlag(n, "wrap"))
 	}
 	kinds["Column"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericColumn(c, children, specFlag(n, "fill"), specTextOr(n, "align", "stretch"), specTextOr(n, "scroll", "none"))
@@ -316,7 +316,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericChoiceGroup(c, n.Expose, specName(n, "choice"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "select"), specSelect(n))
 	}
 	kinds["Select"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "press"), specSelect(n))
+		s.genericSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specFlag(n, "shrink"), specCommand(n, "press"), specSelect(n))
 	}
 	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, s.genericTextArea(c, n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")), s.genericSuggest)

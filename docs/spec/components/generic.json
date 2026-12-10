@@ -248,10 +248,14 @@
       "name": "genericRow",
       "kind": "Row",
       "family": "generic",
-      "summary": "a horizontal stack of a spec surface: its children centered across it with a small gap",
+      "summary": "a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "wrap",
+          "kind": "flag"
+        },
         {
           "name": "children",
           "kind": "children"
@@ -271,7 +275,15 @@
         "page": {
           "class": "spec-row"
         }
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "wrap",
+          "look": {
+            "flow": "wrap"
+          }
+        }
+      ]
     },
     {
       "name": "genericColumn",
@@ -570,7 +582,7 @@
     {
       "name": "genericSelect",
       "family": "generic",
-      "summary": "a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it",
+      "summary": "a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it; it gives way to the room of its line by its prop shrink, its chosen text ending with an ellipsis",
       "element": "name",
       "role": "combobox",
       "params": [
@@ -602,6 +614,10 @@
         },
         {
           "name": "disabled",
+          "kind": "flag"
+        },
+        {
+          "name": "shrink",
           "kind": "flag"
         }
       ],
@@ -728,7 +744,15 @@
           "item": "spec-opt"
         }
       },
-      "kind": "Select"
+      "kind": "Select",
+      "modifiers": [
+        {
+          "modifier": "shrink",
+          "look": {
+            "shrink": "width"
+          }
+        }
+      ]
     },
     {
       "name": "genericTextArea",
