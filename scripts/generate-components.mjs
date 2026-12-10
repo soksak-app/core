@@ -609,6 +609,10 @@ const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "r
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields that a holder draws over a row it holds: its fills, its margin and whether it shows (F1987-45.33). */
 const ROW_HOLDER_KEYS = Object.freeze(["background", "border", "margin", "hidden"]);
+/** The fields that a holder draws over a text or a button it holds: its colors and its place in the holder (F1987-45.39). */
+const PART_HOLDER_KEYS = Object.freeze([...OVER_KEYS, "fixed", "margin", "alignSelf"]);
+/** The fields of the place of a text or a button that only a holder draws over it, as a modifier of the part draws none. */
+const HELD_PLACE_KEYS = Object.freeze(["fixed", "margin"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
 /** The fields of the list of a select, each needed: its box, its shadow, its distance from the box and from the edge of the window. */
 const SELECT_LIST_KEYS = Object.freeze(["padding", "border", "radius", "background", "maxHeight", "shadow", "gap", "edge"]);
@@ -678,7 +682,8 @@ function holdersOf(components) {
       // A holder draws the color of a text or a button, and the place of a row it holds: its fills, its margin and whether it shows
       // (F1987-45.33).
       if (row && Object.keys(entry.look).some((key) => !ROW_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a row only background, border, margin and hidden`);
-      if (!row && Object.keys(entry.look).some((key) => !OVER_KEYS.includes(key))) refuse(name, `${where} draws only color, weight, background and border`);
+      if (!row && Object.keys(entry.look).some((key) => !PART_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a ${component.parts.kind} only color, weight, background, border, fixed, margin and alignSelf`);
+      if (!row && entry.look.fixed !== undefined && entry.look.fixed !== true) refuse(name, `${where} fixed is not true`);
       if (row && entry.look.hidden !== undefined && entry.look.hidden !== true) refuse(name, `${where} hidden is not true`);
       if (entry.flag !== undefined && Object.hasOwn(HOLDER_GESTURES, entry.flag)) {
         if (entry.value !== undefined) refuse(name, `${where} ${entry.flag} takes no value`);
@@ -3209,6 +3214,8 @@ export function readSpec(spec, declaration) {
       for (const key of Object.keys(modifier.look)) {
         // A modifier of a field may color the ring of its focus, as the invalid field rings in no (F1987-6.38).
         if (key === "slot" || key === "wrap" || (key === "ring" && kind === "field")) continue;
+        // A modifier of a holder rule also places the part in its holder (F1987-45.39).
+        if (modifier.held !== undefined && HELD_PLACE_KEYS.includes(key)) continue;
         if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && !FONT_KEYS.includes(key) && key !== "alignSelf") {
           refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, ...FONT_KEYS, "alignSelf"].join(", ").replace(/, (\w+)$/, " and $1")}`);
         }
@@ -3216,7 +3223,14 @@ export function readSpec(spec, declaration) {
       // A modifier aligns the part itself, as the room ends the bubble of its owner (F1987-6.84); a row draws no modifier.
       selfAlign(where, modifier.look);
       // The width fill is the width of the container, which a modifier takes beside the width steps.
-      const { background, border, size, height, square, slot, ring, alignSelf, wrap, ...rest } = modifier.look;
+      const { background, border, size, height, square, slot, ring, alignSelf, wrap, ...placed } = modifier.look;
+      // The place that a holder gives the part, fixed and a margin of one to four sides of steps u- or chrome metrics (F1987-45.39); the
+      // loop above refuses both on any other modifier.
+      const { fixed, margin, ...rest } = placed;
+      if (margin !== undefined) {
+        if (!Array.isArray(margin) || margin.length < 1 || margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
+        for (const side of margin) if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) refuse(name, `${where} margin ${side} is no step u- of the scale and no chrome metric`);
+      }
       if (ring !== undefined) {
         color(`${where} ring`, ring);
         if (component.look.border === undefined) refuse(name, `${where} ring needs a field of a border, which draws its focus`);
@@ -10139,6 +10153,8 @@ function pageTextRules(component) {
     // A height of a chrome metric is the height that the design gives a placement; the width fill is the chrome metric fill.
     if (look.height !== undefined) out.push(pageHeight(look.height));
     out.push(...pageStructure(look));
+    // A holder keeps the part at its own size in the holder (F1987-45.39).
+    if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.square === true) out.push("aspect-ratio:1");
     // A wrap of a modifier cuts the text to one line, at its start in a box that runs right to left (F1987-9.25).
     if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
@@ -11746,6 +11762,9 @@ function goTextMethod(component) {
       if (each.look.width === "fill") calls.push(".FillWidth()");
       else if (each.look.width !== undefined) calls.push(`.Width(${length(each.look.width)})`);
       if (each.look.square === true) calls.push(".AspectRatio(1)");
+      // The place that a holder gives the part: its margin and a size of its own in the holder (F1987-45.39).
+      if (each.look.margin !== undefined) calls.push(`.Margin(${paddingSides(each.look.margin).map((side) => (side === "u-0" ? "0" : length(side))).join(", ")})`);
+      if (each.look.fixed === true) calls.push(".Shrink(0)");
       calls.push(goSelf(each.look));
       if (calls.join("") !== "") lines.push(`\tif ${each.go} {`, `\t\t${local}${calls.join("")}`, "\t}");
     }
@@ -11797,9 +11816,11 @@ function goTextMethod(component) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, ${item === undefined ? '""' : item.name})`, "\t}");
       at = "at";
     }
-    // A modifier of a self alignment aligns the element while the caller chooses it (F1987-6.84).
-    const aligned = overs.filter((each) => each.state === undefined && each.look.alignSelf !== undefined);
-    const alignLines = (local) => aligned.flatMap((each) => [`\tif ${each.go} {`, `\t\t${local}${goSelf(each.look)}`, "\t}"]);
+    // A modifier of a self alignment aligns the element while the caller chooses it (F1987-6.84), and a holder gives it its margin and a
+    // size of its own in the holder (F1987-45.39).
+    const aligned = overs.filter((each) => each.state === undefined && (each.look.alignSelf !== undefined || each.look.margin !== undefined || each.look.fixed === true));
+    const heldPlace = (place) => `${place.margin === undefined ? "" : `.Margin(${paddingSides(place.margin).map((side) => (side === "u-0" ? "0" : length(side))).join(", ")})`}${place.fixed === true ? ".Shrink(0)" : ""}`;
+    const alignLines = (local) => aligned.flatMap((each) => [`\tif ${each.go} {`, `\t\t${local}${heldPlace(each.look)}${goSelf(each.look)}`, "\t}"]);
     // A modifier of a wrap cuts the text while the caller chooses it, and the text wraps by its look otherwise (F1987-9.25).
     const wraps = overs.filter((each) => each.state === undefined && each.look.wrap !== undefined);
     const wrapLines = (local) => {
@@ -15553,6 +15574,11 @@ function rustTextComponent(component) {
     if (each.look.width === "fill") calls.push(".w_full()");
     else if (each.look.width !== undefined) calls.push(`.w(${isStep(each.look.width) ? step(each.look.width) : metric(each.look.width)})`);
     if (each.look.square === true) calls.push(".aspect_square()");
+    // The place that a holder gives the part: its margin and a size of its own in the holder (F1987-45.39).
+    if (each.look.margin !== undefined) {
+      paddingSides(each.look.margin).forEach((side, at) => { if (side !== "u-0") calls.push(`.${["mt", "mr", "mb", "ml"][at]}(${isStep(side) ? step(side) : metric(side)})`); });
+    }
+    if (each.look.fixed === true) calls.push(".flex_none()");
     if (each.look.opacity !== undefined) calls.push(`.opacity(${rustOpacity(each.look.opacity)})`);
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     if (each.look.strike === true) calls.push(".line_through()");

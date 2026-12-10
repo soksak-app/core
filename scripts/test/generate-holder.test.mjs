@@ -50,7 +50,7 @@ test("the reader takes a holder of the spec and refuses a holder or a condition 
   assert.doesNotThrow(() => read());
   assert.throws(() => read(label({ holder: "nothing" })), /the holder nothing is no component of the spec/);
   assert.throws(() => read(label({ flag: "open" })), /the holder sampleHead has no flag or choice open/);
-  assert.throws(() => read(label({ look: { gap: "u-2" } })), /the holder sampleHead draws only color, weight, background and border/);
+  assert.throws(() => read(label({ look: { gap: "u-2" } })), /the holder sampleHead draws over a text only color, weight, background, border, fixed, margin and alignSelf/);
 });
 
 test("the page draws the look under the holder in its condition, and the factory takes no flag of it", () => {
