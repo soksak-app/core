@@ -620,6 +620,21 @@ impl CardBody {
     pub fn new() -> Self {
         Self::default()
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardBody {
@@ -680,6 +695,21 @@ impl CardStatus {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -778,6 +808,21 @@ impl CardSurfaceStatus {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -2845,6 +2890,21 @@ impl CardToolPair {
         self.key = Some(key.into());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardToolPair {
@@ -2902,6 +2962,21 @@ impl CardOverlayRow {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -3424,6 +3499,21 @@ impl GroupHead {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for GroupHead {
@@ -3611,6 +3701,21 @@ impl CardToolRow {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardToolRow {
@@ -3671,6 +3776,21 @@ impl CardTabStrip {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardTabStrip {
@@ -3721,6 +3841,21 @@ impl SpaceRow {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -4097,6 +4232,21 @@ impl CardLineHold {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardLineHold {
@@ -4152,6 +4302,21 @@ impl CardSpecSurface {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for CardSpecSurface {
@@ -4167,31 +4332,6 @@ impl RenderOnce for CardSpecSurface {
 }
 
 // generated:end cardSpecSurface
-
-// The builders of the card components below take the children that a page passes, as their ParentElement does, so a page needs no
-// ParentElement import.
-
-impl CardBody {
-    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
-    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
-        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
-        self
-    }
-}
-
-impl CardStatus {
-    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
-    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
-        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
-        self
-    }
-
-    /// child adds child as the next child of the component, as its ParentElement does.
-    pub fn child(mut self, child: impl IntoElement) -> Self {
-        ParentElement::extend(&mut self, [child.into_any_element()]);
-        self
-    }
-}
 
 /// plane_rail_box draws the rail of the plane in the box of width and height at the inset from the top left of the plane: the box holds
 /// the rail as its child.

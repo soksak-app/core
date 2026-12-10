@@ -489,7 +489,20 @@ impl StatusBar {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
+
 
 impl ParentElement for StatusBar {
     fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
@@ -1140,7 +1153,20 @@ impl SampleTools {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
+
 
 impl ParentElement for SampleTools {
     fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {

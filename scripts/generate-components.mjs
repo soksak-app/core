@@ -5868,6 +5868,10 @@ function goBody(component) {
 
 /** The component of a body in gpuikit: a box that fills the width of its column and grows into its height; the native view draws itself. */
 function rustBody(component) {
+  return withChildBuilders(rustType(component.name), rustBodyText(component));
+}
+
+function rustBodyText(component) {
   const type = rustType(component.name);
   return [
     ...rustDoc("", `${type} is ${component.summary}: a box that fills the width of its column and grows into its height, which holds its children.`),
@@ -13584,6 +13588,10 @@ function rustRowChildCall(component, child, indent, rowLength, ids = []) {
  * look and its children, which a page adds through part, as a page names no trait that adds a child to an element.
  */
 function rustRow(component) {
+  return withChildBuilders(rustType(component.name), rustRowText(component));
+}
+
+function rustRowText(component) {
   const type = rustType(component.name);
   const look = component.look;
   const element = component.element;
@@ -14070,6 +14078,29 @@ function rustRow(component) {
       `    ${padded.map((term) => (typeof term === "string" ? (term === "bw" ? "look.palette.bw" : isStep(term) ? `look.step(${JSON.stringify(term)})` : `look.length(${JSON.stringify(term)})`) : `look.line_up(look.text(${JSON.stringify(term.scale)}), ${JSON.stringify(term.line)})`)).join(" + ")}`,
       "}"]),
   ].join("\n") + rustBars(component);
+}
+
+// A component whose part holds children (its ParentElement) takes them through the builders children and child in its one inherent impl
+// block, the same elements as its ParentElement, so a page needs no hand impl of its own beside the generated block (F1987-45.16).
+function withChildBuilders(type, text) {
+  if (!text.includes(`impl ParentElement for ${type} {`)) return text;
+  const at = text.indexOf(`impl ${type} {\n`);
+  if (at < 0) throw new Error(`the component ${type} holds children and no inherent impl`);
+  const close = text.indexOf("\n}\n", at);
+  const builders = [
+    "    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.",
+    "    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {",
+    "        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));",
+    "        self",
+    "    }",
+    "",
+    "    /// child adds child as the next child of the component, as its ParentElement does.",
+    "    pub fn child(mut self, child: impl IntoElement) -> Self {",
+    "        ParentElement::extend(&mut self, [child.into_any_element()]);",
+    "        self",
+    "    }",
+  ];
+  return text.slice(0, close) + "\n\n" + builders.join("\n") + text.slice(close);
 }
 
 /** A call of head on args in the form of rustfmt at indent: on one line while its arguments take at most 60 columns and the line fits. */
@@ -15851,6 +15882,8 @@ function rustSpecCall(component) {
   const optional = [];
   const each = [];
   for (const [, method, name, kind] of text.matchAll(/^ {4}pub fn (\w+)\(mut self, (\w+): ([^)\n]*\)?[^)\n]*)\) -> Self/gm)) {
+    // The child builders of withChildBuilders take the children of the caller as its ParentElement does, and no spec part.
+    if ((method === "children" && name === "children" && kind.trim().startsWith("impl IntoIterator")) || (method === "child" && name === "child")) continue;
     const builder = rustSpecBuilder(component, method, name, kind.trim());
     if (builder === null) continue;
     if (builder.each !== undefined) each.push(builder.each);
