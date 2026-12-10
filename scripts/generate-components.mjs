@@ -9886,12 +9886,13 @@ const LOOK_PROPERTIES = [
     rust: (look) => [`.${look.position}()`],
   },
   {
-    // None lets the pointer through: PassThrough in mygo. A div of gpui has a hitbox only where it has a handler or occludes, and the
+    // None lets the pointer through the part and its children, which inherit it on the page: IgnoreInput in mygo, as PassThrough lets it
+    // through the box alone (F1982-3). A div of gpui has a hitbox only where it has a handler or occludes, and the
     // validator lets none stand only on a text or a row, which have none, so gpuikit draws no call. auto is the default of each host.
     key: "pointerEvents",
     fields: ["pointerEvents"],
     page: (look) => [`pointer-events:${look.pointerEvents}`],
-    go: (look) => (look.pointerEvents === "none" ? ".PassThrough()" : ""),
+    go: (look) => (look.pointerEvents === "none" ? ".IgnoreInput(true)" : ""),
     rust: () => [],
   },
   {
