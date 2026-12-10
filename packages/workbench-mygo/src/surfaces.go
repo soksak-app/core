@@ -485,6 +485,17 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 	s.standSurface(c, &heldSurface{tab: tab, composition: unit.Composition, box: box}, box)
 }
 
+// DrawSectionSeat draws the seat of a section, as the sidebars of the window draw it (drawSectionSeat).
+func (s *Shell) DrawSectionSeat(c *ui.Context, seat SidebarSeat) {
+	s.drawSectionSeat(c, seat)
+}
+
+// SeatBox returns the box of the seat of the section surface id that the current frame drew, in window coordinates.
+func (s *Shell) SeatBox(id string) (layout.Rect, bool) {
+	box, ok := s.surfaces.drawn[id]
+	return box, ok
+}
+
 // drawSectionSeat draws the body of a section: the native view of its section surface. A seat that is not visible keeps its surface
 // hidden, and a section that was never visible has none.
 func (s *Shell) drawSectionSeat(c *ui.Context, seat SidebarSeat) {
