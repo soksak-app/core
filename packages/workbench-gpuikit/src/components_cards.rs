@@ -1905,10 +1905,11 @@ pub fn card_frame(
 pub struct PlaneGutter;
 
 impl PlaneGutter {
-    /// stage returns the stage width by height that reaches share over the line above it, with the edge edge and the parts parts.
+    /// stage returns the stage width by height that lies on the lines of its neighbours by share, its top, right, bottom and left, which it
+    /// reaches over, with the edge edge and the parts parts (F1987-62.02).
     pub fn stage(
         edge: impl IntoElement,
-        share: Pixels,
+        share: [Pixels; 4],
         width: Pixels,
         height: Pixels,
         parts: impl IntoIterator<Item = impl IntoElement>,
@@ -1916,7 +1917,10 @@ impl PlaneGutter {
         div()
             .relative()
             .flex_shrink_0()
-            .mt(-share)
+            .mt(-share[0])
+            .mr(-share[1])
+            .mb(-share[2])
+            .ml(-share[3])
             .w(width)
             .h(height)
             .overflow_hidden()
@@ -3569,6 +3573,20 @@ impl PlaneStage {
     /// new returns the edge of the stage around the plane at the gap of the plane gap.
     pub fn new(gap: Pixels, look: FrameLook) -> Self {
         Self { gap, look }
+    }
+
+    /// share returns how far the edge of the stage around the plane lies on the line of its neighbour on each side, top, right, bottom and
+    /// left: bw on top, left while inworkscreenafterprojectcolumn while seam, and none with a gap.
+    pub fn share(seam: bool, bw: Pixels, inworkscreenafterprojectcolumn: bool) -> [Pixels; 4] {
+        let mut share = [Pixels::ZERO; 4];
+        if !seam {
+            return share;
+        }
+        share[0] = bw;
+        if inworkscreenafterprojectcolumn {
+            share[3] = bw;
+        }
+        share
     }
 }
 

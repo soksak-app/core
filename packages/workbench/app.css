@@ -207,6 +207,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .stage{border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}
 :root[data-seam=line] .stage{border-radius:0}
+:root[data-seam=line] .stage{margin-top:calc(0px - var(--bw))}
+:root[data-seam=line] .project-column ~ .work > .stage{margin-left:calc(0px - var(--bw))}
 /* generated:end planeStage */
 
 /* There is one kind of card and only the roles differ: whether it takes a ratio or px, and whether it can be moved.
@@ -279,11 +281,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    and the box below it in rule, and the mark of a group card that holds the focus paints the line outside the frame, as the focus of a card does.
    A nested group card and the focused card stand later in the paint order, so the innermost mark owns a line that several marked boxes
    end on (docs/spec/groups.md#drawing). The stage starts on the bottom line of the space bar and on the right line of the project
-   column and draws its own line over them, so the edge of the plane is one line on each side. */
+   column and draws its own line over them, so the edge of the plane is one line on each side: the share of the generated planeStage
+   (F1987-62.02). */
 /* An owned group colors the line around it in rail at the seam, as a mark does, and the mark of the focus does not color it
    (docs/spec/groups.md#drawing). */
-:root[data-seam=line] .stage{margin-top:calc(0px - var(--bw))}
-:root[data-seam=line] .project-column + .work > .stage{margin-left:calc(0px - var(--bw))}
 
 /* Card head */
 /* generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */

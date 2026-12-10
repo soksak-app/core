@@ -858,7 +858,6 @@
     "packages/workbench/app.css :root[data-seam=line] .group css",
     "packages/workbench/app.css :root[data-seam=line] .group::after css",
     "packages/workbench/app.css :root[data-seam=line] .group[data-owned=true] css",
-    "packages/workbench/app.css :root[data-seam=line] .project-column + .work > .stage css",
     "packages/workbench/app.css :root[data-seam=line] .stage --stage-pad css-property",
     "packages/workbench/app.css :root[data-seam=line] .stage css #2",
     "packages/workbench/app.css :root[data-seam=line] .stage css #3",

@@ -187,9 +187,10 @@ test("a seam needs the role separator, its axis and grip and the gestures press,
 test("the edge of the stage is the generated planeStage border in the three workbenches", async () => {
   const { component, hosts } = await generatedPart("planeStage");
   // A border draws the edge of the box that holds it: the border width of the theme in rule with the radius of the rail, r and half the
-  // gap, and square at the seam (docs/spec/settings.md#values). The stage places the plane by hand: its padding and its margins at the seam.
+  // gap, and square at the seam (docs/spec/settings.md#values). At the seam it shares the bottom line of the space bar, and the right line
+  // of the project column before the work screen (F1987-62.02); the stage places the plane by hand: its padding at the seam.
   assert.equal(component.parts.kind, "border");
-  assert.deepEqual(component.look, { edge: "rule", radius: "r-rail", seam: "square" });
+  assert.deepEqual(component.look, { edge: "rule", radius: "r-rail", seam: "square", share: ["top"] });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   const css = read("packages/workbench/app.css");
   assert.ok(css.includes(".stage{border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}"), "the page draws the edge of .stage");
@@ -209,7 +210,9 @@ test("the edge of the stage is the generated planeStage border in the three work
 test("a border has no element, no role and no parameter, and the look of its edge, the radius of a card or the rail and the square seam", async () => {
   const { readSpec } = await import("../generate-components.mjs");
   const declaration = JSON.parse(read("packages/workbench/workbench.json"));
-  const stage = card.components.find((item) => item.name === "planeStage");
+  // The stage alone, without the holder rule that names workScreen and projectColumn of other families (F1987-62.02).
+  const { holders, ...stage } = card.components.find((item) => item.name === "planeStage");
+  assert.ok(holders.length > 0);
   const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...stage, ...change }] }, declaration), pattern);
   refused({ element: "name", params: [{ name: "name", kind: "element" }] }, /a border has no element name/);
   refused({ role: "group" }, /a border has no role/);
@@ -217,6 +220,7 @@ test("a border has no element, no role and no parameter, and the look of its edg
   refused({ look: { edge: "rule", radius: "r-rail" } }, /the look of a border needs edge, radius, seam/);
   refused({ look: { ...stage.look, radius: "r-2" } }, /the look radius of a border is r or r-rail/);
   refused({ look: { ...stage.look, seam: "round" } }, /the seam look of a border is square/);
+  refused({ look: { ...stage.look, share: ["inner"] } }, /the look share side inner is not top, right, bottom or left/);
 });
 
 test("the name of a group card is the generated groupName handle in the three workbenches, with its press, double press and drag", async () => {

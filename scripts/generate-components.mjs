@@ -488,6 +488,9 @@ const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
 const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam", "cover", "behind", "level"]);
 // The look of a border: the theme token of its line of the theme border width, its radius and the look at the seam, square (F1987-8.35).
 const BORDER_LOOK_KEYS = Object.freeze(["edge", "radius", "seam"]);
+// share: the sides on which the box of a border lies on the line of its neighbour while the cards share one line, a margin of less the line
+// on the page and a share of the line in mygo and gpuikit, as the stage lies on the bottom line of the space bar (F1987-62.02).
+const BORDER_SHARE_KEYS = Object.freeze(["share"]);
 // The radius of a border by its name, in each workbench: r of a card, and r-rail of the rail around the cards, r and half the gap, which
 // --r-rail of the page is (docs/spec/settings.md#values).
 const BORDER_RADII = Object.freeze({
@@ -689,7 +692,9 @@ function holdersOf(components) {
     if (component.holders === undefined) return component;
     const { name } = component;
     if (!Array.isArray(component.holders) || component.holders.length === 0) refuse(name, "the holders are no list of holder rules");
-    if (!["text", "button", "row", "host"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text, a button, a row or a host part");
+    if (!["text", "button", "row", "host", "border"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text, a button, a row, a host or a border part");
+    // A holder of a border adds the sides that the border shares at the seam while it holds the border (F1987-62.02).
+    if (component.parts.kind === "border") return { ...component, shares: component.holders.map((entry) => shareHolder(name, entry, byName)) };
     const row = component.parts.kind === "row";
     if (["controls", "room"].includes(component.family)) refuse(name, "a holder rule draws no part of a kit family");
     const params = [...component.params];
@@ -753,6 +758,36 @@ function holdersOf(components) {
     const holders = component.holders.map((entry) => (zoomed.has(entry) ? { ...entry, zoomed: zoomed.get(entry) } : entry));
     return { ...component, params, modifiers, holders };
   });
+}
+
+/** Refuses sides that are no list of distinct sides of a box. */
+function shareSides(name, where, sides) {
+  if (!Array.isArray(sides) || sides.length === 0) refuse(name, `${where} names no side`);
+  for (const [at, side] of sides.entries()) {
+    if (!BORDER_SIDES.includes(side)) refuse(name, `${where} side ${side} is not top, right, bottom or left`);
+    if (sides.indexOf(side) !== at) refuse(name, `${where} names the side ${side} twice`);
+  }
+}
+
+/**
+ * Reads a holder entry {holder, direct?, follows?, look: {share}} of a border (F1987-62.02): the border shares the sides of share while the
+ * holder of the spec holds it, after the part follows among the children of their parent when it names one. The page reads the general
+ * sibling, since other parts may stand between the two, as the settings tab stands between the project column and the work screen; mygo
+ * and gpuikit take the flag in<holder>after<follows>, which their caller sets where it lays the two parts.
+ */
+function shareHolder(name, entry, byName) {
+  onlyKeys(name, "a holder rule", entry, ["holder", "direct", "follows", "look"]);
+  const where = `the holder ${entry.holder}`;
+  const holder = byName.get(entry.holder);
+  if (holder === undefined) refuse(name, `${where} is no component of the spec`);
+  if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
+  if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).some((key) => key !== "share")) refuse(name, `${where} draws over a border only share`);
+  shareSides(name, `${where} share`, entry.look.share);
+  const follows = entry.follows === undefined ? undefined : byName.get(entry.follows);
+  if (entry.follows !== undefined && follows === undefined) refuse(name, `${where} follows ${entry.follows}, which is no component of the spec`);
+  const before = follows === undefined ? "" : `.${follows.targets.page.class} ~ `;
+  const flag = `in${entry.holder}${entry.follows === undefined ? "" : `after${entry.follows}`}`.toLowerCase();
+  return { sides: entry.look.share, flag, held: `${before}.${holder.targets.page.class}${entry.direct ? " >" : ""}` };
 }
 
 /** The zoom of a holder: the factor of a holder look zoom on the page, the text factor of the content of a card. */
@@ -885,7 +920,8 @@ export function readSpec(spec, declaration) {
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
     seen.add(name);
-    onlyKeys(name, "the component", component, COMPONENT_KEYS);
+    // The reader keeps the holder rules of a border as the field shares of the component (F1987-62.02).
+    onlyKeys(name, "the component", component, [...COMPONENT_KEYS, ...(component.parts?.kind === "border" && component.holders !== undefined ? ["shares"] : [])]);
     // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds);
     // the suggestion list is a part of the TextArea and the row box and the scroll box parts of the List, which draw them, and no kinds of
     // their own.
@@ -2825,8 +2861,9 @@ export function readSpec(spec, declaration) {
       if ((component.modifiers ?? []).length > 0) refuse(name, "corners have no modifier");
     } else if (kind === "border") {
       // The line of a border is of a theme token, the theme border width wide, with the radius of a card or of the rail, square at the seam.
-      onlyKeys(name, "the look", component.look, BORDER_LOOK_KEYS);
+      onlyKeys(name, "the look", component.look, [...BORDER_LOOK_KEYS, ...BORDER_SHARE_KEYS]);
       if (BORDER_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a border needs ${BORDER_LOOK_KEYS.join(", ")}`);
+      if (component.look.share !== undefined) shareSides(name, "the look share", component.look.share);
       if (!tokens.has(component.look.edge)) refuse(name, `the look edge ${component.look.edge} is no theme token`);
       if (!Object.hasOwn(BORDER_RADII, component.look.radius)) refuse(name, `the look radius of a border is ${Object.keys(BORDER_RADII).join(" or ")}`);
       if (component.look.seam !== "square") refuse(name, "the seam look of a border is square: no radius");
@@ -7545,10 +7582,10 @@ function rustGutter(component) {
     `pub struct ${type};`,
     "",
     `impl ${type} {`,
-    ...rustDoc("    ", "stage returns the stage width by height that reaches share over the line above it, with the edge edge and the parts parts."),
+    ...rustDoc("    ", "stage returns the stage width by height that lies on the lines of its neighbours by share, its top, right, bottom and left, which it reaches over, with the edge edge and the parts parts (F1987-62.02)."),
     "    pub fn stage(",
     "        edge: impl IntoElement,",
-    "        share: Pixels,",
+    "        share: [Pixels; 4],",
     "        width: Pixels,",
     "        height: Pixels,",
     "        parts: impl IntoIterator<Item = impl IntoElement>,",
@@ -7556,7 +7593,10 @@ function rustGutter(component) {
     "        div()",
     "            .relative()",
     "            .flex_shrink_0()",
-    "            .mt(-share)",
+    "            .mt(-share[0])",
+    "            .mr(-share[1])",
+    "            .mb(-share[2])",
+    "            .ml(-share[3])",
     "            .w(width)",
     "            .h(height)",
     "            .overflow_hidden()",
@@ -7985,11 +8025,19 @@ function pageBorderFactory(component) {
 /** The rules of a border on the page: the border of its box, the theme border width in its edge color with its radius, square at the seam. */
 function pageBorderRules(component) {
   const selector = `.${component.targets.page.class}`;
+  // A shared side is a margin of less the line at the seam, so the box lies on the line of its neighbour (F1987-62.02).
+  const shared = (sides) => sides.map((side) => `margin-${side}:calc(0px - var(--bw))`).join(";");
   return [
     `${selector}{border:var(--bw) solid ${cssColor(component.look.edge)};border-radius:${BORDER_RADII[component.look.radius].page}}`,
     `:root[data-seam=line] ${selector}{border-radius:0}`,
+    ...(component.look.share === undefined ? [] : [`:root[data-seam=line] ${selector}{${shared(component.look.share)}}`]),
+    ...(component.shares ?? []).map((each) => `:root[data-seam=line] ${each.held} ${selector}{${shared(each.sides)}}`),
   ].join("\n");
 }
+
+/** Whether a border shares a side at the seam: by its look or by a holder. */
+const sharesOf = (component) => (component.look.share === undefined && (component.shares ?? []).length === 0 ? null
+  : { own: component.look.share ?? [], held: component.shares ?? [] });
 
 /** The method of a border on the Shell of mygo (F1987-8.35): a box at rect in c that draws only its line and takes no pointer. */
 function goBorder(component) {
@@ -8004,7 +8052,24 @@ function goBorder(component) {
     "\tui.Box(c).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).BorderWidth(border, border, border, border).",
     `\t\tBorderColor(${goColor(component, edge)}).Radius(radius).PassThrough()`,
     "}",
+    ...goBorderShare(component),
   ].join("\n");
+}
+
+/** The function <name>Share of mygo: how far the box lies on the lines of its neighbours on each side at the seam (F1987-62.02). */
+function goBorderShare(component) {
+  const shares = sharesOf(component);
+  if (shares === null) return [];
+  const flags = shares.held.map((each) => each.flag);
+  const line = (side, indent) => `${indent}${side} = s.palette.BorderWidth`;
+  return ["",
+    ...commentLines("//", `${component.name}Share is how far ${component.summary} lies on the line of its neighbour on each side while the cards share one line: the border width on ${[...shares.own, ...shares.held.map((each) => `${each.sides.join(" and ")} while ${each.flag}`)].join(", ")}, and none with a gap.`),
+    `func (s *Shell) ${component.name}Share(${flags.length === 0 ? "" : `${flags.join(", ")} bool`}) (top, right, bottom, left float32) {`,
+    "\tif !s.palette.Seam() {", "\t\treturn 0, 0, 0, 0", "\t}",
+    ...shares.own.map((side) => line(side, "\t")),
+    ...shares.held.flatMap((each) => [`\tif ${each.flag} {`, ...each.sides.map((side) => line(side, "\t\t")), "\t}"]),
+    "\treturn top, right, bottom, left",
+    "}"];
 }
 
 /**
@@ -8027,6 +8092,7 @@ function rustBorder(component) {
     "    pub fn new(gap: Pixels, look: FrameLook) -> Self {",
     "        Self { gap, look }",
     "    }",
+    ...rustBorderShare(component),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -8046,6 +8112,23 @@ function rustBorder(component) {
     "    }",
     "}",
   ].join("\n");
+}
+
+/** The function share of a border in gpuikit: the line bw on each side that the box shares at the seam, top, right, bottom, left (F1987-62.02). */
+function rustBorderShare(component) {
+  const shares = sharesOf(component);
+  if (shares === null) return [];
+  const flags = shares.held.map((each) => each.flag);
+  const at = (side) => `share[${BORDER_SIDES.indexOf(side)}] = bw;`;
+  return ["",
+    ...rustDoc("    ", `share returns how far ${component.summary} lies on the line of its neighbour on each side, top, right, bottom and left: bw on ${[...shares.own, ...shares.held.map((each) => `${each.sides.join(" and ")} while ${each.flag}`)].join(", ")} while seam, and none with a gap.`),
+    `    pub fn share(seam: bool, bw: Pixels${flags.map((flag) => `, ${flag}: bool`).join("")}) -> [Pixels; 4] {`,
+    "        let mut share = [Pixels::ZERO; 4];",
+    "        if !seam {", "            return share;", "        }",
+    ...shares.own.map((side) => `        ${at(side)}`),
+    ...shares.held.flatMap((each) => [`        if ${each.flag} {`, ...each.sides.map((side) => `            ${at(side)}`), "        }"]),
+    "        share",
+    "    }"];
 }
 
 // ---- seam (F1987-8.32) ---------------------------------------------------------------------------------------------------------------
