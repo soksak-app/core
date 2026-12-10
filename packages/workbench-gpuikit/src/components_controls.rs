@@ -6011,14 +6011,14 @@ impl RenderOnce for ControlsSliderRange {
             .focus(&focus)
             .disabled(self.disabled);
         match self.change {
-            Some(change) => bound.on_value(Rc::new(
+            Some(change) if !self.disabled => bound.on_value(Rc::new(
                 move |text: &str, window: &mut Window, cx: &mut App| {
                     if let Ok(value) = text.parse::<f32>() {
                         change(value, true, window, cx);
                     }
                 },
             )),
-            None => bound,
+            _ => bound,
         }
     }
 }

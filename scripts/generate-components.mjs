@@ -12954,10 +12954,11 @@ function rustRange(component) {
     "            .focus(&focus)",
     ...(off === null ? [] : [`            .disabled(${off})${change === undefined ? "" : ";"}`]),
     // A value that the commands set runs the change done with its number (F1987-30.12).
-    ...(change === undefined ? [] : [`        match self.${changeField} {`, `            Some(${changeField}) => bound.on_value(Rc::new(`,
+    // A disabled control takes no press (docs/spec/settings.md#controls), so a disabled range takes no value (F1987-58.02).
+    ...(change === undefined ? [] : [`        match self.${changeField} {`, `            Some(${changeField})${off === null ? "" : ` if !${off}`} => bound.on_value(Rc::new(`,
       "                move |text: &str, window: &mut Window, cx: &mut App| {", "                    if let Ok(value) = text.parse::<f32>() {",
       `                        ${changeField}(value, true, window, cx);`, "                    }", "                },", "            )),",
-      "            None => bound,", "        }"]),
+      `            ${off === null ? "None" : "_"} => bound,`, "        }"]),
     "    }",
     "}",
   ];
