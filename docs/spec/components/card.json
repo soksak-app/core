@@ -826,7 +826,8 @@
           "alpha": "sp-grip-mix"
         },
         "active": "focus",
-        "transition": "grip-transition"
+        "transition": "grip-transition",
+        "level": "divider"
       },
       "states": [],
       "behaviors": [

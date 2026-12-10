@@ -483,6 +483,8 @@ const SEAM_LOOK_KEYS = Object.freeze(["thick", "length", "fill", "active", "tran
 // The look of a seam of a side: the band of thick on the inner edge of its side, and the three dots of dot, spacing apart, of a folded side
 // in its fill and its active color, which a chrome time changes (F1987-42.15).
 const EDGE_SEAM_LOOK_KEYS = Object.freeze(["thick", "dot", "spacing", "fill", "active", "transition"]);
+/** Whether a seam of the plane takes a level of LAYERS (F1987-46.1): its caller places it, so it takes no place or stage. */
+const seamLevel = (component) => component.parts?.kind === "seam" && component.parts.side === undefined && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined);
 /** Whether a seam stands on the inner edge of a side: the grip of a card sidebar (F1987-42.15). */
 const edgeSeam = (component) => component.parts.kind === "seam" && component.parts.side !== undefined;
 // The look of a handle: the text scale of its name, the theme token of its text and the chrome length of the padding at its ends, which
@@ -1908,7 +1910,15 @@ export function readSpec(spec, declaration) {
     }
     };
     let placed;
-    if (!["row", "radios"].includes(kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined)) {
+    // A seam of the plane is placed by its caller at its rectangle and takes only a level, as the grab area of a boundary stands over
+    // the cards beside it (F1987-46.1); its place and its stage stay unknown fields of its look.
+    if (seamLevel(component)) {
+      if (component.look.level !== undefined && !Object.hasOwn(LAYERS, component.look.level)) refuse(name, `the look level ${component.look.level} is not one of ${Object.keys(LAYERS).join(", ")}`);
+      placed = component.look;
+      // A place or a stage stays in the look, whose keys the seam refuses as unknown fields.
+      const { level, ...rest } = component.look;
+      component = { ...component, look: rest };
+    } else if (!["row", "radios"].includes(kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined)) {
       // A dot takes a place too, as the unread dot of an entry of the notice center stands at its corner (F1987-42.05).
       if (kind !== "text" && kind !== "button" && kind !== "dot") refuse(name, `a part of the kind ${kind} takes no place, stage or level`);
       placement(component.look);
@@ -7677,8 +7687,10 @@ function pageSeamFactory(component) {
  */
 function pageSeamRules(component) {
   const selector = `.${component.targets.page.class}`;
-  const { thick, length, fill, active, transition } = component.look;
+  const { thick, length, fill, active, transition, level } = component.look;
   return [
+    // The level of the seam orders it over the cards beside it (F1987-46.1).
+    ...(level === undefined ? [] : [`${selector}{z-index:${LAYERS[level]}}`]),
     `${selector}::after{content:"";position:absolute;inset:0;margin:auto;border-radius:var(--circle);background:${cssColor(fill)};transition:background var(--${transition})}`,
     `${selector}:hover::after,${selector}:focus-visible::after,${selector}[data-dragging]::after{background:${cssColor(active)}}`,
     `${selector}[data-axis=x]{cursor:col-resize}`,
@@ -7709,7 +7721,7 @@ function goSeam(component) {
     "\t\tcursor, across, along = ui.CursorResizeNS, along, across",
     "\t}",
     "\t// The focus stays where it is under a press, as a press on a divider is a drag and not a move of the keys.",
-    "\tbox := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).",
+    `\tbox := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H)${component.look.level === undefined ? "" : `.ZIndex(${LAYERS[component.look.level]})`}.Cursor(cursor).Focusable().KeepFocus().FocusRing(false).`,
     "\t\tHandleInput(input)",
     `\tcolor := ${goColor(component, fill)}`,
     `\tif box.Hovered() || box.FocusVisible() || ${held} {`,
@@ -7762,6 +7774,8 @@ function rustSeam(component) {
     "}",
     "",
     `impl ${type} {`,
+    // The level of the seam is the constant LEVEL, by which the plane adds the siblings in their order (F1987-46.1).
+    ...rustLayerConst(component.look),
     ...rustDoc("    ", `new returns ${component.summary} at rect in the stage, the element ${element} keyed by ${item} on the ${axis} axis, x or y.`),
     ...rustSignature(["binder: &Rc<Binder>", "rect: Bounds<Pixels>", `${element}: impl Into<SharedString>`, `${item}: impl Into<SharedString>`,
       `${axis}: impl Into<SharedString>`, `(${grip}, ${held}): (bool, bool)`, "look: FrameLook"]),
@@ -9668,7 +9682,7 @@ function overlayPlace(overlay) {
 }
 
 /** Whether a part other than a row is placed, staged or layered (F1987-14.12). */
-const placedPart = (component) => !["row", "radios"].includes(component.parts.kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined);
+const placedPart = (component) => !["row", "radios", "seam"].includes(component.parts.kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined);
 
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {

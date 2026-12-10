@@ -140,10 +140,12 @@ test("the grab area of a boundary is the generated planeDivider in the three wor
   assert.equal(component.parts.kind, "seam");
   assert.equal(component.role, "separator");
   assert.deepEqual(component.behaviors, ["press", "doublePress", "drag"]);
+  // It stands over the cards beside it at the level divider (F1987-46.1).
   assert.deepEqual(component.look, { thick: "sp-grip-thickness", length: "sp-grip-length", fill: { of: "muted", alpha: "sp-grip-mix" },
-    active: "focus", transition: "grip-transition" });
+    active: "focus", transition: "grip-transition", level: "divider" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".sp-divider{z-index:4}\n"));
   assert.ok(css.includes(".sp-divider[data-axis=x]{cursor:col-resize}"));
   assert.ok(css.includes(".sp-divider[data-grip=false]::after{content:none}"));
   assert.doesNotMatch(css, /--sp-grip:|--sp-grip-active:/);
@@ -383,7 +385,9 @@ test("the rail outline of the plane is the generated planeRail in the three work
   assert.match(read("packages/workbench/components-shell.js"), /planeRailElement\(doc\)/);
   assert.doesNotMatch(read("packages/workbench/app.css"), /^\.rail\{position:absolute;inset:0;z-index:3;/m);
   assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeRail\(p, &path\)/);
-  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneRail::new\(/);
+  // The plane draws the rail by plane_rail_from_path, which builds the generated PlaneRail from the path of the rail (F1987-45.16).
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /\.child\(plane_rail_from_path\(path, /);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn plane_rail_from_path\(path: String, look: FrameLook\) -> PlaneRail \{\n {4}PlaneRail::new\(/);
 });
 
 

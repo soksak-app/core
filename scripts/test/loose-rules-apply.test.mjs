@@ -114,11 +114,11 @@ test("the plan of the class override moves a rule of an empty draft into the loo
 test("a rule whose field the generator refuses stays with the refusal, and a move the oracle tells apart stays with what it draws", () => {
   const divider = family("card").components.find(({ name }) => name === "planeDivider");
   const block = blockOf(divider);
-  // z-index is the level divider of the generator, and a part of the kind seam takes no level.
-  const text = [block, ".sp-divider{z-index:4}", ""].join("\n");
+  // position:relative is the look stage of the generator, and a seam, which its caller places, takes a level only (F1987-46.1).
+  const text = [block, ".sp-divider{position:relative}", ""].join("\n");
   const spec = { "docs/spec/components/card.json": JSON.stringify({ family: "card", components: [divider] }) };
-  const [refused] = planOverride([override(divider, ".sp-divider", block.split("\n").length + 1, "z-index:4")], { record: recordOf(text), sheets: [{ path: SHEET, text }], spec, declaration: DECLARATION }).stays;
-  assert.match(refused.why.join("; "), /generator refuses: .*seam takes no place, stage or level/);
+  const [refused] = planOverride([override(divider, ".sp-divider", block.split("\n").length + 1, "position:relative")], { record: recordOf(text), sheets: [{ path: SHEET, text }], spec, declaration: DECLARATION }).stays;
+  assert.match(refused.why.join("; "), /generator refuses: the look has the unknown field stage/);
   // A rule whose block is not in the stylesheet cannot move: nothing would write the look.
   const tools = family("menu").components.find(({ name }) => name === "chromeTools");
   const [noBlock] = planOverride([override(tools, ".chrome-bar__acts", 1, "margin:var(--u-1)")], { record: recordOf(".chrome-bar__acts{margin:var(--u-1)}"), sheets: [{ path: SHEET, text: ".chrome-bar__acts{margin:var(--u-1)}" }], spec: { "docs/spec/components/menu.json": JSON.stringify({ family: "menu", components: [tools] }) }, declaration: DECLARATION }).stays;

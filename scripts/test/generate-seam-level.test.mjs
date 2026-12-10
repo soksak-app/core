@@ -13,7 +13,12 @@ const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
 const CARD = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/card.json"), "utf8"));
 const write = (target, comment) => TARGETS.find((each) => each.target === target && each.comment === comment).write;
-const divider = () => structuredClone(CARD.components.find((each) => each.name === "planeDivider"));
+// The seam of the spec without a level, whatever level the repository gives it.
+const divider = () => {
+  const component = structuredClone(CARD.components.find((each) => each.name === "planeDivider"));
+  delete component.look.level;
+  return component;
+};
 const withLook = (look) => ({ ...divider(), look: { ...divider().look, ...look } });
 const read = (component) => readSpec({ components: [component] }, DECLARATION)[0];
 

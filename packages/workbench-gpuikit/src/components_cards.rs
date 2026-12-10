@@ -3384,6 +3384,9 @@ pub struct PlaneDivider {
 }
 
 impl PlaneDivider {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 4;
+
     /// new returns the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center at rect in
     /// the stage, the element name keyed by key on the axis axis, x or y.
     pub fn new(

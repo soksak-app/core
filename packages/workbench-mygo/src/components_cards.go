@@ -669,7 +669,7 @@ func (s *Shell) planeDivider(c *ui.Context, rect ui.Rect, name, command, key, ax
 		cursor, across, along = ui.CursorResizeNS, along, across
 	}
 	// The focus stays where it is under a press, as a press on a divider is a drag and not a move of the keys.
-	box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
+	box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).ZIndex(4).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
 		HandleInput(input)
 	color := faded(s.palette.Muted, s.chromePercent("sp-grip-mix"))
 	if box.Hovered() || box.FocusVisible() || held {

@@ -493,7 +493,6 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
    · none  draws nothing.                                                     */
 :root[data-full-rule=over] .sp-rule[data-virtual=true]{z-index:70}
 :root[data-full-rule=none] .sp-rule[data-virtual=true]{display:none}
-.sp-divider{z-index:4}
 
 
 /* The drop preview is planeDropPreview of the spec. Its z is lower than the surfaces, so the host repeats it as the shape drop over the
@@ -505,6 +504,7 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 /* generated:end planeDropPreview */
 
 /* generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.sp-divider{z-index:4}
 .sp-divider::after{content:"";position:absolute;inset:0;margin:auto;border-radius:var(--circle);background:color-mix(in srgb, var(--muted) var(--sp-grip-mix), transparent);transition:background var(--grip-transition)}
 .sp-divider:hover::after,.sp-divider:focus-visible::after,.sp-divider[data-dragging]::after{background:var(--focus)}
 .sp-divider[data-axis=x]{cursor:col-resize}
