@@ -8274,6 +8274,41 @@
       ]
     },
     {
+      "name": "settingsChips",
+      "family": "settings",
+      "summary": "a row of chips and badges in one line: the chips of a Chip row and the badges of a Badge row",
+      "spec": "settingsChips",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 257,
+          "selector": ".c-chips"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-chips"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsChipsElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsChips"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsChips"
+        }
+      ]
+    },
+    {
       "name": "settingsPluginPreviewRow",
       "family": "settings",
       "summary": "first row of a plugin page before install: Mark, name with official badge, meta line, install button",

@@ -876,6 +876,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPluginSections"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginSections(c, children)
 	}
+	kinds["settingsChips"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsChips(c, children)
+	}
 	kinds["settingsPluginWarn"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginWarn(c, children)
 	}
