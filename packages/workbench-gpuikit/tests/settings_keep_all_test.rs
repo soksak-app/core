@@ -2,7 +2,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{Context, IntoElement, Render, Styled, TestAppContext, div, px, size};
+use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, TestAppContext, div, px, size};
 use soksak_workbench_gpuikit::{
     components::{FrameLook, Palette},
     components_settings::SettingsSurface,
