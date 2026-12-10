@@ -11251,6 +11251,8 @@ function rustLook(component, look, indent) {
   // A text pre keeps its lines, as every text of GPUI does, and wraps each as anywhere. A selectable text is the SelectableText of
   // gpui-base (rustComponent), whose selection the text selection layer of the window holds (WindowRoot, F1987-8.61).
   if (look.wrap === "pre") calls.push(".min_w_0()");
+  // A text keep keeps its words whole, as the page's word-break keep-all does: word_break_keep_all of the gpui-pre fork (F1987-40.33).
+  if (look.wrap === "keep") calls.push(".word_break_keep_all()");
   if (look.underline === true) calls.push(".underline()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
   if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");
@@ -13426,6 +13428,8 @@ function rustRow(component) {
     if (look.text.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.text.line)})))`);
     if (look.text.color !== undefined) calls.push(`.text_color(${rustColor(component, look.text.color, "p")})`);
   }
+  // The keep wrap of the text look gives every text inside the row keep-all, as GPUI inherits the text style of a div (F1987-40.33).
+  if (look.text?.wrap === "keep") calls.push(".word_break_keep_all()");
   // The declared shadow: black at its opacity, its y below the row and blurred by its blur, as the list of a select casts it.
   // A shadow of steps reads its steps from the look, at the frame factor of a row of the frame (F1987-8.65).
   if (typeof look.shadow === "object") {
