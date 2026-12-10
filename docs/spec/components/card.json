@@ -1437,7 +1437,20 @@
       "look": {
         "pad": "card-head-pad",
         "gap": "card-head-gap",
-        "line": "line"
+        "line": "line",
+        "tools": {
+          "row": "chrome__acts",
+          "more": "chrome__more",
+          "badge": "chrome__badge",
+          "also": [
+            "group__head"
+          ],
+          "kept": [
+            "fullscreen",
+            "leader"
+          ],
+          "lead": "leader"
+        }
       },
       "states": [],
       "behaviors": [],
