@@ -74,3 +74,16 @@ test("two values of a shorthand that differ only in their form draw the same", (
   assert.equal(alike("color", "red", "blue"), false);
   assert.equal(alike("gap", "1px", null), false);
 });
+
+// The keywords and the one-number form of flex name three longhands (CSS Flexbox 1, 7.1.1): none is 0 0 auto, auto is 1 1 auto,
+// initial is 0 1 auto, and a number n is n 1 0%; so flex:none of a hand rule and flex:0 0 auto of the generator draw the same
+// (F1987-45.43).
+test("two values of flex that name the same grow, shrink and basis draw the same", () => {
+  assert.equal(alike("flex", "none", "0 0 auto"), true);
+  assert.equal(alike("flex", "auto", "1 1 auto"), true);
+  assert.equal(alike("flex", "initial", "0 1 auto"), true);
+  assert.equal(alike("flex", "1", "1 1 0%"), true);
+  assert.equal(alike("flex", "1 1 0", "1 1 0%"), true);
+  assert.equal(alike("flex", "none", "1 1 auto"), false);
+  assert.equal(alike("flex", "1 1 0", "1 1 auto"), false);
+});
