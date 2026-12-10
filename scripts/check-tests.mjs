@@ -2298,6 +2298,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-31.22",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"settingsRowAppliedMark\"," }],
+    tests: [{ file: "scripts/test/settings-spec-parts.test.mjs", id: "the scope marks of a row are placements of the controls of the spec, drawn from it in every host" }],
+    expected: "The scope marks of a row are placements of the controls of the component set: the inventory names settingsRowScopeBadge, settingsRowReset and settingsRowAppliedMark placements of controlsBadge, controlsButton and controlsAppliedMark with no place of any host, and the functions that pick the marks in each host compose the generated controls and draw nothing.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.44",
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarNoSet\"," }],
     tests: [
