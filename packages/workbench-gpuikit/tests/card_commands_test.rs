@@ -2355,7 +2355,11 @@ fn a_group_card_is_drawn_at_its_rectangle_with_its_header_its_name_and_its_butto
         names.len() == 1 && within(names[0], headers[0]),
         "the header of card-3 shows its name at {names:?}"
     );
+    // The name is groupName of docs/spec/components/card.json, a button that fills the header outside its controls and whose press
+    // clears the focus
+    // (docs/spec/groups.md#moving-and-dropping), before the head buttons.
     let expected: Vec<(String, String)> = [
+        ("core.group.name", "core.card.focus"),
         ("core.group.split-x", "core.card.menu"),
         ("core.group.split-y", "core.card.menu"),
         ("core.group.group-x", "core.card.menu"),
