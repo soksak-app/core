@@ -2525,7 +2525,7 @@ fn every_measure_of_the_design_sheet_is_read_from_the_gpuikit_sheet_or_named_wit
 mod fonts;
 
 use soksak_workbench_gpuikit::{
-    components::{FontStack, mono_font},
+    components::{FontStack, mono_font, path_breaks},
     components_settings::plugin_row,
 };
 
@@ -2582,8 +2582,10 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
     let mono = fonts.chosen(&FontStack::declared(declarations().token("ui-mono-font")));
     let family = |text: &str| fonts.line(text);
     let mut findings = Vec::new();
+    // The folder caption lays out its path with a break after each separator (docs/spec/settings.md#page-head, F1987-8.21).
+    let folder = path_breaks("~/project".into());
     for text in [
-        "~/project",
+        &*folder,
         "1",
         "~/.claude/skills/SKILL.md",
         "git - v0.0.3",
