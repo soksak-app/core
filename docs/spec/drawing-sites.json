@@ -697,7 +697,6 @@
     "view.js createViewBridge style-assignment"
   ],
   "page": [
-    "packages/workbench/app.css * css",
     "packages/workbench/app.css .act css",
     "packages/workbench/app.css .act svg css",
     "packages/workbench/app.css .act:hover css",
@@ -866,12 +865,6 @@
     "packages/workbench/app.css :root[data-seam=line] .stage css #3",
     "packages/workbench/app.css :root[data-seam=line][data-focus-ind=border] .group[data-focus]:not([data-owned=true]) css",
     "packages/workbench/app.css @keyframes surface-status-spin to css",
-    "packages/workbench/app.css [data-error] css",
-    "packages/workbench/app.css body css",
-    "packages/workbench/app.css body css #2",
-    "packages/workbench/app.css button,input,select,textarea css",
-    "packages/workbench/app.css button:focus-visible css",
-    "packages/workbench/app.css html,body css",
     "packages/workbench/background.js <file> :root css-in-js",
     "packages/workbench/card.js onGripDrag style-assignment",
     "packages/workbench/card.js onGripDrag style-assignment #2",

@@ -1334,7 +1334,8 @@
           "foot": "status",
           "slot": "slot"
         },
-        "sides": "card-sidebar"
+        "sides": "card-sidebar",
+        "focusLevel": "divider"
       },
       "states": [],
       "behaviors": [],

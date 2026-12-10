@@ -210,7 +210,7 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document"]);
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
 const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line"]);
 // A group is the frame and the body of a group card: the body fill of its level, its frame line over its header, the frame of an owned
@@ -222,7 +222,11 @@ const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "focus", "padY", "p
 // A frame is the box of a content card: its fill, its border of the theme width in its edge color and its radius, clipped, with its rows
 // head, body and foot; the focus ring colors its border in the focus color, and at the seam, where the card has no border of its own,
 // the ring paints the line of the plane around it (F1987-32.28).
-const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows", "children", "sides"]);
+const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows", "children", "sides", "focusLevel"]);
+// The look of a document (F1987-49.01): the color scheme of the root (dark or light) before the settings set the mode, the fill and the
+// color of the window (theme tokens), the line height of its text (a chrome number), and the focus ring of a control that the keyboard
+// focuses: its color (a theme token) and its width (a chrome length), drawn inside the edge of the control.
+const DOCUMENT_LOOK_KEYS = Object.freeze(["scheme", "fill", "color", "line", "focus", "ring"]);
 // A gutter is the room of the stage around the plane: the stage pads the plane by its gap, the gap less the line of the stage, and by the
 // insets that put the plane on the device pixel grid; at the seam the plane stands at the line. The plane is the element of the role
 // group under every card (F1987-32.26).
@@ -993,12 +997,14 @@ export function readSpec(spec, declaration) {
     if (kind === "body" && (component.element !== null || component.role !== null)) refuse(name, "a body has no element name and no role");
     // A seat is no element: a host stands a native surface of its own at it (F1987-27.79).
     if (kind === "seat" && (component.element !== null || component.role !== null)) refuse(name, "a seat has no element name and no role");
+    // A document is no element: it is the root of the window that holds every other part (F1987-49.01).
+    if (kind === "document" && (component.element !== null || component.role !== null)) refuse(name, "a document has no element name and no role");
     // An outline is no element: it draws a line over other elements and takes no pointer (F1987-32.12).
     if (kind === "outline" && (component.element !== null || component.role !== null)) refuse(name, "an outline has no element name and no role");
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box" || kind === "document");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1350,6 +1356,9 @@ export function readSpec(spec, declaration) {
           if (!Object.hasOwn(declaration.icons ?? {}, icon)) refuse(name, `the icon table names ${icon} for ${value}, which is no declared icon`);
         }
       }
+    } else if (kind === "document") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.params.length > 0) refuse(name, "a document takes no parameter: it holds the window");
     } else if (kind === "seat") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.params.length > 0) refuse(name, "a seat takes no parameter: its host places its own surface at it");
@@ -2545,6 +2554,15 @@ export function readSpec(spec, declaration) {
       if (!Number.isFinite(Number(chrome[opacity]))) refuse(name, `the look opacity ${opacity} is no chrome number`);
       if (component.states.length > 0) refuse(name, "a countdown has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a countdown has no modifier");
+    } else if (kind === "document") {
+      onlyKeys(name, "the look", component.look, DOCUMENT_LOOK_KEYS);
+      const look = component.look;
+      if (DOCUMENT_LOOK_KEYS.some((key) => look[key] === undefined)) refuse(name, `the look of a document needs ${DOCUMENT_LOOK_KEYS.join(", ")}`);
+      if (!["dark", "light"].includes(look.scheme)) refuse(name, `the look scheme ${look.scheme} is not dark or light`);
+      for (const key of ["fill", "color", "focus"]) if (!tokens.has(look[key])) refuse(name, `the look ${key} ${look[key]} is no theme token`);
+      if (!/^\d*\.?\d+$/.test(chrome[look.line] ?? "")) refuse(name, `the look line ${look.line} is no chrome number`);
+      if (!/^\d*\.?\d+px$/.test(chrome[look.ring] ?? "")) refuse(name, `the look ring ${look.ring} is no chrome metric of a length`);
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a document has no state and no modifier");
     } else if (kind === "seat") {
       // The seat lies below the title bar (top chrome), over the full width and down to the bottom of the window, at a chrome layer.
       onlyKeys(name, "the look", component.look, ["layer", "top"]);
@@ -2619,6 +2637,8 @@ export function readSpec(spec, declaration) {
         if (!isClass(value.sides)) refuse(name, "the look sides is the class of the parts on the sides");
         if (value.children === undefined) refuse(name, "the look sides needs the children of the frame");
       }
+      // The level of the focused card over the other cards and the rail, a named level (F1987-49.01).
+      if (value.focusLevel !== undefined && !Object.hasOwn(LAYERS, value.focusLevel)) refuse(name, `the look focusLevel ${value.focusLevel} is no level of ${Object.keys(LAYERS).join(", ")}`);
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a frame has no state and no modifier");
     } else if (kind === "gutter") {
       onlyKeys(name, "the look", component.look, GUTTER_LOOK_KEYS);
@@ -3905,6 +3925,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "outline") return pageOutlineFactory(component);
   if (component.parts.kind === "body") return pageBodyFactory(component);
   if (component.parts.kind === "seat") return pageSeatFactory(component);
+  if (component.parts.kind === "document") return pageDocumentFactory(component);
   if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipFactory(component);
   if (component.parts.kind === "gutter") return pageGutterFactory(component);
@@ -6105,6 +6126,70 @@ function rustSeat(component) {
   ].join("\n");
 }
 
+// ---- document (F1987-49.01) ---------------------------------------------------------------------------------------------------------------
+// A document is the root of a workbench window: the page writes it as the rules of its document, mygo draws it as the root column of its
+// window and the colors, the font and the focus ring of its theme, gpuikit as the root of its window. The font and its size are the font
+// settings, which each host reads; the line height, the colors and the focus ring are the look.
+
+/** The factory of a document on the page: none, the document is the page itself; the comment names the rules it writes. */
+function pageDocumentFactory(component) {
+  return `// ${component.name} is ${component.summary}: the document of the page itself, whose rules the stylesheet holds; it has no factory.`;
+}
+
+/**
+ * The rules of a document on the page: the color scheme of the root, the border box of every element, html and body over the height of
+ * the window, the body as the column of the window in the font settings, the look line and color with whole words, its fill left to the
+ * application background, the font of the controls, and the focus ring of a button inside its edge.
+ */
+function pageDocumentRules(component) {
+  const { scheme, color, line, focus, ring } = component.look;
+  return [
+    `:root{color-scheme:${scheme}}`,
+    "*{box-sizing:border-box}",
+    "html,body{height:var(--fill)}",
+    `body{margin:0;background:transparent;color:${cssColor(color)};word-break:keep-all;font:var(--size)/var(--${line}) var(--font);letter-spacing:var(--letter-spacing);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;position:relative}`,
+    "button,input,select,textarea{font:inherit;letter-spacing:inherit}",
+    `button:focus-visible{outline:var(--${ring}) solid ${cssColor(focus)};outline-offset:calc(0px - var(--${ring}))}`,
+  ].join("\n");
+}
+
+/** The root of a document on the Shell of mygo and the colors, the font and the focus ring of its theme. */
+function goDocument(component) {
+  const { name } = component;
+  const { fill, color, focus, ring } = component.look;
+  return [
+    ...commentLines("//", `${name} draws ${component.summary}: the column of width by height in ${fill} with the text in ${color}, which keeps every word whole and clips what leaves it.`),
+    `func (s *Shell) ${name}(c *ui.Context, width, height float32) ui.Element {`,
+    `\treturn ui.Column(c).Size(width, height).Background(${goColor(component, fill)}).TextColor(${goColor(component, color)}).KeepAll().Clip()`,
+    "}",
+    "",
+    ...commentLines("//", `${name}Theme sets on theme the colors of ${component.summary}, ${fill} and ${color}, the font stack of the font setting, and the focus ring of a control that the keyboard focuses: ${ring} wide in ${focus}, inside the edge of the control.`),
+    `func (s *Shell) ${name}Theme(theme *ui.Theme) {`,
+    `\ttheme.Background, theme.Text, theme.Font = ${goColor(component, fill)}, ${goColor(component, color)}, s.fontFamily()`,
+    `\toutline := float32(s.options.Declared.ChromeNumber(${JSON.stringify(ring)}, "px"))`,
+    `\ttheme.Focus, theme.FocusRingWidth, theme.FocusRingOffset = ${goColor(component, focus)}, outline, -outline`,
+    "}",
+  ].join("\n");
+}
+
+/** The root of a document in gpuikit: the column in the fill and the color of its look, in the font stack of the font setting. */
+function rustDocument(component) {
+  const snake = rustSnake(component.name);
+  const { fill, color } = component.look;
+  return [
+    ...rustDoc("", `${snake} returns ${component.summary}: a column in ${fill} with the text in ${color} in the font stack font of the font setting, which clips what leaves it; the caller gives it its size and its children.`),
+    `pub fn ${snake}(look: &FrameLook, font: &FontStack) -> gpui_kit::Div {`,
+    "    div()",
+    "        .flex()",
+    "        .flex_col()",
+    "        .overflow_hidden()",
+    `        .bg(${rustColor(component, fill, "look.palette")})`,
+    `        .text_color(${rustColor(component, color, "look.palette")})`,
+    "        .stack_font(font)",
+    "}",
+  ].join("\n");
+}
+
 // ---- body (F1987-32.14) ---------------------------------------------------------------------------------------------------------------------
 
 /** The factories of a body on the page: the slot, the simulated surface of an id and the stand-in that shows the markup of a surface. */
@@ -7078,6 +7163,7 @@ function pageFrameRules(component) {
     `:root[data-focus-ind=border] ${focused}{border-color:${cssColor(focus)}}`,
     `:root[data-seam=line] ${selector}{border-width:0;border-radius:0}`,
     `:root[data-seam=line][data-focus-ind=border] ${focused}{outline:var(--bw) solid ${cssColor(focus)}}`,
+    ...(component.look.focusLevel === undefined ? [] : [`${focused}{z-index:${LAYERS[component.look.focusLevel]}}`]),
     ...frameChildRules(component, selector, head, foot),
   ].join("\n");
 }
@@ -9920,6 +10006,7 @@ function pagePartRulesOf(component) {
   if (component.parts.kind === "outline") return pageOutlineRules(component);
   if (component.parts.kind === "body") return pageBodyRules(component);
   if (component.parts.kind === "seat") return pageSeatRules(component);
+  if (component.parts.kind === "document") return pageDocumentRules(component);
   if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipRules(component);
   if (component.parts.kind === "gutter") return pageGutterRules(component);
@@ -11053,6 +11140,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "outline") return goOutline(component);
   if (component.parts.kind === "body") return goBody(component);
   if (component.parts.kind === "seat") return goSeat(component);
+  if (component.parts.kind === "document") return goDocument(component);
   if (component.parts.kind === "rename") return goRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return goChip(component);
   if (component.parts.kind === "gutter") return goGutter(component);
@@ -13851,6 +13939,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "outline") return rustOutline(component);
   if (component.parts.kind === "body") return rustBody(component);
   if (component.parts.kind === "seat") return rustSeat(component);
+  if (component.parts.kind === "document") return rustDocument(component);
   if (component.parts.kind === "rename") return rustRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return rustChip(component);
   if (component.parts.kind === "gutter") return rustGutter(component);
@@ -16889,7 +16978,7 @@ function pageSpecKinds(components) {
 // A named icon is the activity of a holder of the workbench, whose element name and key no prop of a spec node carries (F1987-34.37).
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
-  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border" && component.parts.kind !== "seat"
+  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border" && component.parts.kind !== "seat" && component.parts.kind !== "document"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && component.parts.kind !== "box" && !component.params.some((param) => param.kind === "scroll")
   && !(component.parts.kind === "row" && component.behaviors.includes("press")) && !(component.parts.kind === "icon" && component.element !== null) && !(component.family === "generic" && component.kind === undefined);
 

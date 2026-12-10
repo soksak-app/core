@@ -1,6 +1,4 @@
 :root{
-  color-scheme:dark;
-
   /* Colors. Settings read them from the theme and set them on the root element. This stylesheet declares no color value, so a color
      variable that the theme does not set is unset and is shown as missing, never as an older color.
 
@@ -47,24 +45,24 @@
 
 /* The light values of the status tokens, for a document that is opened alone. The settings set them with the other colors. */
 :root[data-mode=light]{--ok:#17784c;--warn:#9e5000}
+/* The document of the window: documentRoot of docs/spec/components/menu.json. The plane takes the remaining space of the body column; in the
+   document flow, the position of the plane would move whenever an element above it grows, and the native surface would not receive that
+   change, so only its size changes. Korean text breaks lines at word spaces, not between syllables. A button focused by the keyboard draws
+   its ring inside its edge. */
+/* generated:begin documentRoot by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+:root{color-scheme:dark}
 *{box-sizing:border-box}
-/* The plane takes the remaining space. In the document flow, the position of the plane would move whenever an
-   element above it grows, and the native surface would not receive that change. Here only the size changes,
-   not the position. */
 html,body{height:var(--fill)}
-/* Korean text breaks lines at word spaces, not between syllables. */
-body{margin:0;background:transparent;color:var(--fg);word-break:keep-all;
-  font:var(--size)/var(--line-height) var(--font);letter-spacing:var(--letter-spacing);
-  box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+body{margin:0;background:transparent;color:var(--fg);word-break:keep-all;font:var(--size)/var(--line-height) var(--font);letter-spacing:var(--letter-spacing);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;position:relative}
+button,input,select,textarea{font:inherit;letter-spacing:inherit}
+button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-offset:calc(0px - var(--focus-outline))}
+/* generated:end documentRoot */
 /* The window background has one paint owner, the application background element. The clip that compositor.js writes into its
    inline style cuts out only the native surface rectangles, so composited ancestors reveal the native pixels and the whole
    application background is kept. It is absolute in the body, which fills the window and hides its overflow: a fixed background is
    a composited layer of its own, so the rail drawn over it took another window-sized layer
    (`make -C packages/native benchmark-page-layers`, variants D and H). */
-body{position:relative}
 
-button,input,select,textarea{font:inherit;letter-spacing:inherit}
-button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-offset:calc(0px - var(--focus-outline))}
 
 /* Window chrome
    One row holds the brand, the project tabs and the icon switches. The page sets the height of the row, the layout preparation
@@ -223,6 +221,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-focus-ind=border] [data-card-id][data-focused=true]{border-color:var(--focus)}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
 :root[data-seam=line][data-focus-ind=border] [data-card-id][data-focused=true]{outline:var(--bw) solid var(--focus)}
+[data-card-id][data-focused=true]{z-index:4}
 .card > *{min-width:0}
 .card > .chrome,.card > .status{background:var(--card)}
 .card:has(> .card-sidebar){grid-template-columns:var(--pl,0px) minmax(0,1fr) var(--pr,0px);grid-template-rows:minmax(0,var(--head-h)) var(--pt,0px) minmax(0,1fr) var(--pb,0px) minmax(0,var(--foot-h))}
@@ -239,11 +238,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    border would be two layers with one passage between them. The stroke does the joining.
    Focus is shown by the color of the existing border, without adding a border. A ring on top would make the line
    two layers and show the 1px between them as empty space. */
-/* The focus line and the rail stroke meet with one passage between them. When the passage is one line wide, both lie at the same
-   place, so an order must be set. Focus is on top. Which card is a narrower meaning than which group, and
-   without an order only the outer edge of the group would take the rail color and the four sides of a card would have
-   different colors. The rail has z 3 in .rail. */
-[data-card-id][data-focused=true]{z-index:4}
 /* generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .group{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden;background:var(--group-body)}
 .group::after{content:"";position:absolute;inset:0;border:var(--bw) solid var(--edge);border-radius:inherit;pointer-events:none}
@@ -657,9 +651,8 @@ button.ui-button:disabled{opacity:var(--alpha-4);cursor:not-allowed}
 button.ui-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end cardButton */
 
-/* The error color is used only on a data-error element that the error display path (shown-errors.js) attaches (AGENTS.md), and by the notice
-   elements of the notification path: the bell, the toasts, the status line and the center (docs/spec/notifications.md#decisions). */
-[data-error] { color: var(--no); }
+/* The error color is used only by the notice elements of the error display path (shown-errors.js, AGENTS.md): the bell, the toasts, the
+   status line and the center (docs/spec/notifications.md#decisions). */
 /* The stack of the toasts above the status bar in the form of the setting toastStyle: toastStack of docs/spec/components/toast.json
    (docs/spec/notifications.md#toasts). */
 /* generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
