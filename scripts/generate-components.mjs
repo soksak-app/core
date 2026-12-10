@@ -3923,7 +3923,7 @@ function pageRowFactory(component) {
   const copied = ["markup", "classes"].filter((key) => component.parts[key] !== undefined).map((key) => `${component.parts[key]} = ""`);
   const options = [...shown, ...copied, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`),
-    ...rowColors(component).map((param) => `${param.name} = ""`)];
+    ...rowColors(component).map((param) => `${param.name} = ""`), ...paramsOf(component, "size").map((param) => `${param.name} = null`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
   const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
   // A row creates its element from the document doc, of the tag of its page target or a div, so a caller draws no element of its own; Apply
@@ -3949,6 +3949,9 @@ function pageRowFactory(component) {
     // The optional title of a named row is its tooltip while it is given (F1987-25.32).
     ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
+    // A size of the caller is [width, height] in px, set inline as mygo and gpuikit size the row; an axis of null is left to the layout.
+    ...paramsOf(component, "size").flatMap((param) => ["width", "height"].map((axis, at) =>
+      `  if (${param.name} !== null && ${param.name}[${at}] !== null) root.style.${axis} = \`\${${param.name}[${at}]}px\`;`)),
     // A color of the caller is the custom property of its parameter, which the rules of the row read (F1987-40.01).
     ...rowColors(component).map((param) => `  if (${param.name} !== "") root.style.setProperty(${JSON.stringify(rowColorProperty(component, param))}, ${param.name});`),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${label});`] : []),
@@ -14628,6 +14631,8 @@ export function pageSpecArg(component, name) {
   // A color of a row is the custom property that the node may name, none by default (F1987-40.01).
   if (param.kind === "color") return `specTextOr(n, ${prop}, "")`;
   if (param.kind === "number") return `specCount(n, ${prop})`;
+  // A size is what the host measures, which a spec node does not name, so a node leaves both axes to the layout.
+  if (param.kind === "size") return "null";
   if (param.kind === "choice") return param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
   // A text of the clock is the label that the renderer draws from its frame clock (F1987-6.98).
   if (param.clock === true) return "ctx.clock(n)";

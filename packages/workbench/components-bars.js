@@ -5,13 +5,15 @@ import { cardToolRowElement } from "./components-card.js";
 
 // generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates the div of the status bar of a window in the document doc and returns it. */
-export function statusBarElement(doc) {
-  return statusBarApply(doc.createElement("div"));
+export function statusBarElement(doc, { size = null } = {}) {
+  return statusBarApply(doc.createElement("div"), { size });
 }
 
 /** Sets the class and the attributes of statusBar on root, an element that the caller holds, and returns root. */
-export function statusBarApply(root) {
+export function statusBarApply(root, { size = null } = {}) {
   root.className = "statusbar";
+  if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
+  if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
   return root;
 }
 
