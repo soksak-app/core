@@ -8833,9 +8833,12 @@ function pageIconRules(component) {
     ...(component.parts.badge === undefined ? [] : [`${selector} > .${component.targets.page.class}__badge{position:absolute;${badgeAt(component.look.badge, pageLength)};display:flex}`])];
   const ordered = [...component.states.filter((state) => state.state !== "hover"), ...component.states.filter((state) => state.state === "hover")];
   for (const state of ordered) {
-    // A disabled button is dim and shows the cursor not-allowed (F1987-32.05).
+    // A disabled button draws no hover; its state dims it by its opacity and shows the cursor not-allowed, each while the state gives
+    // it, as mygo and gpuikit draw them (F1987-32.05, F1987-33.12).
     if (state.state === "disabled") {
-      rules.push(`${selector}:disabled{opacity:var(--${state.look.opacity});cursor:not-allowed}`);
+      const out = [...(state.look.opacity === undefined ? [] : [`opacity:var(--${state.look.opacity})`]),
+        ...(state.look.cursor === undefined ? [] : ["cursor:not-allowed"])];
+      if (out.length > 0) rules.push(`${selector}:disabled{${out.join(";")}}`);
       continue;
     }
     const out = [...(state.look.color === undefined ? [] : [`color:${pageColor(component, state.look.color)}`]),
