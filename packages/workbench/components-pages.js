@@ -52,6 +52,19 @@ export function settingsPreviewApply(root, { label = "" } = {}) {
 }
 // generated:end settingsPreview
 
+// generated:begin settingsPreviewCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one sample card of the look preview, which takes an equal share of the width of the box: a column on bg1 in the edge line at the radius of a card, square at the seam, clipped to it, that holds the head and the body; at the seam it stands one line back over the card before it, so the two share one line in the document doc and returns it. */
+export function settingsPreviewCardElement(doc) {
+  return settingsPreviewCardApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsPreviewCard on root, an element that the caller holds, and returns root. */
+export function settingsPreviewCardApply(root) {
+  root.className = "set-preview__card";
+  return root;
+}
+// generated:end settingsPreviewCard
+
 /**
  * The preview of the look page: the cards with the applied values. The label of its group is its accessible name and no title shows it
  * (docs/spec/settings.md#look).
@@ -88,7 +101,7 @@ export function lookPreviewBox(label) {
 
 /** One card of the look preview (docs/spec/settings.md#pages). */
 export function previewCard(children) {
-  const card = element("div", "set-preview__card");
+  const card = settingsPreviewCardElement(document);
   card.append(...children);
   return card;
 }

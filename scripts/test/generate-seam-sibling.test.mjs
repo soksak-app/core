@@ -35,7 +35,11 @@ const read = (holders) => readSpec({ components: [card(holders)] }, DECLARATION)
 
 test("the reader takes a context on a sibling entry and refuses it on another holder entry", () => {
   assert.doesNotThrow(() => read(SEAM));
-  assert.throws(() => read([{ ...SEAM[0], after: undefined }]), /a context of a holder needs after/);
+  // Without after the entry is a holder of the document context, which names no holder (generate-context-holder.test.mjs).
+  const { after, ...noAfter } = SEAM[0];
+  assert.equal(after, true);
+  assert.throws(() => read([noAfter]), /a context names no holder/);
+  assert.throws(() => read([{ ...SEAM[0], after: false }]), /after is not true/);
   assert.throws(() => read([{ ...SEAM[0], context: "html" }]), /the context html is not root or body/);
   assert.throws(() => read([{ ...SEAM[0], flag: undefined }]), /needs a data flag/);
   assert.throws(() => read([{ ...SEAM[0], look: { margin: [{ times: 0, of: "bw" }] } }]), /whole count/);
@@ -55,7 +59,8 @@ test("mygo takes the flag of the sibling in the context and draws the margin whi
 test("gpuikit takes the flag of the sibling in the context and draws the start margin in when", () => {
   const rust = write("gpuikit", "rust")(read(SEAM));
   assert.ok(rust.includes("aftersamplecardinrootseamline: bool"), rust);
-  assert.match(rust, /\.when\(self\.aftersamplecardinrootseamline, \|row\| row\.ml\(-self\.look\.palette\.bw\)\)/);
+  // rustfmt breaks the closure of when into a block when the chain is long.
+  assert.match(rust, /\.when\(self\.aftersamplecardinrootseamline, \|row\| \{?\s*row\.ml\(-self\.look\.palette\.bw\)\s*\}?\)/);
 });
 
 test("settingsPreviewCard is the sample card of the look preview, one line over the card before it at the seam", () => {

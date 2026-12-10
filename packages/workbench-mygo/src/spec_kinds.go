@@ -816,6 +816,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPreview"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPreview(c, specText(n, "label"), children)
 	}
+	kinds["settingsPreviewCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPreviewCard(c, children, specFlag(n, "aftersettingspreviewcardinrootseamline"))
+	}
 	kinds["settingsFoot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsFoot(c, children)
 	}
