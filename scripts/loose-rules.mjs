@@ -24,6 +24,7 @@ import { FAMILIES, blocksOf, repositorySpec } from "./generate-components.mjs";
 import { INVENTORY, coverage, unplacedRules } from "./component-coverage.mjs";
 import { baseClassOf, convertClass, creatorsOf, cssRules, groupOf, lookOf, missingOf, pageSources, sortHandParts } from "./spec-from-page.mjs";
 import { capturePageDom, elementKey, filesOf, indexSelectors, matchesOf, selectorTable } from "./page-dom.mjs";
+import { elementsOf } from "./page-element.mjs";
 import { cascadeOf, compoundsOf, declarationsOf, differences, hasState, simpleOf, specificity, splitTop } from "./style-oracle.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -435,12 +436,23 @@ function cascadedOf(byText, { sets, inline }) {
  * after, in the rest state, in the engaged state, for each pseudo element and under each condition of an at-rule. The elements are
  * the elements of a record of scripts/page-dom.mjs, or else each element of the documents of markup. Each difference names the
  * element, the state, the property and both values; an empty list means the two states draw the same. properties limits the
- * properties read; without it the oracle reads each property a declaration sets.
+ * properties read; without it the oracle reads each property a declaration sets. selectors gives a selector for each rule an
+ * apply reads: the element built for it stands beside the elements of the record.
  */
-export function drawnDifferences({ before, after, markup = null, record = null, properties = null }) {
+export function drawnDifferences(input) {
+  return drawn(input).found;
+}
+
+/**
+ * What two states of the stylesheets draw apart, with the selectors whose element the builder cannot draw: {found, unbuilt}. The
+ * selectors are those of the rules an apply reads: for each scripts/page-element.mjs builds the element, which stands beside the
+ * elements of the record, because a case draws a part of the page only.
+ */
+export function drawn({ before, after, markup = null, record = null, properties = null, selectors = [] }) {
   const states = [rulesOf(before), rulesOf(after)];
   const table = selectorTable(states.flatMap((rules) => rules.flatMap((rule) => rule.selectors.map(([text]) => text))));
-  const elements = record === null ? elementsOfMarkup(markup, table) : elementsOfRecord(record, ...states);
+  const elements = [...(record === null ? elementsOfMarkup(markup, table) : elementsOfRecord(record, ...states)), ...elementsOfSelectors(selectors, table)];
+  const unbuilt = elementsOf(selectors).filter((each) => each.element === null).map((each) => each.selector);
   const found = [];
   for (const element of elements) {
     const [first, second] = states.map((rules) => {
@@ -451,10 +463,20 @@ export function drawnDifferences({ before, after, markup = null, record = null, 
       }
       return new Map([[element.key, cascadedOf(byText, element)]]);
     });
-    const drawn = differences(first, second);
-    found.push(...(properties === null ? drawn : drawn.filter((each) => properties.includes(each.property))));
+    const apart = differences(first, second);
+    found.push(...(properties === null ? apart : apart.filter((each) => properties.includes(each.property))));
   }
-  return found;
+  return { found, unbuilt };
+}
+
+/** The elements built for the selectors that give one: {key, sets, inline}, the key naming the selector before the element. */
+function elementsOfSelectors(selectors, table) {
+  const index = indexSelectors(table);
+  return elementsOf(selectors).filter(({ element }) => element !== null).map(({ selector, element }) => {
+    const sets = matchesOf(element, table, index);
+    const texts = Object.fromEntries(Object.entries(sets).map(([state, ids]) => [state, ids.map((id) => table[id].text)]));
+    return { key: `${selector} => ${elementKey(element)}`, sets: texts, inline: null };
+  });
 }
 
 /**
