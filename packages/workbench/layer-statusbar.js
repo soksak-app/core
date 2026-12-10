@@ -20,7 +20,7 @@ export function drawLayerStatusIcons(root, layers, bind) {
     const glyph = button.querySelector("svg");
     glyph?.setAttribute("data-plugin-icon", layer.tab);
     glyph.innerHTML = layer.icon ?? "";
-    drawActivity(button, button.querySelector(".statusbar__item__label"), layer.activity ?? null, "core.activity.layer");
+    drawActivity(button, button.querySelector(".statusbar__layer__label"), layer.activity ?? null, "core.activity.layer");
     bind(button, layer.shown ? "core.layer.hide" : "core.layer.show", { tab: layer.tab });
     root.insertBefore(button, spacer);
   }

@@ -27,7 +27,15 @@ test("the status bar draws one plugin icon and activity for each layer", () => {
     ["editor-b", "failed"],
     ["terminal-c", "attention"],
   ]);
-  assert.deepEqual(icons.map((icon) => icon.getAttribute("aria-label")), ["응답 대기 Browser", "실패 Editor", "응답 대기 Terminal"]);
+  assert.deepEqual(icons.map((icon) => [icon.querySelector(".activity")?.getAttribute("aria-label"), icon.querySelector(".statusbar__layer__label")?.textContent]), [
+    ["실행 중", "Browser"],
+    ["실패", "Editor"],
+    ["응답 대기", "Terminal"],
+  ]);
   assert.deepEqual(icons.map((icon) => icon.dataset.command), ["core.layer.show", "core.layer.hide", "core.layer.show"]);
-  assert.deepEqual(icons.map((icon) => icon.querySelector("[data-plugin-icon]")?.innerHTML), layers.map((layer) => layer.icon));
+  assert.deepEqual(icons.map((icon) => icon.querySelector("[data-plugin-icon]")?.innerHTML), [
+    '<path d="M0 0"></path>',
+    '<path d="M1 1"></path>',
+    '<path d="M2 2"></path>',
+  ]);
 });
