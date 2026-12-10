@@ -1172,7 +1172,7 @@ impl RenderOnce for SpaceTab {
         };
         let (high, pad) = (look.length("space-tab-h"), look.length("space-tab-pad"));
         let size = look.text("text-control-at-base");
-        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let (_, gap) = crate::components_activity::activity_mark(size);
         let key = self.key.clone();
         let close = self
             .close
@@ -1203,8 +1203,9 @@ impl RenderOnce for SpaceTab {
                     crate::components_activity::ActivityIcon::new(
                         &self.binder,
                         (name, self.key.clone()),
-                        activity,
-                        icon,
+                        activity.clone(),
+                        d.activity_name(&activity).to_string(),
+                        size,
                         crate::components::Look {
                             palette: look.palette,
                             size: look.size,
@@ -1557,12 +1558,13 @@ impl RenderOnce for CardTab {
                 })
             })
             .when_some(self.activity, |tab, activity| {
-                let (icon, gap) = activity_mark(size);
+                let (_, gap) = activity_mark(size);
                 tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(
                     &self.binder,
                     ("core.activity.tab", self.key.clone()),
-                    activity,
-                    icon,
+                    activity.clone(),
+                    declarations().activity_name(&activity).to_string(),
+                    size,
                     self.look,
                 )))
             })
@@ -2083,7 +2085,7 @@ impl RenderOnce for GroupHeader {
         acts.insert("tools".into(), json!(tools_fit.name()));
         acts.insert("choices".into(), json!(choices_fit.name()));
         let size = look.text("text-small-at-base");
-        let (icon, gap) = activity_mark(size);
+        let (_, gap) = activity_mark(size);
         let activity = self.activity.map(|activity| {
             div()
                 .flex_none()
@@ -2091,8 +2093,9 @@ impl RenderOnce for GroupHeader {
                 .child(ActivityIcon::new(
                     &self.binder,
                     ("core.activity.group", self.key.clone()),
-                    activity,
-                    icon,
+                    activity.clone(),
+                    d.activity_name(&activity).to_string(),
+                    size,
                     look,
                 ))
         });

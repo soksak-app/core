@@ -7494,7 +7494,7 @@ const FEATURE_LINKS = [
     id: "F1042",
     implementation: [
       { file: "packages/workbench-mygo/src/activity.go", symbol: "func (s *Shell) activityMark(text float32) (icon, gap float32) {" },
-      { file: "packages/workbench/app.css", symbol: ".activity[data-activity=failed]{color:var(--fail)}" },
+      { file: "packages/workbench/app.css", symbol: ".activity[data-activity=\"failed\"]{color:var(--fail)}" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/activity_test.go", id: "TestTheIconsOfAnActivityStandOnItsHolders" },

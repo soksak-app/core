@@ -876,8 +876,8 @@ export function readSpec(spec, declaration) {
     const optionalText = component.parts.kind === "text" && params.get(component.element)?.optional === true;
     // A bare row of reveal focus keys its focus handle by its item (F1987-34.27).
     const focusKey = component.parts.kind === "row" && component.element === null && component.look?.reveal?.focus !== undefined;
-    // A named mark keys its optional name by its item, as the ring of a progress entry is core.notices.ring of its entry (F1987-33.01).
-    const namedMark = component.parts.kind === "mark" && component.element !== null;
+    // A named mark or icon keys its name by its item, as the ring of a progress entry is core.notices.ring of its entry (F1987-33.01).
+    const namedMark = (component.parts.kind === "mark" || component.parts.kind === "icon") && component.element !== null;
     if (items.length === 1 && !focusKey && !namedMark && (component.element === null || (params.get(component.element)?.optional && !optionalText) || !itemPart)) {
       refuse(name, "an item needs an element name and a press, a text or a row");
     }
@@ -907,8 +907,9 @@ export function readSpec(spec, declaration) {
     if (kind === "countdown" && component.element !== null) refuse(name, "a countdown has no element name");
     // A stack is no element: it places the toasts of the window above its status bar (F1987-7.53).
     if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
-    // An icon draws a mark of the design, which names nothing: it has no element name and no role (F1987-7.87).
-    if (kind === "icon" && (component.element !== null || component.role !== null)) refuse(name, "an icon has no element name and no role");
+    // An icon draws a mark of the design, which names nothing: it has no element name and no role (F1987-7.87), unless it is the named image
+    // of a label, as the icon of an activity (F1987-34.37).
+    if (kind === "icon" && component.element === null && component.role !== null) refuse(name, "an icon of no element name has no role");
     // Corners are no element: they mark the rectangle of another element and take no pointer (F1987-8.25).
     if (kind === "corners" && component.element !== null) refuse(name, "corners have no element name");
     // A border is no element: it is the edge of the box that holds it (F1987-8.35).
@@ -1197,8 +1198,17 @@ export function readSpec(spec, declaration) {
     } else if (kind === "icon") {
       // The icon of an icon part is fixed by its look, so it takes no parameter; or a table of the spec chooses it by the value of its one
       // choice parameter, the same table on every host, as the mark of a notice draws notice-<kind> (F1987-12.18).
-      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons", "turn"]);
-      const { icon: choice, icons, turn } = component.parts;
+      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons", "turn", "label", "text"]);
+      const { icon: choice, icons, turn, label, text } = component.parts;
+      // A named icon is the image of its element name and its item, which its label names and tips, at the share of the look size of the
+      // text of its holder, as the icon of an activity (F1987-34.37).
+      const named = component.element !== null;
+      if (named) {
+        if (component.role !== "image") refuse(name, "a named icon has the role image");
+        if (params.get(label)?.kind !== "text") refuse(name, `its image is named by ${label}, which is no text parameter`);
+        if (params.get(text)?.kind !== "length") refuse(name, `its size is a share of ${text}, which is no length parameter`);
+        if (choice === undefined) refuse(name, "a named icon needs the choice of an icon table");
+      } else if (label !== undefined || text !== undefined) refuse(name, "only a named icon has a label and a text");
       // A turn turns the icon of one value of the choice once in each period, a chrome metric of seconds, as the ring of a progress notice;
       // reduced motion stands it still on every host (F1987-12.19).
       if (turn !== undefined) {
@@ -1213,7 +1223,8 @@ export function readSpec(spec, declaration) {
       } else {
         const param = params.get(choice);
         if (param?.kind !== "choice") refuse(name, `its icon table reads ${choice}, which is no choice parameter`);
-        if (component.params.length > 1) refuse(name, "an icon of a table has no parameter but its choice");
+        const own = component.params.filter((each) => each.name !== choice && !(named && [component.element, label, text].includes(each.name)) && !(named && each.kind === "item"));
+        if (own.length > 0) refuse(name, "an icon of a table has no parameter but its choice, and a named icon its name, item, label and text");
         if (icons === null || typeof icons !== "object" || Array.isArray(icons)) refuse(name, "an icon of a choice needs the table icons");
         for (const value of param.values) if (!Object.hasOwn(icons, value)) refuse(name, `the icon table has no icon for the value ${value} of ${choice}`);
         for (const [value, icon] of Object.entries(icons)) {
@@ -1308,7 +1319,7 @@ export function readSpec(spec, declaration) {
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "separator" && kind !== "divider" && kind !== "seam") refuse(name, "the role separator needs a divider or a seam part");
     if (kind !== "image" && component.params.some((param) => param.kind === "image")) refuse(name, "an image parameter needs an image part");
-    if (component.role === "image" && kind !== "dot" && kind !== "image" && kind !== "mark") refuse(name, "the role image needs a dot, an image part or a mark");
+    if (component.role === "image" && kind !== "dot" && kind !== "image" && kind !== "mark" && kind !== "icon") refuse(name, "the role image needs a dot, an image part, a mark or an icon");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "tab" && kind !== "button") refuse(name, "a tab part needs the part button");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
@@ -2444,14 +2455,20 @@ export function readSpec(spec, declaration) {
       if (component.states.length > 0) refuse(name, "a progress bar has no state");
     } else if (kind === "icon") {
       // An icon draws a declared icon at a named stroke, a size and a color; it has no state and no modifier (F1987-7.87).
-      onlyKeys(name, "the look", component.look, ICON_PART_LOOK_KEYS);
+      const shared = component.parts.text !== undefined;
+      onlyKeys(name, "the look", component.look, [...ICON_PART_LOOK_KEYS, ...(shared ? ["gap"] : [])]);
       const { icon, stroke, size } = component.look;
+      // The size and the gap of a named icon are shares in em of the text of its holder (F1987-34.37).
+      const share = (key, token) => { if (!/^\d*\.?\d+em$/.test(declaration.chrome?.[token] ?? "")) refuse(name, `the look ${key} ${token} is no chrome share in em`); };
       const table = component.parts.icon !== undefined;
       if (table && icon !== undefined) refuse(name, "an icon of a table has no look icon");
       if (!table && !Object.hasOwn(declaration.icons ?? {}, icon ?? "")) refuse(name, `the look icon ${icon} is no declared icon`);
       if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
       if (typeof size !== "string") refuse(name, "the look of an icon needs a size");
-      metric(name, "size", size, "the look");
+      if (shared) {
+        share("size", size);
+        share("gap", component.look.gap);
+      } else metric(name, "size", size, "the look");
       color("the look", component.look.color);
       if (component.states.length > 0) refuse(name, "an icon has no state");
       // A modifier of the choice of a table colors the icon of a value, as the token of the kind of a notice (F1987-12.18).
@@ -3012,7 +3029,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow", "fill"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow", "fill"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "icon" && component.element !== null ? ["holders"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -5658,7 +5675,7 @@ function goTab(component) {
     "\t\t})",
     "\t\tif activity != \"\" {",
     "\t\t\tui.Box(c).Absolute().Left(iconAt).Top(padY + (line-icon)/2).Children(func() {",
-    "\t\t\t\ts.drawActivity(c, \"core.activity.tab\", tab.ID, activity, icon)",
+    "\t\t\t\ts.drawActivity(c, \"core.activity.tab\", tab.ID, activity, size)",
     "\t\t\t})",
     "\t\t}",
     "\t\t// owned-held: a tab of a card of an owned group shows its close button only when it is closable (docs/spec/example-model.md#card-tools).",
@@ -5892,12 +5909,13 @@ function rustTab(component) {
     "                })",
     "            })",
     "            .when_some(self.activity, |tab, activity| {",
-    "                let (icon, gap) = activity_mark(size);",
+    "                let (_, gap) = activity_mark(size);",
     "                tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(",
     "                    &self.binder,",
     "                    (\"core.activity.tab\", self.key.clone()),",
-    "                    activity,",
-    "                    icon,",
+    "                    activity.clone(),",
+    "                    declarations().activity_name(&activity).to_string(),",
+    "                    size,",
     "                    self.look,",
     "                )))",
     "            })",
@@ -6161,9 +6179,9 @@ function rustGutter(component) {
 
 /** The templates of a chip and of its close control in mygo and gpuikit, whose names and looks goChip and rustChip fill in. */
 const CHIP_TEMPLATES = Object.freeze({
-  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in one line cut with an ellipsis and at most $MAXW wide, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the room that the chip keeps for it after the title.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {\n\tsize := s.frameFont(s.textControl())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tholder := ui.Box(c.Key(key)).Shrink(0)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase holder.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tholder.Children(func() {\n\t\t// The whole chip is the button, so a press above its title picks it. A control does not hold a control, so the close button\n\t\t// stands over the room that the chip keeps for it.\n\t\tchip := pick().Height(high).AlignItems(ui.Center).Radius(radius, radius, radius, radius).Label(title).Tooltip(title).Background(fill)\n\t\tdecorate(chip)\n\t\troom := pad\n\t\tif close != nil {\n\t\t\tmark := spanWidth(c, ui.Span{Text: \"✕\", Size: size, Font: s.fontFamily()})\n\t\t\troom = $GOGAP + mark + 2*$GOXPAD + pad\n\t\t}\n\t\ticon, gap := s.activityMark(size)\n\t\tstart := pad\n\t\tif activity != nil {\n\t\t\tstart += icon + gap\n\t\t}\n\t\tchip.Children(func() {\n\t\t\tui.Row(c).Padding(0, room, 0, start).Children(func() {\n\t\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(s.frameFont(s.barTabText())).Font(s.metrics.barTabFont).MaxWidth($GOMAXW).TextColor(color)\n\t\t\t})\n\t\t})\n\t\tif activity != nil {\n\t\t\tui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, high, pad)\n\t\t}\n\t})\n}",
+  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in one line cut with an ellipsis and at most $MAXW wide, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the room that the chip keeps for it after the title.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(text float32), close func() ui.Element) {\n\tsize := s.frameFont(s.textControl())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tholder := ui.Box(c.Key(key)).Shrink(0)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase holder.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tholder.Children(func() {\n\t\t// The whole chip is the button, so a press above its title picks it. A control does not hold a control, so the close button\n\t\t// stands over the room that the chip keeps for it.\n\t\tchip := pick().Height(high).AlignItems(ui.Center).Radius(radius, radius, radius, radius).Label(title).Tooltip(title).Background(fill)\n\t\tdecorate(chip)\n\t\troom := pad\n\t\tif close != nil {\n\t\t\tmark := spanWidth(c, ui.Span{Text: \"✕\", Size: size, Font: s.fontFamily()})\n\t\t\troom = $GOGAP + mark + 2*$GOXPAD + pad\n\t\t}\n\t\ticon, gap := s.activityMark(size)\n\t\tstart := pad\n\t\tif activity != nil {\n\t\t\tstart += icon + gap\n\t\t}\n\t\tchip.Children(func() {\n\t\t\tui.Row(c).Padding(0, room, 0, start).Children(func() {\n\t\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(s.frameFont(s.barTabText())).Font(s.metrics.barTabFont).MaxWidth($GOMAXW).TextColor(color)\n\t\t\t})\n\t\t})\n\t\tif activity != nil {\n\t\t\tui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(size) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, high, pad)\n\t\t}\n\t})\n}",
   "close.go": "$DOC:$NAME draws $SUMMARY: the button closing at the end of its chip, high high with the padding pad, its mark in color at the text size size, centered on the line of that size, with the padding $XPAD on each side and the opacity $OPACITY until the pointer stands on it.\nfunc (s *Shell) $NAME(c *ui.Context, closing ui.Element, color ui.Color, size, high, pad float32) {\n\tline := lineBox(size, s.metrics.lineHeight)\n\tclosing.Absolute().Top((high - line) / 2).Right(pad).Height(line).PaddingX($GOXPAD).AlignItems(ui.Center).Label(\"닫기\").Tooltip(\"닫기\")\n\tif !closing.Hovered() {\n\t\tclosing.Opacity($GOOPACITY)\n\t}\n\tclosing.Children(func() {\n\t\tui.Text(c, \"✕\").SingleLine().FontSize(size).TextColor(color)\n\t})\n}",
-  "chip.rs": "$DOC:$TYPE is $SUMMARY: the whole chip is the element of its name with the role button, whose press picks it and whose double press runs its rename. The icon of its activity stands before its title, and its close control, a button of its own ($CLOSETYPE), after it.\n#[derive(IntoElement)]\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    key: SharedString,\n    title: SharedString,\n    on: bool,\n    activity: Option<(SharedString, SharedString)>,\n    look: FrameLook,\n    press: Option<Press>,\n    rename: Option<Press>,\n    close: Option<$CLOSETYPE>,\n}\n\nimpl $TYPE {\n    /// new returns the chip key of the element name name with the title title.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        key: impl Into<SharedString>,\n        title: impl Into<SharedString>,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            key: key.into(),\n            title: title.into(),\n            on: false,\n            activity: None,\n            look,\n            press: None,\n            rename: None,\n            close: None,\n        }\n    }\n\n    /// on marks the chip in front.\n    pub fn on(mut self, on: bool) -> Self {\n        self.on = on;\n        self\n    }\n\n    /// activity shows the icon of the activity activity as the element name, and none for None.\n    pub fn activity(\n        mut self,\n        name: impl Into<SharedString>,\n        activity: Option<impl Into<SharedString>>,\n    ) -> Self {\n        let name = name.into();\n        self.activity = activity.map(|activity| (name, activity.into()));\n        self\n    }\n\n    /// on_press sets the handler that a press runs.\n    pub fn on_press(mut self, press: Press) -> Self {\n        self.press = Some(press);\n        self\n    }\n\n    /// on_rename sets the handler that a double press runs.\n    pub fn on_rename(mut self, rename: Press) -> Self {\n        self.rename = Some(rename);\n        self\n    }\n\n    /// close sets the close control of the chip.\n    pub fn close(mut self, close: $CLOSETYPE) -> Self {\n        self.close = Some(close);\n        self\n    }\n}\n\nimpl RenderOnce for $TYPE {\n    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n        let look = self.look;\n        let p = look.palette;\n        let d = declarations();\n        let id = ElementId::Name(format!(\"{}/{}\", self.name, self.key).into());\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, self.key).into()),\n            window,\n            cx,\n        );\n        let (color, fill) = match (self.on, hover) {\n            (true, _) => ($ONCOLOR, $ONFILL),\n            (false, true) => (\n                $COLOR,\n                crate::components::mix(p.fg, d.number(\"alpha-2\"), crate::components::transparent()),\n            ),\n            (false, false) => ($COLOR, crate::components::transparent()),\n        };\n        let (high, pad) = (look.length($HEIGHT), look.length($PAD));\n        let size = look.text(\"text-control-at-base\");\n        let (icon, gap) = crate::components_activity::activity_mark(size);\n        let key = self.key.clone();\n        let close = self\n            .close\n            .map(|close| close.drawn(key, color, size, window, cx));\n        let press = self.press.clone();\n        let rename = self.rename.clone();\n        let chip = crate::components::accessible(div().id(id), \"button\", self.title.clone())\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(high)\n            .pl(pad)\n            .pr(pad)\n            .rounded(d.length($RADIUS) * look.frame)\n            .bg(fill)\n            .on_hover(on_hover)\n            .on_click(move |event, window, cx| {\n                if event.click_count() == 2 {\n                    if let Some(rename) = rename.as_ref() {\n                        rename(window, cx);\n                    }\n                } else if let Some(press) = press.as_ref() {\n                    press(window, cx);\n                }\n            })\n            .when_some(self.activity, |chip, (name, activity)| {\n                chip.child(div().flex_none().mr(gap).child(\n                    crate::components_activity::ActivityIcon::new(\n                        &self.binder,\n                        (name, self.key.clone()),\n                        activity,\n                        icon,\n                        crate::components::Look {\n                            palette: look.palette,\n                            size: look.size,\n                        },\n                    ),\n                ))\n            })\n            .child(\n                div()\n                    .min_w_0()\n                    .max_w(look.length($MAXW))\n                    .overflow_hidden()\n                    .text_ellipsis()\n                    .whitespace_nowrap()\n                    .text_size(look.text(\"bar-tab-at-base\"))\n                    .text_color(color)\n                    .child(self.title.clone()),\n            )\n            .children(close);\n        let bound = crate::components_binder::Bound::new(self.binder, self.name, chip)\n            .role(\"button\")\n            .text(self.title)\n            .disabled(self.press.is_none());\n        match self.press {\n            Some(press) => bound.on_press(press),\n            None => bound,\n        }\n    }\n}",
+  "chip.rs": "$DOC:$TYPE is $SUMMARY: the whole chip is the element of its name with the role button, whose press picks it and whose double press runs its rename. The icon of its activity stands before its title, and its close control, a button of its own ($CLOSETYPE), after it.\n#[derive(IntoElement)]\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    key: SharedString,\n    title: SharedString,\n    on: bool,\n    activity: Option<(SharedString, SharedString)>,\n    look: FrameLook,\n    press: Option<Press>,\n    rename: Option<Press>,\n    close: Option<$CLOSETYPE>,\n}\n\nimpl $TYPE {\n    /// new returns the chip key of the element name name with the title title.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        key: impl Into<SharedString>,\n        title: impl Into<SharedString>,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            key: key.into(),\n            title: title.into(),\n            on: false,\n            activity: None,\n            look,\n            press: None,\n            rename: None,\n            close: None,\n        }\n    }\n\n    /// on marks the chip in front.\n    pub fn on(mut self, on: bool) -> Self {\n        self.on = on;\n        self\n    }\n\n    /// activity shows the icon of the activity activity as the element name, and none for None.\n    pub fn activity(\n        mut self,\n        name: impl Into<SharedString>,\n        activity: Option<impl Into<SharedString>>,\n    ) -> Self {\n        let name = name.into();\n        self.activity = activity.map(|activity| (name, activity.into()));\n        self\n    }\n\n    /// on_press sets the handler that a press runs.\n    pub fn on_press(mut self, press: Press) -> Self {\n        self.press = Some(press);\n        self\n    }\n\n    /// on_rename sets the handler that a double press runs.\n    pub fn on_rename(mut self, rename: Press) -> Self {\n        self.rename = Some(rename);\n        self\n    }\n\n    /// close sets the close control of the chip.\n    pub fn close(mut self, close: $CLOSETYPE) -> Self {\n        self.close = Some(close);\n        self\n    }\n}\n\nimpl RenderOnce for $TYPE {\n    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n        let look = self.look;\n        let p = look.palette;\n        let d = declarations();\n        let id = ElementId::Name(format!(\"{}/{}\", self.name, self.key).into());\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, self.key).into()),\n            window,\n            cx,\n        );\n        let (color, fill) = match (self.on, hover) {\n            (true, _) => ($ONCOLOR, $ONFILL),\n            (false, true) => (\n                $COLOR,\n                crate::components::mix(p.fg, d.number(\"alpha-2\"), crate::components::transparent()),\n            ),\n            (false, false) => ($COLOR, crate::components::transparent()),\n        };\n        let (high, pad) = (look.length($HEIGHT), look.length($PAD));\n        let size = look.text(\"text-control-at-base\");\n        let (_, gap) = crate::components_activity::activity_mark(size);\n        let key = self.key.clone();\n        let close = self\n            .close\n            .map(|close| close.drawn(key, color, size, window, cx));\n        let press = self.press.clone();\n        let rename = self.rename.clone();\n        let chip = crate::components::accessible(div().id(id), \"button\", self.title.clone())\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(high)\n            .pl(pad)\n            .pr(pad)\n            .rounded(d.length($RADIUS) * look.frame)\n            .bg(fill)\n            .on_hover(on_hover)\n            .on_click(move |event, window, cx| {\n                if event.click_count() == 2 {\n                    if let Some(rename) = rename.as_ref() {\n                        rename(window, cx);\n                    }\n                } else if let Some(press) = press.as_ref() {\n                    press(window, cx);\n                }\n            })\n            .when_some(self.activity, |chip, (name, activity)| {\n                chip.child(div().flex_none().mr(gap).child(\n                    crate::components_activity::ActivityIcon::new(\n                        &self.binder,\n                        (name, self.key.clone()),\n                        activity.clone(),\n                        d.activity_name(&activity).to_string(),\n                        size,\n                        crate::components::Look {\n                            palette: look.palette,\n                            size: look.size,\n                        },\n                    ),\n                ))\n            })\n            .child(\n                div()\n                    .min_w_0()\n                    .max_w(look.length($MAXW))\n                    .overflow_hidden()\n                    .text_ellipsis()\n                    .whitespace_nowrap()\n                    .text_size(look.text(\"bar-tab-at-base\"))\n                    .text_color(color)\n                    .child(self.title.clone()),\n            )\n            .children(close);\n        let bound = crate::components_binder::Bound::new(self.binder, self.name, chip)\n            .role(\"button\")\n            .text(self.title)\n            .disabled(self.press.is_none());\n        match self.press {\n            Some(press) => bound.on_press(press),\n            None => bound,\n        }\n    }\n}",
   "close.rs": "$DOC:$TYPE is $SUMMARY: the element of its name with the role button and the text ✕, whose press runs its handler and does not reach its chip, with the padding $XPAD on each side and the opacity $OPACITY until the pointer stands on it.\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    press: Press,\n    look: FrameLook,\n}\n\nimpl $TYPE {\n    /// new returns the close control of the element name name whose press runs press.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        press: Press,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            press,\n            look,\n        }\n    }\n\n    /// drawn returns the control of the chip key, its mark in color at the text size size.\n    pub fn drawn(\n        self,\n        key: SharedString,\n        color: Rgba,\n        size: Pixels,\n        window: &mut Window,\n        cx: &mut App,\n    ) -> impl IntoElement {\n        let look = self.look;\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, key).into()),\n            window,\n            cx,\n        );\n        let press = self.press.clone();\n        let mark = crate::components::accessible(\n            div().id(ElementId::Name(format!(\"{}/{}\", self.name, key).into())),\n            \"button\",\n            \"✕\",\n        )\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(look.line(size))\n            .ml(look.length($GAP))\n            .px(look.length($XPAD))\n            .text_size(size)\n            .text_color(color)\n            .when(!hover, |mark| mark.opacity(declarations().number($OPACITY)))\n            .on_hover(on_hover)\n            .on_click(move |_, window, cx| {\n                cx.stop_propagation();\n                press(window, cx)\n            })\n            .child(\"✕\");\n        crate::components_binder::Bound::new(self.binder, self.name, mark)\n            .role(\"button\")\n            .text(\"✕\")\n            .disabled(false)\n            .on_press(self.press)\n    }\n}"
 });
 
@@ -6173,7 +6191,7 @@ const CHIP_TEMPLATES = Object.freeze({
  * the pointer is on the chip or the keyboard focus is on the control.
  */
 const CHIP_COLUMN_TEMPLATES = Object.freeze({
-  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, as wide as width and $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in the middle in one line cut with an ellipsis, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the button; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the top right corner of the chip.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool$COLORARGS, width float32, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {\n\tsize := s.frameFont(s.barTabText())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tinset := $GOINSET\n\tchip := ui.Box(c.Key(key)).FillWidth().Height(high).Shrink(0).Radius(radius, radius, radius, radius)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase chip.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tchip.Background(fill).Children(func() {\n\t\t// The button fills the chip, so a press anywhere on the chip picks it; the close button stands over its corner.\n\t\tname := pick()\n\t\tdecorate(name)\n\t\ticon, gap := s.activityMark(size)\n\t\tlead := float32(0)\n\t\tif activity != nil {\n\t\t\tlead = icon + gap\n\t\t}\n\t\tname.Fill().Padding(0, pad, 0, pad+lead).Center().Label(title).Tooltip(title).Children(func() {\n\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(size).Font(s.metrics.barTabFont).TextColor(color)\n\t\t})\n\t\tif activity != nil {\n\t\t\t// The icon and the title stand in the middle together: the title is in the middle of the room after the icon and its gap.\n\t\t\ttext := min(spanWidth(c, ui.Span{Text: title, Size: size, Font: s.metrics.barTabFont}), width-2*pad-lead)\n\t\t\tui.Box(c).Absolute().Left((width - lead - text) / 2).Top((high - icon) / 2).Children(func() { activity(icon) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, inset, chip.Hovered())\n\t\t}\n\t})\n}",
+  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, as wide as width and $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in the middle in one line cut with an ellipsis, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the button; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the top right corner of the chip.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool$COLORARGS, width float32, pick func() ui.Element, decorate func(ui.Element), activity func(text float32), close func() ui.Element) {\n\tsize := s.frameFont(s.barTabText())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tinset := $GOINSET\n\tchip := ui.Box(c.Key(key)).FillWidth().Height(high).Shrink(0).Radius(radius, radius, radius, radius)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase chip.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tchip.Background(fill).Children(func() {\n\t\t// The button fills the chip, so a press anywhere on the chip picks it; the close button stands over its corner.\n\t\tname := pick()\n\t\tdecorate(name)\n\t\ticon, gap := s.activityMark(size)\n\t\tlead := float32(0)\n\t\tif activity != nil {\n\t\t\tlead = icon + gap\n\t\t}\n\t\tname.Fill().Padding(0, pad, 0, pad+lead).Center().Label(title).Tooltip(title).Children(func() {\n\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(size).Font(s.metrics.barTabFont).TextColor(color)\n\t\t})\n\t\tif activity != nil {\n\t\t\t// The icon and the title stand in the middle together: the title is in the middle of the room after the icon and its gap.\n\t\t\ttext := min(spanWidth(c, ui.Span{Text: title, Size: size, Font: s.metrics.barTabFont}), width-2*pad-lead)\n\t\t\tui.Box(c).Absolute().Left((width - lead - text) / 2).Top((high - icon) / 2).Children(func() { activity(size) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, inset, chip.Hovered())\n\t\t}\n\t})\n}",
   "close.go": "$DOC:$NAME draws $SUMMARY: the button closing over the top right corner of its chip at the inset inset, its mark in color at the text size size, with the padding $XPAD on each side, at no opacity until its chip is shown or the keyboard focus is on it.\nfunc (s *Shell) $NAME(c *ui.Context, closing ui.Element, color ui.Color, size, inset float32, shown bool) {\n\tclosing.Absolute().Top(inset).Right(inset).PaddingX($GOXPAD).AlignItems(ui.Center).Label(\"닫기\").Tooltip(\"닫기\")\n\tif !shown && !closing.FocusVisible() {\n\t\tclosing.Opacity(0)\n\t}\n\tclosing.Children(func() {\n\t\tui.Text(c, \"✕\").SingleLine().FontSize(size).TextColor(color)\n\t})\n}",
 });
 
@@ -7497,6 +7515,29 @@ function pageIconPartFactory(component) {
   const choice = component.parts.icon;
   // The icon of a table is the icon of the value of its choice; the caller passes iconOf, which draws a declared icon at a stroke, and the
   // value marks the span for the rules of its modifiers (F1987-12.18).
+  // A named icon is the image of its element name, which its label names and tips (F1987-34.37).
+  if (component.element !== null) {
+    const { label } = component.parts;
+    return [
+      `/** The declared icon of each value of ${choice} of ${component.name}, the table of the spec. */`,
+      `const ${component.name}Icons = Object.freeze(${JSON.stringify(component.parts.icons)});`,
+      "",
+      "/**",
+      ...commentLines(" *", `Creates ${component.summary} in the document doc: the image exposed as the element ${component.element}, named and tipped by ${label}, the icon of ${choice} of the table ${component.name}Icons, which iconOf draws at the stroke ${stroke}.`),
+      " */",
+      `export function ${component.name}Element(doc, { ${component.element}, ${choice} = ${JSON.stringify(component.params.find((param) => param.name === choice).default)}, ${label}, iconOf }) {`,
+      `  const el = doc.createElement("span");`,
+      `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+      `  el.setAttribute("role", "img");`,
+      `  el.dataset.expose = ${component.element};`,
+      `  el.dataset.${choice} = ${choice};`,
+      `  el.setAttribute("aria-label", ${label});`,
+      `  el.title = ${label};`,
+      `  el.innerHTML = iconOf(${component.name}Icons[${choice}], ${JSON.stringify(stroke)});`,
+      "  return el;",
+      "}",
+    ].join("\n");
+  }
   if (choice !== undefined) {
     return [
       `/** The declared icon of each value of ${choice} of ${component.name}, the table of the spec. */`,
@@ -7544,6 +7585,15 @@ function pageIconTurnRules(component) {
 function pageIconPartRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { size, color } = component.look;
+  // A named icon is the share of the text of its holder, which each holder of the page target sets with the gap of its row, and keeps
+  // the gap of its look to the name after it (F1987-34.37).
+  if (component.parts.text !== undefined) {
+    const holders = Object.entries(component.targets.page.holders ?? {});
+    return [`${selector}{display:inline-flex;flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
+      `${selector} > svg{width:var(--fill);height:var(--fill)}`,
+      ...holders.map(([holder, { text, gap }]) => `.${holder} ${selector}{--activity-text:var(--${text});--activity-holder-gap:var(--${gap})}`),
+      ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`)].join("\n");
+  }
   // inline-flex keeps an icon in the line of a text that follows it, as the mark before the title of a toast; in a row it is a flex item.
   return [`${selector}{display:inline-flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
     `${selector} > svg{width:var(--fill);height:var(--fill)}`,
@@ -9871,6 +9921,26 @@ function goIconPart(component) {
     // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
     const values = Object.entries(component.parts.icons);
     const [first] = values;
+    // A named icon is the image of its element name and its item, which its label names and tips, at the share of its look size of the
+    // text of its holder (F1987-34.37).
+    const { label, text } = component.parts;
+    if (component.element !== null) {
+      const item = paramsOf(component, "item")[0].name;
+      return [
+        ...commentLines("//", `${component.name} draws ${component.summary}: the image ${component.element} of ${item}, named and tipped by ${label}, the icon of ${choice} of the table of the spec at the share ${size} of ${text}, and returns it.`),
+        `func (s *Shell) ${component.name}(c *ui.Context, ${component.element}, ${item}, ${choice}, ${label} string, ${text} float32) ui.Element {`,
+        `\ticon := ${JSON.stringify(first[1])}`,
+        `\tswitch ${choice} {`,
+        ...values.slice(1).flatMap(([value, name]) => [`\tcase ${JSON.stringify(value)}:`, `\t\ticon = ${JSON.stringify(name)}`]),
+        "\t}",
+        `\tcolor := ${goColor(component, color)}`,
+        ...overLooks(component).flatMap((each) => [`\tif ${each.go} {`, `\t\tcolor = ${goColor(component, each.look.color)}`, "\t}"]),
+        `\tsize := ${text} * float32(s.options.Declared.ChromeNumber(${JSON.stringify(size)}, "em"))`,
+        `\treturn ui.Icon(s.binder.Name(c, ${component.element}, ${item}), s.declaredIcon(icon, ${JSON.stringify(stroke)})).`,
+        `\t\tSize(size, size).Shrink(0).TextColor(color).Role(ui.RoleImage).Label(${label}).Tooltip(${label})`,
+        "}",
+      ].join("\n");
+    }
     return [
       ...commentLines("//", `${component.name} draws ${component.summary}: the icon of ${choice} of the table of the spec, and returns it.`),
       `func (s *Shell) ${component.name}(c *ui.Context, ${choice} string) ui.Element {`,
@@ -13267,12 +13337,83 @@ function rustRule(component) {
  * The component of an icon part in gpuikit (F1987-7.87): a struct that keeps the frame look and renders the Icon of the declared icon of
  * its look at its named stroke, of its size, in its color, in a box that keeps its size in a row.
  */
+/**
+ * The component of a named icon in gpuikit (F1987-34.37): the image of its element name and its key, which its label names and tips, the
+ * icon of its choice of the table of the spec at the share of its look size of the text of its holder, in the color of its choice.
+ */
+function rustNamedIcon(component) {
+  const type = rustType(component.name);
+  const { stroke, color } = component.look;
+  const { icon: choice, label, text } = component.parts;
+  const values = Object.entries(component.parts.icons);
+  const field = rustSnake(choice);
+  const overs = overLooks(component);
+  return [
+    ...rustDoc("", `${type} is ${component.summary}: the image of its element name and its key, recorded with the role img, named and tipped by its ${label}, the icon of ${choice} of the table of the spec at the share ${component.look.size} of the text ${text} of its holder, in the color of its ${choice}; it runs no command.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    "    name: SharedString,",
+    "    key: SharedString,",
+    `    ${field}: SharedString,`,
+    `    ${label}: SharedString,`,
+    `    ${text}: Pixels,`,
+    "    look: Look,",
+    "}",
+    "",
+    `impl ${type} {`,
+    `    /// new returns the icon of ${choice} of the holder key as the element name name, named by ${label}, at the share of ${text}, in look.`,
+    "    pub fn new(",
+    "        binder: &Rc<Binder>,",
+    "        (name, key): (impl Into<SharedString>, impl Into<SharedString>),",
+    `        ${field}: impl Into<SharedString>,`,
+    `        ${label}: impl Into<SharedString>,`,
+    `        ${text}: Pixels,`,
+    "        look: Look,",
+    "    ) -> Self {",
+    "        Self {",
+    "            binder: binder.clone(),",
+    "            name: name.into(),",
+    "            key: key.into(),",
+    `            ${field}: ${field}.into(),`,
+    `            ${label}: ${label}.into(),`,
+    `            ${text},`,
+    "            look,",
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    `        let (size, _) = activity_mark(self.${text});`,
+    `        let icon = match &*self.${field} {`,
+    ...values.slice(1).map(([value, name]) => `            ${JSON.stringify(value)} => ${JSON.stringify(name)},`),
+    `            _ => ${JSON.stringify(values[0][1])},`,
+    "        };",
+    `        let ${overs.length > 0 ? "mut " : ""}color = ${rustColor(component, color)};`,
+    ...overs.flatMap((each) => [`        if ${each.rust} {`, `            color = ${rustColor(component, each.look.color)};`, "        }"]),
+    "        let image = div()",
+    "            .id(ElementId::Name(",
+    "                format!(\"{}/{}\", self.name, self.key).into(),",
+    "            ))",
+    "            .test_support()",
+    "            .role(Role::Image)",
+    `            .aria_label(self.${label}.clone())`,
+    `            .tipped(self.${label}, self.look)`,
+    `            .child(Icon::new(icon, size, color).drawn(${JSON.stringify(stroke)}));`,
+    "        Bound::new(self.binder, self.name, image).role(\"img\")",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 function rustIconPart(component) {
   const type = rustType(component.name);
   const { icon, stroke, size, color } = component.look;
   // A chrome metric is the length of the declaration, as the chevron of a select is.
   const length = rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`);
   const choice = component.parts.icon;
+  if (component.element !== null) return rustNamedIcon(component);
   if (choice !== undefined) {
     // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
     const values = Object.entries(component.parts.icons);
@@ -14906,11 +15047,12 @@ function pageSpecKinds(components) {
 // A column of a scroll parameter keeps its position in a state that its caller holds across frames, which a spec node has none of, so no
 // spec surface draws it either (F1987-8.81).
 // An image shows the decoded picture that its host holds (F1987-8.62), which no prop of a spec node carries, so no spec surface draws it.
+// A named icon is the activity of a holder of the workbench, whose element name and key no prop of a spec node carries (F1987-34.37).
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
   && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
-  && !(component.family === "generic" && component.kind === undefined);
+  && !(component.parts.kind === "icon" && component.element !== null) && !(component.family === "generic" && component.kind === undefined);
 
 /**
  * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme

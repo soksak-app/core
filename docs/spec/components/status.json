@@ -351,6 +351,109 @@
       }
     },
     {
+      "name": "activityIcon",
+      "family": "status",
+      "summary": "the activity glyph before the name of a tab, a group header, a space tab or a project tab: attention, failed, running or idle, with the activity name as label and tooltip",
+      "element": "name",
+      "role": "image",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "activity",
+          "kind": "choice",
+          "values": [
+            "attention",
+            "failed",
+            "running",
+            "idle"
+          ],
+          "default": "idle"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "text",
+          "kind": "length"
+        }
+      ],
+      "parts": {
+        "kind": "icon",
+        "icon": "activity",
+        "icons": {
+          "attention": "activity-attention",
+          "failed": "activity-failed",
+          "running": "activity-running",
+          "idle": "activity-idle"
+        },
+        "label": "label",
+        "text": "text"
+      },
+      "look": {
+        "stroke": "activity",
+        "size": "activity-icon-em",
+        "gap": "activity-gap-em",
+        "color": "muted"
+      },
+      "modifiers": [
+        {
+          "modifier": "activity",
+          "value": "attention",
+          "look": {
+            "color": "focus"
+          }
+        },
+        {
+          "modifier": "activity",
+          "value": "failed",
+          "look": {
+            "color": "fail"
+          }
+        },
+        {
+          "modifier": "activity",
+          "value": "running",
+          "look": {
+            "color": "rail"
+          }
+        }
+      ],
+      "states": [],
+      "behaviors": [],
+      "files": {
+        "page": "components-shell.js",
+        "mygo": "components_activity.go",
+        "gpuikit": "components_activity.rs"
+      },
+      "targets": {
+        "page": {
+          "class": "activity",
+          "holders": {
+            "tab": {
+              "text": "text-small",
+              "gap": "tab-gap"
+            },
+            "group__head": {
+              "text": "text-small",
+              "gap": "card-head-gap"
+            },
+            "bar-tab": {
+              "text": "text-control",
+              "gap": "bar-tab-gap"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "workPlaceholder",
       "family": "status",
       "summary": "the placeholder of a tab whose plugin is not loaded: its reason line and, under it, the install or enable button when there is one, stacked and centered in the slot the caller places",

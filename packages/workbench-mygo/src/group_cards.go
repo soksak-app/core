@@ -303,7 +303,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			s.drawRenameField(c, 0, size, true)
 		} else {
 			if activity != "" {
-				s.drawActivity(c, "core.activity.group", id, activity, icon).MarginEnd(iconGap - m.cardHeadGap)
+				s.drawActivity(c, "core.activity.group", id, activity, size).MarginEnd(iconGap - m.cardHeadGap)
 			}
 			// The name, groupName of the spec, fills the header outside its buttons and stands at the start of the place of the tab strip,
 			// where the first tab of a content card stands, without its start padding beside the icon of the activity. In the ham stage no room

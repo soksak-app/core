@@ -108,18 +108,27 @@ export function shell(doc = document) {
   return fragment;
 }
 
-/** The activity icon of a tab or a group: an image that the activity names, with its expose name. */
-export function activityIcon(expose) {
-  const icon = element("span", "activity");
-  icon.dataset.expose = expose;
-  icon.setAttribute("role", "img");
-  return icon;
-}
+// generated:begin activityIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** The declared icon of each value of activity of activityIcon, the table of the spec. */
+const activityIconIcons = Object.freeze({"attention":"activity-attention","failed":"activity-failed","running":"activity-running","idle":"activity-idle"});
 
-/** Draws the glyph of an activity into icon, the declared icon iconName. */
-export function activityGlyph(icon, iconName) {
-  icon.innerHTML = iconMarkup(iconName);
+/**
+ * Creates the activity glyph before the name of a tab, a group header, a space tab or a project tab: attention, failed, running or idle,
+ * with the activity name as label and tooltip in the document doc: the image exposed as the element name, named and tipped by label, the
+ * icon of activity of the table activityIconIcons, which iconOf draws at the stroke activity.
+ */
+export function activityIconElement(doc, { name, activity = "idle", label, iconOf }) {
+  const el = doc.createElement("span");
+  el.className = "activity";
+  el.setAttribute("role", "img");
+  el.dataset.expose = name;
+  el.dataset.activity = activity;
+  el.setAttribute("aria-label", label);
+  el.title = label;
+  el.innerHTML = iconOf(activityIconIcons[activity], "activity");
+  return el;
 }
+// generated:end activityIcon
 
 /** The seat of a dialog: the slot that the dialog surface is placed in, over every other surface. */
 export function dialogSeat() {

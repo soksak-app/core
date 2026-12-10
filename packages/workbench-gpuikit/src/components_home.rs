@@ -3059,7 +3059,7 @@ impl RenderOnce for ProjectTab {
             look.length("project-chip-pad"),
         );
         let size = look.text("text-control-at-base");
-        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let (_, gap) = crate::components_activity::activity_mark(size);
         let key = self.key.clone();
         let close = self
             .close
@@ -3090,8 +3090,9 @@ impl RenderOnce for ProjectTab {
                     crate::components_activity::ActivityIcon::new(
                         &self.binder,
                         (name, self.key.clone()),
-                        activity,
-                        icon,
+                        activity.clone(),
+                        d.activity_name(&activity).to_string(),
+                        size,
                         crate::components::Look {
                             palette: look.palette,
                             size: look.size,
@@ -3343,7 +3344,7 @@ impl RenderOnce for ProjectColumnTab {
         };
         let (high, pad) = (look.length("project-tab-h"), look.length("project-tab-pad"));
         let size = look.text("text-control-at-base");
-        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let (_, gap) = crate::components_activity::activity_mark(size);
         let key = self.key.clone();
         let group = SharedString::from(format!("{}/{}", self.name, self.key));
         let close = self.close.map(|close| {
@@ -3387,8 +3388,9 @@ impl RenderOnce for ProjectColumnTab {
                     crate::components_activity::ActivityIcon::new(
                         &self.binder,
                         (name, self.key.clone()),
-                        activity,
-                        icon,
+                        activity.clone(),
+                        d.activity_name(&activity).to_string(),
+                        size,
                         crate::components::Look {
                             palette: look.palette,
                             size: look.size,
