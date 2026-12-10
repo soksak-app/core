@@ -36,3 +36,12 @@ test("the picker of the plane is pickerLayer, whose look hides it while it is hi
   const markup = ['<main class="stage"><div class="plane"><div id="picker" class="picker" hidden></div><div id="picker2" class="picker"></div></div></main>'];
   assert.deepEqual(apartFromHand("packages/workbench/app.css", ".picker[hidden]{display:none}", markup), []);
 });
+
+test("the project home is homeScreen, whose look hides it while it is hidden", () => {
+  assert.equal(specOf("home", "homeScreen").look.hidden, true);
+  assert.match(blockOf("packages/workbench/home.css", "homeScreen") ?? "", /^\.home-screen\[hidden\]\{display:none\}$/m);
+  assert.match(read("packages/workbench/components-shell.js"), /homeScreenApply\(part\("section", "home"/, "the shell makes the home by hand");
+  assert.ok(!looseSelectors().includes("#home[hidden]"), "the loose rule #home[hidden] stays");
+  const markup = ['<body data-screen="home"><section id="home" class="home-screen" hidden></section><section id="home2" class="home-screen"></section></body>'];
+  assert.deepEqual(apartFromHand("packages/workbench/home.css", "#home[hidden]{display:none}", markup), []);
+});
