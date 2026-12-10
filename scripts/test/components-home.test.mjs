@@ -473,7 +473,7 @@ test("the row of the launcher buttons is the row homeActions of the family home,
   assert.equal(declarationsOf(read(CSS), ".home__actions").get("flex-wrap"), "wrap");
   assert.notEqual(blockOf(PAGE, "homeActions"), "", `${PAGE} has no generated block homeActions`);
   assert.equal(read(PAGE).includes("export function homeRegion("), false, "the page keeps homeRegion");
-  assert.match(read("packages/workbench/home.js"), /parts\.homeActionsElement\(document\.createElement\('div'\)\)/);
+  assert.match(read("packages/workbench/home.js"), /parts\.homeActionsElement\(document\)/);
   assert.notEqual(blockOf(MYGO, "homeActions"), "", `${MYGO} has no generated block homeActions`);
   assert.equal(read(MYGO).includes("ui.Row(c).Gap(s.metrics.homeActsGap).Children("), false, "mygo draws the row of the buttons by hand");
   assert.match(read(MYGO), /s\.homeActions\(c, func\(\) \{/);
