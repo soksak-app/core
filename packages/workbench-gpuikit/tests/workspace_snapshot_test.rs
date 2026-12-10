@@ -80,9 +80,6 @@ fn open(
         "workspace" if argument["kind"] == "snapshot" => {
             Ok(snapshot.lock().expect("the snapshot").clone())
         }
-        // The host answers a layout preparation with its ticket and placements
-        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
-        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         _ => Ok(loaded_plugins::answer(name, &["plain"]).unwrap_or(Value::Null)),
     });
     let (shell, cx) =
