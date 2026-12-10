@@ -459,7 +459,10 @@
           "size": "set-text",
           "line": "line-height",
           "color": "fg"
-        }
+        },
+        "flex": "auto",
+        "shrink": "both",
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
@@ -752,7 +755,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-fold-title", "tag": "h3"
+          "class": "set-fold-title",
+          "tag": "h3"
         }
       },
       "files": {

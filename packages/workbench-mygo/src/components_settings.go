@@ -2738,7 +2738,7 @@ func (s *Shell) settingsMenuItem(c *ui.Context, name, command, label, item, icon
 // settingsTab draws the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the
 // line height of the chrome: a row of no element name, and children draws its items.
 func (s *Shell) settingsTab(c *ui.Context, children func()) {
-	ui.Row(c).FillHeight().FillWidth().Background(s.palette.Bg1).Clip().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).TextColor(s.palette.Fg).Children(children)
+	ui.Row(c).FillHeight().FillWidth().Grow(1).Shrink(1).MinWidth(0).MinHeight(0).Background(s.palette.Bg1).Clip().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).TextColor(s.palette.Fg).Children(children)
 }
 
 // generated:end settingsTab

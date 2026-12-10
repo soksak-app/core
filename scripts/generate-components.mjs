@@ -3024,7 +3024,9 @@ export function readSpec(spec, declaration) {
       // The icon of a look needs a button of an icon; a radius and a frame belong to every button.
       if (component.look.icon !== undefined) refuse(name, "the look icon needs a button of an icon");
       // The box of a button is its fill, a theme token or a tone, with its padding and its radius (F1987-6.26).
-      const { radius, fill, border, ...rest } = component.look;
+      // hidden: the button keeps its hidden attribute over its display, as a slot of a bar that its value hides (F1987-56.03).
+      const { radius, fill, border, hidden, ...rest } = component.look;
+      if (hidden !== undefined && hidden !== true) refuse(name, "the look hidden is not true");
       // A border of a button is a theme token or the tone that names it (F1987-23).
       if (border !== undefined && params.get(border)?.kind !== "tone") color("the look border", border);
       look("the look", rest, false, true);
@@ -3039,6 +3041,12 @@ export function readSpec(spec, declaration) {
         || (component.modifiers ?? []).some((modifier) => modifier.look?.background !== undefined || modifier.hover?.background !== undefined))) {
         refuse(name, "a state or a modifier draws a background over the fill of a button");
       }
+    } else if (kind === "text") {
+      // A text keeps its hidden attribute over its display, as an item of a status bar that its value hides (F1987-56.03); mygo and
+      // gpuikit draw no text that the caller hides.
+      const { hidden, ...rest } = component.look;
+      if (hidden !== undefined && hidden !== true) refuse(name, "the look hidden is not true");
+      look("the look", rest, true, true);
     } else look("the look", component.look, kind === "text", kind === "text");
     // An svg parameter is drawn by an svg child.
     for (const param of paramsOf(component, "svg")) {
@@ -10417,6 +10425,8 @@ function pageTextRules(component) {
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
   const rules = [`${selector}{${declarations.join(";")}}`];
+  // A text or a button of a label of the look hidden keeps its hidden attribute over its display (F1987-56.03).
+  if (component.look.hidden === true) rules.push(`${selector}[hidden]{display:none}`);
   if (component.look.selectable === true) rules.push(`${selector}::selection{background:${cssColor(SELECTION)}}`);
   // A rule fills the box for each value of its tone.
   const tone = toneOf(component);

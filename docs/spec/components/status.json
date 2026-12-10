@@ -45,7 +45,8 @@
           "font": "ui-mono-font",
           "size": "statusbar-text",
           "color": "fg3"
-        }
+        },
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
@@ -224,7 +225,8 @@
         "size": "statusbar-text",
         "line": "line-height",
         "wrap": "none",
-        "color": "color"
+        "color": "color",
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
@@ -270,7 +272,8 @@
         "size": "statusbar-text",
         "line": "line-height",
         "wrap": "none",
-        "color": "color"
+        "color": "color",
+        "hidden": true
       },
       "states": [
         {
