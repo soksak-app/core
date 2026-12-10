@@ -1132,6 +1132,7 @@ pub struct SidebarGrip {
     folded: bool,
     title: SharedString,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     size: Option<(SharedString, serde_json::Value)>,
     look: FrameLook,
 }
@@ -1163,6 +1164,7 @@ impl SidebarGrip {
             folded,
             title: title.into(),
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             size: None,
             look,
         }
@@ -1179,10 +1181,41 @@ impl SidebarGrip {
         self.size = Some((command.into(), params));
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// drag_command makes a drag of the part run command.
+    pub fn drag_command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Drag, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.title.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
 }
 
 impl RenderOnce for SidebarGrip {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(mut self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let d = declarations();
         let (thick, dot, spacing) = (
             d.length("divider"),
@@ -1429,7 +1462,7 @@ impl RenderOnce for SidebarEdge {
                     .border(self.look.palette.bw)
                     .border_dashed()
                     .border_color(self.look.palette.line2)
-                    .bg(self.look.palette.card)
+                    .bg(self.look.palette.bg2)
             })
             .children(self.children)
     }
@@ -1440,7 +1473,7 @@ impl RenderOnce for SidebarEdge {
 
 /// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
 /// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
-/// and the background in acc-soft and the border in focus. It is the element of its name with the role button.
+/// and the background in acc-soft and the border in rail. It is the element of its name with the role button.
 #[derive(IntoElement)]
 pub struct SidebarEdgeButton {
     binder: Rc<Binder>,
@@ -1448,6 +1481,7 @@ pub struct SidebarEdgeButton {
     label: SharedString,
     icon: SharedString,
     item: SharedString,
+    side: SharedString,
     look: FrameLook,
     press: Option<Press>,
     commands: crate::settings_controls::Gestures,
@@ -1460,6 +1494,7 @@ impl SidebarEdgeButton {
         label: impl Into<SharedString>,
         icon: impl Into<SharedString>,
         item: impl Into<SharedString>,
+        side: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -1468,6 +1503,13 @@ impl SidebarEdgeButton {
             label: label.into(),
             icon: icon.into(),
             item: item.into(),
+            side: crate::components::choice_or(
+                "sidebarEdgeButton",
+                "side",
+                side.into(),
+                "top",
+                &["left", "right", "top", "bottom"],
+            ),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -1510,7 +1552,7 @@ impl SidebarEdgeButton {
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
         let hover_background = self.look.palette.acc_soft;
-        let hover_border = self.look.palette.focus;
+        let hover_border = self.look.palette.rail;
         let (hovered, on_hover) = crate::components::hovered(
             ElementId::Name(format!("{}/hover", self.name).into()),
             window,
@@ -1527,6 +1569,8 @@ impl SidebarEdgeButton {
             .cursor_pointer()
             .on_hover(on_hover)
             .flex()
+            .when(&*self.side == "left", |row| row.flex_col())
+            .when(&*self.side == "right", |row| row.flex_col())
             .items_center()
             .gap(self.look.step("u-2"))
             .group("sidebarEdgeButton")
@@ -1563,7 +1607,15 @@ impl SidebarEdgeButton {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-caption-at-base"))
-                    .child(self.label.clone()),
+                    .when(&*self.side == "left", |text| {
+                        text.children(self.label.chars().map(|c| div().child(c.to_string())))
+                    })
+                    .when(&*self.side == "right", |text| {
+                        text.children(self.label.chars().map(|c| div().child(c.to_string())))
+                    })
+                    .when(!(&*self.side == "left" || &*self.side == "right"), |text| {
+                        text.child(self.label.clone())
+                    }),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -1868,79 +1920,6 @@ impl RenderOnce for SidebarTab {
 }
 
 // generated:end sidebarTab
-
-/// sidebar_edge_button draws the button at the edge of a hidden side in its place (element `core.sidebar.edge`), the design `.edge`:
-/// the card background and the line2 border, the focus border on the soft accent under the pointer, and the plus icon with the side
-/// name, whose characters stand one per line on a left or right edge. The side name identifies the button, one for each side.
-pub fn sidebar_edge_button(
-    binder: &Rc<Binder>,
-    place: Bounds<Pixels>,
-    label: &str,
-    vertical: bool,
-    look: &SidebarLook,
-    press: Press,
-    icon: impl IntoElement,
-) -> impl IntoElement {
-    let (focus, soft) = (look.focus, look.acc_soft);
-    let icon = div().size(px(look.edge_icon)).flex_shrink_0().child(icon);
-    let text = |text: SharedString| {
-        div()
-            .whitespace_nowrap()
-            .text_size(px(look.edge_text))
-            .text_color(look.fg3)
-            .child(text)
-    };
-    let content = if vertical {
-        div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(px(look.edge_gap))
-            .child(icon)
-            .children(label.chars().map(|c| text(c.to_string().into())))
-    } else {
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(look.edge_gap))
-            .child(icon)
-            .child(text(SharedString::from(label.to_string())))
-    };
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.edge",
-        div()
-            .absolute()
-            .left(place.origin.x)
-            .top(place.origin.y)
-            .child(
-                Button::new(ElementId::Name(format!("sidebar-edge-{label}").into()))
-                    .accessibility_label(SharedString::from(label.to_string()))
-                    .w(place.size.width)
-                    .h(place.size.height)
-                    .p(px(look.edge_gap))
-                    .border(px(look.border_width))
-                    .border_color(look.line2)
-                    .rounded(px(look.edge_radius))
-                    .bg(look.card)
-                    .hover(move |style| style.border_color(focus).bg(soft))
-                    .on_click(pressed(&press))
-                    .child(content),
-            ),
-    )
-    .role("button")
-    .text(label)
-    .disabled(false)
-    .on_press(press)
-}
-
-/// sidebar_edge_absent is the button of a hidden side while the pointer is outside the content area, which keeps it out of the layout.
-pub fn sidebar_edge_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElement {
-    Bound::absent(binder.clone(), "core.sidebar.edge")
-        .role("button")
-        .on_press(press)
-}
 
 /// caption_h is the height of the caption of section in a list set: the caption row when the section declares it and none otherwise.
 pub fn caption_h(section: &DrawnSection, look: &SidebarLook) -> f32 {

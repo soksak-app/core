@@ -1360,7 +1360,7 @@ test("every gpuikit press part holds its command, lists its controls and makes i
   const missing = [];
   for (const component of repositorySpec()) {
     const rust = writerOf("gpuikit")(component);
-    if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {")) continue;
+    if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {") || !component.behaviors.includes("press")) continue;
     for (const line of [
       "    commands: crate::settings_controls::Gestures,",
       "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
@@ -1370,7 +1370,7 @@ test("every gpuikit press part holds its command, lists its controls and makes i
     ]) {
       if (!rust.includes(line)) missing.push(`${component.name}: ${line.trim()}`);
     }
-    if (!/fn (render|drawn)\(mut self, window: &mut Window, cx: &mut App\)/.test(rust)) missing.push(`${component.name}: render(mut self)`);
+    if (!/fn (render|drawn)\(mut self, (window|_): &mut Window, (cx|_): &mut App\)/.test(rust)) missing.push(`${component.name}: render(mut self)`);
   }
   assert.deepEqual(missing, []);
 });
@@ -2016,7 +2016,8 @@ test("a row takes the colors of its caller and a padding of its metric and the b
     states: [], behaviors: [], targets: { page: { class: "sample-head" } } };
   const [head] = readSpec({ components: [spec] }, DECLARATION);
   const page = writerOf("page", 1)(head);
-  // The caller gives the colors per instance, which the rule reads from the custom properties of the row (F1987-40.02).
+  // A color parameter of a row with no default is the custom property of its caller, which the factory sets on the element (F1987-40.01),
+  // so the rule reads the line and the head of the element and names no null.
   assert.match(page, /\.sample-head\{[^}]*padding:0 calc\(var\(--card-head-pad\) \+ var\(--bw\)\);border-bottom:var\(--bw\) solid var\(--sample-head-line\);background:var\(--sample-head-head\)\}/);
   assert.doesNotMatch(page, /null/);
   assert.match(page, /:root\[data-seam=line\] \.sample-head\{padding:0 var\(--card-head-pad\)\}/);

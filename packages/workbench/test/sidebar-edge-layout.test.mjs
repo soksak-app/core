@@ -57,4 +57,11 @@ test("the edge label is fg3 at rest, and fg with the accent-soft background when
   assert.ok(rule(button, "button.sidebar-edge__button").includes("color:var(--fg3)"), "rest colour");
   const hover = rule(button, "button.sidebar-edge__button:hover");
   assert.ok(hover.includes("color:var(--fg)") && hover.includes("background:var(--acc-soft)"), `hover: ${hover}`);
+  // The design takes the accent (--acc, the rail of the theme) for the border of the hovered edge (design line 79).
+  assert.ok(hover.includes("border-color:var(--rail)"), `hover: ${hover}`);
+});
+
+test("the stage hover draws the dashed line2 border over the bg2 background of the edge", () => {
+  const edge = block("sidebarEdge");
+  assert.ok(edge.includes(".stage:hover .sidebar-edge{border:var(--bw) dashed var(--line2);background:var(--bg2)}"), edge);
 });
