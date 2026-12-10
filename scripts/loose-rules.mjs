@@ -445,11 +445,114 @@ export function mergedComponent(raw, into, look) {
   return component;
 }
 
-/** The text of a spec file with the component in the place of the one of its name. */
-function withComponent(text, component) {
-  const file = JSON.parse(text);
-  file.components = file.components.map((each) => (each.name === component.name ? component : each));
-  return `${JSON.stringify(file, null, 2)}\n`;
+/**
+ * The JSON value at a position of a text with the span of each of its parts: an object names its members with the span of each key
+ * and value, an array its items. The spans let a change rewrite one value and keep every other byte.
+ */
+function jsonNode(text, at) {
+  const skip = (from) => { let i = from; while (/\s/.test(text[i] ?? "")) i += 1; return i; };
+  const start = skip(at);
+  const head = text[start];
+  if (head === "{" || head === "[") {
+    const node = { start, end: 0, kind: head === "{" ? "object" : "array", members: [], items: [] };
+    let i = skip(start + 1);
+    if (text[i] === (head === "{" ? "}" : "]")) { node.end = i + 1; return node; }
+    for (;;) {
+      if (head === "{") {
+        const key = jsonNode(text, i);
+        const colon = skip(key.end);
+        const value = jsonNode(text, colon + 1);
+        node.members.push({ name: JSON.parse(text.slice(key.start, key.end)), keyStart: key.start, value });
+        i = skip(value.end);
+      } else {
+        const value = jsonNode(text, i);
+        node.items.push(value);
+        i = skip(value.end);
+      }
+      if (text[i] === ",") { i = skip(i + 1); continue; }
+      node.end = i + 1;
+      return node;
+    }
+  }
+  if (head === "\"") {
+    let i = start + 1;
+    while (text[i] !== "\"") i += text[i] === "\\" ? 2 : 1;
+    return { start, end: i + 1, kind: "scalar" };
+  }
+  const end = text.slice(start).search(/[\s,\]}]|$/);
+  return { start, end: start + end, kind: "scalar" };
+}
+
+/** The whitespace at the start of the line that holds a position. */
+function indentAt(text, at) {
+  const line = text.lastIndexOf("\n", at - 1) + 1;
+  return /^[ \t]*/.exec(text.slice(line))[0];
+}
+
+/** A value written as the file writes a new one: two spaces each level, from the indent of its line, or on one line in a compact span. */
+function writtenValue(value, indent, compact) {
+  return compact ? JSON.stringify(value).replace(/([,:])(?=["{[\d\-tfn])/g, "$1 ") : JSON.stringify(value, null, 2).split("\n").join(`\n${indent}`);
+}
+
+/**
+ * The text of a value with the value changed to the next one: a value that stays keeps its bytes, an object keeps its members that stay
+ * and adds, rewrites and drops only the ones that change, and an array of the same length changes item by item.
+ */
+function patchedJson(text, node, before, after) {
+  if (JSON.stringify(before) === JSON.stringify(after)) return text.slice(node.start, node.end);
+  const span = text.slice(node.start, node.end);
+  const compact = !span.includes("\n");
+  const plain = (value) => value !== null && typeof value === "object";
+  const sameKind = node.kind === "object" ? plain(after) && !Array.isArray(after) : node.kind === "array" && Array.isArray(after) && after.length === before.length;
+  if (!sameKind || node.kind === "scalar") return writtenValue(after, indentAt(text, node.start), compact);
+  const parts = [];
+  let cursor = node.start;
+  const keep = (to) => { parts.push(text.slice(cursor, to)); cursor = to; };
+  if (node.kind === "array") {
+    node.items.forEach((item, index) => {
+      keep(item.start);
+      parts.push(patchedJson(text, item, before[index], after[index]));
+      cursor = item.end;
+    });
+    keep(node.end);
+    return parts.join("");
+  }
+  // A member that leaves writes the object again: a move only adds and changes members, so this keeps the rest byte for byte.
+  if (node.members.some(({ name }) => !Object.hasOwn(after, name))) return writtenValue(after, indentAt(text, node.start), compact);
+  for (const member of node.members) {
+    keep(member.value.start);
+    parts.push(patchedJson(text, member.value, before[member.name], after[member.name]));
+    cursor = member.value.end;
+  }
+  const added = Object.keys(after).filter((name) => !Object.hasOwn(before, name));
+  if (added.length === 0) { keep(node.end); return parts.join(""); }
+  const last = node.members.at(-1);
+  const indent = last === undefined ? `${indentAt(text, node.start)}  ` : indentAt(text, last.keyStart);
+  const close = node.end - 1;
+  const entries = added.map((name) => `${JSON.stringify(name)}: ${writtenValue(after[name], indent, compact)}`);
+  if (compact) {
+    keep(last === undefined ? close : last.value.end);
+    parts.push(`${last === undefined ? " " : ", "}${entries.join(", ")}${last === undefined ? " " : ""}`);
+  } else {
+    keep(last === undefined ? node.start + 1 : last.value.end);
+    parts.push(`${last === undefined ? "" : ","}${entries.map((entry) => `\n${indent}${entry}`).join(",")}`);
+    if (last === undefined) { parts.push(`\n${indentAt(text, node.start)}`); cursor = close; }
+  }
+  keep(node.end);
+  return parts.join("");
+}
+
+/**
+ * The text of a spec file with the component in the place of the one of its name. Only the values of the component that change are
+ * written again; every other byte of the file stays, the compact one-line objects of the file included (F1987-45.36).
+ */
+export function withComponent(text, component) {
+  const file = jsonNode(text, 0);
+  const components = file.members.find(({ name }) => name === "components").value;
+  const before = JSON.parse(text).components;
+  const at = before.findIndex((each) => each.name === component.name);
+  const node = components.items[at];
+  return `${text.slice(0, node.start)}${patchedJson(text, node, before[at], component)}${text.slice(node.end)}`;
 }
 
 /**
