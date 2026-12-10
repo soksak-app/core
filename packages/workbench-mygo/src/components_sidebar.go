@@ -424,7 +424,7 @@ func (s *Shell) sidebarTab(c *ui.Context, name, command, label, item string, par
 	}
 	button.Background(background)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(s.lineUp(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.fontStack("mono-system")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(s.lineUp(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
 	})
 	return button
 }

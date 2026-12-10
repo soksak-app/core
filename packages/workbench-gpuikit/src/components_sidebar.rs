@@ -1881,13 +1881,15 @@ impl SidebarTab {
             })
             .child(
                 div()
-                    .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("sidebar-tab-text"))
                     .line_height(self.look.line_up(
                         declarations().length("sidebar-tab-text"),
                         "sidebar-section-line",
+                    ))
+                    .stack_font(&FontStack::declared(
+                        declarations().font_stack("mono-system"),
                     ))
                     .child(self.label.clone()),
             );

@@ -607,8 +607,8 @@
             "kind": "text",
             "text": "label",
             "look": {
+              "mono": true,
               "wrap": "none",
-              "font": "ui-mono-font",
               "size": "sidebar-tab-text",
               "line": "sidebar-section-line"
             }
