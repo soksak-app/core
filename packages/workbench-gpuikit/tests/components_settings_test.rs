@@ -1520,8 +1520,9 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
         cards[0].origin.x + border + px(metric("u-6") + metric("set-label-w") + metric("u-6"))
     );
     assert!(field.origin.y > cards[0].origin.y + cards[0].size.height + px(metric("u-4")));
+    // The error line is controlsHelpLine of the spec, whose role is status in every host (docs/spec/components/controls.json).
     let error = element(&tree, "core.settings-tab.text-error");
-    assert_eq!(error.role, Some("alert"));
+    assert_eq!(error.role, Some("status"));
     assert!(
         error
             .facts
@@ -2063,9 +2064,10 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
             .press
             .is_none()
     );
+    // The error line is controlsHelpLine of the spec, whose role is status in every host (docs/spec/components/controls.json).
     assert_eq!(
         element(&tree, "core.settings-tab.text-error").role,
-        Some("alert")
+        Some("status")
     );
     let mut pressed: Vec<Press> = Vec::new();
     for name in [
@@ -3450,7 +3452,8 @@ fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box()
             > px(metric("set-desc-after-gap") + metric("set-grp-d-gap") + metric("set-text-help")),
         "the frame of the note holds its gaps and its line"
     );
-    assert!(line.size.width <= px(metric("w-reading")));
+    // w-reading is a width of the scale, not a chrome metric, and follows neither the text size nor the radius.
+    assert!(line.size.width <= px(declarations().scale_steps(13., 10.)["w-reading"]));
 }
 
 /// The description of a row is the paragraph ControlsRowDescription of the spec under the name of its row, within the label column

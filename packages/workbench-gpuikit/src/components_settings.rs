@@ -5084,7 +5084,7 @@ pub fn secret_control(
 }
 
 /// field_error draws the error line of a field whose message the page computes, the design's .set-help--err: the element
-/// core.settings-tab.text-error with the role alert, u-2 under the field, holding the icon badge-warn and the message at
+/// core.settings-tab.text-error with the role status, u-2 under the field, holding the icon badge-warn and the message at
 /// set-text-help in the no color, u-2 apart ([controls](../../../docs/spec/settings.md#controls)). The line is keyed by item, the key of
 /// its field, as mygo keys it and the page sets data-key.
 pub fn field_error(
