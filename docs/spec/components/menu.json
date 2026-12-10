@@ -541,6 +541,93 @@
       }
     },
     {
+      "name": "chromeBar",
+      "family": "menu",
+      "summary": "the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "controls",
+          "kind": "length"
+        },
+        {
+          "name": "brand",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "placed": true,
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "fixed": true,
+              "margin": [
+                "u-0",
+                "u-1",
+                "u-0",
+                "u-0"
+              ]
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "brand"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "titleBar": "controls",
+        "height": "height",
+        "align": "center",
+        "gap": "u-6",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "u-6"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "edge"
+        },
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome-bar",
+          "tag": "header"
+        }
+      }
+    },
+    {
       "name": "chromeBarAdd",
       "family": "menu",
       "summary": "the add button + at the end of a tab strip or of the column of the projects",

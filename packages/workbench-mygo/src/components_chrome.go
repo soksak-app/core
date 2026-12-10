@@ -80,15 +80,14 @@ func (s *Shell) modeValue(name string) string {
 
 // drawChrome draws the chrome bar of the window, a band of the card color with its edge under it: the logo, the tabs of the projects and the
 // switches. The project home has no layout, so its bar leaves out the project list and the balance.
-func (s *Shell) drawChrome(c *ui.Context, width float32) {
+func (s *Shell) drawChrome(c *ui.Context) {
 	browsing := s.browsing || s.opened() == nil
-	ui.Row(s.binder.Name(c, "core.chrome.bar", "")).Size(width, s.chromeHeight()).Padding(0, s.step("u-4"), 0, s.metrics.spacePad+s.controlsWidth).AlignItems(ui.Center).Gap(s.step("u-6")).
-		Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).DragWindow().
-		ObserveInput(s.placeInput(FrameScope())).Role(ui.RoleGroup).Label("core.chrome.bar").Children(func() {
-		// The logo is chromeBrand of docs/spec/components/menu.json; its margin is the place of the bar.
-		ui.Row(c).Shrink(0).MarginEnd(s.frameLength(s.step("u-1"))).Children(func() {
-			s.chromeBrand(c, "core.chrome.projects", "core.projects.browse", "soksak", "brand-logo", nil)
-		})
+	// The bar is chromeBar of docs/spec/components/menu.json; the frame scope takes the text size input over it.
+	s.chromeBar(c, "core.chrome.bar", s.chromeHeight(), s.controlsWidth, func() {
+		// The logo is chromeBrand of docs/spec/components/menu.json.
+		s.chromeBrand(c, "core.chrome.projects", "core.projects.browse", "soksak", "brand-logo", nil)
+	}, func() {
+		// The project tabs take the room of the bar that is left, tabs-gap apart.
 		ui.Row(c).Grow(1).MinWidth(0).Clip().AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(func() {
 			if !browsing && s.projectTabsPlace() == "top" {
 				for _, project := range s.projects {
@@ -99,7 +98,7 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 		})
 		s.drawSettingsChip(c)
 		s.chromeTools(c, func() { s.drawChromeActs(c, browsing) })
-	})
+	}).ObserveInput(s.placeInput(FrameScope()))
 }
 
 // drawChromeActs draws the window tools of the title bar for the screen in front (docs/spec/external-sidebars.md#window-tools): on the
@@ -365,6 +364,21 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 }
 
 // generated:end chromeBarAdd
+// generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeBar draws the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the
+// settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start as the element name, which
+// is also its label: a row, and each nested part draws its items. It returns the row, which its caller places.
+func (s *Shell) chromeBar(c *ui.Context, name string, height, controls float32, brand, children func()) ui.Element {
+	return ui.Row(s.binder.Name(c, name, "")).Height(height).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-6")+controls).FillWidth().DragWindow().AlignItems(ui.Center).Gap(s.step("u-6")).Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).Role(ui.RoleGroup).Label(name).Children(func() {
+		ui.Row(c).Margin(0, s.step("u-1"), 0, 0).Shrink(0).Children(func() {
+			brand()
+		})
+		children()
+	})
+}
+
+// generated:end chromeBar
 
 // generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 

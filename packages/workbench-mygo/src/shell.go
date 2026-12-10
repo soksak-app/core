@@ -1615,7 +1615,7 @@ func (s *Shell) View(c *ui.Context) {
 		root.Blur(s.dialogBackdropBlur()).Cache()
 	}
 	root.Children(func() {
-		s.drawChrome(c, width)
+		s.drawChrome(c)
 		switch {
 		case s.settingsTabInFront():
 			// The settings tab stands in the content rectangle and no surface of the window is drawn meanwhile, so each surface stays

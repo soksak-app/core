@@ -401,7 +401,7 @@ const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
 const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", "hidden", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", "titleBar", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -1972,6 +1972,13 @@ export function readSpec(spec, declaration) {
       } else if (value.padX !== undefined) metric(name, "padX", value.padX);
       for (const key of ["gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key]);
       if (value.sticky !== undefined && value.sticky !== true) refuse(name, "the look sticky is not true");
+      // A title bar names the length parameter of the width of the window controls, which it keeps beyond the start of its padding
+      // (F1987-27.81).
+      if (value.titleBar !== undefined) {
+        if (kind !== "row" || params.get(value.titleBar)?.kind !== "length") refuse(name, `the look titleBar ${value.titleBar} is no length parameter of a row`);
+        if (bare) refuse(name, "a title bar needs an element name");
+        if (!Array.isArray(value.padding)) refuse(name, "a title bar needs a padding, beyond whose start it keeps the window controls");
+      }
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js), or the line of
       // a text step or a named line step between the top and the bottom side of the padding of the row (space padding), which the height
       // of the component gives a layout of each host (F1987-6.46, F1987-6.48).
@@ -3984,10 +3991,22 @@ function pageRowFactory(component) {
     ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
     ...flagModifiers.map((flag) => `  root.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${kebab(flag.name)}`)}, ${flag.name});`),
     ...choices.map((param) => `  root.dataset.${param.name} = ${param.name};`),
-    ...(list === undefined ? [] : ["  const doc = root.ownerDocument;", ...pageChildNodes(component, list, "root", true)]),
+    ...(list === undefined ? (component.look.titleBar === undefined ? [] : ["  const doc = root.ownerDocument;", ...pageTitleBarDrag(component, ["  root.append();"])])
+      : ["  const doc = root.ownerDocument;", ...pageTitleBarDrag(component, pageChildNodes(component, list, "root", true))]),
     "  return root;",
     "}",
   ].join("\n") + (component.place === undefined ? "" : pagePlaceFunction(component)) + pageBars(component);
+}
+
+/**
+ * The nodes of a row with the drag layer of a title bar first (F1987-27.81): a div of the class <class>__drag under the items, which the page
+ * host makes the area that moves the window, so a press on an item never moves it.
+ */
+function pageTitleBarDrag(component, lines) {
+  if (component.look.titleBar === undefined) return lines;
+  const at = lines.findLastIndex((line) => line.startsWith("  root.append("));
+  return ["  const dragEl = doc.createElement(\"div\");", `  dragEl.className = ${JSON.stringify(`${component.targets.page.class}__drag`)};`, ...lines.slice(0, at),
+    lines[at].replace("  root.append(", "  root.append(dragEl, ").replace("dragEl, )", "dragEl)"), ...lines.slice(at + 1)];
 }
 
 /** Whether a value of a tone is a ring {ring: token}, which a dot draws as an inset ring of the width bw and no fill (F1987-6.81). */
@@ -8386,7 +8405,16 @@ function pagePartRules(component) {
     // A row of the look hidden keeps its hidden attribute over its display, as the surface state of a card once its surface is ready
     // (F1987-32.17); mygo and gpuikit draw no row that the caller hides.
     const hiddenRule = look.hidden === true ? [`${selector}[hidden]{display:none}`] : [];
-    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
+    // A title bar is the title bar row that frame-text.js measures (--chrome-row), selects no text, and keeps the width of the window controls, the root
+    // property --<length>-w that the page host sets, beyond the start of its padding. Its drag layer lies under its items; an item that is
+    // no button passes a press on its empty room to the drag layer, and its own items take theirs (F1987-27.81).
+    const drag = `.${component.targets.page.class}__drag`;
+    const start = look.titleBar === undefined ? undefined : paddingSides(look.padding)[3];
+    const titleBar = look.titleBar === undefined ? [] : [
+      `${selector}{position:relative;height:var(--chrome-row);user-select:none;padding-left:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--${kebab(look.titleBar)}-w))}`,
+      `${drag}{position:absolute;inset:0;z-index:0}`, `${selector} > :not(${drag}){position:relative;z-index:1}`,
+      `${selector} > :not(${drag}):not(button){pointer-events:none}`, `${selector} > :not(${drag}):not(button) > *{pointer-events:auto}`];
+    return [...root, `${selector}{${out.join(";")}}`, ...titleBar, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true)].join("\n");
   }
   return pageTextRules(component);
@@ -8754,6 +8782,8 @@ function goStructure(look, frame = false, depth = "depth", box = false) {
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
+  // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+  if (look.titleBar !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}${look.titleBar}`;
   if (look.padding !== undefined && !box) chain += `.Padding(${sides.join(", ")})`;
   if (look.margin !== undefined) chain += `.Margin(${paddingSides(look.margin).map(length).join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
@@ -9430,6 +9460,8 @@ function goRow(component) {
   if (padX !== undefined) chain += `.Padding(0, ${padX}, 0, ${padX})`;
   // A row draws its border on itself, so its padding and its widths are its own and no box of a text is around it (F1987-6.98).
   chain += goStructure(look, look.frame === true, depth, false) + goSelf(look);
+  // A title bar moves the window; mygo gives a press on an item to the item (F1987-27.81).
+  if (look.titleBar !== undefined) chain += ".DragWindow()";
   // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;
@@ -10520,6 +10552,8 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
     paddingSides(look.padding).forEach((side, at) => {
       const indent = at === 3 && look.indent !== undefined ? `${step(look.indent)} * self.${rustSnake(depth)} as f32` : null;
       if (indent !== null) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}${indent})`);
+      // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+      else if (at === 3 && look.titleBar !== undefined) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}self.${rustSnake(look.titleBar)})`);
       else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
@@ -12558,6 +12592,8 @@ function rustRow(component) {
   calls.push(...rustPlaceCalls(component));
   // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
   calls.push(...rustStructure(look, (name) => `self.look.length(${JSON.stringify(name)})`, depths[0]), ...rustSelf(look));
+  // A title bar is the area of the window that moves it; gpui gives a press on an item to the item (F1987-27.81).
+  if (look.titleBar !== undefined) calls.push(".window_control_area(gpui_kit::WindowControlArea::Drag)");
   const tracks = grid ? rustGridTracks(look, rowLength) : [];
   if (grid) calls.push(".grid_template_cols(cols)", ...(look.rows === undefined ? [] : [".grid_template_rows(rows)"]));
   // A row of the height of its padding has the height that its function gives a layout (F1987-6.46).

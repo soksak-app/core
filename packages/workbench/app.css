@@ -81,27 +81,22 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 :root{--controls-w:0px}
 /* Frame text scale (docs/spec/text-size.md). The first row never becomes smaller than --chrome-h, and when the enlarged tab row
    is higher, the row follows that height. The column of the project tabs zooms too, so its width grows with its text. */
-:root[data-frame-text] .chrome-bar > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
+:root[data-frame-text] .chrome-bar__lead > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
 :root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}
 /* The first row takes its scaled height in whole pixels, which is the title bar height that the page gives the host
    (chromeRow of frame-text.js, docs/spec/native-surfaces.md#title-bar-height). The rows above and left of the plane need no
    such rounding for the plane: the stage puts the plane on the device pixel grid (alignPlane of device-grid.js). */
 /* The root holds it, so the toasts and the notice center below the row read the same height. */
 :root{--chrome-row:round(nearest,max(var(--chrome-h),calc(var(--chrome-row-h) * var(--frame-text))),var(--pixel))}
-.chrome-bar{position:relative;flex:0 0 var(--chrome-row);height:var(--chrome-row);display:flex;align-items:center;
-  gap:var(--u-6);padding:0 var(--u-4) 0 calc(var(--u-6) + var(--controls-w));
-  border-bottom:var(--bw) solid var(--edge);background:var(--card);user-select:none}
-/* Area that drags the window. It covers the whole bar, and the tabs and buttons are placed above it.
-
-   The tab strip occupies the whole center of the bar, so the strip does not receive presses and only the tabs inside it do.
-   Otherwise no draggable area would remain. */
+/* generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.chrome-bar{display:flex;align-items:center;gap:var(--u-6);flex:0 0 auto;padding:0 var(--u-4) 0 var(--u-6);width:var(--fill);border-bottom:var(--bw) solid var(--edge);background:var(--card)}
+.chrome-bar{position:relative;height:var(--chrome-row);user-select:none;padding-left:calc(var(--u-6) + var(--controls-w))}
 .chrome-bar__drag{position:absolute;inset:0;z-index:0}
-.chrome-bar .brand,.chrome-bar .tabs,.chrome-bar .settings-chip,.chrome-bar__acts{position:relative;z-index:1}
-.chrome-bar .tabs{pointer-events:none}
-.chrome-bar .tabs > *{pointer-events:auto}
-/* This text does not receive presses. A press reaches the drag area below. */
-/* The logo, chromeBrand, keeps u-1 after it in the bar. */
-.chrome-bar > .brand{margin-right:var(--u-1)}
+.chrome-bar > :not(.chrome-bar__drag){position:relative;z-index:1}
+.chrome-bar > :not(.chrome-bar__drag):not(button){pointer-events:none}
+.chrome-bar > :not(.chrome-bar__drag):not(button) > *{pointer-events:auto}
+.chrome-bar__lead{display:flex;margin:0 var(--u-1) 0 0;flex:0 0 auto}
+/* generated:end chromeBar */
 
 
 /* generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */

@@ -4031,7 +4031,7 @@
       "name": "chromeBar",
       "family": "menu",
       "summary": "The title bar of the window: a band that holds the brand, the project tabs, the settings tab chip and the tools, and that drags the window.",
-      "spec": null,
+      "spec": "chromeBar",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4050,40 +4050,20 @@
           "symbol": ".chrome-bar"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome-bar__drag"
-        },
-        {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "chromeBar"
-        },
-        {
-          "file": "packages/workbench/title-tools.js",
-          "symbol": "titleTools"
-        },
-        {
-          "file": "packages/workbench/index.html",
-          "symbol": "drawBars"
+          "symbol": "chromeBarElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawChrome"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawChromeActs"
+          "symbol": "chromeBar"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "ChromeBar"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "chrome_height"
         }
       ]
     },

@@ -37,9 +37,9 @@ const written = (target, index = 0) => {
 test("a title bar drags the window and keeps the window controls beyond its start on every host", () => {
   const factory = written("page");
   assert.match(factory, /dragEl\.className = "sample-bar__drag";/);
-  assert.match(factory, /root\.append\(dragEl, /);
+  assert.match(factory, /root\.append\(dragEl[,)]/);
   const rules = written("page", 1);
-  assert.ok(rules.includes(".sample-bar{position:relative;height:var(--chrome-row);padding-left:calc(var(--u-6) + var(--controls-w))}"), rules);
+  assert.ok(rules.includes(".sample-bar{position:relative;height:var(--chrome-row);user-select:none;padding-left:calc(var(--u-6) + var(--controls-w))}"), rules);
   assert.ok(rules.includes(".sample-bar__drag{position:absolute;inset:0;z-index:0}"), rules);
   assert.ok(rules.includes(".sample-bar > :not(.sample-bar__drag){position:relative;z-index:1}"), rules);
   const go = written("mygo");

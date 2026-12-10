@@ -11873,7 +11873,7 @@ impl Render for Shell {
             .on_up(release_pointer(&draw))
             .on_left_release(release_frame(&draw))
             .on_key(&self.root_focus, press_key(&draw))
-            .part(chrome_bar(&draw, width));
+            .part(chrome_bar(&draw));
         // The settings tab and the project home draw with the look of a page, at no text size factor.
         let page = Draw {
             look: applied.page().expect("the applied theme"),

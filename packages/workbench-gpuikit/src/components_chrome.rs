@@ -7,7 +7,7 @@ use std::rc::Rc;
 use gpui_kit::{
     AnyElement, App, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, WindowControlArea,
+    StatefulInteractiveElement, Styled, Window,
     base::{TextSelection, TextSelectionLayer, input::Copy},
     div,
     prelude::FluentBuilder,
@@ -134,103 +134,6 @@ impl RenderOnce for ChromeToolSeparator {
 }
 
 // generated:end chromeToolSeparator
-
-/// ChromeBar is the bar of the window, a band of the card color with its edge under it: the brand, the tabs of the projects, which
-/// take the room that is left, the chip of the settings tab and the tools. The bar moves the window, and the controls of the window
-/// keep controls_width at its start. It is the element of its name with the role group.
-#[derive(IntoElement)]
-pub struct ChromeBar {
-    binder: Rc<Binder>,
-    name: SharedString,
-    width: Pixels,
-    controls_width: Pixels,
-    look: FrameLook,
-    brand: Option<AnyElement>,
-    tabs: Vec<AnyElement>,
-    chip: Option<AnyElement>,
-    tools: Vec<AnyElement>,
-}
-
-impl ChromeBar {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        (width, controls_width): (Pixels, Pixels),
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            width,
-            controls_width,
-            look,
-            brand: None,
-            tabs: Vec::new(),
-            chip: None,
-            tools: Vec::new(),
-        }
-    }
-
-    pub fn brand(mut self, brand: impl IntoElement) -> Self {
-        self.brand = Some(brand.into_any_element());
-        self
-    }
-
-    pub fn tab(mut self, tab: impl IntoElement) -> Self {
-        self.tabs.push(tab.into_any_element());
-        self
-    }
-
-    pub fn chip(mut self, chip: impl IntoElement) -> Self {
-        self.chip = Some(chip.into_any_element());
-        self
-    }
-
-    pub fn tool(mut self, tool: impl IntoElement) -> Self {
-        self.tools.push(tool.into_any_element());
-        self
-    }
-}
-
-impl RenderOnce for ChromeBar {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let look = self.look;
-        let p = look.palette;
-        let bar = div()
-            .id(ElementId::Name(self.name.clone()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .w(self.width)
-            .h(chrome_height(&look))
-            .pl(d.length("u-6") + self.controls_width)
-            .pr(d.length("u-4"))
-            .gap(d.length("u-6"))
-            .bg(p.card)
-            .border_b(p.bw)
-            .border_color(p.edge)
-            .window_control_area(WindowControlArea::Drag)
-            // The brand is ChromeBrand of docs/spec/components/menu.json; its margin is the place of the bar.
-            .children(
-                self.brand
-                    .map(|brand| div().flex_none().mr(look.step("u-1")).child(brand)),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .gap(look.length("tabs-gap"))
-                    .children(self.tabs),
-            )
-            .children(self.chip)
-            .child(ChromeTools::new(look).children(self.tools));
-        Bound::new(self.binder, self.name, bar).role("group")
-    }
-}
 
 /// Down is the handler that the pointer going down runs with the place in the window where it went down.
 type Down = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
@@ -1407,6 +1310,92 @@ impl RenderOnce for ChromeBarAdd {
 }
 
 // generated:end chromeBarAdd
+// generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBar is the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the
+/// settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start: a row in card, recorded
+/// as the element of its name with the role group. Its children are its items.
+#[derive(IntoElement)]
+pub struct ChromeBar {
+    binder: Rc<Binder>,
+    name: SharedString,
+    height: Pixels,
+    controls: Pixels,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    brand: Vec<gpui_kit::AnyElement>,
+}
+
+impl ChromeBar {
+    /// new returns the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        height: Pixels,
+        controls: Pixels,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            height,
+            controls,
+            look: look.unframed(),
+            children: Vec::new(),
+            brand: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// brand adds part as the next part of the brand of the row.
+    pub fn brand(mut self, part: impl IntoElement) -> Self {
+        self.brand.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ChromeBar {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ChromeBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(self.height)
+            .gap(self.look.step("u-6"))
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-6") + self.controls)
+            .w_full()
+            .window_control_area(gpui_kit::WindowControlArea::Drag)
+            .bg(p.card)
+            .border_b(p.bw)
+            .border_color(p.edge)
+            .child(
+                div()
+                    .flex()
+                    .mr(self.look.step("u-1"))
+                    .flex_none()
+                    .children(self.brand),
+            )
+            .children(self.children);
+        Bound::new(self.binder, self.name, row).role("group")
+    }
+}
+
+// generated:end chromeBar
 
 // generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 

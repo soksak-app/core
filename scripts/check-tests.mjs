@@ -3183,7 +3183,7 @@ const FEATURE_LINKS = [
     id: "F1700",
     expected: "A press on an element of the title bar runs its command, and the status of the settings tab is null while the window has no settings tab.",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: ".chrome-bar .brand,.chrome-bar .tabs,.chrome-bar .settings-chip,.chrome-bar__acts{position:relative;z-index:1}" },
+      { file: "packages/workbench/app.css", symbol: ".chrome-bar > :not(.chrome-bar__drag){position:relative;z-index:1}" },
       { file: "packages/workbench/settings-ui.js", symbol: "if (root === null || !open) return null;" },
     ],
     tests: [
@@ -3387,7 +3387,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1217-18-17",
-    implementation: [{ file: "packages/workbench/app.css", symbol: "gap:var(--u-6);padding:0 var(--u-4)" }],
+    implementation: [{ file: "packages/workbench/app.css", symbol: "gap:var(--u-6);flex:0 0 auto;padding:0 var(--u-4)" }],
     tests: [{ file: "packages/workbench/test/chrome-bar-gap.test.mjs", id: "the title bar spaces its items by the step u-6 of the scale, the nearest step to the design gap" }],
     expected: "The title bar spaces its items by the step u-6 of the scale, 12px, the nearest step to the design .tb gap of 10px.",
     levels: ["unit"],
