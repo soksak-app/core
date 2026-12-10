@@ -41,7 +41,10 @@ test("mygo checks a choice only where its method takes it as a string", () => {
 test("a mygo select binds no handle of its popup that it does not read", () => {
   for (const name of ["controlsSelect", "genericSelect"]) {
     const go = writerOf("mygo")(generator.repositorySpec().find((component) => component.name === name));
-    assert.match(go, /\n\tselector\.Popup\(func\(panel ui\.Element\) \{/, name);
-    assert.doesNotMatch(go, /panel := selector\.Popup/, name);
+    // The select binds the handle of its popup because it reads it after the popup: the close as the focus leaves the box and its list
+    // reads panel.FocusWithin() (F1987-66.15). A handle that no line after the popup reads would be a finding.
+    assert.match(go, /\n\tpanel := selector\.Popup\(func\(panel ui\.Element\) \{/, name);
+    const after = go.slice(go.lastIndexOf("\n\t})\n") + 1);
+    assert.match(after, /within := trigger\.Focused\(\) \|\| panel\.FocusWithin\(\)/, `${name} binds a handle of its popup that it does not read`);
   }
 });
