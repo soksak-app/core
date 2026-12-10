@@ -12,11 +12,27 @@ import { readSpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
-const read = (component) => readSpec({ components: [component] }, DECLARATION)[0];
+/** A part that holds a group of its page class, which a row of reveal names by its component name in its of. */
+const holder = (name, group) => ({
+  name,
+  family: "home",
+  summary: "a sample part that holds the group of its page class",
+  element: null,
+  role: null,
+  params: [{ name: "items", kind: "children" }],
+  parts: { kind: "row", children: "items" },
+  look: { group },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: group } },
+});
+const holders = [holder("sampleRow", "sample-row"), holder("sampleCard", "sample-card")];
+const readWith = (...components) => readSpec({ components: [...holders, ...components] }, DECLARATION).at(-1);
+const read = (component) => readWith(component);
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 const refused = (component, pattern) => assert.throws(() => read(component), pattern);
 
-/** A row of no element name shown while selected or pinned is set or while the pointer is over the row of the group sample-row. */
+/** A row of no element name shown while selected or pinned is set or while the pointer is over the part sampleRow. */
 const actions = (reveal = {}, change = {}) => ({
   name: "sampleActions",
   family: "home",
@@ -25,7 +41,7 @@ const actions = (reveal = {}, change = {}) => ({
   role: null,
   params: [{ name: "items", kind: "children" }, { name: "selected", kind: "flag" }, { name: "pinned", kind: "flag" }],
   parts: { kind: "row", children: "items" },
-  look: { gap: "home-ra-gap", fixed: true, reveal: { flags: ["selected", "pinned"], hover: "sample-row", ...reveal } },
+  look: { gap: "home-ra-gap", fixed: true, reveal: { flags: ["selected", "pinned"], on: "hover", of: "sampleRow", ...reveal } },
   states: [],
   behaviors: [],
   targets: { page: { class: "sample-actions" } },
@@ -33,11 +49,14 @@ const actions = (reveal = {}, change = {}) => ({
 });
 
 test("the reader takes a row shown by its flags and the hover of a group, and refuses a flag or a group it does not know", () => {
-  assert.deepEqual(read(actions()).look.reveal, { flags: ["selected", "pinned"], hover: "sample-row" });
+  assert.deepEqual(read(actions()).look.reveal, { flags: ["selected", "pinned"], on: "hover", of: "sampleRow", group: "sample-row" });
   refused(actions({ flags: ["chosen"] }), /the look reveal flag chosen is no flag parameter/);
   refused(actions({ flags: ["selected", "selected"] }), /the look reveal names the flag selected twice/);
-  refused(actions({ hover: "Sample Row" }), /the look reveal hover Sample Row is no group name/);
-  refused(actions({ flags: [], hover: undefined }), /the look reveal needs flags/);
+  refused(actions({ of: "Sample Row" }), /the look reveal of Sample Row is no component name/);
+  refused(actions({ of: "sampleMissing" }), /the look reveal of sampleMissing is no component of the spec/);
+  refused(actions({ on: "focus" }), /the look reveal on focus is not hover/);
+  refused(actions({ on: undefined }), /the look reveal of needs on hover/);
+  refused(actions({ flags: [], of: undefined, on: undefined }), /the look reveal needs flags/);
   refused(actions({ shown: true }), /unknown field shown/);
 });
 
@@ -85,7 +104,8 @@ test("a row of reveal that leaves takes no place until a flag or the hover of it
 // (settingsFoldBox, .set-group[data-folded="true"] > .set-box of the design; F1987-31.06).
 test("a row of reveal of no group shows by its flags only, on every host", () => {
   const spec = actions({ leave: true });
-  delete spec.look.reveal.hover;
+  delete spec.look.reveal.on;
+  delete spec.look.reveal.of;
   const row = read(spec);
   assert.deepEqual(row.look.reveal, { flags: ["selected", "pinned"], leave: true });
   const rules = writerOf("page", 1)(row);
@@ -100,15 +120,15 @@ test("a row of reveal of no group shows by its flags only, on every host", () =>
   assert.doesNotMatch(rust, /group_hover/);
 });
 
-/** A row that leaves, shown by the hover of the group sample-card or by the keyboard focus inside it, as the fold of a sidebar head. */
+/** A row that leaves, shown by the hover of the part sampleCard or by the keyboard focus inside it, as the fold of a sidebar head. */
 const fold = (reveal = {}) => actions({}, {
   params: [{ name: "item", kind: "item" }, { name: "items", kind: "children" }],
-  look: { fixed: true, reveal: { flags: [], hover: "sample-card", focus: "group", leave: true, ...reveal } },
+  look: { fixed: true, reveal: { flags: [], on: "hover", of: "sampleCard", focus: "group", leave: true, ...reveal } },
 });
 
-test("a row of reveal may show by the hover of its group and by the focus inside the group", () => {
-  assert.deepEqual(read(fold()).look.reveal, { flags: [], hover: "sample-card", focus: "group", leave: true });
-  refused(fold({ hover: undefined }), /the look reveal focus group needs a hover/);
+test("a row of reveal may show by the hover of the part it names and by the focus inside that part", () => {
+  assert.deepEqual(read(fold()).look.reveal, { flags: [], on: "hover", of: "sampleCard", group: "sample-card", focus: "group", leave: true });
+  refused(fold({ on: undefined, of: undefined }), /the look reveal focus group needs of/);
   refused(fold({ focus: "yes" }), /the look reveal focus is not true/);
   const rules = writerOf("page", 1)(read(fold()));
   assert.ok(rules.includes(".sample-card:hover .sample-actions,.sample-card:focus-within .sample-actions{display:flex}"), rules);
@@ -117,4 +137,46 @@ test("a row of reveal may show by the hover of its group and by the focus inside
   const rust = writerOf("gpuikit")(read(fold())).replace(/\s+/g, "");
   assert.ok(rust.includes(".when(!(within),|row|{"), rust);
   assert.ok(rust.includes('group_hover("sample-card",|style|style.flex())'), rust);
+});
+
+// The of of a reveal names any part of the spec: the row shows while the pointer is over the element of that part, keyed by its page class,
+// whether or not the part is a row of a group of its own.
+test("a row of reveal of a part shows while the pointer is over the page class of that part", () => {
+  const frame = { ...holder("sampleFrame", "sample-frame"), look: {} };
+  const row = readSpec({ components: [...holders, frame, actions({ of: "sampleFrame" })] }, DECLARATION).at(-1);
+  assert.deepEqual(row.look.reveal, { flags: ["selected", "pinned"], on: "hover", of: "sampleFrame", group: "sample-frame" });
+  assert.ok(writerOf("page", 1)(row).includes(',.sample-frame:hover .sample-actions{opacity:var(--opaque)}'), writerOf("page", 1)(row));
+  assert.ok(writerOf("gpuikit")(row).includes('group_hover("sample-frame", |style| style.opacity(1.))'), writerOf("gpuikit")(row));
+});
+
+// A row of reveal that has a hover and no flag, as the edge of a hidden side, is at no opacity until the hover of its part shows it: gpuikit
+// keeps no hovered parameter, so it writes the rest and the group hover without a condition, not a when of no term.
+test("gpuikit shows a row of reveal of a hover and no flag by the group hover alone, with no empty condition", () => {
+  const row = read(actions({ flags: [] }, { params: [{ name: "items", kind: "children" }] }));
+  const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
+  assert.doesNotMatch(rust, /when\(!\(\)/);
+  assert.ok(rust.includes('.opacity(0.).group_hover("sample-row",|style|style.opacity(1.))'), rust);
+});
+
+// A row of reveal may draw a hover look: while the hover of its part shows it, the row takes a dashed border of its color and a background
+// (the design .area:hover .edge, docs/design/settings-projects-plugins.html line 78), in the page, mygo and gpuikit alike (F1987-42.19).
+test("a row of reveal draws its hover look of a border and a background while the hover of its part shows it", () => {
+  const row = read(actions({ hoverLook: { border: "line2", background: "card" } }));
+  assert.deepEqual(row.look.reveal.hoverLook, { border: "line2", background: "card" });
+  const rules = writerOf("page", 1)(row);
+  assert.ok(rules.includes(".sample-row:hover .sample-actions{border:var(--bw) dashed var(--line2);background:var(--card)}"), rules);
+  const drawn = writerOf("mygo")(row);
+  assert.ok(drawn.includes("\tif hovered {\n\t\trow.Border(s.palette.BorderWidth, s.palette.Line2).BorderStyle(ui.BorderDashed).Background(s.palette.Card)\n\t}"), drawn);
+  const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
+  assert.ok(rust.includes('.group_hover("sample-row",|style|{style.opacity(1.).border(self.look.palette.bw).border_dashed().border_color(self.look.palette.line2).bg(self.look.palette.card)})'), rust);
+  // The row without a hover look keeps its output: its page rule has no border and its hover is the opacity alone.
+  assert.doesNotMatch(writerOf("page", 1)(read(actions())), /border:var\(--bw\) dashed/);
+  assert.ok(writerOf("gpuikit")(read(actions())).includes('group_hover("sample-row", |style| style.opacity(1.))'));
+});
+
+test("the reader refuses a hover look without a part, with no color, or with a field or a token it does not know", () => {
+  refused(actions({ of: undefined, on: undefined, hoverLook: { border: "line2" } }), /the look reveal hoverLook needs of, the part whose hover shows it|the look reveal of needs on hover/);
+  refused(actions({ hoverLook: {} }), /the look reveal hoverLook names no border and no background/);
+  refused(actions({ hoverLook: { border: "line2", shadow: "card" } }), /unknown field shadow/);
+  refused(actions({ hoverLook: { background: "mauve" } }), /the look reveal hoverLook background mauve is no theme token/);
 });

@@ -2112,6 +2112,7 @@ func (s *Shell) settingsBrowseCategory(c *ui.Context, name, choice, label, item 
 			button.Background(s.palette.Bg)
 			countColor := s.palette.Muted
 			if on {
+				button.FontWeight(s.weight("weight-strong"))
 				color = s.palette.Fg
 				border = faded(s.palette.Rail, s.chromePercent("set-cat-on-border-mix"))
 				countColor = s.palette.Fg2

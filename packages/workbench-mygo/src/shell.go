@@ -118,9 +118,9 @@ type metrics struct {
 	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, textControlAtBase, textCaptionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad               float32
 	spaceStripPad, spaceStripPadY, spaceTabPad float32
-	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side; sidebarEdgeOffset is the
-	// share of the window length left out at each end of a left, right, top or bottom edge (design: .edge, docs/design/settings-projects-plugins.html).
-	sidebarEdgeW, sidebarEdgeInset, sidebarEdgeOffset float32
+	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side (design: .edge,
+	// docs/design/settings-projects-plugins.html). The share at each end is the percent of the generated sidebarEdge.
+	sidebarEdgeW, sidebarEdgeInset float32
 	barTabAtBase                                      float32
 	sidebarSectionAtBase                              float32
 	sidebarSectionLine                                float32
@@ -345,11 +345,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("chrome-row-h", &m.chromeRowH)
 	read("sidebar-edge-w", &m.sidebarEdgeW)
 	read("sidebar-edge-inset", &m.sidebarEdgeInset)
-	if offset, ok := declared.Fraction("sidebar-edge-offset"); ok {
-		m.sidebarEdgeOffset = float32(offset)
-	} else {
-		failed = fmt.Errorf("the chrome metric sidebar-edge-offset is not a percentage")
-	}
 	read("statusbar-pad", &m.statusbarPad)
 	read("statusbar-gap", &m.statusbarGap)
 	read("statusbar-text", &m.statusbarText)

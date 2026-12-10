@@ -425,6 +425,7 @@ func (s *Shell) homeRowMetaLine(c *ui.Context, text string) {
 
 // generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
+// hovered is the hover of the part homeRow, which the caller passes; the row shows while it holds.
 // homeRowActions draws the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or
 // under the pointer: a row of no element name, and buttons draws its items.
 func (s *Shell) homeRowActions(c *ui.Context, buttons func(), selected, pinned, hovered bool) {

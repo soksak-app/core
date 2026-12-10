@@ -210,22 +210,6 @@ pub fn sidebar_content(
     div().w(px(width)).h(px(height)).children(children)
 }
 
-/// side_surface draws the surface of a side of a card in its place, with the card background.
-pub fn side_surface(
-    place: Bounds<Pixels>,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .absolute()
-        .left(place.origin.x)
-        .top(place.origin.y)
-        .w(place.size.width)
-        .h(place.size.height)
-        .bg(look.card)
-        .children(children)
-}
-
 /// sidebar_whole draws the whole of a sidebar at its size, clipped to it.
 pub fn sidebar_whole(
     width: f32,
@@ -1036,6 +1020,480 @@ impl RenderOnce for SidebarStatus {
 }
 
 // generated:end sidebarStatus
+
+// generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarGripDrag is the value that GPUI carries while a SidebarGrip is dragged: the key of the seam.
+#[derive(Clone, Debug)]
+pub struct SidebarGripDrag {
+    pub key: String,
+}
+
+/// SidebarGrip is the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded side
+/// shows three dots at its center, the band on the inner edge of its side of its parent, the element of its name of the role separator.
+#[derive(IntoElement)]
+pub struct SidebarGrip {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    side: SharedString,
+    folded: bool,
+    title: SharedString,
+    press: Option<Press>,
+    size: Option<(SharedString, serde_json::Value)>,
+    look: FrameLook,
+}
+
+impl SidebarGrip {
+    /// new returns the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded
+    /// side shows three dots at its center, the element name keyed by key on the inner edge of side, top, bottom, left or right, folded
+    /// while folded is set and named by title.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        side: impl Into<SharedString>,
+        folded: bool,
+        title: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            side: crate::components::choice_or(
+                "sidebarGrip",
+                "side",
+                side.into(),
+                "left",
+                &["top", "bottom", "left", "right"],
+            ),
+            folded,
+            title: title.into(),
+            press: None,
+            size: None,
+            look,
+        }
+    }
+
+    /// on_press sets the handler that a press runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// size records command with params as the command that a drag of the seam runs.
+    pub fn size(mut self, command: impl Into<SharedString>, params: serde_json::Value) -> Self {
+        self.size = Some((command.into(), params));
+        self
+    }
+}
+
+impl RenderOnce for SidebarGrip {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let (thick, dot, spacing) = (
+            d.length("divider"),
+            d.length("grip-dot"),
+            d.length("grip-dot-spacing"),
+        );
+        let rest = crate::components::mix(
+            self.look.palette.muted,
+            declarations().share("sp-grip-mix"),
+            crate::components::transparent(),
+        );
+        let active = self.look.palette.focus;
+        let across = matches!(self.side.as_ref(), "top" | "bottom");
+        let group = SharedString::from(format!("{}:{}", self.name, self.key));
+        let look = crate::components::Look {
+            palette: self.look.palette,
+            size: self.look.size,
+        };
+        let press = self.press.clone();
+        let strip = crate::components::accessible(
+            div().id(ElementId::Name(group.clone())),
+            "separator",
+            self.title.clone(),
+        )
+        .group(group.clone())
+        .absolute()
+        .map(|strip| match self.side.as_ref() {
+            "top" => strip.left_0().right_0().bottom_0().h(thick),
+            "bottom" => strip.left_0().right_0().top_0().h(thick),
+            "left" => strip.top_0().bottom_0().right_0().w(thick),
+            _ => strip.top_0().bottom_0().left_0().w(thick),
+        })
+        .map(|strip| match (self.folded, across) {
+            (true, _) => strip.cursor_pointer(),
+            (false, true) => strip.cursor_row_resize(),
+            (false, false) => strip.cursor_col_resize(),
+        })
+        .tipped(self.title.clone(), look)
+        .when_some(press.clone(), |strip, press| {
+            strip.on_click(move |_, window, cx| press(window, cx))
+        })
+        .on_drag(
+            SidebarGripDrag {
+                key: self.key.to_string(),
+            },
+            |_, _, _, cx| {
+                // The side follows the pointer, so the pointer carries no view.
+                gpui_kit::AppContext::new(cx, |_| gpui_kit::EmptyView)
+            },
+        )
+        .when(self.folded, |strip| {
+            // The dots stand spacing apart from center to center along the side, as the shadows of the page dot do.
+            let dots = (0..3).map(|_| {
+                div()
+                    .flex_shrink_0()
+                    .size(dot)
+                    .rounded(dot / 2.)
+                    .bg(rest)
+                    .group_hover(group.clone(), |dot| dot.bg(active))
+            });
+            strip.flex().items_center().justify_center().child(
+                div()
+                    .flex()
+                    .map(|row| match across {
+                        true => row.flex_row(),
+                        false => row.flex_col(),
+                    })
+                    .gap(spacing - dot)
+                    .children(dots),
+            )
+        });
+        let bound = Bound::new(self.binder.clone(), self.name.clone(), strip)
+            .item(self.key.clone())
+            .role("separator");
+        let bound = match self.size {
+            Some((command, params)) => bound.command(command).params(params),
+            None => bound,
+        };
+        match press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end sidebarGrip
+
+// generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarCard is the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped
+/// column on the card color that fills the place of the side, with its line on the inner edge of its side: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SidebarCard {
+    side: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarCard {
+    /// new returns the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side.
+    pub fn new(side: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            side: crate::components::choice_or(
+                "sidebarCard",
+                "side",
+                side.into(),
+                "left",
+                &["left", "right", "top", "bottom"],
+            ),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarCard {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .h_full()
+            .relative()
+            .overflow_hidden()
+            .w_full()
+            .bg(p.card)
+            .border_r(p.bw)
+            .border_color(p.edge)
+            .when(&*self.side == "right", |row| {
+                row.border_t(gpui_kit::px(0.))
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(p.bw)
+            })
+            .when(&*self.side == "top", |row| {
+                row.border_t(gpui_kit::px(0.))
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(p.bw)
+                    .border_l(gpui_kit::px(0.))
+            })
+            .when(&*self.side == "bottom", |row| {
+                row.border_t(p.bw)
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(gpui_kit::px(0.))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarCard
+// generated:begin sidebarEdge by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarEdge is the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each end,
+/// that holds the button of the side and is shown while the content area of the stage is hovered: a row of no element name. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct SidebarEdge {
+    side: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarEdge {
+    /// new returns the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each end, that holds the button of the side and is shown while the content area of the stage is hovered.
+    pub fn new(side: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            side: crate::components::choice_or(
+                "sidebarEdge",
+                "side",
+                side.into(),
+                "left",
+                &["left", "right", "top", "bottom"],
+            ),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarEdge {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarEdge {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .absolute()
+            .map(|row| {
+                if &*self.side == "left" {
+                    row.left(self.look.length("sidebar-edge-inset"))
+                        .top(gpui_kit::relative(0.3))
+                        .w(self.look.length("sidebar-edge-w"))
+                        .bottom(gpui_kit::relative(0.3))
+                } else if &*self.side == "right" {
+                    row.top(gpui_kit::relative(0.3))
+                        .w(self.look.length("sidebar-edge-w"))
+                        .right(self.look.length("sidebar-edge-inset"))
+                        .bottom(gpui_kit::relative(0.3))
+                } else if &*self.side == "top" {
+                    row.left(gpui_kit::relative(0.3))
+                        .top(self.look.length("sidebar-edge-inset"))
+                        .h(self.look.length("sidebar-edge-w"))
+                        .right(gpui_kit::relative(0.3))
+                } else if &*self.side == "bottom" {
+                    row.left(gpui_kit::relative(0.3))
+                        .h(self.look.length("sidebar-edge-w"))
+                        .right(gpui_kit::relative(0.3))
+                        .bottom(self.look.length("sidebar-edge-inset"))
+                } else {
+                    row
+                }
+            })
+            .opacity(0.)
+            .group_hover("stage", |style| {
+                style
+                    .opacity(1.)
+                    .border(self.look.palette.bw)
+                    .border_dashed()
+                    .border_color(self.look.palette.line2)
+                    .bg(self.look.palette.card)
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarEdge
+// generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
+/// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
+/// and the background in acc-soft and the border in focus. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SidebarEdgeButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl SidebarEdgeButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl SidebarEdgeButton {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let fg = self.look.palette.fg;
+        let hover_background = self.look.palette.acc_soft;
+        let hover_border = self.look.palette.focus;
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let hover = hovered;
+        let mut color = self.look.palette.fg3;
+        if hover {
+            color = self.look.palette.fg;
+        }
+        let icon_hover = Some(fg);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .on_hover(on_hover)
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-2"))
+            .group("sidebarEdgeButton")
+            .text_color(self.look.palette.fg3)
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .rounded(self.look.step("r-2"))
+            .border(self.look.palette.bw)
+            .border_color(crate::components::transparent())
+            .hover(move |style| {
+                style
+                    .text_color(fg)
+                    .bg(hover_background)
+                    .border_color(hover_border)
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    declarations().length("card-icon"),
+                    color,
+                )
+                .drawn("design")
+                .group_hover("sidebarEdgeButton", icon_hover),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-caption-at-base"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SidebarEdgeButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarEdgeButton
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 

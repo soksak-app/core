@@ -148,25 +148,6 @@ button.home-row__remove:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:end setupSummary */
 .sr-only{position:absolute;width:var(--pixel);height:var(--pixel);overflow:hidden;clip-path:inset(var(--clip-all));white-space:nowrap}
 body[data-screen=home] .chrome-bar__acts{margin-left:auto}
-/* The edge of a hidden side with a choice: the + <side> button shows while the pointer is over the edge (docs/spec/external-sidebars.md). */
-.sidebar-edges{position:absolute;inset:0;pointer-events:none;z-index:2}
-.sidebar-edge{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:auto}
-.sidebar-edge[hidden]{display:none}
-/* The edge of a left or right side is a strip of the edge width, 2 points from its side and 30% from the top and the bottom; a top or bottom edge is
-   the same strip across the width (design: .edge.l, .edge.r, .edge.t and .edge.b, docs/design/settings-projects-plugins.html). */
-.sidebar-edge[data-side=left]{left:var(--sidebar-edge-inset);top:var(--sidebar-edge-offset);bottom:var(--sidebar-edge-offset);width:var(--sidebar-edge-w)}
-.sidebar-edge[data-side=right]{right:var(--sidebar-edge-inset);top:var(--sidebar-edge-offset);bottom:var(--sidebar-edge-offset);width:var(--sidebar-edge-w)}
-.sidebar-edge[data-side=top]{top:var(--sidebar-edge-inset);left:var(--sidebar-edge-offset);right:var(--sidebar-edge-offset);height:var(--sidebar-edge-w)}
-.sidebar-edge[data-side=bottom]{bottom:var(--sidebar-edge-inset);left:var(--sidebar-edge-offset);right:var(--sidebar-edge-offset);height:var(--sidebar-edge-w)}
-/* The label of a left or right edge stacks its characters vertically (writing-mode vertical-rl). */
-.sidebar-edge[data-side=left] .sidebar-edge__button{writing-mode:vertical-rl}
-.sidebar-edge[data-side=right] .sidebar-edge__button{writing-mode:vertical-rl}
-/* The edge button has a dashed border that is transparent at rest, and its label is fg3 (design: .edge). */
-.sidebar-edge__button{opacity:0;border:var(--bw) dashed transparent;border-radius:var(--r-2);background:none;color:var(--fg3);font-size:var(--text-caption);padding:0 var(--u-4)}
-/* The button shows while the content area of the stage is hovered (design: .area:hover .edge), with the card background and the line2 border. */
-.stage:hover .sidebar-edge__button{opacity:var(--opaque);border-color:var(--line2);background:var(--card)}
-.sidebar-edge__button:hover{color:var(--fg);border-color:var(--focus);background:var(--acc-soft)}
-.sidebar-edge__button:focus-visible{color:var(--fg);border-color:var(--focus);background:var(--acc-soft)}
 /* The settings tab chip beside the project tabs, whose look is the generated block chromeSettingsChip of app.css, and the container of the
    settings content (docs/spec/settings.md#opening-and-closing). */
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}

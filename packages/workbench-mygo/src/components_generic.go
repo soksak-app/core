@@ -186,6 +186,7 @@ func (s *Shell) genericChoiceGroup(c *ui.Context, name, choice, label, item stri
 			}
 			color := s.palette.Fg2
 			if on {
+				button.FontWeight(s.weight("weight-strong"))
 				color = s.palette.Fg
 				ring := faded(s.palette.Rail, s.chromePercent("set-seg-on-mix"))
 				button.Background(s.palette.AccSoft).DrawOver(func(painter *ui.Painter, box ui.Rect) {

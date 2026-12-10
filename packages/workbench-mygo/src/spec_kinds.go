@@ -948,6 +948,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["sidebarTabsBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarTabsBox(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
 	}
+	kinds["sidebarCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarCard(c, children, specTextOr(n, "side", "left"))
+	}
+	kinds["sidebarEdge"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarEdge(c, children, specTextOr(n, "side", "left"), specFlag(n, "hovered"))
+	}
+	kinds["sidebarEdgeButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarEdgeButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), n.Item, specParams(n, "press"))
+	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)
 	}
@@ -1176,6 +1185,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarTab"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarTabsBox"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
+	props["sidebarEdgeButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["statusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["statusButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "color", Kind: "color"}}

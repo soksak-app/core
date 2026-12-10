@@ -3141,7 +3141,7 @@
       "name": "sidebarCard",
       "family": "sidebar",
       "summary": "the body of a card sidebar: the side region inside a content card that holds the set and the status line",
-      "spec": null,
+      "spec": "sidebarCard",
       "design": [],
       "page": [
         {
@@ -3149,28 +3149,20 @@
           "symbol": ".card-sidebar"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar[data-side-of=left]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card:has(> .card-sidebar)"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardSidebarBody"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarCardElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sideSurface"
+          "symbol": "sidebarCard"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "side_surface"
+          "symbol": "SidebarCard"
         }
       ]
     },
@@ -3694,7 +3686,7 @@
       "name": "sidebarGrip",
       "family": "sidebar",
       "summary": "the grip band on the inner edge of a card sidebar: drag sizes the side, press folds or opens it; a folded side shows three dots",
-      "spec": null,
+      "spec": "sidebarGrip",
       "design": [],
       "page": [
         {
@@ -3702,59 +3694,28 @@
           "symbol": ".card-sidebar__grip"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip[data-side-of=top]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip[data-side-of=left]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip[data-side-of=top]::after"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip[data-side-of=left]::after"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip:hover::after"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardSidebarGrip"
-        },
-        {
-          "file": "packages/workbench/sidebar-grip.js",
-          "symbol": "bindSidebarGrip"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarGripElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "gripBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "drawGripDots"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "gripCursor"
-        },
-        {
-          "file": "packages/workbench-mygo/src/shell_sidebars.go",
-          "symbol": "drawGrip"
+          "symbol": "sidebarGrip"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
+          "symbol": "SidebarGrip"
+        }
+      ]
     },
     {
       "name": "sidebarEdge",
       "family": "sidebar",
-      "summary": "the + <side> button at the edge of a hidden window side that has a choice; shown while the pointer is over the content area",
-      "spec": null,
+      "summary": "the edge of a hidden window side with a choice: the plus icon and the side name, shown while the pointer is over the content area of the stage (sidebarEdge, sidebarEdgeButton)",
+      "spec": "sidebarEdge",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3784,72 +3745,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edges"
-        },
-        {
-          "file": "packages/workbench/home.css",
+          "file": "packages/workbench/app.css",
           "symbol": ".sidebar-edge"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edge[data-side=left]"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edge[data-side=top]"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edge__button"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".stage:hover .sidebar-edge__button"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edge__button:hover"
-        },
-        {
           "file": "packages/workbench/components-sidebar.js",
-          "symbol": "sidebarEdge"
-        },
-        {
-          "file": "packages/workbench/components-sidebar.js",
-          "symbol": "sidebarEdgeButton"
-        },
-        {
-          "file": "packages/workbench/sidebar-edges.js",
-          "symbol": "createSidebarEdges"
+          "symbol": "sidebarEdgeElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "drawSidebarEdges"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "styleSidebarEdgeButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sidebarEdgeButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sidebarEdgeLabelColor"
+          "symbol": "sidebarEdge"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "sidebar_edge_button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "sidebar_edge_absent"
+          "symbol": "SidebarEdge"
         }
       ]
     },

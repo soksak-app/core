@@ -467,7 +467,7 @@ export function genericListSpaceApply(root) {
 }
 /** Places el, an element of genericListSpace, at the lengths height in px, and returns el. */
 export function genericListSpacePlace(el, { height } = {}) {
-  el.style.height = `${height}px`;
+  el.style.height = `${typeof height === "number" ? `${height}px` : height}`;
   return el;
 }
 // generated:end genericListSpace
@@ -497,8 +497,8 @@ export function genericCaretMirrorPlace(el, { left, top, anchor = null } = {}) {
     const style = anchor.ownerDocument.defaultView.getComputedStyle(anchor);
     for (const name of ["boxSizing","width","fontFamily","fontSize","fontWeight","fontStyle","letterSpacing","lineHeight","textTransform","wordSpacing","tabSize","paddingTop","paddingRight","paddingBottom","paddingLeft","borderTopWidth","borderRightWidth","borderBottomWidth","borderLeftWidth","borderStyle"]) el.style[name] = style[name];
   }
-  el.style.left = `${left}px`;
-  el.style.top = `${top}px`;
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
   return el;
 }
 // generated:end genericCaretMirror
@@ -535,9 +535,9 @@ export function genericSuggestElement(doc, { name = "", rows = [], mark = null, 
 }
 /** Places el, an element of genericSuggest, at the lengths left, top, minWidth in px, and returns el. */
 export function genericSuggestPlace(el, { left, top, minWidth } = {}) {
-  el.style.left = `${left}px`;
-  el.style.top = `${top}px`;
-  el.style.minWidth = `${minWidth}px`;
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
+  el.style.minWidth = `${typeof minWidth === "number" ? `${minWidth}px` : minWidth}`;
   return el;
 }
 // generated:end genericSuggest
@@ -555,10 +555,10 @@ export function genericSuggestAnchorApply(root) {
 }
 /** Places el, an element of genericSuggestAnchor, at the lengths left, top, width, height in px, and returns el. */
 export function genericSuggestAnchorPlace(el, { left, top, width, height } = {}) {
-  el.style.left = `${left}px`;
-  el.style.top = `${top}px`;
-  el.style.width = `${width}px`;
-  el.style.height = `${height}px`;
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
+  el.style.width = `${typeof width === "number" ? `${width}px` : width}`;
+  el.style.height = `${typeof height === "number" ? `${height}px` : height}`;
   return el;
 }
 // generated:end genericSuggestAnchor

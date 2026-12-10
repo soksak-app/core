@@ -97,7 +97,7 @@ export function workArea(doc = document) {
   const hint = part("div", "closedHint", null, {}, doc);
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
-  stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
+  stage.append(plane(doc));
   // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
   const bottom = projectRowApply(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
   work.append(hint, spaceRowApply(part("div", "spaceBar", null, {}, doc)), stage, bottom);
@@ -475,10 +475,10 @@ export function topLayerCopyApply(root, { markup = "", classes = "" } = {}) {
 }
 /** Places el, an element of topLayerCopy, at the lengths left, top, width, height in px, and returns el. */
 export function topLayerCopyPlace(el, { left, top, width, height } = {}) {
-  el.style.left = `${left}px`;
-  el.style.top = `${top}px`;
-  el.style.width = `${width}px`;
-  el.style.height = `${height}px`;
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
+  el.style.width = `${typeof width === "number" ? `${width}px` : width}`;
+  el.style.height = `${typeof height === "number" ? `${height}px` : height}`;
   return el;
 }
 // generated:end topLayerCopy
