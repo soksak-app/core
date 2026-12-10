@@ -111,7 +111,7 @@ fn a_hidden_fold_hold_draws_no_fold_and_an_absent_control_keeps_its_press() {
         // area, as the absent edge here.
         div()
             .child(
-                SidebarFoldHold::new("left", false, frame_look()).part(
+                SidebarFoldHold::new("left", true, frame_look()).part(
                     SidebarFold::new(
                         binder,
                         "core.sidebar.fold",
