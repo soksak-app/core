@@ -2776,7 +2776,7 @@ func (s *Shell) settingsMain(c *ui.Context, children func()) {
 // settingsBody draws the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the
 // room between the head and the foot and scrolls them: a row of no element name, and children draws its items.
 func (s *Shell) settingsBody(c *ui.Context, children func(), position *ui.ScrollState) {
-	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Padding(s.step("u-8"), s.metrics.setPadX, s.metrics.setPanePadB, s.metrics.setPadX).Children(children)
+	ui.Scroll(c).TrackScroll(position).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).Padding(s.step("u-8"), s.metrics.setPadX, s.metrics.setPanePadB, s.metrics.setPadX).Children(children)
 }
 
 // generated:end settingsBody

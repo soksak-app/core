@@ -37,7 +37,7 @@ test("the main column and the pane are settingsMain and settingsBody", () => {
 test("the rules of the main column and the pane are the generated blocks", () => {
   for (const [selector, name, declarations] of [
     [".set-main", "settingsMain", ["flex-direction:column", "flex:1 1 0", "min-width:0", "min-height:0", "height:var(--fill)"]],
-    [".set-pane", "settingsBody", ["flex-direction:column", "flex:1 1 0", "min-height:0", "padding:var(--u-8) var(--set-pad-x) var(--set-pane-pad-b)", "overflow:auto"]],
+    [".set-pane", "settingsBody", ["flex-direction:column", "flex:1 1 auto", "min-height:0", "padding:var(--u-8) var(--set-pad-x) var(--set-pane-pad-b)", "overflow:auto"]],
   ]) {
     const { start, end, rules } = placed(selector, name);
     assert.ok(start >= 0 && end > start, `settings.css holds the generated block ${name}`);

@@ -1,7 +1,7 @@
 /* The project home is the screen of a window with no project in front (docs/spec/projects.md#project-home). Colors come from the theme tokens.
    The work area and the project tabs hide on the home by the holders of workArea and projectTabs of the spec. */
 /* generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-screen{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;background:var(--bg1);overflow:auto}
+.home-screen{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0;background:var(--bg1);overflow:auto}
 .home-screen[hidden]{display:none}
 body[data-screen="workspace"] .home-screen{display:none}
 /* generated:end homeScreen */

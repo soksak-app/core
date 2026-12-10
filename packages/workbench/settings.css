@@ -42,7 +42,7 @@
 /* generated:end controlsCaption */
 
 /* generated:begin settingsBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-pane{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;padding:var(--u-8) var(--set-pad-x) var(--set-pane-pad-b);overflow:auto}
+.set-pane{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0;padding:var(--u-8) var(--set-pad-x) var(--set-pane-pad-b);overflow:auto}
 /* generated:end settingsBody */
 
 /* The Section of the component set is the group of the design (.c-grp, .c-grp-t, .c-grp-d) with its rows in the box .c-card, one line

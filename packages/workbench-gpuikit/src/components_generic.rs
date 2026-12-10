@@ -2149,8 +2149,7 @@ impl RenderOnce for GenericListScroll {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .relative()
-            .flex_grow(1.)
-            .flex_basis(gpui_kit::px(0.))
+            .flex_auto()
             .min_w_0()
             .min_h_0()
             .child(
