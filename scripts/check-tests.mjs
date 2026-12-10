@@ -25045,9 +25045,9 @@ const FEATURE_LINKS = [
     implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function textInput({ key, now = \"\", secret = false" }],
     tests: [
       { file: "packages/workbench/test/settings-accounts-id-error.test.mjs", id: "the identifier field is the Text of the component set, and an identifier outside the form or held by an account shows its error with the warn icon, keeps the typed text and disables 추가" },
-      { file: "packages/workbench/test/text-field-one-look.test.mjs", id: "only app.css declares the look of the field text-field" },
+      { file: "packages/workbench/test/text-field-one-look.test.mjs", id: "only the generated block of homeSearchField declares the look of the field of the project home" },
     ],
-    expected: "The identifier field of a new account is the field of the Text in monospace, and only app.css declares the look of the home field.",
+    expected: "The identifier field of a new account is the field of the Text in monospace, and only the generated block of homeSearchField declares the look of the home field.",
     levels: ["unit"],
   },
   {

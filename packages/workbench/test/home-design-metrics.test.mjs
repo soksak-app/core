@@ -41,8 +41,15 @@ test("each design value of the project home is a metric of workbench.json", () =
   for (const [name, value] of Object.entries(STEPS)) assert.equal(steps[name], value, `${name} is the space step of the design value ${value}`);
 });
 
+// The edge of a key of the home is the border look of homeHintKey of docs/spec/components/home.json, which each host draws in bw, the
+// border width of the chrome of 1 point (F1987-6.71); so home.css draws no length of its own in pixel.
+const DRAWN_ELSEWHERE = new Set(["pixel"]);
+
 test("home.css draws the sizes of the launcher through the metrics, and no pixel literal", () => {
-  for (const name of [...Object.keys(DESIGN), ...Object.keys(REUSED), ...Object.keys(STEPS)]) assert.ok(css.includes(`var(--${name})`), `home.css uses --${name}`);
+  for (const name of [...Object.keys(DESIGN), ...Object.keys(REUSED), ...Object.keys(STEPS)].filter((name) => !DRAWN_ELSEWHERE.has(name))) {
+    assert.ok(css.includes(`var(--${name})`), `home.css uses --${name}`);
+  }
+  assert.match(css, /\.home__hint-key\{[^}]*border:var\(--bw\) solid var\(--edge\)/, "the key of the home is not drawn in the border width bw");
   assert.equal(css.match(/\d(?:\.\d+)?px\b/g), null, "home.css holds no pixel literal");
 });
 
