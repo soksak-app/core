@@ -429,11 +429,24 @@ fn an_unknown_badge_tone_or_activity_draws_neutral() {
         soksak_workbench_gpuikit::card_badge::tone("purple"),
         soksak_workbench_gpuikit::components_controls::Tone::Neutral
     );
+    // The activity icon is activityIcon of docs/spec/components/status.json: an activity that it does not hold draws as idle, in
+    // the muted color.
+    let _ = soksak_workbench_gpuikit::components_activity::ActivityIcon::new(
+        &std::rc::Rc::new(soksak_workbench_gpuikit::binder::Binder::default()),
+        ("core.activity.tab", "t"),
+        "busy",
+        "",
+        px(12.),
+        soksak_workbench_gpuikit::components::Look {
+            palette,
+            size: 13.,
+        },
+    );
     assert_eq!(
         take_draw_errors(),
         [
             "a card badge has no tone \"purple\"",
-            "workbench.json declares no activity busy"
+            "activityIcon activity busy is not one of attention, failed, running, idle"
         ]
     );
 }
