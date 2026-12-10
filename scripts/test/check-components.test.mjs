@@ -450,3 +450,10 @@ test("the check reads each package of the implementations table with the reader 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the web modules bar-tabs, group-cards and plane draw their objects through components, with no finding of the repository audit", () => {
+  const findings = auditRepository().findings;
+  for (const file of ["packages/workbench/bar-tabs.js", "packages/workbench/group-cards.js", "packages/workbench/plane.js"]) {
+    assert.deepEqual(findings.filter((f) => f.file === file), [], file);
+  }
+});
