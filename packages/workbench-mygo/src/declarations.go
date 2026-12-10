@@ -453,7 +453,7 @@ func ReadDeclarations() (*Declarations, error) {
 	surface := map[string][]map[string]any{}
 	for key, entries := range exposes {
 		for _, entry := range entries {
-			// The elements of the frame of a modal are entries of the document of the view of the modal too.
+			// The elements of modal frames and layer heads are entries of the view document too.
 			if name := entry["name"].(string); surfaceNames[name] || (key == "element" && frameElements[name]) {
 				surface[key] = append(surface[key], entry)
 			}
@@ -470,7 +470,7 @@ func ReadDeclarations() (*Declarations, error) {
 func (d *Declarations) Inert(name string) bool { return d.inert[name] }
 
 // HeldByView tells whether a declared name of kind ("status", "command" or "element") is registered by the document of a view and not by
-// the workbench: the core entries of a surface document, and the elements of the frame of a modal.
+// the workbench: the core entries of a surface document, and the elements of modal frames and layer heads.
 func (d *Declarations) HeldByView(kind, name string) bool {
 	return registeredBySurface(kind, name) && ownerOf(name) == "core"
 }

@@ -64,6 +64,11 @@ test("the view bridge installs the layer head when core.layers lists its tab", {
   const { view } = await open({ install: false });
   void view.bridge;
   await view.settled();
+  const registered = view.calls.filter(({ command, params }) => command === "runtime.native.call" && params.name === "registered"
+    && params.payload.kind === "element").map(({ params }) => params.payload.name);
+  for (const name of ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide", "core.layer.off"]) {
+    assert.ok(registered.includes(name), `${name} was not registered by the bridge`);
+  }
   assert.ok(headOf(view), "the view bridge did not install the layer head");
   await view.close();
 });

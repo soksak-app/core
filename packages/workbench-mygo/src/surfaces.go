@@ -21,12 +21,13 @@ import (
 // surfaceOrder is the order of the host calls of a placement.
 const surfaceOrder = "surfaces"
 
-// surfaceNames are the core names that a view holds in its document (packages/plugin-api/surface-document.js).
+// surfaceNames are the core names that a view holds in its document (packages/plugin-api/surface-document.js): the base statuses and commands.
 var surfaceNames = map[string]bool{"core.surface.document": true, "core.surface.input": true, "core.surface.hit": true, "core.surface.clock": true}
 
-// frameElements are the elements of the frame that the view bridge draws in the view of a modal (docs/spec/plugins.md#presentations):
-// only their elements belong to the document, because core.modal.place and core.modal.close are commands of the workbench too.
-var frameElements = map[string]bool{"core.modal.place": true, "core.modal.places": true, "core.modal.close": true}
+// frameElements are the elements of the frames that the view bridge draws in view documents: modal controls and the layer head.
+var frameElements = map[string]bool{"core.modal.place": true, "core.modal.places": true, "core.modal.close": true,
+	"core.layer.chip": true, "core.layer.move": true, "core.layer.resize": true, "core.layer.home": true, "core.layer.hide": true, "core.layer.off": true,
+	"core.tab.overlay": true}
 
 // surfaceDeclaration is the composition of a view that the page of the view reads.
 type surfaceDeclaration struct {
