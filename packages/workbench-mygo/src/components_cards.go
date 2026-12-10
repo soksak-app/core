@@ -649,7 +649,7 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 	if s.palette.Seam() {
 		border, radius = s.palette.BorderWidth, 0
 	}
-	ui.Box(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(label).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).
+	ui.Box(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(label).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).ZIndex(40).
 		Radius(radius).Background(fill).Border(border, s.palette.Focus)
 }
 

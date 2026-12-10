@@ -48,7 +48,9 @@ test("a missing copy is reported with its source", () => {
 const KIT_SOURCES = ["packages/workbench/components-form.js", "packages/workbench/settings-components.js", "packages/workbench/settings.css", "packages/workbench/components-room.js",
   "packages/workbench/room.css", "packages/workbench/app.css",
   "packages/workbench/workbench.json", "packages/workbench/settings.js", "packages/workbench/icons.js", "packages/workbench/chrome-metrics.js",
-  "packages/workbench/theme-tokens.js", "packages/workbench/accent-foreground.js", "packages/workbench/scale.js"];
+  "packages/workbench/theme-tokens.js", "packages/workbench/accent-foreground.js", "packages/workbench/scale.js",
+  // The kit copies the generated block settingsSurface of the settings components (F1987-40.22).
+  "packages/workbench/settings-components.js"];
 
 /** A tree with the sources of the kit and the generated files as the repository holds them. */
 function kitTree() {

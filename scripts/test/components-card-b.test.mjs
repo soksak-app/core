@@ -112,11 +112,12 @@ test("the drop preview is the generated planeDropPreview plate in the three work
   // (docs/spec/groups.md#moving-and-dropping). The host repeats it over the surfaces as the shape drop.
   assert.equal(component.parts.kind, "plate");
   assert.equal(component.role, "group");
-  assert.deepEqual(component.look, { fill: { of: "focus", alpha: "drop-mix" }, border: "drop-border", edge: "focus", radius: "r", seam: "square" });
+  // It stands over the cards and the dividers at the level drop (F1987-46.5).
+  assert.deepEqual(component.look, { fill: { of: "focus", alpha: "drop-mix" }, border: "drop-border", edge: "focus", radius: "r", seam: "square", level: "drop" });
   assert.equal(component.parts.shape, "drop");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   const css = read("packages/workbench/app.css");
-  assert.ok(css.includes(".drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r)}"));
+  assert.ok(css.includes(".drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r);z-index:40}"));
   assert.ok(css.includes(":root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}"));
   assert.match(read("packages/workbench/components-shell.js"), /planeDropPreviewElement\(part\("div", "drop", null, \{\}, doc\), \{ name: "core\.drop", label: "놓을 자리" \}\)/);
   assert.match(read("packages/workbench-mygo/src/tab_drag.go"), /s\.planeDropPreview\(c, ui\.Rect\{/);

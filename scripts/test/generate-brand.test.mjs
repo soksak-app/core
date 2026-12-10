@@ -73,6 +73,8 @@ test("a button of an image icon of the page draws the icon markup at its scale i
     ":root[data-mode=light] button.sample-logo{color:var(--brand-text-light)}",
     "button.sample-logo > svg{height:calc(var(--size) * var(--brand-logo-at-base) / var(--text-base));width:auto}",
     "button.sample-logo:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}",
+    // A button of the frame that no zoomed row holds zooms by the frame text factor (F1987-46.4).
+    ":root[data-frame-text] button.sample-logo{zoom:var(--frame-text)}",
   ].join("\n"));
 });
 
