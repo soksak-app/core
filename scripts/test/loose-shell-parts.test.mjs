@@ -7,11 +7,22 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { unplacedRules } from "../component-coverage.mjs";
+import { drawnDifferences } from "../loose-rules.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
 const specOf = (family, name) => JSON.parse(read(`docs/spec/components/${family}.json`)).components.find((each) => each.name === name);
 const looseSelectors = () => unplacedRules().map((rule) => rule.selector.replace(/\s+/g, " "));
+/**
+ * What the stylesheets of the page draw apart on the elements of markup when the hand rule stands again at the end of its stylesheet,
+ * by the oracle of scripts/loose-rules.mjs: an empty list means the generated blocks draw what the hand rule drew.
+ */
+const apartFromHand = (path, hand, markup) => {
+  const sheets = ["packages/workbench/app.css", "packages/workbench/settings.css", "packages/workbench/home.css"];
+  const after = sheets.map(read);
+  const before = sheets.map((each, at) => (each === path ? `${after[at]}\n${hand}\n` : after[at]));
+  return drawnDifferences({ before, after, markup });
+};
 /** The text of the generated block of a component in a stylesheet, or null. */
 const blockOf = (path, name) => new RegExp(`generated:begin ${name} [^\\n]*\\n([\\s\\S]*?)\\n/\\* generated:end ${name} \\*/`).exec(read(path))?.[1] ?? null;
 
@@ -22,4 +33,6 @@ test("the picker of the plane is pickerLayer, whose look hides it while it is hi
   assert.doesNotMatch(shell, /part\("div", "picker", "picker"/, "the plane makes the picker by hand");
   assert.match(shell, /pickerLayerApply\(part\("div", "picker"/);
   assert.ok(!looseSelectors().includes(".picker[hidden]"), "the loose rule .picker[hidden] stays");
+  const markup = ['<main class="stage"><div class="plane"><div id="picker" class="picker" hidden></div><div id="picker2" class="picker"></div></div></main>'];
+  assert.deepEqual(apartFromHand("packages/workbench/app.css", ".picker[hidden]{display:none}", markup), []);
 });

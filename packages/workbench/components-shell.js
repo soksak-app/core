@@ -61,7 +61,8 @@ export function plane(doc = document) {
   // (docs/spec/hosts.md#platform-interface).
   const drop = planeDropPreviewElement(part("div", "drop", null, {}, doc), { name: "core.drop", label: "놓을 자리" });
   drop.hidden = true;
-  const picker = part("div", "picker", "picker", { "data-native-modal": "menu" }, doc);
+  // The picker is pickerLayer of the spec, which plane.js applies again with the question and the grouping of each layer it opens.
+  const picker = pickerLayerApply(part("div", "picker", null, { "data-native-modal": "menu" }, doc));
   picker.hidden = true;
   // The focus mark is planeFocusMark of the spec; markFocus of plane.js places it over the slot of the focused card.
   const mark = planeFocusMarkElement(part("div", "focusMark", null, {}, doc));

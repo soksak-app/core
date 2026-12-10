@@ -521,6 +521,7 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 .plane > .picker{position:absolute;z-index:41}
 /* generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .picker{display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;max-height:calc(var(--picker-max-h) * var(--frame-text));padding:calc(var(--u-2) * var(--frame-text));min-width:calc(var(--w-picker-min) * var(--frame-text));max-width:calc(var(--w-picker) * var(--frame-text));border:var(--bw) solid var(--edge);border-radius:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));background:var(--card);box-shadow:0 calc(var(--u-6) * var(--frame-text)) calc(var(--u-16) * var(--frame-text)) rgb(0 0 0 / var(--picker-shadow-alpha));line-height:var(--line-height)}
+.picker[hidden]{display:none}
 .picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
 /* generated:end pickerLayer */
 /* generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
@@ -529,7 +530,6 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 /* generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .dialog-seat{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-row);z-index:var(--dialog-seat-z)}
 /* generated:end dialogSeat */
-.picker[hidden]{display:none}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
 /* generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .picker__head{font-size:calc(var(--text-caption) * var(--frame-text));letter-spacing:var(--section-tracking);padding:calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text));color:var(--muted)}

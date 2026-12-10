@@ -774,7 +774,8 @@
           "blur": "u-16",
           "opacity": "picker-shadow-alpha"
         },
-        "line": "line-height"
+        "line": "line-height",
+        "hidden": true
       },
       "states": [],
       "modifiers": [
