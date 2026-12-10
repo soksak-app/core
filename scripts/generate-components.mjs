@@ -2642,8 +2642,10 @@ export function readSpec(spec, declaration) {
       if ((component.modifiers ?? []).length > 0) refuse(name, "an outline has no modifier");
     } else if (kind === "corners") {
       // The arms of corners are of a theme token, a chrome length long and a chrome length thick; corners have no state.
-      onlyKeys(name, "the look", component.look, CORNERS_LOOK_KEYS);
+      // hidden: the caller hides the corners by their hidden attribute, as the focus mark while no card has the focus (F1987-50.02).
+      onlyKeys(name, "the look", component.look, [...CORNERS_LOOK_KEYS, "hidden"]);
       if (CORNERS_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of corners needs ${CORNERS_LOOK_KEYS.join(", ")}`);
+      if (component.look.hidden !== undefined && component.look.hidden !== true) refuse(name, "the look hidden of corners is not true");
       if (!tokens.has(component.look.color)) refuse(name, `the look color ${component.look.color} is no theme token`);
       for (const key of ["length", "thick"]) if (!Object.hasOwn(chrome, component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no chrome metric`);
       if (component.states.length > 0) refuse(name, "corners have no state");
@@ -5921,8 +5923,12 @@ function pageCornersRules(component) {
   const { color, length, thick } = component.look;
   const fill = `linear-gradient(var(--${color}),var(--${color}))`;
   const size = (arm) => `${arm[2] === "length" ? `var(--${length})` : `var(--${thick})`} ${arm[3] === "length" ? `var(--${length})` : `var(--${thick})`}`;
-  return `.${component.targets.page.class}{position:absolute;z-index:80;pointer-events:none;background-image:${CORNER_ARMS.map(() => fill).join(",")};`
-    + `background-size:${CORNER_ARMS.map(size).join(",")};background-position:${CORNER_SIDES.join(",")};background-repeat:no-repeat}`;
+  const selector = `.${component.targets.page.class}`;
+  // Corners of the look hidden keep their hidden attribute over their display; mygo and gpuikit paint corners only while their caller
+  // paints them (F1987-50.02).
+  return `${selector}{position:absolute;z-index:80;pointer-events:none;background-image:${CORNER_ARMS.map(() => fill).join(",")};`
+    + `background-size:${CORNER_ARMS.map(size).join(",")};background-position:${CORNER_SIDES.join(",")};background-repeat:no-repeat}`
+    + (component.look.hidden === true ? `\n${selector}[hidden]{display:none}` : "");
 }
 
 /** The paint method of corners on the Shell of mygo (F1987-8.25): it fills the eight arms of CORNER_ARMS in rect with the painter p. */

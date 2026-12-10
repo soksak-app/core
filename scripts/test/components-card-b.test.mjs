@@ -55,7 +55,8 @@ test("the focus mark of a card is the generated planeFocusMark corners in the th
   // Two arms of focus-mark-len and focus-mark-t in the focus color at each corner of the rectangle that the caller gives
   // (docs/spec/groups.md#drawing).
   assert.equal(component.parts.kind, "corners");
-  assert.deepEqual(component.look, { color: "focus", length: "focus-mark-len", thick: "focus-mark-t" });
+  // The caller hides the mark by its hidden attribute while no card has the focus (F1987-50.02).
+  assert.deepEqual(component.look, { color: "focus", length: "focus-mark-len", thick: "focus-mark-t", hidden: true });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.match(read("packages/workbench/components-shell.js"), /planeFocusMarkElement\(part\("div", "focusMark", null/);
   assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeFocusMark\(p, ui\.Rect\{/);

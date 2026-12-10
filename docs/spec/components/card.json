@@ -693,7 +693,8 @@
       "look": {
         "color": "focus",
         "length": "focus-mark-len",
-        "thick": "focus-mark-t"
+        "thick": "focus-mark-t",
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
