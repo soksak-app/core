@@ -66,3 +66,11 @@ test("the project tab row of the title bar is projectTabs, centered in the bar, 
   assert.match(read("packages/workbench/components-shell.js"), /projectTabsApply\(part\("div", "projectBar"/);
   for (const selector of [".tabs", ".tabs--project"]) assert.ok(!looseSelectors().includes(selector), `the loose rule ${selector} stays`);
 });
+
+test("the application background is appBackground, a plate of bg over the whole body behind every part", () => {
+  assert.deepEqual(specOf("menu", "appBackground").look, { fill: "bg", cover: true, behind: true });
+  assert.equal(blockOf("packages/workbench/app.css", "appBackground"), ".app-background{position:absolute;pointer-events:none;background:var(--bg);inset:0;z-index:-1}");
+  assert.match(read("packages/workbench/components-shell.js"), /return appBackgroundElement\(part\("div", null, null, \{ "aria-hidden": "true" \}, doc\)\);/);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) appBackground\(p \*ui\.Painter, rect ui\.Rect\)/);
+  assert.ok(!looseSelectors().includes(".app-background"), "the loose rule .app-background stays");
+});
