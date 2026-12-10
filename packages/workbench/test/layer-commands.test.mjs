@@ -162,6 +162,8 @@ test("the plane seats a shown layer at its frame above the cards and a hidden la
     plugin: seat.dataset.nativePlugin, hidden: seat.hidden },
   { surface: "view", seat: "layer", layer: "20", plugin: LAYERED, hidden: false });
   assert.deepEqual([seat.style.left, seat.style.top, seat.style.width, seat.style.height], ["120px", "90px", "400px", "260px"]);
+  assert.equal(planeElement.querySelector(":scope > .dialog-seat"), null, "a layer does not use the dialog host");
+  assert.equal(planeElement.querySelector(":scope > .dialog-backdrop"), null, "a layer does not add a window backdrop");
   await run("core.layer.hide", { tab: ids.layered });
   assert.equal(seatOf(ids.layered)?.hidden, true, "a hidden layer keeps a seat that is not visible");
   await run("core.layer.off", { tab: ids.layered });
@@ -190,6 +192,18 @@ test("the stored layout of a home card whose every tab is a layer tab has no act
   assert.deepEqual(tabsOfCard("main"), [ids.layered]);
   const main = plane.capture().state.root.kids[0].node;
   assert.deepEqual({ tabs: main.data.tabs.map((tab) => tab.id), active: main.data.activeId }, { tabs: [ids.layered], active: null });
+  await run("core.layer.off", { tab: ids.layered });
+});
+
+test("a press outside the layer frame reaches the card under it", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.card.focus", { card: "main" });
+  assert.equal(plane.focused(), "main");
+  await run("core.layer.place", { tab: ids.layered, frame: { x: 80, y: 80, width: 400, height: 260 } });
+  plane.pressSurface(ids.side);
+  assert.equal(plane.focused(), "card-2", "the press outside the layer frame did not reach its underlying card");
+  assert.equal(planeElement.querySelector(":scope > .dialog-seat"), null, "a layer does not use the dialog host");
+  assert.equal(planeElement.querySelector(":scope > .dialog-backdrop"), null, "a layer does not add a window backdrop");
   await run("core.layer.off", { tab: ids.layered });
 });
 
