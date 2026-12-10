@@ -9158,23 +9158,32 @@ impl Shell {
     }
 
     /// read_secrets reads the stored state of each declared secret key with the host call `secretGet`, in the order of the secret
-    /// calls; a read that fails leaves its key without a state and shows its error at the place of the key.
+    /// calls; a read that fails leaves its key without a state and shows its error at the place of the key. The read of the page is
+    /// an origin of its own beside the commands of the key, so a command that fails with the text of a failed read is a new
+    /// occurrence, not a redraw of the read ([notices](../../../docs/spec/notifications.md#notices)).
     fn read_secrets(&mut self, cx: &mut Context<Self>) {
         for key in secrets::declared_keys(&self.model.plugin_settings) {
             let argument = json!({"plugin": key.plugin, "key": key.key});
             let name = key.name();
+            let place = key.place();
+            let origin = format!("{place} read");
+            let order_place = place.clone();
             self.call_in_order(
                 "secrets",
-                &key.place(),
+                &order_place,
                 move |calls| calls("secretGet", argument),
                 move |model, read| {
-                    let stored = read
-                        .and_then(|answer| secrets::stored_value(&answer))
-                        .inspect_err(|error| {
+                    match read.and_then(|answer| secrets::stored_value(&answer)) {
+                        // A read that succeeds recovers the place of the key and so the origin of the read.
+                        Ok(stored) => {
+                            model.secrets.states.insert(name, stored.is_some());
+                        }
+                        Err(error) => {
                             model.secrets.states.remove(&name);
-                            model.secrets.failed(error);
-                        })?;
-                    model.secrets.states.insert(name, stored.is_some());
+                            model.secrets.failed(&error);
+                            model.fail_from(&place, &origin, error);
+                        }
+                    }
                     Ok(())
                 },
                 cx,
