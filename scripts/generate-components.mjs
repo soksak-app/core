@@ -9047,29 +9047,111 @@ function pageDeclarations(component, look) {
   return out;
 }
 
-/** The CSS declarations of the structure fields of a look on the page: each step is its custom property, and u-0 is 0. */
+/** The CSS declarations of the structure fields of a look on the page: each row of LOOK_PROPERTIES writes its own, in the order of the table. */
 function pageStructure(look) {
-  const out = [];
-  const length = (step) => (step === "u-0" ? "0" : `var(--${step})`);
-  if (look.padding !== undefined) out.push(`padding:${look.padding.map(length).join(" ")}`);
-  if (look.margin !== undefined) out.push(`margin:${look.margin.map(length).join(" ")}`);
-  // An indent grows the start side by its step for each level of --depth; the start side follows the writing direction.
-  if (look.indent !== undefined) {
-    const start = paddingSides(look.padding)[3];
-    out.push(`padding-inline-start:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--depth) * var(--${look.indent}))`);
-  }
-  for (const key of WIDTH_KEYS) {
-    if (look[key] === undefined) continue;
-    const value = typeof look[key] === "object" ? `calc(var(--${look[key].ratio}) * 100%)` : `var(--${look[key]})`;
-    out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:${value}`);
-  }
-  if (look.alignSelf !== undefined) out.push(`align-self:${SELF_ALIGNS[look.alignSelf].page}`);
-  if (look.shrink === "width" || look.shrink === "both") out.push("min-width:0");
-  if (look.shrink === "height" || look.shrink === "both") out.push("min-height:0");
-  // The opacity of a button of children is a chrome ratio of its look, the opacity of its box (F1987-20.00).
-  if (look.opacity !== undefined) out.push(`opacity:var(--${look.opacity})`);
-  return out;
+  return LOOK_PROPERTIES.flatMap((row) => (row.page === undefined || !row.fields.some((key) => look[key] !== undefined) ? [] : row.page(look)));
 }
+
+/**
+ * The one table of the look properties of the structure of a part (F1987-45.30): each row is a field of a look and the declaration of the
+ * page, the call of mygo and the calls of gpuikit that draw it; the plugin kit takes the page CSS. A host writer reads a row, never a field
+ * by name, so a field drawn on one host is drawn on every host. A row with outer is drawn by the caller on the outer element (goSelf and
+ * rustSelf), not in the structure chain. The rows keep the order of the declarations of the page.
+ */
+const LOOK_PROPERTIES = [
+  {
+    key: "padding",
+    fields: ["padding", "indent", "titleBar"],
+    page: (look) => (look.padding === undefined ? [] : [`padding:${look.padding.map(pageSide).join(" ")}`]),
+    go: (look, { frame, depth, box }) => {
+      const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
+      const whole = Array.isArray(look.padding) && look.padding.length === 1 && GO_METRIC_SIDES.has(goName(look.padding[0])) ? goName(look.padding[0]) : null;
+      const sides = look.padding === undefined ? [] : whole !== null
+        ? [0, 1, 2, 3].map((side) => (frame ? `s.frameLength(s.metrics.${whole}[${side}])` : `s.metrics.${whole}[${side}]`))
+        : paddingSides(look.padding).map(length);
+      // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
+      // gofmt writes a sum among the arguments of a call without spaces.
+      if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
+      // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+      if (look.titleBar !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}${look.titleBar}`;
+      return look.padding !== undefined && !box ? `.Padding(${sides.join(", ")})` : "";
+    },
+    rust: (look, { step, depth }) => {
+      const calls = [];
+      if (look.padding === undefined) return calls;
+      paddingSides(look.padding).forEach((side, at) => {
+        const indent = at === 3 && look.indent !== undefined ? `${step(look.indent)} * self.${rustSnake(depth)} as f32` : null;
+        if (indent !== null) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}${indent})`);
+        // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+        else if (at === 3 && look.titleBar !== undefined) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}self.${rustSnake(look.titleBar)})`);
+        else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
+      });
+      return calls;
+    },
+  },
+  {
+    key: "margin",
+    fields: ["margin"],
+    page: (look) => [`margin:${look.margin.map(pageSide).join(" ")}`],
+    go: (look, { frame }) => `.Margin(${paddingSides(look.margin).map((step) => (step === "u-0" ? "0" : goLength(step, frame))).join(", ")})`,
+    rust: (look, { step }) => paddingSides(look.margin).flatMap((side, at) => (side === "u-0" ? [] : [`.${["mt", "mr", "mb", "ml"][at]}(${step(side)})`])),
+  },
+  {
+    // An indent grows the start side by its step for each level of --depth; the start side follows the writing direction. mygo and gpuikit
+    // draw it inside the padding row, which reads the indent too.
+    key: "indent",
+    fields: ["indent"],
+    page: (look) => {
+      const start = paddingSides(look.padding)[3];
+      return [`padding-inline-start:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--depth) * var(--${look.indent}))`];
+    },
+  },
+  ...WIDTH_KEYS.map((key) => ({
+    key,
+    fields: [key],
+    page: (look) => {
+      const value = typeof look[key] === "object" ? `calc(var(--${look[key].ratio}) * 100%)` : `var(--${look[key]})`;
+      return [`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:${value}`];
+    },
+    // The widths of a box are those of the box, which the method draws around the text.
+    go: (look, { frame, box }) => (box ? "" : goWidth(look, key, frame)),
+    rust: (look, { step }) => {
+      // A ratio width is the relative length of the ratio, which reads no frame factor (F1987-6.85); the width fill is w_full (F1987-6.68).
+      const width = (value) => (typeof value === "object" ? `gpui_kit::relative(self.look.ratio(${JSON.stringify(value.ratio)}))` : step(value));
+      const call = { width: "w", minWidth: "min_w", maxWidth: "max_w" }[key];
+      return [look[key] === "fill" ? ".w_full()" : `.${call}(${width(look[key])})`];
+    },
+  })),
+  {
+    // The self alignment of a text or a row on the cross axis of its holder (F1987-6.83).
+    key: "alignSelf",
+    fields: ["alignSelf"],
+    outer: true,
+    page: (look) => [`align-self:${SELF_ALIGNS[look.alignSelf].page}`],
+    go: (look) => `.AlignSelf(ui.${SELF_ALIGNS[look.alignSelf].mygo})`,
+    rust: (look) => [`.${SELF_ALIGNS[look.alignSelf].gpuikit}()`],
+  },
+  {
+    // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.
+    key: "shrink",
+    fields: ["shrink"],
+    page: (look) => [...(look.shrink === "width" || look.shrink === "both" ? ["min-width:0"] : []), ...(look.shrink === "height" || look.shrink === "both" ? ["min-height:0"] : [])],
+    go: (look) => `${look.shrink === "width" || look.shrink === "both" ? ".MinWidth(0)" : ""}${look.shrink === "height" || look.shrink === "both" ? ".MinHeight(0)" : ""}`,
+    rust: (look) => [...(look.shrink === "width" || look.shrink === "both" ? [".min_w_0()"] : []), ...(look.shrink === "height" || look.shrink === "both" ? [".min_h_0()"] : [])],
+  },
+  {
+    // The opacity of a button of children is a chrome ratio of its look, the opacity of its box (F1987-20.00).
+    key: "opacity",
+    fields: ["opacity"],
+    page: (look) => [`opacity:var(--${look.opacity})`],
+    go: (look) => `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, "")))`,
+    rust: (look) => [`.opacity(declarations().number(${JSON.stringify(look.opacity)}))`],
+  },
+];
+/** The rows of LOOK_PROPERTIES by key. */
+const LOOK_PROPERTY = Object.freeze(Object.fromEntries(LOOK_PROPERTIES.map((row) => [row.key, row])));
+/** One side of a padding or a margin on the page: its custom property, and u-0 is 0. */
+const pageSide = (step) => (step === "u-0" ? "0" : `var(--${step})`);
 
 /** The CSS value of a length of a look: a step or a metric of the root, or a named ratio of one as their product. */
 function pageLength(value) {
@@ -10165,31 +10247,12 @@ const goWidth = (look, key, frame) => {
 // The padding of a box is drawn by its box (a text or a button of a box), and a field or a row draws its own padding inside its border, so a
 // caller names box (F1987-9.02).
 function goStructure(look, frame = false, depth = "depth", box = false) {
-  let chain = "";
-  const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
-  const whole = Array.isArray(look.padding) && look.padding.length === 1 && GO_METRIC_SIDES.has(goName(look.padding[0])) ? goName(look.padding[0]) : null;
-  const sides = look.padding === undefined ? [] : whole !== null
-    ? [0, 1, 2, 3].map((side) => (frame ? `s.frameLength(s.metrics.${whole}[${side}])` : `s.metrics.${whole}[${side}]`))
-    : paddingSides(look.padding).map(length);
-  // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
-  // gofmt writes a sum among the arguments of a call without spaces.
-  if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
-  // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
-  if (look.titleBar !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}${look.titleBar}`;
-  if (look.padding !== undefined && !box) chain += `.Padding(${sides.join(", ")})`;
-  if (look.margin !== undefined) chain += `.Margin(${paddingSides(look.margin).map(length).join(", ")})`;
-  // The widths of a box are those of the box, which the method draws around the text.
-  if (!box) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
-  // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.
-  if (look.shrink === "width" || look.shrink === "both") chain += ".MinWidth(0)";
-  if (look.shrink === "height" || look.shrink === "both") chain += ".MinHeight(0)";
-  // The opacity of a button of children is a chrome ratio of its look, as the page and gpuikit draw it (F1987-20.00).
-  if (look.opacity !== undefined) chain += `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, "")))`;
-  return chain;
+  const ctx = { frame, depth, box };
+  return LOOK_PROPERTIES.map((row) => (row.go === undefined || row.outer === true || !row.fields.some((key) => look[key] !== undefined) ? "" : row.go(look, ctx))).join("");
 }
 
 /** The call of the self alignment of a look in mygo, on the outer element of a text or a row (F1987-6.83). */
-const goSelf = (look) => (look.alignSelf === undefined ? "" : `.AlignSelf(ui.${SELF_ALIGNS[look.alignSelf].mygo})`);
+const goSelf = (look) => (look.alignSelf === undefined ? "" : LOOK_PROPERTY.alignSelf.go(look, {}));
 
 /** The Go value of a weight of a look: a step of the scale of the shell, a declared chrome metric, or a number. */
 const goWeight = (value) => (isStep(value) ? `s.weight(${JSON.stringify(value)})`
@@ -12043,39 +12106,12 @@ function rustRowBlock(over) {
 /** The opacity of a look: a step of the scale reads the scale, and a chrome number such as set-disabled-opacity reads its number (F1987-29.05). */
 
 function rustStructure(look, metric = (name) => `declarations().length(${JSON.stringify(name)})`, depth = "depth") {
-  const calls = [];
-  const step = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value));
-  if (look.padding !== undefined) {
-    paddingSides(look.padding).forEach((side, at) => {
-      const indent = at === 3 && look.indent !== undefined ? `${step(look.indent)} * self.${rustSnake(depth)} as f32` : null;
-      if (indent !== null) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}${indent})`);
-      // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
-      else if (at === 3 && look.titleBar !== undefined) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}self.${rustSnake(look.titleBar)})`);
-      else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
-    });
-  }
-  // A ratio width is the relative length of the ratio, which reads no frame factor (F1987-6.85).
-  const width = (value) => (typeof value === "object" ? `gpui_kit::relative(self.look.ratio(${JSON.stringify(value.ratio)}))` : step(value));
-  if (look.margin !== undefined) {
-    paddingSides(look.margin).forEach((side, at) => {
-      if (side !== "u-0") calls.push(`.${["mt", "mr", "mb", "ml"][at]}(${step(side)})`);
-    });
-  }
-  // The width fill is w_full, as wide as the holder (F1987-6.68).
-  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) {
-    if (look[key] === "fill") calls.push(".w_full()");
-    else if (look[key] !== undefined) calls.push(`.${call}(${width(look[key])})`);
-  }
-  // A part that shrinks has the least size zero in that axis, as min-width:0 and min-height:0 give on the page.
-  if (look.shrink === "width" || look.shrink === "both") calls.push(".min_w_0()");
-  if (look.shrink === "height" || look.shrink === "both") calls.push(".min_h_0()");
-  // The opacity of a button of children is a chrome ratio of its look (F1987-20.00).
-  if (look.opacity !== undefined) calls.push(`.opacity(declarations().number(${JSON.stringify(look.opacity)}))`);
-  return calls;
+  const ctx = { metric, depth, step: (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value)) };
+  return LOOK_PROPERTIES.flatMap((row) => (row.rust === undefined || row.outer === true || !row.fields.some((key) => look[key] !== undefined) ? [] : row.rust(look, ctx)));
 }
 
 /** The call of the self alignment of a look in gpuikit, on the div of a text or a row (F1987-6.83). */
-const rustSelf = (look) => (look.alignSelf === undefined ? [] : [`.${SELF_ALIGNS[look.alignSelf].gpuikit}()`]);
+const rustSelf = (look) => (look.alignSelf === undefined ? [] : LOOK_PROPERTY.alignSelf.rust(look, {}));
 
 /**
  * The value of the field look in new: the look that the caller passes for a part of the frame, and that look at the frame factor 1 for
