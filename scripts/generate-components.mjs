@@ -10600,8 +10600,9 @@ function goTextMethod(component) {
   const title = intoOf(component, "title");
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.
   const titled = titleOf(component);
-  // mygo shows no tooltip for an empty text, so an optional title of a text of children is its tooltip as it is (F1987-30.06).
-  const tip = title !== undefined ? (title.optional && childrenOf(component) === undefined ? "" : `.Tooltip(${title.name})`)
+  // mygo shows no tooltip for an empty text, so an optional title of a text of children is its tooltip as it is (F1987-30.06). A button
+  // sets the tooltip of its optional title while the title is given, once, where its pressed element is drawn.
+  const tip = title !== undefined ? (title.optional && (component.parts.kind === "button" || childrenOf(component) === undefined) ? "" : `.Tooltip(${title.name})`)
     : titled === undefined ? "" : `.Tooltip(${component.name}Title(${[...titled.texts, ...(titled.flag === undefined ? [] : [titled.flag])].join(", ")}))`;
   // A text of no element name takes no element name.
   const strings = [...(element === undefined ? [] : [element.name]), ...(press && href === undefined ? ["command"] : []),
@@ -10813,6 +10814,8 @@ function goTextMethod(component) {
       lines.push(`\t\t${local} ${focus ? "=" : ":="} s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}`,
         `\t\t${local}.Absolute().Left(0).Top(0).Right(0).Bottom(0)${focus ? ".FocusRing(false)" : ""}`,
         focus ? `\t\thighlighted := focus(${local})` : `\t\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
+      // An optional title is the tooltip of the pressed element while it is given.
+      if (title?.optional) lines.push(`\t\tif ${title.name} != "" {`, `\t\t\t${local}.Tooltip(${title.name})`, "\t\t}");
       const hoverLines = [];
       if (hover !== undefined) {
         hoverLines.push(...commentLines("\t\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
