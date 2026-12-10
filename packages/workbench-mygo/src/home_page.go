@@ -36,7 +36,9 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 					s.drawHomeFoot(c)
 				})
 			})
-		})
+			// The home hides on the work screen, as the page hides it under body[data-screen=workspace]: the settings tab in front or a
+			// project opened out of browsing (screenOfWindow of settings-chip.js).
+		}, !s.inHome() || s.settingsTabInFront())
 	})
 }
 
