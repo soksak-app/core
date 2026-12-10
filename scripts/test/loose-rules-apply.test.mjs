@@ -4,12 +4,13 @@
 // matches it changes what the page draws: it stays, and the apply names the element, the property and both values.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { classifyRules, planDead, repositoryLooseRules, sheetSelectors, withoutRules } from "../loose-rules.mjs";
+import { classifyRules, planDead, planOverride, repositoryLooseRules, sheetSelectors, withoutRules } from "../loose-rules.mjs";
+import { readSpec, TARGETS } from "../generate-components.mjs";
 
 const SHEET = "packages/workbench/app.css";
 const CSS = [".live{color:red}", ".dead-one{display:flex;", "  gap:1px}", "/* a comment */", ".dead-one:hover{color:blue}", ".kept{gap:0}"].join("\n");
@@ -72,6 +73,70 @@ test("--apply dead without a record refuses, and with one it plans and writes no
     assert.match(dry.stdout, /the page draws the same: \d+ rules leave\n--dry: nothing is written/);
     const unknown = spawnSync(process.execPath, [script, "--apply", "gone"], { encoding: "utf8" });
     assert.equal(unknown.status, 2);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+// The component an override moves into, as the repository holds it, and the stylesheet of the apply: the block the generator
+// writes for it and a hand rule for each outcome of a move.
+const DECLARATION = JSON.parse(readFileSync(new URL("../../packages/workbench/workbench.json", import.meta.url), "utf8"));
+const family = (name) => JSON.parse(readFileSync(new URL(`../../docs/spec/components/${name}.json`, import.meta.url), "utf8"));
+const cssOf = (raw) => TARGETS.find(({ target, comment }) => target === "page" && comment === "css").write(readSpec({ components: [raw] }, DECLARATION)[0]);
+const blockOf = (raw) => [`/* generated:begin ${raw.name} by scripts/generate-components.mjs from docs/spec/components/${raw.family}.json; edit the spec, not this block */`, ...cssOf(raw).split("\n"), `/* generated:end ${raw.name} */`].join("\n");
+const override = (component, selector, line, body) => ({ file: SHEET, line, selector, head: selector, body, class: "override", target: component.name, subject: component.targets.page.class, selectors: [selector] });
+const recordOf = (...texts) => ({ selectors: texts.flatMap((text) => sheetSelectors([{ path: SHEET, text }])), classes: [], contexts: [] });
+
+test("the plan of the class override moves a rule of an empty draft into the look of its component, drops a rule its block draws and keeps the rest", () => {
+  const tools = family("menu").components.find(({ name }) => name === "chromeTools");
+  const block = blockOf(tools);
+  // The hand rules: a margin the look lacks (the draft is A), the gap the block already draws, and an alignment no look field holds.
+  const text = [block, ".chrome-bar__acts{margin:var(--u-1)}", ".chrome-bar__acts{gap:var(--u-1)}", ".chrome-bar__acts{align-items:baseline}", ""].join("\n");
+  const last = block.split("\n").length;
+  const plan = planOverride([override(tools, ".chrome-bar__acts", last + 1, "margin:var(--u-1)"), override(tools, ".chrome-bar__acts", last + 2, "gap:var(--u-1)"), override(tools, ".chrome-bar__acts", last + 3, "align-items:baseline")], {
+    record: recordOf(text),
+    sheets: [{ path: SHEET, text }],
+    spec: { "docs/spec/components/menu.json": JSON.stringify({ family: "menu", components: [tools] }) },
+    declaration: DECLARATION,
+  });
+  assert.deepEqual(plan.found, []);
+  assert.deepEqual(plan.moved.map(({ rule, into }) => [rule.selector, into.place]), [[".chrome-bar__acts", "look"]]);
+  assert.deepEqual(plan.redundant.map((rule) => rule.selector), [".chrome-bar__acts"]);
+  assert.deepEqual(plan.stays.map(({ rule, why }) => [rule.body, why]), [["align-items:baseline", ["look field for align-items"]]]);
+  // The block writes the margin in the four sides the look names; the rule that stays is the only hand rule left.
+  const after = plan.sheets[0].text.split("\n");
+  assert.ok(after.some((line) => line.includes("margin:var(--u-1) var(--u-1) var(--u-1) var(--u-1)")), plan.sheets[0].text);
+  assert.deepEqual(after.slice(-2), [".chrome-bar__acts{align-items:baseline}", ""]);
+  const spec = JSON.parse(plan.spec.get("docs/spec/components/menu.json"));
+  assert.deepEqual(spec.components[0].look.margin, ["u-1", "u-1", "u-1", "u-1"]);
+});
+
+test("a rule whose field the generator refuses stays with the refusal, and a move the oracle tells apart stays with what it draws", () => {
+  const divider = family("card").components.find(({ name }) => name === "planeDivider");
+  const block = blockOf(divider);
+  // z-index is the level divider of the generator, and a part of the kind seam takes no level.
+  const text = [block, ".sp-divider{z-index:4}", ""].join("\n");
+  const spec = { "docs/spec/components/card.json": JSON.stringify({ family: "card", components: [divider] }) };
+  const [refused] = planOverride([override(divider, ".sp-divider", block.split("\n").length + 1, "z-index:4")], { record: recordOf(text), sheets: [{ path: SHEET, text }], spec, declaration: DECLARATION }).stays;
+  assert.match(refused.why.join("; "), /generator refuses: .*seam takes no place, stage or level/);
+  // A rule whose block is not in the stylesheet cannot move: nothing would write the look.
+  const tools = family("menu").components.find(({ name }) => name === "chromeTools");
+  const [noBlock] = planOverride([override(tools, ".chrome-bar__acts", 1, "margin:var(--u-1)")], { record: recordOf(".chrome-bar__acts{margin:var(--u-1)}"), sheets: [{ path: SHEET, text: ".chrome-bar__acts{margin:var(--u-1)}" }], spec: { "docs/spec/components/menu.json": JSON.stringify({ family: "menu", components: [tools] }) }, declaration: DECLARATION }).stays;
+  assert.deepEqual(noBlock.why, ["no generated block of the stylesheet holds chromeTools"]);
+});
+
+test("--apply override with --dry names the rules that leave, those that move and those that stay, and writes nothing", () => {
+  const folder = mkdtempSync(join(tmpdir(), "soksak-loose-rules-"));
+  try {
+    const script = fileURLToPath(new URL("../loose-rules.mjs", import.meta.url));
+    writeFileSync(join(folder, "record.json"), JSON.stringify({ selectors: sheetSelectors(), classes: [], contexts: [] }));
+    const dry = spawnSync(process.execPath, [script, "--apply", "override", "--dry", join(folder, "record.json")], { encoding: "utf8" });
+    assert.equal(dry.status, 0, dry.stderr);
+    // .set-side-row .set-select-w: the block of controlsSelect draws it for the element of its own selector.
+    assert.match(dry.stdout, /^leaves, drawn by its block: \.set-side-row \.set-select-w$/m);
+    assert.match(dry.stdout, /^the page draws the same: (\d+) rules leave, (\d+) move into the spec, (\d+) stay\n--dry: nothing is written$/m);
+    const [leaving, moving, staying] = dry.stdout.match(/the page draws the same: (\d+) rules leave, (\d+) move into the spec, (\d+) stay/).slice(1).map(Number);
+    assert.equal(dry.stdout.split("\n").filter((line) => /^(leaves|moves|stays) /.test(line)).length, leaving + moving + staying);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
