@@ -56,7 +56,7 @@ test("only the browse card takes the dashed box; an account row and a setup cont
   for (const [selector, gap] of [[".set-account", "var(--u-4)"]]) {
     const own = rules.filter((rule) => rule.list.includes(selector)).map((rule) => rule.body).join(";");
     assert.match(own, /flex-direction:\s*column/, `${selector} does not stack its parts`);
-    assert.ok(own.includes(`gap: ${gap}`), `${selector} does not take the gap ${gap}`);
+    assert.ok(own.replace(/:\s+/g, ":").includes(`gap:${gap}`), `${selector} does not take the gap ${gap}`);
   }
   // The control of a setup part is the generated setupControl of home.css (F1987-34.14).
   const home = readFileSync(new URL("../home.css", import.meta.url), "utf8");

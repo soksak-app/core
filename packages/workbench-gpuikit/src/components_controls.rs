@@ -2046,6 +2046,11 @@ impl RenderOnce for ControlsSelect {
             let state = state.read(cx);
             (state.open, state.at, state.trigger, state.focus.clone())
         };
+        // The list closes as the focus leaves the box, as by Tab, Shift+Tab or a command; a choice gives the focus back to the box.
+        let open = open && focus.is_focused(window);
+        if !open && state.read(cx).open {
+            state.update(cx, |state, _| state.open = false);
+        }
         let count = self.options.len();
         // The list opens with the checked option highlighted, else the first.
         let set_open: Change<bool> = Rc::new({
@@ -2184,15 +2189,6 @@ impl RenderOnce for ControlsSelect {
             .when(!off, |face| {
                 let press = press.clone();
                 face.on_click(move |_, window, cx| press(window, cx))
-            })
-            // Tab closes the list as the focus leaves the box.
-            .on_key_down({
-                let set_open = set_open.clone();
-                move |event: &KeyDownEvent, window, cx| {
-                    if open && event.keystroke.key == "tab" {
-                        set_open(false, window, cx);
-                    }
-                }
             })
             .child(select)
             .on_prepaint({

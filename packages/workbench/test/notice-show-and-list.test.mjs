@@ -105,13 +105,15 @@ test("core.notices reports the shown entry, and null while no entry is marked or
   assert.equal(store.status().shown, null);
 });
 
-test("show marks the drawn entry of the center as the shown entry", (t) => {
+test("show marks the drawn entry of the center as the shown entry", async (t) => {
   const { document, store, scrolls } = fixture(t);
   errorToasts(document).place(document.body);
   const id = store.show({ kind: "error", title: "save failed" });
   store.showEntry(id);
   const entry = document.querySelector(`.notice-center__entry[data-id="${id}"]`);
   assert.ok(entry, "the center draws the entry");
-  assert.equal(entry.dataset.shown, "true");
+  // The shown entry is the modifier shown of noticeEntry, which scrolls it into view once the center holds it (F1987-42.07).
+  assert.ok(entry.classList.contains("notice-center__entry--shown"));
+  await Promise.resolve();
   assert.deepEqual(scrolls.at(-1), { id, options: { block: "nearest" } }, "the center asks for the entry to scroll into view");
 });

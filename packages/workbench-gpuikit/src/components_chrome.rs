@@ -1596,6 +1596,10 @@ impl RenderOnce for PickerHead {
 /// name. Its children are its items.
 #[derive(IntoElement)]
 pub struct PickerGroup {
+    binder: Rc<Binder>,
+    group: SharedString,
+    label: SharedString,
+    plane: Option<SharedString>,
     depth: u32,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -1603,8 +1607,19 @@ pub struct PickerGroup {
 
 impl PickerGroup {
     /// new returns the heading of a group of the picker, the map of its plane and its name at the depth of the group.
-    pub fn new(depth: u32, look: FrameLook) -> Self {
+    pub fn new(
+        binder: &Rc<Binder>,
+        group: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        plane: Option<SharedString>,
+        depth: u32,
+        look: FrameLook,
+    ) -> Self {
         Self {
+            binder: binder.clone(),
+            group: group.into(),
+            label: label.into(),
+            plane,
             depth,
             look,
             children: Vec::new(),
@@ -1636,6 +1651,45 @@ impl RenderOnce for PickerGroup {
             .pb(self.look.step("u-2"))
             .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
             .w_full()
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.group-icon",
+                    div()
+                        .w(self.look.step("u-12"))
+                        .h(self.look.step("size-lead"))
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .when_some(self.plane.clone(), |slot, path| {
+                            slot.child(
+                                svg()
+                                    .path(path)
+                                    .w(self.look.step("u-12"))
+                                    .h(self.look.step("size-lead"))
+                                    .text_color(self.look.palette.muted),
+                            )
+                        }),
+                )
+                .item(self.group.clone()),
+            )
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.group-name",
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(self.look.step("size-small"))
+                        .text_color(self.look.palette.muted)
+                        .child(self.label.clone()),
+                )
+                .item(self.group.clone())
+                .text(self.label.clone()),
+            )
             .children(self.children)
     }
 }

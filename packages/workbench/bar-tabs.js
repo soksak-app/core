@@ -1,9 +1,8 @@
 // The project and space tab strips of the first rows: the tabs, their rename field, and the draw that keeps a pressed tab.
 import { keepChildren } from "./keep-children.js";
 import { drawActivity } from "./activity.js";
-import * as parts from "./components-bar.js";
 import { chromeBarAddElement } from "./components-shell.js";
-import { projectColumnElement } from "./components-home.js";
+import { projectColumnElement, projectColumnTabCloseElement, projectColumnTabElement, projectTabCloseElement, projectTabElement } from "./components-home.js";
 import { spaceTabCloseElement, spaceTabElement, tabRenameFieldElement } from "./components-card.js";
 
 /** The places of the project tabs (settings projectTabs). */
@@ -28,18 +27,12 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
    *   rename  {kind, id} or none
    *   activity  {activity, expose}, the activity of the tab or null and the element name of its icon
    */
-  function tab(text, on, { dot, pick, close, rename, expose, closeExpose, activity, space = false }) {
+  function tab(text, on, { dot, pick, close, rename, expose, closeExpose, activity, chip }) {
     if (rename && renaming?.kind === rename.kind && renaming.id === rename.id) return renameField();
-    // A space tab is the chip spaceTab of the spec; a project tab is the chip of the bar.
-    const el = space ? spaceTabElement(document, { name: expose, text, on }) : parts.barTab();
-    if (!space) {
-      el.dataset.expose = expose;
-      el.dataset.on = String(on);
-      el.title = text;
-      el.appendChild(parts.barTabName(text));
-    }
-    // The project color is shown as the background of the selected tab. No separate mark is used.
-    if (dot && on) parts.tintBarTab(el, dot);
+    // A tab is a chip of the spec: spaceTab in the row of the spaces, projectColumnTab in the column of the project tabs and projectTab
+    // in the title bar and in the row under the work area. The project color is the background of the tab in front.
+    const { element, closing } = CHIPS[chip];
+    const el = element(document, { name: expose, text, on, tint: dot ?? "" });
     const name = el.firstElementChild;
     drawActivity(el, name, activity.activity, activity.expose);
     bind(el, pick.command, pick.params);
@@ -48,13 +41,19 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       el.addEventListener("dblclick", () => run("core.rename.begin", rename));
     }
     if (close) {
-      const x = space ? spaceTabCloseElement(document, { name: closeExpose }) : parts.barTabClose();
-      if (!space) x.dataset.expose = closeExpose;
+      const x = closing(document, { name: closeExpose });
       bind(x, close.command, close.params, { stop: true });
       el.appendChild(x);
     }
     return el;
   }
+
+  /** The chip of each place of a tab and its close control. */
+  const CHIPS = {
+    space: { element: spaceTabElement, closing: spaceTabCloseElement },
+    project: { element: projectTabElement, closing: projectTabCloseElement },
+    column: { element: projectColumnTabElement, closing: projectColumnTabCloseElement },
+  };
 
   /* Rename in progress. {kind: "project"|"space"|"group", id, value}. */
   let renaming = null;
@@ -176,6 +175,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
         rename: { kind: "project", id: p.id },
         close: { command: "core.project.close", params: { id: p.id } },
         activity: { activity: projectActivity(p.id), expose: "core.activity.project" },
+        chip: sided ? "column" : "project",
       });
       // The reorder by drag and drop is made by core.project.move.
       if (el.tagName === "BUTTON") {
@@ -193,7 +193,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     };
     const renamed = (kind, id) => renaming?.kind === kind && renaming.id === id;
     const projectTabs = (browsing ? [] : projects.all()).map((p) => ({
-      key: JSON.stringify([p.id, p.title, p.id === here?.id, p.color, renamed("project", p.id), projectActivity(p.id)]),
+      key: JSON.stringify([p.id, p.title, p.id === here?.id, p.color, renamed("project", p.id), projectActivity(p.id), sided]),
       create: () => projectTab(p),
     }));
     if (!browsing) projectTabs.push({ key: "add", create: () => addTabButton("+", "core.projects.browse", "core.project-tab.add", sided ? "column" : "project") });
@@ -215,7 +215,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
         rename: { kind: "space", id: sp.id },
         close: spaces.length > 1 ? { command: "core.space.close", params: { id: sp.id } } : null,
         activity: { activity: spaceActivity(sp.id), expose: "core.activity.space" },
-        space: true,
+        chip: "space",
       }),
     }));
     if (here) spaceTabs.push({ key: "add", create: () => addTabButton("+", "core.space.add", "core.space-tab.add", "space") });

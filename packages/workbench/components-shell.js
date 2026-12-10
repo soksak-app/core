@@ -190,14 +190,27 @@ export function pickerHeadElement(doc, { text } = {}) {
 // generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the div of the heading of a group of the picker, the map of its plane and its name at the depth of the group in the document doc and returns it. */
-export function pickerGroupElement(doc, { depth = 0 } = {}) {
-  return pickerGroupApply(doc.createElement("div"), { depth });
+export function pickerGroupElement(doc, { group = "", plane, bounds = "0 0 16 10", label, children = [], depth = 0 } = {}) {
+  return pickerGroupApply(doc.createElement("div"), { group, plane, bounds, label, children, depth });
 }
 
 /** Sets the class and the attributes of pickerGroup on root, an element that the caller holds, and returns root. */
-export function pickerGroupApply(root, { depth = 0 } = {}) {
+export function pickerGroupApply(root, { group = "", plane, bounds = "0 0 16 10", label, children = [], depth = 0 } = {}) {
   root.className = "picker__group";
   root.style.setProperty("--depth", String(depth));
+  const doc = root.ownerDocument;
+  const planeEl = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  planeEl.setAttribute("viewBox", bounds);
+  planeEl.setAttribute("aria-hidden", "true");
+  planeEl.dataset.expose = "core.picker.group-icon";
+  planeEl.dataset.key = group;
+  planeEl.innerHTML = plane;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "picker__group__label";
+  labelEl.dataset.expose = "core.picker.group-name";
+  labelEl.dataset.key = group;
+  labelEl.textContent = label;
+  root.append(planeEl, labelEl, ...children);
   return root;
 }
 // generated:end pickerGroup
@@ -248,18 +261,6 @@ export function closedHintApply(root, { text, children = [] } = {}) {
   return root;
 }
 // generated:end closedHint
-
-/** The heading of a picker group: its icon and its name, at the depth of the group (pickerGroupElement of the spec). */
-export function pickerGroup(heading, doc) {
-  const title = pickerGroupApply(element("div", "", null, doc), { depth: heading.depth });
-  title.dataset.group = heading.id;
-  title.innerHTML = `<svg data-expose="core.picker.group-icon" data-key="" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
-    '<span class="picker__group-name" data-expose="core.picker.group-name" data-key=""></span>';
-  // The icon and the name are keyed by the group, as mygo keys them Exposed{Name, Item} and gpuikit records the item (F2117).
-  for (const part of title.querySelectorAll("[data-key]")) part.dataset.key = heading.id;
-  title.querySelector(".picker__group-name").textContent = heading.name;
-  return title;
-}
 
 /**
  * One item of a picker: its icon, its name and its mark, the item pickerItemElement of the spec at the depth of its heading. The item is

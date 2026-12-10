@@ -25,16 +25,9 @@ export const rawConsole = {
   info: (...args) => rawInfo(...args),
 };
 
-// The batcher of the page, made at its first use once the page has a host: the host is read then, not when this module is evaluated, so a
-// module graph that a document evaluates before its host is set still relays its records (a test builds the page markup first).
-let made = null;
-function writer() {
-  if (made === null && host) {
-    const batcher = createEventBatcher({ call: (request) => host.call("log", request), report: (error) => rawConsole.error(error.message), now: clock.now, timer: clock.after, classify: classOf, gate: logGate, writer: { layer: "workbench", member: "start", identity: pageIdentity } });
-    made = batcher;
-  }
-  return made;
-}
+const batcher = host
+  ? createEventBatcher({ call: (request) => host.call("log", request), report: (error) => rawConsole.error(error.message), now: clock.now, timer: clock.after, classify: classOf, gate: logGate, writer: { layer: "workbench", member: "start", identity: pageIdentity } })
+  : null;
 
 // The longest place and text of a record in an event, in bytes; a longer one is cut on a character boundary and the event says
 // `truncated` (docs/spec/logging.md#bounds).
@@ -47,7 +40,6 @@ const RECORD_TEXT_LIMIT = 8192;
  * `workbench`.
  */
 export function reportRecord(level, line) {
-  const batcher = writer();
   if (!batcher) {
     (level === "error" ? rawConsole.error : rawConsole.info)(line);
     return Promise.resolve();
@@ -60,6 +52,13 @@ export function reportRecord(level, line) {
   return batcher.emitAndWait(level, `workbench.record.${level}`, fields);
 }
 
+// The first event of an operation of the page (docs/spec/logging.md#operation-chains) is stored with the identifiers of the operation.
+if (batcher) {
+  installOperationSink((event, fields, cids) => {
+    // events: workbench.plugin.operation, workbench.project.operation, workbench.window.operation, workbench.settings.change, workbench.update.operation
+    batcher.emit("info", event, fields, cids);
+  });
+}
 
 /**
  * Queues an event of a plugin or of the page with its level, name, fields and the correlation identifiers `cids` of its chain
@@ -67,7 +66,7 @@ export function reportRecord(level, line) {
  */
 export function emitEvent(level, event, fields, cids = undefined) {
   // events: forwarded
-  writer()?.emit(level, event, fields, cids);
+  batcher?.emit(level, event, fields, cids);
 }
 
 /**
@@ -76,7 +75,6 @@ export function emitEvent(level, event, fields, cids = undefined) {
  * end (docs/spec/logging.md#operation-chains).
  */
 export function flushEvents() {
-  const batcher = writer();
   return batcher ? batcher.flush() : Promise.resolve();
 }
 
@@ -87,7 +85,7 @@ export function flushEvents() {
  * the window, so one listener on the window receives both triggers.
  */
 export function flushOnUnload(target) {
-  if (!writer()) return;
+  if (!batcher) return;
   for (const type of ["pagehide", "visibilitychange"]) {
     target.addEventListener(type, () => {
       flushEvents().catch((error) => rawConsole.error(error));
@@ -101,7 +99,7 @@ export function flushOnUnload(target) {
  */
 export function eventEnabled(level) {
   if (!LOG_LEVELS.includes(level)) throw new TypeError(`event level ${JSON.stringify(level)} is not one of ${LOG_LEVELS.join(", ")}`);
-  return writer() !== null;
+  return batcher !== null;
 }
 
 /**
@@ -110,7 +108,6 @@ export function eventEnabled(level) {
  */
 export function eventAdmits(level, event) {
   if (!LOG_LEVELS.includes(level)) throw new TypeError(`event level ${JSON.stringify(level)} is not one of ${LOG_LEVELS.join(", ")}`);
-  const batcher = writer();
   return batcher !== null && batcher.admits(level, event);
 }
 
@@ -130,22 +127,16 @@ export function recordWorkbenchStart(location, startedAt) {
 const UNRECORDED_CALLS = new Set(["log", "performance", "logQuery", "overlayUpdate", "overlayPlace"]);
 // Every host call of the page is the event `workbench.call` at the level `debug`, and a refused call is at the level `warn`
 // (docs/spec/logging.md#entrances). The callers report their own failures; the event does not fail a window check.
-// The first event of an operation of the page (docs/spec/logging.md#operation-chains) is stored with the identifiers of the operation.
-// Both sinks ask for the batcher at each event, so a page without a host stores nothing.
-installOperationSink((event, fields, cids) => {
-  // events: workbench.plugin.operation, workbench.project.operation, workbench.window.operation, workbench.settings.change, workbench.update.operation
-  writer()?.emit("info", event, fields, cids);
-});
-observeHostCalls(({ name, args, micros, ok, error, code, cids: operation }) => {
-  if (UNRECORDED_CALLS.has(name)) return;
-  const batcher = writer();
-  if (!batcher) return;
-  // The gate is asked before the arguments are serialized: a call that the policy does not store costs one branch and is counted.
-  if (!batcher.gate("call", ok ? "debug" : "warn")) return;
-  const { level, event, fields, cids } = callEvent({ name, args, micros, ok, error, code, cids: operation });
-  // events: workbench.call
-  batcher.emit(level, event, fields, cids);
-});
+if (batcher) {
+  observeHostCalls(({ name, args, micros, ok, error, code, cids: operation }) => {
+    if (UNRECORDED_CALLS.has(name)) return;
+    // The gate is asked before the arguments are serialized: a call that the policy does not store costs one branch and is counted.
+    if (!batcher.gate("call", ok ? "debug" : "warn")) return;
+    const { level, event, fields, cids } = callEvent({ name, args, micros, ok, error, code, cids: operation });
+    // events: workbench.call
+    batcher.emit(level, event, fields, cids);
+  });
+}
 
 // The methods of the console and the level of the event that each one makes. A console is the output of code that does not
 // use the entrance of the records, so `console.error` is stored at the level `warn`: it is in the log under its own event name

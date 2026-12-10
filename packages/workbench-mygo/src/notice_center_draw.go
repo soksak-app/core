@@ -57,14 +57,13 @@ func (s *Shell) drawNoticeCenter(c *ui.Context, width, height float32) {
 			shown = append(shown, toast)
 		}
 	}
-	noticePanel(c, s, s.noticeCenterStyle() == "drawer", top, body, func() {
-		noticeScroll(c, s, func() {
-			s.drawNoticeHead(c)
-			s.drawNoticeFilters(c, counts)
-			s.drawNoticeGroups(c, shown)
-			s.drawNoticeFoot(c)
-		})
-	})
+	// The panel scrolls its parts: a popover under the bell or a drawer at the right edge of the body below the title bar.
+	s.noticePanel(c, "core.notices.panel", "알림", func() {
+		s.drawNoticeHead(c)
+		s.drawNoticeFilters(c, counts)
+		s.drawNoticeGroups(c, shown)
+		s.drawNoticeFoot(c)
+	}, top, body, s.noticeCenterStyle())
 	s.errors.revealShown = false
 }
 
@@ -168,51 +167,14 @@ func groupLabel(group string) string {
 // drawNoticeEntry draws one entry: its icon, title with count, text, progress, source chip, time, actions and the unread dot. A press
 // reads the entry, and a press on a card entry also focuses its card.
 func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
-	m := s.metrics
 	steps := []PressStep{{Command: "core.notices.read", Params: map[string]any{"id": toast.id}}}
 	if toast.source.Kind == "card" {
 		steps = append(steps, PressStep{Command: "core.card.focus", Params: map[string]any{"card": toast.source.Card}})
 	}
 	shown := toast.id == s.errors.shownNotice
-	// The ring is a sibling of the press target, not a child of it: an element that holds an image hides the image from the element tree
-	// (a leaf role), so the ring of a progress notice is drawn over the entry as a pass-through element with its own name.
-	noticeEntryBox(c, func() {
-		entry := s.binder.PressAll(c, "core.notices.entry", toast.id, steps...)
-		if shown && s.errors.revealShown {
-			entry.ScrollIntoView()
-		}
-		noticeEntry(c, s, entry, shown, func() {
-			// The room of the icon, which stands over the entry as its sibling (see the holder above).
-			noticeIconRoom(c, s)
-			noticeColumn(c, s, func() {
-				s.noticeEntryTitle(c, "", displayTitle(toast))
-				if toast.text != "" {
-					s.noticeEntryText(c, "", toast.text)
-				}
-				if toast.kind == "progress" {
-					s.drawNoticeProgress(c, toast)
-				}
-				s.noticeMeta(c, func() {
-					s.noticeSource(c, "", sourceChip(toast.source))
-				})
-				// The page draws the row of the actions of every entry, also an empty one, which keeps its top margin.
-				s.noticeEntryActions(c, func() {
-					for _, action := range toast.actions {
-						if !s.binder.Declares(action.Command) {
-							continue
-						}
-						s.toastAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
-					}
-				})
-			})
-			// The side column holds the time and, except for a progress entry, the close control of the entry.
-			s.noticeSide(c, func() {
-				s.noticeTime(c, "", toast.at.Local().Format("15:04"))
-				if toast.kind != "progress" {
-					s.toastClose(c, "core.notices.close", "core.notices.close", displayTitle(toast)+" 지우기", "settings-close", toast.id, map[string]any{"id": toast.id})
-				}
-			})
-		})
+	// The entry is one press target that keeps its parts in the element tree: the mark of its kind, its body and its side column, and
+	// the unread dot at its corner. The shown entry scrolls into view once after core.notices.show.
+	s.noticeEntry(c, "core.notices.entry", toast.id, displayTitle(toast), steps, func() {
 		// The ring of a progress entry carries its element name, which the check of the turning ring samples (core.notices.ring).
 		ringName := ""
 		if toast.kind == "progress" {
@@ -223,12 +185,38 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		if toast.kind == "progress" {
 			ring.Label(groupLabel(toast.kind))
 		}
-		ring.Absolute().Left(m.noticeItemPad[3]).Top(m.noticeItemPad[0]).PassThrough()
-	})
-	if !toast.read {
-		// The spec has no field of a place yet, so the entry places its unread dot by hand.
-		s.noticeUnreadDot(c, toast.kind).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop)
-	}
+		s.noticeEntryBody(c, func() {
+			s.noticeEntryTitle(c, "", displayTitle(toast))
+			if toast.text != "" {
+				s.noticeEntryText(c, "", toast.text)
+			}
+			if toast.kind == "progress" {
+				s.drawNoticeProgress(c, toast)
+			}
+			s.noticeMeta(c, func() {
+				s.noticeSource(c, "", sourceChip(toast.source))
+			})
+			// The page draws the row of the actions of every entry, also an empty one, which keeps its top margin.
+			s.noticeEntryActions(c, func() {
+				for _, action := range toast.actions {
+					if !s.binder.Declares(action.Command) {
+						continue
+					}
+					s.toastAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
+				}
+			})
+		})
+		// The side column holds the time and, except for a progress entry, the close control of the entry.
+		s.noticeSide(c, func() {
+			s.noticeTime(c, "", toast.at.Local().Format("15:04"))
+			if toast.kind != "progress" {
+				s.toastClose(c, "core.notices.close", "core.notices.close", displayTitle(toast)+" 지우기", "settings-close", toast.id, map[string]any{"id": toast.id})
+			}
+		})
+		if !toast.read {
+			s.noticeUnreadDot(c, toast.kind)
+		}
+	}, shown, shown && s.errors.revealShown)
 }
 
 // sourceChip is the chip of an entry's source: the tab label of a card, the plugin, Settings or soksak (packages/workbench/notice-view.js).

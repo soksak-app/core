@@ -2497,7 +2497,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                 .unwrap_or_else(|error| panic!("the order {}: {error}", list.order));
             let up = (index > 0).then(|| change(&list.order, swapped(index - 1, index)));
             let down = (index + 1 < order.len()).then(|| change(&list.order, swapped(index, index + 1)));
-            let mut row = OrderItem::new(name, up, down);
+            let mut row = OrderItem::new(name, up, down).item(side.to_string());
             let shown = model.shown_setting(side);
             let on = shown != Value::Bool(false);
             let place = list.places.as_ref().map(|prefix| format!("{prefix}{side}"));

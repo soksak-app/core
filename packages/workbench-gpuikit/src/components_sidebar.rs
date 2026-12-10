@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, StackFont},
+    components::{FontStack, FrameLook, StackFont, Tipped},
     components_binder::{Bound, Measured},
     declarations::declarations,
     sidebar_sections::{DrawnSection, DrawnSidebar, SET_RECT, height_of},
@@ -180,7 +180,9 @@ pub fn card_surface(
     Bound::new(
         binder.clone(),
         "core.card",
+        // The card is the group whose hover shows the fold of its head (sidebarFoldHold of the spec).
         div()
+            .group("card")
             .absolute()
             .left(rect.origin.x + px(inset))
             .top(rect.origin.y + px(inset))
@@ -491,30 +493,6 @@ pub fn status_text(
         .child(text.into())
 }
 
-/// set_header draws the head row of a window sidebar, the design `.sb-h`, head-h high with no line below it (element
-/// `core.sidebar.head`).
-pub fn set_header(
-    binder: &Rc<Binder>,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.head",
-        div()
-            .flex()
-            .flex_row()
-            .w_full()
-            .h(px(look.head_h))
-            .flex_shrink_0()
-            .items_center()
-            .gap(px(look.sidebar_head_gap))
-            .px(px(look.card_head_pad))
-            .children(children),
-    )
-    .role("status")
-}
-
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarHeadOrder is the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
@@ -678,6 +656,185 @@ impl RenderOnce for SidebarHeadLayout {
 }
 
 // generated:end sidebarHeadLayout
+// generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarFoldHold is the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the
+/// sidebar card or the keyboard focus is in it, keyed by its side: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarFoldHold {
+    item: SharedString,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarFoldHold {
+    /// new returns the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side.
+    pub fn new(item: impl Into<SharedString>, _look: FrameLook) -> Self {
+        Self {
+            item: item.into(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarFoldHold {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarFoldHold {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = crate::components::part_focus_handle(
+            ElementId::Name(format!("sidebarFoldHold/{}", self.item).into()),
+            false,
+            window,
+            cx,
+        );
+        let within = focus.contains_focused(window, cx);
+        div()
+            .track_focus(&focus)
+            .flex()
+            .items_center()
+            .flex_none()
+            .when(!(within), |row| {
+                row.hidden().group_hover("card", |style| style.flex())
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarFoldHold
+// generated:begin sidebarFold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarFold is the fold control of the head of a window sidebar, the × at the end of the head that turns its side off, keyed by its
+/// side: the declared icon icon at the named stroke icon in the color muted, which the hover draws in fg and the background in inset. It is
+/// the element of its name with the role button, and label is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct SidebarFold {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl SidebarFold {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look,
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl RenderOnce for SidebarFold {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.muted
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("card-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("icon");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("fold-button"))
+            .h(self.look.length("fold-button"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end sidebarFold
 
 // generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
@@ -1162,47 +1319,6 @@ impl RenderOnce for SidebarTab {
 
 // generated:end sidebarTab
 
-/// head_spacer takes the free space of a head before its fold control, as the design `.sp` does.
-pub fn head_spacer() -> impl IntoElement {
-    div().flex_grow_1()
-}
-
-/// head_fold draws the fold control of the head of a window sidebar (element `core.sidebar.fold`): a button of the fold size with
-/// the fold radius, whose icon slot takes the fold icon size, and the hover fill under the pointer. title is its accessible name.
-pub fn head_fold(
-    binder: &Rc<Binder>,
-    id: impl Into<ElementId>,
-    title: impl Into<SharedString>,
-    look: &SidebarLook,
-    press: Press,
-    icon: impl IntoElement,
-) -> impl IntoElement {
-    let hover = faded(look.text, look.fold_hover_mix);
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.fold",
-        Button::new(id)
-            .accessibility_label(title)
-            .flex_shrink_0()
-            .size(px(look.fold_button))
-            .rounded(px(look.fold_radius))
-            .hover(move |style| style.bg(hover))
-            .on_click(pressed(&press))
-            .child(div().size(px(look.fold_icon)).child(icon)),
-    )
-    .role("button")
-    .text("")
-    .disabled(false)
-    .on_press(press)
-}
-
-/// head_fold_absent is the fold control of a head that the pointer and the focus are not on, which the head keeps out of its layout.
-pub fn head_fold_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElement {
-    Bound::absent(binder.clone(), "core.sidebar.fold")
-        .role("button")
-        .on_press(press)
-}
-
 /// sidebar_edge_button draws the button at the edge of a hidden side in its place (element `core.sidebar.edge`), the design `.edge`:
 /// the card background and the line2 border, the focus border on the soft accent under the pointer, and the plus icon with the side
 /// name, whose characters stand one per line on a left or right edge. The side name identifies the button, one for each side.
@@ -1580,8 +1696,8 @@ fn folded_set(
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarHead is the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its
-/// set and the fold control in one line that is cut at its end, named by its sidebar: a row, recorded as the element of its name keyed by
-/// its item with the role status and the label label. Its children are its items.
+/// set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host: a row, recorded as the
+/// element of its name keyed by its item with the role status and the label label. Its children are its items.
 #[derive(IntoElement)]
 pub struct SidebarHead {
     binder: Rc<Binder>,
@@ -1593,7 +1709,7 @@ pub struct SidebarHead {
 }
 
 impl SidebarHead {
-    /// new returns the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar of the element name name.
+    /// new returns the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host of the element name name.
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,

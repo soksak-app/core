@@ -2005,9 +2005,9 @@ test("a row takes the colors of its caller and a padding of its metric and the b
     states: [], behaviors: [], targets: { page: { class: "sample-head" } } };
   const [head] = readSpec({ components: [spec] }, DECLARATION);
   const page = writerOf("page", 1)(head);
-  // The caller sets the colors on the element, so the rule draws the line in no color and names no background.
-  assert.match(page, /\.sample-head\{[^}]*padding:0 calc\(var\(--card-head-pad\) \+ var\(--bw\)\);border-bottom:var\(--bw\) solid\}/);
-  assert.doesNotMatch(page, /background|null/);
+  // The caller gives the colors per instance, which the rule reads from the custom properties of the row (F1987-40.02).
+  assert.match(page, /\.sample-head\{[^}]*padding:0 calc\(var\(--card-head-pad\) \+ var\(--bw\)\);border-bottom:var\(--bw\) solid var\(--sample-head-line\);background:var\(--sample-head-head\)\}/);
+  assert.doesNotMatch(page, /null/);
   assert.match(page, /:root\[data-seam=line\] \.sample-head\{padding:0 var\(--card-head-pad\)\}/);
   const go = writerOf("mygo")(head);
   assert.match(go, /func \(s \*Shell\) sampleHead\(c \*ui\.Context, name, item string, height float32, head, line ui\.Color, children func\(\)\)/);
@@ -2178,4 +2178,25 @@ test("a tab of a card head takes its colors in front, under the pointer and at r
   assert.match(writerOf("mygo")(tab), /case hovered:\n\t\treturn s\.palette\.Fg\n\t\}\n\treturn s\.palette\.Fg2/);
   assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
+});
+
+test("a group card fills its body by its level and fades the focus mark of its frame by the levels up to the focused card", () => {
+  const spec = { name: "sampleGroup", family: "card", summary: "a group", element: null, role: null, params: [], parts: { kind: "group" },
+    look: { head: "card", line: { gap: "edge", seam: "rule" }, body: { of: "bg", into: "card", fade: "group-fill-fade" }, frame: "edge", owned: "rail", focus: "focus", focusFade: "group-focus-fade" },
+    states: [], behaviors: [], targets: { page: { class: "sample-group", focus: "sample-focus" } } };
+  const [group] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(group), /^\.sample-group\[data-owned=true\]::after\{border-color:var\(--rail\)\}$/m);
+  assert.match(writerOf("mygo")(group), /return mixed\(s\.palette\.Focus, s\.palette\.Edge, float32\(math\.Pow\(float64\(s\.metrics\.groupFocusFade\), float64\(\*d\)\)\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(group)), /mix\(palette\.focus,fade\.powi\(depth\),palette\.edge\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, frame: "fg" } }] }, DECLARATION), /none of the group tokens/);
+});
+
+test("a head is the row of a content card with its line, its dot first and the stages of its fold", () => {
+  const spec = { name: "sampleHead", family: "card", summary: "a head", element: null, role: null, params: [], parts: { kind: "head", dot: "cardHeadDot" },
+    look: { pad: "card-head-pad", gap: "card-head-gap", line: "line" }, states: [], behaviors: [], targets: { page: { class: "sample-head", card: "sample-card" } } };
+  const [head] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(head), /^\.sample-head\[data-fit=ham\] \.sample-head__tabs\{display:none\}$/m);
+  assert.match(writerOf("mygo")(head), /BorderColor\(s\.palette\.Line\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(head)), /\.child\(CardHeadDot::new\(head_dot_look\(look\)\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, line: "nothing" } }] }, DECLARATION), /the look line nothing is no theme token/);
 });

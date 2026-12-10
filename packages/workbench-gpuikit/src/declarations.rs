@@ -663,9 +663,22 @@ impl Declarations {
     pub fn token(&self, name: &str) -> &str {
         match self.chrome.get(name) {
             Some(Value::String(text)) => text,
-            Some(other) => panic!("workbench.json: chrome token {name} is {other}, not a text"),
-            None => panic!("workbench.json declares no chrome token {name}"),
+            Some(other) => missed(
+                format!("workbench.json: chrome token {name} is {other}, not a text"),
+                "",
+            ),
+            None => missed(
+                format!("workbench.json declares no chrome token {name}"),
+                "",
+            ),
         }
+    }
+
+    /// chrome_number returns the chrome token name as a plain number or a length in px without its unit, or None for a name that
+    /// the declarations hold no such token for, so a reader that falls back on a miss does not panic.
+    pub fn chrome_number(&self, name: &str) -> Option<f32> {
+        let text = self.chrome.get(name)?.as_str()?;
+        text.strip_suffix("px").unwrap_or(text).parse().ok()
     }
 
     /// number returns the chrome token name as a number: a length in points without its unit `px`, or a plain number such as an
@@ -676,8 +689,13 @@ impl Declarations {
         let number = text.strip_suffix("px").unwrap_or(text);
         match number.parse() {
             Ok(number) => number,
-            Err(_) => panic!(
-                "workbench.json: chrome token {name} is {text:?}, not a number or a length in px"
+            // A missing token queued its error already; a token of another form queues its own.
+            Err(_) if text.is_empty() => 0.,
+            Err(_) => missed(
+                format!(
+                    "workbench.json: chrome token {name} is {text:?}, not a number or a length in px"
+                ),
+                0.,
             ),
         }
     }
@@ -687,8 +705,12 @@ impl Declarations {
         let text = self.token(name);
         match text.strip_suffix(unit).map(str::parse) {
             Some(Ok(number)) => number,
-            _ => panic!(
-                "workbench.json: chrome token {name} is {text:?}, not a number of the unit {unit}"
+            _ if text.is_empty() => 0.,
+            _ => missed(
+                format!(
+                    "workbench.json: chrome token {name} is {text:?}, not a number of the unit {unit}"
+                ),
+                0.,
             ),
         }
     }
@@ -819,8 +841,14 @@ impl Declarations {
     /// length returns the chrome token name, a length in points.
     pub fn length(&self, name: &str) -> Pixels {
         let text = self.token(name);
+        if text.is_empty() {
+            return px(0.);
+        }
         if !text.ends_with("px") {
-            panic!("workbench.json: chrome token {name} is {text:?}, not a length in px");
+            return missed(
+                format!("workbench.json: chrome token {name} is {text:?}, not a length in px"),
+                px(0.),
+            );
         }
         px(self.number(name))
     }
@@ -830,7 +858,11 @@ impl Declarations {
         let text = self.token(name);
         let percent: f32 = match text.strip_suffix('%').map(str::parse) {
             Some(Ok(percent)) => percent,
-            _ => panic!("workbench.json: chrome token {name} is {text:?}, not a percentage"),
+            _ if text.is_empty() => 0.,
+            _ => missed(
+                format!("workbench.json: chrome token {name} is {text:?}, not a percentage"),
+                0.,
+            ),
         };
         percent / 100.
     }
@@ -845,9 +877,12 @@ impl Declarations {
                 "0" => px(0.),
                 _ => match length.strip_suffix("px").map(str::parse::<f32>) {
                     Some(Ok(number)) => px(number),
-                    _ => {
-                        panic!("workbench.json: chrome token {name} is {text:?}, not lengths in px")
-                    }
+                    _ => missed(
+                        format!(
+                            "workbench.json: chrome token {name} is {text:?}, not lengths in px"
+                        ),
+                        px(0.),
+                    ),
                 },
             })
             .collect();
@@ -856,7 +891,11 @@ impl Declarations {
             [y, x] => [y, x, y, x],
             [top, x, bottom] => [top, x, bottom, x],
             [top, right, bottom, left] => [top, right, bottom, left],
-            _ => panic!("workbench.json: chrome token {name} is {text:?}, not one to four lengths"),
+            _ if text.is_empty() => [px(0.); 4],
+            _ => missed(
+                format!("workbench.json: chrome token {name} is {text:?}, not one to four lengths"),
+                [px(0.); 4],
+            ),
         }
     }
 
@@ -878,9 +917,12 @@ impl Declarations {
     /// rgba returns the chrome token name, a color in the notation `#rrggbb` or `#rrggbbaa`, as its channels red, green, blue and alpha
     /// in one number.
     pub fn rgba(&self, name: &str) -> u32 {
-        match rgba(self.token(name)) {
+        let text = self.token(name);
+        match rgba(text) {
             Ok(rgba) => rgba,
-            Err(error) => panic!("workbench.json: chrome token {name}: {error}"),
+            // A missing token draws transparent, the channels 0.
+            Err(_) if text.is_empty() => 0,
+            Err(error) => missed(format!("workbench.json: chrome token {name}: {error}"), 0),
         }
     }
 
@@ -1082,4 +1124,12 @@ pub fn rgba(text: &str) -> Result<u32, String> {
     } else {
         value
     })
+}
+
+/// missed queues the error text of a lookup that the declarations cannot answer, once, and returns the neutral fallback, so a missing
+/// or malformed token never stops a frame: a length, a step and a number fall back to 0, a color to transparent and a text to empty
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+fn missed<T>(text: String, fallback: T) -> T {
+    crate::components::draw_error(text);
+    fallback
 }

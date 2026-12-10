@@ -92,7 +92,7 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 		ui.Row(c).Grow(1).MinWidth(0).Clip().AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(func() {
 			if !browsing && s.projectTabsPlace() == "top" {
 				for _, project := range s.projects {
-					s.drawBarTab(c, s.projectTab(c, project))
+					s.drawProjectTab(c, project, false, 0)
 				}
 				s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", nil, "project")
 			}
@@ -408,9 +408,17 @@ func (s *Shell) pickerHead(c *ui.Context, text string) {
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerGroup draws the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
-// name, and children draws its items.
-func (s *Shell) pickerGroup(c *ui.Context, children func(), depth int) {
-	ui.Row(c).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Children(children)
+// name, and each nested part draws its items.
+func (s *Shell) pickerGroup(c *ui.Context, group, plane, bounds, label string, children func(), depth int) {
+	ui.Row(c).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Children(func() {
+		ui.Box(s.binder.Name(c, "core.picker.group-icon", group)).Size(s.frameLength(s.step("u-12")), s.frameLength(s.step("size-lead"))).Role(ui.RoleGroup).Label("core.picker.group-icon").Center().Children(func() {
+			if svg := s.svgIcon(plane, bounds, "picker-group"); svg != nil {
+				ui.Icon(c, svg).Size(s.frameLength(s.step("u-12")), s.frameLength(s.step("size-lead"))).TextColor(s.palette.Muted)
+			}
+		})
+		ui.Text(s.binder.Name(c, "core.picker.group-name", group), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.frameLength(s.step("size-small"))).TextColor(s.palette.Muted)
+		children()
+	})
 }
 
 // generated:end pickerGroup

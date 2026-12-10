@@ -49,13 +49,13 @@ test("the page draws every length and text of the picker at the frame factor", (
     ".picker__head": [`padding:${framed("headTop")}${framed("headX")}${framed("headBottom")}`, `font-size:${framed("caption")}`],
     ".picker--grouped": [`max-width:${framed("groupedMaxW")}`,
       `max-height:min(${framed("groupedMaxH")},calc(var(--viewport-h)-${framed("groupedMargin")}))`],
-    ".picker--grouped .picker__group svg": [`width:${framed("groupedIcon")}`],
     // The heading of a group is the row pickerGroup of the spec, whose page target carries the frame (F1987-6.31): the generated rule
     // multiplies each length once, grows the start side by the indent and takes the text step size-small of the design.
     ".picker__group": [`gap:${framed("gap")}`, `padding:${framed("groupTop")}${framed("pad")}${framed("groupBottom")}${framed("pad")}`,
       `padding-inline-start:calc((var(${variable("pad")})+var(--depth)*var(${variable("indent")}))*var(--frame-text))`,
       "width:var(--fill)", "font-size:calc(var(--size-small)*var(--frame-text))"],
-    ".picker__group svg": [`width:${framed("icon")}`, `height:${framed("iconH")}`],
+    // The map of a heading is the svg child of pickerGroup, as wide as the grouped icon slot of an item and the icon high.
+    ".picker__group > svg": [`width:${framed("groupedIcon")}`, `height:${framed("iconH")}`],
     // An item is the button pickerItem of the spec, whose page target carries the frame (F1987-6.35): its name takes the control text,
     // its mark the caption text after the note gap, and a layer of groups widens its icon slot to the map of a heading.
     "button.picker__item": [`gap:${framed("gap")}`, `padding:${framed("itemPadY")}${framed("pad")}`,

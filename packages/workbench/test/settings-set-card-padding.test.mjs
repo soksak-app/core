@@ -9,12 +9,10 @@ const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
 const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 
 test("the set card pads its box with the declared set card metrics", () => {
-  const rule = css.match(/(?:^|\})\s*\.set-set\s*\{([^}]*)\}/m)?.[1];
+  // The card is the generated settingsSetCard, whose rule pads it by the two metrics (F1987-40.05).
+  const rule = css.match(/(?:^|\n)\.set-set\{([^}]*)\}/)?.[1];
   assert.ok(rule, "settings.css has no rule .set-set");
-  // The rule states each side, because jsdom does not expand a shorthand of several var() values for the tests that read the computed style.
-  for (const [side, metric] of [["top", "y"], ["right", "x"], ["bottom", "y"], ["left", "x"]]) {
-    assert.match(rule, new RegExp(`padding-${side}:\\s*var\\(--set-card-pad-${metric}\\)\\s*;`), `the set card does not take its ${side} padding from set-card-pad-${metric}`);
-  }
+  assert.match(rule, /padding:var\(--set-card-pad-y\) var\(--set-card-pad-x\)[;}]?/, "the set card does not take its padding from set-card-pad-y and set-card-pad-x");
 });
 
 test("the declared set card metrics hold the design padding of 10 points and 12 points", () => {

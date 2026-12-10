@@ -2552,6 +2552,8 @@ pub struct Fields {
     pub debug_scroll: ScrollHandle,
     /// toast_scroll keeps the offset of the toast stack, which starts at the newest toast (ToastStack).
     pub toast_scroll: ScrollHandle,
+    /// notice_scroll keeps the offset of the notice center, which its shown entry scrolls into view (NoticePanel, NoticeEntry).
+    pub notice_scroll: ScrollHandle,
     /// debug_filter holds the text fields of the filter of the debug timeline, in the order of FIELDS.
     pub debug_filter: Vec<FieldState>,
 }
@@ -3228,6 +3230,7 @@ impl Shell {
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
                 toast_scroll: ScrollHandle::new(),
+                notice_scroll: ScrollHandle::new(),
                 debug_filter: debug_timeline::FIELDS
                     .iter()
                     .map(|(_, _, placeholder)| {
@@ -11725,6 +11728,10 @@ impl Render for Shell {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
+        // A part that fell back on a missing token in the last frame queued its error, which the log records once.
+        for error in crate::components::take_draw_errors() {
+            self.model.record_error("draw", &error);
+        }
         self.model.window_view.take(window);
         self.give_back_focus(window, cx);
         // The text fields of the filter of the debug timeline show the filter, except the field that the person types in.

@@ -22,6 +22,7 @@ import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA25
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 import { startGithubStub } from "@soksak/kit/github-stub";
 import { lockFolder, unlockFolder } from "./fixtures/platform/read-only-folder.mjs";
+import { builtProgram } from "../cargo-build-folder.mjs";
 
 const SHA = "a".repeat(64);
 const MODULE = fileURLToPath(new URL("../fixture-registry.mjs", import.meta.url));
@@ -34,7 +35,7 @@ const HOLD_PACK = fileURLToPath(new URL("./fixtures/fixture-registry/hold.mjs", 
  * The sok that `make build-sok` builds, the program file of the system (docs/spec/sidecars.md#executable-file). The registry build runs
  * it, so a missing build is an error that names the file and the command.
  */
-const SOK = await programFile(fileURLToPath(new URL("../../target/debug/sok", import.meta.url)));
+const SOK = await programFile(builtProgram("sok"));
 function requireSok() {
   if (!existsSync(SOK)) throw new Error(`${SOK} is not built; run make build-sok`);
   return SOK;

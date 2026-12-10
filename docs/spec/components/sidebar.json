@@ -4,7 +4,7 @@
     {
       "name": "sidebarHead",
       "family": "sidebar",
-      "summary": "the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar",
+      "summary": "the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host",
       "element": "name",
       "role": "status",
       "params": [
@@ -157,6 +157,103 @@
       "targets": {
         "page": {
           "class": "sidebar-head__layout"
+        }
+      }
+    },
+    {
+      "name": "sidebarFoldHold",
+      "family": "sidebar",
+      "summary": "the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "fixed": true,
+        "align": "center",
+        "reveal": {
+          "flags": [],
+          "hover": "card",
+          "focus": "group",
+          "leave": true
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-head__fold-hold",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "sidebarFold",
+      "family": "sidebar",
+      "summary": "the fold control of the head of a window sidebar, the × at the end of the head that turns its side off, keyed by its side",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "card-icon",
+          "stroke": "icon",
+          "width": "fold-button",
+          "height": "fold-button"
+        },
+        "radius": "r-2",
+        "color": "muted"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "inset"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .sb-h .x:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "sidebar-head__fold"
         }
       }
     },
