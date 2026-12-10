@@ -16,9 +16,11 @@ const DECLARATION = JSON.parse(read("packages/workbench/workbench.json"));
 const STATUS = JSON.parse(read("docs/spec/components/status.json")).components;
 const write = (target, comment) => TARGETS.find((each) => each.target === target && each.comment === comment).write;
 
+// The sample button has the shape of statusButton: an element name that its press binds.
 const part = (kind, look) => ({
-  name: "sampleItem", family: "status", summary: "a sample item", element: null, role: kind === "button" ? "button" : null,
-  params: [{ name: "label", kind: "text" }], parts: { kind, text: "label" }, look: { size: "statusbar-text", color: "fg3", ...look },
+  name: "sampleItem", family: "status", summary: "a sample item", element: kind === "button" ? "name" : null, role: kind === "button" ? "button" : null,
+  params: [...(kind === "button" ? [{ name: "name", kind: "element" }] : []), { name: "label", kind: "text" }], parts: { kind, text: "label" },
+  look: { size: "statusbar-text", color: "fg3", ...look },
   states: [], behaviors: kind === "button" ? ["press"] : [], targets: { page: { class: "sample-item" } },
 });
 const readOne = (component) => readSpec({ components: [component] }, DECLARATION)[0];
