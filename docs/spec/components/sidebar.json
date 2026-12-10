@@ -1093,7 +1093,13 @@
         "label": "label"
       },
       "look": {
-        "direction": "column"
+        "direction": "column",
+        "sectionHeight": {
+          "body": "set__body",
+          "set": "set",
+          "min": "section-min-h",
+          "caption": "sidebar-section-header-height"
+        }
       },
       "states": [],
       "behaviors": [],

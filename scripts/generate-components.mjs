@@ -431,7 +431,7 @@ const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
 const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", "hidden", "scrollInto", "report", "titleBar", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", "scrollInto", "report", "titleBar", "sectionHeight", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -2461,6 +2461,14 @@ export function readSpec(spec, declaration) {
       if (value.document !== undefined && value.document !== true) refuse(name, "the look document is not true");
       if (value.boxes !== undefined && value.boxes !== "border") refuse(name, "the look boxes is not border");
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
+      // sectionHeight names the body of a section, the set that holds it, the chrome metric of its least height and of its caption
+      // (F1987-60.04).
+      if (value.sectionHeight !== undefined) {
+        onlyKeys(name, "the look sectionHeight", value.sectionHeight, ["body", "set", "min", "caption"]);
+        for (const key of ["body", "set"]) if (typeof value.sectionHeight[key] !== "string" || !/^[a-z][a-z0-9_-]*$/.test(value.sectionHeight[key])) refuse(name, `the look sectionHeight ${key} is the class of a part`);
+        if (!Object.hasOwn(chrome, value.sectionHeight.min)) refuse(name, `the look sectionHeight min ${value.sectionHeight.min} is no chrome metric`);
+        if (typeof value.sectionHeight.caption !== "string" || value.sectionHeight.caption === "") refuse(name, "the look sectionHeight caption names the length of the caption");
+      }
       // A row of scroll x scrolls its items along its line with no bar, as the tab strip of a card head does (F1987-32.00): it is a bare
       // row of children and one scroll parameter, which keeps its position, and no modifier, state or reveal.
       if (value.scroll === "x") {
@@ -10322,6 +10330,20 @@ function pagePartRulesOf(component) {
     // A row of the look hidden keeps its hidden attribute over its display, as the surface state of a card once its surface is ready
     // (F1987-32.17); mygo and gpuikit draw no row that the caller hides.
     const hiddenRule = look.hidden === true ? [`${selector}[hidden]{display:none}`] : [];
+    // sectionHeight: the height of a section of a sidebar set (F1987-60.04). The page marks the declared height as data-height, a number
+    // (with --section-height) or fill: a section of a number holds its body at that height and gives way; fill sections share the height
+    // that the others leave, at least the minimum (and the caption above it when they declare one); in a horizontal list each section
+    // takes an equal share of the width. mygo and gpuikit lay the same heights by SectionHeights, so they write nothing.
+    const section = look.sectionHeight;
+    const sectionRules = section === undefined ? [] : [
+      `${selector}:not([data-height=fill]):not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column}`,
+      `${selector}:not([data-height=fill]) > .${section.body}{flex:0 1 var(--section-height);height:var(--section-height)}`,
+      `${selector}[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--${section.min});display:flex;flex-direction:column}`,
+      `${selector}[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--${section.caption}) + var(--${section.min}))}`,
+      `${selector}[data-height=fill] > .${section.body}{flex:1 1 auto}`,
+      `.${section.set}[data-orientation=horizontal][data-layout=list] > ${selector}{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}`,
+      `.${section.set}[data-orientation=horizontal][data-layout=list] > ${selector} > .${section.body}{flex:1 1 auto;min-height:0}`,
+    ];
     // A title bar is the title bar row that frame-text.js measures (--chrome-row), selects no text, and keeps the width of the window controls, the root
     // property --<length>-w that the page host sets, beyond the start of its padding. Its drag layer lies under its items; an item that is
     // no button passes a press on its empty room to the drag layer, and its own items take theirs (F1987-27.81).
@@ -10331,7 +10353,7 @@ function pagePartRulesOf(component) {
       `${selector}{position:relative;height:var(--chrome-row);user-select:none;padding-left:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--${kebab(look.titleBar)}-w))}`,
       `${drag}{position:absolute;inset:0;z-index:0}`, `${selector} > :not(${drag}){position:relative;z-index:1}`,
       `${selector} > :not(${drag}):not(button){pointer-events:none}`, `${selector} > :not(${drag}):not(button) > *{pointer-events:auto}`];
-    return [...root, `${selector}{${out.join(";")}}`, ...titleBar, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...documentBox, ...frame, ...hover, ...focus, ...states, ...shown, ...hoverLook, ...overlay, ...modified,
+    return [...root, `${selector}{${out.join(";")}}`, ...titleBar, ...seam, ...noBar, ...hiddenRule, ...sectionRules, ...firstTop, ...branchRule, ...items, ...between, ...documentBox, ...frame, ...hover, ...focus, ...states, ...shown, ...hoverLook, ...overlay, ...modified,
       // The breakpoints follow the rules of the nested rows, whose looks they change at the same specificity (F1987-31.10).
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true), ...breakpoints].join("\n");
   }
