@@ -31,7 +31,7 @@ use crate::{
     },
     components_sidebar::{
         SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
-        SidebarHeadTitle, SidebarLook, SidebarNoSet, CardSurface, sidebar_set,
+        SidebarHeadTitle, SidebarLook, SidebarNoSet, SidebarWindow, sidebar_set,
     },
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
@@ -603,16 +603,20 @@ fn window_sidebar(
         }
     };
     // The surface of the window sidebar draws its head with the hover of the card (F1987-35.30).
-    CardSurface::new(
+    SidebarWindow::new(
         draw.binder,
-        side.to_string(),
-        rect,
-        f32::from(frame.border),
-        f32::from(frame.radius),
-        &look,
-        head,
-        set,
+        "core.card",
+        side,
+        side,
+        rect.origin.x,
+        rect.origin.y,
+        rect.size.width,
+        rect.size.height,
+        seam,
+        draw.frame,
     )
+    .head(head)
+    .children(set)
     .into_any_element()
 }
 

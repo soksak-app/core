@@ -158,82 +158,6 @@ impl SidebarLook {
     }
 }
 
-/// CardSurface is the surface of the card id of a window sidebar in its rectangle with the card background, the card line and the card
-/// radius, which clips its children (element `core.card`), whose bounds the binder keeps for id ([Binder::reported_bounds]). It keeps
-/// whether the pointer is over it, and its head is drawn with that hover, as the fold of the head shows under it (sidebarFoldHold of the
-/// spec, F1987-35.30).
-#[derive(IntoElement)]
-pub struct CardSurface {
-    binder: Rc<Binder>,
-    id: SharedString,
-    rect: Bounds<Pixels>,
-    border: f32,
-    radius: f32,
-    look: SidebarLook,
-    head: Box<dyn FnOnce(bool) -> AnyElement>,
-    rest: Vec<AnyElement>,
-}
-
-impl CardSurface {
-    /// new returns the surface of the card id at rect, whose head draws head with the hover of the card, above rest.
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        binder: &Rc<Binder>,
-        id: impl Into<SharedString>,
-        rect: Bounds<Pixels>,
-        border: f32,
-        radius: f32,
-        look: &SidebarLook,
-        head: impl FnOnce(bool) -> AnyElement + 'static,
-        rest: impl IntoIterator<Item = AnyElement>,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            id: id.into(),
-            rect,
-            border,
-            radius,
-            look: look.clone(),
-            head: Box::new(head),
-            rest: rest.into_iter().collect(),
-        }
-    }
-}
-
-impl RenderOnce for CardSurface {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let (hovered, on_hover) = crate::components::hovered(
-            ElementId::Name(format!("core.card/{}/hover", self.id).into()),
-            window,
-            cx,
-        );
-        let head = (self.head)(hovered);
-        Bound::new(
-            self.binder.clone(),
-            "core.card",
-            div()
-                .id(ElementId::Name(format!("core.card/{}", self.id).into()))
-                .on_hover(on_hover)
-                .absolute()
-                .left(self.rect.origin.x)
-                .top(self.rect.origin.y)
-                .w(self.rect.size.width)
-                .h(self.rect.size.height)
-                .bg(self.look.card)
-                .border(px(self.border))
-                .border_color(self.look.edge)
-                .rounded(px(self.radius))
-                .overflow_hidden()
-                .flex()
-                .flex_col()
-                .child(head)
-                .children(self.rest),
-        )
-        .item(self.id.to_string())
-        .report(self.id.to_string(), serde_json::Value::Null)
-    }
-}
-
 /// sidebar_content draws the box in which the frame of a sidebar is drawn.
 pub fn sidebar_content(
     width: f32,
@@ -2402,6 +2326,7 @@ pub struct SidebarWindow {
     seam: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    head: Option<Box<dyn FnOnce(bool) -> gpui_kit::AnyElement>>,
 }
 
 impl SidebarWindow {
@@ -2431,6 +2356,7 @@ impl SidebarWindow {
             seam,
             look: look.unframed(),
             children: Vec::new(),
+            head: None,
         }
     }
 
@@ -2438,6 +2364,12 @@ impl SidebarWindow {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// head sets the head of the row, which draws under the hover of the row: its closure gets the hover and returns the element of the head.
+    pub fn head(mut self, head: impl FnOnce(bool) -> gpui_kit::AnyElement + 'static) -> Self {
+        self.head = Some(Box::new(head));
         self
     }
 
@@ -2465,6 +2397,13 @@ impl ParentElement for SidebarWindow {
 
 impl RenderOnce for SidebarWindow {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let hover = hovered;
+        let head = self.head.map(|head| head(hover));
         let p = self.look.palette;
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
@@ -2484,7 +2423,8 @@ impl RenderOnce for SidebarWindow {
             .border_l(if self.seam { px(0.) } else { p.bw })
             .border_color(p.edge)
             .rounded(if self.seam { px(0.) } else { p.r })
-            .children(self.children);
+            .on_hover(on_hover)
+            .children(head.into_iter().chain(self.children));
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
             .role("group")

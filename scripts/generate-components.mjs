@@ -417,7 +417,7 @@ const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
-const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
+const ROW_LOOK_KEYS = Object.freeze(["cursor", "hover", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
   "sticky", "hidden", "scrollInto", "report", "titleBar", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
@@ -2298,6 +2298,14 @@ export function readSpec(spec, declaration) {
       // resolves of to the part of the spec and keeps its page class.
       // scrollInto names a flag that scrolls the row into the view that holds it, as the shown entry of the notice center (F1987-42.03).
       if (value.scrollInto !== undefined && params.get(value.scrollInto)?.kind !== "flag") refuse(name, `the look scrollInto ${value.scrollInto} is no flag parameter`);
+      // A row of hover keeps whether the pointer is over it and gives that hover to its head, the closure of its caller that draws the head under
+      // the hover (F1987-35.30): it is keyed by its element name and an item, and takes no hover state and no list.
+      if (value.hover !== undefined) {
+        if (value.hover !== true) refuse(name, "the look hover is not true");
+        if (component.element === null || !component.params.some((param) => param.kind === "item")) refuse(name, "a row of hover is keyed by its element name and an item parameter");
+        if (component.states.some((state) => state.state === "hover")) refuse(name, "a row of hover takes no hover state");
+        if (Array.isArray(component.parts.children)) refuse(name, "a row of hover holds its children, not a list of parts");
+      }
       if (value.reveal !== undefined) {
         onlyKeys(name, "the look reveal", value.reveal, ["flags", "on", "of", "leave", "focus", "hoverLook"]);
         // focus: the row shows while the keyboard focus is inside it, as the close mark of a tab of the project column (F1987-34.27);
@@ -13971,6 +13979,8 @@ function rustRow(component) {
 
 function rustRowText(component) {
   const type = rustType(component.name);
+  // A row of hover takes its head as a closure of the hover of the row, so the head is built under that hover (F1987-35.30).
+  const headHover = component.look?.hover === true;
   const look = component.look;
   const element = component.element;
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
@@ -14029,7 +14039,7 @@ function rustRowText(component) {
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...binding(["binder: Rc<Binder>"]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? [`size: ${SPEC_SIZE_TYPE}`] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
-    "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
+    "children: Vec<gpui_kit::AnyElement>", ...(headHover ? ["head: Option<Box<dyn FnOnce(bool) -> gpui_kit::AnyElement>>"] : []), ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
     // A pressed row keeps its press, and a row of scrollInto the scroll handle of the scroller that holds it (F1987-42.03).
     ...(pressedRow ? ["press: Option<Press>", "commands: crate::settings_controls::Gestures"] : []), ...(into === undefined && !scrollable ? [] : ["scroll: Option<gpui_kit::ScrollHandle>"]),
     // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
@@ -14040,7 +14050,7 @@ function rustRowText(component) {
     ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...binding(["binder: binder.clone()"]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
     ...(hasSize ? ["size"] : []), ...lengths, ...colors, ...seamed, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
-    "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...(pressedRow ? ["press: None", "commands: crate::settings_controls::Gestures::default()"] : []), ...(into === undefined && !scrollable ? [] : ["scroll: None"]), ...labelled(["key: None"]), ...placed(["place: place.into()"])];
+    "children: Vec::new()", ...(headHover ? ["head: None"] : []), ...slots.map((name) => `${name}: Vec::new()`), ...(pressedRow ? ["press: None", "commands: crate::settings_controls::Gestures::default()"] : []), ...(into === undefined && !scrollable ? [] : ["scroll: None"]), ...labelled(["key: None"]), ...placed(["place: place.into()"])];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   // A row reads each chrome length through its look, so a look that a modifier scales, as a toast behind the front one of the deck, scales
   // the row; a look at the frame factor 1 reads the declared length.
@@ -14230,6 +14240,7 @@ function rustRowText(component) {
   }
   const rowHover = hoverState?.look.background !== undefined ? undefined : hoverState;
   const hoverOff = flagStates(component).some((state) => state.state === "disabled") ? flagOf(component, "disabled").name : undefined;
+  if (headHover) calls.push(".on_hover(on_hover)");
   if (rowHover !== undefined) {
     // The formatter breaks the arguments of a mixed color, as the call is wider than a line of the closure.
     const color = rustColor(component, rowHover.look.border, "p");
@@ -14317,7 +14328,7 @@ function rustRowText(component) {
   const gathered = list !== undefined && (look.between !== undefined || look.columns !== undefined || look.wrap?.basis !== undefined);
   // The ids of the nested rows of a role, which the render binds first (F1987-18.04).
   const ids = [];
-  const source = gathered ? "items" : "self.children";
+  const source = gathered ? "items" : headHover ? "head.into_iter().chain(self.children)" : "self.children";
   const prelude = !gathered ? [] : ["        let mut items: Vec<gpui_kit::AnyElement> = Vec::new();", ...list.flatMap((child) => {
     if (child.kind === "slot") return [`        items.extend(self.${rustSnake(child.children)});`];
     const expr = rustRowChild(component, child, 19, rowLength, [".into_any_element()"], ids);
@@ -14388,9 +14399,10 @@ function rustRowText(component) {
       ...(revealFocus && !focused && !pressedRow ? [`        let focus = crate::components::part_focus_handle(ElementId::Name(format!("${component.name}/{}", self.${rustSnake(item)}).into()), false, window, cx);`,
         "        let within = focus.contains_focused(window, cx);"] : []),
       // The row keeps whether the pointer is over it under its element name and its item.
-      ...(rowHover === undefined ? [] : ["        let (hovered, on_hover) = crate::components::hovered(",
+      ...(rowHover === undefined && !headHover ? [] : ["        let (hovered, on_hover) = crate::components::hovered(",
         `            ElementId::Name(format!("${item === undefined ? "{}" : "{}/{}"}/hover", self.${element}${item === undefined ? "" : `, self.${rustSnake(item)}`}).into()),`,
         "            window,", "            cx,", "        );", hoverOff === undefined ? "        let hover = hovered;" : `        let hover = hovered && !self.${rustSnake(hoverOff)};`]),
+      ...(headHover ? ["        let head = self.head.map(|head| head(hover));"] : []),
       // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
       ...([...calls, ...outer, ...tracks, ...prelude].some((call) => /\bd\./.test(call)) ? ["        let d = declarations();"] : []),
       ...([...calls, ...prelude].some((call) => /\bp\./.test(call)) ? ["        let p = self.look.palette;"] : []),
@@ -14458,6 +14470,7 @@ function rustRowText(component) {
       "    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {", "        self.scroll = Some(scroll.clone());", "        self", "    }"]),
     ...(into === undefined || scrollable ? [] : ["", "    /// scrolled_by gives the row the scroll handle of the scroller that holds it, which it scrolls to its box while it is revealed.",
       "    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {", "        self.scroll = Some(scroll.clone());", "        self", "    }"]),
+    ...(headHover ? ["", "    /// head sets the head of the row, which draws under the hover of the row: its closure gets the hover and returns the element of the head.", "    pub fn head(mut self, head: impl FnOnce(bool) -> gpui_kit::AnyElement + 'static) -> Self {", "        self.head = Some(Box::new(head));", "        self", "    }"] : []),
     ...slots.flatMap((slot) => ["", `    /// ${slot} adds part as the next part of the ${slot} of the row.`, `    pub fn ${slot}(mut self, part: impl IntoElement) -> Self {`,
       `        self.${slot}.push(part.into_any_element());`, "        self", "    }"]),
     ...labelled(["", `    /// keyed keys the row by key in place of its ${bareLabel}, so two rows of one ${bareLabel} are two elements.`,
@@ -16385,8 +16398,8 @@ function rustSpecCall(component) {
   const optional = [];
   const each = [];
   for (const [, method, name, kind] of text.matchAll(/^ {4}pub fn (\w+)\(mut self, (\w+): ([^)\n]*\)?[^)\n]*)\) -> Self/gm)) {
-    // The child builders of withChildBuilders take the children of the caller as its ParentElement does, and no spec part.
-    if ((method === "children" && name === "children" && kind.trim().startsWith("impl IntoIterator")) || (method === "child" && name === "child")) continue;
+    // The child builders of withChildBuilders take the children of the caller as its ParentElement does, and the head of a row of hover is a closure of the row: no spec part.
+    if ((method === "children" && name === "children" && kind.trim().startsWith("impl IntoIterator")) || (method === "child" && name === "child") || (method === "head" && name === "head")) continue;
     const builder = rustSpecBuilder(component, method, name, kind.trim());
     if (builder === null) continue;
     if (builder.each !== undefined) each.push(builder.each);

@@ -63,7 +63,8 @@
         "radius": "card",
         "clip": true,
         "group": "sidebar-window",
-        "report": true
+        "report": true,
+        "hover": true
       },
       "place": {
         "position": "absolute",

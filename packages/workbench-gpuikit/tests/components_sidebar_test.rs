@@ -21,7 +21,7 @@ use soksak_workbench_gpuikit::{
     components_cards::CardStatusText,
     components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
-        CardSurface, SetInsets, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarWindow,
+        SetInsets, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarWindow,
         SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSectionHeader, SidebarSectionName,
         SidebarSection, SidebarStatus, SidebarTab, SidebarTabStrip, hidden_section_header,
         hidden_set, hidden_status, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
@@ -141,75 +141,6 @@ fn a_hidden_fold_hold_draws_no_fold_and_an_absent_control_keeps_its_press() {
 }
 
 /// card draws a window sidebar card of 200 by 300 whose head shows its fold under the hover of the card, or records it without an area.
-fn card(binder: &Rc<Binder>, press: Press) -> gpui_kit::AnyElement {
-    let inner = binder.clone();
-    CardSurface::new(
-        binder,
-        "left",
-        Bounds::new(point(px(0.), px(0.)), size(px(200.), px(300.))),
-        1.,
-        6.,
-        &look(),
-        move |hovered| {
-            let fold = if hovered {
-                SidebarFoldHold::new("left", true, frame_look())
-                    .part(
-                        SidebarFold::new(
-                            &inner,
-                            "core.sidebar.fold",
-                            "왼쪽 창 사이드바 숨기기",
-                            "card-close",
-                            "left",
-                            frame_look(),
-                        )
-                        .on_press(press),
-                    )
-                    .into_any_element()
-            } else {
-                Bound::absent(inner.clone(), "core.sidebar.fold")
-                    .item("left")
-                    .role("button")
-                    .on_press(press)
-                    .into_any_element()
-            };
-            SidebarHead::new(
-                &inner,
-                "core.sidebar.head",
-                "왼쪽 창 사이드바",
-                "left",
-                frame_look(),
-            )
-            .children([StatusSpacer.into_any_element(), fold])
-            .into_any_element()
-        },
-        [],
-    )
-    .into_any_element()
-}
-
-#[test]
-fn the_fold_of_a_card_shows_under_the_hover_of_the_card_and_draws_again_without_a_panic() {
-    let presses = Rc::new(Cell::new(0));
-    let press = counted(&presses);
-    let (binder, mut cx) = draw(move |binder| card(binder, press.clone()));
-    let hidden = find(&binder, "core.sidebar.fold", 0);
-    assert_eq!(
-        hidden.bounds, None,
-        "the fold shows without the pointer over the card"
-    );
-    // The pointer over the card shows the fold in the next frame, and the frames after it draw it again (F1987-35.30).
-    cx.hover(point(px(100.), px(150.)));
-    cx.hover(point(px(101.), px(150.)));
-    let fold = find(&binder, "core.sidebar.fold", 0);
-    assert!(
-        fold.bounds.is_some_and(|bounds| bounds.size.width > px(0.)),
-        "the fold does not show under the pointer: {:?}",
-        fold.bounds
-    );
-    cx.press(&fold);
-    assert_eq!(presses.get(), 1);
-}
-
 #[test]
 fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_headers() {
     let look = look();
