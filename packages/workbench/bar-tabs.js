@@ -31,8 +31,8 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     if (rename && renaming?.kind === rename.kind && renaming.id === rename.id) return renameField();
     // A tab is a chip of the spec: spaceTab in the row of the spaces, projectColumnTab in the column of the project tabs and projectTab
     // in the title bar and in the row under the work area. The project color is the background of the tab in front.
-    const { element, closing } = CHIPS[chip];
-    const el = element(document, { name: expose, text, on, tint: dot ?? "" });
+    const shown = { name: expose, text, on, tint: dot ?? "" };
+    const el = chip === "space" ? spaceTabElement(document, shown) : chip === "column" ? projectColumnTabElement(document, shown) : projectTabElement(document, shown);
     const name = el.firstElementChild;
     drawActivity(el, name, activity.activity, activity.expose);
     bind(el, pick.command, pick.params);
@@ -41,19 +41,13 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       el.addEventListener("dblclick", () => run("core.rename.begin", rename));
     }
     if (close) {
-      const x = closing(document, { name: closeExpose });
+      const named = { name: closeExpose };
+      const x = chip === "space" ? spaceTabCloseElement(document, named) : chip === "column" ? projectColumnTabCloseElement(document, named) : projectTabCloseElement(document, named);
       bind(x, close.command, close.params, { stop: true });
       el.appendChild(x);
     }
     return el;
   }
-
-  /** The chip of each place of a tab and its close control. */
-  const CHIPS = {
-    space: { element: spaceTabElement, closing: spaceTabCloseElement },
-    project: { element: projectTabElement, closing: projectTabCloseElement },
-    column: { element: projectColumnTabElement, closing: projectColumnTabCloseElement },
-  };
 
   /* Rename in progress. {kind: "project"|"space"|"group", id, value}. */
   let renaming = null;

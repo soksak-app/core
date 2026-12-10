@@ -43,7 +43,8 @@ test("a chip reads its color at a share, and its default replaces the whole fill
   assert.match(writerOf("page", 1)(x), /^\.sample-x:hover\{opacity:var\(--opaque\)\}$/m);
   const factory = writerOf("page")(tab);
   assert.ok(factory.includes("export function sampleChipElement(doc, { name, text, on = false, tint = \"\" })"), factory);
-  assert.ok(factory.includes('el.style.setProperty("--sample-chip-tint-at-project-tab-mix", `color-mix(in srgb, ${tint} var(--project-tab-mix), transparent)`);'), factory);
+  assert.ok(factory.includes('el.style.setProperty("--sample-chip-tint", tint);'), factory);
+  assert.match(rules, /^\.sample-chip\{--sample-chip-tint-at-project-tab-mix:color-mix\(in srgb, var\(--sample-chip-tint\) var\(--project-tab-mix\), transparent\)\}$/m, rules);
   const go = writerOf("mygo")(tab);
   assert.ok(go.includes("func (s *Shell) sampleChip(c *ui.Context, key, title string, on bool, tint ui.Color, pick func() ui.Element,"), go);
   assert.ok(go.includes('colorOr(tint, faded(tint, s.chromePercent("project-tab-mix")), s.alpha(s.palette.Rail, "alpha-3"))'), go);
@@ -61,7 +62,8 @@ test("a row reads the same key: bare, at a share, and replaced by its default", 
     assert.ok(rules.includes(`background:var(--sample-row-fill-at-project-tab-mix${fallback})`), rules);
     assert.ok(rules.includes(`solid var(--sample-row-fill${fallback})`), rules);
     const factory = writerOf("page")(sample);
-    assert.ok(factory.includes('root.style.setProperty("--sample-row-fill-at-project-tab-mix", `color-mix(in srgb, ${fill} var(--project-tab-mix), transparent)`);'), factory);
+    assert.ok(factory.includes('root.style.setProperty("--sample-row-fill", fill);'), factory);
+    assert.ok(rules.includes(".sample-row{--sample-row-fill-at-project-tab-mix:color-mix(in srgb, var(--sample-row-fill) var(--project-tab-mix), transparent)}"), rules);
     const go = writerOf("mygo")(sample);
     const faded = 'faded(fill, s.chromePercent("project-tab-mix"))';
     assert.ok(go.includes(def === undefined ? faded : `colorOr(fill, ${faded}, s.alpha(s.palette.Rail, "alpha-3"))`), go);

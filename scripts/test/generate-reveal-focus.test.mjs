@@ -11,10 +11,24 @@ import { readSpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
-const read = (component) => readSpec({ components: [component] }, DECLARATION)[0];
+/** The part sampleTab, which holds the group sample-tab that a row of reveal of it reads. */
+const tab = {
+  name: "sampleTab",
+  family: "home",
+  summary: "a sample tab",
+  element: null,
+  role: null,
+  params: [{ name: "items", kind: "children" }],
+  parts: { kind: "row", children: "items" },
+  look: { group: "sample-tab" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-tab" } },
+};
+const read = (component) => readSpec({ components: [tab, component] }, DECLARATION).at(-1);
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 
-/** A row of no element name of the item item, shown under the hover of the group sample-tab or while the focus is inside it. */
+/** A row of no element name of the item item, shown under the hover of the part sampleTab or while the focus is inside the mark. */
 const mark = (reveal = {}, change = {}) => ({
   name: "sampleMark",
   family: "home",
@@ -23,7 +37,7 @@ const mark = (reveal = {}, change = {}) => ({
   role: null,
   params: [{ name: "item", kind: "item" }, { name: "children", kind: "children" }],
   parts: { kind: "row", children: "children" },
-  look: { fixed: true, reveal: { flags: [], hover: "sample-tab", focus: true, ...reveal } },
+  look: { fixed: true, reveal: { flags: [], on: "hover", of: "sampleTab", focus: true, ...reveal } },
   states: [],
   behaviors: [],
   targets: { page: { class: "sample-mark" } },
@@ -31,9 +45,9 @@ const mark = (reveal = {}, change = {}) => ({
 });
 
 test("the reader takes a row shown by the focus inside it and needs a flag, a hover or the focus", () => {
-  assert.deepEqual(read(mark()).look.reveal, { flags: [], hover: "sample-tab", focus: true });
+  assert.deepEqual(read(mark()).look.reveal, { flags: [], on: "hover", of: "sampleTab", group: "sample-tab", focus: true });
   assert.throws(() => read(mark({ focus: "yes" })), /the look reveal focus is not true/);
-  assert.throws(() => read(mark({ hover: undefined, focus: undefined }, { params: [{ name: "children", kind: "children" }] })), /the look reveal needs flags, a hover or the focus/);
+  assert.throws(() => read(mark({ on: undefined, of: undefined, focus: undefined }, { params: [{ name: "children", kind: "children" }] })), /the look reveal needs flags, a hover or the focus/);
   assert.throws(() => read(mark({}, { params: [{ name: "children", kind: "children" }] })), /a row of reveal focus is keyed by an item parameter/);
 });
 

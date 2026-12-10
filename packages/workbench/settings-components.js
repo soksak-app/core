@@ -151,9 +151,13 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
+  // A variant and a size are the names of the design, the same check as the view component kit makes (formButton).
+  if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
+  if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
   // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
   const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
-  if (title !== null) el.title = title;
+  // The tip of an icon-only button is its label, which the part gives it (docs/spec/host-parity.md); another button shows its title.
+  if (title !== null && !iconOnly) el.title = title;
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
   mark(el, command, params);
@@ -227,16 +231,6 @@ export function appliedChip({ text, key }) {
   // The mark is controlsAppliedMark of the spec (docs/spec/components/controls.json), the warn badge that opens the project scope.
   const el = controlsAppliedMarkElement(document, { name: "core.settings-tab.applied", item: key, label: text });
   mark(el, "core.settings-tab.scope", { scope: "project" });
-  return el;
-}
-
-/** The name of a catalog entry, which opens the detail of its plugin when it is pressed (docs/spec/settings.md#plugins). */
-export function entryName({ label, expose, command, params, key }) {
-  const el = element("button", "set-button--name", label);
-  el.type = "button";
-  el.dataset.expose = expose;
-  el.dataset.key = key;
-  mark(el, command, params);
   return el;
 }
 
@@ -1841,6 +1835,63 @@ export function settingsPluginListApply(root) {
   return root;
 }
 // generated:end settingsPluginList
+// generated:begin settingsPluginRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name, a group named label, in the document doc and returns it. */
+export function settingsPluginRowElement(doc, { lead = [], children = [], label = "" } = {}) {
+  return settingsPluginRowApply(doc.createElement("div"), { lead, children, label });
+}
+
+/** Sets the class and the attributes of settingsPluginRow on root, an element that the caller holds, and returns root. */
+export function settingsPluginRowApply(root, { lead = [], children = [], label = "" } = {}) {
+  root.className = "set-plugin-row";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  const doc = root.ownerDocument;
+  const leadEl = doc.createElement("div");
+  leadEl.className = "set-plugin-row__lead";
+  leadEl.append(...lead);
+  root.append(leadEl, ...children);
+  return root;
+}
+// generated:end settingsPluginRow
+// generated:begin settingsPluginName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name of a catalog plugin in its row of Browse (.bl-n), a button of no frame at set-text in weight-strong in fg that opens the page of the plugin in the document doc, showing label, exposed as the element name. */
+export function settingsPluginNameElement(doc, { name, label, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-button--name";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-button--name__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end settingsPluginName
+// generated:begin settingsPluginPreviewRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x, a group named label, in the document doc and returns it. */
+export function settingsPluginPreviewRowElement(doc, { lead = [], children = [], label = "" } = {}) {
+  return settingsPluginPreviewRowApply(doc.createElement("div"), { lead, children, label });
+}
+
+/** Sets the class and the attributes of settingsPluginPreviewRow on root, an element that the caller holds, and returns root. */
+export function settingsPluginPreviewRowApply(root, { lead = [], children = [], label = "" } = {}) {
+  root.className = "set-plugin-preview";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  const doc = root.ownerDocument;
+  const leadEl = doc.createElement("div");
+  leadEl.className = "set-plugin-preview__lead";
+  leadEl.append(...lead);
+  root.append(leadEl, ...children);
+  return root;
+}
+// generated:end settingsPluginPreviewRow
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis in the document doc, showing text. */
@@ -2009,6 +2060,18 @@ export function settingsPluginLabApply(root) {
   return root;
 }
 // generated:end settingsPluginLab
+// generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the surface of the form components in a document of its own, such as a view: a column of the text color, font, size and line height of the settings tab, the container of its rows, in border boxes and whole words in the document doc and returns it. */
+export function settingsSurfaceElement(doc) {
+  return settingsSurfaceApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSurface on root, an element that the caller holds, and returns root. */
+export function settingsSurfaceApply(root) {
+  root.className = "set-surface";
+  return root;
+}
+// generated:end settingsSurface
 // generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab in the document doc and returns it. */
 export function settingsMainElement(doc) {

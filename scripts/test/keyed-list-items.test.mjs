@@ -89,12 +89,18 @@ test("a named section of a sidebar keys its name by its item on every host", () 
 });
 
 test("the head, the status line and the notice line of a card and the error line and set card of settings are keyed on every host", () => {
-  keyedIn(gpuikit("components_notice.rs"), '"core.card.notice"', "gpuikit notice_card_line");
-  keyedIn(gpuikit("components_cards.rs"), '"core.card.status"', "gpuikit card_status_row");
+  // The notice line is the generated noticeCardLine, which keys its name by its item; its caller names core.card.notice and gives the
+  // card or the sidebar as the item (F1987-33.22, F1987-42.12).
+  keyedIn(block(gpuikit("components_notice.rs"), "noticeCardLine"), "self.name", "gpuikit noticeCardLine");
+  assert.match(gpuikit("cards.rs"), /NoticeCardLine::new\(\s*draw\.binder,\s*"core\.card\.notice",\s*item,/);
+  // The status line is the generated CardStatus, which keys its Bound by its item; the card names it core.card.status by its id.
+  keyedIn(block(gpuikit("components_cards.rs"), "cardStatus"), "self.name", "gpuikit cardStatus");
+  assert.match(gpuikit("cards.rs"), /CardStatus::new\(\s*draw\.binder,\s*"core\.card\.status",\s*id\.to_string\(\),/);
   keyedIn(gpuikit("components_cards.rs"), '"core.card.header"', "gpuikit card head");
   keyedIn(gpuikit("components_settings.rs"), '"core.settings-tab.text-error"', "gpuikit field_error");
   keyedIn(gpuikit("components_settings.rs"), '"core.settings-tab.set-card"', "gpuikit set_card");
-  mygoKeyed(mygo("components_notice.go"), "core.card.notice", "mygo noticeCardLine");
+  assert.match(block(mygo("components_notice.go"), "noticeCardLine"), /ui\.Row\(s\.binder\.Name\(c, name, item\)\)/);
+  assert.match(mygo("notice_center_draw.go"), /s\.noticeCardLine\(c, "core\.card\.notice", item,/);
   mygoKeyed(mygo("components_cards.go"), "core.card.status", "mygo card status");
   mygoKeyed(mygo("components_settings.go"), "core.settings-tab.text-error", "mygo text error");
   mygoKeyed(mygo("components_settings.go"), "core.settings-tab.set-card", "mygo set card");
@@ -155,13 +161,11 @@ test("a generic choice group and a generic select key their radios, box, value a
 });
 
 test("the sidebar notice line exposes core.card.notice keyed by its sidebar on every host", () => {
-  const goSource = mygo("components_sidebar.go");
-  const goLine = goSource.slice(goSource.indexOf("func sidebarNoticeLine("), goSource.indexOf("\n}\n", goSource.indexOf("func sidebarNoticeLine(")));
-  mygoKeyed(goLine, "core.card.notice", "mygo sidebarNoticeLine");
-  assert.match(goLine, /binder\.Name\(c, "core\.card\.notice", sidebar\)/);
-  const rsSource = gpuikit("components_sidebar.rs");
-  const rsLine = rsSource.slice(rsSource.indexOf("pub fn sidebar_notice_line("), rsSource.indexOf("\n}\n", rsSource.indexOf("pub fn sidebar_notice_line(")));
-  keyedIn(rsLine, '"core.card.notice"', "gpuikit sidebar_notice_line");
+  // A sidebar notice shows in the form of the card status line: mygo and gpuikit draw the notice line of a card, the generated
+  // noticeCardLine, with the sidebar as its item (F1987-33.23).
+  assert.match(mygo("notice_center_draw.go"), /s\.noticeCardLine\(c, "core\.card\.notice", item,/);
+  assert.match(mygo("sidebar_screen.go"), /s\.drawNoticeLine\(c, frame\.Sidebar, /);
+  assert.match(gpuikit("cards.rs"), /draw\.model\.sidebar_line\(&key\)[\s\S]*?notice_card\(\s*draw,\s*key\.clone\(\),/);
   // The page keys the notice line of a sidebar by the sidebar, the item that mygo and gpuikit give it.
   assert.match(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
 });
@@ -175,25 +179,22 @@ test("gpuikit draws the notice line of a card sidebar from the notices that its 
   assert.match(notices, /pub fn sidebar_line\(&self, sidebar: &str\)/);
   const cards = gpuikit("cards.rs");
   assert.match(cards, /\.sidebar_line\(&key\)/);
-  assert.match(cards, /sidebar_notice_line\(/);
+  assert.match(cards, /notice_card\(\s*draw,\s*key\.clone\(\),/);
   const column = gpuikit("components_cards.rs");
   const line = column.slice(column.indexOf("fn status_line("), column.indexOf("\n    }\n", column.indexOf("fn status_line(")));
   assert.match(line, /self\.notice/);
 });
 
-test("the sidebar status row is a status and its notice line is an alert for an error and a status otherwise on every host", () => {
-  // Page: the footer is the generated sidebarStatus with role status, and noticeLine gives role alert to an error, status otherwise.
+test("the sidebar status row is a status and its notice line is a status on every host", () => {
+  // The notice line of a sidebar is the notice line of a card (docs/spec/notifications.md#sidebar-notice), the generated noticeCardLine,
+  // whose role is status on every host for every kind (F1987-33.23).
   assert.match(page("components-sidebar.js"), /root\.setAttribute\("role", "status"\);/);
-  assert.match(page("components-notice.js"), /line\.setAttribute\("role", notice\.kind === "error" \? "alert" : "status"\);/);
+  assert.match(block(page("components-notice.js"), "noticeCardLine"), /root\.setAttribute\("role", "status"\);/);
   const goSource = mygo("components_sidebar.go");
   assert.match(block(goSource, "sidebarStatus"), /\.Role\(ui\.RoleStatus\)/);
-  const goLine = goSource.slice(goSource.indexOf("func sidebarNoticeLine("), goSource.indexOf("\n}\n", goSource.indexOf("func sidebarNoticeLine(")));
-  assert.match(goLine, /\.Role\(noticeLineRole\(notice\.kind\)\)/);
-  assert.doesNotMatch(goLine, /\.Role\(ui\.RoleStatus\)/);
-  assert.match(goSource, /func noticeLineRole\(kind string\) ui\.Role \{\n\tif kind == "error" \{\n\t\treturn ui\.RoleAlert\n\t\}\n\treturn ui\.RoleStatus\n\}/);
+  assert.match(block(mygo("components_notice.go"), "noticeCardLine"), /\.Role\(ui\.RoleStatus\)/);
   const rsSource = gpuikit("components_sidebar.rs");
-  const rsLine = rsSource.slice(rsSource.indexOf("pub fn sidebar_notice_line("), rsSource.indexOf("\n}\n", rsSource.indexOf("pub fn sidebar_notice_line(")));
-  assert.match(rsLine, /\.role\(if notice\.kind\.as_ref\(\) == "error" \{\s*"alert"\s*\} else \{\s*"status"\s*\}\)/);
+  assert.match(block(gpuikit("components_notice.rs"), "noticeCardLine"), /\.role\("status"\)/);
   assert.match(block(rsSource, "sidebarStatus"), /\.role\("status"\)/);
 });
 
@@ -215,7 +216,7 @@ test("gpuikit gives, times, toasts and holds sidebar notices as page and mygo do
   assert.match(toasts, /self\.notices\.sidebar_lines\.retain\(\|shown\| shown\.id != id\)/);
   // Toast: a card sidebar's toast carries its card, which gives it Go to card (core.card.focus).
   assert.match(toasts, /card: line\.card\.clone\(\),\n\s*\};\n\s*\(line\.after, 1, self\.arrival\(&line\.id\), toast\)/);
-  // Hold: the sidebar notice line is held by line_holder, and the shell tracks the pointer and focus of each sidebar line.
-  assert.match(gpuikit("cards.rs"), /draw\.line_holder\(&entry\.id\)[\s\S]{0,200}sidebar_notice_line\(/);
+  // Hold: the sidebar notice line is held by the line hold of its notice, and the shell tracks the pointer and focus of each sidebar line.
+  assert.match(gpuikit("cards.rs"), /\.hold\(draw\.line_hold\(&entry\.id\)\)[\s\S]{0,200}sidebar_notice_line\(/);
   assert.match(gpuikit("shell.rs"), /\.chain\(\s*self\.model\s*\.notices\s*\.sidebar_lines\s*\.iter\(\)\s*\.map\(\|line\| line\.id\.clone\(\)\),?\s*\)/);
 });

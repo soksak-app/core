@@ -7,20 +7,19 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, App, Axis, ElementId, FocusHandle, FontWeight,
-    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, RenderOnce, Rgba,
-    SharedString, StatefulInteractiveElement, Styled, Transformation, Window,
+    Animation, AnimationExt, App, Axis, ElementId, FocusHandle, FontWeight, InteractiveElement,
+    IntoElement, KeyDownEvent, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Transformation, Window,
     base::{Radio, RadioGroup},
     div, percentage,
     prelude::FluentBuilder,
-    px, relative, svg,
+    relative, svg,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix},
+    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped},
     components_binder::Bound,
-    components_top::TopShape,
     components_controls::Choice,
     declarations::declarations,
     surfaces::SurfaceSlots,
@@ -71,7 +70,13 @@ impl NoticePanel {
             label: label.into(),
             below,
             room,
-            style: style.into(),
+            style: crate::components::choice_or(
+                "noticePanel",
+                "style",
+                style.into(),
+                "popover",
+                &["popover", "drawer"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
             scroll: None,
@@ -921,10 +926,16 @@ impl RenderOnce for NoticeEntryMark {
                 .into_any_element()
         };
         match self.named {
-            Some((binder, name)) => Bound::new(binder, name, div().flex_none().child(mark))
-                .item(self.item.clone())
-                .role("img")
-                .into_any_element(),
+            Some((binder, name)) => {
+                let id = ElementId::Name(format!("{}/{}", name, self.item).into());
+                let marked = crate::components::accessible(div().id(id), "img", name.clone())
+                    .flex_none()
+                    .child(mark);
+                Bound::new(binder, name, marked)
+                    .item(self.item.clone())
+                    .role("img")
+                    .into_any_element()
+            }
             None => mark,
         }
     }
@@ -1429,8 +1440,8 @@ impl RenderOnce for NoticeHeadButton {
 
 // generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
-/// NoticeHeadGear is the settings gear of the head of the notice center, at the size of the title bar gear: the declared icon icon at the
-/// named stroke icon in the color fg2. It is the element of its name with the role button, and text is its name and its tooltip.
+/// NoticeHeadGear is the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct: the declared icon
+/// icon at the named stroke act in the color fg2. It is the element of its name with the role button, and text is its name and its tooltip.
 #[derive(IntoElement)]
 pub struct NoticeHeadGear {
     binder: Rc<Binder>,
@@ -1497,7 +1508,7 @@ impl RenderOnce for NoticeHeadGear {
         let ring = crate::components::part_focus(&self.look);
         let color = self.look.palette.fg2;
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -1505,9 +1516,9 @@ impl RenderOnce for NoticeHeadGear {
             .flex_none()
             .items_center()
             .justify_center()
-            .w(self.look.length("notice-icon-box"))
-            .h(self.look.length("notice-icon-box"))
-            .rounded(self.look.length("notice-radius-sm"))
+            .w(self.look.length("act-w"))
+            .h(self.look.length("act-h"))
+            .rounded(self.look.step("r-2"))
             .tipped(self.text.clone(), self.look.look())
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -1571,7 +1582,6 @@ impl RenderOnce for NoticeFilters {
             .flex()
             .items_center()
             .flex_none()
-            .h(self.look.length("notice-seg-h"))
             .gap(self.look.length("toast-gap"))
             .pr(self.look.length("notice-bar-pad-right"))
             .pb(self.look.length("notice-bar-pad-bottom"))
@@ -1748,7 +1758,7 @@ impl RenderOnce for NoticeFilter {
                 .flex()
                 .items_center()
                 .px(d.length("notice-filter-pad-x"))
-                .text_size(self.look.step("size-caption"))
+                .text_size(self.look.text("text-caption-at-base"))
                 .text_color(ink)
                 .whitespace_nowrap()
                 .h(d.length("notice-seg-h"))
@@ -1813,7 +1823,13 @@ impl NoticeCardLine {
             name: name.into(),
             item: item.into(),
             label: label.into(),
-            tone: tone.into(),
+            tone: crate::components::choice_or(
+                "noticeCardLine",
+                "tone",
+                tone.into(),
+                "plain",
+                &["plain", "warning", "error"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1943,6 +1959,7 @@ impl NoticeClearAllButton {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.rail)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -2680,9 +2697,32 @@ impl RenderOnce for NoticeCardClose {
 
 // generated:end noticeCardClose
 
+/// notice_progress draws the bar of the progress of a save of the logs folder (`debug_progress`) in the look of `NoticeProgressBar`
+/// of the components spec, `u-2` high with ends round at `u-1`: the track in `line2` with the done part of fraction, between 0 and 1,
+/// in `rail`. `gpui_base::Progress` around it reports its value, so it has no role of its own; the debug family moves it to the spec.
+pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
+    let declared = declarations();
+    let (height, radius) = (declared.length("u-2"), declared.length("u-1"));
+    div()
+        .w_full()
+        .h(height)
+        .flex()
+        .flex_row()
+        .bg(look.palette.line2)
+        .rounded(radius)
+        .child(
+            div()
+                .w(relative(fraction.clamp(0., 1.)))
+                .h_full()
+                .bg(look.palette.rail)
+                .rounded(radius),
+        )
+}
+
 /// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the
 /// platform value, the rule of `effectiveReduceMotion` of mygo and `reduceMotionValue` of the page.
 pub fn effective_reduce_motion(override_motion: Option<bool>, platform: bool) -> bool {
+    // default: an application without its own override follows the platform value, as the doc line states.
     override_motion.unwrap_or(platform)
 }
 
@@ -2731,3 +2771,11 @@ impl RenderOnce for NoticeEntryBody {
 }
 
 // generated:end noticeEntryBody
+
+impl NoticeCardLine {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+}

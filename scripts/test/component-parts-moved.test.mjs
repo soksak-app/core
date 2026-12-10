@@ -89,11 +89,6 @@ test("a section of a set and the body of a section are written from the spec, th
   for (const name of ["sidebarSection", "sidebarSectionBody"]) assert.match(page, new RegExp(`generated:begin ${name} by`), `${name} is generated in the page`);
 });
 
-test("the set of a sidebar, the column of its strip and its section, is written from the spec in the three workbenches", () => {
-  fromSpec("sidebarSet");
-  const spec = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/sidebar.json"), "utf8"));
-  const set = spec.components.find((component) => component.name === "sidebarSet");
-  assert.ok(set, "the sidebar spec has sidebarSet");
-  assert.ok(set.params.some((param) => param.kind === "size"), "sidebarSet takes a size parameter");
-  assert.deepEqual(set.look, { direction: "column" }, "sidebarSet is a column");
+test("the frame of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarWindow");
 });

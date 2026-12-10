@@ -4,9 +4,30 @@
 package workbench
 
 import (
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/go-text/typesetting/segmenter"
 )
+
+// refusedChoices holds the refusals of choiceOr already recorded, so a wrong value that every frame repeats is recorded once.
+var refusedChoices sync.Map
+
+// choiceOr is value when it is one of values, the values of the choice param of the component component; any other value records the
+// error once and is fallback, the default of the choice, so a wrong value of a plugin tree costs no frame (F1987-38.45).
+func (s *Shell) choiceOr(component, param, value, fallback string, values ...string) string {
+	if slices.Contains(values, value) {
+		return value
+	}
+	line := fmt.Sprintf("%s: %s %s is not one of %s", component, param, value, strings.Join(values, ", "))
+	if _, recorded := refusedChoices.LoadOrStore(line, true); !recorded && s.events != nil {
+		s.events.Error(line)
+	}
+	return fallback
+}
 
 // surfaceStateText draws the state of a native surface that shows no view, in the body text size and the muted color.
 func (s *Shell) surfaceStateText(c *ui.Context, text string) {

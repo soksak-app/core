@@ -27,5 +27,7 @@ test("a disabled ControlsButton reads its chrome opacity as a number in gpuikit"
 
 test("an icon-only ControlsButton draws no text in gpuikit", () => {
   const rust = read("packages/workbench-gpuikit/src/components_controls.rs");
-  assert.match(rust, /\.text\(if self\.icon_only \{ SharedString::default\(\) \} else \{ self\.label\.clone\(\) \}\)/);
+  // The Bound text of an icon-only button is empty and its label child is not drawn; rustfmt may break the expression over lines.
+  assert.match(rust, /\.text\(if self\.icon_only \{\s*SharedString::default\(\)\s*\} else \{\s*self\.label\.clone\(\)\s*\}\)/);
+  assert.match(rust, /\.when\(!self\.icon_only, \|button\| \{/);
 });

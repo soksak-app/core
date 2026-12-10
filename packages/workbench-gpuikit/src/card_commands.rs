@@ -480,6 +480,7 @@ impl Model {
             .iter()
             .map(|(_, tool, ..)| *tool)
             .find(|tool| *tool == key)
+            // invariant: every caller passes a key that it took from MENUS.
             .expect("the key of a tool menu is a key of MENUS");
         let items = self
             .plugins
@@ -1833,6 +1834,7 @@ fn layer_keys(draw: &Draw) -> Vec<(String, Press)> {
                 )
         })
         .map(|row| {
+            // invariant: the built-in shortcuts.json, whose keys a test presses.
             let key = keystroke(&row.command, &row.key, MAC_KEYS).expect("shortcuts.json");
             let params = row.params.clone().map_or_else(|| json!({}), Value::Object);
             (key, draw.press(row.command.as_str(), params))

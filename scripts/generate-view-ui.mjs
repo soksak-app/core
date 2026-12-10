@@ -1,7 +1,8 @@
 // Generates the tracked files of the view component kit of @soksak/plugin-api (docs/spec/plugins.md#view-component-kit) from the sources of
 // the form components of the workbench, so a view draws the components that core draws and the two cannot drift:
 //
-//   packages/plugin-api/ui-shapes.js  the bytes of packages/workbench/components-form.js, the shapes of the form components
+//   packages/plugin-api/ui-shapes.js  the bytes of packages/workbench/components-form.js, the shapes of the form components, and the generated
+//                                     block of the surface of packages/workbench/settings-components.js
 //   packages/plugin-api/ui-style.js   the rules of packages/workbench/settings.css and ROW_WIDTH_RULES of chrome-metrics.js whose every
 //                                     selector names only classes of the kit, at the top or inside a container query, with the custom properties that those rules read and that a
 //                                     view does not receive as theme tokens: the chrome metrics of workbench.json and the :root values of
@@ -36,6 +37,17 @@ export const VIEW_UI_FILES = Object.freeze({
 
 /** The source of the shapes, which the kit copies byte for byte. */
 export const SHAPES_SOURCE = "packages/workbench/components-form.js";
+/** The family file of the settings components, whose generated block of the surface the kit copies beside the shapes (F1987-40.22). */
+const SETTINGS_SHAPES = "packages/workbench/settings-components.js";
+
+/** The generated block of a component in text, with its markers, as the kit copies it. */
+function generatedBlock(text, name) {
+  const lines = text.split("\n");
+  const begin = lines.findIndex((line) => line.includes(`generated:begin ${name} `));
+  const end = lines.findIndex((line) => line.includes(`generated:end ${name}`));
+  if (begin < 0 || end < begin) throw new Error(`${name} has no generated block in ${SETTINGS_SHAPES}`);
+  return `${lines.slice(begin, end + 1).join("\n")}\n`;
+}
 
 /**
  * The sources of the room components, which the views of the clubhouse plugin draw and no workbench does: the shapes, which the kit copies
@@ -67,7 +79,7 @@ export const SELECT_METRICS = Object.freeze(["set-pop-gap", "set-pop-edge"]);
 const withoutComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** Splits text at each separator outside parentheses, brackets and quotes. */
-function splitTop(text, separator) {
+export function splitTop(text, separator) {
   const parts = [];
   let depth = 0;
   let quote = null;
@@ -260,7 +272,7 @@ export const DEFAULT_THEME = Object.freeze({ scheme: ${JSON.stringify(declaratio
 /** The stylesheet of the room components, which a view of the clubhouse plugin adopts beside the stylesheet of the kit. */
 export const ROOM_STYLE = ${JSON.stringify(roomClasses.length === 0 ? "" : roomCss)};
 `;
-  return { [VIEW_UI_FILES.shapes]: read(SHAPES_SOURCE), [VIEW_UI_FILES.style]: style, [VIEW_UI_FILES.icons]: icons, [VIEW_UI_FILES.theme]: theme,
+  return { [VIEW_UI_FILES.shapes]: `${read(SHAPES_SOURCE)}\n${generatedBlock(read(SETTINGS_SHAPES), "settingsSurface")}`, [VIEW_UI_FILES.style]: style, [VIEW_UI_FILES.icons]: icons, [VIEW_UI_FILES.theme]: theme,
     [VIEW_UI_FILES.room]: read(ROOM_SOURCE), [VIEW_UI_FILES.roomStyle]: roomStyle,
     // The copy of the declaration that the tests of the package read, so that no test reads a path of another package.
     [VIEW_UI_FILES.declaration]: read("packages/workbench/workbench.json") };

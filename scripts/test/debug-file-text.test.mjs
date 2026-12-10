@@ -27,6 +27,9 @@ test("the spec names the file text a selectable text of the wrap pre", () => {
 test("the generator refuses a selectable look that is not true", () => {
   const text = structuredClone(spec().find((each) => each.name === "debugFileText"));
   text.look.selectable = false;
+  // The file text follows its end, which only a selectable text does (F1987-36.02); without the follow the look itself is refused.
+  assert.throws(() => readSpec({ components: [text] }, DECLARATION), /only a selectable text follows its end/);
+  delete text.follow;
   assert.throws(() => readSpec({ components: [text] }, DECLARATION), /selectable is not true/);
 });
 

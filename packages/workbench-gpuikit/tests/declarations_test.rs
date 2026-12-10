@@ -330,3 +330,160 @@ fn params_that_are_no_object_and_an_undeclared_command_are_refused() {
         None
     );
 }
+
+/// The font, icon, card tool, activity and settings reads never stop a frame either: a name that the declarations do not hold falls
+/// back to its neutral value (the generic family system-ui, a blank icon on the box 0 0 16 16 with the stroke width 1, an empty text,
+/// no default, no switch, no range) and queues its error once
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[test]
+fn a_font_icon_tool_or_setting_miss_falls_back_and_queues_its_error_once() {
+    let d = declarations();
+    take_draw_errors();
+    assert_eq!(d.font_stack("none"), "system-ui");
+    let icon = d.declared_icon("none");
+    assert_eq!(
+        (icon.svg, icon.view_box, icon.shape),
+        ("", "0 0 16 16", "stroke")
+    );
+    assert_eq!(d.icon_stroke("none"), "1");
+    assert_eq!(d.card_tool("none"), "");
+    assert_eq!(d.activity_name("none"), "");
+    assert_eq!(d.default("none"), &Value::Null);
+    assert_eq!(d.font_stack("none"), "system-ui");
+    let errors = take_draw_errors();
+    for expected in [
+        "workbench.json declares no font none",
+        "workbench.json declares no icon none",
+        "workbench.json declares no icon stroke none",
+        "workbench.json declares no cardTools none",
+        "workbench.json declares no activities none",
+        "workbench.json declares no default of the setting none",
+    ] {
+        assert!(
+            errors.iter().any(|error| error == expected),
+            "{errors:?} lacks {expected}"
+        );
+    }
+    let unique: std::collections::HashSet<&String> = errors.iter().collect();
+    assert_eq!(
+        unique.len(),
+        errors.len(),
+        "each error is queued once: {errors:?}"
+    );
+}
+
+/// A font stack that names no family falls back to system-ui and queues its error once.
+#[test]
+fn a_font_stack_without_a_family_falls_back_to_system_ui() {
+    take_draw_errors();
+    assert_eq!(
+        soksak_workbench_gpuikit::components::FontStack::declared(""),
+        soksak_workbench_gpuikit::components::FontStack::read("system-ui").unwrap()
+    );
+    assert_eq!(take_draw_errors().len(), 1);
+}
+
+/// A stored theme that no declaration holds draws the look of the declared defaults and queues its error once.
+#[test]
+fn a_stored_theme_that_is_not_declared_draws_the_default_look() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model = soksak_workbench_gpuikit::shell::Model::declared("main", &environment, &[])
+        .expect("the model");
+    model.common.insert("theme".into(), json!("no-such-theme"));
+    model.common.insert("mode".into(), json!("dark"));
+    take_draw_errors();
+    assert_eq!(
+        model.drawn_look(),
+        Some(soksak_workbench_gpuikit::shell::default_look())
+    );
+    assert_eq!(take_draw_errors().len(), 1);
+}
+
+/// A stored mode of another form draws the default look too.
+#[test]
+fn a_stored_mode_of_another_form_draws_the_default_look() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model = soksak_workbench_gpuikit::shell::Model::declared("main", &environment, &[])
+        .expect("the model");
+    model.common.insert("mode".into(), json!(5));
+    take_draw_errors();
+    assert_eq!(
+        model.drawn_look(),
+        Some(soksak_workbench_gpuikit::shell::default_look())
+    );
+    assert_eq!(take_draw_errors().len(), 1);
+}
+
+/// A card badge or activity of a name that no tone or activity has draws neutral or muted.
+#[test]
+fn an_unknown_badge_tone_or_activity_draws_neutral() {
+    let palette =
+        soksak_workbench_gpuikit::components::Palette::declared("midnight", "dark").unwrap();
+    take_draw_errors();
+    assert_eq!(
+        soksak_workbench_gpuikit::card_badge::tone("purple"),
+        soksak_workbench_gpuikit::components_controls::Tone::Neutral
+    );
+    assert_eq!(
+        take_draw_errors(),
+        [
+            "a card badge has no tone \"purple\"",
+            "workbench.json declares no activity busy"
+        ]
+    );
+}
+
+/// The activity mark, the logo, its shape and the picker lengths read the declarations without a stop.
+#[test]
+fn the_activity_mark_the_logo_and_the_picker_lengths_draw() {
+    take_draw_errors();
+    let (icon, _) = soksak_workbench_gpuikit::components_activity::activity_mark(gpui_kit::px(10.));
+    assert!(icon > gpui_kit::px(0.));
+    assert!(soksak_workbench_gpuikit::components::logo_shape() > 0.);
+    let _ = soksak_workbench_gpuikit::components::Logo::new("sepia", gpui_kit::px(20.));
+    assert!(!soksak_workbench_gpuikit::components_picker::picker_lengths(13., 10., 1.).is_empty());
+    assert_eq!(take_draw_errors(), ["the logo has no mode sepia"]);
+}
+
+/// The sidebar order of the declarations reads, and a handler whose shell is gone queues its error once.
+#[test]
+fn the_sidebar_order_reads_and_a_gone_shell_queues_its_error() {
+    take_draw_errors();
+    assert!(!soksak_workbench_gpuikit::settings_plugins::sides().is_empty());
+    soksak_workbench_gpuikit::shell::shell_gone(
+        "core.test: the shell of a drawn element is gone".to_string(),
+    );
+    soksak_workbench_gpuikit::shell::shell_gone(
+        "core.test: the shell of a drawn element is gone".to_string(),
+    );
+    assert_eq!(
+        take_draw_errors(),
+        ["core.test: the shell of a drawn element is gone"]
+    );
+}
+
+/// The built-in declarations parse.
+#[test]
+fn the_built_in_declarations_parse_with_their_pages() {
+    assert!(!declarations().settings_pages().is_empty());
+}
+
+/// A component that draws a font stack before the shell read the font families of the text system on this thread takes the stack as
+/// written and queues its error once. This proves the fallback of 25.78, which was Green before this test.
+#[test]
+fn a_font_stack_before_the_families_are_read_draws_as_written_and_queues_once() {
+    use gpui_kit::div;
+    use soksak_workbench_gpuikit::components::{FontStack, StackFont};
+    let stack = FontStack::read("Menlo, monospace").unwrap();
+    take_draw_errors();
+    let _ = div().stack_font(&stack);
+    let _ = div().stack_font(&stack);
+    assert_eq!(
+        take_draw_errors(),
+        [
+            "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+        ]
+    );
+}

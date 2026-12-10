@@ -10,6 +10,7 @@ use soksak_sok::install::{Index, InstalledState, parse_version, satisfies};
 /// PUBLISHED_RELEASE matches the URL of a file of a published release, `<repository>/releases/download/<tag>/<file>`.
 static PUBLISHED_RELEASE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(https://[^/]+/[^/]+/[^/]+)/releases/download/([^/]+)/[^/]+$")
+        // invariant: a constant pattern, which the tests of this module compile.
         .expect("the release pattern")
 });
 

@@ -71,7 +71,7 @@ test("a folded sidebar keeps its divider visible", async () => {
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
   for (const side of model.SIDEBAR_SIDES) {
-    const dom = new JSDOM(`<style>${css}</style><div class="card" data-sidebar-${side}="folded"><aside class="card-sidebar" data-side-of="${side}"><div class="set"></div><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></div>`);
+    const dom = new JSDOM(`<style>${css}</style><div class="card" data-sidebar-${side}="folded"><aside class="card-sidebar" data-side="${side}"><div class="set"></div><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></div>`);
     try {
       assert.equal(dom.window.getComputedStyle(dom.window.document.querySelector(".set")).display, "none");
       assert.notEqual(dom.window.getComputedStyle(dom.window.document.querySelector(".card-sidebar__grip")).display, "none",
@@ -86,7 +86,7 @@ test("an open sidebar keeps its whole divider input area inside the sidebar", as
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
   const inner = {top:"bottom",bottom:"top",left:"right",right:"left"};
   for (const side of model.SIDEBAR_SIDES) {
-    const dom = new JSDOM(`<style>${css}</style><article class="card" data-sidebar-${side}="open"><aside class="card-sidebar" data-side-of="${side}"><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></article>`);
+    const dom = new JSDOM(`<style>${css}</style><article class="card" data-sidebar-${side}="open"><aside class="card-sidebar" data-side="${side}"><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></article>`);
     try {
       const style = dom.window.getComputedStyle(dom.window.document.querySelector(".card-sidebar__grip"));
       assert.equal(style[inner[side]], "0px", `${side}: divider center is outside the sidebar's clipped input area`);
@@ -203,7 +203,7 @@ test("a section view of an open sidebar stops before the boundary line, so the v
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
   for (const [side, margin] of [["left", "right"], ["right", "left"], ["top", "bottom"], ["bottom", "top"]]) {
-    const dom = new JSDOM(`<style>${css}</style><article class="card" data-sidebar-${side}="open"><aside class="card-sidebar" data-side-of="${side}"><div class="set"></div></aside></article>`);
+    const dom = new JSDOM(`<style>${css}</style><article class="card" data-sidebar-${side}="open"><aside class="card-sidebar" data-side="${side}"><div class="set"></div></aside></article>`);
     try {
       const style = dom.window.getComputedStyle(dom.window.document.querySelector(".set"));
       assert.equal(style.getPropertyValue(`margin-${margin}`), "var(--divider)", `${side}: the set keeps the band of the grip`);

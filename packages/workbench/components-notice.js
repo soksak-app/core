@@ -15,6 +15,7 @@ export function noticeSeparator(document) {
 // generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by toast-deck-lift at the scale toast-deck-scale until spread spreads them in the document doc. */
 export function toastStackElement(doc, { form = "card", spread = false } = {}) {
+  if (!["card","line","deck"].includes(form)) throw new Error(`toastStack form ${form} is not one of card, line, deck`);
   return toastStackUpdate(doc.createElement("div"), { form, spread });
 }
 
@@ -143,6 +144,7 @@ export function toastBarElement(doc, { left, time, held = false } = {}) {
 // generated:begin noticePanel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the section of the panel of the notice center: a popover under the bell or a drawer at the right edge below the title bar, which scrolls its head, filters, groups and foot, a group labelled by label in the document doc and returns it. */
 export function noticePanelElement(doc, { name, label = "", style = "popover" } = {}) {
+  if (!["popover","drawer"].includes(style)) throw new Error(`noticePanel style ${style} is not one of popover, drawer`);
   return noticePanelApply(doc.createElement("section"), { name, label, style });
 }
 
@@ -157,10 +159,10 @@ export function noticePanelApply(root, { name, label = "", style = "popover" } =
 }
 /** Places el, an element of noticePanel, at the lengths below, room in px by style, and returns el. */
 export function noticePanelPlace(el, { below, room, style = "popover" } = {}) {
-  el.style.top = `${below}px`;
-  el.style.height = style === "drawer" ? `${room}px` : "";
+  el.style.top = `${typeof below === "number" ? `${below}px` : below}`;
+  el.style.height = style === "drawer" ? `${typeof room === "number" ? `${room}px` : room}` : "";
   el.style.right = style === "drawer" ? "0px" : "var(--toast-right)";
-  el.style.maxHeight = style === "drawer" ? "" : `min(var(--notice-center-max-h), ${room}px)`;
+  el.style.maxHeight = style === "drawer" ? "" : `min(var(--notice-center-max-h), ${typeof room === "number" ? `${room}px` : room})`;
   return el;
 }
 // generated:end noticePanel
@@ -481,7 +483,7 @@ export function noticeHeadButtonElement(doc, { name, text, icon, disabled = fals
 // generated:end noticeHeadButton
 
 // generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates the settings gear of the head of the notice center, at the size of the title bar gear in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+/** Creates the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
 export function noticeHeadGearElement(doc, { name, text, icon = "settings" } = {}) {
   const el = doc.createElement("button");
   el.className = "notice-center__gear";
@@ -489,7 +491,7 @@ export function noticeHeadGearElement(doc, { name, text, icon = "settings" } = {
   el.dataset.expose = name;
   el.title = text;
   el.setAttribute("aria-label", text);
-  el.innerHTML = designIcon(icon, "icon");
+  el.innerHTML = designIcon(icon, "act");
   return el;
 }
 // generated:end noticeHeadGear
@@ -558,6 +560,7 @@ export function noticeFilterElement(doc, { name, choice, label, options, now, re
 // generated:begin noticeCardLine by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the div of the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its close control, tinted in the tone of a warning or an error, a group labelled by label in the document doc and returns it. */
 export function noticeCardLineElement(doc, { name, label = "", tone = "plain" } = {}) {
+  if (!["plain","warning","error"].includes(tone)) throw new Error(`noticeCardLine tone ${tone} is not one of plain, warning, error`);
   return noticeCardLineApply(doc.createElement("div"), { name, label, tone });
 }
 

@@ -281,3 +281,53 @@ test("a refused call stops the reader: every later call gets the same refusal an
   }
   assert.throws(() => wire.finish(), (error) => error.message.split("after the last step").length === 2);
 });
+
+// A run that selects its tests (--test-name-pattern, --test-only) plays only the steps of the tests it runs: the steps after them are not a
+// failure, while the steps that it played still match in order (shape.selectedRun).
+const SELECTED_CASE = {
+  name: "selected-run-fixture",
+  replay: true,
+  steps: [
+    { call: { name: "first", payload: {} } },
+    { reply: { result: null } },
+    { call: { name: "second", payload: {} } },
+    { reply: { result: null } },
+  ],
+};
+
+test("a selected run finishes without the steps of the tests that it did not run", () => {
+  const wire = createWire(SELECTED_CASE.name, SELECTED_CASE, { ...PAGE_SHAPE, recordReplies: {}, selectedRun: true });
+  assert.equal(wire.match(wire.onTheWire({ name: "first", payload: {} })).error, undefined);
+  wire.finish();
+});
+
+test("a selected run still fails a played step that the case does not hold in its order", () => {
+  const wire = createWire(SELECTED_CASE.name, SELECTED_CASE, { ...PAGE_SHAPE, recordReplies: {}, selectedRun: true });
+  assert.equal(wire.match(wire.onTheWire({ name: "second", payload: {} })).error, undefined);
+  wire.match(wire.onTheWire({ name: "first", payload: {} }));
+  assert.throws(() => wire.finish(), /after the last step/);
+});
+
+test("a whole run fails the steps that it did not play", () => {
+  const wire = createWire(SELECTED_CASE.name, SELECTED_CASE, { ...PAGE_SHAPE, recordReplies: {} });
+  wire.match(wire.onTheWire({ name: "first", payload: {} }));
+  assert.throws(() => wire.finish(), /2 steps of the case were not played/);
+});
+
+// A log batch gathers the events of the tests that ran, so a selected run matches its events in order with the events of the case.
+test("a selected run matches the events of a log batch with the events of the case in order", () => {
+  const ev = (event) => ({ level: "info", event });
+  const kase = {
+    name: "selected-log-fixture",
+    replay: true,
+    steps: [
+      { call: { name: "log", payload: { action: "batch", events: [ev("a"), ev("b"), ev("c")] } } },
+      { reply: { result: null } },
+    ],
+  };
+  const wire = createWire(kase.name, kase, { ...PAGE_SHAPE, recordReplies: {}, selectedRun: true });
+  assert.equal(wire.match(wire.onTheWire({ name: "log", payload: { action: "batch", events: [ev("b")] } })).error, undefined);
+  assert.equal(wire.match(wire.onTheWire({ name: "log", payload: { action: "batch", events: [ev("c")] } })).error, undefined);
+  wire.match(wire.onTheWire({ name: "log", payload: { action: "batch", events: [ev("a")] } }));
+  assert.throws(() => wire.finish());
+});

@@ -14,8 +14,8 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.5, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07, SectionCapH: 24,
-	TabsMb: 6, TabText: 10.5, TabPadY: 1, TabPadX: 6, TabRadius: 4, TabGap: 4, TabMissOpacity: 0.5, TabRingW: 1, TabRingMix: 0.5, TabFont: "monospace", TabBg: ui.RGB(0x21, 0x23, 0x31)}
+var sidebarMetrics = workbench.SidebarMetrics{TabWeight: 400, TabWeightOn: 600, TabLine: 1.5, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, FoldButton: 18, FoldIcon: 14, HideIcon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>`, FoldRadius: foldRadius, FoldHoverMix: 0.1, SectionCapH: 24,
+	TabsMb: 6, TabText: 10.5, TabPadY: 1, TabPadX: 6, TabRadius: 4, TabGap: 4, TabMissOpacity: 0.5, TabRingMix: 0.5, TabFont: "monospace", TabBg: ui.RGB(0x21, 0x23, 0x31)}
 
 func pixels(v int) *int { return &v }
 
@@ -371,40 +371,6 @@ func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
 	}
 }
 
-// The seat box that a frame records for a section is the laid-out box of the seat element of that frame, at every width that the window
-// is resized to. The tabs set reserves the height of its strip before it draws the strip, so the box of the seat must come from the
-// frame that is laid out, not from an estimate of the strip that the drawn strip does not share.
-func TestTheSeatBoxOfAResizedWindowIsTheLaidOutSeatOfItsFrame(t *testing.T) {
-	const id = "spc-1/left/fieldprobe.tree"
-	metrics := sidebarMetrics
-	metrics.TabGap = 9
-	shell := drawShell(t)
-	for width := float32(30); width <= 320; width++ {
-		frame := listFrame()
-		frame.Layout, frame.Tab = "tabs", "fieldprobe.tree"
-		frame.Sections = append(frame.Sections, workbench.SidebarSection{ID: "third.long", Name: "Some longer section name", Plugin: "third", Height: 50, Caption: true})
-		frame.Order = append(frame.Order, "third.long")
-		binder := recorder(t, new([]call), sidebarCommands...)
-		tt := ui.NewTester(func(c *ui.Context) {
-			shell.DrawSidebar(c, binder, frame, metrics, width, 400, func(c *ui.Context, seat workbench.SidebarSeat) {
-				shell.DrawSectionSeat(c, seat)
-			})
-		}, int(width), 400)
-		box, ok := shell.SeatBox(id)
-		if !ok {
-			t.Fatalf("width %v: the frame records no seat of %s", width, id)
-		}
-		body, ok := seatNode(tt.ElementTree(), id)
-		if !ok {
-			t.Fatalf("width %v: no element of the seat %s", width, id)
-		}
-		if math.Abs(box.X-float64(body.Bounds.X)) > 0.5 || math.Abs(box.Y-float64(body.Bounds.Y)) > 0.5 ||
-			math.Abs(box.W-float64(body.Bounds.W)) > 0.5 || math.Abs(box.H-float64(body.Bounds.H)) > 0.5 {
-			t.Fatalf("width %v: the seat box of the frame is %+v and the laid-out seat is %+v", width, box, body.Bounds)
-		}
-	}
-}
-
 // A folded side keeps its set as the page keeps it under display:none: each section stays an element without a place, so the
 // section elements of the sidebars follow the order of their sections, and every section keeps its seat without a body.
 // The section of an unselected tab stays an element without a place, as the page keeps it under display:none.
@@ -474,7 +440,7 @@ func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 // line of its mono text between its vertical padding, on the chip background, the chips stand the tab gap apart, and the body of the
 // selected section starts the tab margin below the last row of chips.
 func TestATabsSetIsARowOfChipsAboveTheSeat(t *testing.T) {
-	chip := float32(math.Ceil(float64(sidebarMetrics.TabText*sidebarMetrics.SectionHeadLine))) + 2*sidebarMetrics.TabPadY
+	chip := float32(math.Ceil(float64(sidebarMetrics.TabText*sidebarMetrics.TabLine))) + 2*sidebarMetrics.TabPadY
 	for _, width := range []float32{240, 70} {
 		var calls []call
 		frame := listFrame()

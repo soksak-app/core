@@ -521,7 +521,8 @@
       "look": {
         "scale": "text-caption-at-base",
         "wrap": "none",
-        "color": "rail"
+        "color": "rail",
+        "weight": "weight-regular"
       },
       "states": [],
       "behaviors": [
@@ -1294,7 +1295,7 @@
     {
       "name": "noticeHeadGear",
       "family": "notice",
-      "summary": "the settings gear of the head of the notice center, at the size of the title bar gear",
+      "summary": "the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct",
       "element": "name",
       "role": "button",
       "params": [
@@ -1320,11 +1321,11 @@
       "look": {
         "icon": {
           "size": "act-icon",
-          "stroke": "icon",
-          "width": "notice-icon-box",
-          "height": "notice-icon-box"
+          "stroke": "act",
+          "width": "act-w",
+          "height": "act-h"
         },
-        "radius": "notice-radius-sm",
+        "radius": "r-2",
         "color": "fg2"
       },
       "states": [],
@@ -1357,7 +1358,6 @@
         "width": "fill",
         "align": "center",
         "gap": "toast-gap",
-        "height": "notice-seg-h",
         "fixed": true,
         "padding": [
           "u-0",
@@ -1417,7 +1417,7 @@
         "item": {
           "element": "choice",
           "look": {
-            "size": "size-caption",
+            "scale": "text-caption-at-base",
             "wrap": "none",
             "color": "muted",
             "padding": [

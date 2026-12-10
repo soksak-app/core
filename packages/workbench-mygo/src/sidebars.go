@@ -183,16 +183,17 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("sidebar-head-gap", &m.SidebarHeadGap)
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
-	read("section-head-weight", &m.SectionHeadWeight)
-	read("sidebar-section-line", &m.SectionHeadLine)
+	// The weights of a chip are the steps weight-regular and weight-strong of the scale, which sidebarTab draws.
+	m.TabWeight, m.TabWeightOn = float32(declared.Scale.Weight["regular"]), float32(declared.Scale.Weight["strong"])
+	read("line-height", &m.SectionHeadLine)
 	read("sidebar-tab-text", &m.TabText)
+	read("sidebar-section-line", &m.TabLine)
 	read("sidebar-tab-pad-y", &m.TabPadY)
 	read("sidebar-tab-pad-x", &m.TabPadX)
 	read("sidebar-tab-r", &m.TabRadius)
 	read("u-2", &m.TabGap)
 	read("sidebar-tabs-mb", &m.TabsMb)
 	read("sidebar-tab-miss-opacity", &m.TabMissOpacity)
-	read("set-tab-ring-w", &m.TabRingW)
 	// The chips draw their text in the system mono font, as the page sets --font-mono to the stack of mono-system whatever font the
 	// settings choose.
 	if catalog, err := ReadSettingsCatalog(); err != nil {
@@ -216,8 +217,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	// The selected tab of a tabs set takes the rail at the alpha step alpha-3, as a chosen chip (--chip-on).
 	m.ChipOnMix = float32(declared.ChromeNumber("alpha-3", ""))
 	share("set-tab-ring-mix", &m.TabRingMix)
-	share("section-head-mix", &m.SectionHeadMix)
-	share("section-head-hover-mix", &m.SectionHeadHoverMix)
 	return m, failed
 }
 
@@ -523,9 +522,9 @@ func (s *Sidebars) CardFrame(set *SidebarSet, space, side string, owner FocusedS
 		Status: layout.SideName(side) + " 사이드바 · " + set.Title}
 	frame.Label = frame.Status
 	// The set must stop before the native-input grip at the inner card edge
-	// (example-model.md); its status line still spans the full column.
-	border, _ := s.options.Look() // silent: the inset takes the line width; the caption size has no part in it.
-	inset := float32(s.divider) + border
+	// (example-model.md); its status line still spans the full column. The line of the inner edge is the border of the sidebarCard,
+	// outside the box that the frame is drawn in, as the page keeps the set the margin divider inside that border (F1987-42.16).
+	inset := float32(s.divider)
 	switch side {
 	case "left":
 		frame.SetInsets.Right = inset
@@ -545,10 +544,6 @@ func (s *Sidebars) CardFrame(set *SidebarSet, space, side string, owner FocusedS
 func (s *Sidebars) Hide(c *ui.Context, frame SidebarFrame) {
 	HideSidebar(c, s.options.Binder, frame, func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat != nil {
-			if !seat.Visible {
-				s.options.Seat(c, seat)
-				return
-			}
 			s.options.Seat(c, seat)
 		}
 	})
@@ -644,7 +639,7 @@ func (s *Sidebars) fill(frame *SidebarFrame, set *SidebarSet) {
 }
 
 // Draw draws the frame at box, in window coordinates. The warning of a missing plugin stands in the status line of the sidebar (fill).
-func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
+func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect, shown bool) {
 	// The status names the rect of the set, as the page reports the box of `.set`: the set stands inside the insets of the frame and
 	// below the head of a window sidebar or above its status line of a card sidebar (DrawSidebar).
 	inset := frame.SetInsets
@@ -656,9 +651,13 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
 			drawn.rect = set
 		}
 	}
-	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
+	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), shown, func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat == nil {
 			return
+		}
+		if seat.Visible {
+			seat.Box.X += box.X
+			seat.Box.Y += box.Y
 		}
 		s.options.Seat(c, seat)
 	})

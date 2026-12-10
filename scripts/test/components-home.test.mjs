@@ -416,7 +416,7 @@ test("every host draws the key hints of the footer from the spec, and homeHint, 
 test("the buttons of a row are homeRowActions, a row shown while the row is selected or pinned or while the pointer is over home-row", () => {
   const actions = repositorySpec().find((component) => component.name === "homeRowActions");
   assert.ok(actions, "the spec has homeRowActions");
-  assert.deepEqual(actions.look.reveal, { flags: ["selected", "pinned"], hover: "home-row" });
+  assert.deepEqual(actions.look.reveal, { flags: ["selected", "pinned"], on: "hover", of: "homeRow", group: "home-row" });
   assert.equal(actions.look.gap, "home-ra-gap");
 });
 
@@ -590,7 +590,7 @@ test("the column of the project tabs is the row projectColumn, whose place right
   assert.equal(existsSync(new URL("../../packages/workbench/components-bar.js", import.meta.url)), false, "the page keeps components-bar.js");
   assert.equal(read("packages/workbench/app.css").includes(".project-column{"), false, "app.css keeps the hand rule .project-column");
   assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectColumn\(c, "core\.projects\.column", func\(\) \{/);
-  assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_column("), false, "gpuikit keeps project_column");
+  assert.equal(existsSync(new URL("../../packages/workbench-gpuikit/src/components_projects.rs", import.meta.url)), false, "gpuikit keeps project_column");
 });
 
 // The row of the project tabs under the work area (F1987-34.18): projectRow is the row of the family home, the group of the project tabs
@@ -604,7 +604,7 @@ test("the row of the project tabs under the work area is the row projectRow with
   for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "projectRow"), "", `${path} has no generated block projectRow`);
   assert.equal(read("packages/workbench/app.css").includes(".tabs--bottom{"), false, "app.css keeps the hand rule .tabs--bottom");
   assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectRow\(c, func\(\) \{/);
-  assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_row("), false, "gpuikit keeps project_row");
+  assert.equal(existsSync(new URL("../../packages/workbench-gpuikit/src/components_projects.rs", import.meta.url)), false, "gpuikit keeps project_row");
 });
 
 // The project row (F1987-34.21): homeRow is the grid row of the family home of the mark, the name and path column, the meta and the row

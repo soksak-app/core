@@ -2147,6 +2147,11 @@
           "kind": "item"
         },
         {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
           "name": "children",
           "kind": "children"
         },
@@ -2157,7 +2162,8 @@
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": "children",
+        "text": "text"
       },
       "look": {
         "align": "center",

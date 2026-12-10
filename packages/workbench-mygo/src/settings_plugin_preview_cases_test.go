@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -97,7 +96,7 @@ func TestEachSharedPreviewCaseShowsTheRowOfBrowse(t *testing.T) {
 	var rows []settingsRow
 	for _, group := range b.model.groups {
 		for _, row := range group.rows {
-			if len(row.controls) > 0 && row.controls[0].Name == "core.settings-tab.browse-row" {
+			if row.catalog {
 				rows = append(rows, row)
 			}
 		}
@@ -108,18 +107,22 @@ func TestEachSharedPreviewCaseShowsTheRowOfBrowse(t *testing.T) {
 				t.Fatalf("찾아보기 shows no row at %d", c.Position)
 			}
 			row := rows[c.Position]
+			// A row of Browse is settingsPluginRow: the name button and the badges on its name line, the description and the meta line
+			// under it, and the install action or state as its controls.
 			last := row.controls[len(row.controls)-1]
 			var action [2]string
-			badges := badgePairs(row.controls[1:])
+			badges := badgePairs(row.badges)
 			switch last.kind {
 			case controlBadge:
 				action = [2]string{last.Label, last.tone}
-				badges = badges[:len(badges)-1]
 			default:
 				action = [2]string{last.Label, "primary"}
 			}
-			about, meta, _ := strings.Cut(row.description, "\n")
-			drawn := map[string]any{"plugin": row.markID, "title": row.controls[0].Label, "badges": badges, "about": about, "meta": meta, "action": action}
+			about, meta := "", row.catalogLines[len(row.catalogLines)-1].Label
+			if len(row.catalogLines) > 1 {
+				about = row.catalogLines[0].Label
+			}
+			drawn := map[string]any{"plugin": row.markID, "title": row.catalogName.Label, "badges": badges, "about": about, "meta": meta, "action": action}
 			want := map[string]any{"plugin": c.Plugin, "title": c.Title, "badges": c.Badges, "about": c.About, "meta": c.Meta, "action": c.Action}
 			if len(c.Badges) == 0 {
 				want["badges"] = [][2]string{}
@@ -190,7 +193,7 @@ func TestEachSharedPreviewCaseShowsThePageBeforeInstallation(t *testing.T) {
 			if len(wantBadges) == 0 {
 				wantBadges = [][2]string{}
 			}
-			drawn := map[string]any{"title": card.name, "badges": badgePairs(card.controls), "meta": card.description, "install": last.Label,
+			drawn := map[string]any{"title": card.name, "badges": badgePairs(card.badges), "meta": card.description, "install": last.Label,
 				"info": info, "needs": needs, "note": box.note}
 			want := map[string]any{"title": c.Title, "badges": wantBadges, "meta": c.Meta, "install": c.Install, "info": c.Info, "needs": wantNeeds,
 				"note": c.Note}

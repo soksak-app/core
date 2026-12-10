@@ -263,6 +263,13 @@ type settingsRow struct {
 	side     bool
 	number   string
 	sideItem string
+	// catalog says that the row is a row of Browse, drawn as settingsPluginRow: catalogName is its name button, catalogLines the
+	// description and the meta line of its head, badges its badges and controls its install action or state (docs/spec/settings.md#browse).
+	catalog bool
+	// preview says that the row is the first row of the page of an uninstalled plugin, settingsPluginPreviewRow of the spec.
+	preview      bool
+	catalogName  *SettingsControl
+	catalogLines []*SettingsControl
 	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with the lines of its body in its first
 	// column and its controls, the actions, in a second column (docs/spec/settings.md#sidebar-sets). current says that the card is the
 	// edited set, whose edge takes the rail color.
