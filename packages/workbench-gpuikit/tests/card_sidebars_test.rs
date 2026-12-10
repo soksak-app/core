@@ -477,6 +477,47 @@ fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
     assert_eq!(side(&shell, cx, "left")["shownSize"], json!(190));
 }
 
+/// The set of each side keeps the divider free on the inner edge of its side, the holder margin of sidebarSet in sidebarCard
+/// (docs/spec/components/sidebar.json, F1987-54.01), as the page writes `.card-sidebar[data-side=…] > .set`: the set of a left or right
+/// side ends at the band of its grip, the set of a bottom side starts below it, and the set of a top side ends the divider above its
+/// status line, which stands between the set and the grip in the column of the side.
+#[test]
+fn the_set_of_each_side_stops_before_the_band_of_its_grip() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, binder) = open_bound(&mut app);
+    for side in ["left", "right", "top", "bottom"] {
+        run(
+            &shell,
+            cx,
+            "core.card.sidebar.set",
+            json!({"card": "main", "side": side, "set": SET}),
+        )
+        .expect("the set of the side");
+    }
+    let bounds = |name: &str, key: &str| {
+        drawn(&binder, name)
+            .into_iter()
+            .find(|element| element.item.as_ref() == key)
+            .and_then(|element| element.bounds)
+            .unwrap_or_else(|| panic!("no {name} of {key}"))
+    };
+    for side in ["left", "right", "top", "bottom"] {
+        let key = format!("main:{side}");
+        let set = bounds("core.sidebar", &key);
+        let grip = bounds("core.card.sidebar.grip", &key);
+        let status = bounds("core.card.sidebar.status", &key);
+        // The inner edge of the set and the edge of what follows it on that side: the band of the grip, which is the divider wide and
+        // takes the margin of the set, or, on a top side, the status line, which the margin of the set keeps the divider below the set.
+        let (set_edge, next_edge) = match side {
+            "left" => (set.origin.x + set.size.width, grip.origin.x),
+            "right" => (set.origin.x, grip.origin.x + grip.size.width),
+            "top" => (set.origin.y + set.size.height + px(6.), status.origin.y),
+            _ => (set.origin.y, grip.origin.y + grip.size.height),
+        };
+        assert_eq!(set_edge, next_edge, "the set of the {side} side keeps the divider on its inner edge");
+    }
+}
+
 // contract: workspace.stored.member-order
 #[test]
 fn the_stored_text_in_the_build_of_gpuikit_writes_the_members_in_the_order_of_their_names() {

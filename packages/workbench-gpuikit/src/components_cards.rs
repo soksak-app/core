@@ -2758,6 +2758,8 @@ impl SideColumn {
             label,
             format!("{}:{}", self.card, self.side),
             p.bw,
+            // The status line is drawn for an open side; a folded side draws none (SideColumn), so the line passes no fold.
+            false,
             self.look.unframed(),
         )
         .part(part)
@@ -2787,8 +2789,6 @@ impl SideColumn {
 
 impl RenderOnce for SideColumn {
     fn render(mut self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let divider = d.length("divider");
         let key = format!("{}:{}", self.card, self.side);
         let (size, limits, side) = (self.size.clone(), self.limits, self.side);
         let folded = self.folded;
@@ -2801,19 +2801,23 @@ impl RenderOnce for SideColumn {
         } else {
             (content, None)
         };
+        // The set is the generated sidebarSet, which fills the column and takes the divider on the inner edge of its side as the holder
+        // margin of sidebarCard (docs/spec/components/sidebar.json).
         let set = (!self.folded).then(|| {
-            div()
-                .flex_grow(1.)
-                .min_h(px(0.))
-                .min_w(px(0.))
-                .map(|set| match self.side {
-                    "top" => set.mb(divider),
-                    "bottom" => set.mt(divider),
-                    "left" => set.mr(divider),
-                    _ => set.ml(divider),
-                })
-                .children(content)
-                .into_any_element()
+            crate::components_sidebar::SidebarSet::new(
+                (
+                    crate::components_spec::SpecLength::Content,
+                    crate::components_spec::SpecLength::Fill,
+                ),
+                self.side == "left",
+                self.side == "right",
+                self.side == "top",
+                self.side == "bottom",
+                false,
+                self.look.unframed(),
+            )
+            .children(content)
+            .into_any_element()
         });
         let status = (!self.folded).then(|| self.status_line().into_any_element());
         let grip = self.grip().into_any_element();
@@ -2844,7 +2848,7 @@ impl RenderOnce for SideColumn {
                 size(wanted.clamp(limits.0, limits.1), window, cx);
             })
             .child(
-                crate::components_sidebar::SidebarCard::new(self.side, self.look.unframed())
+                crate::components_sidebar::SidebarCard::new(self.folded, self.side, self.look.unframed())
                     .children(set)
                     .children(status)
                     .children(hidden)

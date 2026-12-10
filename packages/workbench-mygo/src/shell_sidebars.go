@@ -195,7 +195,7 @@ func (s *Shell) drawCardSide(c *ui.Context, id string, sides cardSides, side lay
 		// The grip stands in the same box, on the inner edge inside the line of the sidebarCard.
 		inner := sideContent(layout.Rect{X: float64(x), Y: float64(y), W: float64(width), H: float64(height)}, side, float64(s.palette.BorderWidth))
 		s.drawGrip(c, id, side, current.shown, float32(inner.X), float32(inner.Y), float32(inner.W), float32(inner.H), sides.extent(side))
-	}, string(side)).Absolute().Left(float32(place.X)).Top(float32(place.Y)).Size(float32(place.W), float32(place.H))
+	}, current.shown.Collapsed, string(side)).Absolute().Left(float32(place.X)).Top(float32(place.Y)).Size(float32(place.W), float32(place.H))
 }
 
 // drawGrip draws the grip on the inner edge of a side: a drag sizes the side and a press folds or opens it.

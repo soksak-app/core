@@ -678,7 +678,12 @@ export function holderMark(holder, flag, value) {
  */
 function holdersOf(components) {
   const byName = new Map(components.map((component) => [component.name, component]));
-  return components.map((component) => {
+  // A flag of a holder that the holder rules of a held part read is a holding flag: the holder marks it on the page (F1987-54.02).
+  const holdingOf = (component) => (component.params ?? []).map((param) => (param.kind === "flag"
+    && components.some((other) => (other.holders ?? []).some((entry) => entry.holder === component.name && entry.flag === param.name))
+    ? { ...param, holding: true } : param));
+  return components.map((plain) => {
+    const component = { ...plain, params: holdingOf(plain) };
     if (component.holders === undefined) return component;
     const { name } = component;
     if (!Array.isArray(component.holders) || component.holders.length === 0) refuse(name, "the holders are no list of holder rules");
@@ -895,7 +900,7 @@ export function readSpec(spec, declaration) {
       // A param of a generic kind may read the prop of another name, as the prop size of a Text, whose param would take the name of a
       // variable that a writer declares (docs/spec/spec-renderer.md#generic-kinds).
       const keys = component.family === "generic" ? [...paramKeys, "prop"] : paramKeys;
-      onlyKeys(name, `the parameter ${param.name}`, param, param.held === true ? [...keys, "held"] : keys);
+      onlyKeys(name, `the parameter ${param.name}`, param, [...keys, ...(param.held === true ? ["held"] : []), ...(param.holding === true ? ["holding"] : [])]);
       if (param.prop !== undefined && !/^[a-z][A-Za-z]*$/.test(param.prop)) refuse(name, `the parameter ${param.name} reads the prop ${param.prop}`);
       // A context flag is a flag of the holder of the part, as the owner of the bubble of a mention: a caller passes the flag of its holder
       // in the same parameter in every host (F1987-6.87). A context of a name is set too where a holder in a spec surface provides that
@@ -3464,6 +3469,9 @@ export function readSpec(spec, declaration) {
         for (const key of HOVER_KEYS) if (modifier.hover[key] !== undefined) color(`${where} hover ${key}`, modifier.hover[key]);
       }
     }
+    // A flag of a holder is read by the holder rules of the parts that it holds in that flag, as a folded side hides its set and its
+    // status line (F1987-54.02).
+    const holding = (param) => spec.components.some((other) => (other.holders ?? []).some((entry) => entry.holder === name && entry.flag === param.name));
     const modified = (param) => (component.modifiers ?? []).some((modifier) => modifier.modifier === param.name);
     for (const param of paramsOf(component, "flag")) {
       const states = [...component.states, ...(component.parts.item?.states ?? [])];
@@ -3475,7 +3483,7 @@ export function readSpec(spec, declaration) {
       // The secret flag of a field masks its line (F1987-6.39).
       const secret = kind === "field" && component.parts.secret === param.name;
       if (secret && (stated || modified(param))) refuse(name, `the flag parameter ${param.name} masks the field and is read by no state and no modifier`);
-      if (!stated && !modified(param) && !revealed && !secret && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "chip" && component.parts.on === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
+      if (!stated && !modified(param) && !holding(param) && !revealed && !secret && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "chip" && component.parts.on === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
         && !(kind === "stack" && component.parts.spread === param.name) && !(kind === "seam" && [component.parts.grip, component.parts.held, component.parts.fold].includes(param.name))
         && !(kind === "handle" && [component.parts.lead, component.parts.fold].includes(param.name)) && component.follow !== param.name) {
         refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
@@ -4638,7 +4646,10 @@ function pageRowFactory(component) {
   const pressItem = pressedRow ? paramsOf(component, "item")[0]?.name : undefined;
   if (pressItem !== undefined) options.splice(options.indexOf(component.element) + 1, 0, `${pressItem} = ""`);
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
-  const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
+  // A flag that a modifier of the row reads, or that the holder rules of the parts it holds read, marks root by its class (F1987-54.02).
+  // A holding flag that a state reads is marked by its state already, which the holder condition names (holderMark).
+  const stated = (flag) => component.states.some((state) => (flag.state ?? flag.name) === state.state && Object.hasOwn(FLAG_STATES, state.state));
+  const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name) || (flag.holding === true && !stated(flag)));
   // A row creates its element from the document doc, of the tag of its page target or a div, so a caller draws no element of its own; Apply
   // sets the same classes and attributes on an element that the caller already holds, as a template of a card names its rows (F1987-36.08).
   const tag = component.targets.page.tag ?? "div";
@@ -12153,7 +12164,8 @@ function goTextMethod(component) {
     }
     lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}${goSelf(look)}`);
     // An optional title is the tooltip of the element while it is given.
-    if (title?.optional) lines.push(`\tif ${title.name} != "" {`, `\t\t${local}.Tooltip(${title.name})`, "\t}");
+    // A text of children carries its optional title in the role chain already (F1987-30.06), so the title is set here for every other part.
+    if (title?.optional && !(component.parts.kind === "text" && childrenOf(component) !== undefined)) lines.push(`\tif ${title.name} != "" {`, `\t\t${local}.Tooltip(${title.name})`, "\t}");
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system, at the corner of the part.
     // A button of the behavior focus draws the highlighted state in place of it and hands its pressed element to focus.
     lines.push(...(focus ? [`\t${local}.FocusRing(false)`, `\thighlighted := focus(${local})`] : [`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`]));
@@ -16552,20 +16564,39 @@ function pageChoices(component, text) {
     .map((param) => `  if (!${JSON.stringify(param.values)}.includes(${param.name})) throw new Error(\`${component.name} ${param.name} \${${param.name}} is not one of ${choiceList(param)}\`);`);
   return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
 }
+/**
+ * The type of each parameter of a Go method signature by name: a name without its own type takes the type of the next name that has one
+ * (`a, b string`). A choice is checked only where the signature takes it as a string, so a parameter of the same name and another type,
+ * such as the rectangle `side ui.Rect` of sidebarGrip beside its choice `edge string`, is left as it is.
+ */
+function goParamTypes(signature) {
+  const list = signature.slice(signature.indexOf("(", signature.indexOf(")") + 1) + 1);
+  let depth = 0, part = "";
+  const parts = [];
+  for (const char of list) {
+    if (char === "(" ) depth += 1;
+    if (char === ")") { if (depth === 0) break; depth -= 1; }
+    if (char === "," && depth === 0) { parts.push(part.trim()); part = ""; continue; }
+    part += char;
+  }
+  if (part.trim() !== "") parts.push(part.trim());
+  const types = new Map();
+  let type = null;
+  for (const one of parts.reverse()) {
+    const space = one.indexOf(" ");
+    const name = space < 0 ? one : one.slice(0, space);
+    if (space >= 0) type = one.slice(space + 1).trim();
+    types.set(name, type);
+  }
+  return types;
+}
 /** The mygo method text of component with each choice of its signature set to its default when it is none of its values. */
 function goChoices(component, text) {
   const head = new RegExp(`^(func \\(s \\*Shell\\) ${component.name}\\([^\\n]*\\{)$`, "m");
   const signature = head.exec(text)?.[1];
   if (signature === undefined) return text;
-  // A choice is checked where the method takes it as a string, alone or in a group of strings; a seam takes its side as a ui.Rect
-  // (F1987-45.44).
-  const params = signature.slice(signature.indexOf("(") + 1, signature.lastIndexOf(")"));
-  const strings = new Set(params.split(/,\s*/).reduceRight((out, part) => {
-    const [name, type] = part.trim().split(/\s+/);
-    const typed = type ?? out.type;
-    return { type: typed, names: typed === "string" ? [...out.names, name] : out.names };
-  }, { type: undefined, names: [] }).names);
-  const checks = choiceParams(component).filter((param) => strings.has(param.name))
+  const types = goParamTypes(signature);
+  const checks = choiceParams(component).filter((param) => types.get(param.name) === "string")
     .map((param) => `\t${param.name} = s.choiceOr(${JSON.stringify(component.name)}, ${JSON.stringify(param.name)}, ${param.name}, ${JSON.stringify(param.default ?? param.values[0])}, ${param.values.map((value) => JSON.stringify(value)).join(", ")})`);
   return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
 }
@@ -16932,7 +16963,6 @@ export function rustSpecArg(component, name, type) {
   if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
   if (type === SPEC_SIZE_TYPE) return `spec_size(n, ${prop})`;
-  if (type === "(Pixels, Pixels)") return `spec_size_px(n, ${prop})`;
   // A number of the spec (the time of a countdown) reads as a length does, 0 when the node gives none.
   if (type === "f32") return `f32::from(spec_length(n, ${prop}))`;
   if (type === "Pixels") {

@@ -351,7 +351,8 @@ func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
 		if orientation == "tabs" {
 			frame.Orientation, frame.Layout, frame.Tab = "vertical", "tabs", "fieldprobe.tree"
 		}
-		frame.SetInsets.Left, frame.SetInsets.Top = 7, 7
+		// A card sidebar on the right side keeps the divider free on the left edge of its set, the holder margin of sidebarSet.
+		frame.Side, frame.CardSide, frame.Status = "", "right", "오른쪽 사이드바 · Set"
 		binder := recorder(t, new([]call), sidebarCommands...)
 		places := map[string][2]float64{}
 		shell := drawShell(t)
@@ -397,6 +398,38 @@ func TestTheSectionOfAnUnselectedTabStaysWithoutAPlace(t *testing.T) {
 	}
 	if unselected := element(t, tt, "core.sidebar.section", "left/git.log").Bounds; unselected.W != 0 || unselected.H != 0 {
 		t.Fatalf("the unselected section has the place %+v", unselected)
+	}
+}
+
+// A section seat is placed using the final box after layout, including after a window resize.
+func TestTheSeatBoxOfAResizedWindowIsTheLaidOutSeatOfItsFrame(t *testing.T) {
+	const id = "spc-1/left/fieldprobe.tree"
+	metrics := sidebarMetrics
+	metrics.TabGap = 9
+	shell := drawShell(t)
+	for width := float32(30); width <= 320; width++ {
+		frame := listFrame()
+		frame.Layout, frame.Tab = "tabs", "fieldprobe.tree"
+		frame.Sections = append(frame.Sections, workbench.SidebarSection{ID: "third.long", Name: "Some longer section name", Plugin: "third", Height: 50, Caption: true})
+		frame.Order = append(frame.Order, "third.long")
+		binder := recorder(t, new([]call), sidebarCommands...)
+		tt := ui.NewTester(func(c *ui.Context) {
+			shell.DrawSidebar(c, binder, frame, metrics, width, 400, true, func(c *ui.Context, seat workbench.SidebarSeat) {
+				shell.DrawSectionSeat(c, seat)
+			})
+		}, int(width), 400)
+		box, ok := shell.SeatBox(id)
+		if !ok {
+			t.Fatalf("width %v: the frame records no seat of %s", width, id)
+		}
+		body, ok := seatNode(tt.ElementTree(), id)
+		if !ok {
+			t.Fatalf("width %v: no element of the seat %s", width, id)
+		}
+		if math.Abs(box.X-float64(body.Bounds.X)) > 0.5 || math.Abs(box.Y-float64(body.Bounds.Y)) > 0.5 ||
+			math.Abs(box.W-float64(body.Bounds.W)) > 0.5 || math.Abs(box.H-float64(body.Bounds.H)) > 0.5 {
+			t.Fatalf("width %v: the seat box of the frame is %+v and the laid-out seat is %+v", width, box, body.Bounds)
+		}
 	}
 }
 

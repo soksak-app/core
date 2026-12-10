@@ -375,21 +375,9 @@ button.sidebar-edge__button:hover{color:var(--fg);background:var(--acc-soft);bor
 button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end sidebarEdgeButton */
 .card-sidebar{min-width:0;min-height:0;user-select:none}
-/* A collapsed sidebar hides its content and keeps only the width of the boundary line. */
-.card[data-sidebar-top=folded] > .card-sidebar[data-side=top] > .set,
-.card[data-sidebar-bottom=folded] > .card-sidebar[data-side=bottom] > .set,
-.card[data-sidebar-left=folded] > .card-sidebar[data-side=left] > .set,
-.card[data-sidebar-right=folded] > .card-sidebar[data-side=right] > .set,
-.card[data-sidebar-top=folded] > .card-sidebar[data-side=top] > .card-sidebar__status,
-.card[data-sidebar-bottom=folded] > .card-sidebar[data-side=bottom] > .card-sidebar__status,
-.card[data-sidebar-left=folded] > .card-sidebar[data-side=left] > .card-sidebar__status,
-.card[data-sidebar-right=folded] > .card-sidebar[data-side=right] > .card-sidebar__status{display:none}
+/* A collapsed sidebar hides its set and its status line, the holder rules of sidebarCard folded, and keeps only the width of the boundary line. */
 /* The boundary line overlaps the inner edge of the sidebar by absolute position: dragging changes the size, pressing collapses. */
-/* A section view is a native view above the document, so the set stops before the band of the grip and the view does not cover it. */
-.card-sidebar[data-side=left] > .set{margin-right:var(--divider)}
-.card-sidebar[data-side=right] > .set{margin-left:var(--divider)}
-.card-sidebar[data-side=top] > .set{margin-bottom:var(--divider)}
-.card-sidebar[data-side=bottom] > .set{margin-top:var(--divider)}
+/* A section view is a native view above the document, so the set stops before the band of the grip: the holder margin of sidebarSet. */
 /* The grip of a card sidebar is the generated sidebarGrip, a seam on the inner edge of its side (F1987-42.15). */
 /* generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .card-sidebar__grip{position:absolute;z-index:2;background:transparent}
@@ -919,6 +907,7 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:end sidebarSectionName */
 /* generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .card-sidebar__status{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--foot-h);padding:0 var(--u-4);width:var(--fill);border-top:var(--bw) solid var(--edge);color:var(--muted)}
+.card-sidebar.card-sidebar--folded > .card-sidebar__status{display:none}
 /* generated:end sidebarStatus */
 /* The body of a section is the slot of its section surface: the view of the plugin is placed over it and draws its content
    (docs/spec/plugins.md#sections). */
@@ -927,6 +916,7 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:end sidebarSectionBody */
 /* generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .set__section{display:flex;flex-direction:column}
+.set__section[hidden]{display:none}
 .set__section:not([data-height=fill]):not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
 .set__section:not([data-height=fill]) > .set__body{flex:0 1 var(--section-height);height:var(--section-height)}
 .set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}
@@ -935,9 +925,6 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 .set[data-orientation=horizontal][data-layout=list] > .set__section{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
 .set[data-orientation=horizontal][data-layout=list] > .set__section > .set__body{flex:1 1 auto;min-height:0}
 /* generated:end sidebarSection */
-/* An open section with an integer height has that height and gives way when the sidebar is shorter, because a view is a native view
-   that no overflow clips (docs/spec/plugins.md#sections). */
-/* Fill sections share the height that the other sections leave, and keep their caption, when they declare one, and the minimum section height. */
 /* A horizontal list divides the section width within the same height and scrolls each body. */
 .set[data-orientation=horizontal][data-layout=list]{flex-direction:row;min-width:0}
 
@@ -1237,3 +1224,11 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 /* generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-tabs-box{display:flex;flex-direction:column}
 /* generated:end sidebarTabsBox */
+/* generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set{display:flex;flex-direction:column}
+.card-sidebar[data-side="left"] > .set{margin:0 var(--divider) 0 0}
+.card-sidebar[data-side="right"] > .set{margin:0 0 0 var(--divider)}
+.card-sidebar[data-side="top"] > .set{margin:0 0 var(--divider) 0}
+.card-sidebar[data-side="bottom"] > .set{margin:var(--divider) 0 0 0}
+.card-sidebar.card-sidebar--folded > .set{display:none}
+/* generated:end sidebarSet */

@@ -1697,7 +1697,10 @@ func specAxis(n SpecDrawn, prop string, axis int) float32 {
 	if axis >= len(size) {
 		return 0
 	}
-	// default: an axis that is no number is the length 0.
+	// fill is the room that the holder leaves on the axis (sizeFill), and an axis that is no number is the content, 0.
+	if fill, ok := size[axis].(string); ok && fill == "fill" {
+		return sizeFill
+	}
 	length, _ := specNumber(size[axis])
 	return float32(length)
 }

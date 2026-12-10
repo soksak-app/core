@@ -524,7 +524,17 @@
           "class": "card-sidebar__status",
           "tag": "footer"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "sidebarCard",
+          "flag": "folded",
+          "direct": true,
+          "look": {
+            "hidden": true
+          }
+        }
+      ]
     },
     {
       "name": "sidebarTabStrip",
@@ -720,6 +730,103 @@
       }
     },
     {
+      "name": "sidebarSet",
+      "family": "sidebar",
+      "summary": "the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of the selected tab, which fills the rest, and a list set holds its sections in order",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "size",
+          "kind": "size"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set"
+        }
+      },
+      "holders": [
+        {
+          "holder": "sidebarCard",
+          "flag": "side",
+          "value": "left",
+          "direct": true,
+          "look": {
+            "margin": [
+              "u-0",
+              "divider",
+              "u-0",
+              "u-0"
+            ]
+          }
+        },
+        {
+          "holder": "sidebarCard",
+          "flag": "side",
+          "value": "right",
+          "direct": true,
+          "look": {
+            "margin": [
+              "u-0",
+              "u-0",
+              "u-0",
+              "divider"
+            ]
+          }
+        },
+        {
+          "holder": "sidebarCard",
+          "flag": "side",
+          "value": "top",
+          "direct": true,
+          "look": {
+            "margin": [
+              "u-0",
+              "u-0",
+              "divider",
+              "u-0"
+            ]
+          }
+        },
+        {
+          "holder": "sidebarCard",
+          "flag": "side",
+          "value": "bottom",
+          "direct": true,
+          "look": {
+            "margin": [
+              "divider",
+              "u-0",
+              "u-0",
+              "u-0"
+            ]
+          }
+        },
+        {
+          "holder": "sidebarCard",
+          "flag": "folded",
+          "direct": true,
+          "look": {
+            "hidden": true
+          }
+        }
+      ]
+    },
+    {
       "name": "sidebarGrip",
       "family": "sidebar",
       "summary": "the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded side shows three dots at its center",
@@ -804,6 +911,10 @@
             "bottom"
           ],
           "default": "left"
+        },
+        {
+          "name": "folded",
+          "kind": "flag"
         }
       ],
       "parts": {
@@ -1099,7 +1210,8 @@
           "set": "set",
           "min": "section-min-h",
           "caption": "sidebar-section-header-height"
-        }
+        },
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
