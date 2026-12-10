@@ -10,7 +10,7 @@ mod frame;
 use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, draw_in, find, rect};
-use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
+use gpui_kit::{Bounds, InteractiveElement, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, FrameLook, Palette},
