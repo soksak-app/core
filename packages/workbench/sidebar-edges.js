@@ -16,7 +16,7 @@ export function createSidebarEdges(stage, { appliedPatch, links, value }) {
   const doc = stage.ownerDocument;
   const edges = Object.keys(LABELS).map((side) => {
     const edge = sidebarEdgePlace(sidebarEdgeElement(doc, { side }), { side });
-    const button = sidebarEdgeButtonElement(doc, { name: "core.sidebar.edge", label: LABELS[side], icon: "plus", item: side });
+    const button = sidebarEdgeButtonElement(doc, { name: "core.sidebar.edge", label: LABELS[side], icon: "plus", item: side, side });
     bind(button, "core.settings.change", () => ({ key: side, value: true, scope: appliedPatch(side, true).scope }));
     edge.append(button);
     return edge;

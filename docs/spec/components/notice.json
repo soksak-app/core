@@ -1216,7 +1216,7 @@
         "kind": "dot"
       },
       "look": {
-        "diameter": "notice-dot-size",
+        "diameter": "u-3",
         "fill": "kind"
       },
       "states": [],

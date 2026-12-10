@@ -928,13 +928,16 @@ impl RenderOnce for NoticeEntryMark {
         match self.named {
             Some((binder, name)) => {
                 let id = ElementId::Name(format!("{}/{}", name, self.item).into());
-                let marked = crate::components::accessible(div().id(id), "img", name.clone())
-                    .flex_none()
-                    .child(mark);
-                Bound::new(binder, name, marked)
-                    .item(self.item.clone())
-                    .role("img")
-                    .into_any_element()
+                Bound::new(
+                    binder,
+                    name,
+                    crate::components::accessible(div().id(id), "img", "")
+                        .flex_none()
+                        .child(mark),
+                )
+                .item(self.item.clone())
+                .role("img")
+                .into_any_element()
             }
             None => mark,
         }
@@ -1291,7 +1294,7 @@ impl RenderOnce for NoticeCardMark {
             "error" => self.look.palette.no,
             _ => self.look.palette.focus,
         };
-        let diameter = self.look.length("notice-dot-size");
+        let diameter = self.look.step("u-3");
         div().flex_none().size(diameter).rounded_full().bg(fill)
     }
 }
@@ -1401,11 +1404,6 @@ impl RenderOnce for NoticeHeadButton {
             .h(self.look.length("notice-icon-box"))
             .rounded(self.look.length("notice-radius-sm"))
             .tipped(self.text.clone(), self.look.look())
-            .when(self.disabled, |button| {
-                button
-                    .opacity(declarations().number("button-disabled-opacity"))
-                    .cursor_not_allowed()
-            })
             .when(self.disabled, |button| {
                 button
                     .opacity(declarations().number("button-disabled-opacity"))

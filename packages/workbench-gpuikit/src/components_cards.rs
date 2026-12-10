@@ -1163,7 +1163,7 @@ impl RenderOnce for SpaceTab {
         };
         let (high, pad) = (look.length("space-tab-h"), look.length("space-tab-pad"));
         let size = look.text("text-control-at-base");
-        let (_, gap) = crate::components_activity::activity_mark(size);
+        let (icon, gap) = crate::components_activity::activity_mark(size);
         let key = self.key.clone();
         let close = self
             .close
@@ -1195,7 +1195,7 @@ impl RenderOnce for SpaceTab {
                         &self.binder,
                         (name, self.key.clone()),
                         activity.clone(),
-                        d.activity_name(&activity).to_string(),
+                        declarations().activity_name(&activity).to_string(),
                         size,
                         crate::components::Look {
                             palette: look.palette,
@@ -3951,11 +3951,6 @@ impl RenderOnce for CardHeadButton {
                 },
                 self.look.look(),
             )
-            .when(self.disabled, |button| {
-                button
-                    .opacity(declarations().number("disabled-opacity"))
-                    .cursor_not_allowed()
-            })
             .when(self.disabled, |button| {
                 button
                     .opacity(declarations().number("disabled-opacity"))

@@ -342,7 +342,7 @@ func (s *Shell) noticeCardMark(c *ui.Context, kind string) ui.Element {
 	case "error":
 		fill = s.palette.No
 	}
-	diameter := float32(s.options.Declared.ChromeNumber("notice-dot-size", "px"))
+	diameter := s.step("u-3")
 	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
 }
 

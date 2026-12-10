@@ -167,6 +167,8 @@ test("a button of an icon shows the pointer in each host and draws no hover whil
   const rules = write("page", 1)(disabled).split("\n");
   assert.ok(rules[0].includes("cursor:pointer"), rules.join("\n"));
   assert.ok(rules.includes("button.sample-act:hover:not(:disabled){color:var(--fg);background:var(--inset)}"), rules.join("\n"));
+  // A disabled state that gives neither an opacity nor a cursor draws no rule of the disabled state, as mygo and gpuikit draw neither.
+  assert.ok(!rules.some((rule) => rule.includes(":disabled{")), rules.join("\n"));
   const go = write("mygo")(disabled);
   assert.ok(go.includes(".Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed).Disabled(disabled).DimDisabled(false)"), go);
   assert.ok(go.indexOf(".Disabled(disabled)") < go.indexOf("button.Hovered()"), go);

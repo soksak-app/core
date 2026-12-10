@@ -1333,6 +1333,8 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
 });
 
 test("the page draws every add button of the strips and of the column through chromeBarAdd", () => {
+  // The module of the hand bar tabs, which held barAddButton, is gone with them (F1987-34.29); the strips and the column draw in bar-tabs.js.
+  assert.ok(!read("packages/workbench/bar-tabs.js").includes("barAddButton"), "bar-tabs.js keeps the hand-written barAddButton");
   assert.equal(existsSync(join(REPOSITORY, "packages/workbench/components-bar.js")), false, "the hand-written components-bar.js remains");
   assert.ok(!read("packages/workbench/app.css").includes(".bar-tab--add"), "app.css keeps the rules of .bar-tab--add");
   assert.ok(read("packages/workbench/bar-tabs.js").includes("chromeBarAddElement(document, {"), "bar-tabs.js draws no add button through chromeBarAdd");
@@ -1358,7 +1360,7 @@ test("every gpuikit press part holds its command, lists its controls and makes i
   const missing = [];
   for (const component of repositorySpec()) {
     const rust = writerOf("gpuikit")(component);
-    if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {")) continue;
+    if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {") || !component.behaviors.includes("press")) continue;
     for (const line of [
       "    commands: crate::settings_controls::Gestures,",
       "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
@@ -1368,7 +1370,7 @@ test("every gpuikit press part holds its command, lists its controls and makes i
     ]) {
       if (!rust.includes(line)) missing.push(`${component.name}: ${line.trim()}`);
     }
-    if (!/fn (render|drawn)\(mut self, window: &mut Window, cx: &mut App\)/.test(rust)) missing.push(`${component.name}: render(mut self)`);
+    if (!/fn (render|drawn)\(mut self, (window|_): &mut Window, (cx|_): &mut App\)/.test(rust)) missing.push(`${component.name}: render(mut self)`);
   }
   assert.deepEqual(missing, []);
 });
@@ -1954,14 +1956,15 @@ test("mygo names each option of controlsSelect with the element of its item", ()
   assert.match(block, /s\.binder\.Name\(c, option, choice\.Value\)\n\t+row := selector\.Item\(choice\.Value\)/);
 });
 
-// An open list stays open while the focus is elsewhere, as the debug view's list does when the card takes the focus (docs/spec/debug.md:
-// an open list stays open); Tab closes it, as a native select's list does.
+// The list closes as the focus leaves the box and its list for anything but its own options, as by Tab, Shift+Tab or a command, in place of
+// the Tab key alone, and a press inside the box or its list holds it open until its option chooses (F1987-25.61, F1987-25.62). Tab leaves the
+// box and the list, so it closes the list; the focus that leaves the box for the list of the box closes nothing.
 test("mygo closes the select list on Tab, not when the focus leaves the box", () => {
   const go = read("packages/workbench-mygo/src/components_controls.go");
   const start = go.indexOf("func (s *Shell) controlsSelect(");
   const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
-  assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
-  assert.doesNotMatch(block, /trigger\.Focused\(\)/);
+  assert.match(block, /within := trigger\.Focused\(\) \|\| panel\.FocusWithin\(\) \|\| \*pressing\n\tif selector\.Open\(\) && \*focused && !within && !trigger\.Changed\(\) \{\n\t\tselector\.SetOpen\(false\)\n\t\}/);
+  assert.doesNotMatch(block, /ui\.KeyTab/);
 });
 
 // The key line of the controls has a column gap, gap, and a row gap, gapY, which every host writes as its two gaps: CSS column-gap and
@@ -2013,7 +2016,8 @@ test("a row takes the colors of its caller and a padding of its metric and the b
     states: [], behaviors: [], targets: { page: { class: "sample-head" } } };
   const [head] = readSpec({ components: [spec] }, DECLARATION);
   const page = writerOf("page", 1)(head);
-  // The caller gives the colors per instance, which the rule reads from the custom properties of the row (F1987-40.02).
+  // A color parameter of a row with no default is the custom property of its caller, which the factory sets on the element (F1987-40.01),
+  // so the rule reads the line and the head of the element and names no null.
   assert.match(page, /\.sample-head\{[^}]*padding:0 calc\(var\(--card-head-pad\) \+ var\(--bw\)\);border-bottom:var\(--bw\) solid var\(--sample-head-line\);background:var\(--sample-head-head\)\}/);
   assert.doesNotMatch(page, /null/);
   assert.match(page, /:root\[data-seam=line\] \.sample-head\{padding:0 var\(--card-head-pad\)\}/);
@@ -2272,6 +2276,8 @@ test("the chips and the card tab declare the command of their press in every hos
   const missing = [];
   for (const name of ["spaceTab", "cardTab", "projectTab", "projectColumnTab"]) {
     const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === name));
+    assert.match(rust, /activity\.clone\(\),\s+declarations\(\)\.activity_name\(&activity\)\.to_string\(\),/,
+      `${name}: the activity label reads the activity after passing a clone to ActivityIcon`);
     for (const line of ["    commands: crate::settings_controls::Gestures,", "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
       "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {", "        control.command = self.commands.press().cloned();", "        if self.press.is_none() {"]) {
       if (!rust.includes(line)) missing.push(`${name}: ${line.trim()}`);
