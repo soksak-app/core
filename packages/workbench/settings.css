@@ -12,7 +12,8 @@
 /* generated:end settingsMenuLabel */
 
 /* generated:begin settingsTab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.settings-tab{display:flex;position:relative;overflow:hidden;width:var(--fill);background:var(--bg1);height:var(--fill);font-family:var(--ui-font);font-size:var(--set-text);line-height:var(--line-height);color:var(--fg)}
+.settings-tab{display:flex;position:relative;overflow:hidden;width:var(--fill);flex:1 1 auto;min-width:0;min-height:0;background:var(--bg1);height:var(--fill);font-family:var(--ui-font);font-size:var(--set-text);line-height:var(--line-height);color:var(--fg)}
+.settings-tab[hidden]{display:none}
 /* generated:end settingsTab */
 
 /* generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
