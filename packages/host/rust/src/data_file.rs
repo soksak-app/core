@@ -14,16 +14,18 @@ use serde_json::{Value, json};
 /// (docs/spec/native-surfaces.md#program-runs).
 pub const READ_LIMIT: u64 = crate::program_run::OUTPUT_LIMIT as u64;
 
-/// The argument of dataFileAppend.
+/// The argument of dataFileAppend; `tab` names a tab file of the surface instead of a data file of its plugin.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppendCall {
     pub surface: String,
     pub name: String,
     pub text: String,
+    #[serde(default)]
+    pub tab: bool,
 }
 
-/// The argument of dataFileRead.
+/// The argument of dataFileRead; `tab` names a tab file of the surface instead of a data file of its plugin.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReadCall {
@@ -31,18 +33,22 @@ pub struct ReadCall {
     pub name: String,
     pub from: i64,
     pub to: i64,
+    #[serde(default)]
+    pub tab: bool,
 }
 
-/// The argument of dataFileRemove.
+/// The argument of dataFileRemove; `tab` names a tab file of the surface instead of a data file of its plugin.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RemoveCall {
     pub surface: String,
     pub name: String,
+    #[serde(default)]
+    pub tab: bool,
 }
 
 /// Whether the text is the name of a data file, `^[a-z0-9][a-z0-9._-]{0,127}$`, so no name leaves the folder `files/`.
-fn file_name(text: &str) -> bool {
+pub(crate) fn file_name(text: &str) -> bool {
     let bytes = text.as_bytes();
     !bytes.is_empty()
         && bytes.len() <= 128
@@ -69,8 +75,9 @@ fn file_of(config: &Path, plugin: &str, name: &str) -> Result<PathBuf, String> {
         .join(name))
 }
 
-/// The lock of each data file path, which each operation of that file holds.
-fn lock_of(path: &Path) -> Arc<Mutex<()>> {
+/// The lock of each data file path, which each operation of that file holds; the files of a surface share the lock of its folder of
+/// tab files (crate::tab_file).
+pub(crate) fn lock_of(path: &Path) -> Arc<Mutex<()>> {
     static LOCKS: OnceLock<Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>> = OnceLock::new();
     let mut locks = LOCKS
         .get_or_init(Default::default)
@@ -89,20 +96,7 @@ pub fn append(config: &Path, plugin: &str, name: &str, text: &str) -> Result<Val
     // default: the lock guards no value, so a holder that stopped left nothing inconsistent, and that stop was already reported
     // as a panic report.
     let _held = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let failed = |error: String| format!("data file {name}: {error}");
-    let platform = crate::platform::current().map_err(failed)?;
-    let folder = path.parent().expect("a data file has a folder");
-    platform
-        .create_private_directories(folder)
-        .map_err(failed)?;
-    let mut file = platform.append_private_file(&path).map_err(failed)?;
-    let offset = file
-        .metadata()
-        .map_err(|error| failed(error.to_string()))?
-        .len();
-    file.write_all(text.as_bytes())
-        .map_err(|error| failed(error.to_string()))?;
-    Ok(json!({"offset": offset, "size": offset + text.len() as u64}))
+    append_file(&path, name, text)
 }
 
 /// Reads the bytes from `from` up to `to` of the data file name of plugin and answers `{text, size}`; a file that does not exist has
@@ -113,8 +107,54 @@ pub fn read(config: &Path, plugin: &str, name: &str, from: u64, to: u64) -> Resu
     // default: the lock guards no value, so a holder that stopped left nothing inconsistent, and that stop was already reported
     // as a panic report.
     let _held = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    read_file(&path, name, from, to)
+}
+
+/// Removes the data file name of plugin after the operations of the file that started before it; a file that does not exist changes
+/// nothing.
+pub fn remove(config: &Path, plugin: &str, name: &str) -> Result<(), String> {
+    let path = file_of(config, plugin, name)?;
+    let lock = lock_of(&path);
+    // default: the lock guards no value, so a holder that stopped left nothing inconsistent, and that stop was already reported
+    // as a panic report.
+    let _held = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    remove_file(&path, name)
+}
+
+/// Appends text to the file at path, which it creates with mode 0600 in folders of mode 0700, and answers `{offset, size}`; the caller
+/// holds the lock of the file.
+pub(crate) fn append_file(path: &Path, name: &str, text: &str) -> Result<Value, String> {
+    let failed = |error: String| format!("data file {name}: {error}");
+    let platform = crate::platform::current().map_err(failed)?;
+    let folder = path.parent().expect("a data file has a folder");
+    platform
+        .create_private_directories(folder)
+        .map_err(failed)?;
+    let mut file = platform.append_private_file(path).map_err(failed)?;
+    let offset = file
+        .metadata()
+        .map_err(|error| failed(error.to_string()))?
+        .len();
+    file.write_all(text.as_bytes())
+        .map_err(|error| failed(error.to_string()))?;
+    Ok(json!({"offset": offset, "size": offset + text.len() as u64}))
+}
+
+/// The size of the file at path, 0 for a file that does not exist.
+fn size_of(path: &Path, name: &str) -> Result<u64, String> {
+    match std::fs::metadata(path) {
+        Ok(meta) => Ok(meta.len()),
+        // A file that does not exist has the size 0, as a read of it answers.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(0),
+        Err(error) => Err(format!("data file {name}: {error}")),
+    }
+}
+
+/// Reads the bytes from `from` up to `to` of the file at path and answers `{text, size}`; a file that does not exist has the size 0. The
+/// caller holds the lock of the file.
+pub(crate) fn read_file(path: &Path, name: &str, from: u64, to: u64) -> Result<Value, String> {
     let failed = |error: std::io::Error| format!("data file {name}: {error}");
-    let mut file = match std::fs::File::open(&path) {
+    let mut file = match std::fs::File::open(path) {
         Ok(file) => Some(file),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(error) => return Err(failed(error)),
@@ -144,15 +184,9 @@ pub fn read(config: &Path, plugin: &str, name: &str, from: u64, to: u64) -> Resu
     Ok(json!({"text": text, "size": size}))
 }
 
-/// Removes the data file name of plugin after the operations of the file that started before it; a file that does not exist changes
-/// nothing.
-pub fn remove(config: &Path, plugin: &str, name: &str) -> Result<(), String> {
-    let path = file_of(config, plugin, name)?;
-    let lock = lock_of(&path);
-    // default: the lock guards no value, so a holder that stopped left nothing inconsistent, and that stop was already reported
-    // as a panic report.
-    let _held = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    match std::fs::remove_file(&path) {
+/// Removes the file at path; a file that does not exist changes nothing. The caller holds the lock of the file.
+pub(crate) fn remove_file(path: &Path, name: &str) -> Result<(), String> {
+    match std::fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(format!("data file {name}: {error}")),
@@ -171,7 +205,10 @@ pub fn append_call(
     call: AppendCall,
 ) -> Result<Value, String> {
     let plugin = plugin_of(data, &call.surface)?;
-    append(config, &plugin, &call.name, &call.text)
+    match call.tab {
+        true => crate::tab_file::append(config, &call.surface, &call.name, &call.text),
+        false => append(config, &plugin, &call.name, &call.text),
+    }
 }
 
 /// Answers a dataFileRead of the page of the window; a negative offset is outside every file.
@@ -182,25 +219,21 @@ pub fn read_call(
 ) -> Result<Value, String> {
     let plugin = plugin_of(data, &call.surface)?;
     if call.from < 0 || call.to < 0 {
-        let path = file_of(config, &plugin, &call.name)?;
-        let size = match std::fs::metadata(&path) {
-            Ok(meta) => meta.len(),
-            // A file that does not exist has the size 0, as a read of it answers.
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
-            Err(error) => return Err(format!("data file {}: {error}", call.name)),
+        let path = match call.tab {
+            true => crate::tab_file::file_of(config, &call.surface, &call.name)?,
+            false => file_of(config, &plugin, &call.name)?,
         };
+        let size = size_of(&path, &call.name)?;
         return Err(format!(
             "data file {}: range {} to {} is outside 0 to {size}",
             call.name, call.from, call.to
         ));
     }
-    read(
-        config,
-        &plugin,
-        &call.name,
-        call.from as u64,
-        call.to as u64,
-    )
+    let (from, to) = (call.from as u64, call.to as u64);
+    match call.tab {
+        true => crate::tab_file::read(config, &call.surface, &call.name, from, to),
+        false => read(config, &plugin, &call.name, from, to),
+    }
 }
 
 /// Answers a dataFileRemove of the page of the window.
@@ -210,7 +243,10 @@ pub fn remove_call(
     call: RemoveCall,
 ) -> Result<(), String> {
     let plugin = plugin_of(data, &call.surface)?;
-    remove(config, &plugin, &call.name)
+    match call.tab {
+        true => crate::tab_file::remove(config, &call.surface, &call.name),
+        false => remove(config, &plugin, &call.name),
+    }
 }
 
 #[cfg(test)]

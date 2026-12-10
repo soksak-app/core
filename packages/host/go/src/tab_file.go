@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -145,7 +146,7 @@ func moveTabFiles(configDir, surface, to string) error {
 	if strings.Compare(first, second) > 0 {
 		first, second = second, first
 	}
-	for _, folder := range []string{first, second} {
+	for _, folder := range slices.Compact([]string{first, second}) {
 		lock := dataFileLock(folder)
 		lock.Lock()
 		defer lock.Unlock()
