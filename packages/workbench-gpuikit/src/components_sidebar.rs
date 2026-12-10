@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, StackFont},
+    components::{FontStack, FrameLook, StackFont, Tipped},
     components_binder::{Bound, Measured},
     declarations::declarations,
     sidebar_sections::{DrawnSection, DrawnSidebar, SET_RECT, height_of},

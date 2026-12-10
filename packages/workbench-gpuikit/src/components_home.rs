@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use gpui_kit::{
     Action, App, ElementId, Entity, FontWeight, Hsla, InteractiveElement, IntoElement, KeyBinding,
-    KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
+    KeyBindingContextPredicate, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
     StatefulInteractiveElement, Styled, Window, base::input::InputState, div,
     prelude::FluentBuilder, px,
 };
