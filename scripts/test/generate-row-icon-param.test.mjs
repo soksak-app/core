@@ -61,3 +61,20 @@ test("gpuikit records a top item that takes no pointer as an item of no input", 
   const taking = writerOf("gpuikit")(readSpec({ components: [{ ...ghost, name: "sampleMenu", look: { ...sampleChip.look, topItem: true } }] }, DECLARATION)[0]);
   assert.doesNotMatch(taking, /no_input/);
 });
+
+// A row over the window that a flag modifier changes stands in an overlay of mygo and returns its element (F1987-36.11): the
+// overlay assigns the row that the block declares, so the block declares row once, as the chip ghost of a chip drag lifts its row.
+test("a mygo row over the window with a flag modifier declares its row once", () => {
+  const ghost = {
+    ...sampleChip,
+    name: "sampleLifted",
+    params: [...sampleChip.params, { name: "lifted", kind: "flag" }, { name: "left", kind: "length" }, { name: "top", kind: "length" }],
+    parts: { ...sampleChip.parts, placed: true },
+    modifiers: [{ modifier: "lifted", look: { opacity: "ghost-opacity" } }],
+    place: { position: "fixed", left: "left", top: "top", over: "window" },
+  };
+  const block = writerOf("mygo")(readSpec({ components: [ghost] }, DECLARATION)[0]);
+  assert.doesNotMatch(block, /row = row :=/, block);
+  assert.equal((block.match(/\brow :?= /g) ?? []).length >= 1, true, block);
+  assert.match(block, /var row ui\.Element\n\tui\.Overlay\(c, func\(\) \{\n\t\trow = ui\.Row\(/, block);
+});

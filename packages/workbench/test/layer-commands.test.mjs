@@ -50,6 +50,7 @@ registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", imp
 const { begin } = await import("../projects.js");
 const reports = await import("../tab-reports.js");
 const plane = await import("../plane.js");
+const { topLayerParts } = await import("../top-layer.js");
 const { installCoreExposure } = await import("../core-exposure.js");
 await installCoreExposure({ home: { state: () => null }, renames: { state: () => null }, chrome: () => null, drawn: async () => {},
   memorySaver: await pageMemorySaver() });
@@ -334,6 +335,17 @@ test("core.layer.drag names the content card under the point as the drop target,
     { tab: ids.layered, card: "", moved: false, target: { card: "card-2", zone: "centre" }, preview: true, layer: true });
   // The drop target of the card under the point is drawn as the drop preview (F1980-3).
   assert.equal(document.getElementById("drop").hidden, false, "the drag over card-2 draws no drop preview");
+  // Canvas 9 of Main.dc.html: the dashed drop target with its label and the chip ghost at the point, parts of the top layer of no input
+  // above the native views (docs/spec/plugins.md#layers, docs/spec/native-surfaces.md#top-layer, F1982-3).
+  const target = document.querySelector('[data-expose="core.layer.drop"]');
+  assert.ok(target && !target.hidden, "the drag over card-2 draws no drop target core.layer.drop");
+  assert.equal(target.querySelector(".drop__label")?.textContent, "여기에 놓으면 이 카드의 탭");
+  const ghost = document.querySelector('[data-expose="core.layer.ghost"]');
+  assert.ok(ghost && !ghost.hidden, "the drag draws no chip ghost core.layer.ghost");
+  assert.equal(ghost.querySelector(".layer-ghost__title")?.textContent, (await layers())[0].title);
+  assert.deepEqual([ghost.style.left, ghost.style.top], ["1200px", "600px"], "the ghost stands at the point of the drag");
+  const parts = topLayerParts(document);
+  assert.deepEqual(parts.filter(({ input }) => input === false).map(({ id }) => id), ["layer drop", "layer ghost"]);
   assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 400, y: 800, phase: "move" }), { tab: ids.layered, card: "main" });
   const moved = await dragStatus();
   assert.deepEqual({ moved: moved.moved, target: moved.target }, { moved: true, target: { card: "main", zone: "centre" } });
@@ -350,11 +362,14 @@ test("core.layer.drag keeps the layer for a drop over no card and for a cancel, 
   const over = await dragStatus();
   assert.deepEqual({ target: over.target, preview: over.preview }, { target: null, preview: null });
   assert.equal(document.getElementById("drop").hidden, true, "the drag over no card draws a drop preview");
+  assert.equal(document.querySelector('[data-expose="core.layer.drop"]:not([hidden])'), null, "the drag over no card draws a drop target");
+  assert.ok(document.querySelector('[data-expose="core.layer.ghost"]:not([hidden])'), "the drag over no card draws no chip ghost");
   assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 300, y: 300, phase: "drop" }), { tab: ids.layered, card: null });
   assert.equal((await layers()).length, 1);
   await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "start" });
   assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "cancel" }), { tab: ids.layered, card: null });
   assert.equal(await dragStatus(), null);
+  assert.equal(document.querySelector('[data-expose="core.layer.ghost"]:not([hidden])'), null, "a cancelled drag keeps its chip ghost");
   assert.equal((await layers()).length, 1);
   assert.deepEqual(tabsOfCard("card-2"), [ids.side]);
 });

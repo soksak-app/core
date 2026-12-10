@@ -474,6 +474,9 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 .drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r);z-index:40}
 :root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}
 /* generated:end planeDropPreview */
+/* generated:begin layerDropTarget by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.layer-drop{display:flex;align-items:center;justify-content:center;pointer-events:none;border:var(--drop-border) dashed var(--rail);border-radius:var(--r-1);background:var(--acc-soft)}
+/* generated:end layerDropTarget */
 /* generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .drop__label{font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:var(--u-2) var(--drop-label-pad-x);pointer-events:none;border-radius:var(--r-2);background:var(--bg);border:var(--bw) solid var(--rail);color:var(--rail)}
 /* generated:end planeDropLabel */

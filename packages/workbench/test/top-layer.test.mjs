@@ -42,6 +42,29 @@ test("the shown spec layers are parts of the top layer under the toasts, lowest 
   assert.equal(parts[0].element, dom.window.document.querySelector('[data-native-surface-id="s-low"]'));
 });
 
+// The drop target and the chip ghost of a drag of the chip of a layer stand above the spec layers and under the toasts, and are parts
+// of no input: the layer draws them, the request carries input false, and no cut stands for them, because a cut takes the pointer of
+// the drag (docs/spec/native-surfaces.md#top-layer, docs/spec/plugins.md#layers).
+test("the drop target and the chip ghost of a chip drag are parts of no input under the toasts", (t) => {
+  const dom = new JSDOM(`<!doctype html><body><div class="plane">
+    <div class="layer-seat slot" data-native-surface-id="s-low" data-native-raise="1"><div class="spec-surface"></div></div>
+    <div class="layer-drop" data-expose="core.layer.drop"></div><div class="layer-ghost" data-expose="core.layer.ghost"></div>
+    <div class="layer-drop" data-expose="core.layer.drop" hidden></div>
+    </div><div id="toasts"><div class="toast"></div></div></body>`);
+  t.after(() => dom.window.close());
+  const parts = topLayerParts(dom.window.document);
+  assert.deepEqual(parts.map(({ id, input }) => [id, input]), [["spec s-low", true], ["layer drop", false], ["layer ghost", false], ["toast 0", true]]);
+  const drawings = [
+    { id: "layer drop", rect: { x: 10, y: 20, w: 300, h: 200 }, radius: 8, input: false, html: "", className: "layer-drop" },
+    { id: "toast 0", rect: { x: 500, y: 60, w: 280, h: 40 }, radius: 8, html: "", className: "toast" },
+  ];
+  assert.deepEqual(splitTopLayer(drawings, new Set(["layer drop"])), {
+    items: [{ id: "layer drop", rect: { x: 10, y: 20, w: 300, h: 200 }, radius: 8, input: false }],
+    cuts: [{ x: 500, y: 60, w: 280, h: 40, cut: true }],
+  });
+  assert.deepEqual(splitTopLayer(drawings, new Set()).cuts, [{ x: 500, y: 60, w: 280, h: 40, cut: true }], "a part of no input is no cut");
+});
+
 // A part without a box draws nothing, so it has no drawing; a drawing carries its rect, its radius and its copy.
 test("a drawing of a part carries its box, its radius and its copy", (t) => {
   const window = page(t);

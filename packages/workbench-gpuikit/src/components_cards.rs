@@ -3387,6 +3387,114 @@ impl RenderOnce for PlaneDropPreview {
 
 // generated:end planeDropPreview
 
+// generated:begin layerDropTarget by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// LayerDropTarget is the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point
+/// on acc-soft, which holds the label at its centre and takes no pointer: a row in acc-soft, recorded as the element of its name with the
+/// role group and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct LayerDropTarget {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+}
+
+impl LayerDropTarget {
+    /// new returns the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point on acc-soft, which holds the label at its centre and takes no pointer of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            top: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for LayerDropTarget {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl LayerDropTarget {
+    fn object(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(p.acc_soft)
+            .border_t(self.look.length("drop-border"))
+            .border_r(self.look.length("drop-border"))
+            .border_b(self.look.length("drop-border"))
+            .border_l(self.look.length("drop-border"))
+            .border_color(p.rail)
+            .border_dashed()
+            .rounded(self.look.step("r-1"))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+    }
+}
+
+impl LayerDropTarget {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+}
+
+impl RenderOnce for LayerDropTarget {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top.take();
+        let radius = self.look.step("r-1");
+        crate::components_top::TopShape::of(top, radius, self.object(window, cx)).no_input()
+    }
+}
+
+// generated:end layerDropTarget
+
 // generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// PlaneDropLabel is the label at the centre of the drop target of a drag of the chip of a layer: its text in rail on bg in a box of a line
