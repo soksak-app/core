@@ -10780,7 +10780,7 @@ function goSelect(component) {
     `\t\tui.Text(${current === undefined ? "c" : `s.binder.Name(c, ${current}, item)`}, shown)${goText(component, { ...look, height: undefined, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
     `\t\t${icon(chevron)}.Shrink(0).TextColor(${goColor(component, chevron.color)})`,
     "\t})",
-    "\tpanel := selector.Popup(func(panel ui.Element) {",
+    "\tselector.Popup(func(panel ui.Element) {",
     `\t\tpanel.Padding(${sides(listLook.padding)}).Background(${goColor(component, listLook.background)}).Border(s.palette.BorderWidth, ${goColor(component, listLook.border)}).Radius(${goLength(listLook.radius)}).`
       + `Shadow(0, ${goLength(`${shadow}-y`)}, ${goLength(`${shadow}-blur`)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(`${shadow}-opacity`)}, ""))))`
       + `.AttachEdgeMargin(${goLength(listLook.edge)}).Margin(${goLength(listLook.gap)}, 0, 0, 0)`,
@@ -16105,7 +16105,15 @@ function goChoices(component, text) {
   const head = new RegExp(`^(func \\(s \\*Shell\\) ${component.name}\\([^\\n]*\\{)$`, "m");
   const signature = head.exec(text)?.[1];
   if (signature === undefined) return text;
-  const checks = choiceParams(component).filter((param) => new RegExp(`\\b${param.name}\\b`).test(signature))
+  // A choice is checked where the method takes it as a string, alone or in a group of strings; a seam takes its side as a ui.Rect
+  // (F1987-45.44).
+  const params = signature.slice(signature.indexOf("(") + 1, signature.lastIndexOf(")"));
+  const strings = new Set(params.split(/,\s*/).reduceRight((out, part) => {
+    const [name, type] = part.trim().split(/\s+/);
+    const typed = type ?? out.type;
+    return { type: typed, names: typed === "string" ? [...out.names, name] : out.names };
+  }, { type: undefined, names: [] }).names);
+  const checks = choiceParams(component).filter((param) => strings.has(param.name))
     .map((param) => `\t${param.name} = s.choiceOr(${JSON.stringify(component.name)}, ${JSON.stringify(param.name)}, ${param.name}, ${JSON.stringify(param.default ?? param.values[0])}, ${param.values.map((value) => JSON.stringify(value)).join(", ")})`);
   return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
 }
