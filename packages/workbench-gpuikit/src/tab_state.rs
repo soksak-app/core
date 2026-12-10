@@ -307,7 +307,9 @@ impl Model {
 
     /// held_surfaces returns the tab ids of every space of every project of the workspace, and the card ids of the layout of each
     /// space by its id, and refuses a layout that it cannot read.
-    fn held_surfaces(&self) -> Result<(HashSet<String>, HashMap<String, HashSet<String>>), String> {
+    pub(crate) fn held_surfaces(
+        &self,
+    ) -> Result<(HashSet<String>, HashMap<String, HashSet<String>>), String> {
         let mut tabs = HashSet::new();
         let mut cards: HashMap<String, HashSet<String>> = HashMap::new();
         for project in &self.projects {

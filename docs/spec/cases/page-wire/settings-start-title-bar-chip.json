@@ -2,7 +2,7 @@
   "name": "settings-start-title-bar-chip",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-ded657cd",
+  "start": "start-cb4b9982",
   "steps": [
     {
       "call": {

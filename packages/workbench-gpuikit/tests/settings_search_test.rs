@@ -210,6 +210,8 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, Rc<Binder>, &mut VisualTest
         "appearance" => Ok(json!({"mode": "dark"})),
         // The tab state store that the window reads when it opens is empty.
         "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
+        // The tab files that the window lists when it opens are none.
+        "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
         "pluginsState" => Ok(plugins_state()),
         "sidecarsOutdated" => Ok(json!([])),
         _ if roles::is_read(name, &argument) => Ok(roles::status()),

@@ -102,6 +102,8 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         "appearance" => Ok(json!({"mode": "dark"})),
         // The tab state store that the window reads when it opens is empty.
         "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
+        // The tab files that the window lists when it opens are none.
+        "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "accountHomes" => Ok(json!({"folder": "/data/agent/accounts", "names": host.folders})),
         "accountHomeCreate" => {
