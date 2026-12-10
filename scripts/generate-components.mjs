@@ -5705,6 +5705,7 @@ function rustTab(component) {
     "    focused: bool,",
     "    look: Look,",
     "    press: Option<Press>,",
+    "    commands: crate::settings_controls::Gestures,",
     "    close: Option<Press>,",
     "    menu: Option<TabMenu>,",
     "    shown: bool,",
@@ -5729,6 +5730,7 @@ function rustTab(component) {
     "            focused: false,",
     "            look,",
     "            press: None,",
+    "            commands: crate::settings_controls::Gestures::default(),",
     "            close: None,",
     "            menu: None,",
     "            shown: true,",
@@ -5790,6 +5792,9 @@ function rustTab(component) {
     "        self",
     "    }",
     "",
+    // The tab holds the command of its press as data and lists its control, the button core.card.tab (F2083).
+    ...rustCommandMethods({ name: "core.card.tab", label: "title", named: false, literal: true }).slice(1),
+    "",
     "    /// on_close sets the handler that a press of the close control runs.",
     "    pub fn on_close(mut self, close: Press) -> Self {",
     "        self.close = Some(close);",
@@ -5804,7 +5809,8 @@ function rustTab(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    ...rustCommandPress(false),
     "        if !self.shown {",
     "            let mut tab = Bound::absent(self.binder.clone(), \"core.card.tab\")",
     "                .role(\"button\")",
@@ -6224,6 +6230,15 @@ function rustChip(component) {
       .replace("    on: bool,\n    activity:", `    on: bool,\n    ${field}: Option<Rgba>,\n    activity:`)
       .replace("            on: false,\n            activity: None,", `            on: false,\n            ${field}: None,\n            activity: None,`)
       .replace("    /// activity shows the icon", `    /// ${field} sets the color ${param.name} of the chip, and its default for None.\n    pub fn ${field}(mut self, ${field}: Option<Rgba>) -> Self {\n        self.${field} = ${field};\n        self\n    }\n\n    /// activity shows the icon`);
+  }
+  // A chip holds the command of its press as data, lists its control and makes its press from the command when it draws (F2083).
+  if (chip) {
+    template = template
+      .replace("    press: Option<Press>,\n    rename:", "    press: Option<Press>,\n    commands: crate::settings_controls::Gestures,\n    rename:")
+      .replace("            press: None,\n            rename: None,", "            press: None,\n            commands: crate::settings_controls::Gestures::default(),\n            rename: None,")
+      .replace("    /// on_rename sets", [...rustCommandMethods({ name: "name", label: "title", named: false }).slice(1), "", "    /// on_rename sets"].join("\n"))
+      .replace("    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n",
+        `    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n${rustCommandPress(false).join("\n")}\n`);
   }
   // A chip of a column fills its column with its title in the middle and places its close control over its top right corner, shown while
   // the pointer is on the group of the chip or the keyboard focus is on the control (F1987-34.28).
@@ -12187,7 +12202,7 @@ function rustLetLines(name, value) {
  * element name, its label, its command and whether it is disabled, disabled too while it has neither a press nor a command. An item of
  * an optional element name and no name lists no control. disabled is the flag that disables the part, or undefined.
  */
-function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"] }) {
+function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"], literal = false }) {
   const words = { press: "press", doublePress: "double press", drag: "drag" };
   return [...GESTURES.filter(([gesture]) => behaviors.includes(gesture)).flatMap(([gesture, method, variant]) => ["",
     gesture === "press" ? "    /// command makes the part run command, whose press the part makes from the command when it draws."
@@ -12198,7 +12213,7 @@ function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"
       ? [`        self.commands = self.commands.on(crate::settings_controls::Gesture::${variant}, command);`]
       : ["        self.commands = self", "            .commands", `            .on(crate::settings_controls::Gesture::${variant}, command);`]),
     "        self", "    }"]),
-    ...rustControlLines({ name, label, disabled, named, press: true })];
+    ...rustControlLines({ name, label, disabled, named, press: true, literal })];
 }
 
 /**
@@ -12206,10 +12221,11 @@ function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"
  * name and its label, and for a press part its command, disabled while it has neither a press nor a command; a part of a disabled flag is
  * disabled while the flag is set. An item of an optional element name and no name lists no control.
  */
-function rustControlLines({ name, label, disabled, named, press = false }) {
+function rustControlLines({ name, label, disabled, named, press = false, literal = false }) {
   const changed = press || disabled !== undefined;
   const local = changed ? "mut control" : "control";
-  const value = `crate::settings_controls::Control::new(${named ? "name" : `self.${name}`}.clone(), self.${label}.clone())`;
+    // A part of a fixed element name names it by its literal (F1987-34.36).
+  const value = `crate::settings_controls::Control::new(${literal ? JSON.stringify(name) : `${named ? "name" : `self.${name}`}.clone()`}, self.${label}.clone())`;
   // The formatter keeps the let on one line while it fits, else breaks it after the equals sign, else after the open parenthesis.
   const lets = `        let ${local} = ${value};`.length <= 100 ? [`        let ${local} = ${value};`]
     : `            ${value};`.length <= 100 ? [`        let ${local} =`, `            ${value};`] : rustLetLines(local, value);

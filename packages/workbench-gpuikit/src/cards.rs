@@ -14,11 +14,11 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
-        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool,
-        OverlayToggle, PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail,
-        PlaneRule, PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST,
-        card_frame, card_place, card_status, dragged, group_card,
-        group_focus_color, head_dot_look, sided, space_row_height,
+        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
+        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule,
+        PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame,
+        card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided,
+        space_row_height,
     },
     components_chrome::ChromeBarAdd,
     components_home::{ProjectColumn, ProjectColumnTab, ProjectColumnTabClose, ProjectRow},
@@ -142,7 +142,10 @@ fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
                 "core.activity.project",
                 model.project_activity(&project.id).map(str::to_string),
             )
-            .on_press(draw.press("core.project.activate", json!({"id": project.id})))
+            .command(Command::new(
+                "core.project.activate",
+                json!({"id": project.id}),
+            ))
             .on_rename(draw.press(
                 "core.rename.begin",
                 json!({"kind": "project", "id": project.id}),
@@ -215,7 +218,7 @@ fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
                     .space_activity(&project.id, &id)
                     .map(str::to_string),
             )
-            .on_press(draw.press("core.space.activate", json!({"id": id})))
+            .command(Command::new("core.space.activate", json!({"id": id})))
             .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
         if closable {
             tab = tab.close(SpaceTabClose::new(
@@ -1831,7 +1834,7 @@ fn card(
             .on(key == active_id)
             .focused(focused == Some(id))
             .activity(activity)
-            .on_press(draw.press("core.tab.select", json!({"tab": key})))
+            .command(Command::new("core.tab.select", json!({"tab": key})))
             .on_menu(draw.tab_menu(&key));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),

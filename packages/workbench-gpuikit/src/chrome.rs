@@ -14,6 +14,7 @@ use crate::{
     },
     components_home::{ProjectTab, ProjectTabClose},
     declarations::declarations,
+    settings_controls::Command,
     shell::{Draw, Screen},
     shortcuts::shortcut_hint,
 };
@@ -179,7 +180,10 @@ pub fn bar_tabs(draw: &Draw) -> Vec<AnyElement> {
                 "core.activity.project",
                 model.project_activity(&project.id).map(str::to_string),
             )
-            .on_press(draw.press("core.project.activate", json!({"id": project.id})))
+            .command(Command::new(
+                "core.project.activate",
+                json!({"id": project.id}),
+            ))
             .on_rename(draw.press(
                 "core.rename.begin",
                 json!({"kind": "project", "id": project.id}),
