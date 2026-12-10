@@ -853,11 +853,12 @@ const FEATURE_LINKS = [
       { file: "scripts/generate-components.mjs", symbol: "function pageStructure(look) {" },
       { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\", box = false) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustStructure(" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" },
     ],
     tests: [
       { file: "scripts/test/generate-size-fill.test.mjs", id: "the sidebar spec reads the size fill of a section body" },
       { file: "scripts/test/generate-size-fill.test.mjs", id: "the page writes the fill of an axis as flex 1 1 0 with a zero minimum" },
-      { file: "scripts/test/generate-size-fill.test.mjs", id: "mygo grows the fill axis with Grow(1) and no minimum" },
+      { file: "scripts/test/generate-size-fill.test.mjs", id: "mygo sizes the row through sizeAxes, which grows the fill axis with Grow(1) and no minimum" },
       { file: "scripts/test/generate-size-fill.test.mjs", id: "gpuikit takes the fill of an axis as a flex grow" },
     ],
     expected: "A size parameter of the spec takes fill on an axis, which every host draws as the room its holder leaves.",

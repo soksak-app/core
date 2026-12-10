@@ -29,14 +29,16 @@ test("the page writes the fill of an axis as flex 1 1 0 with a zero minimum", ()
   assert.ok(drawn.includes("minHeight = \"0\""), "the page keeps no minimum on the fill axis");
 });
 
-test("mygo grows the fill axis with Grow(1) and no minimum", () => {
+test("mygo sizes the row through sizeAxes, which grows the fill axis with Grow(1) and no minimum", () => {
   const drawn = writerOf("mygo")(section);
-  assert.ok(drawn.includes("sizeFill"), "mygo names the fill of an axis");
-  assert.ok(drawn.includes(".Grow(1).Basis(0)"), "mygo grows the fill axis");
+  assert.ok(drawn.includes("sizeAxes("), "mygo sizes the row by the size axes of the helper");
+  const helper = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/size_axes.go"), "utf8");
+  assert.ok(helper.includes("sizeFill"), "the helper names the fill of an axis");
+  assert.ok(helper.includes(".Grow(1).Basis(0)"), "the helper grows the fill axis");
 });
 
 test("gpuikit takes the fill of an axis as a flex grow", () => {
   const drawn = writerOf("gpuikit")(section);
-  assert.ok(drawn.includes("SizeAxis::Fill"), "gpuikit names the fill of an axis");
+  assert.ok(drawn.includes("SpecLength::Fill"), "gpuikit names the fill of an axis");
   assert.ok(drawn.includes("flex_grow"), "gpuikit grows the fill axis");
 });

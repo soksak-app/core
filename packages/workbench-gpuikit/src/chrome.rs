@@ -239,6 +239,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
     let look = draw.frame;
     let line = look.palette.bw;
     let press = |command: &str| draw.press(command, json!({}));
+    let size = (crate::components_spec::SpecLength::Px(f32::from(width)), crate::components_spec::SpecLength::Px(f32::from(height)));
     match model.opened().filter(|_| model.screen() != Screen::Home) {
         None => {
             let counts = model.plugin_counts().and_then(Result::ok);
@@ -250,7 +251,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                 plugins_read: counts.is_some(),
                 can_return: model.opened().is_some(),
             };
-            home_status_bar(draw.binder, (width, height), line, look, values, press)
+            home_status_bar(draw.binder, size, line, look, values, press)
         }
         Some(project) => {
             let values = WorkStatusBarValues {
@@ -260,7 +261,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                 mode: draw.applied.mode.clone().into(),
                 settings_key: shortcut_hint("core.settings.open").into(),
             };
-            work_status_bar(draw.binder, (width, height), line, look, values, press)
+            work_status_bar(draw.binder, size, line, look, values, press)
         }
     }
 }

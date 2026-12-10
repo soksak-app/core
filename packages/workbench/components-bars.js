@@ -12,8 +12,14 @@ export function statusBarElement(doc, { size = null } = {}) {
 /** Sets the class and the attributes of statusBar on root, an element that the caller holds, and returns root. */
 export function statusBarApply(root, { size = null } = {}) {
   root.className = "statusbar";
-  if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
-  if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
+  if (size !== null && size[0] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minWidth = "0";
+  } else if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
+  if (size !== null && size[1] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minHeight = "0";
+  } else if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
   return root;
 }
 

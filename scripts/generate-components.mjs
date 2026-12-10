@@ -127,6 +127,9 @@ const BORDER_SIDES = Object.freeze(["top", "right", "bottom", "left"]);
 // place it over the root of the window that the caller draws it in. A row of stage anchors its placed items on its box: the page makes it
 // positioned, and mygo and gpuikit place an absolute part over its direct parent in any case. The placement means the same box on each
 // host because each places against the direct parent (mygo Absolute: the padding box of the parent; GPUI: the parent of taffy).
+/** The Rust type of a size parameter of a row: an axis of px, the content or the fill of the room its holder leaves (docs/spec/host-parity.md). */
+const SPEC_LENGTH = "crate::components_spec::SpecLength";
+const SPEC_SIZE_TYPE = `(${SPEC_LENGTH}, ${SPEC_LENGTH})`;
 export const PLACE_ANCHORS = Object.freeze(["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right", "fill"]);
 const PLACE_KEYS = Object.freeze(["anchor", "x", "y", "over"]);
 const PLACEMENT_KEYS = Object.freeze(["place", "stage", "level"]);
@@ -3429,7 +3432,7 @@ function rustBars(component) {
       "}",
       "",
       ...rustDoc("", `${rustSnake(bar.name)} returns ${barWords(bar)}: ${component.summary} of the size size whose top line has the width ${lengths.join(" and ")}${pressed ? "; press gives the handler that runs the command of a button" : ""}.`),
-      ...rustFunctionLines(`pub fn ${rustSnake(bar.name)}`, ["binder: &Rc<Binder>", "size: (Pixels, Pixels)", ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook",
+      ...rustFunctionLines(`pub fn ${rustSnake(bar.name)}`, ["binder: &Rc<Binder>", `size: ${SPEC_SIZE_TYPE}`, ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook",
         `values: ${values}`, ...(pressed ? ["press: impl Fn(&str) -> Press"] : [])], ` -> ${row} {`),
       "    let p = look.palette;",
       `    let mut bar = ${row}::new(binder, ${JSON.stringify(bar.element)}, size, ${lengths.join(", ")}, look);`,
@@ -4249,9 +4252,13 @@ function pageRowFactory(component) {
     // The optional title of a named row is its tooltip while it is given (F1987-25.32).
     ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
-    // A size of the caller is [width, height] in px, set inline as mygo and gpuikit size the row; an axis of null is left to the layout.
-    ...paramsOf(component, "size").flatMap((param) => ["width", "height"].map((axis, at) =>
-      `  if (${param.name} !== null && ${param.name}[${at}] !== null) root.style.${axis} = \`\${${param.name}[${at}]}px\`;`)),
+    // A size of the caller is [width, height] of an axis per px, null (the content, left to the layout) or "fill" (the room that the holder
+    // leaves): a fill grows the row from no least size on that axis, as mygo and gpuikit size the row too (F1987-35.41).
+    ...paramsOf(component, "size").flatMap((param) => ["width", "height"].flatMap((axis, at) => {
+      const least = axis === "width" ? "minWidth" : "minHeight";
+      return [`  if (${param.name} !== null && ${param.name}[${at}] === "fill") {`, '    root.style.flex = "1 1 0";', `    root.style.${least} = "0";`,
+        `  } else if (${param.name} !== null && ${param.name}[${at}] !== null) root.style.${axis} = \`\${${param.name}[${at}]}px\`;`];
+    })),
     // A color of the caller is the custom property of its parameter, which the rules of the row read (F1987-40.01).
     ...colorPropertyLines(component, "root"),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${label});`] : []),
@@ -10148,7 +10155,9 @@ function goRow(component) {
     if (scrollX) scroller += `.TrackScroll(${param.name})`;
     else chain += `.TrackScroll(${param.name})`;
   }
-  if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
+  // A size of the caller is an axis of px, the content (0) or the fill of the room that the holder leaves (sizeFill), which sizeAxes reads
+  // on the head of the row (workbench-mygo size_axes.go).
+  if (paramsOf(component, "size").length > 0) chain = `sizeAxes(${chain}, width, height)`;
   // A row of no size parameter takes the height of its chrome metric, as the page does and as the line of a toast is toast-line-h
   // high (F1987-6.50, F1987-7.50).
   else if (typeof look.height === "string") chain += `.Height(${paramsOf(component, "length").some((param) => param.name === look.height) ? look.height : length(look.height)})`;
@@ -13283,7 +13292,7 @@ function rustRow(component) {
   // (F1987-42.07).
   const scrollable = look.scroll === true && paramsOf(component, "scroll").length === 0;
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...binding(["binder: Rc<Binder>"]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
-    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
+    ...(hasSize ? [`size: ${SPEC_SIZE_TYPE}`] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
     "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
     // A pressed row keeps its press, and a row of scrollInto the scroll handle of the scroller that holds it (F1987-42.03).
@@ -13292,7 +13301,7 @@ function rustRow(component) {
     // sections without a title are (F1987-7.39).
     ...labelled(["key: Option<SharedString>"]), ...placed(["place: SharedString"])];
   const args = [...placed(["place: impl Into<SharedString>"]), ...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...binding(["binder: &Rc<Binder>"]), ...strings.map((name) => `${name}: impl Into<SharedString>`), ...svgs.map((name) => `${name}: Option<SharedString>`),
-    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
+    ...(hasSize ? [`size: ${SPEC_SIZE_TYPE}`] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...binding(["binder: binder.clone()"]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
     ...(hasSize ? ["size"] : []), ...lengths, ...colors, ...seamed, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
@@ -13359,7 +13368,10 @@ function rustRow(component) {
       ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : []), ...(each.look.flow === "wrap" ? [".flex_row()", ".flex_wrap()"] : [])];
     calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
   }
-  if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
+  // A size axis is px, the content (left to the layout) or the fill of the room its holder leaves: a fill grows the box from no least size
+  // on that axis, as the page and mygo write it (F1987-35.41).
+  if (hasSize) calls.push(".when_some(self.size.0.px(), |row, width| row.w(width))", `.when(self.size.0 == ${SPEC_LENGTH}::Fill, |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0())`,
+    ".when_some(self.size.1.px(), |row, height| row.h(height))", `.when(self.size.1 == ${SPEC_LENGTH}::Fill, |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0())`);
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${paramsOf(component, "length").some((param) => param.name === look.height) ? `self.${rustSnake(look.height)}` : rowLength(look.height)})`);
   // A height of the line of a text step and twice a space step; the padding gives it instead (F1987-7.81).
@@ -15420,7 +15432,8 @@ export function rustSpecArg(component, name, type) {
   if (type === "Option<SharedString>") return `spec_optional_text(n, ${prop})`;
   if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
-  if (type === "(Pixels, Pixels)") return `spec_size(n, ${prop})`;
+  if (type === SPEC_SIZE_TYPE) return `spec_size(n, ${prop})`;
+  if (type === "(Pixels, Pixels)") return `spec_size_px(n, ${prop})`;
   // A number of the spec (the time of a countdown) reads as a length does, 0 when the node gives none.
   if (type === "f32") return `f32::from(spec_length(n, ${prop}))`;
   if (type === "Pixels") {

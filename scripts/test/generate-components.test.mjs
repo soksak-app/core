@@ -430,7 +430,7 @@ test("the mygo writer draws statusBar and statusSpacer with the builder chains o
   // which is fixed, kept from shrinking as flex:0 0 auto keeps it on the page (F1987-4.7).
   const hand = {
     statusBar: `func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
-	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Shrink(0).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
+	sizeAxes(ui.Row(s.binder.Name(c, name, "")), width, height).Shrink(0).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
 }`,
     statusSpacer: `func statusSpacer(c *ui.Context) {
 	ui.Row(c).Grow(1).Children(func() {})
@@ -461,7 +461,7 @@ test("the gpuikit writer draws StatusBar and StatusSpacer with the style chains 
 pub struct StatusBar {
     binder: Rc<Binder>,
     name: SharedString,
-    size: (Pixels, Pixels),
+    size: (crate::components_spec::SpecLength, crate::components_spec::SpecLength),
     top_line: Pixels,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -471,7 +471,7 @@ impl StatusBar {
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
-        size: (Pixels, Pixels),
+        size: (crate::components_spec::SpecLength, crate::components_spec::SpecLength),
         top_line: Pixels,
         look: FrameLook,
     ) -> Self {
@@ -504,8 +504,16 @@ impl RenderOnce for StatusBar {
             .flex()
             .items_center()
             .flex_none()
-            .w(self.size.0)
-            .h(self.size.1)
+            .when_some(self.size.0.px(), |row, width| row.w(width))
+            .when(
+                self.size.0 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0(),
+            )
+            .when_some(self.size.1.px(), |row, height| row.h(height))
+            .when(
+                self.size.1 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
+            )
             .px(self.look.length("statusbar-pad"))
             .gap(self.look.length("statusbar-gap"))
             .bg(p.bg2)

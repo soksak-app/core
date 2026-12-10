@@ -638,6 +638,84 @@
           "class": "sidebar-tabs-box"
         }
       }
+    },
+    {
+      "name": "sidebarSection",
+      "family": "sidebar",
+      "summary": "one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at the size its layout measures",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "default": ""
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "size",
+          "kind": "size"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set__section",
+          "tag": "section"
+        }
+      }
+    },
+    {
+      "name": "sidebarSectionBody",
+      "family": "sidebar",
+      "summary": "the body of a section: the slot where the view of its section surface is placed, at the size its layout measures",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "size",
+          "kind": "size"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set__body",
+          "tag": "div"
+        }
+      }
     }
   ]
 }
