@@ -1051,6 +1051,7 @@ pub struct SpaceTab {
     activity: Option<(SharedString, SharedString)>,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     rename: Option<Press>,
     close: Option<SpaceTabClose>,
 }
@@ -1073,6 +1074,7 @@ impl SpaceTab {
             activity: None,
             look,
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             rename: None,
             close: None,
         }
@@ -1101,6 +1103,23 @@ impl SpaceTab {
         self
     }
 
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.title.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
     /// on_rename sets the handler that a double press runs.
     pub fn on_rename(mut self, rename: Press) -> Self {
         self.rename = Some(rename);
@@ -1115,7 +1134,13 @@ impl SpaceTab {
 }
 
 impl RenderOnce for SpaceTab {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let look = self.look;
         let p = look.palette;
         let d = declarations();
@@ -1492,6 +1517,7 @@ pub struct CardTab {
     focused: bool,
     look: Look,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     close: Option<Press>,
     menu: Option<TabMenu>,
     shown: bool,
@@ -1516,6 +1542,7 @@ impl CardTab {
             focused: false,
             look,
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             close: None,
             menu: None,
             shown: true,
@@ -1577,6 +1604,23 @@ impl CardTab {
         self
     }
 
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new("core.card.tab", self.title.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
     /// on_close sets the handler that a press of the close control runs.
     pub fn on_close(mut self, close: Press) -> Self {
         self.close = Some(close);
@@ -1591,7 +1635,13 @@ impl CardTab {
 }
 
 impl RenderOnce for CardTab {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         if !self.shown {
             let mut tab = Bound::absent(self.binder.clone(), "core.card.tab")
                 .role("button")
