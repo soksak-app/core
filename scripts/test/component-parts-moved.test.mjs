@@ -77,3 +77,7 @@ test("the head row of a window sidebar is written from the spec", () => {
 test("the fold control of the head of a window sidebar is written from the spec", () => {
   fromSpec("sidebarFold");
 });
+
+test("the frame of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarWindow");
+});
