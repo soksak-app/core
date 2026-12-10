@@ -684,6 +684,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPluginList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginList(c, children)
 	}
+	kinds["settingsPluginRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginRow(c, specText(n, "label"), func() {}, children)
+	}
+	kinds["settingsPluginName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginName(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"))
+	}
+	kinds["settingsPluginPreviewRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginPreviewRow(c, specText(n, "label"), func() {}, children)
+	}
 	kinds["settingsAccountList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsAccountList(c, children)
 	}
@@ -1159,6 +1168,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsSection"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "summary", Kind: "text", Required: true}}
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsPluginRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsPluginName"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsPluginPreviewRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsSetCard"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsSetTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSetEditorName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

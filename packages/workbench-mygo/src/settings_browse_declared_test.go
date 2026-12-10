@@ -73,7 +73,12 @@ func browseSection(page map[string]any) map[string]any {
 func commandOfControl(model *settingsModel, name string) string {
 	for _, group := range model.groups {
 		for _, row := range group.rows {
-			for _, control := range row.controls {
+			// A row of Browse holds its name button apart from its controls (settingsPluginName).
+			controls := row.controls
+			if row.catalogName != nil {
+				controls = append([]*SettingsControl{row.catalogName}, controls...)
+			}
+			for _, control := range controls {
 				if control.Name == name && control.Command != nil {
 					return control.Command.Name
 				}

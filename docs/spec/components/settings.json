@@ -505,9 +505,6 @@
         "page": {
           "class": "set-surface"
         }
-      },
-      "files": {
-        "page": "components-form.js"
       }
     },
     {
@@ -986,6 +983,182 @@
       "targets": {
         "page": {
           "class": "set-plugin-list",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginRow",
+      "family": "settings",
+      "summary": "one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "lead",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "set-plugin-lead-gap"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "lead"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-row-gap",
+        "padding": [
+          "set-plugin-row-pad-y",
+          "set-plugin-row-pad-x"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginName",
+      "family": "settings",
+      "summary": "the name of a catalog plugin in its row of Browse (.bl-n), a button of no frame at set-text in weight-strong in fg that opens the page of the plugin",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "set-text",
+              "weight": "weight-strong",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-button--name"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginPreviewRow",
+      "family": "settings",
+      "summary": "the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "lead",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "set-lead-gap"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "lead"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-row-gap",
+        "padding": [
+          "set-plugin-row-pad-y",
+          "set-plugin-row-pad-x"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-preview",
           "tag": "div"
         }
       }

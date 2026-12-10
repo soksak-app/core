@@ -247,15 +247,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:end settingsSetNew */
 /* The plugin rows of Installed and Browse: the Mark of the plugin (.mark), the head with the name and the meta line, the
    actions at the end of the row, and the buttons that the rows and the filter segment draw (docs/spec/settings.md#plugins). */
-.set-button--name {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
 
 /* generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-accounts-list{display:flex;flex-direction:column;width:var(--fill)}
@@ -265,6 +256,19 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-list{display:flex;flex-direction:column;width:var(--fill)}
 /* generated:end settingsPluginList */
+/* generated:begin settingsPluginRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-row{display:flex;align-items:center;gap:var(--set-plugin-row-gap);padding:var(--set-plugin-row-pad-y) var(--set-plugin-row-pad-x);width:var(--fill)}
+.set-plugin-row__lead{display:flex;min-width:0;align-items:center;gap:var(--set-plugin-lead-gap);flex:1 1 0;min-width:0;min-height:0}
+/* generated:end settingsPluginRow */
+/* generated:begin settingsPluginName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+button.set-button--name{display:flex;align-items:center;border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
+.set-button--name__label{font-size:var(--set-text);font-weight:var(--weight-strong);flex:none;white-space:nowrap}
+button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end settingsPluginName */
+/* generated:begin settingsPluginPreviewRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-preview{display:flex;align-items:center;gap:var(--set-plugin-row-gap);padding:var(--set-plugin-row-pad-y) var(--set-plugin-row-pad-x);width:var(--fill)}
+.set-plugin-preview__lead{display:flex;min-width:0;align-items:center;gap:var(--set-lead-gap);flex:1 1 0;min-width:0;min-height:0}
+/* generated:end settingsPluginPreviewRow */
 
 /* An account row stacks its head, its captions and its buttons (docs/spec/settings.md#plugin-page). */
 /* generated:begin settingsBrowseCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -281,25 +285,10 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-browse-card__title{font-size:var(--set-text);font-weight:var(--set-browse-title-weight);margin:0;color:var(--fg)}
 /* generated:end settingsBrowseTitle */
 
-.set-plugin-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--set-control-w);
-  align-items: center;
-  gap: var(--set-plugin-row-gap);
-  padding: var(--set-plugin-row-pad-y) var(--set-plugin-row-pad-x);
+/* The rule line between two rows of a plugin list, which mygo and gpuikit draw between the rows of the list as well; the row and its lead
+   are settingsPluginRow of the spec (docs/spec/settings.md#installed). */
+.set-plugin-row:not(:first-child) {
   border-top: var(--bw) solid var(--rule);
-}
-
-.set-plugin-row:first-child {
-  border-top: 0;
-}
-
-/* The lead of a plugin row: the letter icon and the head, side by side, set-plugin-lead-gap apart (docs/spec/settings.md#installed). */
-.set-plugin-row__lead {
-  display: flex;
-  align-items: center;
-  gap: var(--set-plugin-lead-gap);
-  min-width: 0;
 }
 
 /* The head of a plugin row is settingsPluginHead, the name line with its badges settingsPluginLab, and its name controlsRowName
@@ -469,7 +458,6 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
 
 /* The focus ring of the name and the chip buttons of the tab, the switch and the segments: the ring of the design
    (:focus-visible{outline:2px solid var(--acc)}), stated for a document that does not load app.css. */
-.set-button--name:focus-visible,
 .set-button--chip:focus-visible,
 .set-segmented__b:focus-visible {
   outline: var(--focus-outline) solid var(--rail);

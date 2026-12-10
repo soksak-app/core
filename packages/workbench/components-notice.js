@@ -387,9 +387,9 @@ export function noticeEmptyBellElement(doc, { icon }) {
 // generated:end noticeEmptyBell
 
 // generated:begin noticeFoot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates the div of the foot of the notice center below a rule: its text and its clear-all button at the two ends in the document doc and returns it. */
+/** Creates the footer of the foot of the notice center below a rule: its text and its clear-all button at the two ends in the document doc and returns it. */
 export function noticeFootElement(doc) {
-  return noticeFootApply(doc.createElement("div"));
+  return noticeFootApply(doc.createElement("footer"));
 }
 
 /** Sets the class and the attributes of noticeFoot on root, an element that the caller holds, and returns root. */
@@ -400,9 +400,9 @@ export function noticeFootApply(root) {
 // generated:end noticeFoot
 
 // generated:begin noticeHead by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates the div of the head of the notice center: its title, its quiet switch and its icon buttons in the document doc and returns it. */
+/** Creates the header of the head of the notice center: its title, its quiet switch and its icon buttons in the document doc and returns it. */
 export function noticeHeadElement(doc) {
-  return noticeHeadApply(doc.createElement("div"));
+  return noticeHeadApply(doc.createElement("header"));
 }
 
 /** Sets the class and the attributes of noticeHead on root, an element that the caller holds, and returns root. */

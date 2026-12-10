@@ -39,7 +39,7 @@ test("the meta line of a plugin row is the paragraph settingsPluginMeta on the p
   assert.match(blockOf(CSS, "settingsPluginMeta"), /font-family:var\(--ui-mono-font\);font-size:var\(--set-text-xs\)/);
   assert.match(blockOf(CSS, "settingsPluginMeta"), /padding:var\(--set-plugin-meta-gap\) 0 0 0/);
   assert.ok(!read("packages/workbench/components-plugins.js").includes("function plugMeta("), "the page keeps plugMeta");
-  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginMetaElement\(document, \{ text: /g)?.length, 3);
+  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginMetaElement\(document, \{ text: /g)?.length, 4);
 });
 
 test("the list of plugin rows is the column settingsPluginList on the page", () => {
@@ -108,7 +108,7 @@ test("the group name above a row of a search result is the line settingsSearchCr
 test("the side of the page head is the column settingsHeadScope on the page", () => {
   generated("settingsHeadScope", ".set-head__scope");
   assert.equal(parts.settingsHeadScopeElement(document).className, "set-head__scope");
-  assert.match(blockOf(CSS, "settingsHeadScope"), /\.set-head__scope\{display:flex;flex-direction:column;align-items:flex-start\}/);
+  assert.match(blockOf(CSS, "settingsHeadScope"), /\.set-head__scope\{display:flex;flex-direction:column;align-items:flex-start;min-width:0\}/);
   const components = read("packages/workbench/settings-components.js");
   assert.match(handOf(components), /const side = settingsHeadScopeElement\(document\);/);
   assert.ok(!handOf(components).includes('element("div", "set-head__scope")'), "the page keeps a hand side of the head");

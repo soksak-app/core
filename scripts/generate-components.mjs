@@ -315,7 +315,9 @@ const THEME_COLORS = Object.freeze(["inset", "none"]);
 /**
  * The wraps of a text look: one line that does not shrink, lines that wrap, lines that wrap and break a word anywhere where no break
  * fits, so the text shrinks to any width, one line cut at its end or at its start, and pre: the lines of the text as it holds them, each
- * wrapped and broken anywhere as anywhere, as the text of a file shows (F1987-7.18).
+ * wrapped and broken anywhere as anywhere, as the text of a file shows (F1987-7.18). keep is the text of a surface of a document of its
+ * own: lines that wrap and keep every word of letters, digits, Hangul, Han and kana whole, as the page's word-break keep-all and mygo's
+ * KeepAll give the text inside it; a row names it in the text look of the row, and its items inherit it.
  */
 // The self alignments of a text or a row on the cross axis of its holder (F1987-6.83), and their names on the page, in mygo and in gpuikit.
 const SELF_ALIGNS = Object.freeze({
@@ -324,7 +326,7 @@ const SELF_ALIGNS = Object.freeze({
   end: { page: "flex-end", mygo: "End", gpuikit: "self_end" },
   stretch: { page: "stretch", mygo: "Stretch", gpuikit: "self_stretch" },
 });
-const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre"]);
+const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre", "keep"]);
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
@@ -410,7 +412,7 @@ const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
 const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", "hidden", "scrollInto", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", "scrollInto", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -2304,6 +2306,7 @@ export function readSpec(spec, declaration) {
       }
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
       if (value.document !== undefined && value.document !== true) refuse(name, "the look document is not true");
+      if (value.boxes !== undefined && value.boxes !== "border") refuse(name, "the look boxes is not border");
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
       // A row of scroll x scrolls its items along its line with no bar, as the tab strip of a card head does (F1987-32.00): it is a bare
       // row of children and one scroll parameter, which keeps its position, and no modifier, state or reveal.
@@ -8839,6 +8842,7 @@ function pageDeclarations(component, look) {
   // The text layout of mygo and gpuikit breaks a line at each newline; the page keeps the newlines and still wraps (F1987-7.26).
   if (look.breaks === "keep") out.push("white-space:pre-line");
   if (look.wrap === "pre") out.push("white-space:pre-wrap", "overflow-wrap:anywhere");
+  if (look.wrap === "keep") out.push("word-break:keep-all");
   if (look.selectable === true) out.push("user-select:text");
   if (look.underline === true) out.push("text-decoration:underline");
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
@@ -9538,6 +9542,8 @@ function pagePartRulesOf(component) {
       return `${selector}--${kebab(modifier.modifier)}{${[...(maxWidth === undefined ? [] : [`max-width:var(--${maxWidth})`]),
         ...(maxHeight === undefined ? [] : [`max-height:${height}`])].join(";")}}`;
     });
+    // A row whose boxes are border-box sizes every part inside it so, as a surface of a document of its own does (F1987-40.16).
+    if (look.boxes === "border") states.push(`${selector} *{box-sizing:border-box}`);
     states.push(...bounds);
     // A row of reveal is at no opacity until a flag of it or the hover of the part of its of shows it (F1987-6.67).
     const { reveal } = look;
@@ -10725,6 +10731,8 @@ function goRow(component) {
   if (look.layer !== undefined) chain += ".KeepAll().Modal()";
   // A row of document keeps every word of its texts whole, as the page does.
   if (look.document === true) chain += ".KeepAll()";
+  // The text of a row that keeps its words whole gives it to every item, as word-break keep-all does (the text look keep).
+  if (look.text?.wrap === "keep") chain += ".KeepAll()";
   if (component.role === "dialog") chain += ".Focusable().FocusRing(false)";
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
   const rowRole = { button: "Button", group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList", dialog: "Dialog" }[component.role];
@@ -15289,6 +15297,9 @@ function rustTextComponent(component) {
   } else if (component.look.breaks === "path") {
     // A text of a path draws a zero-width space after each separator, and its binder keeps the text as it is (F1987-8.18).
     lines.push(bare ? `            .child(crate::components::path_breaks(self.${text.name}.clone()))` : `            .child(crate::components::path_breaks(self.${text.name}.clone()));`);
+  } else if (component.look.wrap === "keep") {
+    // A text that keeps its words whole joins the letters of Hangul, Han and kana, as the page word-break keep-all does (F1987-40.24).
+    lines.push(bare ? `            .child(crate::components::kept_words(self.${text.name}.clone()))` : `            .child(crate::components::kept_words(self.${text.name}.clone()));`);
   } else if (component.look.selectable === true) {
     if (bare || component.element === null) throw new Error(`${SPEC}: component ${component.name}: a selectable text is a named text`);
     const [focus, share, bg] = [rustColor(component, SELECTION.of), `declarations().share(${JSON.stringify(SELECTION.mix)})`, rustColor(component, SELECTION.with)];

@@ -242,7 +242,7 @@ test("Section draws the title and description outside the box and the rows in on
   const folded = ui.Section({ label: "도구 호출", rows: [ui.Row({ label: "읽기" })],
     fold: { folded: false, command: "probe.fold", params: { id: "tools" }, expose: "probe.fold", end: [count], summary: ui.Caption({ text: "12개" }) } });
   const title = folded.children[0];
-  assert.equal(title.tagName, "H3");
+  assert.equal(title.tagName, "DIV");
   // The title is settingsFoldTitle and the box stands in settingsFoldBox of the spec, which shows it while the section is open.
   assert.equal(title.className, "set-fold-title");
   const head = title.querySelector(".set-fold");

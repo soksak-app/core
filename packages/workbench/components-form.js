@@ -47,18 +47,6 @@ export function formIcon(doc, markup) {
   return svg;
 }
 
-// generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the surface of the form components in a document of its own, such as a view: a column of the text color, font, size and line height of the settings tab, the container of its rows, in border boxes and whole words in the document doc and returns it. */
-export function settingsSurfaceElement(doc) {
-  return settingsSurfaceApply(doc.createElement("div"));
-}
-
-/** Sets the class and the attributes of settingsSurface on root, an element that the caller holds, and returns root. */
-export function settingsSurfaceApply(root) {
-  root.className = "set-surface";
-  return root;
-}
-// generated:end settingsSurface
 
 /** The box of the rows of a Section, controlsBox of the spec: a group named label when the label is not empty. */
 export function formBox(doc, children, label = "") {
