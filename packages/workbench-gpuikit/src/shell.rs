@@ -631,6 +631,9 @@ pub struct Model {
     /// ([writers](../../../docs/spec/logging.md#writers)).
     pub events: Vec<crate::events::Event>,
     pub(crate) next_failure: u64,
+    /// shown_last holds the text of the last occurrence that each place showed, so a show of the same text while it shows is a redraw
+    /// of that occurrence ([notices](../../../docs/spec/notifications.md#notices)).
+    shown_last: HashMap<String, String>,
     /// missing_sidebars holds the missing-plugin warnings and errors that each sidebar shows ([crate::sidebar_missing]).
     pub missing_sidebars: crate::sidebar_missing::Missing,
 }
@@ -851,6 +854,7 @@ impl Model {
             random: Random(system_random),
             events: Vec::new(),
             next_failure: 0,
+            shown_last: HashMap::new(),
             missing_sidebars: Default::default(),
         };
         model.show_missing();
@@ -2055,9 +2059,33 @@ impl Model {
 
     /// fail adds the error text of place to the errors that the window shows and queues its record, `error: <place>: <text>` in the
     /// application log ([error presentation](../../../docs/spec/exposure.md#error-presentation)).
+    /// A show of the text that the place showed last while that error still shows is a redraw of its own occurrence, which writes no
+    /// record and changes no notice, so a redraw that the change of a notice starts ends after one pass
+    /// ([notices](../../../docs/spec/notifications.md#notices)).
     pub fn fail(&mut self, place: &str, text: String) {
+        if self.redraws(place, &text) {
+            return;
+        }
         self.record_error(place, &text);
         self.show_failure(place, text);
+    }
+
+    /// redraws returns whether the error text of place is the text that place showed last and has not withdrawn; a close of its
+    /// toast leaves a redraw closed ([notices](../../../docs/spec/notifications.md#notices)).
+    fn redraws(&self, place: &str, text: &str) -> bool {
+        self.shown_last.get(place).map(String::as_str) == Some(text)
+    }
+
+    /// withdraw_place removes the errors of place, whose origin recovered, so its next occurrence shows again.
+    pub(crate) fn withdraw_place(&mut self, place: &str) {
+        self.failures.retain(|failure| failure.place != place);
+        self.shown_last.remove(place);
+    }
+
+    /// recovered tells that the operation of place succeeded and keeps its shown error, so its next error is a new occurrence and
+    /// no redraw.
+    pub(crate) fn recovered(&mut self, place: &str) {
+        self.shown_last.remove(place);
     }
 
     /// app_update_failed shows the failure of a step of `core.app.update` as the error of the core update row of Installed, `<version>
@@ -2115,6 +2143,10 @@ impl Model {
     /// show_failure adds the error text of place to the errors that the window shows without a record: a failure of the event writer
     /// cannot leave through the writer.
     pub(crate) fn show_failure(&mut self, place: &str, text: String) {
+        if self.redraws(place, &text) {
+            return;
+        }
+        self.shown_last.insert(place.to_string(), text.clone());
         self.next_failure += 1;
         let notice = self.note_error(&text);
         // An error that shows again keeps its toast, or the lack of one; a new showing takes a toast unless the center is open
@@ -2144,7 +2176,18 @@ impl Model {
         if withdrawn.is_empty() {
             return;
         }
+        let places: Vec<String> = self
+            .failures
+            .iter()
+            .filter(|failure| gone(failure))
+            .map(|failure| failure.place.clone())
+            .collect();
         self.failures.retain(|failure| !gone(failure));
+        for place in places {
+            if !self.failures.iter().any(|failure| failure.place == place) {
+                self.shown_last.remove(&place);
+            }
+        }
         // A notice that another error of the window still shows stays shown and unread; it is withdrawn with its last error.
         let failures = &self.failures;
         let withdrawn: Vec<String> = withdrawn
@@ -5087,6 +5130,7 @@ impl Shell {
                     }
                     match placed {
                         Ok(_) => {
+                            shell.model.recovered("surface placement");
                             if let Some(held) = held {
                                 shell.held = held;
                                 shell.forget_left_surfaces(cx);
