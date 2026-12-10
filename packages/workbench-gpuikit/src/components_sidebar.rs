@@ -2239,8 +2239,7 @@ pub fn sidebar_set(
         false,
         false,
         look.frame,
-    )
-    .measure(sidebar.sidebar.clone());
+    );
     for child in content {
         set = set.child(child);
     }
