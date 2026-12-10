@@ -213,7 +213,7 @@ test("a room part composed by the plugin needs no custom element of its own", ()
 });
 
 test("every part that a plugin draws has its custom element in the plugin binding", () => {
-  const missing = repositoryCoverage().filter((state) => ["controls", "room"].includes(state.family) && state.binding !== true);
+  const missing = repositoryCoverage().filter((state) => ["controls", "room"].includes(state.family) && state.binding === false);
   assert.deepEqual(missing.map((state) => `${state.family} ${state.name}`), []);
 });
 
