@@ -1260,7 +1260,8 @@
           "tabs-pad"
         ],
         "clip": true,
-        "alignSelf": "center"
+        "alignSelf": "center",
+        "frame": true
       },
       "states": [],
       "behaviors": [],

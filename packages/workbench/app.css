@@ -77,9 +77,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    because there is no window. */
 :root{--controls-w:0px}
 /* Frame text scale (docs/spec/text-size.md). The first row never becomes smaller than --chrome-h, and when the enlarged tab row
-   is higher, the row follows that height. The column of the project tabs zooms too, so its width grows with its text. */
-:root[data-frame-text] .chrome-bar > .tabs--project,
-:root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}
+   is higher, the row follows that height. The project tab row zooms as a row of the frame (projectTabs), and the column of the
+   project tabs as projectColumn, so its width grows with its text. */
 /* The first row takes its scaled height in whole pixels, which is the title bar height that the page gives the host
    (chromeRow of frame-text.js, docs/spec/native-surfaces.md#title-bar-height). The rows above and left of the plane need no
    such rounding for the plane: the stage puts the plane on the device pixel grid (alignPlane of device-grid.js). */
@@ -539,6 +538,7 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:end workScreen */
 /* generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .tabs{display:flex;gap:var(--tabs-gap);position:relative;overflow:hidden;height:var(--chrome-row-h);padding-block:var(--tabs-pad);align-self:center;align-items:stretch;flex:1 1 auto;min-width:0}
+:root[data-frame-text] .tabs{zoom:var(--frame-text)}
 /* generated:end projectTabs */
 /* generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .closed-hint{display:flex;align-items:center;gap:var(--u-4);position:absolute;bottom:var(--u-8);right:var(--u-8);z-index:3;padding:var(--u-4) var(--u-6) var(--u-4) var(--u-8);border:var(--bw) solid var(--line2);border-radius:var(--r-1);background:var(--bg2);box-shadow:0 var(--closed-hint-shadow-y) var(--closed-hint-shadow-blur) rgb(0 0 0 / var(--closed-hint-shadow-opacity));font-size:var(--set-text-sm);color:var(--fg2)}
