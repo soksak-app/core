@@ -174,6 +174,25 @@ test("the plan of the class override moves a rule under one holder in a conditio
   assert.ok(!plan.sheets[0].text.includes(".card-sidebar[data-side=left] > .set__body{margin-right"), plan.sheets[0].text);
 });
 
+// A move whose block names a selector the record does not hold is a need of the plan (F1987-45.39), also when nothing else moves, so
+// --apply records again with that selector and plans again; the rule stays for that need and not as one the generator draws apart.
+test("the plan of the class override names a selector of a moved block that the record does not hold as a need", () => {
+  const sidebar = family("sidebar");
+  const card = sidebar.components.find(({ name }) => name === "sidebarCard");
+  const body = sidebar.components.find(({ name }) => name === "sidebarSectionBody");
+  const block = blockOf(body);
+  const text = [block, ".card-sidebar[data-side=left] > .set__body{margin-right:var(--divider)}", ""].join("\n");
+  const rule = override(body, ".card-sidebar[data-side=left] > .set__body", block.split("\n").length + 1, "margin-right:var(--divider)");
+  const plan = planOverride([rule], {
+    record: recordOf(text),
+    sheets: [{ path: SHEET, text }],
+    spec: { "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body] }) },
+    declaration: DECLARATION,
+  });
+  assert.deepEqual(plan.needs, ['.card-sidebar[data-side="left"] > .set__body']);
+  assert.deepEqual(plan.stays.map(({ why }) => why), [["the record holds no match of .card-sidebar[data-side=\"left\"] > .set__body"]]);
+});
+
 // A rule that hides a part while the caller sets its hidden attribute, .x[hidden]{display:none}, is the look hidden of a row or a button
 // (F1987-45.35), which the generator writes as that same rule.
 // The fixture is the repository component without its look hidden, so the rule reads as a move and not as one its block draws,
