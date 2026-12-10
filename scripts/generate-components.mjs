@@ -9640,8 +9640,8 @@ function pageFieldRules(component) {
 
 /**
  * The rules of a button of an icon on the page: the box of its width and height, the icon at its size, its radius and color, the looks of
- * its states (a state of no look draws no rule) and the focus of a part. The page zooms the row of the frame that holds it, so frame adds
- * no rule here.
+ * its states (a state of no look draws no rule) and the focus of a part. A button of the frame zooms by the frame text factor while the
+ * root holds it, unless its container zooms (inherits frame), as the logo of the title bar stands in a lead that does not (F1987-51.02).
  */
 function pageIconRules(component) {
   const selector = `button.${component.targets.page.class}`;
@@ -9690,6 +9690,7 @@ function pageIconRules(component) {
   // The half of a split icon is filled in the current color at its ratio.
   if (icon.half !== undefined) rules.push(`${selector} .half{fill:currentColor;stroke:none;opacity:var(--${icon.half})}`);
   if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
+  if (zooms(component)) rules.push(`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`);
   return rules.join("\n");
 }
 

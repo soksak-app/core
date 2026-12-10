@@ -93,6 +93,8 @@ test("a button of an icon on the page draws the declared icon at its stroke in a
     "button.sample-act > svg{width:var(--act-icon);height:var(--act-icon)}",
     "button.sample-act:hover{color:var(--fg);background:var(--inset)}",
     "button.sample-act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}",
+    // A button of the frame that inherits no frame zooms by the frame text factor (F1987-51.02).
+    ":root[data-frame-text] button.sample-act{zoom:var(--frame-text)}",
   ].join("\n"));
 });
 
