@@ -697,29 +697,32 @@ func hideInstalledSwitch(b *settingsBuilder, on bool, command string) *SettingsC
 // the install action or the state of the installed plugin (docs/spec/settings.md#plugins).
 func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool, install, open string) settingsRow {
 	name := b.button(row.ID, "core.settings-tab.browse-row", row.Name, open, map[string]any{"plugin": row.ID})
-	controls := []*SettingsControl{name}
+	var badges []*SettingsControl
 	if row.Maker != nil && *row.Maker == "soksak" {
-		controls = append(controls, pluginBadge(b, "공식", "neutral"))
+		badges = append(badges, pluginBadge(b, "공식", "neutral"))
 	}
 	for _, dependency := range s.missingDependencies(row) {
-		controls = append(controls, pluginBadge(b, dependency+" 필요", "warn"))
+		badges = append(badges, pluginBadge(b, dependency+" 필요", "warn"))
 	}
+	var actions []*SettingsControl
 	switch {
 	case row.Installed == nil:
 		// The button Install draws the plus icon, as the web row and the design's install button do (docs/spec/settings.md#browse).
 		action := s.pluginAction(b, busy, row.ID, "install", "설치", install, map[string]any{"plugin": row.ID})
 		action.Icon = "settings-plus"
-		controls = append(controls, action)
+		actions = append(actions, action)
 	case row.Installed.Enabled:
-		controls = append(controls, pluginBadge(b, "설치됨", "ok"))
+		actions = append(actions, pluginBadge(b, "설치됨", "ok"))
 	default:
-		controls = append(controls, pluginBadge(b, "설치됨 · 꺼짐", "neutral"))
+		actions = append(actions, pluginBadge(b, "설치됨 · 꺼짐", "neutral"))
 	}
-	description := row.Description
-	if description == "" {
-		description = ""
+	// The head holds the description, core.settings-tab.plugins.about, and the meta line as captions, as the page draws them.
+	var lines []*SettingsControl
+	if description := strings.TrimSpace(row.Description); description != "" {
+		lines = append(lines, b.add(SettingsControl{Name: "core.settings-tab.plugins.about", Key: text(row.ID), Label: description, kind: controlCaption}))
 	}
-	return settingsRow{markID: row.ID, markName: row.Name, description: strings.TrimSpace(description + "\n" + s.browseMeta(row)), controls: controls}
+	lines = append(lines, b.add(SettingsControl{Label: s.browseMeta(row), kind: controlCaption}))
+	return settingsRow{catalog: true, catalogName: name, catalogLines: lines, markID: row.ID, markName: row.Name, badges: badges, controls: actions}
 }
 
 // browseMeta is the meta line of a row of Browse: the category labels of the registry entry, its maker, its installs and its update date;

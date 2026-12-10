@@ -6159,21 +6159,15 @@ fn plugin_row_lines(
         busy,
     } = row;
     let title = match open {
-        Some(press) => Bound::new(
-            binder.clone(),
+        // The name of a row of Browse is settingsPluginName of the spec, the button that opens the page of the plugin.
+        Some(press) => SettingsPluginName::new(
+            binder,
             "core.settings-tab.browse-row",
-            special_line(
-                div().cursor_pointer().font_weight(FontWeight::SEMIBOLD),
-                name.clone(),
-                d.length("set-text"),
-                p.fg,
-            ),
+            name.clone(),
+            format!("plugin:{key}"),
+            look.unframed(),
         )
-        .role("button")
         .on_press(press)
-        .text(name.clone())
-        .disabled(false)
-        .test_text(name.clone())
         .into_any_element(),
         // The name is the name of every settings row, ControlsRowName of the spec.
         None => controls::ControlsRowName::new(name.clone(), look.unframed()).into_any_element(),

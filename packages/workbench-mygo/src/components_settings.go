@@ -93,6 +93,10 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		s.drawPluginRow(c, row, pane)
 		return
 	}
+	if row.catalog {
+		s.drawCatalogRow(c, row, pane)
+		return
+	}
 	// A row that wraps stacks its lines at its start, so a control stands in the middle of its row only in a row that does not.
 	marked := slices.ContainsFunc(row.controls, func(control *SettingsControl) bool {
 		return strings.HasPrefix(control.item(), "reset:") || control.kind == controlMark
@@ -232,6 +236,33 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 func (s *Shell) drawPluginRow(c *ui.Context, row settingsRow, pane settingsPane) {
 	s.settingsPluginRow(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin), row.name, func() {
 		s.drawPluginLead(c, row, pane)
+	}, func() {
+		s.settingsPluginActions(c, func() {
+			for _, control := range row.controls {
+				s.drawControl(c, control, pane)
+			}
+		})
+	})
+}
+
+// drawCatalogRow draws a row of Browse as settingsPluginRow of the spec, as the page draws it: the Mark, the head with the name line of
+// settingsPluginName and the badges, the description and the meta line, then the install action or state in settingsPluginActions
+// (docs/spec/settings.md#browse).
+func (s *Shell) drawCatalogRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	name := row.catalogName
+	s.settingsPluginRow(c, row.markName, func() {
+		s.drawMark(c, row.markID, row.markName)
+		s.settingsPluginHead(c, func() {
+			s.settingsPluginLab(c, func() {
+				s.settingsPluginName(c, name.Name, name.Command.Name, name.Label, name.item(), name.Command.Params)
+				for _, badge := range row.badges {
+					s.drawControl(c, badge, pane)
+				}
+			})
+			for _, line := range row.catalogLines {
+				s.drawControl(c, line, pane)
+			}
+		})
 	}, func() {
 		s.settingsPluginActions(c, func() {
 			for _, control := range row.controls {
