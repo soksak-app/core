@@ -60,6 +60,7 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("alpha-6", 0.7),
         ("alpha-7", 0.35),
         ("weight-regular", 400.),
+        ("weight-medium", 550.),
         ("weight-strong", 600.),
         ("ratio-sidebar-edge", 0.3),
         ("ratio-activity-icon", 1.2),

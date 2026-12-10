@@ -43,6 +43,9 @@ fn host(writes: Arc<Mutex<Vec<Value>>>, chosen: Arc<Mutex<Value>>) -> Calls {
         }
         // The event writer of the workbench delivers its batches through log, which the host answers with null.
         // The host holds the theme that the workbench sends before a placement and answers null.
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "setTheme" => Ok(Value::Null),
         "log" => Ok(Value::Null),
         _ => Err(format!(

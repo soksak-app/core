@@ -63,6 +63,9 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         return Ok(roles::status());
     }
     match name {
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "workspace" if argument["kind"] == "snapshot" => {
