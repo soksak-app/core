@@ -2292,3 +2292,23 @@ test("every gpuikit component that holds children has its children and child bui
   }
   assert.deepEqual(misses, []);
 });
+
+// The box kind holds one children part at a placed inset in a size, as the plane rail box does: the spec gives the box part of
+// planeRail, and each host writes the box from it, so no hand function places the rail (F1987-45.16).
+test("the box kind places the children of planeRail in every host, and no hand function places the rail", () => {
+  const spec = JSON.parse(read("docs/spec/components/card.json"));
+  const box = spec.components.find((component) => component.name === "planeRailBox");
+  assert.ok(box, "docs/spec/components/card.json holds no planeRailBox");
+  assert.equal(box.parts.kind, "box");
+  assert.equal(box.parts.children, "rail");
+  assert.deepEqual(box.params.map((param) => param.kind).sort(), ["children", "length", "size"]);
+  const rust = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.match(rust, /^pub struct PlaneRailBox \{/m);
+  assert.ok(blocksOf(rust, "components_cards.rs").has("planeRailBox"), "the gpuikit box is not in a generated block");
+  assert.match(read("packages/workbench/components-card.js"), /export function planeRailBoxApply\(/);
+  assert.match(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) planeRailBox\(/);
+  const cards = read("packages/workbench-gpuikit/src/cards.rs");
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn plane_rail_box\(/);
+  assert.match(cards, /PlaneRailBox::new\(/);
+  assert.doesNotMatch(cards, /plane_rail_box\(/);
+});
