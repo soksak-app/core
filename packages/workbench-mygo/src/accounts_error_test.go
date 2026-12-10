@@ -20,7 +20,7 @@ func accountsErrorShell(t *testing.T) *Shell {
 		Data:     map[string]dataDeclaration{"accounts": {Schema: json.RawMessage(`{"type":"array"}`)}},
 	}
 	// The page records the error lines of its fields through the error display; this shell keeps no record of them.
-	s := &Shell{settings: store, settingsTab: newSettingsTab(), units: map[string]*installedUnit{"agents": unit}, errors: NewShownErrors(func(string) {})}
+	s := &Shell{settings: store, settingsState: newSettingsTab(), units: map[string]*installedUnit{"agents": unit}, errors: NewShownErrors(func(string) {})}
 	s.surfaces.pluginData = map[string]map[string]json.RawMessage{"agents": {
 		"accounts": json.RawMessage(`{"format":1,"value":[{"id":"a1","kind":"claude"},{"id":"a2","kind":"claude"}]}`),
 	}}

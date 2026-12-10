@@ -174,6 +174,25 @@ test("the radius of a card and of the rail are theme shape tokens on the scale",
   assert.deepEqual(coverageModule.outsideScale([plate, rail, off]), ["card sampleOff: the look radius r-card"]);
 });
 
+// A length of the caller is measured where the part stands, as the height of a card status line; a padding of a chrome metric and the
+// border of a card is that metric inside the line of the frame; the half gap is the theme gap that the settings write, as r is. Each is
+// on the scale (F1987-32.10).
+test("a length parameter, a padding of a metric and the border, and the half gap are on the scale", () => {
+  const caller = { name: "sampleLine", family: "card", parts: { kind: "row" }, params: [{ name: "height", kind: "length" }], states: [], look: { height: "height" } };
+  const bordered = { name: "sampleHead", family: "card", parts: { kind: "row" }, params: [], states: [], look: { padX: { metric: "card-head-pad", border: "card" } } };
+  const gutter = { name: "sampleGutter", family: "card", parts: { kind: "gutter" }, params: [], states: [], look: { gap: "half-gap" } };
+  const off = { ...caller, name: "sampleOff", params: [] };
+  assert.deepEqual(coverageModule.outsideScale([caller, bordered, gutter, off]), ["card sampleOff: the look height height"]);
+});
+
+// The line of a group card and of a card head is the color of the rule under the head, a theme token, not a line height (F1987-32.32).
+test("the line of a group card and of a card head is a color, not a line step", () => {
+  const group = { name: "sampleGroup", family: "card", parts: { kind: "group" }, params: [], states: [], look: { line: { gap: "edge", seam: "rule" } } };
+  const head = { name: "sampleHead", family: "card", parts: { kind: "head" }, params: [], states: [], look: { line: "line" } };
+  const text = { name: "sampleText", family: "card", parts: { kind: "text" }, params: [], states: [], look: { line: "line" } };
+  assert.deepEqual(coverageModule.outsideScale([group, head, text]), ["card sampleText: the look line line"]);
+});
+
 test("every value of the spec files is a step of the scale", async () => {
   assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
   const { repositorySpec } = await import("../generate-components.mjs");

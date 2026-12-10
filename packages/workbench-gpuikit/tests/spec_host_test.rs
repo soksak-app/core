@@ -345,6 +345,8 @@ fn a_spec_layer_is_a_part_of_the_top_layer_at_its_frame() {
         layer: layer.clone(),
         slots: slots.clone(),
     });
+    // The window drew once as it opened; each frame of the shell begins its top items, so this frame does too.
+    slots.begin_top();
     cx.update(|window, cx| window.draw(cx).clear(cx));
     let items = slots.top_items();
     assert_eq!(items.len(), 1, "one item for the spec layer");

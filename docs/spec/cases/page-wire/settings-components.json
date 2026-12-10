@@ -2,7 +2,7 @@
   "name": "settings-components",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-4780a450",
+  "start": "start-0544e8b4",
   "steps": [
     {
       "call": {
@@ -180,7 +180,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
@@ -206,7 +206,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -218,7 +218,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -230,7 +230,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -242,7 +242,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-4",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -262,31 +262,6 @@
     }
   ],
   "variables": {
-    "generated-2": {
-      "type": "string",
-      "example": "p7b9cade8-89c4-4888-b685-67458a7f75ad.1",
-      "source": "page"
-    },
-    "notice-at-1": {
-      "type": "string",
-      "example": "2026-12-10T10:33:30.362+09:00",
-      "source": "page"
-    },
-    "notices-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    },
-    "generated-3": {
-      "type": "string",
-      "example": "p7b9cade8-89c4-4888-b685-67458a7f75ad.2",
-      "source": "page"
-    },
-    "generated-4": {
-      "type": "string",
-      "example": "7b9cade8-89c4-4888-b685-67458a7f75ad",
-      "source": "page"
-    },
     "theme-2": {
       "type": "object",
       "example": {
@@ -342,6 +317,26 @@
       "example": "ko",
       "source": "page"
     },
+    "generated-1": {
+      "type": "string",
+      "example": "4f592541-648f-4505-b8d3-ee93c9925dc9",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "p4f592541-648f-4505-b8d3-ee93c9925dc9.1",
+      "source": "page"
+    },
+    "notice-at-1": {
+      "type": "string",
+      "example": "2026-12-10T10:40:22.914+09:00",
+      "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    },
     "theme-3": {
       "type": "object",
       "example": {
@@ -395,6 +390,11 @@
     "language-3": {
       "type": "string",
       "example": "ko",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "p4f592541-648f-4505-b8d3-ee93c9925dc9.2",
       "source": "page"
     }
   }

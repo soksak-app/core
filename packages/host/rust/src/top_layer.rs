@@ -183,9 +183,9 @@ impl Layer {
 /// The member `topLayer` of the status of a window: the items of the last applied request and whether the system shows the
 /// alpha of the layer ([methods](../../../../docs/spec/exposure.md#methods)).
 #[derive(Debug, Serialize)]
-pub(crate) struct Status {
-    items: Vec<TopLayerItem>,
-    blended: bool,
+pub struct Status {
+    pub items: Vec<TopLayerItem>,
+    pub blended: bool,
 }
 
 /// apply applies the checked items of a request to the top layer of window on the main thread, inside the layout
@@ -235,6 +235,20 @@ pub(crate) fn status<P: TopLayerPlatform + ?Sized>(layer: &Layer, platform: &P) 
         items: held.state.items.clone(),
         blended: platform.top_layer_blended(native),
     })
+}
+
+/// window_status is the member `topLayer` of the status of a window whose frontend states own through
+/// [`crate::framework::Frontend::top_layer`]: the top layer of the frontend when it states its own, as the mygo workbench does,
+/// and otherwise that of the host ([top layer](../../../../docs/spec/native-surfaces.md#top-layer)).
+pub(crate) fn window_status<P: TopLayerPlatform + ?Sized>(
+    own: Option<Option<Status>>,
+    layer: &Layer,
+    platform: &P,
+) -> Option<Status> {
+    match own {
+        Some(own) => own,
+        None => status(layer, platform),
+    }
 }
 
 /// owner is the answer of `host.hit` for the point (x, y) of the window of layer: the workbench of the top layer for a point that

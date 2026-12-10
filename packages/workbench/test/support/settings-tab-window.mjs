@@ -60,8 +60,6 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
   globalThis.dispatchEvent = dom.window.dispatchEvent.bind(dom.window);
 
   const memory = { common: {}, projects: [], refusals: 0 };
-  // A start with a connected store is a real page start: the page reads the appearance of the system and then applies the theme and the
-  // menu language (docs/spec/projects.md#shared-appearance). The host calls of the start are the case settings-start (docs/spec/cases/page-wire/README.md).
   // The teardown awaits the log events of the page before the window closes and before the start case finishes, so a batch that the page
   // sends at its end is matched inside the test (packages/workbench/page-log.js flushEvents).
   // A start outside a test (t is null) finishes at the end of the file: node:test runs the file-level after hook once every test ran.

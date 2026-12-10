@@ -17,59 +17,12 @@ export const backgroundBlurRule = `:root { filter: blur(${CHROME["scrim-blur"]})
 export const backgroundScript = (source) => `const SCRIM_BLUR = ${JSON.stringify(CHROME["scrim-blur"])};\n${source}`;
 
 /**
- * The rules of a row in a narrow box (docs/spec/settings.md#rows): a box below set-row-narrow-w keeps the label at its own width up to
- * set-row-label-max of the row and lets the value follow it and fill the rest, and a box below set-row-stack-w sets the label above its
- * value and the Button of a Choice under its text. A container query reads no custom property, so the widths of the conditions come from the chrome metrics here; the page installs
- * the rules beside settings.css (installRowWidthRules), and the view component kit carries them in its stylesheet.
+ * The rules of a Choice in a narrow box (docs/spec/settings.md#rows): a box below set-row-narrow-w makes the padding of a Choice smaller,
+ * and a box below set-row-stack-w sets its Button under its text; settingsRow draws the narrow rows from its breakpoints. A container query
+ * reads no custom property, so the widths of the conditions come from the chrome metrics here; the page installs the rules beside
+ * settings.css (installRowWidthRules), and the view component kit carries them in its stylesheet.
  */
 export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]}) {
-  .set-row {
-    display: flex;
-    align-items: center;
-    column-gap: var(--u-6);
-    min-height: 0;
-  }
-
-  .set-box > .set-row {
-    padding-top: var(--u-2);
-    padding-right: var(--u-6);
-    padding-bottom: var(--u-2);
-    padding-left: var(--u-6);
-    column-gap: var(--u-6);
-  }
-
-  .set-box > .set-row-branch {
-    padding: var(--u-2) var(--u-6) var(--u-2) var(--set-row-sub-pad);
-  }
-
-  .set-row__label {
-    flex: none;
-    max-width: ${CHROME["set-row-label-max"]};
-  }
-
-  .set-row__control {
-    flex: 1 1 0;
-    justify-content: flex-start;
-    max-width: none;
-    min-height: var(--field-h);
-  }
-
-  .set-row__control > .set-path--elide,
-  .set-row__control > .set-caption {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .set-row--wide {
-    flex-direction: column;
-    align-items: stretch;
-    row-gap: var(--u-2);
-  }
-
-  .set-row--wide > .set-row__label {
-    max-width: none;
-  }
-
   .set-box > .set-choice {
     padding-top: var(--u-2);
     padding-right: var(--u-6);
@@ -81,26 +34,6 @@ export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]
 }
 
 @container (width < ${CHROME["set-row-stack-w"]}) {
-  .set-row {
-    flex-direction: column;
-    align-items: stretch;
-    row-gap: var(--u-2);
-  }
-
-  .set-box > .set-row {
-    padding-top: var(--u-4);
-    padding-bottom: var(--u-4);
-  }
-
-  .set-row__label {
-    max-width: none;
-  }
-
-  .set-row__control {
-    flex: none;
-    min-height: 0;
-  }
-
   .set-choice {
     flex-direction: column;
     align-items: flex-start;

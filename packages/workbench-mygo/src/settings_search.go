@@ -247,23 +247,22 @@ func (r declaredRows) pageName(id string) string {
 // buildSearch draws the results of the query in place of a page (docs/spec/settings.md#search): the heading, the count of the settings and
 // of the installed plugins, then one group for each page with its matched rows, the plugin settings with their controls, the installed
 // plugins, and the card of the catalog plugins. Each drawn setting row is in the declared rows, so the status lists it.
+// searchCountLine is the count line of the head of a search result: the matching settings, and the matching installed plugins when there
+// are any (docs/spec/settings.md#search).
+func searchCountLine(match settingsMatch) string {
+	line := fmt.Sprintf("%d개 설정", len(match.keys()))
+	if len(match.installed) > 0 {
+		line += fmt.Sprintf(" · 플러그인 %d개", len(match.installed))
+	}
+	return line
+}
+
 func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatch) error {
 	rows := s.settings.Catalog.Rows
 	keys := match.keys()
-	caption := fmt.Sprintf("%d개 설정", len(keys))
-	if len(match.installed) > 0 {
-		caption += fmt.Sprintf(" · 플러그인 %d개", len(match.installed))
-	}
-	// The body draws the rows of the groups only, so each caption of the head is a row of the first group.
-	head := []*SettingsControl{
-		b.add(SettingsControl{Label: fmt.Sprintf("“%s” 찾기", query), kind: controlCaption}),
-		b.add(SettingsControl{Label: caption, kind: controlCaption}),
-	}
+	// The title and the count line are the page head of the result (searchCountLine); the body says when nothing matches.
 	if len(keys) == 0 && len(match.installed) == 0 && len(match.catalog) == 0 {
-		head = append(head, b.add(SettingsControl{Label: "일치하는 설정이 없다.", kind: controlCaption}))
-	}
-	b.group("", "", settingsRow{controls: head})
-	if len(keys) == 0 && len(match.installed) == 0 && len(match.catalog) == 0 {
+		b.group("", "", settingsRow{controls: []*SettingsControl{b.add(SettingsControl{Label: "일치하는 설정이 없다.", kind: controlCaption})}})
 		return nil
 	}
 	if err := s.drawCoreMatches(b, rows, match.rows); err != nil {

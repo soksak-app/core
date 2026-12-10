@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { applyUiMessage, applyUiMessageUndoable, UI_CAPS, UI_VOCABULARY, UiRefusal } from "../ui-protocol.js";
 
-const read = (path) => JSON.parse(readFileSync(new URL(`../../../docs/spec/${path}`, import.meta.url), "utf8"));
-const table = read("cases/plugin-ui-protocol.json");
+const read = (url) => JSON.parse(readFileSync(url, "utf8"));
+const table = read(new URL("../../../docs/spec/cases/plugin-ui-protocol.json", import.meta.url));
 
 test("the reader holds the values of plugin-ui.json", () => {
-  const values = read("plugin-ui.json");
+  const values = read(new URL("../../../docs/spec/plugin-ui.json", import.meta.url));
   assert.equal(UI_VOCABULARY, values.vocabulary);
   assert.deepEqual({ ...UI_CAPS }, values.caps);
 });

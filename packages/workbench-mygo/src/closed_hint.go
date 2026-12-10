@@ -6,7 +6,7 @@ import "github.com/egoist/mygo/ui"
 // The hint shows the closed settings tab and the open-settings button, which runs core.settings.open (docs/spec/settings.md#opening-and-closing). It shows only while
 // the work screen is in front and only after this window opened the tab, and it hides when the tab opens again.
 func (s *Shell) drawClosedSettingsHint(c *ui.Context) {
-	if s.settingsTab.open || !s.settingsTab.openedOnce || s.browsing || s.opened() == nil {
+	if s.settingsState.open || !s.settingsState.openedOnce || s.browsing || s.opened() == nil {
 		return
 	}
 	s.drawClosedHint(c)

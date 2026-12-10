@@ -14,7 +14,7 @@ const roundTo = (value, step, round) => round(Number((value / step).toFixed(9)))
  * The steps of the scale at the text size and the radius in pixels, as one object of step names and numbers:
  * u-k (k units), r-k (the radius less k units, not below zero), size-<text> (size times the ratio to the n, rounded to the half pixel),
  * line-<text> (the size times the line ratio, rounded up to the unit), line-loose-<text> (the size times the loose ratio, rounded to the whole
- * pixel, a half up, as every length of the layout is), mix-k (percent), alpha-k (a fraction; a percentage on the page), weight-<name> (regular and strong) and
+ * pixel, a half up, as every length of the layout is), mix-k (percent), alpha-k (a fraction; a percentage on the page), weight-<name> (regular, medium and strong) and
  * ratio-<name>, a named ratio that is no length (the offset of a sidebar edge), w-<role> and bp-<role>, a width and a container
  * breakpoint named by their role. A role length that is no multiple of the role step is refused by name.
  */
