@@ -627,7 +627,8 @@ const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "r
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields that a holder draws over a row it holds: its fills, its margin and whether it shows (F1987-45.33). */
-const ROW_HOLDER_KEYS = Object.freeze(["background", "border", "margin", "hidden", "push"]);
+// level: the holder floats the row over its items at a level of LAYERS, absolute in the holder, as the plane holds the picker (F1987-60.08).
+const ROW_HOLDER_KEYS = Object.freeze(["background", "border", "margin", "hidden", "push", "level"]);
 /** The fields that a holder draws over a text or a button it holds: its colors and its place in the holder (F1987-45.39). */
 const PART_HOLDER_KEYS = Object.freeze([...OVER_KEYS, "fixed", "margin", "alignSelf"]);
 /** The fields of the place of a text or a button that only a holder draws over it, as a modifier of the part draws none. */
@@ -715,8 +716,9 @@ function holdersOf(components) {
       if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).length === 0) refuse(name, `${where} draws no look`);
       // A holder draws the color of a text or a button, and the place of a row it holds: its fills, its margin and whether it shows
       // (F1987-45.33).
-      if (row && Object.keys(entry.look).some((key) => !ROW_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a row only background, border, margin, hidden and push`);
+      if (row && Object.keys(entry.look).some((key) => !ROW_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a row only background, border, margin, hidden, push and level`);
       if (row && entry.look.push !== undefined && entry.look.push !== "end") refuse(name, `${where} push ${entry.look.push} is not end`);
+      if (row && entry.look.level !== undefined && !Object.hasOwn(LAYERS, entry.look.level)) refuse(name, `${where} level ${entry.look.level} is not one of ${Object.keys(LAYERS).join(", ")}`);
       if (!row && Object.keys(entry.look).some((key) => !PART_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a ${component.parts.kind} only color, weight, background, border, fixed, margin and alignSelf`);
       if (!row && entry.look.fixed !== undefined && entry.look.fixed !== true) refuse(name, `${where} fixed is not true`);
       if (row && entry.look.hidden !== undefined && entry.look.hidden !== true) refuse(name, `${where} hidden is not true`);
@@ -3310,7 +3312,7 @@ export function readSpec(spec, declaration) {
         if ((param.kind === "choice") !== (modifier.value !== undefined)) refuse(name, `${where} takes a value exactly for a choice`);
         if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
         if (modifier.hover !== undefined) refuse(name, `${where} of a row draws no hover`);
-        onlyKeys(name, where, modifier.look, modifier.held === undefined ? ROW_MODIFIER_KEYS : [...ROW_MODIFIER_KEYS, "margin", "hidden", "push"]);
+        onlyKeys(name, where, modifier.look, modifier.held === undefined ? ROW_MODIFIER_KEYS : [...ROW_MODIFIER_KEYS, "margin", "hidden", "push", "level"]);
         if (modifier.look.margin !== undefined) {
           if (!Array.isArray(modifier.look.margin) || modifier.look.margin.length < 1 || modifier.look.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
           for (const side of modifier.look.margin) {
@@ -10345,6 +10347,8 @@ function pagePartRulesOf(component) {
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}`,
       margin: () => `margin:${value.map(pageSide).join(" ")}`, hidden: () => "display:none", push: () => "margin-left:auto",
+      // mygo and gpuikit draw a row of a level in the popover layer of the window, which stands over the holder already.
+      level: () => `position:absolute;z-index:${LAYERS[value]}`,
       // The grid lines of a modifier place the part in the grid of its holder (F1987-46.3).
       gridRow: () => `grid-row:${value}`, gridColumn: () => `grid-column:${value}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${each.root === undefined ? "" : `${each.root} `}${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);

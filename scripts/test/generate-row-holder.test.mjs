@@ -52,7 +52,7 @@ const read = (holders) => readSpec({ components: [side(), body(holders)] }, DECL
 test("the reader takes a margin and hidden of a holder on a row and refuses a field a row does not take", () => {
   assert.doesNotThrow(() => read(MARGIN));
   assert.doesNotThrow(() => read(HIDDEN));
-  assert.throws(() => read([{ ...MARGIN[0], look: { weight: "weight-strong" } }]), /the holder sampleSide draws over a row only background, border, margin, hidden and push/);
+  assert.throws(() => read([{ ...MARGIN[0], look: { weight: "weight-strong" } }]), /the holder sampleSide draws over a row only background, border, margin, hidden, push and level/);
   assert.throws(() => read([{ ...MARGIN[0], look: { margin: ["nothing"] } }]), /margin nothing is no step u- of the scale and no chrome metric/);
   assert.throws(() => read([{ ...HIDDEN[0], look: { hidden: false } }]), /hidden is not true/);
 });

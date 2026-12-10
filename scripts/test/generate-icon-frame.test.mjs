@@ -10,7 +10,13 @@ import { readSpec, TARGETS } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
-const MENU = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8"));
+/** The components of menu.json with planeGutter of card.json, the holder of pickerLayer (F1987-60.08). */
+const menuWithHolders = (read) => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const gutter = JSON.parse(read("docs/spec/components/card.json")).components.find((each) => each.name === "planeGutter");
+  return { ...menu, components: [...menu.components, gutter] };
+};
+const MENU = menuWithHolders((path) => readFileSync(join(REPOSITORY, path), "utf8"));
 const css = TARGETS.find((each) => each.target === "page" && each.comment === "css").write;
 const spec = readSpec({ components: MENU.components }, DECLARATION);
 const rules = (name) => css(spec.find((each) => each.name === name)).split("\n");

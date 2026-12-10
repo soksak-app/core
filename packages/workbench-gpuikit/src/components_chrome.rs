@@ -1454,6 +1454,7 @@ pub struct PickerLayer {
     name: SharedString,
     label: SharedString,
     grouped: bool,
+    inplanegutter: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
@@ -1465,6 +1466,7 @@ impl PickerLayer {
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         grouped: bool,
+        inplanegutter: bool,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -1472,6 +1474,7 @@ impl PickerLayer {
             name: name.into(),
             label: label.into(),
             grouped,
+            inplanegutter,
             look,
             children: Vec::new(),
         }

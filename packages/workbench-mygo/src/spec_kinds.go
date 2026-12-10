@@ -496,7 +496,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.chromeBarAdd(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"), specTextOr(n, "place", "project"))
 	}
 	kinds["pickerLayer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.pickerLayer(c, n.Expose, specText(n, "label"), children, specFlag(n, "grouped"))
+		s.pickerLayer(c, n.Expose, specText(n, "label"), children, specFlag(n, "grouped"), specFlag(n, "inplanegutter"))
 	}
 	kinds["dialogBackdrop"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.dialogBackdrop(c, children)

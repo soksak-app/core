@@ -820,7 +820,16 @@
           "frame": "carried",
           "scroll": true
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "planeGutter",
+          "direct": true,
+          "look": {
+            "level": "popup"
+          }
+        }
+      ]
     },
     {
       "name": "dialogBackdrop",
