@@ -121,6 +121,9 @@ pub struct SettingsPane {
     pub card: Hsla,
     pub bg1: Hsla,
     pub acc_soft: Hsla,
+    /// sub says that the rows drawn with this pane are sub rows (.c-row.sub), which start set-row-sub-pad inside the box at every
+    /// width; [SettingsPane::sub] sets it for the row of a dependent item.
+    pub sub: bool,
 }
 
 impl SettingsPane {
@@ -198,7 +201,16 @@ impl SettingsPane {
             card: palette.card.into(),
             bg1: palette.bg1.into(),
             acc_soft: palette.acc_soft.into(),
+            sub: false,
         })
+    }
+
+    /// sub is the pane whose rows are sub rows when sub holds, as the row of an item that depends on a switch.
+    pub fn sub(&self, sub: bool) -> Self {
+        Self {
+            sub,
+            ..self.clone()
+        }
     }
 
     /// row_min_h is the least height of the content of a row, the row height without its padding.
@@ -276,7 +288,7 @@ fn settings_row_of(
     control: impl IntoElement,
     marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    let mut row = SettingsRow::new(place.to_string(), pane.parts).control(control);
+    let mut row = SettingsRow::new(place.to_string(), pane.sub, pane.parts).control(control);
     for part in label {
         row = row.label(part);
     }
@@ -310,7 +322,7 @@ pub fn wide_row(
     control: impl IntoElement,
     marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    let mut row = SettingsRowWide::new(name.to_string(), pane.parts).control(control);
+    let mut row = SettingsRowWide::new(name.to_string(), pane.sub, pane.parts).control(control);
     for part in label_parts(pane, name, description) {
         row = row.label(part);
     }
@@ -385,6 +397,26 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
     }
 }
 
+/// Line is a row in the box of a section: a row of the spec, SettingsRow or SettingsRowWide, which carries the padding of a row and is a
+/// sub row when the pane that drew it was [SettingsPane::sub], or a row of its own kind, such as a caption, a list or a plugin card, which
+/// stands in SettingsRowPad.
+pub enum Line {
+    Row(AnyElement),
+    Own(AnyElement),
+}
+
+impl Line {
+    /// row is the line of a row of the spec.
+    pub fn row(row: impl IntoElement) -> Self {
+        Self::Row(row.into_any_element())
+    }
+
+    /// own is the line of a row of its own kind.
+    pub fn own(row: impl IntoElement) -> Self {
+        Self::Own(row.into_any_element())
+    }
+}
+
 /// section draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): the title, the heading
 /// core.settings-tab.section-title of ControlsSectionTitle, the description, the paragraph of ControlsSectionDescription, and the rows in one box on the card color with
 /// the rule line around it and one rule line between two rows (.c-card, .c-row); the parts that the design draws under the box follow it
@@ -402,24 +434,28 @@ pub fn section(
     key: &str,
     title: &str,
     description: &str,
-    rows: impl IntoIterator<Item = (bool, impl IntoElement)>,
+    rows: impl IntoIterator<Item = (bool, Line)>,
     after: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
     let rows: Vec<_> = rows
         .into_iter()
         .enumerate()
-        .map(|(index, (sub, row))| {
-            // A sub row stands in the line SettingsRowBranch of the spec, which draws its branch and its start;
-            // the box draws the line between two lines; another row stands in SettingsRowPad, the padding of a row.
-            let place = format!("{key}:{index}");
+        .map(|(index, (sub, line))| {
+            // A row of the spec carries its padding, so the width of the box decides both its layout and its padding; a row of its own
+            // kind stands in SettingsRowPad, the padding of a row. A sub row stands in the line SettingsRowBranch of the spec, which
+            // draws its branch; the box draws the line between two lines.
+            let row = match line {
+                Line::Row(row) => row,
+                Line::Own(row) => SettingsRowPad::new(format!("{key}:{index}"), sub, pane.parts)
+                    .child(row)
+                    .into_any_element(),
+            };
             if sub {
-                SettingsRowBranch::new(place, pane.parts)
+                SettingsRowBranch::new(pane.parts)
                     .child(row)
                     .into_any_element()
             } else {
-                SettingsRowPad::new(place, pane.parts)
-                    .child(row)
-                    .into_any_element()
+                row
             }
         })
         .collect();
@@ -5051,9 +5087,10 @@ pub fn secret_control(
 }
 
 /// field_error draws the error line of a field whose message the page computes, the design's .set-help--err: the element
-/// core.settings-tab.text-error with the role alert, u-2 under the field, holding the icon badge-warn and the message at
+/// core.settings-tab.text-error with the role status, u-2 under the field, holding the icon badge-warn and the message at
 /// set-text-help in the no color, u-2 apart ([controls](../../../docs/spec/settings.md#controls)). The line is keyed by item, the key of
-/// its field, as mygo keys it and the page sets data-key.
+/// its field, as mygo keys it and the page sets data-key. The line states its message as its text, the text content of the element
+/// (docs/spec/exposure.md#window-snapshot).
 pub fn field_error(
     binder: &Rc<Binder>,
     look: &Look,
@@ -5062,10 +5099,12 @@ pub fn field_error(
 ) -> impl IntoElement {
     // The error line is the generated controlsHelpLine with its warn icon and its message (docs/spec/components/controls.json).
     let look = look.unframed();
+    let message: SharedString = message.into();
     crate::components_controls::ControlsHelpLine::new(
         binder,
         "core.settings-tab.text-error",
         item,
+        message.clone(),
         true,
         look,
     )
@@ -8537,19 +8576,22 @@ impl RenderOnce for SettingsPageHead {
 
 // generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsRowPad is the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow
-/// box makes smaller: a row of no element name. Its children are its items.
+/// SettingsRowPad is the line of a row of its own kind in the box of its section (.c-row in .c-card), such as a caption row, a list row or
+/// a plugin card: the row inside the padding of a row, which a narrow box makes smaller; settingsRow and settingsRowWide carry this padding
+/// themselves; a sub row of its own kind starts set-row-sub-pad inside the box: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsRowPad {
+    sub: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     place: SharedString,
 }
 
 impl SettingsRowPad {
-    /// new returns the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow box makes smaller.
-    pub fn new(place: impl Into<SharedString>, look: FrameLook) -> Self {
+    /// new returns the line of a row of its own kind in the box of its section (.c-row in .c-card), such as a caption row, a list row or a plugin card: the row inside the padding of a row, which a narrow box makes smaller; settingsRow and settingsRowWide carry this padding themselves; a sub row of its own kind starts set-row-sub-pad inside the box.
+    pub fn new(place: impl Into<SharedString>, sub: bool, look: FrameLook) -> Self {
         Self {
+            sub,
             look: look.unframed(),
             children: Vec::new(),
             place: place.into(),
@@ -8598,6 +8640,7 @@ impl RenderOnce for SettingsRowPad {
             .when(below == 1, |row| row.pr(self.look.step("u-6")))
             .when(below == 1, |row| row.pb(self.look.step("u-2")))
             .when(below == 1, |row| row.pl(self.look.step("u-6")))
+            .when(self.sub, |row| row.pl(self.look.length("set-row-sub-pad")))
             .relative()
             .child(
                 gpui_kit::canvas(
@@ -8629,9 +8672,12 @@ impl RenderOnce for SettingsRowPad {
 
 /// SettingsRow is a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column
 /// set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share
-/// of the row and its control the rest, and a narrower one stacks them: a row of no element name. Its children are its items.
+/// of the row and its control the rest, and a narrower one stacks them; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at
+/// every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding: a row of no element
+/// name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsRow {
+    sub: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     label: Vec<gpui_kit::AnyElement>,
@@ -8640,9 +8686,10 @@ pub struct SettingsRow {
 }
 
 impl SettingsRow {
-    /// new returns a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them.
-    pub fn new(place: impl Into<SharedString>, look: FrameLook) -> Self {
+    /// new returns a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding.
+    pub fn new(place: impl Into<SharedString>, sub: bool, look: FrameLook) -> Self {
         Self {
+            sub,
             look: look.unframed(),
             children: Vec::new(),
             label: Vec::new(),
@@ -8694,13 +8741,26 @@ impl RenderOnce for SettingsRow {
             .items_center()
             .min_h(self.look.length("set-row-h"))
             .gap(self.look.length("set-row-gap"))
+            .pt(self.look.length("set-row-pad-y"))
+            .pr(self.look.length("set-row-pad-x"))
+            .pb(self.look.length("set-row-pad-y"))
+            .pl(self.look.length("set-row-pad-x"))
             .w_full()
             .when(below == 2, |row| row.flex_col())
             .when(below == 2, |row| row.items_stretch())
             .when(below == 2, |row| row.gap(self.look.step("u-2")))
+            .when(below == 2, |row| row.pt(self.look.step("u-4")))
+            .when(below == 2, |row| row.pr(self.look.step("u-6")))
+            .when(below == 2, |row| row.pb(self.look.step("u-4")))
+            .when(below == 2, |row| row.pl(self.look.step("u-6")))
             .when(below == 2, |row| row.min_h(gpui_kit::px(0.)))
             .when(below == 1, |row| row.gap(self.look.step("u-6")))
+            .when(below == 1, |row| row.pt(self.look.step("u-2")))
+            .when(below == 1, |row| row.pr(self.look.step("u-6")))
+            .when(below == 1, |row| row.pb(self.look.step("u-2")))
+            .when(below == 1, |row| row.pl(self.look.step("u-6")))
             .when(below == 1, |row| row.min_h(gpui_kit::px(0.)))
+            .when(self.sub, |row| row.pl(self.look.length("set-row-sub-pad")))
             .relative()
             .child(
                 gpui_kit::canvas(
@@ -8844,9 +8904,11 @@ impl RenderOnce for SettingsRowLead {
 // generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsRowWide is a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the
-/// scope marks that wrap after it: a row of no element name. Its children are its items.
+/// scope marks that wrap after it; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding
+/// of .c-row, so the width of its box decides both its layout and its padding: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsRowWide {
+    sub: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     label: Vec<gpui_kit::AnyElement>,
@@ -8856,9 +8918,10 @@ pub struct SettingsRowWide {
 }
 
 impl SettingsRowWide {
-    /// new returns a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it.
-    pub fn new(place: impl Into<SharedString>, look: FrameLook) -> Self {
+    /// new returns a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding.
+    pub fn new(place: impl Into<SharedString>, sub: bool, look: FrameLook) -> Self {
         Self {
+            sub,
             look: look.unframed(),
             children: Vec::new(),
             label: Vec::new(),
@@ -8902,7 +8965,10 @@ impl ParentElement for SettingsRowWide {
 
 impl RenderOnce for SettingsRowWide {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let steps = [self.look.step("bp-row-narrow")];
+        let steps = [
+            self.look.step("bp-row-narrow"),
+            self.look.step("bp-row-stack"),
+        ];
         let measured = window.use_keyed_state(
             ElementId::Name(format!("settingsRowWide.below.{}", self.place).into()),
             cx,
@@ -8914,9 +8980,24 @@ impl RenderOnce for SettingsRowWide {
             .flex_col()
             .min_h(self.look.length("set-row-h"))
             .gap(self.look.step("u-4"))
+            .pt(self.look.length("set-row-pad-y"))
+            .pr(self.look.length("set-row-pad-x"))
+            .pb(self.look.length("set-row-pad-y"))
+            .pl(self.look.length("set-row-pad-x"))
             .w_full()
+            .when(below == 2, |row| row.gap(self.look.step("u-2")))
+            .when(below == 2, |row| row.pt(self.look.step("u-4")))
+            .when(below == 2, |row| row.pr(self.look.step("u-6")))
+            .when(below == 2, |row| row.pb(self.look.step("u-4")))
+            .when(below == 2, |row| row.pl(self.look.step("u-6")))
+            .when(below == 2, |row| row.min_h(gpui_kit::px(0.)))
             .when(below == 1, |row| row.gap(self.look.step("u-2")))
+            .when(below == 1, |row| row.pt(self.look.step("u-2")))
+            .when(below == 1, |row| row.pr(self.look.step("u-6")))
+            .when(below == 1, |row| row.pb(self.look.step("u-2")))
+            .when(below == 1, |row| row.pl(self.look.step("u-6")))
             .when(below == 1, |row| row.min_h(gpui_kit::px(0.)))
+            .when(self.sub, |row| row.pl(self.look.length("set-row-sub-pad")))
             .relative()
             .child(
                 gpui_kit::canvas(
@@ -9008,23 +9089,21 @@ impl RenderOnce for SettingsBrowseColumn {
 
 // generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsRowBranch is the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a
-/// branch line in edge runs from the line above the row down to its middle and turns toward the row: a row of no element name. Its children
-/// are its items.
+/// SettingsRowBranch is the line of a sub row in the box of its section (.c-row.sub): the row, which carries its padding and starts
+/// set-row-sub-pad inside the box, and a branch line in edge from the line above the row down to its middle, which turns toward the row: a
+/// row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsRowBranch {
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
-    place: SharedString,
 }
 
 impl SettingsRowBranch {
-    /// new returns the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row.
-    pub fn new(place: impl Into<SharedString>, look: FrameLook) -> Self {
+    /// new returns the line of a sub row in the box of its section (.c-row.sub): the row, which carries its padding and starts set-row-sub-pad inside the box, and a branch line in edge from the line above the row down to its middle, which turns toward the row.
+    pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
             children: Vec::new(),
-            place: place.into(),
         }
     }
 
@@ -9043,50 +9122,12 @@ impl ParentElement for SettingsRowBranch {
 }
 
 impl RenderOnce for SettingsRowBranch {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let steps = [self.look.step("bp-row-narrow")];
-        let measured = window.use_keyed_state(
-            ElementId::Name(format!("settingsRowBranch.below.{}", self.place).into()),
-            cx,
-            |_, _| 0,
-        );
-        let below = *measured.read(cx);
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
         div()
             .flex()
             .flex_col()
-            .pt(self.look.length("set-row-pad-y"))
-            .pr(self.look.length("set-row-pad-x"))
-            .pb(self.look.length("set-row-pad-y"))
-            .pl(self.look.length("set-row-sub-pad"))
             .w_full()
-            .when(below == 1, |row| row.pt(self.look.step("u-2")))
-            .when(below == 1, |row| row.pr(self.look.step("u-6")))
-            .when(below == 1, |row| row.pb(self.look.step("u-2")))
-            .when(below == 1, |row| {
-                row.pl(self.look.length("set-row-sub-pad"))
-            })
-            .relative()
-            .child(
-                gpui_kit::canvas(
-                    move |bounds, _, cx| {
-                        let width = bounds.size.width;
-                        let next = steps
-                            .iter()
-                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
-                            .count();
-                        measured.update(cx, |below, cx| {
-                            if *below != next {
-                                *below = next;
-                                cx.notify();
-                            }
-                        });
-                    },
-                    |_, _, _, _| {},
-                )
-                .absolute()
-                .size_full(),
-            )
             .relative()
             .child(
                 div()

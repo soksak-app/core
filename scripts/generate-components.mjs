@@ -438,7 +438,7 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // A flag modifier may also bound the size of the row, ROW_BOUND_KEYS (F1987-8.67).
 // sides names the sides of the border of the look that the row draws under the modifier in place of the sides of the look, as the
 // column of the project tabs at the right draws its line on its left edge (F1987-34.16).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "flow", "radius", "shadow", ...ROW_BOUND_KEYS]);
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "padStart", "flow", "radius", "shadow", ...ROW_BOUND_KEYS]);
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
 const DIVIDER_LOOK_KEYS = Object.freeze(["scale", "color", "fill", "gap"]);
@@ -1148,7 +1148,8 @@ export function readSpec(spec, declaration) {
       // Stepper by the label of its setting (F1987-7.83).
       // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
       // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll", "markup", "classes", "head"]);
+      // A named row of children states the text content of its element by a text parameter, which its children draw (F1987-31.21).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "text", "rows", "scroll", "markup", "classes", "head"]);
       // markup and classes: a copy of a part of the page, whose markup and classes are texts of its caller, as the top layer of the page
       // hosts draws a part of the main page at its box; mygo and gpuikit draw their top layer from their own tree (F1987-36.10).
       for (const key of ["markup", "classes"]) {
@@ -1180,6 +1181,16 @@ export function readSpec(spec, declaration) {
       if (label !== undefined && params.get(label)?.kind !== "text") refuse(name, `its row is labelled by ${label}, which is no text parameter`);
       if (component.role === "listbox" && label !== undefined && (params.get(label).optional || params.get(label).into !== undefined)) {
         refuse(name, `its label ${label} is no text parameter that is always given`);
+      }
+      // The text of a row part names the text parameter that states the text content of its element, which its children draw: gpuikit
+      // records the text of an element apart from its children, where the page reads the text content of its element and mygo the texts
+      // of its tree, so the parameter is the statement of gpuikit alone. A row of no element name records nothing, and a row of a label
+      // states its text by its label (F1987-31.21).
+      const { text } = component.parts;
+      if (text !== undefined) {
+        if (bare) refuse(name, "a row of no element name states the text of no element");
+        if (label !== undefined) refuse(name, "a row of a label states its text by its label");
+        if (params.get(text)?.kind !== "text") refuse(name, `its text is ${text}, which is no text parameter`);
       }
       // A row of no element name may be a group named by a text parameter, as the box of the rows of a section is named after it; it is no
       // element of the binder, so no command reaches it, and the accessibility tree reads its role and its name.
@@ -3058,8 +3069,9 @@ export function readSpec(spec, declaration) {
         }
         if (modifier.look.dashed !== undefined && modifier.look.dashed !== true) refuse(name, `${where} dashed is not true`);
         // opacity, a chrome ratio, fades the row; strike strikes its text through in a color; padEnd, a chrome metric, is its end padding,
-        // as a chip of a missing plugin and a removable chip draw (F1987-25.24).
-        for (const key of ["opacity", "padEnd"]) {
+        // as a chip of a missing plugin and a removable chip draw (F1987-25.24); padStart is its start padding over the padding of every
+        // breakpoint, as a sub row starts further in at every width (F1987-31.16).
+        for (const key of ["opacity", "padEnd", "padStart"]) {
           const metricName = modifier.look[key];
           if (metricName !== undefined && (typeof metricName !== "string" || steps.has(metricName) || !Object.hasOwn(chrome, metricName))) refuse(name, `${where} ${key} ${metricName} is no chrome metric`);
         }
@@ -3556,6 +3568,8 @@ const childrenOf = (component) => (component.parts.kind === "button" || (compone
 
 /** The nested parts of a row, or undefined for a row of a children parameter (F1987-18.00). */
 const rowChildren = (component) => (component.parts.kind === "row" && Array.isArray(component.parts.children) ? component.parts.children : undefined);
+/** The text parameter that a row part names in text, the text content of its element, or undefined. */
+const rowText = (component) => (component.parts?.kind === "row" ? component.parts.text : undefined);
 // A spec node gives its children as one list, which a row of nested parts lays in its trailing slot, the children parameter children;
 // another slot of such a row, as the badge column of a Status row, takes no part of a spec node (F1987-31.01).
 const specSlotless = (component, name) => rowChildren(component) !== undefined && name !== "children"
@@ -8635,7 +8649,8 @@ function pageSpaceFactory(component) {
  * The options of the page factory of a text or a button, one object after doc: its element name, its texts, its flags, its choices and
  * its depth in the order of the spec, so a new parameter moves no other one.
  */
-const pageOptions = (component) => component.params.filter((param) => param.held !== true && (["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
+const pageOptions = (component) => component.params.filter((param) => param.held !== true && param.name !== rowText(component)
+  && (["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
   || (param.kind === "item" && (namedChildren(component) || component.parts?.kind === "button"))
   // A children parameter of a slot child is an option; a badge is one of its own (F1987-7.38).
   || (param.kind === "children" && (childrenOf(component) ?? []).some((child) => child.kind === "slot" && child.children === param.name))));
@@ -9547,7 +9562,7 @@ function pagePartRulesOf(component) {
       radius: () => `border-radius:${value === "u-0" ? "0" : `var(--${value})`}`, shadow: () => pageShadow(value),
       // The sides of a modifier draw the line of the look on those sides alone.
       sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
-      opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
+      opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
@@ -10555,6 +10570,8 @@ function goRow(component) {
   const look = component.look;
   const params = [["c", "*ui.Context"]];
   for (const param of component.params) {
+    // The text of the part text is the statement of gpuikit alone: mygo reads the text content of an element in its tree (F1987-31.21).
+    if (param.name === rowText(component)) continue;
     if (["element", "text", "item", "svg"].includes(param.kind)) params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
@@ -10791,6 +10808,10 @@ function goRow(component) {
   const ranges = breakpointRanges(look).map((range) => ({ ...range, calls: goBreakpointCalls({ ...range.look, items: undefined }, look.frame === true) }));
   if (ranges.some((range) => range.calls.length > 0)) {
     chain += `\n\t${ranges.map((range) => `if width > 0 && width < s.step(${JSON.stringify(range.below)}) {${range.calls.length === 0 ? "" : `\n\t\trow${range.calls.join("")}`}\n\t}`).join(" else ")}`;
+  }
+  // The start padding of a modifier draws over the padding of every range (F1987-31.16).
+  for (const each of rowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
+    chain += `\n\tif ${each.go} {\n\t\trow.PaddingStart(${goLength(each.look.padStart, look.frame === true)})\n\t}`;
   }
   // The box of the drawn frame tells whether the width crossed a breakpoint since the frame that the build read; a crossing asks the
   // context for one more frame, which builds the row on its new side, and a width on the same side asks nothing, so no frame follows
@@ -13585,19 +13606,21 @@ const iconOnlyText = (component, label) => (component.params.some((param) => par
 
 function rustBoundRow(component, element, label, pressed = false) {
   const head = `Bound::new(self.binder, self.${element}, row)`;
+  // A row of the part text states the text content of its element by its text parameter (F1987-31.21).
+  const content = rowText(component) === undefined ? [] : [`.text(self.${rustSnake(rowText(component))}.clone())`];
   // A pressed row records its focus and its press, which the binder runs as a press of a person does (F1987-42.03).
   if (pressed) {
     const item = paramsOf(component, "item")[0];
     return ["        let bound = Bound::new(self.binder, self.${element}, row)".replace("${element}", element),
       ...(item === undefined ? [] : [`            .item(self.${rustSnake(item.name)}.clone())`]), "            .focus(&focus)",
-      `            .role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`            .text(self.${rustSnake(label)})`]),
+      `            .role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`            .text(self.${rustSnake(label)})`]), ...content.map((call) => `            ${call}`),
       "            .disabled(press.is_none());", "        match press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"];
   }
   // A row of an item records it, so a row of a keyed list has the same item on every host (F2117).
   const item = paramsOf(component, "item")[0];
   const iconOnly = component.params.some((param) => param.name === "iconOnly" && param.kind === "flag");
   const text = label === undefined ? "" : iconOnly ? `if self.${rustSnake("iconOnly")} { SharedString::default() } else { self.${rustSnake(label)}.clone() }` : `self.${rustSnake(label)}`;
-  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`])];
+  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`]), ...content];
   const one = `        ${head}${calls.join("")}`;
   // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
   // A row of an optional element name is its accessible div while its caller names none, and no Bound records it (F1987-30.17).
@@ -13758,7 +13781,9 @@ function rustRow(component) {
   // The view box of an svg child is the asset path of the shell, which gpuikit does not read, as a button of an svg child does not.
   const boxes = eachChild(list).filter((child) => child.kind === "svg" && child.box !== undefined).map((child) => child.box);
   // An optional text into title of a named row is its tooltip (F1987-25.32).
-  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || (list !== undefined && !boxes.includes(param.name))
+  // The text parameter of the part text is a string of the row, which its Bound states as the text of the element (F1987-31.21).
+  const content = rowText(component);
+  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || param.name === content || (list !== undefined && !boxes.includes(param.name))
     || (component.element !== null && param.into?.includes("title")))) || param.kind === "item"
     || (param.kind === "icon" && list !== undefined)).map((param) => rustSnake(param.name));
   const svgs = list === undefined ? [] : paramsOf(component, "svg").map((param) => rustSnake(param.name));
@@ -14037,6 +14062,12 @@ function rustRow(component) {
   const breakpoints = look.breakpoints ?? [];
   // Each range of the breakpoints draws over the look while the width is in it, one call a line (F1987-31.09).
   calls.push(...rustBreakpointWhens(look, rowLength));
+  // The start padding of a modifier draws over the padding of every range (F1987-31.16).
+  for (const each of rowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
+    const args = `${each.rust}, |row| row.pl(${rowLength(each.look.padStart)})`;
+    if (args.length <= 60) calls.push(`.when(${args})`);
+    else calls.push(`.when(${each.rust}, |row| {`, ...rustRowBlock([`.pl(${rowLength(each.look.padStart)})`]), "})");
+  }
   if (breakpoints.length > 0) {
     calls.push(".relative()", ".child(", "    gpui_kit::canvas(", "        move |bounds, _, cx| {", "            let width = bounds.size.width;",
       "            let next = steps", "                .iter()", "                .filter(|step| width > gpui_kit::px(0.) && width < **step)", "                .count();",
@@ -15386,7 +15417,8 @@ function pluginParams(component) {
   const color = component.params.find((param) => param.kind === "color");
   if (color !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no color parameter ${color.name} yet`);
   // The children of a row are the children of its element, which no attribute holds (F1987-7.81).
-  const params = component.params.filter((param) => ["element", "text", "flag", "tone", "choice", "options", "value", "number"].includes(param.kind));
+  // The text of the part text is the statement of gpuikit alone: the element of the kit reads the text content of its DOM (F1987-31.21).
+  const params = component.params.filter((param) => param.name !== rowText(component) && ["element", "text", "flag", "tone", "choice", "options", "value", "number"].includes(param.kind));
   const taken = params.find((param) => everyElementHas(param.name));
   if (taken !== undefined) {
     throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);

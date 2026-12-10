@@ -3674,10 +3674,14 @@
     {
       "name": "settingsRowPad",
       "family": "settings",
-      "summary": "the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow box makes smaller",
+      "summary": "the line of a row of its own kind in the box of its section (.c-row in .c-card), such as a caption row, a list row or a plugin card: the row inside the padding of a row, which a narrow box makes smaller; settingsRow and settingsRowWide carry this padding themselves; a sub row of its own kind starts set-row-sub-pad inside the box",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "sub",
+          "kind": "flag"
+        },
         {
           "name": "children",
           "kind": "children"
@@ -3724,15 +3728,27 @@
       },
       "files": {
         "page": "components-form.js"
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "sub",
+          "look": {
+            "padStart": "set-row-sub-pad"
+          }
+        }
+      ]
     },
     {
       "name": "settingsRow",
       "family": "settings",
-      "summary": "a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them",
+      "summary": "a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "sub",
+          "kind": "flag"
+        },
         {
           "name": "label",
           "kind": "children"
@@ -3792,6 +3808,10 @@
         "align": "center",
         "gap": "set-row-gap",
         "width": "fill",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
         "minHeight": "set-row-h",
         "breakpoints": [
           {
@@ -3809,7 +3829,11 @@
                   "justify": "start",
                   "minHeight": "field-h"
                 }
-              }
+              },
+              "padding": [
+                "u-2",
+                "u-6"
+              ]
             }
           },
           {
@@ -3827,7 +3851,11 @@
                   "width": "fill",
                   "minHeight": "u-0"
                 }
-              }
+              },
+              "padding": [
+                "u-4",
+                "u-6"
+              ]
             }
           }
         ]
@@ -3841,7 +3869,15 @@
       },
       "files": {
         "page": "components-form.js"
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "sub",
+          "look": {
+            "padStart": "set-row-sub-pad"
+          }
+        }
+      ]
     },
     {
       "name": "settingsRowLead",
@@ -3920,10 +3956,14 @@
     {
       "name": "settingsRowWide",
       "family": "settings",
-      "summary": "a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it",
+      "summary": "a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "sub",
+          "kind": "flag"
+        },
         {
           "name": "label",
           "kind": "children"
@@ -3997,13 +4037,30 @@
         "direction": "column",
         "gap": "u-4",
         "width": "fill",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
         "minHeight": "set-row-h",
         "breakpoints": [
           {
             "below": "bp-row-narrow",
             "look": {
               "gap": "u-2",
-              "minHeight": "u-0"
+              "minHeight": "u-0",
+              "padding": [
+                "u-2",
+                "u-6"
+              ]
+            }
+          },
+          {
+            "below": "bp-row-stack",
+            "look": {
+              "padding": [
+                "u-4",
+                "u-6"
+              ]
             }
           }
         ]
@@ -4017,12 +4074,20 @@
       },
       "files": {
         "page": "components-form.js"
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "sub",
+          "look": {
+            "padStart": "set-row-sub-pad"
+          }
+        }
+      ]
     },
     {
       "name": "settingsRowBranch",
       "family": "settings",
-      "summary": "the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row",
+      "summary": "the line of a sub row in the box of its section (.c-row.sub): the row, which carries its padding and starts set-row-sub-pad inside the box, and a branch line in edge from the line above the row down to its middle, which turns toward the row",
       "element": null,
       "role": null,
       "params": [
@@ -4038,31 +4103,12 @@
       "look": {
         "direction": "column",
         "width": "fill",
-        "padding": [
-          "set-row-pad-y",
-          "set-row-pad-x",
-          "set-row-pad-y",
-          "set-row-sub-pad"
-        ],
         "branch": {
           "x": "set-row-sub-branch-x",
           "width": "set-row-sub-branch-w",
           "radius": "set-row-sub-branch-r",
           "color": "edge"
-        },
-        "breakpoints": [
-          {
-            "below": "bp-row-narrow",
-            "look": {
-              "padding": [
-                "u-2",
-                "u-6",
-                "u-2",
-                "set-row-sub-pad"
-              ]
-            }
-          }
-        ]
+        }
       },
       "states": [],
       "behaviors": [],

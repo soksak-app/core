@@ -7562,10 +7562,52 @@
       ]
     },
     {
-      "name": "settingsRowScopeMarks",
+      "name": "settingsRowScopeBadge",
       "family": "settings",
-      "summary": "the scope marks of a row: <project> 값 badge + reset, 전역 전용 badge, or the applied chip <project>: <value> that opens the project scope",
-      "spec": null,
+      "summary": "the scope badges of a row in the project scope: `<project> 값` (acc) of a setting that the project overrides, and `전역 전용` (neutral) of a global setting: a placement of controlsBadge, the Badge of the view kit, whose label and tone each host picks from its model (docs/spec/settings.md#scope-of-a-control)",
+      "spec": "controlsBadge",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 1084,
+          "selector": "scopeChips"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 255,
+          "selector": ".c-badge"
+        }
+      ],
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "settingsRowReset",
+      "family": "settings",
+      "summary": "the reset control of a project override in the project scope: the icon-only ghost Button sm of the icon settings-reset, titled `<label> 전역 값으로 되돌리기`, whose press runs core.settings.reset: a placement of controlsIconButton, the icon-only controlsButton (docs/spec/settings.md#reset-of-project-values)",
+      "spec": "controlsButton",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 1084,
+          "selector": "scopeChips"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 185,
+          "selector": ".c-btn.icon"
+        }
+      ],
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "settingsRowAppliedMark",
+      "family": "settings",
+      "summary": "the applied chip of a row in the common scope, `<project>: <value>` of a setting that the project overrides, whose press opens the project scope: a placement of controlsAppliedMark (docs/spec/settings.md#scope-of-a-control)",
+      "spec": "controlsAppliedMark",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7578,36 +7620,9 @@
           "selector": ".c-linkchip"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "scopeMarks"
-        },
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "resetButton"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "appliedChip"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/settings_tab_view.go",
-          "symbol": "overrideControls"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "scope_mark"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/settings_tab_view.rs",
-          "symbol": "scope_marks"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "settingsSearchHead",

@@ -228,10 +228,9 @@ test("Badge draws its tones, and Chip draws the missing form and the remove butt
 
 test("Section draws the title and description outside the box and the rows in one box, and its fold toggles the box from the whole head", () => {
   const { window, ui, runs } = kit();
-  // A row stands in its line, settingsRowPad, which holds the padding of a row in the box.
+  // A row is settingsRow, which carries the padding of a row in the box (F1987-31.16).
   const row = ui.Row({ label: "모델", description: "답하는 모델", control: ui.Badge({ text: "기본" }) });
-  assert.equal(row.className, "set-row-pad");
-  assert.equal(row.firstElementChild.className, "set-row");
+  assert.equal(row.className, "set-row");
   assert.equal(row.querySelector(".set-row__name").textContent, "모델");
   // The description of a row is the paragraph controlsRowDescription of the spec (F1987-7.32).
   assert.equal(row.querySelector(".set-row__label > p.set-row__desc").textContent, "답하는 모델");
