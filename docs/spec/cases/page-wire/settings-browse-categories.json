@@ -2,7 +2,7 @@
   "name": "settings-browse-categories",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-577fa76c",
+  "start": "start-234f712d",
   "steps": [
     {
       "call": {
@@ -60,7 +60,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "b4a68e17-aa5c-4fc2-83cb-4259a7379d72",
+      "example": "1ce95efe-a605-490d-8608-5c4c788c4fc5",
       "source": "page"
     }
   }

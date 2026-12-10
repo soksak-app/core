@@ -3,7 +3,7 @@
   "description": "The page reads the workspace of two tabs in one card, the active tab and a second tab, so a notice of the second tab names that tab on its card line and core.grid reports the notice of the card.",
   "replay": false,
   "reason": "The case checks how the page delivers a core status whose read answers later; the producer runs the workspace role reads in the role state cases.",
-  "start": "start-6ca38b24",
+  "start": "start-a068defa",
   "steps": [
     {
       "call": {
@@ -84,12 +84,12 @@
   "variables": {
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T15:28:44.831+09:00",
+      "example": "2026-12-11T06:30:23.821+09:00",
       "source": "page"
     },
     "page-identity": {
       "type": "string",
-      "example": "99adb121-9728-4743-b3ed-a0714c681ff5",
+      "example": "c5b36a26-02d8-4425-85af-3a833b3747f8",
       "source": "page"
     },
     "notices-bytes": {

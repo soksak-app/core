@@ -350,6 +350,11 @@ function knownReplies() {
   };
   replies["workspace:tabSession"] = (sent) => ({ result: tabSessions.has(sent.payload.tab) ? structuredClone(tabSessions.get(sent.payload.tab)) : null });
   replies["workspace:tabSessions"] = () => ({ result: [...tabSessions.keys()].sort() });
+  // A recording writes no tab file, so its host lists no folder of tab files and answers a removal and a move of a folder with null, as
+  // workspace.go answers them (docs/spec/projects.md#persistence).
+  replies["workspace:tabFiles"] ??= { result: [] };
+  replies["workspace:tabFilesRemove"] ??= { result: null };
+  replies["workspace:tabFilesMove"] ??= { result: null };
   replies.overlayPlace ??= (sent) => ({ result: structuredClone(sent.payload.rect) });
   // A modal answers the rect that it is shown at, which the window aligns from the sent rect, as modals.go OverlayShow does.
   replies.overlayShow ??= (sent) => ({ result: structuredClone(sent.payload.rect) });

@@ -121,13 +121,17 @@ func (s *Surfaces) dataFilePlugin(surface string) (string, error) {
 	return spec.plugin, nil
 }
 
-// dataFileCall resolves the configuration directory and the plugin of the view surface of a data file call.
-func (h *Host) dataFileCall(ctx context.Context, surface string) (string, string, error) {
+// dataFileCall resolves the configuration directory and, for a file of the plugin, the plugin of the view surface of a data file call. A tab
+// file needs no plugin, so a tab file of a spec surface, which has no view, is served too (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+func (h *Host) dataFileCall(ctx context.Context, req DataFileRequest) (string, string, error) {
 	s, err := h.surface(ctx)
 	if err != nil {
 		return "", "", err
 	}
-	plugin, err := mainThreadResult(func() (string, error) { return s.dataFilePlugin(surface) })
+	if req.Tab {
+		return s.sidecars.configDir, "", nil
+	}
+	plugin, err := mainThreadResult(func() (string, error) { return s.dataFilePlugin(req.Surface) })
 	if err != nil {
 		return "", "", err
 	}
@@ -140,7 +144,7 @@ func (h *Host) DataFileAppend(ctx context.Context, reqJSON json.RawMessage) (Dat
 	if err != nil {
 		return DataFileAppendReply{}, err
 	}
-	config, plugin, err := h.dataFileCall(ctx, req.Surface)
+	config, plugin, err := h.dataFileCall(ctx, req.DataFileRequest)
 	if err != nil {
 		return DataFileAppendReply{}, err
 	}
@@ -156,7 +160,7 @@ func (h *Host) DataFileRead(ctx context.Context, reqJSON json.RawMessage) (DataF
 	if err != nil {
 		return DataFileReadReply{}, err
 	}
-	config, plugin, err := h.dataFileCall(ctx, req.Surface)
+	config, plugin, err := h.dataFileCall(ctx, req.DataFileRequest)
 	if err != nil {
 		return DataFileReadReply{}, err
 	}
@@ -172,7 +176,7 @@ func (h *Host) DataFileRemove(ctx context.Context, reqJSON json.RawMessage) erro
 	if err != nil {
 		return err
 	}
-	config, plugin, err := h.dataFileCall(ctx, req.Surface)
+	config, plugin, err := h.dataFileCall(ctx, req)
 	if err != nil {
 		return err
 	}

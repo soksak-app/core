@@ -180,6 +180,7 @@ const EXACT = new Map([
   ["workbench.status.read", "call"],
   ["workbench.surface.mount.failed", "lifecycle"],
   ["workbench.surface.press", "input"],
+  ["workbench.tab.files.orphan", "lifecycle"],
   ["workbench.tab.hold.skipped", "lifecycle"],
   ["workbench.tab.keep.changed", "lifecycle"],
   ["workbench.tab.restore.failed", "lifecycle"],

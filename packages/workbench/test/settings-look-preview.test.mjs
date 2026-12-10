@@ -39,7 +39,10 @@ test("the preview gap is the applied gap, and the cards share one line when it i
   await ctx.run("core.settings.change", { key: "gap", value: 0, scope: "common" });
   assert.equal(ctx.document.documentElement.dataset.seam, "line", "a zero gap sets the seam on the root");
   // The card after a shown card stands one border width back over it, the holder rule of the sibling of settingsPreviewCard.
-  assert.match(declarationsOf(':root[data-seam="line"] .set-preview__card:not([hidden]) + .set-preview__card'), /margin:0 0 0 calc\(0px - var\(--bw\)\)/, "the seam overlaps the cards");
+  // bw-back is the border width back, a theme length that app.css derives at the root (F1987-61.04).
+  assert.match(declarationsOf(':root[data-seam="line"] .set-preview__card:not([hidden]) + .set-preview__card'), /margin:0 0 0 var\(--bw-back\)/, "the seam overlaps the cards");
+  const root = readFileSync(fileURLToPath(new URL("../app.css", import.meta.url)), "utf8");
+  assert.match(root, /--bw-back:calc\(0px - var\(--bw\)\)/, "the border width back is the border width below 0");
   await ctx.run("core.settings.change", { key: "gap", value: 12, scope: "common" });
   assert.equal(ctx.document.documentElement.dataset.seam, "gap", "a non-zero gap sets the gap seam on the root");
 });

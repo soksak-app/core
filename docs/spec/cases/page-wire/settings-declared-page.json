@@ -2,7 +2,7 @@
   "name": "settings-declared-page",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-cdb5b7e7",
+  "start": "start-fc6938a7",
   "steps": [
     {
       "call": {
@@ -142,12 +142,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "bbe4c8c3-43a7-4a07-a795-999abbc38b1a",
+      "example": "96e9ac69-beec-4f5b-8541-7ec69cfb62c5",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-12-09T13:12:46.410+09:00",
+      "example": "2026-12-11T06:32:21.539+09:00",
       "source": "page"
     },
     "notices-bytes": {
@@ -157,7 +157,7 @@
     },
     "notice-at-2": {
       "type": "string",
-      "example": "2026-12-09T13:12:46.416+09:00",
+      "example": "2026-12-11T06:32:21.550+09:00",
       "source": "page"
     }
   }

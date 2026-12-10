@@ -828,6 +828,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPreviewCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPreviewCard(c, children, specFlag(n, "aftersettingspreviewcardinrootseamline"))
 	}
+	kinds["settingsPreviewHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPreviewHead(c, children)
+	}
 	kinds["settingsFoot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsFoot(c, children)
 	}
@@ -1000,7 +1003,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.sidebarTabsBox(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
 	}
 	kinds["sidebarSet"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.sidebarSet(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children, specFlag(n, "insidebarcardsideleft"), specFlag(n, "insidebarcardsideright"), specFlag(n, "insidebarcardsidetop"), specFlag(n, "insidebarcardsidebottom"), specFlag(n, "insidebarcardfolded"))
+		s.sidebarSet(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children, specFlag(n, "horizontalList"), specFlag(n, "insidebarcardsideleft"), specFlag(n, "insidebarcardsideright"), specFlag(n, "insidebarcardsidetop"), specFlag(n, "insidebarcardsidebottom"), specFlag(n, "insidebarcardfolded"))
 	}
 	kinds["sidebarCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarCard(c, children, specFlag(n, "folded"), specTextOr(n, "side", "left"))

@@ -2,7 +2,7 @@
   "name": "settings-workspace",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-1dd2c0f5",
+  "start": "start-76d2d816",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "adfb7ae2-6da2-4964-938a-419f5c1e6821",
+      "example": "4b33982c-7c7a-445a-9543-d5b84286e7f5",
       "source": "page"
     }
   }

@@ -277,6 +277,12 @@ func (p Palette) HalfGap() float32 {
 // PlaneGap is the gap of the plane: the gap setting, or the border width at the seam.
 func (p Palette) PlaneGap() float64 { return float64(2 * p.HalfGap()) }
 
+// Gutter is the whole gap between two cards, twice the half gap, --gutter of the page (F1987-61.04).
+func (p Palette) Gutter() float32 { return 2 * p.HalfGap() }
+
+// BwBack is the border width back, the margin by which a card stands over the line of the card before it, --bw-back of the page.
+func (p Palette) BwBack() float32 { return -p.BorderWidth }
+
 // StagePad is the margin between the plane and the edge of the stage, stagePad of packages/workbench/settings.js: half the gap, and 0
 // at the seam.
 func (p Palette) StagePad() float32 {

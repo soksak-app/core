@@ -2,11 +2,11 @@
   "name": "settings-plugin-meta-line",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-0862945d",
+  "start": "start-e3f87114",
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "fc8d095b-43eb-4872-8825-ca06b91800bf",
+      "example": "0278faf9-b472-4ca7-947c-20177d22ea2f",
       "source": "page"
     }
   },

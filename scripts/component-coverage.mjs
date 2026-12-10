@@ -187,8 +187,11 @@ export function families(states) {
  * of a card frame: var(--r) in the page and the theme radius of mygo and gpuikit, which the seam line takes away (F1987-45.08).
  */
 const THEME_RADII = new Set(["r", "r-rail", "card"]);
-/** The space tokens of the theme that the settings write from the gap, which the scale does not hold (docs/spec/settings.md#values). */
-const THEME_SPACES = new Set(["half-gap"]);
+/**
+ * The space tokens of the theme that the settings write from the gap, which the scale does not hold (docs/spec/settings.md#values):
+ * half-gap and gutter, twice it, which a gap and a padding side of a row take (F1987-61.04).
+ */
+const THEME_SPACES = new Set(["half-gap", "gutter"]);
 
 /** The fields of a look that take a step of the scale, by the kind of the step (docs/spec/host-parity.md#the-scale). */
 const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight", padX: "u", gap: "u", radius: "r" });
@@ -245,7 +248,7 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
     }
     // A padding of four sides holds space steps or chrome metrics, and u-0 for no space.
     for (const side of look.padding ?? []) {
-      if (side !== "u-0" && !onScale("padX", side)) findings.push(`${component.family} ${component.name}: ${place} padding ${side}`);
+      if (side !== "u-0" && !onScale("padX", side) && !(typeof side === "string" && THEME_SPACES.has(side))) findings.push(`${component.family} ${component.name}: ${place} padding ${side}`);
     }
     // A width names a width step w-<role> of the scale or a chrome metric.
     for (const field of ["width", "minWidth", "maxWidth"]) {

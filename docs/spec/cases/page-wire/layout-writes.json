@@ -2,7 +2,7 @@
   "name": "layout-writes",
   "description": "The page activates the project of the window and runs core.tab.select, core.tab.overlay and core.space.activate in the order of docs/spec/cases/layout-writes.json, and after each command it writes the layout of the project with workspace {kind: patch} and the host answers true.",
   "replay": true,
-  "start": "start-415acc00",
+  "start": "start-48c6b414",
   "steps": [
     {
       "call": {
@@ -165,7 +165,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-aaaaaa"
+        "payload": "$root-prj-aaaaaa-1"
       }
     },
     {
@@ -181,7 +181,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "$generated-1",
-          "root": "$root-prj-aaaaaa",
+          "root": "$root-prj-aaaaaa-2",
           "separate": true,
           "geometry": null
         },
@@ -348,7 +348,7 @@
         "payload": {
           "project": {
             "id": "$generated-1",
-            "root": "$root-prj-aaaaaa",
+            "root": "$root-prj-aaaaaa-3",
             "title": "project"
           }
         }
@@ -1190,12 +1190,27 @@
     },
     "generated-7": {
       "type": "string",
-      "example": "p71ad67e3-a357-46d6-8842-f17fee15272c.2",
+      "example": "pe3ee36eb-379c-4b6c-8563-dff521c0751c.2",
       "source": "page"
     },
     "generated-8": {
       "type": "string",
-      "example": "71ad67e3-a357-46d6-8842-f17fee15272c",
+      "example": "e3ee36eb-379c-4b6c-8563-dff521c0751c",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-1": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-2": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-3": {
+      "type": "string",
+      "example": "/work/project",
       "source": "page"
     }
   }

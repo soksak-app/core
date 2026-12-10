@@ -56,6 +56,10 @@ export class HostWorkspaceStore {
   tabSession(tab) { return this.host.call("workspace", { kind: "tabSession", tab }); }
   tabSessionPut(tab, regions) { return this.host.call("workspace", { kind: "tabSessionPut", tab, regions }); }
   tabSessions() { return this.host.call("workspace", { kind: "tabSessions" }); }
+  /** The folders of the tab files of the surfaces (docs/spec/projects.md#persistence). */
+  tabFiles() { return this.host.call("workspace", { kind: "tabFiles" }); }
+  tabFilesRemove(tab) { return this.host.call("workspace", { kind: "tabFilesRemove", tab }); }
+  tabFilesMove(tab, to) { return this.host.call("workspace", { kind: "tabFilesMove", tab, to }); }
   remove(id) { return this.host.call("workspace", { kind: "remove", id }); }
   move(id, delta) { return this.host.call("workspace", { kind: "move", id, delta }); }
   /** The role handshake of a tab through the workspace kinds of the host (docs/spec/agent-roles.md#tab-role-state). */
