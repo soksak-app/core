@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"image/color"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -673,50 +674,69 @@ func TestTheDebugViewIsDrawnAsThePage(t *testing.T) {
 	}
 }
 
-// A filter of the timeline is an input of the page without a look of its own: the control background of its color scheme.
+// shownToken is the color of token in the theme and the mode that the settings of f apply.
+func shownToken(t *testing.T, f *shellFixture, token string) color.RGBA {
+	t.Helper()
+	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)
+	return themeToken(t, values["theme"].(string), values["mode"].(string), token)
+}
+
+// A text filter of the timeline is controlsTextInput of docs/spec/components/controls.json (.set-input of the page): its field has the
+// background bg of the theme.
 func TestAFilterOfTheTimelineHasTheBackgroundOfThePage(t *testing.T) {
 	f, _ := timelineShell(t, logPage("null", 2, 1))
 	node, ok := exposedNode(f.tester.ElementTree(), "core.debug.timeline.class", "")
 	if !ok {
 		t.Fatalf("no filter in %q", f.tester.Texts())
 	}
-	want := controlBackground(t)
+	want := shownToken(t, f, "bg")
 	if got := f.pixelOf(node.Bounds.X+node.Bounds.W-6, node.Bounds.Y+node.Bounds.H/2); got != want {
 		t.Fatalf("the filter has the background %v, not %v", got, want)
 	}
 }
 
-// The browser rings a focused input of the timeline outside its box, in the focus color of the system. A select of the filter is the
-// select of the component set, which draws the focus of a part.
+// A focused text filter of the timeline takes the focus of controlsTextInput, as .set-input:focus of the page: the border in rail and
+// a ring of set-focus-ring in acc-soft outside it.
 func TestAFocusedFilterOfTheTimelineTakesTheRingOfTheSystem(t *testing.T) {
-	for _, name := range []string{"core.debug.timeline.class"} {
-		t.Run(name, func(t *testing.T) {
-			f, _ := timelineShell(t, logPage("null", 2, 1))
-			node, ok := exposedNode(f.tester.ElementTree(), name, "")
-			if !ok {
-				t.Fatalf("no filter in %q", f.tester.Texts())
-			}
-			width := plainLength(t, "ring-w")
-			x, y := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y
-			around := f.pixelOf(x, y-width-.5)
-			ring := ui.Color{R: 200, G: 30, B: 90, A: 255}
-			f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
-			f.tester.Key(0, ui.KeyTab)
-			f.settle()
-			f.run("core.focus.set", map[string]any{"name": name, "index": 0})
-			f.settle()
-			if got, want := f.pixelOf(x, y-width/2), (color.RGBA{ring.R, ring.G, ring.B, 255}); got != want {
-				t.Fatalf("the ring is %v, not %v", got, want)
-			}
-			if got := f.pixelOf(x, y-width-.5); got != around {
-				t.Fatalf("outside the ring lies %v, not %v", got, around)
-			}
-		})
+	f, _ := timelineShell(t, logPage("null", 2, 1))
+	name := "core.debug.timeline.class"
+	node, ok := exposedNode(f.tester.ElementTree(), name, "")
+	if !ok {
+		t.Fatalf("no filter in %q", f.tester.Texts())
+	}
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	width := float32(declared.ChromeNumber("set-focus-ring", "px"))
+	x, y := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y
+	around := f.pixelOf(x, y-width-.5)
+	f.run("core.focus.set", map[string]any{"name": name, "index": 0})
+	f.settle()
+	// acc-soft is a translucent token, so the ring is acc-soft over what lies around the field.
+	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)
+	var soft ui.Color
+	for _, theme := range declaredThemes(t) {
+		if theme["name"] == values["theme"] {
+			soft = ui.Hex(theme[values["mode"].(string)].(map[string]any)["acc-soft"].(string))
+		}
+	}
+	over := func(top, under uint8) float64 {
+		return float64(top)*float64(soft.A)/255 + float64(under)*(1-float64(soft.A)/255)
+	}
+	got := f.pixelOf(x, y-width/2)
+	for i, pair := range [][3]float64{{float64(got.R), over(soft.R, around.R)}, {float64(got.G), over(soft.G, around.G)}, {float64(got.B), over(soft.B, around.B)}} {
+		if math.Abs(pair[0]-pair[1]) > 1.5 {
+			t.Fatalf("the ring is %v, not acc-soft %v over %v (channel %d)", got, soft, around, i)
+		}
+	}
+	if got := f.pixelOf(x, y-width-.5); got != around {
+		t.Fatalf("outside the ring lies %v, not %v", got, around)
 	}
 }
 
-// The filters of the timeline flow as those of the page (.dbg-card__filters): an input starts as wide as twenty figures and grows
-// into what its line leaves, and a select is as wide as its longest option.
+// The filters of the timeline flow as those of the page: debugFilterRow of docs/spec/components/debug.json (.dbg-card__filters > *,
+// flex 1 1 w-sort) starts each item at w-sort and grows the items of a line alike, so the selects of the first line are equally wide.
 func TestTheFiltersOfTheTimelineFlowAsOnThePage(t *testing.T) {
 	f, _ := timelineShell(t, logPage("null", 2, 1))
 	bounds := func(name string) ui.Rect {
@@ -732,20 +752,21 @@ func TestTheFiltersOfTheTimelineFlowAsOnThePage(t *testing.T) {
 	if want := inputHeight(t); class.H != want {
 		t.Fatalf("an input is %v high, not %v", class.H, want)
 	}
-	if channel.W != level.W || layer.W <= channel.W {
+	if channel.W != level.W || layer.W != channel.W {
 		t.Fatalf("the selects are %v, %v and %v wide", channel.W, level.W, layer.W)
 	}
-	if text.Y+text.H/2 != layer.Y+layer.H/2 || text.X <= layer.X {
-		t.Fatalf("the text stands at %+v after the select at %+v", text, layer)
+	// The text field of the rows sits in the bar above the filters and fills the rest of the bar (docs/spec/debug.md, debug-ui.js).
+	if text.Y+text.H > channel.Y {
+		t.Fatalf("the text stands at %+v, not in the bar above the selects at %+v", text, channel)
 	}
-	if class.Y <= text.Y || class.X != channel.X {
+	if class.Y <= channel.Y || class.X != channel.X {
 		t.Fatalf("the class stands at %+v under the first line at %+v", class, channel)
 	}
 	if event.Y != class.Y || prefix.Y != class.Y || event.W != class.W || prefix.W != class.W || surface.Y <= class.Y {
 		t.Fatalf("three inputs do not share the line: %+v %+v %+v, then %+v", class, event, prefix, surface)
 	}
-	if end := text.X + text.W - prefix.X - prefix.W; end < -.5 || end > .5 {
-		t.Fatalf("the text ends at %v and the line under it at %v", text.X+text.W, prefix.X+prefix.W)
+	if end := text.X + text.W - layer.X - layer.W; end < -.5 || end > .5 {
+		t.Fatalf("the text ends at %v and the filters under it at %v", text.X+text.W, layer.X+layer.W)
 	}
 }
 
