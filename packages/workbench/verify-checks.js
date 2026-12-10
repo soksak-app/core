@@ -62,6 +62,6 @@ export function windowSidebarsPlaced(grid, order) {
  * status line (docs/spec/external-sidebars.md#sidebar-head-and-edge), so the check does not read a foot from it.
  */
 export function headedAndFootedCards(plane) {
-  return [...plane.querySelectorAll(".card[data-card-id]")]
+  return [...plane.querySelectorAll("[data-card-id]")]
     .filter((el) => el.querySelector(":scope > .chrome") && el.querySelector(":scope > .status"));
 }

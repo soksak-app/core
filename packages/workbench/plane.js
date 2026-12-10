@@ -96,7 +96,7 @@ export const pressSurface = (tabId) => {
   // default: a surface without the seat of a layer is the tab of its id.
   raiseLayer(slot?.dataset.layerTab ?? tabId);
   // default: a press whose surface has no slot reaches no card (null); the record names it.
-  const card = slot?.closest(".card")?.dataset.cardId ?? null;
+  const card = slot?.closest("[data-card-id]")?.dataset.cardId ?? null;
   const decision = !slot ? "no-slot" : card === focusedId ? "focused" : "focus";
   emitEvent("debug", "workbench.surface.press", { surface: tabId, card, focused: focusedId, decision });
   slot?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -769,7 +769,7 @@ export const dragState = () => {
    which includes the border, so the border is added for the tab strip to end where the drawn head ends. At the seam the border is 0, so
    the value is not written but measured from the drawn card. */
 const cardBorder = () => {
-  const el = plane.querySelector(".card");
+  const el = plane.querySelector("[data-card-id]");
   return el ? parseFloat(getComputedStyle(el).borderTopWidth) : 0;
 };
 
@@ -843,7 +843,7 @@ function bindPlane() {
   plane.dataset.expose = "core.plane";
   bind(plane, "core.card.focus", { card: null },
     // default: a press target that is no element, such as the document, has no closest and is in no card.
-    { event: "pointerdown", when: (e) => e.button === 0 && !e.target.closest?.(".card, .group, button, input") });
+    { event: "pointerdown", when: (e) => e.button === 0 && !e.target.closest?.("[data-card-id], .group, button, input") });
 }
 
 // A press on the name of a group card, which fills its header outside its buttons, its tool menu and its rename field, drags the group
@@ -1984,7 +1984,7 @@ function drawActivities() {
   for (const b of plane.querySelectorAll(".chrome__tabs .tab[data-tab-id]")) {
     drawActivity(b, b.querySelector(".tab__name"), Object.hasOwn(tabs, b.dataset.tabId) ? tabs[b.dataset.tabId] : null, "core.activity.tab");
   }
-  for (const chrome of plane.querySelectorAll(".card[data-card-id] > .chrome:has(> .chrome__overlays)")) {
+  for (const chrome of plane.querySelectorAll("[data-card-id] > .chrome:has(> .chrome__overlays)")) {
     // default: a head outside the cards of the grid draws no toggle.
     const card = grid.card(chrome.parentElement.dataset.cardId);
     if (card) drawOverlayToggles(chrome, card);
@@ -2012,7 +2012,7 @@ export function redrawActivities() {
 function centreTabs() {
   for (const strip of plane.querySelectorAll(".chrome__tabs")) {
     const chrome = strip.parentElement;
-    const card = grid.card(strip.closest(".card")?.dataset.cardId);
+    const card = grid.card(strip.closest("[data-card-id]")?.dataset.cardId);
     if (!card?.data) continue;
     fitChrome(chrome, strip);
     if (!tabDrag) centreTab(strip, card.data.activeId);
@@ -2357,7 +2357,7 @@ setVisibleTab((id) => {
 
 // When a surface announces a tab title, only the tab name is rewritten. The layout does not change, so nothing is redrawn or stored.
 const redrawTabReports = () => {
-  for (const el of document.querySelectorAll(".card[data-card-id]")) {
+  for (const el of document.querySelectorAll("[data-card-id]")) {
     const card = grid?.card(el.dataset.cardId);
     const chrome = el.querySelector(".chrome");
     if (!card?.data || !chrome) continue;
@@ -2550,7 +2550,7 @@ function knownPlugin(id) {
 }
 
 /** The element of a card. The tool buttons and the tab list button are inside it. */
-const cardElement = (id) => plane.querySelector(`.card[data-card-id="${CSS.escape(id)}"]`);
+const cardElement = (id) => plane.querySelector(`[data-card-id="${CSS.escape(id)}"]`);
 
 // default: it is null when there is no fullscreen card.
 export const fullscreenCard = () => view?.fullscreenCard ?? null;

@@ -421,7 +421,7 @@ function gridState() {
   // The cards of the grid in workbench order (docs/spec/groups.md#status-and-queries); a card that has no element yet is not reported.
   const cards = tree.order().filter(({ node }) => !node).map(({ id }) => {
     const card = grid.card(id);
-    const el = plane.querySelector(`.card[data-card-id="${CSS.escape(id)}"]`);
+    const el = plane.querySelector(`[data-card-id="${CSS.escape(id)}"]`);
     if (!card || !el) return null;
     const rect = rects.get(card.id);
     const tabs = tabsOf(card);

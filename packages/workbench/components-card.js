@@ -36,8 +36,6 @@ export function drawCardTextZoom(el, textZoom) {
 export function cardArticle(place) {
   // A window sidebar is the frame sidebarWindow of the spec, and a content card the frame cardFrame; plane.js sets its focus flag.
   const el = place ? sidebarWindowApply(document.createElement("article")) : cardFrameApply(document.createElement("article"));
-  // The card class is the identifier that plane.js and the exposure query for every card, a window sidebar included.
-  el.classList.add("card");
   el.dataset.expose = "core.card";
   if (place) {
     // The head row is sidebarHead of the spec, which draws no line below it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
