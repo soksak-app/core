@@ -545,6 +545,12 @@ func (s *Shell) homeFootLabel(c *ui.Context, text string) {
 
 // generated:end homeFootLabel
 
+// homeRoom draws the room of the project home, width by height below the title bar, which holds the screen of the home: a column of
+// that size, and items draws its items.
+func (s *Shell) homeRoom(c *ui.Context, width, height float32, items func()) {
+	ui.Column(c).Size(width, height).Children(items)
+}
+
 // generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 // homeScreen draws the screen of the project home on bg1, which scrolls the launcher: a row of no element name, and items draws its items.

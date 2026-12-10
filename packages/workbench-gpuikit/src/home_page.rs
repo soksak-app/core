@@ -2,10 +2,11 @@
 //! line, the search field, the action buttons, the list of the projects that the search matches in their groups or the line that
 //! stands in for them, and the key hint line, which the page composes from the home components.
 
-use gpui_kit::{App, IntoElement, KeyBinding, ParentElement, Pixels};
+use gpui_kit::{App, IntoElement, KeyBinding, Pixels};
 use serde_json::{Value, json};
 
 use crate::{
+    components::Parts as _,
     components_controls::{Badge, ControlsButton, Tone, Variant},
     components_home::{
         HomeActionButton, HomeActions, HomeBrand, HomeCloneProgress, HomeEntry, HomeEntryHint,
@@ -70,7 +71,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         )
         .on_press(draw.press(name, json!({})))
     };
-    let actions = HomeActions::new(look.frame).children([
+    let actions = HomeActions::new(look.frame).parts([
         button("core.home.add", "새 프로젝트", "plus", true),
         button("core.home.open-folder", "폴더 열기", "folder", false),
         button("core.home.import", "git 저장소 가져오기", "refresh", false),
@@ -192,8 +193,8 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         bound,
         [
             HomeBrand::new(look.frame)
-                .child(HomeLogo::new("brand-logo", "soksak", look.frame))
-                .child(HomeQuestion::new("어디서 시작할까?", look.frame))
+                .part(HomeLogo::new("brand-logo", "soksak", look.frame))
+                .part(HomeQuestion::new("어디서 시작할까?", look.frame))
                 .into_any_element(),
             search.into_any_element(),
             actions.into_any_element(),

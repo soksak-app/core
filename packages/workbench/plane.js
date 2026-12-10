@@ -1878,9 +1878,7 @@ function fitGroupHead(head) {
   // as a tab is measured; no render happens between the writes.
   const nameEl = head.querySelector(".group__name");
   parts.groupNameDraw(nameEl, { fold: false });
-  nameEl.style.flex = "0 0 auto";
-  const name = nameEl.getBoundingClientRect().width;
-  nameEl.style.removeProperty("flex");
+  const name = parts.groupNameWidth(nameEl);
   const acts = head.querySelector(".chrome__acts");
   const edges = chromeEdges(CHROME, {
     width: head.clientWidth,

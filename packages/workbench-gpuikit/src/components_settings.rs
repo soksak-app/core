@@ -8623,6 +8623,7 @@ impl RenderOnce for SettingsSurface {
             .flex_col()
             .text_size(self.look.length("set-text"))
             .line_height(gpui_kit::relative(d.number("line-height")))
+            .word_break_keep_all()
             .text_color(p.fg)
             .children(self.children)
     }

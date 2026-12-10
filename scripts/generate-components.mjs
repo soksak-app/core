@@ -393,7 +393,8 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // page; mygo and gpuikit give the width of a box to the rows that read it.
 // A row of document (document: true) is the root of the components in a document of its own, as the surface of a view: on the page it
 // and every element inside it size by the border box, and its texts keep every word whole (word-break keep-all), as a layer does; mygo
-// keeps the words whole too. A gpuikit box is a border box already, and its text layout has no whole-word break of its own.
+// keeps the words whole too. A gpuikit box is a border box already, and it gives its texts word_break_keep_all of the gpui-pre fork,
+// which they inherit (F1987-40.33).
 // A row of fillHeight is as high as its container, and a column of scroll scrolls its items in that height, as the settings menu does.
 // A row of grow takes the room that its container leaves, from no least size, as the main column and the pane of the settings tab do.
 // A row of minHeight (a chrome metric) is at least that high, as the name line of a plugin row is (F1987-8.82) and a file row of the
@@ -12245,6 +12246,8 @@ function rustLook(component, look, indent) {
   // A text pre keeps its lines, as every text of GPUI does, and wraps each as anywhere. A selectable text is the SelectableText of
   // gpui-base (rustComponent), whose selection the text selection layer of the window holds (WindowRoot, F1987-8.61).
   if (look.wrap === "pre") calls.push(".min_w_0()");
+  // A text keep keeps its words whole, as the page's word-break keep-all does: word_break_keep_all of the gpui-pre fork (F1987-40.33).
+  if (look.wrap === "keep") calls.push(".word_break_keep_all()");
   if (look.underline === true) calls.push(".underline()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
   if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");
@@ -12570,7 +12573,7 @@ function rustRange(component) {
   const { change } = component.parts;
   const changeField = change === undefined ? undefined : rustSnake(change);
   const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: gpui_kit::Entity<${slider}::SliderState>`, `${label}: SharedString`,
-    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook", ...(change === undefined ? [] : [`${changeField}: Option<crate::components::RangeChange>`])];
+    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook", ...(change === undefined ? [] : [`${changeField}: Option<RangeChange>`])];
   const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &gpui_kit::Entity<${slider}::SliderState>`, `${label}: impl Into<SharedString>`,
     ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook"];
   const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", `${label}: ${label}.into()`,
@@ -12605,7 +12608,7 @@ function rustRange(component) {
     "    }",
     // The change of the range runs with the value at each move and with done at the release (F1987-30.12).
     ...(change === undefined ? [] : ["", `    /// on_${changeField} runs ${changeField} with the value at each move of the range and with done at its release.`,
-      `    pub fn on_${changeField}(mut self, ${changeField}: crate::components::RangeChange) -> Self {`, `        self.${changeField} = Some(${changeField});`, "        self", "    }"]),
+      `    pub fn on_${changeField}(mut self, ${changeField}: RangeChange) -> Self {`, `        self.${changeField} = Some(${changeField});`, "        self", "    }"]),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -14415,11 +14418,17 @@ function rustRowText(component) {
   if (look.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.line)})))`);
   // A surface that names the font of its texts gives them its size, its line and its color too, as the settings tab does (F1987-31.10);
   // each text of gpuikit takes its font stack itself, which a div does not pass on.
-  if (look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line)) {
+  // The keep wrap of the text look, and a row of document, give every text inside the row keep-all, as GPUI inherits the text style of
+  // a div (F1987-40.33); a surface gives it beside its line.
+  const keepAll = look.text?.wrap === "keep" || look.document === true;
+  const surface = look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line);
+  if (surface) {
     if (look.text.size !== undefined) calls.push(`.text_size(${rowLength(look.text.size)})`);
     if (look.text.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.text.line)})))`);
+    if (keepAll) calls.push(".word_break_keep_all()");
     if (look.text.color !== undefined) calls.push(`.text_color(${rustColor(component, look.text.color, "p")})`);
   }
+  if (keepAll && !surface) calls.push(".word_break_keep_all()");
   // The declared shadow: black at its opacity, its y below the row and blurred by its blur, as the list of a select casts it.
   // A shadow of steps reads its steps from the look, at the frame factor of a row of the frame (F1987-8.65).
   if (typeof look.shadow === "object") {
@@ -15800,9 +15809,6 @@ function rustTextComponent(component) {
   } else if (component.look.breaks === "path") {
     // A text of a path draws a zero-width space after each separator, and its binder keeps the text as it is (F1987-8.18).
     lines.push(bare ? `            .child(crate::components::path_breaks(self.${text.name}.clone()))` : `            .child(crate::components::path_breaks(self.${text.name}.clone()));`);
-  } else if (component.look.wrap === "keep") {
-    // A text that keeps its words whole joins the letters of Hangul, Han and kana, as the page word-break keep-all does (F1987-40.24).
-    lines.push(bare ? `            .child(crate::components::kept_words(self.${text.name}.clone()))` : `            .child(crate::components::kept_words(self.${text.name}.clone()));`);
   } else if (component.look.selectable === true) {
     if (bare || component.element === null) throw new Error(`${SPEC}: component ${component.name}: a selectable text is a named text`);
     const [focus, share, bg] = [rustColor(component, SELECTION.of), `declarations().share(${JSON.stringify(SELECTION.mix)})`, rustColor(component, SELECTION.with)];
@@ -16631,7 +16637,7 @@ function rustSpecBuilder(component, method, name, type) {
   // A spec node commits the draft of its field through its surface (spec_input), so it takes no value hook of the caller (F1987-7.76).
   if (method === "on_value") return null;
   // spec_slider of a spec node subscribes to the events of its range itself, so its range takes no change (F1987-30.12).
-  if (method === "on_change" && type === "crate::components::RangeChange") return null;
+  if (method === "on_change" && type === "RangeChange") return null;
   // A spin button of a spec node runs no step of its keys: a spec node has no command for it (F1987-7.83).
   if (method === "on_step") return null;
   // A spec node holds no scroller of its own, so a followed text of a spec node takes no scroll handle (F1987-36.12).
