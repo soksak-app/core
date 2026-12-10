@@ -23,8 +23,8 @@ func toastBodyNode(f *tabShell, body string) (ui.ElementNode, bool) {
 	return found, ok
 }
 
-// TestTheToastBodyIsDrawnInFg: the body text of a toast is drawn in the token fg, as the design's .c-toast draws its text in fg
-// (docs/design/settings-projects-plugins.html, line 324). The toast is raised with a message whose text after its title is the body.
+// TestTheToastBodyIsDrawnInFg: the text of a toast is drawn in the token fg2, the color of toastText in docs/spec/components/toast.json
+// (.toast__text of the page). The toast is raised with a message whose text after its title is the body.
 func TestTheToastBodyIsDrawnInFg(t *testing.T) {
 	f := noticeShell(t, nil, "first failed: body text")
 	f.run(t, "core.settings.theme", `{"name":"midnight","mode":"dark"}`)
@@ -34,11 +34,12 @@ func TestTheToastBodyIsDrawnInFg(t *testing.T) {
 	if !ok {
 		t.Fatalf("the toast body is not drawn; texts %q", f.tester.Texts())
 	}
-	fg, fg3 := themeToken(t, "midnight", "dark", "fg"), themeToken(t, "midnight", "dark", "fg3")
-	if closeMarkPixels(f, node, fg) == 0 {
-		t.Fatalf("the toast body draws no fg %v pixel", fg)
+	fg, fg2 := themeToken(t, "midnight", "dark", "fg"), themeToken(t, "midnight", "dark", "fg2")
+	if closeMarkPixels(f, node, fg2) == 0 {
+		t.Fatalf("the toast body draws no fg2 %v pixel", fg2)
 	}
-	if n := closeMarkPixels(f, node, fg3); n > 0 {
-		t.Fatalf("the toast body draws %d fg3 %v pixels, want fg only", n, fg3)
+	// The edges of the glyphs blend fg2 into the background, so they pass darker tokens such as fg3; none is as light as fg.
+	if n := closeMarkPixels(f, node, fg); n > 0 {
+		t.Fatalf("the toast body draws %d fg %v pixels, want fg2", n, fg)
 	}
 }
