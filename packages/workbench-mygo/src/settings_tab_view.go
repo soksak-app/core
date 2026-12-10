@@ -616,6 +616,8 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		match := s.matchSettings(store, w.find)
 		model.results = &settingsResultsStatus{Settings: match.keys(), Plugins: match.installed, Catalog: len(match.catalog)}
 		model.searchTitle, model.searchLine = fmt.Sprintf("“%s” 찾기", w.find), searchCountLine(match)
+		// The head of a search result names the query with the heading core.settings-tab.title (docs/spec/settings.md#search).
+		b.element("core.settings-tab.title", "", model.searchTitle)
 		if err := s.buildSearch(b, w.find, match); err != nil {
 			return nil, err
 		}
@@ -625,6 +627,13 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	}
 	if err := s.pageBuilders()[w.page](b); err != nil {
 		return nil, err
+	}
+	// The head names the page with the heading core.settings-tab.title: the name of the shown plugin on its page, and the declared
+	// title of a core page (docs/spec/settings.md#page-head).
+	if model.pluginHead != nil {
+		b.element("core.settings-tab.title", "", model.pluginHead.name)
+	} else {
+		b.element("core.settings-tab.title", "", s.pageHeadTitle())
 	}
 	// The head shows the scope segment only while a project is selected, on a page with a setting that a project can override; a page with
 	// settings and none that a project can override shows the global badge core.settings-tab.badge in its place; Installed and Browse have no scope control
@@ -705,6 +714,10 @@ func (b *settingsBuilder) group(name, text string, rows ...settingsRow) {
 		}
 	}
 	b.model.groups = append(b.model.groups, settingsGroup{name: name, text: text, rows: rows})
+	// A group with a name draws it as the heading core.settings-tab.section-title (docs/spec/settings.md#rows).
+	if name != "" {
+		b.element("core.settings-tab.section-title", "", name)
+	}
 }
 
 // row is a row of one control. A setting that the project overrides adds its reset button in the project tab and its mark in
@@ -1369,6 +1382,24 @@ func namedControls(controls []*SettingsControl) []*SettingsControl {
 			listed := *control
 			listed.Options = append([]string{""}, control.Options...)
 			control = &listed
+		}
+		// A box that a component draws around its control is an element before it, as the page lists the box before the field that it
+		// holds: the box core.settings-tab.search-box of a Search, keyed by the element name of the menu search or by the command of a
+		// plugin Search; the box core.settings-tab.number-box of the value of a Slider; and the radio group
+		// core.settings-tab.browse-categories of the category chips (docs/spec/settings.md#controls).
+		switch {
+		case control.kind == controlText && control.searchable:
+			box := &SettingsControl{Name: "core.settings-tab.search-box", Index: counts["core.settings-tab.search-box"], Key: text(control.Name),
+				Label: control.kbd, kind: controlElement}
+			if control.Name == "core.settings-tab.item-search" {
+				box.Key = control.Key
+			}
+			counts[box.Name]++
+			named = append(named, box)
+		case control.kind == controlSlider:
+			part(control, "core.settings-tab.number-box", control.unit, false)
+		case control.kind == controlChips:
+			part(control, "core.settings-tab.browse-categories", "", false)
 		}
 		named = append(named, control)
 		switch control.kind {
