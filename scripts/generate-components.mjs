@@ -276,7 +276,8 @@ const RANGE_THUMB_KEYS = Object.freeze(["diameter", "ring", "color", "ringColor"
 const FIELD_TYPES = Object.freeze(["text", "number"]);
 // The look of a field over the look of a text: its height (the line of a text step and twice a space step), its border, its background
 // and its radius, the color of its placeholder, and the end of the line that its text keeps to, as the value box of a slider (F1987-6.12).
-const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius", "placeholder", "align"]);
+// spin none hides the spin buttons that the page draws inside an input of the type number; mygo and gpuikit draw none (F1987-55.01).
+const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius", "placeholder", "align", "spin"]);
 // The text look of a field: its font, its size, its weight, its color and its structure; a field is one line, so it takes no wrap, no line
 // and no box.
 const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono", ...STRUCTURE_KEYS]);
@@ -2850,8 +2851,10 @@ export function readSpec(spec, declaration) {
       }
     } else if (kind === "field") {
       // A field draws its text look, its height, its border, its background, its radius and the color of its placeholder.
-      const { height, border, background, radius, placeholder, align, ...rest } = component.look;
+      const { height, border, background, radius, placeholder, align, spin, ...rest } = component.look;
       onlyKeys(name, "the look", component.look, [...FIELD_TEXT_KEYS, ...FIELD_LOOK_KEYS]);
+      if (spin !== undefined && spin !== "none") refuse(name, `the look spin ${spin} is not none`);
+      if (spin !== undefined && component.parts.type !== "number") refuse(name, "the look spin needs a field of the type number");
       look("the look", rest);
       // A height and a radius may also be chrome metrics, as the field of a text of the settings is field-h high with the radius set-r,
       // as the box of a select (F1987-7.70).
@@ -9846,6 +9849,8 @@ function pageFieldRules(component) {
   if (look.radius !== undefined) declarations.push(`border-radius:var(--${look.radius})`);
   const rules = [`${selector}{${declarations.join(";")}}`];
   if (look.placeholder !== undefined) rules.push(`${selector}::placeholder{color:${pageColor(component, look.placeholder)}}`);
+  // A number field of spin none hides the spin buttons of the input (F1987-55.01).
+  if (look.spin === "none") rules.push(`${selector}::-webkit-inner-spin-button,${selector}::-webkit-outer-spin-button{margin:0;-webkit-appearance:none}`);
   // The rows of a field of several lines wrap their content, which the field holds whole, and grow downward by the handle.
   if (several !== undefined) {
     rules.push(`textarea.${component.targets.page.class}{display:block;height:auto;padding-top:var(--${several.padding});padding-bottom:var(--${several.padding});`

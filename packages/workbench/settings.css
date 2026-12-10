@@ -556,6 +556,7 @@ button.set-step:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 
 /* generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 input.set-num{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1);width:var(--w-step-number);text-align:right;border:0;background:none;color:var(--fg)}
+input.set-num::-webkit-inner-spin-button,input.set-num::-webkit-outer-spin-button{margin:0;-webkit-appearance:none}
 input.set-num:focus{outline:none}
 input.set-num:disabled{cursor:not-allowed}
 /* generated:end controlsStepValue */
@@ -577,6 +578,7 @@ input.set-num:disabled{cursor:not-allowed}
 
 /* generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 input.set-num-box{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1) 0 var(--u-3);width:var(--fill);text-align:right;min-width:0;border:0;background:none;color:var(--fg)}
+input.set-num-box::-webkit-inner-spin-button,input.set-num-box::-webkit-outer-spin-button{margin:0;-webkit-appearance:none}
 input.set-num-box:focus{outline:none}
 input.set-num-box:disabled{cursor:not-allowed}
 /* generated:end controlsSliderValue */
@@ -609,14 +611,6 @@ input.set-search-input:focus{outline:none}
 /* generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-kbd__text{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end controlsSearchKeyText */
-
-.set-num-box::-webkit-inner-spin-button,
-.set-num-box::-webkit-outer-spin-button,
-.set-num::-webkit-inner-spin-button,
-.set-num::-webkit-outer-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
-}
 
 /* generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-select-w{position:relative;width:var(--fill)}

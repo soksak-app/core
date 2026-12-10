@@ -1158,7 +1158,8 @@
           "u-0",
           "u-1"
         ],
-        "align": "end"
+        "align": "end",
+        "spin": "none"
       },
       "states": [
         {
@@ -1373,7 +1374,8 @@
           "u-0",
           "u-3"
         ],
-        "align": "end"
+        "align": "end",
+        "spin": "none"
       },
       "states": [
         {

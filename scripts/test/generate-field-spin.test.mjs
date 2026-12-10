@@ -26,7 +26,7 @@ test("the reader takes the look spin none of a number field and refuses another 
   assert.throws(() => read(field("controlsSliderValue", "shown")), /the look spin shown is not none/);
   const text = field("controlsSliderValue", "none");
   text.parts.type = "text";
-  text.role = null;
+  text.role = "textbox";
   assert.throws(() => read(text), /the look spin needs a field of the type number/);
 });
 
