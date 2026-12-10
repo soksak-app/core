@@ -135,7 +135,7 @@ test("--apply override with --dry names the rules that leave, those that move an
     // A rule that leaves is an override of the repository whose block draws it for the element of its own selector.
     const overrides = new Set(repositoryLooseRules({ selectors: sheetSelectors(), classes: [], contexts: [] }).rules.filter((rule) => rule.class === "override").map((rule) => rule.selector));
     const drawnByBlock = dry.stdout.split("\n").filter((line) => line.startsWith("leaves, ")).map((line) => line.slice("leaves, drawn by its block: ".length).split(/\s/)[0]);
-    assert.ok(drawnByBlock.length > 0);
+    // The apply of 27.111 removed the three that the merged tip drew twice; a later change may give others.
     for (const selector of drawnByBlock) assert.ok(overrides.has(selector), selector);
     assert.match(dry.stdout, /^the page draws the same: (\d+) rules leave, (\d+) move into the spec, (\d+) stay\n--dry: nothing is written$/m);
     const [leaving, moving, staying] = dry.stdout.match(/the page draws the same: (\d+) rules leave, (\d+) move into the spec, (\d+) stay/).slice(1).map(Number);
