@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertPart, matchRate, missingOf } from "../spec-from-page.mjs";
+import { convertPart, cssRules, matchRate, missingOf } from "../spec-from-page.mjs";
 
 // The page as it drew the five parts by hand, before the generator wrote them (integrate/batch-2-F1987 at 8f202e6289): the converter reads
 // hand code, and the truth is the spec that was written from it.
@@ -133,4 +133,11 @@ test("a nested row of an account is a row child of its key that holds the parts 
   assert.deepEqual(todo.filter((item) => item.what === "readSpec" && /row holds|child|nested|slot/.test(item.why)), []);
   // settingsSetList is drawn from its spec now; the converter reads no generated block as hand code (F1987-27), so its draft is no
   // longer compared here.
+});
+
+test("cssRules splits a selector list outside its parentheses and keeps the body of a rule as written (F1987-27.96)", () => {
+  // A comma inside :is() separates the alternatives of the pseudo class, not two selectors; scripts/style-oracle.mjs ranks each selector.
+  assert.deepEqual(cssRules(":is(.a, .b) > .c, button.d{color:red;padding:0 1px !important}"), [
+    { selectors: [":is(.a, .b) > .c", "button.d"], decls: [["color", "red"], ["padding", "0 1px !important"]], media: null, body: "color:red;padding:0 1px !important" },
+  ]);
 });

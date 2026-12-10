@@ -483,6 +483,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["chromeSettingsChipClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeSettingsChipClose(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
 	}
+	kinds["chromeBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.chromeBar(c, n.Expose, specLength(n, "height"), specLength(n, "controls"), func() {}, children)
+	}
 	kinds["chromeBarAdd"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBarAdd(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"), specTextOr(n, "place", "project"))
 	}
@@ -1127,6 +1130,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["chromeBellCount"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["chromeSettingsChipOpen"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeSettingsChipClose"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeBar"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "controls", Kind: "length", Required: true}}
 	props["chromeBarAdd"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["pickerLayer"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["pickerHead"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

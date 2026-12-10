@@ -1,0 +1,489 @@
+#!/usr/bin/env node
+// The loose hand rules of the workbench stylesheets: the rules that no part of the inventory names (F1987-27.90). Each rule is classified
+// into exactly one class by its selectors, the first that applies in this order:
+//   dead      a class or an id that the rule requires is named by no page code, and no element of the recorded page cases carries it
+//             (scripts/page-dom.mjs reads them), so no element can match the rule;
+//   base      the rule names no class or id (html, body, :root, *, element selectors): a global rule with no part;
+//   holder    page code builds the element by hand: the rule belongs to a part of the inventory that the page draws by hand, or to a
+//             part that does not exist yet, which needs the inventory part and a spec component;
+//   override  a generated block of a spec part draws the element the rule names, or the holder of it: the rule belongs in the look,
+//             the state or the modifier of that component.
+// The element a rule draws is the subject of its selector, else the nearest compound above it that names a class. The page code is the
+// workbench and plugin kit sources (JS, MJS and HTML outside the tests), which name the classes of the elements; a class that a dynamic
+// prefix builds (`bar-tab__${kind}`) counts as named. The report and an apply read the record of the page cases:
+//   node scripts/loose-rules.mjs --record            runs the tests that play a case and writes build/loose-rules/page-dom.json
+//   node scripts/loose-rules.mjs --report            the table of the loose rules; writes nothing
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { FAMILIES, blocksOf, repositorySpec } from "./generate-components.mjs";
+import { INVENTORY, coverage, unplacedRules } from "./component-coverage.mjs";
+import { baseClassOf, convertClass, creatorsOf, cssRules, groupOf, lookOf, missingOf, pageSources, sortHandParts } from "./spec-from-page.mjs";
+import { capturePageDom, elementKey, filesOf, indexSelectors, matchesOf, selectorTable } from "./page-dom.mjs";
+import { cascadeOf, compoundsOf, declarationsOf, differences, hasState, simpleOf, specificity, splitTop } from "./style-oracle.mjs";
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const CODE_DIRS = Object.freeze(["packages/workbench", "packages/plugin-api"]);
+const CODE_EXTENSIONS = /\.(m?js|html)$/;
+const SKIPPED = new Set(["test", "node_modules", "dist"]);
+/** The record of the elements of the recorded page cases, which --report and an apply read; SOK_LOOSE_RULES_RECORD names another. */
+export const RECORD = join(ROOT, "build/loose-rules/page-dom.json");
+/** The family of the draft of a class that no part names, by the stylesheet that holds its rule. */
+const FAMILY_OF_SHEET = Object.freeze({ "settings.css": "settings", "home.css": "home" });
+
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The class and id names of a selector, each once, in the order of the selector; attribute values are no names. */
+export function namesOf(selector) {
+  const plain = selector.replace(/\[[^\]]*\]/g, "");
+  const names = [...plain.matchAll(/[.#](-?[_a-zA-Z][\w-]*)/g)].map((match) => match[0]);
+  return [...new Set(names)];
+}
+
+/** The names that a selector requires: those outside the negations and the alternatives of :not, :is, :where and :has. */
+export function requiredNamesOf(selector) {
+  let plain = selector.replace(/\[[^\]]*\]/g, "");
+  let before;
+  do {
+    before = plain;
+    plain = plain.replace(/:(?:not|is|where|has)\([^()]*\)/g, " ");
+  } while (plain !== before);
+  return namesOf(plain);
+}
+
+/**
+ * Whether page code names the class or id by its complete name, or, when dynamic is set, by a prefix of it that ends at a separator
+ * and is followed by a quote or ${: a builder of ids and of classes names many a class it never builds, so the prefix counts only
+ * when no record of the page cases tells which classes the elements carry.
+ */
+function namedIn(code, name, dynamic) {
+  const bare = name.slice(1);
+  const token = (text) => new RegExp(`(?<![\\w-])${escape(text)}(?![\\w-])`).test(code);
+  if (token(bare)) return true;
+  if (!dynamic) return false;
+  for (let at = 1; at < bare.length; at += 1) {
+    if (!/[-_]/.test(bare[at - 1])) continue;
+    const prefix = bare.slice(0, at);
+    if (new RegExp(`(?<![\\w-])${escape(prefix)}(?=["'\`$])`).test(code)) return true;
+  }
+  return false;
+}
+
+/**
+ * The classes that the generated blocks of the stylesheets name, as a map from the bare name to the component whose block names it:
+ * a class that the subject of a rule of a block carries comes first, then a class that a block names elsewhere in a selector.
+ * files gives {path, text} of each stylesheet.
+ */
+export function generatedNames(files) {
+  const owners = new Map();
+  const subjects = new Map();
+  for (const { path, text } of files) {
+    for (const { component, block } of blocks(text, path)) {
+      for (const name of namesOf(block)) if (!owners.has(name.slice(1))) owners.set(name.slice(1), component);
+      for (const { selectors } of cssRules(block)) {
+        for (const selector of selectors) {
+          for (const { kind, name } of simpleOf(compoundsOf(selector).at(-1))) {
+            if (kind === "class" && !subjects.has(name)) subjects.set(name, component);
+          }
+        }
+      }
+    }
+  }
+  return new Map([...owners, ...subjects]);
+}
+
+/** The generated blocks of a stylesheet as {component, block} with the text of the block in the place of its lines. */
+function blocks(text, path) {
+  const lines = text.split("\n");
+  return [...blocksOf(text, path)].map(([component, block]) => ({ component, block: lines.slice(block.start, block.end + 1).join("\n") }));
+}
+
+/**
+ * The names of the element a selector draws: the classes of its subject, else those of the nearest compound above it that names a
+ * class; the ids of the selector when it names no class.
+ */
+export function subjectClassesOf(selector) {
+  const compounds = compoundsOf(selector);
+  const classesOf = (compound) => simpleOf(compound).filter(({ kind }) => kind === "class").map(({ name }) => name);
+  const classes = [compounds.at(-1), ...compounds.slice(0, -1).reverse()].flatMap(classesOf);
+  return classes.length > 0 ? classes : namesOf(selector).filter((name) => name.startsWith("#")).map((name) => name.slice(1));
+}
+
+/**
+ * The class of one selector, with what it targets: {class, target, subject}. target is the component of an override, the part of the
+ * inventory of a holder, or null for a base rule and for a holder that needs a part; subject is the class of the element the rule
+ * draws. The world is {code, generated, carried, creators, parts, hand}: the page code, the classes of the generated blocks, the
+ * classes the elements of the page cases carry (null without a record), the page functions that create an element of a class, the
+ * parts of the inventory and, when known, the names of those the page draws by hand.
+ */
+export function classOfSelector(selector, world) {
+  const names = namesOf(selector);
+  const missing = requiredNamesOf(selector).find((name) => !namedBy(world, name));
+  if (missing !== undefined) return { class: "dead", target: null, subject: null, why: `${missing} is named by no page code and no element of the page cases carries it` };
+  if (names.length === 0) return { class: "base", target: null, subject: null, why: "the rule names no class or id" };
+  const subjects = subjectClassesOf(selector);
+  for (const cls of subjects) {
+    // Page code that builds the element by hand draws it, whatever a generated block writes for the class elsewhere.
+    const part = handPartOf(cls, world);
+    if (part !== undefined) return { class: "holder", target: part, subject: subjects[0], why: part === null ? `page code builds .${cls} by hand and no part of the inventory names it` : `page code builds .${cls} by hand: the part ${part}` };
+    if (world.generated.has(cls)) return { class: "override", target: world.generated.get(cls), subject: subjects[0], why: `${world.generated.get(cls)} of the spec generates .${cls}` };
+  }
+  return { class: "holder", target: null, subject: subjects[0], why: `an element of the page cases carries .${subjects[0]} and neither the spec nor a part of the inventory names who draws it` };
+}
+
+/**
+ * Whether a class or an id of a selector is alive: a generated block names it, the page code names it, a page function creates an
+ * element of it, or an element of the page cases carries it. Without a record (carried is null) a dynamic prefix of the page code
+ * names a class too; with one, the elements that carry a class are the record's.
+ */
+const namedBy = (world, name) => world.generated.has(name.slice(1)) || (world.carried ?? new Set()).has(name.slice(1)) || namedIn(world.code, name, world.carried === null)
+  || (name.startsWith(".") && world.creators(name.slice(1)).length > 0);
+
+/**
+ * The part of the inventory that draws a class by hand on the page: the part whose page place is a function that creates an element
+ * of the class, else the part whose first page class it is; undefined when the page does not draw the class by hand, null when it
+ * does and no part of the inventory names it.
+ */
+function handPartOf(cls, world) {
+  const creators = world.creators(cls);
+  const places = new Set(creators);
+  const byCreator = world.parts.find((part) => (part.page ?? []).some(({ file, symbol }) => file.endsWith(".js") && places.has(`${file}:${symbol}`)));
+  // A part that names the class and draws it by hand on the page; a part the page draws from the spec does not.
+  const byClass = world.parts.find((part) => baseClassOf(part) === cls && (world.hand === null || world.hand.has(part.name)));
+  if (byCreator !== undefined) return byCreator.name;
+  if (creators.length > 0) return null;
+  return byClass === undefined ? undefined : byClass.name;
+}
+
+const PRECEDENCE = Object.freeze(["override", "holder", "base", "dead"]);
+
+/**
+ * Classifies each loose rule (as unplacedRules gives it: file, line, selector, head, body) into one class. A rule with several selectors
+ * takes the class of its selectors that are not dead, the first of the precedence override, holder, base; a rule whose selectors are
+ * all dead is dead. Returns the rules with class, target, subject and why.
+ */
+export function classifyRules(rules, world) {
+  return rules.map((rule) => {
+    const head = rule.head ?? rule.selector;
+    const parts = splitTop(head, ",").map((selector) => ({ selector, ...classOfSelector(selector, world) }));
+    const live = parts.filter((part) => part.class !== "dead");
+    const best = PRECEDENCE.find((klass) => live.some((part) => part.class === klass)) ?? "dead";
+    return { ...rule, class: best, selectors: splitTop(head, ","), ...((live.find((part) => part.class === best) ?? parts[0])) };
+  });
+}
+
+/** The text of the page code: the JS, MJS and HTML sources of the code directories, without the tests. */
+export function codeOf(root = ROOT) {
+  const out = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      if (SKIPPED.has(entry.name)) continue;
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(path);
+      else if (CODE_EXTENSIONS.test(entry.name)) out.push(readFileSync(join(root, path), "utf8"));
+    }
+  };
+  for (const dir of CODE_DIRS) walk(dir);
+  return out.join("\n");
+}
+
+/** The stylesheets of the families, each as {path, text}. */
+export function stylesheetsOf(root = ROOT) {
+  const paths = [...new Set(Object.values(FAMILIES).map((family) => family?.css).filter((path) => typeof path === "string"))];
+  return paths.map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }));
+}
+
+/** The selector texts of the stylesheets, each once: the selectors of their rules in the order of the sheets. */
+export function sheetSelectors(files = stylesheetsOf()) {
+  return files.flatMap(({ text }) => cssRules(text).flatMap(({ selectors }) => selectors.flatMap((list) => splitTop(list, ",").map((selector) => selector.replace(/\s+/g, " ")))));
+}
+
+/**
+ * The record of the elements of the recorded page cases as the repository holds it, or null when there is none or the page sources
+ * changed since it was taken: the classes its elements carry are then those of another page. path names the record.
+ */
+export function readRecord(path = process.env.SOK_LOOSE_RULES_RECORD ?? RECORD) {
+  let record;
+  try {
+    record = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return null;
+  }
+  return record.sources !== undefined && record.sources !== pageSourcesHash() ? null : record;
+}
+
+/** The hash of the page sources and of the tests that play a case: what a record depends on. */
+export function pageSourcesHash(root = ROOT) {
+  return createHash("sha256").update(filesOf("packages/workbench", root)
+    .filter((file) => /\.(m?js|css|html)$/.test(file))
+    .map((file) => `${file}\n${readFileSync(join(root, file), "utf8")}`).join("\n")).digest("hex");
+}
+
+/**
+ * What the classification reads of the repository: {code, generated, carried, creators, parts}. record is the record of the page
+ * cases or null; creators names, for a class, the page functions that create an element of it as file:symbol, outside the
+ * generated blocks of the page code.
+ */
+export function worldOf(root = ROOT, record = null) {
+  const read = (path) => readFileSync(join(root, path), "utf8");
+  const { listing, code } = pageSources(read);
+  const cache = new Map();
+  return {
+    code: codeOf(root),
+    generated: generatedNames(stylesheetsOf(root)),
+    carried: record === null ? null : new Set(record.classes ?? []),
+    creators(cls) {
+      if (!cache.has(cls)) cache.set(cls, creatorsOf(cls, code).map(({ file, fn }) => `${file}:${fn}`));
+      return cache.get(cls);
+    },
+    parts: listing.parts,
+    hand: new Set(coverage(listing, read).filter((state) => state.hosts.page === "hand").map((state) => state.name)),
+  };
+}
+
+// ---- the draft status ---------------------------------------------------------------------------------------------------------------
+
+let componentsByName = null;
+let handDrafts = null;
+const classDrafts = new Map();
+
+/** The component of the spec of a name, or undefined. */
+export function componentOf(name) {
+  if (componentsByName === null) componentsByName = new Map(repositorySpec().map((component) => [component.name, component]));
+  return componentsByName.get(name);
+}
+
+/** The draft of a part the page draws by hand, as scripts/spec-from-page.mjs sorts it: {name, family, group, missing} or null. */
+export function handDraftOf(name) {
+  if (handDrafts === null) handDrafts = new Map(sortHandParts().map((part) => [part.name, part]));
+  return handDrafts.get(name) ?? null;
+}
+
+/** The draft of a class that no part names, for the rule of a holder: {group, missing}. */
+export function classDraftOf(cls, family) {
+  const key = `${family}:${cls}`;
+  if (!classDrafts.has(key)) {
+    const { todo } = convertClass(cls, family);
+    classDrafts.set(key, { group: groupOf(todo), missing: missingOf(todo) });
+  }
+  return classDrafts.get(key);
+}
+
+/**
+ * What the move of an override rule waits for: the todo of its declarations in the look of its component (F1987-27.95), as the
+ * converter writes it. A rule of the class alone is a look; a rule of a state or a modifier the component has is the look of that
+ * state; a rule of a state or a modifier the component lacks, of a pseudo element, or under a holder or a context, is a todo of its own.
+ */
+export function overrideTodo(rule, component) {
+  const decls = cssRules(`.x{${rule.body}}`)[0].decls;
+  return rule.selectors.flatMap((selector) => {
+    const compounds = compoundsOf(selector);
+    const simple = simpleOf(compounds.at(-1));
+    const base = component.targets.page.class;
+    const modifier = simple.filter(({ kind }) => kind === "class").map(({ name }) => name).find((name) => name.startsWith(`${base}--`));
+    if (simple.some(({ kind }) => kind === "pseudoElement")) return [{ kind: "generator", where: selector, what: "pseudo element", why: "a part drawn by a pseudo element of a rule, which no part kind draws" }];
+    if (modifier !== undefined) {
+      const name = modifier.slice(base.length + 2).replace(/-([a-z0-9])/g, (_, letter) => letter.toUpperCase());
+      return (component.modifiers ?? []).some((each) => each.modifier === name) ? lookOf(decls, component.parts.kind, selector).todo
+        : [{ kind: "generator", where: selector, what: `modifier ${name}`, why: `the component has no modifier ${name}` }];
+    }
+    if (simple.some(({ kind }) => ["pseudo", "attr"].includes(kind))) {
+      const known = (component.states ?? []).map(({ state }) => state);
+      // A rule of a state the component has is the look of that state.
+      if (simple.every(({ kind, name }) => kind === "class" || (kind === "pseudo" && known.includes(name)))) return lookOf(decls, component.parts.kind, selector).todo;
+      return [{ kind: "state", where: selector, what: decls.map(([property, value]) => `${property}: ${value}`).join("; "), why: "a state rule; the spec needs its flag and state" }];
+    }
+    if (compounds.length > 1) return [{ kind: "conditional", where: selector, what: decls.map(([property, value]) => `${property}: ${value}`).join("; "), why: "a rule of a holder, a descendant or a media query" }];
+    return lookOf(decls, component.parts.kind, selector).todo;
+  });
+}
+
+/**
+ * The draft status of a rule in its target: A its declarations are look fields, B only gestures and states wait, C a field the
+ * generator lacks first, with missing, what it waits for. "-" for a dead rule and "base" for a base rule. The world gives the
+ * component of an override, the draft of a part drawn by hand and the draft of a class no part names.
+ */
+export function statusOf(rule, world = {}) {
+  if (rule.class === "dead") return { status: "-", missing: [] };
+  if (rule.class === "base") return { status: "base", missing: [] };
+  if (rule.class === "holder") {
+    const draft = rule.target === null
+      ? (world.classDraftOf ?? classDraftOf)(rule.subject, FAMILY_OF_SHEET[rule.file.split("/").at(-1)] ?? "menu")
+      : (world.handDraftOf ?? handDraftOf)(rule.target);
+    return draft === null ? { status: "no draft", missing: [] } : { status: draft.group, missing: draft.missing ?? [] };
+  }
+  const todo = overrideTodo(rule, (world.componentOf ?? componentOf)(rule.target));
+  return { status: groupOf(todo), missing: missingOf(todo) };
+}
+
+/** The row of the report of a classified rule: the rule, its place, its class, its target and its draft status with what it waits for. */
+export function reportRow(rule, world = {}) {
+  const target = { dead: "-", base: "-", override: rule.target, holder: rule.target ?? `new part .${rule.subject}` }[rule.class];
+  const { status, missing } = statusOf(rule, world);
+  return { rule: rule.selector, at: `${rule.file}:${rule.line}`, class: rule.class, target, status, missing: missing.join("; ") };
+}
+
+/** The classified loose rules of the repository with their status, read with the record of the page cases; {rules, record, world}. */
+export function repositoryLooseRules(record = readRecord(), root = ROOT) {
+  const world = worldOf(root, record);
+  return { rules: classifyRules(unplacedRules(), world), record, world };
+}
+
+/**
+ * The rules of stylesheets in the order the page loads them: {selectors: [[text, specificity]], decls, condition, order}. sheets is
+ * one stylesheet or a list of them; a rule inside an at-rule of a condition keeps the text of the condition.
+ */
+export function rulesOf(sheets) {
+  const rules = [];
+  for (const text of typeof sheets === "string" ? [sheets] : sheets) {
+    for (const { selectors, body, media } of cssRules(text)) {
+      rules.push({
+        selectors: selectors.flatMap((list) => splitTop(list, ",").map((selector) => {
+          const bare = selector.replace(/\s+/g, " ");
+          return [bare, specificity(bare)];
+        })),
+        decls: declarationsOf(body),
+        condition: media,
+        order: rules.length,
+      });
+    }
+  }
+  return rules;
+}
+
+/**
+ * The elements of documents of markup that a selector of the table matches: {key, sets, inline}, the last the declarations of the
+ * style attribute of the element or null.
+ */
+function elementsOfMarkup(markup, table) {
+  const { JSDOM } = createRequire(join(ROOT, "packages/workbench/package.json"))("jsdom");
+  const index = indexSelectors(table);
+  const out = [];
+  for (const html of markup) {
+    const window = new JSDOM(html).window;
+    for (const element of window.document.querySelectorAll("*")) {
+      const sets = matchesOf(element, table, index);
+      if (Object.keys(sets).length === 0) continue;
+      const texts = Object.fromEntries(Object.entries(sets).map(([state, ids]) => [state, ids.map((id) => table[id].text)]));
+      // A style attribute of only spaces holds no declaration.
+      const style = element.getAttribute("style");
+      out.push({ key: elementKey(element), sets: texts, inline: style === null || declarationsOf(style).length === 0 ? null : declarationsOf(style) });
+    }
+    window.close();
+  }
+  return out;
+}
+
+/**
+ * The elements of a record of scripts/page-dom.mjs: its contexts with the texts of the selectors in place of their numbers and the
+ * declarations of the style attribute of each element, which the record keeps by the names of their properties. rules are the rules
+ * of the two states of the stylesheets: a selector that the record does not hold was matched on no element, so the record is refused.
+ */
+function elementsOfRecord(record, ...states) {
+  const textOf = new Map(record.selectors.map((text, id) => [id, text]));
+  const held = new Set(record.selectors);
+  for (const rule of states.flat()) {
+    for (const [text] of rule.selectors) {
+      if (!held.has(text)) throw new Error(`the record holds no match of the selector ${text}: take it again with every selector of the stylesheets before and after`);
+    }
+  }
+  return record.contexts.map(([key, sets]) => ({
+    key,
+    sets: Object.fromEntries(Object.entries(sets).map(([state, ids]) => [state, ids.map((id) => textOf.get(id))])),
+    inline: inlineOfKey(key),
+  }));
+}
+
+/** The declarations of the style attribute of an element as its name keeps them: each property it sets, with a value the record does not hold. */
+function inlineOfKey(key) {
+  const names = /\{([^}]*)\}/.exec(key.split(" < ")[0])?.[1].split(",").filter(Boolean) ?? [];
+  return names.length === 0 ? null : names.map((name) => [name, "<style attribute>", false]);
+}
+
+/**
+ * The cascaded values of one element in each state and under each condition a rule it matches stands in: state → Map(property →
+ * value). byText maps the text of a selector to the rules that hold it. In the engaged state a selector that names no state matches
+ * the same elements as in the rest state.
+ */
+function cascadedOf(byText, { sets, inline }) {
+  const out = {};
+  for (const [state, texts] of Object.entries(sets)) {
+    const form = state.split(" ")[0];
+    const rest = form === "on" ? (sets[`rest${state.slice("on".length)}`] ?? []).filter((text) => !hasState(text)) : [];
+    const matched = new Set([...texts, ...rest]);
+    const touched = new Map();
+    for (const text of matched) {
+      for (const rule of byText.get(text) ?? []) {
+        if (!touched.has(rule.condition)) touched.set(rule.condition, new Set());
+        touched.get(rule.condition).add(rule);
+      }
+    }
+    for (const [condition, rules] of touched) out[condition === null ? state : `${state} ${condition}`] = cascadeOf([...rules], matched, inline);
+  }
+  return out;
+}
+
+/**
+ * What two states of the stylesheets draw apart (F1987-27.92): for each element, the cascaded value of each property before and
+ * after, in the rest state, in the engaged state, for each pseudo element and under each condition of an at-rule. The elements are
+ * the elements of a record of scripts/page-dom.mjs, or else each element of the documents of markup. Each difference names the
+ * element, the state, the property and both values; an empty list means the two states draw the same. properties limits the
+ * properties read; without it the oracle reads each property a declaration sets.
+ */
+export function drawnDifferences({ before, after, markup = null, record = null, properties = null }) {
+  const states = [rulesOf(before), rulesOf(after)];
+  const table = selectorTable(states.flatMap((rules) => rules.flatMap((rule) => rule.selectors.map(([text]) => text))));
+  const elements = record === null ? elementsOfMarkup(markup, table) : elementsOfRecord(record, ...states);
+  const found = [];
+  for (const element of elements) {
+    const [first, second] = states.map((rules) => {
+      const byText = new Map();
+      for (const rule of rules) for (const [text] of rule.selectors) {
+        if (!byText.has(text)) byText.set(text, []);
+        byText.get(text).push(rule);
+      }
+      return new Map([[element.key, cascadedOf(byText, element)]]);
+    });
+    const drawn = differences(first, second);
+    found.push(...(properties === null ? drawn : drawn.filter((each) => properties.includes(each.property))));
+  }
+  return found;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [mode, arg] = process.argv.slice(2);
+  if (mode === "--record") {
+    // The selectors of the stylesheets as the page loads them: a rule that moves changes them, so an apply records again.
+    const out = arg ?? RECORD;
+    const selectors = [...new Set(sheetSelectors())];
+    const record = await capturePageDom({ selectors });
+    mkdirSync(join(out, ".."), { recursive: true });
+    writeFileSync(out, JSON.stringify({ selectors, ...record, sources: pageSourcesHash(), head: execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim() }));
+    const failed = record.failed.map(({ file, code }) => `${file} (${code ?? "killed"})`).join(", ");
+    console.log(`${record.contexts.length} elements of ${record.tests} tests that play a page case carry ${record.classes.length} classes; ${record.unsupported.length} selectors jsdom cannot match`);
+    console.log(`${record.failed.length} tests ended with another code than 0 under the capture${failed === "" ? "" : `: ${failed}`}`);
+    console.log(`the record is at ${out}`);
+  } else if (mode === "--report") {
+    const record = readRecord(arg);
+    if (record === null) {
+      console.error(`no record of the page cases at ${arg ?? RECORD}, or the page sources changed since it was taken: run node scripts/loose-rules.mjs --record`);
+      process.exit(2);
+    }
+    const rows = repositoryLooseRules(record).rules.map((rule) => reportRow(rule));
+    const columns = ["rule", "at", "class", "target", "status", "missing"];
+    const width = (key) => Math.min(60, Math.max(key.length, ...rows.map((row) => String(row[key]).length)));
+    const widths = Object.fromEntries(columns.map((key) => [key, width(key)]));
+    console.log(columns.map((key) => key.padEnd(widths[key])).join("  "));
+    for (const row of rows) console.log(columns.map((key) => String(row[key]).padEnd(widths[key])).join("  "));
+    const count = (of) => rows.filter(of).length;
+    const classes = ["dead", "override", "holder", "base"].map((klass) => `${klass} ${count((row) => row.class === klass)}`).join(", ");
+    const statuses = ["A", "B", "C"].map((status) => `${status} ${count((row) => row.status === status)}`).join(", ");
+    console.log(`${rows.length} loose hand rules: ${classes}; drafts: ${statuses}`);
+  } else {
+    console.error("usage: node scripts/loose-rules.mjs --record [<path> | --report [<path>]");
+    process.exit(2);
+  }
+}

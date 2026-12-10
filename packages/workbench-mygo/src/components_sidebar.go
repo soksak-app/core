@@ -413,29 +413,27 @@ type SidebarMetrics struct {
 	// text of a chip in the font stack TabFont, TabPadY and TabPadX its padding, TabRadius its radius and TabBg its background; TabGap
 	// is the gap between the chips, TabsMb the margin below the row, and TabMissOpacity the opacity of the chip of a missing section.
 	TabText, TabPadY, TabPadX, TabRadius, TabGap, TabsMb, TabMissOpacity float32
-	// TabRingW and TabRingMix are the width and the accent share of the ring of the selected chip, an inset shadow that takes no room
-	// (set-tab-ring-w and set-tab-ring-mix).
-	TabRingW, TabRingMix float32
-	TabFont              string
-	TabBg                ui.Color
-	HeadH                float32
+	// TabRingMix is the accent share of the ring of the selected chip, an inset shadow that takes no room (set-tab-ring-mix).
+	TabRingMix float32
+	TabFont    string
+	TabBg      ui.Color
+	HeadH      float32
 	// SidebarHeadGap is the gap between the items of the head of a window sidebar, the design .sb-h metric sidebar-head-gap; the head is
 	// HeadH high, the head of a card (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	SidebarHeadGap float32
 	FootH          float32
 	SectionMinH    float32
-	// SectionHeadWeight and SectionHeadFont are the weight and the font stack of the name of a section, which the page draws in the font of
-	// the system whatever font the settings choose.
-	SectionHeadWeight float32
-	SectionHeadFont   string
+	// TabWeight and TabWeightOn are the weights of the text of a chip and of the selected chip, which sidebarTab draws (weight-regular
+	// and weight-strong). SectionHeadFont is the font stack of the name of a section, which the page draws in the font of the system
+	// whatever font the settings choose.
+	TabWeight, TabWeightOn float32
+	// TabLine is the line height of the text of a chip as a share of its size (sidebar-section-line), rounded up as sidebarTab draws it.
+	TabLine         float32
+	SectionHeadFont string
 	// SectionHeadLine is the line height of the name of a section, the ratio of the chrome metrics that every text of the workbench has.
 	SectionHeadLine float32
 	// ChipOnMix is the share of the accent that the selected tab of a `tabs` set takes as its background (the design .c-seg-b.on).
 	ChipOnMix float32
-	// SectionHeadMix and SectionHeadHoverMix are the shares of the text color over the card in a section band, and in a band under
-	// the pointer.
-	SectionHeadMix      float32
-	SectionHeadHoverMix float32
 	// StatusPad is the side padding of a status line; its gap is the step u-3 of the generated sidebarStatus. BorderWidth and
 	// StatusText follow the settings of the window: the width of a line and the size of a caption.
 	StatusPad, BorderWidth, StatusText float32
@@ -451,11 +449,11 @@ type SidebarMetrics struct {
 func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width float32) float32 {
 	rows, x := float32(1), float32(0)
 	for _, id := range frame.Order {
-		name, weight := id, int(metrics.SectionHeadWeight)
+		name, weight := id, int(metrics.TabWeight)
 		if section, ok := sectionOf(frame, id); ok {
 			name = section.Name
 			if section.ID == frame.Tab {
-				weight = 600
+				weight = int(metrics.TabWeightOn)
 			}
 		}
 		chip := spanWidth(c, ui.Span{Text: name, Size: metrics.TabText, Font: metrics.TabFont, Weight: weight}) + 2*metrics.TabPadX

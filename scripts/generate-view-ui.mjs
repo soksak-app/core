@@ -79,7 +79,7 @@ export const SELECT_METRICS = Object.freeze(["set-pop-gap", "set-pop-edge"]);
 const withoutComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** Splits text at each separator outside parentheses, brackets and quotes. */
-function splitTop(text, separator) {
+export function splitTop(text, separator) {
   const parts = [];
   let depth = 0;
   let quote = null;

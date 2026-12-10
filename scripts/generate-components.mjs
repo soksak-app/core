@@ -206,7 +206,7 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head"]);
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
 const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line"]);
 // A group is the frame and the body of a group card: the body fill of its level, its frame line over its header, the frame of an owned
@@ -357,8 +357,14 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
   : typeof value === "string" ? `FontWeight(declarations().number(${JSON.stringify(value)}))` : `FontWeight(${value}.)`);
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href, and pre holds the text of a file (F1987-7.18).
-// A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66).
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "aside", "style"]);
+// A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66), and h1 to h6 a heading of that level, as the title of a
+// folding section (F1987-27.75), which every host draws as a heading (headingTag).
+/** The level of the heading tag h1 to h6 of the page target of a part, which every host draws as a heading of it; none for another tag. */
+const headingTag = (component) => {
+  const tag = component.targets?.page?.tag;
+  return typeof tag === "string" && /^h[1-6]$/.test(tag) ? Number(tag.slice(1)) : undefined;
+};
+const PAGE_TAGS = Object.freeze(["span", "strong", "h1", "h2", "h3", "h4", "h5", "h6", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "aside", "style"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -412,7 +418,7 @@ const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
 const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", "hidden", "scrollInto", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", "scrollInto", "titleBar", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -960,12 +966,14 @@ export function readSpec(spec, declaration) {
     // A border is no element: it is the edge of the box that holds it (F1987-8.35).
     if (kind === "border" && component.element !== null) refuse(name, "a border has no element name");
     if (kind === "body" && (component.element !== null || component.role !== null)) refuse(name, "a body has no element name and no role");
+    // A seat is no element: a host stands a native surface of its own at it (F1987-27.79).
+    if (kind === "seat" && (component.element !== null || component.role !== null)) refuse(name, "a seat has no element name and no role");
     // An outline is no element: it draws a line over other elements and takes no pointer (F1987-32.12).
     if (kind === "outline" && (component.element !== null || component.role !== null)) refuse(name, "an outline has no element name and no role");
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1317,6 +1325,9 @@ export function readSpec(spec, declaration) {
           if (!Object.hasOwn(declaration.icons ?? {}, icon)) refuse(name, `the icon table names ${icon} for ${value}, which is no declared icon`);
         }
       }
+    } else if (kind === "seat") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.params.length > 0) refuse(name, "a seat takes no parameter: its host places its own surface at it");
     } else if (kind === "body") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
@@ -2097,6 +2108,13 @@ export function readSpec(spec, declaration) {
       } else if (value.padX !== undefined) metric(name, "padX", value.padX);
       for (const key of ["gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key]);
       if (value.sticky !== undefined && value.sticky !== true) refuse(name, "the look sticky is not true");
+      // A title bar names the length parameter of the width of the window controls, which it keeps beyond the start of its padding
+      // (F1987-27.81).
+      if (value.titleBar !== undefined) {
+        if (kind !== "row" || params.get(value.titleBar)?.kind !== "length") refuse(name, `the look titleBar ${value.titleBar} is no length parameter of a row`);
+        if (bare) refuse(name, "a title bar needs an element name");
+        if (!Array.isArray(value.padding)) refuse(name, "a title bar needs a padding, beyond whose start it keeps the window controls");
+      }
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js), or the line of
       // a text step or a named line step between the top and the bottom side of the padding of the row (space padding), which the height
       // of the component gives a layout of each host (F1987-6.46, F1987-6.48).
@@ -2451,6 +2469,12 @@ export function readSpec(spec, declaration) {
       if (!Number.isFinite(Number(chrome[opacity]))) refuse(name, `the look opacity ${opacity} is no chrome number`);
       if (component.states.length > 0) refuse(name, "a countdown has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a countdown has no modifier");
+    } else if (kind === "seat") {
+      // The seat lies below the title bar (top chrome), over the full width and down to the bottom of the window, at a chrome layer.
+      onlyKeys(name, "the look", component.look, ["layer", "top"]);
+      if (!/^\d+$/.test(chrome[component.look.layer] ?? "")) refuse(name, `the look layer ${component.look.layer} is no chrome z-index`);
+      if (component.look.top !== "chrome") refuse(name, `the look top ${component.look.top} of a seat is not chrome, the bottom of the title bar`);
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a seat has no state and no modifier");
     } else if (kind === "body") {
       onlyKeys(name, "the look", component.look, BODY_LOOK_KEYS);
       if (BODY_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a body needs ${BODY_LOOK_KEYS.join(", ")}`);
@@ -3751,6 +3775,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "corners") return pageCornersFactory(component);
   if (component.parts.kind === "outline") return pageOutlineFactory(component);
   if (component.parts.kind === "body") return pageBodyFactory(component);
+  if (component.parts.kind === "seat") return pageSeatFactory(component);
   if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipFactory(component);
   if (component.parts.kind === "gutter") return pageGutterFactory(component);
@@ -4401,10 +4426,22 @@ function pageRowFactory(component) {
     ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
     ...flagModifiers.map((flag) => `  root.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${kebab(flag.name)}`)}, ${flag.name});`),
     ...choices.map((param) => `  root.dataset.${param.name} = ${param.name};`),
-    ...(list === undefined ? [] : ["  const doc = root.ownerDocument;", ...pageChildNodes(component, list, "root", true)]),
+    ...(list === undefined ? (component.look.titleBar === undefined ? [] : ["  const doc = root.ownerDocument;", ...pageTitleBarDrag(component, ["  root.append();"])])
+      : ["  const doc = root.ownerDocument;", ...pageTitleBarDrag(component, pageChildNodes(component, list, "root", true))]),
     "  return root;",
     "}",
   ].join("\n") + (component.place === undefined ? "" : pagePlaceFunction(component)) + pageBars(component);
+}
+
+/**
+ * The nodes of a row with the drag layer of a title bar first (F1987-27.81): a div of the class <class>__drag under the items, which the page
+ * host makes the area that moves the window, so a press on an item never moves it.
+ */
+function pageTitleBarDrag(component, lines) {
+  if (component.look.titleBar === undefined) return lines;
+  const at = lines.findLastIndex((line) => line.startsWith("  root.append("));
+  return ["  const dragEl = doc.createElement(\"div\");", `  dragEl.className = ${JSON.stringify(`${component.targets.page.class}__drag`)};`, ...lines.slice(0, at),
+    lines[at].replace("  root.append(", "  root.append(dragEl, ").replace("dragEl, )", "dragEl)"), ...lines.slice(at + 1)];
 }
 
 /** Whether a value of a tone is a ring {ring: token}, which a dot draws as an inset ring of the width bw and no fill (F1987-6.81). */
@@ -5861,6 +5898,56 @@ function rustCorners(component) {
     "                div().absolute().left(x).top(y).w(width).h(height).bg(color)",
     "            }))",
     "    }",
+    "}",
+  ].join("\n");
+}
+
+// ---- seat (F1987-27.79) ---------------------------------------------------------------------------------------------------------------------
+// A seat is the place of a native surface that a host stands itself, as the seat of a plugin dialog (docs/spec/native-surfaces.md#dialog-seat):
+// the content of the window below the title bar, at its chrome layer. The host places the surface at the box of the seat.
+
+/** The layer of a seat, its chrome z-index. */
+const seatLayer = (component) => CHROME_METRICS[component.look.layer];
+
+/** The factory of a seat on the page: the element that the compositor places the surface of the seat in, at the layer of the seat. */
+function pageSeatFactory(component) {
+  return [
+    ...["/**", ...commentLines(" *", `Creates ${component.summary} in the document doc, whose native surface stands at the layer ${component.look.layer}.`), " */"],
+    `export function ${component.name}Element(doc) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.dataset.nativeLayer = ${JSON.stringify(seatLayer(component))};`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rule of a seat on the page: fixed in the window below the title bar row (--chrome-row), to its sides and bottom, at its layer. */
+function pageSeatRules(component) {
+  return `.${component.targets.page.class}{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-row);z-index:var(--${component.look.layer})}`;
+}
+
+/** The box of a seat on the Shell of mygo: the content of a window of width by height below the title bar. */
+function goSeat(component) {
+  return [
+    ...commentLines("//", `${component.name} is ${component.summary}: the box of the content of a window of width by height below the title bar, at which mygo places the native view of the seat over every other element.`),
+    `func (s *Shell) ${component.name}(width, height float32) layout.Rect {`,
+    "\ttop := s.chromeHeight()",
+    "\treturn layout.Rect{X: 0, Y: float64(top), W: float64(width), H: float64(max(0, height-top))}",
+    "}",
+  ].join("\n");
+}
+
+/** The frame and the layer of a seat in gpuikit: the content of a window of width by height below its title bar of row high. */
+function rustSeat(component) {
+  const snake = component.name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+  return [
+    ...rustDoc("", `${snake.toUpperCase()}_LAYER is the layer of ${component.summary}, ${component.look.layer}.`),
+    `pub const ${snake.toUpperCase()}_LAYER: u8 = ${seatLayer(component)};`,
+    "",
+    ...rustDoc("", `${snake} returns the frame (x, y, w, h) of ${component.summary}: the content of a window of width by height below its title bar of row high.`),
+    `pub fn ${snake}(row: f64, width: f64, height: f64) -> (f64, f64, f64, f64) {`,
+    "    (0., row, width, (height - row).max(0.))",
     "}",
   ].join("\n");
 }
@@ -9404,6 +9491,7 @@ function pagePartRulesOf(component) {
   if (component.parts.kind === "corners") return pageCornersRules(component);
   if (component.parts.kind === "outline") return pageOutlineRules(component);
   if (component.parts.kind === "body") return pageBodyRules(component);
+  if (component.parts.kind === "seat") return pageSeatRules(component);
   if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipRules(component);
   if (component.parts.kind === "gutter") return pageGutterRules(component);
@@ -9591,7 +9679,16 @@ function pagePartRulesOf(component) {
     // A row of the look hidden keeps its hidden attribute over its display, as the surface state of a card once its surface is ready
     // (F1987-32.17); mygo and gpuikit draw no row that the caller hides.
     const hiddenRule = look.hidden === true ? [`${selector}[hidden]{display:none}`] : [];
-    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...documentBox, ...frame, ...hover, ...focus, ...states, ...shown, ...hoverLook, ...overlay, ...modified,
+    // A title bar is the title bar row that frame-text.js measures (--chrome-row), selects no text, and keeps the width of the window controls, the root
+    // property --<length>-w that the page host sets, beyond the start of its padding. Its drag layer lies under its items; an item that is
+    // no button passes a press on its empty room to the drag layer, and its own items take theirs (F1987-27.81).
+    const drag = `.${component.targets.page.class}__drag`;
+    const start = look.titleBar === undefined ? undefined : paddingSides(look.padding)[3];
+    const titleBar = look.titleBar === undefined ? [] : [
+      `${selector}{position:relative;height:var(--chrome-row);user-select:none;padding-left:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--${kebab(look.titleBar)}-w))}`,
+      `${drag}{position:absolute;inset:0;z-index:0}`, `${selector} > :not(${drag}){position:relative;z-index:1}`,
+      `${selector} > :not(${drag}):not(button){pointer-events:none}`, `${selector} > :not(${drag}):not(button) > *{pointer-events:auto}`];
+    return [...root, `${selector}{${out.join(";")}}`, ...titleBar, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...documentBox, ...frame, ...hover, ...focus, ...states, ...shown, ...hoverLook, ...overlay, ...modified,
       // The breakpoints follow the rules of the nested rows, whose looks they change at the same specificity (F1987-31.10).
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true), ...breakpoints].join("\n");
   }
@@ -9968,6 +10065,8 @@ function goStructure(look, frame = false, depth = "depth", box = false) {
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
+  // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+  if (look.titleBar !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}${look.titleBar}`;
   if (look.padding !== undefined && !box) chain += `.Padding(${sides.join(", ")})`;
   if (look.margin !== undefined) chain += `.Margin(${paddingSides(look.margin).map(length).join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
@@ -10543,6 +10642,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "corners") return goCorners(component);
   if (component.parts.kind === "outline") return goOutline(component);
   if (component.parts.kind === "body") return goBody(component);
+  if (component.parts.kind === "seat") return goSeat(component);
   if (component.parts.kind === "rename") return goRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return goChip(component);
   if (component.parts.kind === "gutter") return goGutter(component);
@@ -10615,6 +10715,8 @@ function goRow(component) {
   const prelude = optional ? `at := c\n\tif ${component.element} != "" {\n\t\tat = s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})\n\t}\n\t` : "";
   let chain = pressedRow ? `s.binder.PressAll(c, ${component.element}, ${item === undefined ? '""' : item.name}, steps...).${kindOf}()`
     : `ui.${kindOf}(${bare ? "c" : optional ? "at" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
+  // A row of a heading tag of the page is a heading of its level (F1987-27.76).
+  if (headingTag(component) !== undefined) chain += `.Role(ui.RoleHeading).Level(${headingTag(component)})`;
   // A layer is an overlay root, whose presses the binder gives to the pointer sequence of the window, over the whole window (F1987-8.64).
   if (look.layer !== undefined) chain = `s.binder.Watched(${chain}).Absolute().Left(0).Top(0).Right(0).Bottom(0)`;
   const track = (value) => (isShrinkTrack(value) ? `ui.Fixed(${length(value.shrink)}).Shrink()` : isFillTrack(value) ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
@@ -10666,6 +10768,8 @@ function goRow(component) {
   if (padX !== undefined) chain += `.Padding(0, ${padX}, 0, ${padX})`;
   // A row draws its border on itself, so its padding and its widths are its own and no box of a text is around it (F1987-6.98).
   chain += goStructure(look, look.frame === true, depth, false) + goSelf(look);
+  // A title bar moves the window; mygo gives a press on an item to the item (F1987-27.81).
+  if (look.titleBar !== undefined) chain += ".DragWindow()";
   // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;
@@ -11528,9 +11632,11 @@ function goIconMethod(component) {
   // A state of a flag draws its color and its background over the look while its flag is set, and the hover over them.
   // A disabled button draws no hover, is dim and shows the cursor not-allowed (F1987-32.05).
   const off = flagStates(component).find((state) => state.state === "disabled");
+  // A disabled state of no opacity is not dim, as the switches of the title bar (F1987-27.83).
   if (off !== undefined) {
-    const opacity = off.look.opacity.startsWith("alpha-") ? `s.step(${JSON.stringify(off.look.opacity)})` : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(off.look.opacity)}, ""))`;
-    lines.push(`\tif ${flagOf(component, "disabled").name} {`, `\t\tbutton.Opacity(${opacity}).Cursor(ui.CursorNotAllowed)`, "\t}");
+    const opacity = off.look.opacity === undefined ? "" : off.look.opacity.startsWith("alpha-") ? `.Opacity(s.step(${JSON.stringify(off.look.opacity)}))`
+      : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(off.look.opacity)}, "")))`;
+    lines.push(`\tif ${flagOf(component, "disabled").name} {`, `\t\tbutton${opacity}.Cursor(ui.CursorNotAllowed)`, "\t}");
   }
   const hovered = off === undefined ? "button.Hovered()" : `button.Hovered() && !${flagOf(component, "disabled").name}`;
   // A state over the hover draws its color again after the hover.
@@ -11839,6 +11945,8 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
     paddingSides(look.padding).forEach((side, at) => {
       const indent = at === 3 && look.indent !== undefined ? `${step(look.indent)} * self.${rustSnake(depth)} as f32` : null;
       if (indent !== null) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}${indent})`);
+      // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+      else if (at === 3 && look.titleBar !== undefined) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}self.${rustSnake(look.titleBar)})`);
       else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
@@ -13350,6 +13458,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "corners") return rustCorners(component);
   if (component.parts.kind === "outline") return rustOutline(component);
   if (component.parts.kind === "body") return rustBody(component);
+  if (component.parts.kind === "seat") return rustSeat(component);
   if (component.parts.kind === "rename") return rustRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return rustChip(component);
   if (component.parts.kind === "gutter") return rustGutter(component);
@@ -13561,9 +13670,9 @@ function rustIconComponent(component) {
       // An optional text into title is the tooltip while it is not empty (F1987-32.05).
       : ["            .tipped(", `                if self.${rustSnake(intoOf(component, "title").name)}.is_empty() {`, `                    self.${text.name}.clone()`,
         "                } else {", `                    self.${rustSnake(intoOf(component, "title").name)}.clone()`, "                },", "                self.look.look(),", "            )"]),
-    // A disabled button is dim and shows the cursor not-allowed (F1987-32.05).
+    // A disabled button is dim and shows the cursor not-allowed (F1987-32.05); a disabled state of no opacity is not dim (F1987-27.83).
     ...(dim === undefined ? [] : [`            .when(self.${off.name}, |button| {`,
-      `                button.opacity(${dim.opacity.startsWith("alpha-") ? `self.look.step(${JSON.stringify(dim.opacity)})` : `declarations().number(${JSON.stringify(dim.opacity)})`}).cursor_not_allowed()`, "            })"]),
+      `                button${dim.opacity === undefined ? "" : `.opacity(${dim.opacity.startsWith("alpha-") ? `self.look.step(${JSON.stringify(dim.opacity)})` : `declarations().number(${JSON.stringify(dim.opacity)})`})`}.cursor_not_allowed()`, "            })"]),
     ...flagStates(component).filter((state) => state.look.background !== undefined)
       .map((state) => `            .when(self.${flagOf(component, state.state).name}, |button| button.bg(${rustColor(component, state.look.background)}))`),
     // The state disabled dims the button and shows its cursor while its flag is set (F1987-33.12).
@@ -13914,6 +14023,8 @@ function rustRow(component) {
   calls.push(...rustPlaceCalls(component));
   // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
   calls.push(...rustStructure(look, (name) => `self.look.length(${JSON.stringify(name)})`, depths[0]), ...rustSelf(look));
+  // A title bar is the area of the window that moves it; gpui gives a press on an item to the item (F1987-27.81).
+  if (look.titleBar !== undefined) calls.push(".window_control_area(gpui_kit::WindowControlArea::Drag)");
   const tracks = grid ? rustGridTracks(look, rowLength) : [];
   if (grid) calls.push(".grid_template_cols(cols)", ...(look.rows === undefined ? [] : [".grid_template_rows(rows)"]));
   // A row of the height of its padding has the height that its function gives a layout (F1987-6.46).
@@ -14184,6 +14295,9 @@ function rustRow(component) {
         : bare && scrolls.length > 0 && !scrollX ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
           ...calls.map((call, at) => `                    ${at === calls.length - 1 ? `${call},` : call}`), "            )",
           `            .child(gpui_kit::base::Scrollbar::vertical(&self.${scrolls[0]}))`]
+        // A bare row of a heading tag of the page is an accessible heading of its level, of the id of its kind (F1987-27.76).
+        : bare && headingTag(component) !== undefined ? ["        crate::components::accessible(", `            div().id(ElementId::Name(${JSON.stringify(component.name)}.into())),`,
+          '            "heading",', "            SharedString::default(),", "        )", `        .aria_level(${headingTag(component)})`, ...calls.map((call) => `        ${call}`)]
         : bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]
           // rustfmt keeps a short chain on the line of its last call when only that call breaks, as the AutoFillGrid of a bare row.
           : overflowLast !== null ? overflowLast
@@ -16334,7 +16448,7 @@ function pageSpecKinds(components) {
 // A named icon is the activity of a holder of the workbench, whose element name and key no prop of a spec node carries (F1987-34.37).
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
-  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
+  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border" && component.parts.kind !== "seat"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
   && !(component.parts.kind === "row" && component.behaviors.includes("press")) && !(component.parts.kind === "icon" && component.element !== null) && !(component.family === "generic" && component.kind === undefined);
 

@@ -33,19 +33,19 @@ export function projectHome(doc = document) {
 }
 
 /**
- * The window chrome: the brand, the project tabs and the frequently used switches. Depending on the settings, the project tabs stand here or
- * go to the vertical rail on the left. The drag area covers all the empty space of the bar and the buttons and tabs stand above it: if the
- * bar itself were marked, its children would inherit the mark and the window would move under a pressed button. The colour of the icon
- * tile of the logo is fixed, and its letters follow the mode color brand-text of chromeBrand.
+ * The window chrome, the generated chromeBar: the brand, the project tabs and the frequently used switches. Depending on the settings, the
+ * project tabs stand here or go to the vertical rail on the left. The drag layer of the bar is the area that index.html makes move the
+ * window. The colour of the icon tile of the logo is fixed, and its letters follow the mode color brand-text of chromeBrand.
  */
 export function chromeBar(doc = document) {
-  const bar = part("header", null, "chrome-bar", { "data-expose": "core.chrome.bar" }, doc);
   // The logo is the button chromeBrand of docs/spec/components/menu.json, which index.html binds to core.projects.browse.
   const brand = chromeBrandElement(doc, { name: "core.chrome.projects", label: "soksak", icon: "brand-logo" });
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
-  bar.append(part("div", "winDrag", "chrome-bar__drag", {}, doc), brand, part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip,
-    chromeToolsApply(part("div", "chromeActs", "", {}, doc)));
+  const bar = chromeBarElement(doc, { brand: [brand],
+    children: [part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip, chromeToolsApply(part("div", "chromeActs", "", {}, doc))] });
+  bar.dataset.expose = "core.chrome.bar";
+  bar.querySelector(":scope > .chrome-bar__drag").id = "winDrag";
   return bar;
 }
 
@@ -145,11 +145,6 @@ export function activityIconElement(doc, { name, activity = "idle", label, iconO
 }
 // generated:end activityIcon
 
-/** The seat of a dialog: the slot that the dialog surface is placed in, over every other surface. */
-export function dialogSeat() {
-  return element("div", "dialog-seat slot");
-}
-
 /** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
 export function layerSeat() {
   return element("div", "layer-seat slot");
@@ -189,6 +184,18 @@ export function dialogBackdropApply(root) {
   return root;
 }
 // generated:end dialogBackdrop
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/**
+ * Creates the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface in the
+ * document doc, whose native surface stands at the layer dialog-seat-z.
+ */
+export function dialogSeatElement(doc) {
+  const el = doc.createElement("div");
+  el.className = "dialog-seat";
+  el.dataset.nativeLayer = "30";
+  return el;
+}
+// generated:end dialogSeat
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
 export function pickerHeadElement(doc, { text } = {}) {
@@ -470,6 +477,25 @@ export function chromeBarAddElement(doc, { name, text, place = "project" } = {})
   return el;
 }
 // generated:end chromeBarAdd
+// generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the header of the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start in the document doc and returns it. */
+export function chromeBarElement(doc, { brand = [], children = [] } = {}) {
+  return chromeBarApply(doc.createElement("header"), { brand, children });
+}
+
+/** Sets the class and the attributes of chromeBar on root, an element that the caller holds, and returns root. */
+export function chromeBarApply(root, { brand = [], children = [] } = {}) {
+  root.className = "chrome-bar";
+  const doc = root.ownerDocument;
+  const dragEl = doc.createElement("div");
+  dragEl.className = "chrome-bar__drag";
+  const leadEl = doc.createElement("div");
+  leadEl.className = "chrome-bar__lead";
+  leadEl.append(...brand);
+  root.append(dragEl, leadEl, ...children);
+  return root;
+}
+// generated:end chromeBar
 
 // generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the div of a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup in the document doc and returns it. */

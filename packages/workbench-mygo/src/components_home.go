@@ -348,7 +348,7 @@ func (s *Shell) homeRowMain(c *ui.Context, children func()) {
 // homeRowName draws the name button of a project row, which opens the project, in the home name text, bold, with the Open badge of an open
 // project after it, showing label in the color fg. It presses the command command with params under the element name name.
 func (s *Shell) homeRowName(c *ui.Context, name, command, label, item string, params any, badge func()) ui.Element {
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).ShowChildren().AlignItems(ui.Center).Gap(s.metrics.homeNameGap).AlignSelf(ui.Start)
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).ShowChildren().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("home-name-gap", "px"))).AlignSelf(ui.Start)
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
 		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.homeNameText).FixedLineHeight(lineBox(s.metrics.homeNameText, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)

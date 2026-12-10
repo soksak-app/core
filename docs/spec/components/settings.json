@@ -752,7 +752,7 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-fold-title"
+          "class": "set-fold-title", "tag": "h3"
         }
       },
       "files": {

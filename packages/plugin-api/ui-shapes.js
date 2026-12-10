@@ -73,9 +73,9 @@ export function settingsSectionApply(root, { label = "" } = {}) {
 // generated:end settingsSection
 
 // generated:begin settingsFoldTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold) in the document doc and returns it. */
+/** Creates the h3 of the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold) in the document doc and returns it. */
 export function settingsFoldTitleElement(doc) {
-  return settingsFoldTitleApply(doc.createElement("div"));
+  return settingsFoldTitleApply(doc.createElement("h3"));
 }
 
 /** Sets the class and the attributes of settingsFoldTitle on root, an element that the caller holds, and returns root. */

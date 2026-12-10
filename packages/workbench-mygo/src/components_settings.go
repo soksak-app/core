@@ -2871,7 +2871,7 @@ func (s *Shell) settingsSection(c *ui.Context, label string, children func()) {
 // settingsFoldTitle draws the title heading of a folding section, which holds its fold head across the section from its start
 // (.set-group__name--fold): a row of no element name, and head draws its items.
 func (s *Shell) settingsFoldTitle(c *ui.Context, head func()) {
-	ui.Column(c).Padding(0, 0, s.metrics.setGrpTGap, 0).Margin(0, 0, 0, 0).FillWidth().Children(head)
+	ui.Column(c).Role(ui.RoleHeading).Level(3).Padding(0, 0, s.metrics.setGrpTGap, 0).Margin(0, 0, 0, 0).FillWidth().Children(head)
 }
 
 // generated:end settingsFoldTitle
