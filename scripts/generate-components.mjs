@@ -11931,8 +11931,10 @@ function goRow(component) {
   const flows = modified.filter((each) => each.look.flow !== undefined);
   if (modified.length > 0) {
     const goAlign = { start: "ui.Start", center: "ui.Center", end: "ui.End" };
-    let opened = scrolls.length === 0 ? `row := ${chain}`
-      : `row := ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
+    // An overlay block declares row outside its callback, so it assigns the row once within it (F1987-36.11).
+    const overlayRow = component.place?.over === "window";
+    let opened = scrolls.length === 0 ? (overlayRow ? chain : `row := ${chain}`)
+      : `row ${overlayRow ? "=" : ":="} ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
     if (flows.length > 0) {
       const horizontal = look.scroll === true ? chain.replace(/^ui\.Scroll\(c\)/, "ui.Scroll(c).Row()") : chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)");
       opened += `\n\tif ${flows.map((each) => each.go).join(" || ")} {\n\t\trow = ${horizontal}${flows.some((each) => each.look.flow === "wrap") ? ".Wrap()" : ""}\n\t}`;

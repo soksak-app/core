@@ -271,7 +271,7 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 		if named {
 			s.sidebarSet(c, setWidth, setRoom, func() {
 				sidebarNamedSet(c, binder, frame, setWidth, setRoom).Children(sections)
-			}, frame.CardSide == "left", frame.CardSide == "right", frame.CardSide == "top", frame.CardSide == "bottom", false)
+			}, frame.Layout == "list" && frame.Orientation == "horizontal", frame.CardSide == "left", frame.CardSide == "right", frame.CardSide == "top", frame.CardSide == "bottom", false)
 		} else {
 			sidebarPlainSet(c, width, room).Children(sections)
 		}
@@ -430,7 +430,7 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(room - top)}, seat)
 			})
 		}
-	}, false, false, false, false, false)
+	}, false, false, false, false, false, false)
 }
 
 // tabChipHeight is the height of a section tab chip: one line of its text between its vertical padding.

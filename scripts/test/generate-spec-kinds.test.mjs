@@ -93,9 +93,10 @@ test("the props of each kind: a prop whose param has no default is required, and
 });
 
 test("the picker and the select read the depth, the highlight, the icon and the options of a node", () => {
-  assert.match(go, /\ts\.pickerGroup\(c, specText\(n, "group"\), specText\(n, "plane"\), specTextOr\(n, "bounds", "0 0 16 10"\), specText\(n, "label"\), children, specDepth\(n, "depth"\)\)\n/);
+  // The picker heading uses its row key for group; its SVG, bounds and label precede children and depth (F1987-27.68, F1987-27.70, F1987-27.73).
+  assert.match(go, /\ts\.pickerGroup\(c, n\.Item, specText\(n, "plane"\), specTextOr\(n, "bounds", "0 0 16 10"\), specText\(n, "label"\), children, specDepth\(n, "depth"\)\)\n/);
   assert.match(go, /specFlag\(n, "grouped"\), specDepth\(n, "depth"\), specHighlight\(n, "highlighted"\)\)/);
-  assert.match(rust, /PickerGroup::new\(&binder, spec_text\(n, "group"\), spec_text\(n, "label"\), spec_optional_text\(n, "plane"\), spec_depth\(n, "depth"\), look\)\.children\(children\)/);
+  assert.match(rust, /PickerGroup::new\(&binder, n\.item\.clone\(\), spec_text\(n, "label"\), spec_optional_text\(n, "plane"\), spec_depth\(n, "depth"\), look\)\.children\(children\)/);
   assert.match(rust, /PickerItem::new\([^;]*spec_optional_text\(n, "icon"\)[^;]*spec_depth\(n, "depth"\), look\)\.on_press\(spec_press\(&press, n, "press"\)\)\.into_any_element\(\)/);
   assert.match(rust, /ControlsSelect::new\(&binder, n\.expose\.clone\(\), spec_name\(n, "option"\), spec_name\(n, "current"\), spec_select_options\(n, "options"\), look\)/);
 });

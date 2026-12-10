@@ -44,8 +44,20 @@ test("a mark takes an optional element name and an item, which each writer expos
   const gpuikit = writerOf("gpuikit")(component);
   assert.match(gpuikit, /named: Option<\(Rc<Binder>, SharedString\)>,/);
   assert.match(gpuikit, /pub fn named\(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>\) -> Self \{/);
-  assert.match(gpuikit, /let marked = crate::components::accessible\(div\(\)\.id\(id\), "img", name\.clone\(\)\)\n {20}\.flex_none\(\)\n {20}\.child\(mark\);/);
-  assert.match(gpuikit, /Bound::new\(binder, name, marked\)\s+\.item\(self\.item\.clone\(\)\)\s+\.role\("img"\)/);
+  // The div of the named mark takes the role img of the accessibility tree through accessible, as each component does (F1987-46.03).
+  assert.ok(gpuikit.includes([
+    "            Some((binder, name)) => {",
+    '                let id = ElementId::Name(format!("{}/{}", name, self.item).into());',
+    "                Bound::new(",
+    "                    binder,",
+    "                    name,",
+    '                    crate::components::accessible(div().id(id), "img", "")',
+    "                        .flex_none()",
+    "                        .child(mark),",
+    "                )",
+    "                .item(self.item.clone())",
+    '                .role("img")',
+  ].join("\n")), gpuikit);
 });
 
 test("a mark of no element name still takes no item and no role", () => {
