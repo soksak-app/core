@@ -2525,7 +2525,7 @@ fn every_measure_of_the_design_sheet_is_read_from_the_gpuikit_sheet_or_named_wit
 mod fonts;
 
 use soksak_workbench_gpuikit::{
-    components::{FontStack, mono_font},
+    components::{FontStack, mono_font, path_breaks},
     components_settings::plugin_row,
 };
 
@@ -2582,8 +2582,10 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
     let mono = fonts.chosen(&FontStack::declared(declarations().token("ui-mono-font")));
     let family = |text: &str| fonts.line(text);
     let mut findings = Vec::new();
+    // The folder caption lays out its path with a break after each separator (docs/spec/settings.md#page-head, F1987-8.21).
+    let folder = path_breaks("~/project".into());
     for text in [
-        "~/project",
+        &*folder,
         "1",
         "~/.claude/skills/SKILL.md",
         "git - v0.0.3",
@@ -2898,10 +2900,11 @@ fn the_swatch_of_the_shown_theme_is_the_one_checked_radio(app: &mut TestAppConte
 
 use soksak_workbench_gpuikit::components_settings::{ScopeMark, scope_mark};
 
-/// A row draws its scope marks after its control at the end of the control column: the badge of a project value and the badge of a
-/// global setting are elements without a press, the reset control is the icon-only button core.settings-tab.reset titled by the label
-/// of its row, and the chip of a project value is the button core.settings-tab.applied; a press of the reset control or of the chip
-/// runs its handler.
+/// A row draws its scope marks after its control in the control column of set-control-w, whose items wrap (.set-row__control flex-wrap,
+/// settingsRow of the spec): each mark stands after the one before it on its line, or at the start of a lower line when the column is full.
+/// The badge of a project value and the badge of a global setting are groups without a press, the reset control is the icon-only button
+/// core.settings-tab.reset titled by the label of its row, and the chip of a project value is the button core.settings-tab.applied; a press
+/// of the reset control or of the chip runs its handler.
 #[test]
 fn a_row_draws_its_scope_marks_after_its_control() {
     let pane = pane();
@@ -2956,14 +2959,15 @@ fn a_row_draws_its_scope_marks_after_its_control() {
             .unwrap_or_else(|| panic!("no element {name} with bounds"))
     };
     let control = shown("control");
-    let mut left = control.origin.x + control.size.width;
+    let mut before = control;
     for name in names {
         let mark = shown(name);
         assert!(
-            mark.origin.x >= left,
-            "{name} stands after the marks before it"
+            mark.origin.x >= before.origin.x + before.size.width
+                || mark.origin.y >= before.origin.y + before.size.height,
+            "{name} stands after the marks before it, on its line or a lower one"
         );
-        left = mark.origin.x + mark.size.width;
+        before = mark;
     }
     for text in ["alpha 값", "전역 전용", "alpha: forest"] {
         assert!(
@@ -2979,7 +2983,11 @@ fn a_row_draws_its_scope_marks_after_its_control() {
                 .and_then(|element| element.role)
         })
         .collect();
-    assert_eq!(roles, [None, Some("button"), None, Some("button")]);
+    // A badge is the element of the role group, as controlsBadge of docs/spec/components/controls.json declares (F1987-30.19).
+    assert_eq!(
+        roles,
+        [Some("group"), Some("button"), Some("group"), Some("button")]
+    );
     let pressed: Vec<Press> = names
         .iter()
         .flat_map(|name| presses(&tree, name))
@@ -3534,8 +3542,9 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
 
 use soksak_workbench_gpuikit::components_controls::ControlsRowName;
 
-/// The name line of a row is the text ControlsRowName of the spec at set-text and weight 550: the name of a row is as wide and as high as
-/// the name drawn alone, and the description stands under it (docs/spec/settings.md#rows, F1987-7.34).
+/// The name line of a row is the text ControlsRowName of the spec at set-text and weight 550: a line that fills the label column of the
+/// row, the row less its padding set-row-pad-x at each side, the gap set-row-gap and the control column set-control-w (.c-row and .c-ctl of
+/// the design), is as wide and as high as the name drawn alone in a column of that width (docs/spec/settings.md#rows, F1987-7.34).
 #[test]
 fn the_name_of_a_row_is_controls_row_name() {
     let pane = pane();
@@ -3552,9 +3561,15 @@ fn the_name_of_a_row_is_controls_row_name() {
             ))
             .into_any_element()
     });
+    let label = 600.
+        - 2. * metric("set-row-pad-x")
+        - metric("set-row-gap")
+        - metric("set-control-w");
     let (_, alone) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
         div()
-            .w(px(600.))
+            .flex()
+            .flex_col()
+            .w(px(label))
             .child(ControlsRowName::new("모서리", pane.parts))
             .into_any_element()
     });
@@ -3652,8 +3667,9 @@ fn the_box_of_a_status_is_a_list_named_by_its_item(app: &mut TestAppContext) {
 
 use soksak_workbench_gpuikit::components_settings::SettingsBackLink;
 
-/// The back link of a plugin page is SettingsBackLink of the spec: the link in the head is as wide and as high as the link drawn alone,
-/// set-back-pad-y above and below its line (docs/spec/settings.md#plugin-page, F1987-7.36).
+/// The back link of a plugin page is SettingsBackLink of the spec: the link in the head is as wide and as high as the link drawn alone
+/// in a row at the line height of the pane, as every text of the tab takes it (docs/spec/settings.md), set-back-pad-y above and below its
+/// line (docs/spec/settings.md#plugin-page, F1987-7.36).
 #[test]
 fn the_back_link_of_a_plugin_page_is_settings_back_link() {
     let pane = pane();
@@ -3672,9 +3688,13 @@ fn the_back_link_of_a_plugin_page_is_settings_back_link() {
             ))
             .into_any_element()
     });
+    let line = pane.line_height;
     let (alone, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
         div()
+            .flex()
+            .flex_row()
             .w(px(900.))
+            .line_height(gpui_kit::relative(line))
             .child(
                 SettingsBackLink::new(
                     binder,
@@ -3797,7 +3817,9 @@ fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
 }
 
 /// Two sections without a title are two boxes: the box of each is keyed by the key of its section, so GPUI keeps one accessible group
-/// for each and not one for both under the empty name (docs/spec/settings.md#controls, F1987-7.39).
+/// for each and not one for both under the empty name (docs/spec/settings.md#controls, F1987-7.39). Each section is a group named after its
+/// title too, settingsSection of the spec (F1987-31.07), keyed by its section, so the two untitled sections are two groups and their boxes
+/// two more, each the last element of its own key.
 #[gpui_kit::test]
 fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
     app.update(|cx| read_font_families(cx));
@@ -3840,18 +3862,28 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
     cx.run_until_parked();
-    let groups = cx.update(|window, cx| {
+    let groups: Vec<String> = cx.update(|window, cx| {
         window.refresh();
         window.draw(cx).clear(cx);
-        test_support::snapshots(window)
+        let mut keys: Vec<String> = test_support::snapshots(window)
             .into_iter()
             .filter(|snapshot| {
                 snapshot.role() == Some(gpui_kit::Role::Group)
                     && snapshot.label().unwrap_or("").is_empty()
             })
-            .count()
+            .filter_map(|snapshot| match snapshot.path().last() {
+                Some(ElementId::Name(name)) => Some(name.to_string()),
+                _ => None,
+            })
+            .collect();
+        keys.sort();
+        keys
     });
-    assert_eq!(groups, 2);
+    assert_eq!(
+        groups,
+        ["group:first", "group:second", "section:first", "section:second"],
+        "two sections and their two boxes, each its own group"
+    );
 }
 
 /// The row Requires of the page before installation is the line SettingsPluginNeeds of the required plugins, the .pl-v of the design

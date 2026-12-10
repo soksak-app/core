@@ -132,3 +132,13 @@ test("gpuikit reads an opacity outside the scale as a declared number", () => {
   assert.match(rust, /\.opacity\(declarations\(\)\.number\("sidebar-tab-miss-opacity"\)\)/);
   assert.doesNotMatch(rust, /self\.look\.opacity\("sidebar-tab-miss-opacity"\)/);
 });
+
+// A line box of the page takes the whole points of its line height (docs/spec/settings.md): a text of a button of children at a fixed
+// size and a chrome line, as the label of a tab of a tabs set (10.5 at 1.5, 15.75), draws its line rounded down on mygo and gpuikit,
+// 15, while a chrome line at a scale step stays the loose line rounded up, as the caption of a section (F1987-58.06).
+test("a chrome line of a text at a fixed size is the line box of the page on mygo and gpuikit", () => {
+  const drawn = readOne({ ...tab(), parts: { ...tab().parts, children: [{ kind: "text", text: "label",
+    look: { wrap: "none", size: "sidebar-tab-text", line: "sidebar-section-line" } }] } });
+  assert.match(writerOf("mygo")(drawn), /\.FixedLineHeight\(lineBox\([^\n]*s\.metrics\.sidebarSectionLine\)\)/);
+  assert.match(writerOf("gpuikit")(drawn).replace(/\s+/g, ""), /\.line_height\(self\.look\.line_of\(declarations\(\)\.length\("sidebar-tab-text"\),"sidebar-section-line",?\)\)/);
+});

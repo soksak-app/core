@@ -396,7 +396,7 @@ func (s *Shell) sidebarTab(c *ui.Context, name, command, label, item string, par
 	}
 	button.Background(background)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(s.lineUp(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(lineBox(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
 	})
 	return button
 }
@@ -430,7 +430,7 @@ type SidebarMetrics struct {
 	// and weight-strong). SectionHeadFont is the font stack of the name of a section, which the page draws in the font of the system
 	// whatever font the settings choose.
 	TabWeight, TabWeightOn float32
-	// TabLine is the line height of the text of a chip as a share of its size (sidebar-section-line), rounded up as sidebarTab draws it.
+	// TabLine is the line height of the text of a chip as a share of its size (sidebar-section-line), whose line box sidebarTab draws.
 	TabLine         float32
 	SectionHeadFont string
 	// SectionHeadLine is the line height of the name of a section, the ratio of the chrome metrics that every text of the workbench has.
