@@ -614,7 +614,8 @@
         "align": "center",
         "gap": "card-acts-gap",
         "fixed": true,
-        "push": "end"
+        "push": "end",
+        "hidden": true
       },
       "states": [],
       "behaviors": [],

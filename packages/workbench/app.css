@@ -355,7 +355,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    Showing it only when the whole title fits would hide the tab unnecessarily. */
 /* The overlay toggles of the shown tab stand after the tab strip and before the card tools, at the end that cardOverlayRow of the spec
    takes; each is the OverlayToggle of the view kit, which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
-.chrome__overlays[hidden]{display:none}
 /* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
 .chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}
 /* The badge of the owner stands at the end of the head, after the tabs and before the tools: the room after the tabs pushes it to
@@ -1126,6 +1125,7 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 
 /* generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .chrome__overlays{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto;margin-inline-start:auto}
+.chrome__overlays[hidden]{display:none}
 /* generated:end cardOverlayRow */
 /* generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .rail{position:absolute;inset:0;z-index:var(--rail-z);pointer-events:none;overflow:visible}
