@@ -9,7 +9,7 @@ const rule = (selector) => ({ file: "packages/workbench/app.css", line: 1, selec
 const code = [
   'const tab = document.createElement("div"); tab.className = "tabs tabs--project";',
   'const row = el(`bar-tab__${kind}`);',
-  'button.className = "project-tab"',
+  'button.className = "project-tab"; row.className = "child";',
 ].join("\n");
 const generated = new Map([["gen-x", "sample"]]);
 

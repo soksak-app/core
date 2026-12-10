@@ -309,7 +309,7 @@ export function unplacedRules(inventory, read, paths) {
           const draws = body.split(";").some((declaration) => declaration.trim() !== "" && !declaration.trim().startsWith("--"));
           const first = selector.split(",")[0].trim();
           if (selector !== "" && !selector.startsWith("@") && draws && !inside.has(line) && !named.has(`${path} ${first}`)) {
-            found.push({ file: path, line: line + 1, selector: first });
+            found.push({ file: path, line: line + 1, selector: first, head: selector, body: body.trim() });
           }
         }
         depth += 1;
