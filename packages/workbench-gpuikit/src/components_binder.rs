@@ -429,7 +429,8 @@ impl Element for Bound {
             style.refine(&self.style);
             (style.visibility != Visibility::Hidden
                 && bounds.size.width > Pixels::ZERO
-                && bounds.size.height > Pixels::ZERO)
+                && bounds.size.height > Pixels::ZERO
+                && !window.content_mask().bounds.intersect(&bounds).is_empty())
                 .then_some(bounds)
         });
         self.record(bounds, window);

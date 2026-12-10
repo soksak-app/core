@@ -688,12 +688,13 @@ impl RenderOnce for SidebarFoldHold {
             .items_center()
             .flex_none()
             .when(!(within), |row| {
-                row.w_0()
+                row.absolute()
+                    .w_0()
                     .h_0()
                     .overflow_hidden()
                     .invisible()
                     .group_hover("card", |style| {
-                        crate::components::natural_size(style.visible())
+                        crate::components::natural_size(style.relative().visible())
                     })
             })
             .children(self.children)

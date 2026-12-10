@@ -13193,13 +13193,13 @@ function rustRow(component) {
     // A hover look draws the border and the background of the row over the group hover (F1987-42.19).
     const hoverLook = look.reveal.hoverLook ?? {};
     const look_ = [...(hoverLook.border === undefined ? [] : [".border(self.look.palette.bw)", ".border_dashed()", `.border_color(${rustColor(component, hoverLook.border)})`]), ...(hoverLook.background === undefined ? [] : [`.bg(${rustColor(component, hoverLook.background)})`])].join("");
-    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| ${leave ? `crate::components::natural_size(style.visible()${look_})` : `style.opacity(1.)${look_}`})`;
-    const rest = leave ? "row.w_0().h_0().overflow_hidden().invisible()" : "row.opacity(0.)";
+    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| ${leave ? `crate::components::natural_size(style.relative().visible()${look_})` : `style.opacity(1.)${look_}`})`;
+    const rest = leave ? "row.absolute().w_0().h_0().overflow_hidden().invisible()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
     // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
     const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(look.reveal.focus !== undefined ? ["within"] : [])];
     // A row with no flag shows by the group hover alone: its rest is set on the row, with no condition of no term.
-    if (terms.length === 0) calls.push(`.${leave ? "w_0().h_0().overflow_hidden().invisible()" : "opacity(0.)"}${hover}`);
+    if (terms.length === 0) calls.push(`.${leave ? "absolute().w_0().h_0().overflow_hidden().invisible()" : "opacity(0.)"}${hover}`);
     else calls.push(`.when(!(${terms.join(" || ")}), |row| {`, ...shown, "})");
   }
   // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of
