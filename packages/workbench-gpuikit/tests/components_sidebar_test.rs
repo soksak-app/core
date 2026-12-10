@@ -111,17 +111,24 @@ fn a_hidden_fold_hold_draws_no_fold_and_an_absent_control_keeps_its_press() {
         // area, as the absent edge here.
         div()
             .child(
-                SidebarFoldHold::new("left", true, frame_look()).part(
-                    SidebarFold::new(
-                        binder,
-                        "core.sidebar.fold",
-                        "왼쪽 창 사이드바 숨기기",
-                        "card-close",
-                        "left",
-                        frame_look(),
+                SidebarFoldHold::new("left", false, frame_look())
+                    .part(
+                        SidebarFold::new(
+                            binder,
+                            "core.sidebar.fold",
+                            "왼쪽 창 사이드바 숨기기",
+                            "card-close",
+                            "left",
+                            frame_look(),
+                        )
+                        .on_press(press.clone()),
                     )
+                    .into_any_element(),
+            )
+            .child(
+                Bound::absent(binder.clone(), "core.sidebar.fold.absent")
+                    .role("button")
                     .on_press(press.clone()),
-                ),
             )
             .child(
                 // The generated edge draws its strip at rest with no opacity, as the design `.edge` does, so it keeps its area and its press.
@@ -140,15 +147,16 @@ fn a_hidden_fold_hold_draws_no_fold_and_an_absent_control_keeps_its_press() {
             )
             .into_any_element()
     });
-    let fold = find(&binder, "core.sidebar.fold", 0);
     assert!(
-        fold.bounds
-            .is_none_or(|bounds| bounds.size.width == px(0.) && bounds.size.height == px(0.)),
-        "core.sidebar.fold has an area: {:?}",
-        fold.bounds
+        binder
+            .tree()
+            .iter()
+            .all(|element| element.name != "core.sidebar.fold"),
+        "the hidden fold is recorded as an element"
     );
-    assert_eq!(fold.role, Some("button"));
-    cx.press(&fold);
+    let absent = find(&binder, "core.sidebar.fold.absent", 0);
+    assert_eq!(absent.role, Some("button"));
+    cx.press(&absent);
     let edge = find(&binder, "core.sidebar.edge", 0);
     assert_eq!(edge.role, Some("button"));
     cx.press(&edge);
