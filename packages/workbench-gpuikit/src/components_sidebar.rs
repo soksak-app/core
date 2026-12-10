@@ -2014,7 +2014,7 @@ impl SidebarTab {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("sidebar-tab-text"))
-                    .line_height(self.look.line_up(
+                    .line_height(self.look.line_of(
                         declarations().length("sidebar-tab-text"),
                         "sidebar-section-line",
                     ))

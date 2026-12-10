@@ -452,7 +452,8 @@ func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 // line of its mono text between its vertical padding, on the chip background, the chips stand the tab gap apart, and the body of the
 // selected section starts the tab margin below the last row of chips.
 func TestATabsSetIsARowOfChipsAboveTheSeat(t *testing.T) {
-	chip := float32(math.Ceil(float64(sidebarMetrics.TabText*sidebarMetrics.TabLine))) + 2*sidebarMetrics.TabPadY
+	// The line of a chip is the line box of the page, 10.5 at 1.5 laid out on its whole points rounded down: 15 (docs/spec/settings.md).
+	chip := float32(math.Floor(float64(sidebarMetrics.TabText*sidebarMetrics.TabLine)+1e-3)) + 2*sidebarMetrics.TabPadY
 	for _, width := range []float32{240, 70} {
 		var calls []call
 		frame := listFrame()
