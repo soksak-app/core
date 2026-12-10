@@ -3,12 +3,23 @@
 // layer document drew, and the relay of an activation in a copy to the real part. The main page stays the only owner of the state
 // and of the real elements; the layer document holds copies.
 
-/** The parts of the top layer of doc: each error toast and the open notice center panel, back to front, with ids by their place. */
+/**
+ * The parts of the top layer of doc, back to front, with ids by their place: each shown layer of a spec tab, lowest raise first, then
+ * each error toast and the open notice center panel. A spec layer has no view, so the page draws its tree in the seat of the layer,
+ * under the native views of the cards; the gpuikit workbench sends the same layer as `spec <surface>`
+ * (docs/spec/spec-renderer.md#elements-of-a-spec-surface). The picker and the debug panel are native modals, which the host draws
+ * above the surfaces (docs/spec/native-modals.md), and the layer of a view is a view that the host raises, so neither is a part.
+ */
 export function topLayerParts(doc) {
+  const layers = [...doc.querySelectorAll(".layer-seat:not([hidden])")]
+    .filter((seat) => seat.querySelector(":scope > .spec-surface") !== null)
+    // default: a seat without a raise was never raised.
+    .sort((a, b) => Number(a.dataset.nativeRaise ?? 0) - Number(b.dataset.nativeRaise ?? 0));
   const holder = doc.getElementById("toasts");
   const toasts = holder && holder.parentElement === doc.body ? [...holder.querySelectorAll(":scope > .toast")] : [];
   const panels = [...doc.body.querySelectorAll(":scope > section.notice-center")];
   return [
+    ...layers.map((element) => ({ id: `spec ${element.dataset.nativeSurfaceId}`, element })),
     ...toasts.map((element, index) => ({ id: `toast ${index}`, element })),
     ...panels.map((element, index) => ({ id: index === 0 ? "notice-center" : `notice-center ${index}`, element })),
   ];
