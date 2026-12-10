@@ -2902,7 +2902,7 @@ use soksak_workbench_gpuikit::components_settings::{ScopeMark, scope_mark};
 
 /// A row draws its scope marks after its control in the control column of set-control-w, whose items wrap (.set-row__control flex-wrap,
 /// settingsRow of the spec): each mark stands after the one before it on its line, or at the start of a lower line when the column is full.
-/// The badge of a project value and the badge of a global setting are elements without a press, the reset control is the icon-only button
+/// The badge of a project value and the badge of a global setting are groups without a press, the reset control is the icon-only button
 /// core.settings-tab.reset titled by the label of its row, and the chip of a project value is the button core.settings-tab.applied; a press
 /// of the reset control or of the chip runs its handler.
 #[test]
@@ -2983,7 +2983,11 @@ fn a_row_draws_its_scope_marks_after_its_control() {
                 .and_then(|element| element.role)
         })
         .collect();
-    assert_eq!(roles, [None, Some("button"), None, Some("button")]);
+    // A badge is the element of the role group, as controlsBadge of docs/spec/components/controls.json declares (F1987-30.19).
+    assert_eq!(
+        roles,
+        [Some("group"), Some("button"), Some("group"), Some("button")]
+    );
     let pressed: Vec<Press> = names
         .iter()
         .flat_map(|name| presses(&tree, name))
