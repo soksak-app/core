@@ -2339,7 +2339,7 @@
     {
       "name": "settingsPreview",
       "family": "settings",
-      "summary": "the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which lays its two sample cards side by side twice the half gap apart and inside its edge, so at the gap 0 the cards share one line; a group named by its label, which no text shows",
+      "summary": "the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which lays its two sample cards side by side the gutter apart and inside its edge, so at the gap 0 the cards share one line; a group named by its label, which no text shows",
       "element": null,
       "role": "group",
       "params": [
@@ -2358,15 +2358,9 @@
         "label": "label"
       },
       "look": {
-        "gap": {
-          "times": 2,
-          "of": "half-gap"
-        },
+        "gap": "gutter",
         "padding": [
-          {
-            "times": 2,
-            "of": "half-gap"
-          }
+          "gutter"
         ],
         "height": "set-preview-height",
         "background": "bg0",
@@ -2446,14 +2440,55 @@
               "u-0",
               "u-0",
               "u-0",
-              {
-                "times": -1,
-                "of": "bw"
-              }
+              "bw-back"
             ]
           }
         }
       ]
+    },
+    {
+      "name": "settingsPreviewHead",
+      "family": "settings",
+      "summary": "the head of a sample card of the look preview, the metrics of a card head: head-h high, padded by card-head-pad at each side, with the dot of a card head and the name card-head-gap apart, which its caller gives, over its rule line, in the mono font of the font setting at card-tab-at-base in fg2",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-head-gap",
+        "height": "head-h",
+        "padX": "card-head-pad",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "rule"
+        },
+        "text": {
+          "fontToken": "set-preview-font",
+          "scale": "card-tab-at-base",
+          "color": "fg2"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-preview__head"
+        }
+      },
+      "files": {
+        "page": "components-pages.js"
+      }
     },
     {
       "name": "settingsFoot",

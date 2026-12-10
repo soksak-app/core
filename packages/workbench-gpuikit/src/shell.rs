@@ -250,6 +250,7 @@ impl Applied {
         Ok(Palette {
             r: px(self.radius),
             gap: px(self.gap),
+            font: declarations().font_id(&self.font)?,
             ..palette
         })
     }

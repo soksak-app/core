@@ -40,14 +40,17 @@ const CHROME_METRICS = JSON.parse(readFileSync(join(ROOT, "packages/workbench/wo
 const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
-// The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values): half-gap
-// is half the gap setting, half the border width at the seam, and bw the border width of the theme.
-const THEME_LENGTHS = Object.freeze(["half-gap", "bw"]);
-/**
- * Whether value is a theme length times a whole count, {times, of}, as a look gap or a padding side of a row takes it (F1987-61.01), and
- * a margin side of a holder rule, whose count may be negative, as a card stands one line back over the card before it (F1987-61.02).
- */
-const isThemeLength = (value) => value !== null && typeof value === "object" && value.times !== undefined;
+// The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values,
+// F1987-61.04): half-gap is half the gap setting, half the border width at the seam; gutter is the whole gap between two cards, twice the
+// half gap; and bw-back is the border width back, a negative margin by which a card stands over the line of the card before it. app.css
+// derives gutter and bw-back at the root, and mygo and gpuikit read each from their palette.
+const THEME_LENGTHS = Object.freeze({
+  "half-gap": { go: "s.palette.HalfGap()", rust: "self.look.palette.half_gap()" },
+  gutter: { go: "s.palette.Gutter()", rust: "self.look.palette.gutter()" },
+  "bw-back": { go: "s.palette.BwBack()", rust: "self.look.palette.bw_back()" },
+});
+/** Whether value names a theme length, as a look gap and a padding side of a row and a margin side of a holder rule take it. */
+const isThemeLength = (value) => typeof value === "string" && Object.hasOwn(THEME_LENGTHS, value);
 // rustOpacity reads an opacity: a step of the scale through the look, any other token as its declared number.
 const rustOpacity = (name) => (isStep(name) ? `self.look.opacity(${JSON.stringify(name)})` : `declarations().number(${JSON.stringify(name)})`);
 /** The kind of step that each field of a look takes: its name starts with the kind and a dash. */
@@ -300,7 +303,7 @@ const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono"
 // The selection of a selectable text is the focus color mixed into bg at rename-selection-mix, the selection of the rename field, so
 // every selection of the workbench shows one color (F1987-8.61).
 const SELECTION = Object.freeze({ of: "focus", mix: "rename-selection-mix", with: "bg" });
-const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "breaks", "color", "underline", "weight", "scale", "mono", "tracking", "selectable", ...STRUCTURE_KEYS]);
+const LOOK_KEYS = Object.freeze(["font", "fontToken", "size", "line", "wrap", "breaks", "color", "underline", "weight", "scale", "mono", "tracking", "selectable", ...STRUCTURE_KEYS]);
 // The look of a button part that draws an icon (F1987-6.9): the icon, its radius and whether it follows the frame text factor of the title
 // bar, as a row of the frame does.
 // The cursor of a disabled part: the default arrow of a button (mygo ui.CursorDefault, the arrow of gpuikit), else not-allowed (F1987-7.97).
@@ -377,7 +380,10 @@ const isBox = (look) => look.fill !== undefined || (look.border !== undefined &&
 const TEXT_BOX_KEYS = Object.freeze(["height", "align", "frame"]);
 // The text sizes of a step of the size setting: the custom property --text-<scale> of the page. text-control-at-base is the text of a
 // workbench button, the --text-control of the page.
-const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base", "text-control-at-base", "sidebar-section-at-base"]);
+const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base", "text-control-at-base", "sidebar-section-at-base", "card-tab-at-base"]);
+// The font theme tokens, which the settings set on the root from the font setting and which every host reads by that name
+// (docs/spec/settings.md#theme-tokens): a text look names one as its fontToken (F1987-61.03).
+const FONT_TOKENS = Object.freeze(["font", "font-mono", "set-preview-font"]);
 /** The step of the size setting that a scale metric names: caption of text-caption-at-base, the --text-caption of the page. */
 const scaleStep = (scale) => scale.replace(/^text-/, "").replace(/-at-base$/, "");
 /** The CSS size of a scale: a text step of the page, or a chrome metric at the base size, which the size setting scales (F1290-14-4n). */
@@ -927,12 +933,10 @@ export function readSpec(spec, declaration) {
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
   // not have, is refused.
   const metric = (name, key, value, where = "the look", themed = false, back = false) => {
-    // A theme length times a whole count, which only a gap and a padding side of a row take: the page writes the sum of its copies, mygo
-    // reads it from its palette and gpuikit from its caller (F1987-61.01).
+    // A theme length, which only a gap and a padding side of a row and a held margin side take; bw-back, a length back, only a held
+    // margin (F1987-61.04).
     if (themed && isThemeLength(value)) {
-      onlyKeys(name, `${where} ${key}`, value, ["times", "of"]);
-      if (!THEME_LENGTHS.includes(value.of)) refuse(name, `${where} ${key} of ${value.of} is no theme length of ${THEME_LENGTHS.join(", ")}`);
-      if (!(Number.isInteger(value.times) && value.times !== 0 && (back || value.times >= 1))) refuse(name, `${where} ${key} times ${value.times} is no whole count ${back ? "other than 0" : "of at least 1"}`);
+      if ((value === "bw-back") !== back) refuse(name, `${where} ${key} ${value} is ${back ? "no length back" : "a length back, which only a held margin takes"}`);
       return;
     }
     // A named ratio of a step: a declared ratio of the scale times a step or a metric of the kind of the field.
@@ -1804,6 +1808,7 @@ export function readSpec(spec, declaration) {
             metric(name, "padding", side, where, true);
             continue;
           }
+          if (side !== null && typeof side === "object") refuse(name, `${where} padding ${JSON.stringify(side)} is no step u- of the scale and no chrome metric`);
           if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
             refuse(name, `${where} padding ${side} is no step u- of the scale and no chrome metric`);
           }
@@ -1946,6 +1951,8 @@ export function readSpec(spec, declaration) {
       if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
       if (value.selectable !== undefined && value.selectable !== true) refuse(name, `${where} selectable is not true`);
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
+      if (value.fontToken !== undefined && !(FONT_TOKENS.includes(value.fontToken) && tokens.has(value.fontToken))) refuse(name, `${where} fontToken ${value.fontToken} is no font theme token of ${FONT_TOKENS.join(", ")}`);
+      if (value.fontToken !== undefined && (value.font !== undefined || value.mono !== undefined)) refuse(name, `${where} has both font and fontToken`);
       // A box is a fill or a border, with its padding and its radius.
       const boxed = isBox(value) || value.radius !== undefined;
       if (boxed && (!isBox(value) || value.radius === undefined || value.padding === undefined)) refuse(name, "a box needs a fill or a border, padding and radius");
@@ -2381,7 +2388,10 @@ export function readSpec(spec, declaration) {
         if (value.padX.border !== "card") refuse(name, `the look padX border ${value.padX.border} is not card, the border of a card`);
         if (typeof value.padX.metric !== "string" || steps.has(value.padX.metric) || !Object.hasOwn(chrome, value.padX.metric)) refuse(name, `the look padX metric ${value.padX.metric} is no chrome metric`);
       } else if (value.padX !== undefined) metric(name, "padX", value.padX);
-      for (const key of ["gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key], "the look", key === "gap" && kind === "row");
+      for (const key of ["gap", "minHeight"]) {
+        if (value[key] !== null && typeof value[key] === "object" && value[key].ratio === undefined) refuse(name, `the look ${key} ${JSON.stringify(value[key])} is no step u- of the scale and no chrome metric`);
+        if (value[key] !== undefined) metric(name, key, value[key], "the look", key === "gap" && kind === "row");
+      }
       if (value.sticky !== undefined && value.sticky !== true) refuse(name, "the look sticky is not true");
       // A title bar names the length parameter of the width of the window controls, which it keeps beyond the start of its padding
       // (F1987-27.81).
@@ -3469,6 +3479,7 @@ export function readSpec(spec, declaration) {
           if (!Array.isArray(modifier.look.margin) || modifier.look.margin.length < 1 || modifier.look.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
           for (const side of modifier.look.margin) {
             // A held margin side may be a theme length times a count, negative too (F1987-61.02).
+            if (side !== null && typeof side === "object") refuse(name, `${where} margin ${JSON.stringify(side)} is no step u- of the scale and no chrome metric`);
             if (modifier.held !== undefined && isThemeLength(side)) {
               metric(name, "margin", side, where, true, true);
               continue;
@@ -9738,6 +9749,7 @@ const textButtonHeight = (component, look) => look.height === component.look?.he
 function pageDeclarations(component, look) {
   const out = [];
   if (look.font !== undefined) out.push(`font-family:var(--${look.font})`);
+  if (look.fontToken !== undefined) out.push(`font-family:var(--${look.fontToken})`);
   if (look.mono === true) out.push("font-family:var(--font-mono)");
   if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
   if (look.scale !== undefined) out.push(`font-size:${pageScale(look.scale)}`);
@@ -9939,17 +9951,10 @@ const LOOK_PROPERTIES = [
 /** The rows of LOOK_PROPERTIES by key. */
 const LOOK_PROPERTY = Object.freeze(Object.fromEntries(LOOK_PROPERTIES.map((row) => [row.key, row])));
 /** One side of a padding or a margin on the page: its custom property, and u-0 is 0. */
-const pageSide = (step) => (step === "u-0" ? "0" : isThemeLength(step) ? pageLength(step) : `var(--${step})`);
+const pageSide = (step) => (step === "u-0" ? "0" : `var(--${step})`);
 
 /** The CSS value of a length of a look: a step or a metric of the root, or a named ratio of one as their product. */
 function pageLength(value) {
-  // A theme length times a count is the sum of its copies, as calc(var(--half-gap) + var(--half-gap)) (F1987-61.01).
-  if (isThemeLength(value)) {
-    // A negative count is the length back from 0, as calc(0px - var(--bw)) (F1987-61.02).
-    const copies = Array.from({ length: Math.abs(value.times) }, () => `var(--${value.of})`);
-    if (value.times < 0) return `calc(0px - ${copies.join(" - ")})`;
-    return copies.length === 1 ? copies[0] : `calc(${copies.join(" + ")})`;
-  }
   return typeof value === "object" ? `calc(${pageLength(value.of)} * var(--${value.ratio}))` : `var(--${value})`;
 }
 
@@ -11006,8 +11011,8 @@ const GO_METRIC_FIELDS = (() => {
 const goLength = (value, frame = false) => {
   // A length of the frame is the length times the frame factor of the shell.
   if (frame) return `s.frameLength(${goLength(value)})`;
-  // A theme length times a count reads the theme length of the palette of the shell; gofmt spaces the product by its call (goSpaced).
-  if (isThemeLength(value)) return Math.abs(value.times) === 1 ? `${value.times < 0 ? "-" : ""}${GO_THEME_LENGTHS[value.of]}` : `${value.times}${GO_TIMES}${GO_THEME_LENGTHS[value.of]}`;
+  // A theme length is a length of the palette of the shell (F1987-61.04).
+  if (isThemeLength(value)) return THEME_LENGTHS[value].go;
   if (typeof value === "object") return `${goLength(value.of)} * s.step(${JSON.stringify(value.ratio)})`;
   if (isStep(value)) return `s.step(${JSON.stringify(value)})`;
   return GO_METRIC_FIELDS.has(goName(value)) ? `s.metrics.${goName(value)}` : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(value)}, "px"))`;
@@ -11111,10 +11116,6 @@ function goParams(params) {
 
 // The plus of a sum in an argument of a chain, which gofmt spaces by the calls after it (goSpaced).
 const GO_PLUS = "\u0000+\u0000";
-// The times of a product of a theme length, which gofmt writes without spaces in a call of several arguments or before a later one.
-const GO_TIMES = "\u0000*\u0000";
-/** The Go value of each theme length on the palette of the shell. */
-const GO_THEME_LENGTHS = Object.freeze({ "half-gap": "s.palette.HalfGap()", bw: "s.palette.BorderWidth" });
 
 /** The number of the arguments of the outermost call of a call text .Name(args). */
 function goArgCount(call) {
@@ -11143,8 +11144,7 @@ function goSpaced(chain) {
     else if (ch === "." && depth === 0 && at > start) calls.push(chain.slice(start, at)), start = at;
   }
   calls.push(chain.slice(start));
-  return calls.map((call, at) => call.replaceAll(GO_PLUS, calls.slice(at + 1).some((later) => goArgCount(later) > 1) ? "+" : " + ")
-    .replaceAll(GO_TIMES, calls.slice(at).some((later) => goArgCount(later) > 1) ? "*" : " * ")).join("");
+  return calls.map((call, at) => call.replaceAll(GO_PLUS, calls.slice(at + 1).some((later) => goArgCount(later) > 1) ? "+" : " + ")).join("");
 }
 
 /**
@@ -11870,6 +11870,13 @@ function goRow(component) {
   if (look.between !== undefined) chain += `.Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, ${goColor(component, look.between)})`;
   // A surface that names the font of its texts gives them that font, its size, its line and its color, as the settings tab does
   // (F1987-31.10).
+  // A row of a font theme token gives its texts that font, its size and its color, as a surface gives its font (F1987-61.03).
+  if (look.text?.fontToken !== undefined) {
+    chain += `.Font(s.fontToken(${JSON.stringify(look.text.fontToken)}))`;
+    if (look.text.size !== undefined) chain += `.FontSize(${length(look.text.size)})`;
+    if (look.text.scale !== undefined) chain += `.FontSize(${goScale(look.text.scale)})`;
+    if (look.text.color !== undefined) chain += `.TextColor(${goColor(component, look.text.color)})`;
+  }
   if (look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line)) {
     chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.text.font)}))`;
     if (look.text.size !== undefined) chain += `.FontSize(${length(look.text.size)})`;
@@ -12840,11 +12847,8 @@ function rustColor(component, value, palette = "self.look.palette") {
  * look reads without the frame factor because the length has it already.
  */
 function rustLength(value, metricOf) {
-  // A theme length times a count reads the theme length of the palette of the look, as mygo reads it from its palette (F1987-61.01).
-  if (isThemeLength(value)) {
-    const length = { "half-gap": "self.look.palette.half_gap()", bw: "self.look.palette.bw" }[value.of];
-    return Math.abs(value.times) === 1 ? `${value.times < 0 ? "-" : ""}${length}` : `${length} * ${value.times}.`;
-  }
+  // A theme length is a length of the palette of the look, as mygo reads it from its palette (F1987-61.04).
+  if (isThemeLength(value)) return THEME_LENGTHS[value].rust;
   if (value !== null && typeof value === "object") return `${rustLength(value.of, metricOf)} * self.look.ratio(${JSON.stringify(value.ratio)})`;
   return isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metricOf(value);
 }
@@ -15172,6 +15176,13 @@ function rustRowText(component) {
   // a div (F1987-40.33); a surface gives it beside its line.
   const keepAll = look.text?.wrap === "keep" || look.document === true;
   const surface = look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line);
+  // A row of a font theme token gives its texts the font of the token on the palette of its look, its size and its color (F1987-61.03).
+  if (look.text?.fontToken !== undefined) {
+    calls.push(`.stack_font(&self.look.palette.font_token(${JSON.stringify(look.text.fontToken)}))`);
+    if (look.text.size !== undefined) calls.push(`.text_size(${rowLength(look.text.size)})`);
+    if (look.text.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(look.text.scale)}))`);
+    if (look.text.color !== undefined) calls.push(`.text_color(${rustColor(component, look.text.color, "p")})`);
+  }
   if (surface) {
     if (look.text.size !== undefined) calls.push(`.text_size(${rowLength(look.text.size)})`);
     if (look.text.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.text.line)})))`);
