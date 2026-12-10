@@ -1081,3 +1081,24 @@ func (s *Shell) controlsSliderRange(c *ui.Context, name string, value *float64, 
 }
 
 // generated:end controlsSliderRange
+
+// generated:begin controlsActivityDot by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsActivityDot draws the activity dot of a layer tab chip, in the tone of activity, and returns it.
+func (s *Shell) controlsActivityDot(c *ui.Context, activity string) ui.Element {
+	fill := s.palette.Muted
+	switch activity {
+	case "attention":
+		fill = s.palette.Focus
+	case "running":
+		fill = s.palette.Rail
+	case "failed":
+		fill = s.palette.Fail
+	case "idle":
+		fill = s.palette.Muted
+	}
+	diameter := float32(s.options.Declared.ChromeNumber("notice-dot-size", "px"))
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end controlsActivityDot
