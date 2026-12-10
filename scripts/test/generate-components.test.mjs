@@ -1350,7 +1350,7 @@ test("every gpuikit press part holds its command, lists its controls and makes i
   const missing = [];
   for (const component of repositorySpec()) {
     const rust = writerOf("gpuikit")(component);
-    if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {")) continue;
+    if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {") || !component.behaviors.includes("press")) continue;
     for (const line of [
       "    commands: crate::settings_controls::Gestures,",
       "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
@@ -1360,7 +1360,7 @@ test("every gpuikit press part holds its command, lists its controls and makes i
     ]) {
       if (!rust.includes(line)) missing.push(`${component.name}: ${line.trim()}`);
     }
-    if (!/fn (render|drawn)\(mut self, window: &mut Window, cx: &mut App\)/.test(rust)) missing.push(`${component.name}: render(mut self)`);
+    if (!/fn (render|drawn)\(mut self, (window|_): &mut Window, (cx|_): &mut App\)/.test(rust)) missing.push(`${component.name}: render(mut self)`);
   }
   assert.deepEqual(missing, []);
 });

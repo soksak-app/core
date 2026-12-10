@@ -6387,7 +6387,25 @@ function goChip(component) {
 
 /** The component of a chip or of its close control in gpuikit. */
 function rustChip(component) {
-  return fillChip(CHIP_TEMPLATES[component.parts.kind === "chip" ? "chip.rs" : "close.rs"], component, { length: (value) => value, color: (token) => rustColor(component, token), type: rustType });
+  const text = fillChip(CHIP_TEMPLATES[component.parts.kind === "chip" ? "chip.rs" : "close.rs"], component, { length: (value) => value, color: (token) => rustColor(component, token), type: rustType });
+  return component.parts.kind === "chip" ? withPressCommand(text, component, component.parts.text, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n") : text;
+}
+
+/**
+ * The text of a press part of an element name that holds the command that it runs (F2083): the field commands, the methods of its
+ * gestures with the control that it lists, and the press that it makes from the command at draw, which the render head opens. A part of
+ * no element name keeps no binder and no name, so it holds no command, as the generator leaves it (commanded in rustCommandMethods).
+ */
+function withPressCommand(text, component, label, renderHead) {
+  if (component.element === undefined || component.element === null || !text.includes("    press: Option<Press>,\n")) return text;
+  const type = rustType(component.name);
+  const methods = rustCommandMethods({ name: component.element, label, behaviors: component.behaviors }).join("\n");
+  const press = rustCommandPress(false).join("\n");
+  return text
+    .replace("    press: Option<Press>,\n", "    press: Option<Press>,\n    commands: crate::settings_controls::Gestures,\n")
+    .replace("            press: None,\n", "            press: None,\n            commands: crate::settings_controls::Gestures::default(),\n")
+    .replace(`\n}\n\nimpl RenderOnce for ${type} {`, `\n${methods}\n}\n\nimpl RenderOnce for ${type} {`)
+    .replace(renderHead, renderHead.replace("(self,", "(mut self,") + `${press}\n`);
 }
 
 /** Creates a chip, a button of its title, or its close control, a span of the role button with the mark ✕, in the document doc. */
@@ -7049,6 +7067,11 @@ function goEdgeSeam(component) {
  * at its center in its fill and in its active color under the pointer.
  */
 function rustEdgeSeam(component) {
+  const head = "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {\n";
+  return withPressCommand(rustEdgeSeamText(component), component, component.parts.label, head);
+}
+
+function rustEdgeSeamText(component) {
   const type = rustType(component.name);
   const { side, fold, label } = component.parts;
   const item = paramsOf(component, "item")[0].name;
