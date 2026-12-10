@@ -142,7 +142,8 @@ pub fn debug_head(
 }
 
 /// debug_pane composes the pane of the debug card: the generated DebugPane of the scroll position, whose head is the bar of the shown
-/// file or of the timeline, when there is one, above the body that scrolls; the shown text scrolls it to its end through its handle.
+/// file or of the timeline, when there is one, above the body that scrolls; the text of a shown file scrolls the pane to its end
+/// through the scroll handle it is given.
 pub fn debug_pane(
     style: &DebugStyle,
     scroll: &ScrollHandle,
