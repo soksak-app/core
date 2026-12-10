@@ -174,14 +174,15 @@ test("a dot of gpuikit is a rounded div of its diameter that a match on the tone
   assert.ok(rust.includes("        let fill = self.look.palette.ok;\n"), rust);
 });
 
-// The four dots of state draw one role, so the spec draws them at one diameter, u-3, the 6px of the design dot .c-dot.
+// The four dots of state draw one role, so the spec draws them at one diameter, u-3, the 6px of the design dot .c-dot. The dot of the
+// kind of a card status line draws that role too, as the unread dot of a notice entry does, so it takes the same diameter.
 test("the four dots of state are dots of the spec at the diameter u-3", () => {
   const dots = ["status", "notice", "settings", "card"].flatMap((family) => {
     const file = join(REPOSITORY, "docs/spec/components", `${family}.json`);
     return JSON.parse(readFileSync(file, "utf8")).components.filter((component) => component.parts.kind === "dot");
   });
   assert.deepEqual(dots.map((dot) => [dot.name, dot.look.diameter]).sort(),
-    [["cardHeadDot", "u-3"], ["noticeUnreadDot", "u-3"], ["settingsMenuDot", "u-3"], ["statusDot", "u-3"]]);
+    [["cardHeadDot", "u-3"], ["noticeCardMark", "u-3"], ["noticeUnreadDot", "u-3"], ["settingsMenuDot", "u-3"], ["statusDot", "u-3"]]);
 });
 
 // A dot of an element is exposed in each writer as every named part, and its label is its accessible name and its tooltip, as the title
