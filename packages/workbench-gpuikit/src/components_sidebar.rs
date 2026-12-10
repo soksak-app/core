@@ -814,6 +814,7 @@ impl ParentElement for SidebarFoldHold {
 
 impl RenderOnce for SidebarFoldHold {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let reveal_id = ElementId::Name(format!("{}/{}", "sidebarFoldHold", self.item).into());
         let focus = crate::components::part_focus_handle(
             ElementId::Name(format!("sidebarFoldHold/{}", self.item).into()),
             false,
@@ -822,11 +823,19 @@ impl RenderOnce for SidebarFoldHold {
         );
         let within = focus.contains_focused(window, cx);
         div()
+            .id(reveal_id)
             .track_focus(&focus)
             .flex()
             .items_center()
             .flex_none()
-            .when(!(self.hovered || within), |row| row.hidden())
+            .when(!(self.hovered || within), |row| {
+                row.absolute()
+                    .w_0()
+                    .overflow_hidden()
+                    .group_hover("sidebar-window", |style| {
+                        crate::components::natural_size(style.relative())
+                    })
+            })
             .children(self.children)
     }
 }

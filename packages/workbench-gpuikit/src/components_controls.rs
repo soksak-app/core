@@ -5723,7 +5723,7 @@ impl RenderOnce for ControlsHelpLine {
             .mt(self.look.step("u-2"))
             .text_size(self.look.length("set-text-help"))
             .line_height(gpui_kit::relative(d.number("set-help-line")))
-            .when(!(self.shown), |row| row.hidden())
+            .when(!(self.shown), |row| row.absolute().w_0().overflow_hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
