@@ -10,7 +10,9 @@ const css = ["../app.css", "../home.css"].map((file) => readFileSync(new URL(fil
 const zoomed = () => [...css.matchAll(/([^{}]+)\{zoom:var\(--frame-text\)\}/g)].flatMap((rule) => rule[1].replace(/\/\*[\s\S]*?\*\//g, "").split(",").map((each) => each.trim()));
 
 test("the project bar zooms by the frame factor in the first row, in the row under the work area and in the column", () => {
-  for (const selector of [":root[data-frame-text] .chrome-bar > .tabs--project", ":root[data-frame-text] .project-row",
+  // The row of the project tabs in the title bar is projectTabs of docs/spec/components/menu.json, whose frame look zooms the class .tabs
+  // that the row carries (F1987-56.06).
+  for (const selector of [":root[data-frame-text] .tabs", ":root[data-frame-text] .project-row",
     ":root[data-frame-text] .tabs--space", ":root[data-frame-text] .project-column"]) {
     assert.ok(zoomed().includes(selector), `${selector} takes no zoom: ${zoomed().join(" | ")}`);
   }

@@ -670,7 +670,7 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:end settingsThemePreview */
 
 /* generated:begin settingsThemeRail by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-theme__rail{display:flex;position:absolute;top:50%;left:0;transform:translateY(-50%);width:var(--theme-rail-w);background:var(--set-theme__rail-fill);height:var(--fill)}
+.set-theme__rail{display:flex;position:absolute;top:var(--center);left:0;transform:translateY(calc(0% - var(--center)));width:var(--theme-rail-w);background:var(--set-theme__rail-fill);height:var(--fill)}
 /* generated:end settingsThemeRail */
 
 /* generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -695,16 +695,16 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 .set-status__row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 /* generated:end settingsStatusRow */
 /* generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-order-row{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto;height:var(--set-order-row-h);padding:0 var(--set-order-pad-end) 0 var(--set-order-pad-start);width:var(--fill)}
+.set-order-row{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto;height:var(--set-order-row-h);padding:0 var(--set-order-pad-end) 0 var(--set-order-pad-start);width:var(--fill);border-top:var(--bw) solid var(--rule)}
+.set-order-row:first-child{border-top-style:none}
 .set-order-row__n{display:flex;width:var(--set-order-n);flex:0 0 auto}
-.set-order-row__number{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;color:var(--muted)}
+.set-order-row__number{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;width:var(--fill);color:var(--muted)}
 .set-order-row__name{display:flex;min-width:0;align-items:center;gap:var(--u-2);flex:1 1 0;min-width:0;min-height:0}
 .set-order-row__label{font-family:var(--ui-font);font-size:var(--set-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 .set-order-row__moves{display:flex;flex:0 0 auto}
 /* generated:end settingsOrderRow */
 /* generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-order{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;position:relative;overflow:hidden;width:var(--fill);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
-.set-order>*+*{border-top:var(--bw) solid var(--rule)}
 /* generated:end settingsOrderList */
 /* generated:begin settingsOrderBlock by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-order-block{display:flex;flex-direction:column;gap:var(--u-4);width:var(--fill)}

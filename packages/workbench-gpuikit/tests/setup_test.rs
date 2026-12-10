@@ -54,6 +54,9 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         "workspace" if argument["kind"] == "snapshot" => {
             Ok(json!({"projects": [], "common": {}, "pluginData": {}}))
         }
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "setupState" | "setupInstall" | "setupChange" => {
             host.calls.push((name.to_string(), argument));
             match host.refusal.take() {

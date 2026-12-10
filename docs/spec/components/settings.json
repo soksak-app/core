@@ -715,7 +715,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-group"
+          "class": "set-group",
+          "tag": "section"
         }
       },
       "files": {
@@ -3710,7 +3711,7 @@
     {
       "name": "settingsOrderList",
       "family": "settings",
-      "summary": "the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two",
+      "summary": "the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, each row after the first with its own top rule line",
       "element": null,
       "role": "list",
       "params": [
@@ -3742,8 +3743,7 @@
         },
         "radius": "set-r",
         "background": "bg",
-        "clip": true,
-        "between": "rule"
+        "clip": true
       },
       "states": [],
       "behaviors": [],
@@ -3756,7 +3756,7 @@
     {
       "name": "settingsOrderRow",
       "family": "settings",
-      "summary": "one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart",
+      "summary": "one row of an Order (.c-order-row): its top rule line of topLine inside its height, none on the first row, its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart",
       "element": "name",
       "role": "listitem",
       "params": [
@@ -3767,6 +3767,11 @@
         {
           "name": "item",
           "kind": "item"
+        },
+        {
+          "name": "topLine",
+          "kind": "length",
+          "default": "bw"
         },
         {
           "name": "number",
@@ -3808,7 +3813,8 @@
                   "font": "ui-mono-font",
                   "size": "set-text-xs",
                   "color": "muted",
-                  "wrap": "none"
+                  "wrap": "none",
+                  "width": "fill"
                 }
               }
             ]
@@ -3868,6 +3874,11 @@
           "u-0",
           "set-order-pad-start"
         ],
+        "borderTop": {
+          "width": "topLine",
+          "color": "rule",
+          "skipFirst": true
+        },
         "width": "fill",
         "fixed": true
       },

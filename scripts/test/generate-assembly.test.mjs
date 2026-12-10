@@ -206,6 +206,15 @@ test("a gpuikit field takes the key of its item and a value hook", () => {
   assert.ok(hovered.includes("        match self.value {\n            Some(value) if !disabled => bound.on_value(value),\n            _ => bound,\n        }"), hovered);
 });
 
+// Every item of a window snapshot states whether its element is disabled (docs/spec/exposure.md#window-snapshot): a gpuikit field without
+// a disabled flag always takes its text and states false, and a field with the flag states the flag.
+test("a gpuikit field states its disabled state with or without a disabled flag", () => {
+  const [plain] = readSpec({ components: [kitField] }, DECLARATION);
+  assert.ok(rust(plain).includes("            .focus(&focus)\n            .disabled(false);\n        match self.value {"), rust(plain));
+  const [flagged] = readSpec({ components: [filled] }, DECLARATION);
+  assert.ok(rust(flagged).includes("            .focus(&focus)\n            .disabled(self.disabled);\n        match self.value {"), rust(flagged));
+});
+
 // A field of gpuikit that fills its container keeps a minimum width of 0, as the page rule of the field does, so a long text does not
 // widen its row (F1987-7.78).
 test("a gpuikit field that fills its container has a minimum width of 0", () => {

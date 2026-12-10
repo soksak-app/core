@@ -74,9 +74,15 @@ fn open(
         _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "workspace" if argument["kind"] == "snapshot" => {
             Ok(snapshot.lock().expect("the snapshot").clone())
         }
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         _ => Ok(loaded_plugins::answer(name, &["plain"]).unwrap_or(Value::Null)),
     });
     let (shell, cx) =

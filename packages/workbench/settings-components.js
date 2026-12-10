@@ -9,7 +9,7 @@ import { formBadge, formCaption, formChip, formChoice, formField, formLink, form
   formSelect, formText, formToast, controlsToggleElement, formValue, controlsButtonElement, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
   controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
-  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText, BUTTON_VARIANTS, BUTTON_SIZES }
+  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText }
   from "./components-form.js";
 import { projectMarkElement, setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
@@ -152,9 +152,7 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
-  // A variant and a size are the names of the design, the same check as the view component kit makes (formButton).
-  if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
-  if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
+  // A variant and a size are the choices of controlsButton, which its generated factory refuses outside them (F1987-38.46).
   // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
   const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
   // The tip of an icon-only button is its label, which the part gives it (docs/spec/host-parity.md); another button shows its title.
@@ -833,7 +831,7 @@ export function settingsStatusRowApply(root, { badge = [], children = [], name, 
 }
 // generated:end settingsStatusRow
 // generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart, a group labelled by label in the document doc and returns it. */
+/** Creates the div of one row of an Order (.c-order-row): its top rule line of topLine inside its height, none on the first row, its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart, a group labelled by label in the document doc and returns it. */
 export function settingsOrderRowElement(doc, { number, marks = [], moves = [], children = [], name, label = "" } = {}) {
   return settingsOrderRowApply(doc.createElement("div"), { number, marks, moves, children, name, label });
 }
@@ -865,7 +863,7 @@ export function settingsOrderRowApply(root, { number, marks = [], moves = [], ch
 }
 // generated:end settingsOrderRow
 // generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two, a list named label, in the document doc and returns it. */
+/** Creates the div of the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, each row after the first with its own top rule line, a list named label, in the document doc and returns it. */
 export function settingsOrderListElement(doc, { label = "" } = {}) {
   return settingsOrderListApply(doc.createElement("div"), { label });
 }

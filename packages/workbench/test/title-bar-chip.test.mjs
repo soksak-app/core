@@ -55,8 +55,20 @@ test("the separator of the tools is the design .tb-sep: u-8 high with u-2 on bot
   assertDeclarations(".chrome-sep", ["height:var(--u-8)", "margin:0 var(--u-2)", "background:var(--line2)"]);
 });
 
+/** The declarations of every rule whose selector is selector exactly, in the order of the stylesheets. */
+function rules(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return [...css.matchAll(new RegExp(`(^|[\\s}])${escaped}\\s*\\{([^}]*)\\}`, "gm"))].map((match) => match[2]);
+}
+
 test("the bar ends with the design right padding and the tools are the design tools gap apart", () => {
-  assertDeclarations(".chrome-bar", ["padding:0 var(--u-4) 0 calc(var(--u-6) + var(--controls-w))"]);
+  // The generated chromeBar of docs/spec/components/menu.json pads the bar u-4 at its end and u-6 at its start, and its next rule adds
+  // the width of the window controls to the start (F1987-27.81), so the bar starts after the controls.
+  const bar = rules(".chrome-bar");
+  const padding = bar.findIndex((body) => body.split(";").includes("padding:0 var(--u-4) 0 var(--u-6)"));
+  const start = bar.findIndex((body) => body.split(";").includes("padding-left:calc(var(--u-6) + var(--controls-w))"));
+  assert.ok(padding >= 0, `.chrome-bar lacks the design padding 0 u-4 0 u-6: ${bar.join(" | ")}`);
+  assert.ok(start > padding, `.chrome-bar does not start after the window controls: ${bar.join(" | ")}`);
   assertDeclarations(".chrome-bar__acts", ["gap:var(--u-1)"]);
 });
 
