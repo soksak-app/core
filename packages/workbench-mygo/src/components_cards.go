@@ -743,8 +743,12 @@ func (s *Shell) groupName(c *ui.Context, name, command, key string, params any, 
 
 // cardToolRow draws the framed row of the tools of a card or group head, which keeps its width at the end of the head: a row of no element
 // name, and children draws its items.
-func (s *Shell) cardToolRow(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).Padding(s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2")).Children(children)
+func (s *Shell) cardToolRow(c *ui.Context, children func(), aftercardoverlayrow bool) {
+	row := ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).Padding(s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2"))
+	if aftercardoverlayrow {
+		row.Margin(0, 0, 0, 0)
+	}
+	row.Children(children)
 }
 
 // generated:end cardToolRow

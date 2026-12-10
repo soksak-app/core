@@ -21,9 +21,10 @@ test("the sidebar card is a clipped column on the card color with its line on th
   assert.equal(component.look.background, "card");
   assert.equal(component.look.clip, true);
   assert.deepEqual(component.look.border, { sides: ["right"], color: "edge" });
+  // The left side keeps the line of the look; each side has its place in the grid of the card (F1987-46.3).
   assert.deepEqual(component.modifiers.map((each) => [each.value, each.look.sides]), [["right", ["left"]], ["top", ["bottom"]], ["bottom", ["top"]], ["left", undefined]]);
-  // Each side stands in its track of the grid of the card, the rows and columns that cardFrame draws with a sidebar (F1987-52.01).
-  assert.deepEqual(Object.fromEntries(component.modifiers.map((each) => [each.value, each.look.gridArea])), { right: [2, -1, 3, 4], top: [2, 3, 2, 3], bottom: [4, 5, 2, 3], left: [2, -1, 1, 2] });
+  assert.deepEqual(component.modifiers.map((each) => [each.value, each.look.gridRow, each.look.gridColumn]),
+    [["right", "2 / -1", "3"], ["top", "2", "2"], ["bottom", "4", "2"], ["left", "2 / -1", "1"]]);
   assert.equal(component.look.place, undefined, "the part holds no place");
 });
 

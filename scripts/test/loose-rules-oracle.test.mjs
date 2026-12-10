@@ -120,3 +120,14 @@ test("a shorthand of four sides and its longhands draw the same side by side", (
   ]);
   assert.deepEqual(drawnDifferences({ before: ".a{padding:var(--u-1)} .a{padding-left:0}", after: ".a{padding:var(--u-1) var(--u-1) var(--u-1) 0}", markup }), []);
 });
+
+// The page writes no dir and no writing mode, so a logical side of the box is the physical side of a horizontal line left to right
+// (F1987-46.2): margin-inline-start is margin-left, and the later or the more specific of the two wins, as the browser cascades them.
+test("a logical side of the box cascades with the physical side it names left to right", () => {
+  assert.deepEqual(drawnDifferences({ before: ".a{margin-inline-start:auto} div.a{margin-left:0}", after: ".a{margin-inline-start:auto} div.a{margin:0}", markup }), []);
+  assert.deepEqual(drawnDifferences({ before: ".a{margin-inline-start:auto}", after: ".a{margin-left:auto}", markup }), []);
+  assert.deepEqual(drawnDifferences({ before: ".a{padding-inline:var(--u-1)}", after: ".a{padding:0 var(--u-1)}", markup }), []);
+  assert.deepEqual(drawnDifferences({ before: ".a{margin-inline-start:auto} div.a{margin-left:0}", after: ".a{margin-inline-start:auto}", markup }), [
+    { element: "div.a < body < html", state: "rest", property: "margin-left", before: "0", after: "auto" },
+  ]);
+});

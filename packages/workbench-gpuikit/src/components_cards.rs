@@ -340,7 +340,11 @@ impl RenderOnce for CardHead {
             .into_iter()
             .map(|(side_key, tool)| head_tool(&binder, side_key, tool, look, true))
             .collect();
-        let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
+        // The tool row stands directly after the row of the overlay toggles while the tab has toggles and the head draws no badge
+        // between them, as the page draws .chrome__overlays:not([hidden]) + .chrome__acts, which a fold into ⋯ keeps (cardToolRow of
+        // the spec, F1987-46.2).
+        let after = !toggles.is_empty() && self.badge.is_none();
+        let tools = tool_parts(&binder, &key, look, (self.tools, tools_fit), after);
         // The row is cardHead of the spec, with its dot first.
         let row = card_head_row(look, self.size.0, self.size.1, self.line)
             .child(button(
@@ -454,13 +458,14 @@ fn head_acts(tools: &[HeadTool], tools_fit: ToolsFit) -> Map<String, Value> {
 }
 
 /// tool_parts draws the tools of the head of key in the stage tools_fit: in the stage `bar` the tool row with the two group split
-/// tools in one frame, in the stage `menu` the kept tools, and each tool that the stage does not show out of the layout.
+/// tools in one frame, in the stage `menu` the kept tools, and each tool that the stage does not show out of the layout. after tells
+/// that the tool row stands directly after the shown row of the overlay toggles, where it takes no free room of the head (F1987-46.2).
 fn tool_parts(
     binder: &Rc<Binder>,
     key: &SharedString,
     look: Look,
-    tools: Vec<HeadTool>,
-    tools_fit: ToolsFit,
+    (tools, tools_fit): (Vec<HeadTool>, ToolsFit),
+    after: bool,
 ) -> Vec<AnyElement> {
     let pair = paired(&tools);
     let tool_button =
@@ -482,7 +487,7 @@ fn tool_parts(
             }
             // The row is cardToolRow of the spec: the tools inside its framed padding at the end of the head.
             vec![
-                CardToolRow::new(head_dot_look(look))
+                CardToolRow::new(after, head_dot_look(look))
                     .children(row)
                     .into_any_element(),
             ]
@@ -2252,7 +2257,8 @@ impl RenderOnce for GroupHeader {
                 .label("배치")
                 .on_choose(choosing(offered.choose))
             });
-        let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
+        // A group header has no overlay toggles, so its tool row stands after none (F1987-46.2).
+        let tools = tool_parts(&self.binder, &self.key, look, (self.tools, tools_fit), false);
         // The header reports for its group card the state of each tool, as the head of a content card reports its acts.
         // The report is an element, which reports in the prepaint of the frame.
         let report = Reported::new(
@@ -3810,14 +3816,16 @@ impl RenderOnce for GroupName {
 /// name. Its children are its items.
 #[derive(IntoElement)]
 pub struct CardToolRow {
+    aftercardoverlayrow: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl CardToolRow {
     /// new returns the framed row of the tools of a card or group head, which keeps its width at the end of the head.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(aftercardoverlayrow: bool, look: FrameLook) -> Self {
         Self {
+            aftercardoverlayrow,
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -3871,6 +3879,7 @@ impl RenderOnce for CardToolRow {
             .border_l(p.bw)
             .border_color(p.edge)
             .rounded(self.look.step("r-2"))
+            .when(self.aftercardoverlayrow, |row| row.ml(gpui_kit::px(0.)))
             .children(self.children)
     }
 }

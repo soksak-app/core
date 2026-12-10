@@ -342,6 +342,7 @@ const componentOfClass = (cls, world) => {
 function holderMoveOf(selector, compounds, simple, base, decls, component, world) {
   if (compounds.length !== 2 || simple.length !== 1 || simple[0].kind !== "class" || simple[0].name !== base) return null;
   const between = selector.slice(selector.indexOf(compounds[0]) + compounds[0].length, selector.lastIndexOf(compounds[1])).trim();
+  if (between === "+") return siblingMoveOf(selector, compounds, decls, component, world);
   if (between !== "" && between !== ">") return null;
   const outer = simpleOf(compounds[0]);
   const classes = outer.filter(({ kind }) => kind === "class");
@@ -367,6 +368,19 @@ function holderMoveOf(selector, compounds, simple, base, decls, component, world
   if (between === ">") entry.direct = true;
   const { look, todo } = lookOf(decls, component.parts.kind, selector);
   return { todo, into: { place: "holder", holder: holder.name, entry }, look };
+}
+
+/**
+ * The move of a rule of a part directly after a shown sibling, `.<sibling>:not([hidden]) + .<part>`, into a holder entry after: true of
+ * its component (F1987-46.2), or null: the sibling is the class of another component of the spec, shown, as the generator writes it.
+ */
+function siblingMoveOf(selector, compounds, decls, component, world) {
+  const outer = simpleOf(compounds[0]);
+  if (outer.length !== 2 || outer[0].kind !== "class" || outer[1].kind !== "pseudo" || outer[1].name !== "not" || outer[1].arg !== "[hidden]") return null;
+  const sibling = componentOfClass(outer[0].name, world);
+  if (sibling === undefined || sibling.name === component.name) return null;
+  const { look, todo } = lookOf(decls, component.parts.kind, selector);
+  return { todo, into: { place: "holder", holder: sibling.name, entry: { holder: sibling.name, after: true } }, look };
 }
 
 /** What the move of an override rule waits for: the todo of overrideMove. */
@@ -432,7 +446,8 @@ export function mergedComponent(raw, into, look) {
   const component = structuredClone(raw);
   // A move under a holder adds a holder entry of its condition, or draws its look into the entry of the same condition (F1987-45.34).
   if (into.place === "holder") {
-    const same = (each) => each.holder === into.entry.holder && each.flag === into.entry.flag && each.value === into.entry.value && each.direct === into.entry.direct;
+    const same = (each) => each.holder === into.entry.holder && each.flag === into.entry.flag && each.value === into.entry.value && each.direct === into.entry.direct
+      && each.after === into.entry.after;
     component.holders = [...(component.holders ?? [])];
     const held = component.holders.find(same);
     if (held === undefined) component.holders.push({ ...into.entry, look: { ...look } });

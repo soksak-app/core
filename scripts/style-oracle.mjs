@@ -306,8 +306,21 @@ const logicalOf = (property) => {
 /** The longhands of the shorthands of the sides of the box that the cascade reads side by side, in the order top, right, bottom, left. */
 const BOX_SIDES = Object.freeze({ margin: ["margin-top", "margin-right", "margin-bottom", "margin-left"], padding: ["padding-top", "padding-right", "padding-bottom", "padding-left"] });
 
+// The page writes no dir and no writing mode, so a logical side of the box is the physical side of a horizontal line left to right
+// (F1987-46.2): the inline start is the left, the inline end the right, the block start the top and the block end the bottom.
+const LOGICAL_SIDES = Object.freeze(Object.fromEntries(["margin", "padding"].flatMap((box) => [
+  [`${box}-inline-start`, [`${box}-left`]], [`${box}-inline-end`, [`${box}-right`]], [`${box}-block-start`, [`${box}-top`]], [`${box}-block-end`, [`${box}-bottom`]],
+  [`${box}-inline`, [`${box}-left`, `${box}-right`]], [`${box}-block`, [`${box}-top`, `${box}-bottom`]]])));
+
 /** The longhand of each side of a shorthand of the box with its value, or null for another property or a value of no one to four sides. */
 function boxSidesOf(name, value) {
+  const logical = LOGICAL_SIDES[name];
+  if (logical !== undefined) {
+    // A logical pair names its start then its end, one value for both.
+    const parts = splitTop(value, " ");
+    if (parts.length === 0 || parts.length > logical.length) return null;
+    return logical.map((side, at) => [side, parts[at] ?? parts[0]]);
+  }
   const longhands = BOX_SIDES[name];
   if (longhands === undefined) return null;
   const parts = splitTop(value, " ");
