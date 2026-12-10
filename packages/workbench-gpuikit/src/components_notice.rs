@@ -2093,6 +2093,7 @@ impl NoticeClearAllButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2199,6 +2200,7 @@ impl NoticeClearButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2304,6 +2306,7 @@ impl NoticeCardAction {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2860,6 +2863,7 @@ impl NoticeCardClose {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),

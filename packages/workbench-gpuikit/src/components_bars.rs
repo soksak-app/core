@@ -378,6 +378,7 @@ impl StatusButton {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),

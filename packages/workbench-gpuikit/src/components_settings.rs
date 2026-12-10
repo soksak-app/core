@@ -2532,6 +2532,7 @@ impl SettingsThemeSwatch {
             .role("radio")
             .checked(self.checked)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -4682,6 +4683,7 @@ impl SettingsPluginName {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -8115,6 +8117,9 @@ fn theme_swatch(binder: &Rc<Binder>, look: &Look, swatch: ThemeSwatch) -> impl I
         )
         .part(SettingsThemeCard::new(colors.card, colors.card_edge, frame));
     let item = format!("theme:{}", swatch.name);
+    // A press of a swatch runs core.settings.theme, which its element states; the press of the shell states the params of the theme and
+    // the scope with it ([theme](../../../docs/spec/settings.md#theme)).
+    let command = Command::new("core.settings.theme", serde_json::Value::Null);
     SettingsThemeSwatch::new(
         binder,
         "core.settings-tab.theme",
@@ -8124,6 +8129,7 @@ fn theme_swatch(binder: &Rc<Binder>, look: &Look, swatch: ThemeSwatch) -> impl I
         false,
         frame,
     )
+    .command(command)
     .on_press(swatch.press)
     .children(preview)
 }
@@ -8311,6 +8317,7 @@ impl SettingsBackLink {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -8560,6 +8567,7 @@ impl SettingsMenuItem {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -9640,6 +9648,7 @@ impl SettingsFold {
             .role("button")
             .expanded(self.expanded)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),

@@ -16192,6 +16192,8 @@ function rustTextComponent(component) {
     if (!press) lines.push(...rustChainLines(bound, calls, "        "));
     else lines.push(`        let bound = ${bound}`, ...calls.map((call) => `            ${call}`));
     if (press) {
+      // A press part states the command that it holds on its element, pressed or disabled, as an icon button does (F1987-58.18).
+      if (component.behaviors.includes("press")) lines.push("            .held(self.commands.press())");
       if (disabled) {
         lines.push(`            .disabled(self.${flagName("disabled")} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${flagName("disabled")} => bound.on_press(press),`,
           "            _ => bound,", "        }");

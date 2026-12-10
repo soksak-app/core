@@ -1479,6 +1479,7 @@ impl ControlsLink {
             .focus(&focus)
             .role("link")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1626,6 +1627,7 @@ impl ControlsOverlayToggle {
             .role("button")
             .command("core.tab.overlay")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -4020,6 +4022,7 @@ impl ControlsAppliedMark {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -4298,6 +4301,7 @@ impl ControlsStepButton {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -5464,6 +5468,7 @@ impl ControlsButton {
             } else {
                 self.label.clone()
             })
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
