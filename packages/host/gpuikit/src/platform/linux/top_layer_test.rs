@@ -10,6 +10,7 @@ fn item(x: f64, y: f64, w: f64, h: f64, radius: f64) -> TopLayerItem {
         id: "item".into(),
         rect: Rect { x, y, w, h },
         radius,
+        input: None,
     }
 }
 

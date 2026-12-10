@@ -664,8 +664,8 @@ pub type CoreRootResolver =
 pub trait TopLayerPlatform {
     /// Creates the native top layer of the window and returns its handle, or the reason why the platform has none.
     fn create_top_layer(&self, window: Handle) -> Result<Handle, String>;
-    /// Gives the layer the items of an applied request, back to front: its drawn bounds and its hit region. An empty list
-    /// leaves the layer without a drawing and without a point.
+    /// Gives the layer the items of an applied request, back to front: their shapes and, of the items that take input
+    /// ([`crate::top_layer::input_area`]), its hit region. An empty list leaves the layer without a drawing and without a point.
     fn set_top_layer_items(
         &self,
         layer: Handle,
