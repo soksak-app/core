@@ -607,6 +607,8 @@ const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "r
   "targets", "title", "bars", "kind", "provides", "holders", "files", "follow", "place"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
+/** The fields that a holder draws over a row it holds: its fills, its margin and whether it shows (F1987-45.33). */
+const ROW_HOLDER_KEYS = Object.freeze(["background", "border", "margin", "hidden"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
 /** The fields of the list of a select, each needed: its box, its shadow, its distance from the box and from the edge of the window. */
 const SELECT_LIST_KEYS = Object.freeze(["padding", "border", "radius", "background", "maxHeight", "shadow", "gap", "edge"]);
@@ -656,7 +658,8 @@ function holdersOf(components) {
     if (component.holders === undefined) return component;
     const { name } = component;
     if (!Array.isArray(component.holders) || component.holders.length === 0) refuse(name, "the holders are no list of holder rules");
-    if (!["text", "button"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text or a button part");
+    if (!["text", "button", "row"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text, a button or a row part");
+    const row = component.parts.kind === "row";
     if (["controls", "room"].includes(component.family)) refuse(name, "a holder rule draws no part of a kit family");
     const params = [...component.params];
     const modifiers = [...(component.modifiers ?? [])];
@@ -672,7 +675,11 @@ function holdersOf(components) {
       if (typeof holder.targets?.page?.class !== "string") refuse(name, `${where} has no page class`);
       if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
       if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).length === 0) refuse(name, `${where} draws no look`);
-      if (Object.keys(entry.look).some((key) => !OVER_KEYS.includes(key))) refuse(name, `${where} draws only color, weight, background and border`);
+      // A holder draws the color of a text or a button, and the place of a row it holds: its fills, its margin and whether it shows
+      // (F1987-45.33).
+      if (row && Object.keys(entry.look).some((key) => !ROW_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a row only background, border, margin and hidden`);
+      if (!row && Object.keys(entry.look).some((key) => !OVER_KEYS.includes(key))) refuse(name, `${where} draws only color, weight, background and border`);
+      if (row && entry.look.hidden !== undefined && entry.look.hidden !== true) refuse(name, `${where} hidden is not true`);
       if (entry.flag !== undefined && Object.hasOwn(HOLDER_GESTURES, entry.flag)) {
         if (entry.value !== undefined) refuse(name, `${where} ${entry.flag} takes no value`);
       } else if (entry.flag !== undefined && spec === undefined) {
@@ -3112,7 +3119,13 @@ export function readSpec(spec, declaration) {
         if ((param.kind === "choice") !== (modifier.value !== undefined)) refuse(name, `${where} takes a value exactly for a choice`);
         if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
         if (modifier.hover !== undefined) refuse(name, `${where} of a row draws no hover`);
-        onlyKeys(name, where, modifier.look, ROW_MODIFIER_KEYS);
+        onlyKeys(name, where, modifier.look, modifier.held === undefined ? ROW_MODIFIER_KEYS : [...ROW_MODIFIER_KEYS, "margin", "hidden"]);
+        if (modifier.look.margin !== undefined) {
+          if (!Array.isArray(modifier.look.margin) || modifier.look.margin.length < 1 || modifier.look.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
+          for (const side of modifier.look.margin) {
+            if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) refuse(name, `${where} margin ${side} is no step u- of the scale and no chrome metric`);
+          }
+        }
         if (modifier.look.align !== undefined && !["start", "center", "end"].includes(modifier.look.align)) refuse(name, `${where} align ${modifier.look.align} is not start, center or end`);
         if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
@@ -4248,6 +4261,8 @@ function pageKitFactory(component) {
 const rowModifiers = (component) => (component.parts.kind !== "row" ? [] : (component.modifiers ?? [])
   .filter((modifier) => !ROW_BOUND_KEYS.some((key) => modifier.look[key] !== undefined)).map((modifier) => ({
   look: modifier.look,
+  // A modifier of a holder rule is a flag that the holder sets; the page reads it from the selector of the holder before the row (F1987-45.33).
+  held: modifier.held,
   ...(modifier.value === undefined
     ? { page: `.${component.targets.page.class}--${kebab(modifier.modifier)}`, go: modifier.modifier, rust: `self.${rustSnake(modifier.modifier)}` }
     : { page: `[data-${kebab(modifier.modifier)}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
@@ -4382,7 +4397,8 @@ const rowMark = (state) => (state === "disabled" ? ROW_DISABLED.mark : FLAG_STAT
 
 function pageRowFactory(component) {
   // A row of a flag state takes its flags and marks root by each, as a part marks its element; a row of a label is a group of that name.
-  const flags = paramsOf(component, "flag");
+  // A flag of a holder rule is the context of the row on the page, which it takes no option of and marks nothing (F1987-45.33).
+  const flags = paramsOf(component, "flag").filter((param) => param.held !== true);
   // A row of an indent takes its depth after its flags and sets it on root, which its start side reads (docs/spec/host-parity.md).
   // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61);
   // a group of a label does the same with the role group, as the lines of the debug view are named on mygo and gpuikit (F1987-8.46).
@@ -9928,8 +9944,9 @@ function pagePartRulesOf(component) {
       // The sides of a modifier draw the line of the look on those sides alone.
       sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
-      strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}` })[key]?.() ?? rowCss[key][String(value)];
-    const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
+      strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}`,
+      margin: () => `margin:${value.map(pageSide).join(" ")}`, hidden: () => "display:none" })[key]?.() ?? rowCss[key][String(value)];
+    const modified = rowModifiers(component).map((each) => `${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
     const between = look.between === undefined ? [] : [`${selector}>*+*{border-top:var(--bw) solid ${cssColor(look.between)}}`];
     // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
@@ -11121,6 +11138,8 @@ function goRow(component) {
         ...(each.look.opacity === undefined ? [] : [`.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.opacity)}, "")))`]),
         ...(each.look.strike === undefined ? [] : [`.Strikethrough().DecorationColor(${goColor(component, each.look.strike)})`]),
         ...(each.look.padEnd === undefined ? [] : [`.PaddingEnd(${goLength(each.look.padEnd, look.frame === true)})`]),
+        ...(each.look.margin === undefined ? [] : [`.Margin(${paddingSides(each.look.margin).map((step) => (step === "u-0" ? "0" : goLength(step, look.frame === true))).join(", ")})`]),
+        ...(each.look.hidden === true ? [".Hidden(true)"] : []),
         // Its radius and its shadow change the corners and the shadow of the look (F1987-42.07).
         ...(each.look.radius === undefined ? [] : [`.Radius(${each.look.radius === "u-0" ? "0" : length(each.look.radius)})`]),
         ...(each.look.shadow === undefined ? [] : [`.Shadow(${each.look.shadow.x === undefined ? "0" : length(each.look.shadow.x)}, ${length(each.look.shadow.y)}, ${length(each.look.shadow.blur)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.shadow.opacity)}, ""))))`])];
@@ -14317,7 +14336,9 @@ function rustRowText(component) {
       ...(each.look.sides === undefined ? [] : BORDER_SIDES.map((side, at) => `.${["border_t", "border_r", "border_b", "border_l"][at]}(${each.look.sides.includes(side) ? "p.bw" : "gpui_kit::px(0.)"})`)),
       ...(each.look.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(each.look.opacity)}))`]),
       ...(each.look.strike === undefined ? [] : [".line_through()", `.text_decoration_color(${rustColor(component, each.look.strike, "p")})`]),
-      ...(each.look.padEnd === undefined ? [] : [`.pr(${rowLength(each.look.padEnd)})`])];
+      ...(each.look.padEnd === undefined ? [] : [`.pr(${rowLength(each.look.padEnd)})`]),
+      ...(each.look.margin === undefined ? [] : paddingSides(each.look.margin).flatMap((side, at) => (side === "u-0" ? [] : [`.${["mt", "mr", "mb", "ml"][at]}(${rowLength(side)})`]))),
+      ...(each.look.hidden === true ? [".hidden()"] : [])];
     if (over.length === 0) continue;
     const args = `${each.rust}, |row| row${over.join("")}`;
     if (args.length <= 60) calls.push(`.when(${args})`);
