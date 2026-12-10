@@ -489,7 +489,7 @@ func (s *Shell) fontStack(id string) string {
 // returns it.
 func (s *Shell) noticeProgressBar(c *ui.Context, fraction *float64) ui.Element {
 	height, radius := s.step("u-2"), s.step("u-1")
-	bar := ui.Row(c).FillWidth().Height(height).Radius(radius).Background(s.palette.Line2).Role(ui.RoleProgress)
+	bar := ui.Row(c).FillWidth().Margin(float32(s.options.Declared.ChromeNumber("notice-act-top", "px")), 0, 0, 0).Height(height).Radius(radius).Background(s.palette.Line2).Role(ui.RoleProgress)
 	share := float32(0)
 	if fraction != nil {
 		share = float32(min(max(*fraction, 0), 1))

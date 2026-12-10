@@ -55,6 +55,7 @@ fn the_launcher_column_stands_at_the_home_width_inside_its_padding() {
         home_frame(
             1000.,
             700.,
+            false,
             &look,
             HomeKeys {
                 previous: Rc::new(|_, _| {}),
@@ -77,6 +78,48 @@ fn the_launcher_column_stands_at_the_home_width_inside_its_padding() {
             point(px((1000. - 660.) / 2.), px(48.)),
             size(px(660.), px(10.))
         )
+    );
+}
+
+/// launcher draws the launcher with the line of no match at width 1000 by 700, hidden while workspace holds.
+fn launcher(workspace: bool) -> Rc<soksak_workbench_gpuikit::binder::Binder> {
+    let look = look();
+    let (binder, _cx) = draw(move |binder| {
+        home_frame(
+            1000.,
+            700.,
+            workspace,
+            &look,
+            HomeKeys {
+                previous: Rc::new(|_, _| {}),
+                next: Rc::new(|_, _| {}),
+                open: Rc::new(|_, _| {}),
+                confirm: None,
+            },
+            [soksak_workbench_gpuikit::components_binder::Bound::new(
+                binder.clone(),
+                "core.home.no-results",
+                div().w_full().h(px(10.)),
+            )],
+        )
+        .into_any_element()
+    });
+    binder
+}
+
+// The launcher hides on the work screen, as the page hides it under body[data-screen=workspace] (F1987-56.04): the screen of the
+// home holds the flag of the body context of homeScreen, and a hidden screen lays out none of its items.
+#[test]
+fn the_launcher_hides_on_the_work_screen() {
+    let shown = launcher(false);
+    assert!(find(&shown, "core.home.no-results", 0).bounds.is_some());
+    let hidden = launcher(true);
+    assert!(
+        hidden
+            .tree()
+            .iter()
+            .all(|element| element.name != "core.home.no-results"),
+        "the launcher draws its items on the work screen"
     );
 }
 
@@ -375,14 +418,17 @@ fn the_home_search_is_the_generated_box_of_the_home_measures(app: &mut TestAppCo
             .collect()
     });
     assert_eq!(text_of(cx, &input_states[0]), "~/code");
-    // The one input of the field starts after the edge, the start padding u-6, the icon and the gap u-6: 40 inside the edge, the
-    // text start of the design.
+    // The one input of the field starts after the edge, the start padding home-search-pad-start, the icon and the gap
+    // home-search-gap: 40 from the outer edge, the text start of the design (.ln-search input, padding-left 40 in a border box).
     assert_eq!(inputs.len(), 1, "the field holds one input: {inputs:?}");
     let edge = f32::from(Palette::declared("midnight", "dark").unwrap().bw);
-    let u6 = length("u-6");
     assert_eq!(
         inputs[0].origin.x,
-        frame.origin.x + px(edge + u6 + length("home-search-icon") + u6)
+        frame.origin.x
+            + px(edge
+                + length("home-search-pad-start")
+                + length("home-search-icon")
+                + length("home-search-gap"))
     );
 }
 

@@ -358,6 +358,8 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
                     "파일",
                     "c1:left",
                     frame.palette.bw,
+                    // The status line of an open side, which no fold hides (F1987-54.02).
+                    false,
                     frame,
                 )
                 .part(CardStatusText::new("파일", frame.palette.muted, frame)),
@@ -369,6 +371,8 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
                     "플러그인 없음",
                     "c1:right",
                     frame.palette.bw,
+                    // The status line of an open side, which no fold hides (F1987-54.02).
+                    false,
                     frame,
                 )
                 .part(
@@ -462,8 +466,9 @@ fn the_edge_button_of_a_hidden_side_is_pressed_in_its_strip() {
 
 /// The texts of a sidebar take the declared font of each part, a font id of `workbench.json` whose stack gives the family and the
 /// fallbacks over the families of the text system: the number, the name and the layout word of a head
-/// and the name of a section (mono-system, the generated SidebarHeadOrder, SidebarHeadTitle, SidebarHeadLayout and SidebarSectionName) and
-/// the chips of a tabs set (mono-system).
+/// and the name of a section (mono-system, the generated SidebarHeadOrder, SidebarHeadTitle, SidebarHeadLayout and SidebarSectionName), and
+/// the chips of a tabs set the UI mono font of the declaration (ui-mono-font, sidebarTab of docs/spec/components/sidebar.json, the
+/// `--mono` of the design .sb-tab).
 #[test]
 fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
@@ -502,13 +507,14 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     });
     let declared = declarations();
     let stack = |id: &str| fonts.chosen(&FontStack::declared(declared.font_stack(id)));
+    let ui_mono = fonts.chosen(&FontStack::declared(declared.token("ui-mono-font")));
     for (text, font) in [
         ("1", stack("mono-system")),
         ("Left", stack("mono-system")),
         ("2x1", stack("mono-system")),
         ("Files", stack("mono-system")),
-        ("Tree", stack("mono-system")),
-        ("gone", stack("mono-system")),
+        ("Tree", ui_mono.clone()),
+        ("gone", ui_mono),
     ] {
         assert_eq!(fonts.line(text), font, "{text}");
     }

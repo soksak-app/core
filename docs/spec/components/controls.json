@@ -178,6 +178,14 @@
                 "opacity": "set-input-disabled-opacity"
               },
               "design": "packages/workbench/settings.css .set-segmented__b:disabled"
+            },
+            {
+              "state": "focus",
+              "look": {
+                "ring": "rail",
+                "ringWidth": "focus-outline"
+              },
+              "design": "canvas/Components.dc.html :focus-visible{outline:2px solid var(--acc)}, inside the edge of the segment"
             }
           ],
           "design": "canvas/Components.dc.html:583 .set-segmented__b"
@@ -1158,7 +1166,8 @@
           "u-0",
           "u-1"
         ],
-        "align": "end"
+        "align": "end",
+        "spin": "none"
       },
       "states": [
         {
@@ -1373,7 +1382,8 @@
           "u-0",
           "u-3"
         ],
-        "align": "end"
+        "align": "end",
+        "spin": "none"
       },
       "states": [
         {
@@ -1514,6 +1524,35 @@
       "targets": {
         "page": {
           "class": "set-search-icon"
+        }
+      }
+    },
+    {
+      "name": "controlsIcon",
+      "family": "controls",
+      "summary": "the bare icon a view of the component kit draws, the svg of its markup",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "icon",
+        "bare": true
+      },
+      "look": {
+        "stroke": "icon",
+        "size": "set-menu-icon",
+        "color": "fg"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-icon"
         }
       }
     },

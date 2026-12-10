@@ -50,8 +50,12 @@ func placedView(c *ui.Context, view, key uintptr, x, y, w, h float32) {
 }
 
 // surfaceView draws the native view of a surface in its size, and passes the input of the view to onInput.
-func surfaceView(c *ui.Context, view, key uintptr, width, height float32, onInput func(ui.InputEvent)) {
-	ui.NativeView(c, view, key).Size(width, height).ObserveInput(onInput)
+func surfaceView(c *ui.Context, view, key uintptr, width, height float32, onInput func(ui.InputEvent), afterLayout ...func(ui.Rect)) {
+	native := ui.NativeView(c, view, key).Size(width, height)
+	if len(afterLayout) > 0 && afterLayout[0] != nil {
+		native.AfterLayout(afterLayout[0])
+	}
+	native.ObserveInput(onInput)
 }
 
 // absentSlots draws the elements that stand out of the flow of their parent at no size, so they keep their place in the tree.

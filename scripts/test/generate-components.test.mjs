@@ -385,6 +385,7 @@ impl StatusButton {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2274,6 +2275,9 @@ test("a tab of a card head takes its colors in front, under the pointer and at r
   assert.match(writerOf("page", 1)(tab), /^\.sample-card\[data-focused=true\] \.sample-tab\[data-active=true\]\{box-shadow:inset 0 0 0 var\(--bw\) var\(--focus\)\}$/m);
   assert.match(writerOf("mygo")(tab), /case hovered:\n\t\treturn s\.palette\.Fg\n\t\}\n\treturn s\.palette\.Fg2/);
   assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
+  // The close stands the gap of the look after the title, as the page lays the tab out with gap (.tab gap:var(--tab-gap)) and the width
+  // of the tab that the fold reads counts it (F1987-58.14).
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.children\(closing\.map\(\|close\|\{?div\(\)\.flex_none\(\)\.ml\(d\.length\("tab-gap"\)\)\.child\(close\)\}?\)\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
 });
 
@@ -2444,4 +2448,45 @@ test("the settings surface container draws word_break_keep_all, which its texts 
 test("a text whose look wraps keep draws word_break_keep_all on its element", () => {
   const text = generator.TARGETS.find((entry) => entry.target === "gpuikit").write(readSpec({ components: [keepText] }, DECLARATION)[0]);
   assert.match(text, /\.word_break_keep_all\(\)/);
+});
+
+// A press part of an icon states the command that it holds on its element, pressed or disabled, as the page writes data-command on the
+// button and an item of a window snapshot carries the command of its element (docs/spec/exposure.md#window-snapshot, F1987-58.16).
+test("a gpuikit icon button states the command that it holds", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "cardHeadButton"));
+  assert.ok(rustTokens(rust).includes('.text(self.label).held(self.commands.press()).disabled(self.disabled||self.press.is_none());'), rust);
+});
+
+// A press button of children states the command that it holds too, as the swatch of a theme runs core.settings.theme from the command of
+// its swatch (docs/spec/settings.md#theme, F1987-58.18).
+test("a gpuikit button of children states the command that it holds", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsThemeSwatch"));
+  assert.ok(rustTokens(rust).includes(".held(self.commands.press()).disabled(self.disabled||self.press.is_none());"), rust);
+});
+
+// The rule line of an Order row is the top line of the row itself, inside its set-order-row-h, as every element of the design sizes by
+// its border box: the rows are set-order-row-h apart and the first row draws no line (docs/spec/settings.md#order-rows, F1987-63.01).
+test("a gpuikit order row draws its top line inside its height and its list draws no line of its own", () => {
+  const spec = repositorySpec();
+  const row = rustTokens(writerOf("gpuikit")(spec.find((component) => component.name === "settingsOrderRow")));
+  assert.ok(row.includes('.h(self.look.length("set-order-row-h"))'), row);
+  assert.ok(row.includes(".border_t(self.top_line).border_color(p.rule)"), row);
+  const list = rustTokens(writerOf("gpuikit")(spec.find((component) => component.name === "settingsOrderList")));
+  assert.ok(!list.includes(".border_t(p.bw).border_color(p.rule)"), list);
+});
+
+// The number of an Order row is the design's .c-order-n, an element set-order-n wide, so the text of the number fills its column
+// (docs/design/settings-projects-plugins.html .c-order-n, F1987-63.02).
+test("the number of a gpuikit order row fills its column", () => {
+  const row = rustTokens(writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsOrderRow")));
+  assert.match(row, /\.w\(self\.look\.length\("set-order-n"\)\)\.flex_none\(\)\.child\(div\(\)[^;]*\.w_full\(\)[^;]*\.test_text\(self\.number\.clone\(\)\)/, row);
+});
+
+// A text child of a button of children records the text that it shows, where it paints it, as a text of a row does (F1987-58.09); the
+// button records none of its own, so the name of a theme swatch is the line under its preview (F1987-63.03).
+test("a gpuikit button of children records its text on the text child that shows it", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsThemeSwatch"));
+  const tokens = rustTokens(rust);
+  assert.ok(tokens.includes('.text_size(declarations().length("set-text-xs")).child(self.label.clone()).test_text(self.label.clone())'), rust);
+  assert.ok(!tokens.includes("TestTextExt::test_text(self.drawn(window,cx),shown)"), rust);
 });

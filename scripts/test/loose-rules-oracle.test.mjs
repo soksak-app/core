@@ -5,10 +5,11 @@
 // token it names, so a change of the token would draw the same computed value. The cascaded values of one element decide what it
 // inherits and computes in every theme, and the elements below it are read apart.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import test from "node:test";
-import { drawn, drawnDifferences } from "../loose-rules.mjs";
+import { drawn, drawnDifferences, stylesheetsOf } from "../loose-rules.mjs";
 
 const markup = ['<div class="a" id="x"><span class="b"></span></div>'];
 const row = ({ element, state, property, before, after }) => ({ element, state, property, before, after });
@@ -130,4 +131,14 @@ test("a logical side of the box cascades with the physical side it names left to
   assert.deepEqual(drawnDifferences({ before: ".a{margin-inline-start:auto} div.a{margin-left:0}", after: ".a{margin-inline-start:auto}", markup }), [
     { element: "div.a < body < html", state: "rest", property: "margin-left", before: "0", after: "auto" },
   ]);
+});
+
+// The oracle cascades the stylesheets in the order the page links them (packages/workbench/index.html), so a rule of home.css loses a
+// rule of the same specificity in settings.css, as in the window; a stylesheet that the page links not stands after them.
+test("the stylesheets stand in the order that the page links them", () => {
+  const page = readFileSync(join(import.meta.dirname, "../../packages/workbench/index.html"), "utf8");
+  const linked = [...page.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)].map((match) => `packages/workbench/${match[1]}`);
+  const paths = stylesheetsOf().map((file) => file.path);
+  assert.deepEqual(paths.slice(0, linked.length), linked);
+  assert.deepEqual(paths.slice(0, 3), ["packages/workbench/app.css", "packages/workbench/home.css", "packages/workbench/settings.css"]);
 });

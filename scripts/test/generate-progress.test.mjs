@@ -160,7 +160,7 @@ test("the bar of a progress entry is noticeProgressBar of the spec, which every 
   const notice = JSON.parse(read("docs/spec/components/notice.json")).components;
   const bar = notice.find((component) => component.name === "noticeProgressBar");
   assert.deepEqual(bar && { parts: bar.parts, look: bar.look, role: bar.role, element: bar.element },
-    { parts: { kind: "progress", fraction: "fraction" }, look: { height: "u-2", track: "line2", fill: "rail" }, role: "progressbar", element: null });
+    { parts: { kind: "progress", fraction: "fraction" }, look: { height: "u-2", track: "line2", fill: "rail", margin: ["notice-act-top", "u-0", "u-0", "u-0"] }, role: "progressbar", element: null });
   assert.match(read("packages/workbench/notice-view.js"), /noticeProgressBarElement\(document, entry\.progress\)/);
   assert.doesNotMatch(read("packages/workbench/components-notice.js"), /function noticeCenterProgress/);
   assert.match(read("packages/workbench-mygo/src/notice_center_draw.go"), /s\.noticeProgressBar\(c, toast\.progress\)/);

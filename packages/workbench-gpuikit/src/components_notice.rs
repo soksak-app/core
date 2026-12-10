@@ -1516,6 +1516,7 @@ impl RenderOnce for NoticeHeadButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -1620,6 +1621,7 @@ impl RenderOnce for NoticeHeadGear {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2091,6 +2093,7 @@ impl NoticeClearAllButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2197,6 +2200,7 @@ impl NoticeClearButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2302,6 +2306,7 @@ impl NoticeCardAction {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2583,6 +2588,7 @@ impl RenderOnce for NoticeProgressBar {
         let id = ElementId::Name("noticeProgressBar".into());
         crate::components::progressbar(div().id(id), share)
             .w_full()
+            .mt(self.look.length("notice-act-top"))
             .h(height)
             .flex()
             .flex_row()
@@ -2858,6 +2864,7 @@ impl NoticeCardClose {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),

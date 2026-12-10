@@ -6,17 +6,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "fc2ab4d2-549e-4a32-a42c-27753b84b7b7",
+      "example": "93067c4b-1271-406e-941c-418a88b99778",
       "source": "page"
     },
     "main-surface": {
       "type": "string",
-      "example": "tab-nnpct7",
+      "example": "tab-fpu77z",
       "source": "page"
     },
     "opened-surface": {
       "type": "string",
-      "example": "tab-7uelth",
+      "example": "tab-wtt3ss",
       "source": "page"
     },
     "authorization": {
@@ -25,12 +25,12 @@
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1796479464651000,
+      "example": 1796928497893000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 1738694417,
+      "example": 554851208,
       "source": "page"
     },
     "theme-1": {

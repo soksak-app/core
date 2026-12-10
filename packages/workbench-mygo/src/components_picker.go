@@ -34,7 +34,7 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 					s.pickerHead(c, layer.title)
 				}
 				s.drawPickerList(c)
-			}, len(layer.groups) > 0)
+			}, len(layer.groups) > 0, false)
 		})
 		// The focus stands in the layer, so the panel takes each key of a row of core.picker.close ahead of the move of the focus by Tab.
 		for _, row := range s.keys.rowsOf("core.picker.close") {

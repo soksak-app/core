@@ -729,11 +729,14 @@ fn the_buttons_of_a_card_head_run_their_presses_and_a_refused_tool_runs_none(
         facts("core.card.tab-close"),
         (Some("✕".into()), Some(false))
     );
-    for (name, .., enabled) in TOOLS {
+    // An icon button records its label as its text, the text of cardHeadButton of docs/spec/components/card.json (F1987-32.06), as the
+    // chrome, notice and sidebar icon buttons do; the label of a tool is its name in cardTools, or the reason of a refused close.
+    for (name, _, status, _, enabled) in TOOLS {
+        let title = declarations().card_tool(if enabled { status } else { "close-refused" });
         assert_eq!(
             facts(name),
-            (Some(String::new()), Some(!enabled)),
-            "a tool draws an icon and no text, and a refused tool does not act: {name}"
+            (Some(title.to_string()), Some(!enabled)),
+            "a tool records its label as its text, and a refused tool does not act: {name}"
         );
     }
     let act = |cx: &mut VisualTestContext, name: &str| {

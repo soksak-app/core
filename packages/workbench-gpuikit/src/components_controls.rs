@@ -1479,6 +1479,7 @@ impl ControlsLink {
             .focus(&focus)
             .role("link")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1618,7 +1619,8 @@ impl ControlsOverlayToggle {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -1626,6 +1628,7 @@ impl ControlsOverlayToggle {
             .role("button")
             .command("core.tab.overlay")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1636,8 +1639,7 @@ impl ControlsOverlayToggle {
 
 impl RenderOnce for ControlsOverlayToggle {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -1883,6 +1885,13 @@ impl RenderOnce for ControlsSegmented {
             let dead = off || option.disabled;
             let press = presses[index].clone();
             let ink = if on { p.fg } else { p.fg2 };
+            let focus_ring = vec![BoxShadow {
+                color: p.rail.into(),
+                offset: point(px(0.), px(0.)),
+                blur_radius: px(0.),
+                spread_radius: d.length("focus-outline"),
+                inset: true,
+            }];
             let radio = Radio::new(ElementId::Name(format!("{id}/{index}/radio").into()))
                 .checked(on)
                 .disabled(dead)
@@ -1899,6 +1908,7 @@ impl RenderOnce for ControlsSegmented {
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
+                .focus_visible(move |style| style.shadow(focus_ring))
                 .when(dead, |radio| {
                     radio.opacity(d.number("set-input-disabled-opacity"))
                 })
@@ -2214,6 +2224,15 @@ impl RenderOnce for ControlsSelect {
             .when(!off, |face| {
                 let press = press.clone();
                 face.on_click(move |_, window, cx| press(window, cx))
+            })
+            // Tab and Shift+Tab close the list also where the focus has no other stop to move to.
+            .on_key_down({
+                let set_open = set_open.clone();
+                move |event: &KeyDownEvent, window, cx| {
+                    if open && event.keystroke.key == "tab" {
+                        set_open(false, window, cx);
+                    }
+                }
             })
             .child(select)
             .on_prepaint({
@@ -3314,6 +3333,7 @@ impl RenderOnce for ControlsChipRemove {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -4003,13 +4023,15 @@ impl ControlsAppliedMark {
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-xs"))
                     .font_weight(self.look.weight("weight-strong"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -4020,8 +4042,7 @@ impl ControlsAppliedMark {
 
 impl RenderOnce for ControlsAppliedMark {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -4288,6 +4309,7 @@ impl ControlsStepButton {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -4993,6 +5015,36 @@ impl RenderOnce for ControlsSearchIcon {
 
 // generated:end controlsSearchIcon
 
+// generated:begin controlsIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsIcon is the bare icon a view of the component kit draws, the svg of its markup: the declared icon of its icon at the stroke
+/// icon.
+#[derive(IntoElement)]
+pub struct ControlsIcon {
+    look: FrameLook,
+    icon: SharedString,
+}
+
+impl ControlsIcon {
+    pub fn new(look: FrameLook, icon: impl Into<SharedString>) -> Self {
+        Self {
+            look,
+            icon: icon.into(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsIcon {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let size = declarations().length("set-menu-icon");
+        let color = self.look.palette.fg;
+        let icon = crate::components::Icon::new(self.icon, size, color);
+        div().flex_none().size(size).child(icon.drawn("icon"))
+    }
+}
+
+// generated:end controlsIcon
+
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsSearchField is the text of a search, bare in its box between the icon and the key hint, a text input of the state that the
@@ -5073,7 +5125,8 @@ impl RenderOnce for ControlsSearchField {
             );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
-            .focus(&focus);
+            .focus(&focus)
+            .disabled(false);
         match self.value {
             Some(value) => bound.on_value(value),
             _ => bound,
@@ -5453,6 +5506,7 @@ impl ControlsButton {
             } else {
                 self.label.clone()
             })
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -6010,14 +6064,14 @@ impl RenderOnce for ControlsSliderRange {
             .focus(&focus)
             .disabled(self.disabled);
         match self.change {
-            Some(change) => bound.on_value(Rc::new(
+            Some(change) if !self.disabled => bound.on_value(Rc::new(
                 move |text: &str, window: &mut Window, cx: &mut App| {
                     if let Ok(value) = text.parse::<f32>() {
                         change(value, true, window, cx);
                     }
                 },
             )),
-            None => bound,
+            _ => bound,
         }
     }
 }

@@ -40,11 +40,7 @@ export function designIconMarkup(body, box, shape, stroke) {
 
 /** The element of an icon markup, in doc, with the class of a standalone icon. */
 export function formIcon(doc, markup) {
-  const holder = doc.createElement("template");
-  holder.innerHTML = markup;
-  const svg = holder.content.firstElementChild;
-  svg.classList.add("set-icon");
-  return svg;
+  return controlsIconElement(doc, { icon: markup });
 }
 
 
@@ -781,6 +777,17 @@ export function controlsSearchIconElement(doc, { icon }) {
   return el;
 }
 // generated:end controlsSearchIcon
+
+// generated:begin controlsIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the bare icon a view of the component kit draws, the svg of its markup in the document doc: the svg of the markup icon with the class of the part, which it returns. */
+export function controlsIconElement(doc, { icon }) {
+  const holder = doc.createElement("template");
+  holder.innerHTML = icon;
+  const svg = holder.content.firstElementChild;
+  svg.classList.add("set-icon");
+  return svg;
+}
+// generated:end controlsIcon
 
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the text of a search, bare in its box between the icon and the key hint in the document doc, showing now, exposed as the element name. */

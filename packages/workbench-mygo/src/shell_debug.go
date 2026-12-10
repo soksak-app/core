@@ -1220,8 +1220,7 @@ func (s *Shell) debugStyle() DebugStyle {
 		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
 		FieldPadY: metric("field-pad-y"),
 		Space1:    metric("u-2"), Space2: metric("u-4"), Space3: metric("u-6"),
-		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls(),
-		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }}
+		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls()}
 }
 
 // debugScreen is what DrawDebugView draws.

@@ -19,10 +19,10 @@ func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) 
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
-// sidebarNamedSet draws the set of a named sidebar in its size, with the insets of the set and the name of the sidebar.
-func sidebarNamedSet(c *ui.Context, binder *Binder, frame SidebarFrame, width, room float32, inset struct{ Top, Right, Bottom, Left float32 }) ui.Element {
-	return ui.Column(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(width, room).
-		Margin(inset.Top, inset.Right, inset.Bottom, inset.Left).Role(ui.RoleGroup).Label(frame.Sidebar)
+// sidebarNamedSet draws the set of a named sidebar in its size with the name of the sidebar, in the generated sidebarSet that holds its
+// margin.
+func sidebarNamedSet(c *ui.Context, binder *Binder, frame SidebarFrame, width, room float32) ui.Element {
+	return ui.Column(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(width, room).Role(ui.RoleGroup).Label(frame.Sidebar)
 }
 
 // sidebarPlainSet draws the set of a sidebar that has no name, in its size.
@@ -62,8 +62,8 @@ func hiddenSection(c *ui.Context, binder *Binder, item, name string, children fu
 
 // seatBox draws the seat of a section, the element of the surface that the body of the section holds: it fills the body, which is sized
 // by sidebarSectionBody, and keeps the key, the group and the label of its surface.
-func seatBox(c *ui.Context, place SidebarSeat, children func()) {
-	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().Children(children)
+func seatBox(c *ui.Context, place SidebarSeat, afterLayout func(ui.Rect), children func()) {
+	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().AfterLayout(afterLayout).Children(children)
 }
 
 // verticalScroll draws the scroll area of a vertical list in its size.
@@ -100,11 +100,6 @@ func (s *Shell) sidebarSectionBody(c *ui.Context, width, height float32, childre
 // sectionRow draws the row of the sections of a horizontal list in its size.
 func sectionRow(c *ui.Context, width, room float32, children func()) {
 	ui.Row(c).Size(width, room).Children(children)
-}
-
-// setTabs draws the column that holds the tab strip and the body of the selected section.
-func setTabs(c *ui.Context, width, room float32, children func()) {
-	ui.Column(c).Size(width, room).Children(children)
 }
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
@@ -215,8 +210,12 @@ func (s *Shell) sidebarSectionHeaderHeight() float32 {
 // sidebarStatus draws the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top
 // line that holds the status text of the sidebar or, in place of it, the sidebar notice as the element name labelled by label of the item
 // item: a row whose top line has the width topLine, and children draws its items.
-func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine float32, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.footH).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleStatus).Label(label).Children(children)
+func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine float32, children func(), insidebarcardfolded bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.footH).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleStatus).Label(label)
+	if insidebarcardfolded {
+		row.Hidden(true)
+	}
+	row.Children(children)
 }
 
 // generated:end sidebarStatus
@@ -272,7 +271,7 @@ func (s *Shell) sidebarGrip(c *ui.Context, side ui.Rect, name, command, key, edg
 // sidebarCard draws the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped
 // column on the card color that fills the place of the side, with its line on the inner edge of its side: a row of no element name, and
 // children draws its items. It returns the row, which its caller places.
-func (s *Shell) sidebarCard(c *ui.Context, children func(), side string) ui.Element {
+func (s *Shell) sidebarCard(c *ui.Context, children func(), folded bool, side string) ui.Element {
 	side = s.choiceOr("sidebarCard", "side", side, "left", "left", "right", "top", "bottom")
 	row := ui.Column(c).FillHeight().FillWidth().Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Edge).Clip()
 	if side == "right" {
@@ -397,7 +396,7 @@ func (s *Shell) sidebarTab(c *ui.Context, name, command, label, item string, par
 	}
 	button.Background(background)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(s.lineUp(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(lineBox(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
 	})
 	return button
 }
@@ -431,7 +430,7 @@ type SidebarMetrics struct {
 	// and weight-strong). SectionHeadFont is the font stack of the name of a section, which the page draws in the font of the system
 	// whatever font the settings choose.
 	TabWeight, TabWeightOn float32
-	// TabLine is the line height of the text of a chip as a share of its size (sidebar-section-line), rounded up as sidebarTab draws it.
+	// TabLine is the line height of the text of a chip as a share of its size (sidebar-section-line), whose line box sidebarTab draws.
 	TabLine         float32
 	SectionHeadFont string
 	// SectionHeadLine is the line height of the name of a section, the ratio of the chrome metrics that every text of the workbench has.
@@ -523,3 +522,29 @@ func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children fu
 }
 
 // generated:end sidebarTabsBox
+// generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSet draws the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
+// the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name, and children draws its
+// items.
+func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
+	row := sizeAxes(ui.Column(c), width, height)
+	if insidebarcardsideleft {
+		row.Margin(0, float32(s.options.Declared.ChromeNumber("divider", "px")), 0, 0)
+	}
+	if insidebarcardsideright {
+		row.Margin(0, 0, 0, float32(s.options.Declared.ChromeNumber("divider", "px")))
+	}
+	if insidebarcardsidetop {
+		row.Margin(0, 0, float32(s.options.Declared.ChromeNumber("divider", "px")), 0)
+	}
+	if insidebarcardsidebottom {
+		row.Margin(float32(s.options.Declared.ChromeNumber("divider", "px")), 0, 0, 0)
+	}
+	if insidebarcardfolded {
+		row.Hidden(true)
+	}
+	row.Children(children)
+}
+
+// generated:end sidebarSet

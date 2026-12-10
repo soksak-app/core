@@ -521,20 +521,10 @@ func (s *Sidebars) CardFrame(set *SidebarSet, space, side string, owner FocusedS
 	frame := SidebarFrame{Sidebar: owner.Card + ":" + side, Space: space, Orientation: orientation,
 		Status: layout.SideName(side) + " 사이드바 · " + set.Title}
 	frame.Label = frame.Status
-	// The set must stop before the native-input grip at the inner card edge
-	// (example-model.md); its status line still spans the full column. The line of the inner edge is the border of the sidebarCard,
-	// outside the box that the frame is drawn in, as the page keeps the set the margin divider inside that border (F1987-42.16).
-	inset := float32(s.divider)
-	switch side {
-	case "left":
-		frame.SetInsets.Right = inset
-	case "right":
-		frame.SetInsets.Left = inset
-	case "top":
-		frame.SetInsets.Bottom = inset
-	case "bottom":
-		frame.SetInsets.Top = inset
-	}
+	// The set must stop before the native-input grip at the inner card edge (example-model.md); its status line still spans the full
+	// column. The line of the inner edge is the border of the sidebarCard, outside the box that the frame is drawn in, and the set takes
+	// the margin divider inside that border by the holder margin of sidebarSet (F1987-42.16, F1987-54.01).
+	frame.CardSide = side
 	s.fill(&frame, set)
 	s.drawn = append(s.drawn, &drawnSidebar{frame: frame, set: &set.ID, owner: owner})
 	return frame
@@ -642,7 +632,7 @@ func (s *Sidebars) fill(frame *SidebarFrame, set *SidebarSet) {
 func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect, shown bool) {
 	// The status names the rect of the set, as the page reports the box of `.set`: the set stands inside the insets of the frame and
 	// below the head of a window sidebar or above its status line of a card sidebar (DrawSidebar).
-	inset := frame.SetInsets
+	inset := frame.setInsets(float32(s.divider))
 	bandTop, bandBottom := sidebarBands(frame, s.drawnMetrics())
 	set := layout.Rect{X: box.X + float64(inset.Left), Y: box.Y + float64(bandTop+inset.Top),
 		W: max(0, box.W-float64(inset.Left+inset.Right)), H: max(0, box.H-float64(bandTop+bandBottom+inset.Top+inset.Bottom))}

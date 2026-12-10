@@ -147,7 +147,7 @@ pub fn picker_layer(
         .occlude()
         .on_mouse_down_out(move |_, window, cx| close(window, cx))
         .child(
-            PickerLayer::new(binder, "core.picker.layer", title, grouped, *look).child(LayerKeys {
+            PickerLayer::new(binder, "core.picker.layer", title, grouped, false, *look).child(LayerKeys {
                 keys,
                 content: content.into_any_element(),
             }),

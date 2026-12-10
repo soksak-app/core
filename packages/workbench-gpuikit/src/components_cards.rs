@@ -120,6 +120,9 @@ fn head_button(
                 !enabled,
                 head_dot_look(look),
             )
+            // The button holds the command that its press runs, which its element states shown or disabled, as the hidden button above
+            // states it (docs/spec/exposure.md#window-snapshot).
+            .command(Command::new(command, Value::Null))
             .on_press(press),
         )
         .into_any_element()
@@ -1804,7 +1807,7 @@ impl RenderOnce for CardTab {
                     .text_color(color)
                     .child(self.title.clone()),
             )
-            .children(closing)
+            .children(closing.map(|close| div().flex_none().ml(d.length("tab-gap")).child(close)))
             .when(ring, |tab| {
                 tab.child(
                     div()
@@ -2492,6 +2495,7 @@ impl RenderOnce for CardHeadDot {
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// CardButton is the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box, showing
 /// label in the color fg, which the hover draws the border in rail. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -2626,13 +2630,15 @@ impl CardButton {
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-control-at-base"))
                     .line_height(self.look.line(self.look.text("text-control-at-base")))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -2643,8 +2649,7 @@ impl CardButton {
 
 impl RenderOnce for CardButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -2758,6 +2763,8 @@ impl SideColumn {
             label,
             format!("{}:{}", self.card, self.side),
             p.bw,
+            // The status line is drawn for an open side; a folded side draws none (SideColumn), so the line passes no fold.
+            false,
             self.look.unframed(),
         )
         .part(part)
@@ -2787,8 +2794,6 @@ impl SideColumn {
 
 impl RenderOnce for SideColumn {
     fn render(mut self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let divider = d.length("divider");
         let key = format!("{}:{}", self.card, self.side);
         let (size, limits, side) = (self.size.clone(), self.limits, self.side);
         let folded = self.folded;
@@ -2801,19 +2806,23 @@ impl RenderOnce for SideColumn {
         } else {
             (content, None)
         };
+        // The set is the generated sidebarSet, which fills the column and takes the divider on the inner edge of its side as the holder
+        // margin of sidebarCard (docs/spec/components/sidebar.json).
         let set = (!self.folded).then(|| {
-            div()
-                .flex_grow(1.)
-                .min_h(px(0.))
-                .min_w(px(0.))
-                .map(|set| match self.side {
-                    "top" => set.mb(divider),
-                    "bottom" => set.mt(divider),
-                    "left" => set.mr(divider),
-                    _ => set.ml(divider),
-                })
-                .children(content)
-                .into_any_element()
+            crate::components_sidebar::SidebarSet::new(
+                (
+                    crate::components_spec::SpecLength::Content,
+                    crate::components_spec::SpecLength::Fill,
+                ),
+                self.side == "left",
+                self.side == "right",
+                self.side == "top",
+                self.side == "bottom",
+                false,
+                self.look.unframed(),
+            )
+            .children(content)
+            .into_any_element()
         });
         let status = (!self.folded).then(|| self.status_line().into_any_element());
         let grip = self.grip().into_any_element();
@@ -2844,7 +2853,7 @@ impl RenderOnce for SideColumn {
                 size(wanted.clamp(limits.0, limits.1), window, cx);
             })
             .child(
-                crate::components_sidebar::SidebarCard::new(self.side, self.look.unframed())
+                crate::components_sidebar::SidebarCard::new(self.folded, self.side, self.look.unframed())
                     .children(set)
                     .children(status)
                     .children(hidden)
@@ -4186,6 +4195,7 @@ impl RenderOnce for CardHeadButton {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -4318,13 +4328,15 @@ impl CardTabClose {
                         self.look.text("text-small-at-base")
                             * declarations().number("line-height-tight"),
                     )
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -4335,8 +4347,7 @@ impl CardTabClose {
 
 impl RenderOnce for CardTabClose {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 

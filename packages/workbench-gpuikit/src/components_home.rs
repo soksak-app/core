@@ -212,10 +212,12 @@ pub struct HomeKeys {
 
 /// home_frame draws the launcher of the project home at width by height: the scroll area on the home background, and in it the
 /// column of the home width, centred inside its padding, whose children stand the gap apart. The launcher is the key context
-/// [`HOME_KEY_CONTEXT`], whose actions run the presses of keys while the keyboard is inside the launcher.
+/// [`HOME_KEY_CONTEXT`], whose actions run the presses of keys while the keyboard is inside the launcher. workspace hides the
+/// launcher while the work screen is in front, as the page hides it under body[data-screen=workspace].
 pub fn home_frame(
     width: f32,
     height: f32,
+    workspace: bool,
     look: &HomeLook,
     keys: HomeKeys,
     body: impl IntoIterator<Item = impl IntoElement>,
@@ -240,7 +242,7 @@ pub fn home_frame(
         .w(px(width))
         .h(px(height))
         .child(
-            HomeScreen::new(look.frame)
+            HomeScreen::new(workspace, look.frame)
                 .child(HomePad::new(look.frame).child(HomePanel::new(look.frame).children(body))),
         )
 }
@@ -250,6 +252,7 @@ pub fn home_frame(
 /// HomeScreen is the screen of the project home on bg1, which scrolls the launcher: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct HomeScreen {
+    inbodyscreenworkspace: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     scroll: Option<gpui_kit::ScrollHandle>,
@@ -257,8 +260,9 @@ pub struct HomeScreen {
 
 impl HomeScreen {
     /// new returns the screen of the project home on bg1, which scrolls the launcher.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(inbodyscreenworkspace: bool, look: FrameLook) -> Self {
         Self {
+            inbodyscreenworkspace,
             look: look.unframed(),
             children: Vec::new(),
             scroll: None,
@@ -314,6 +318,7 @@ impl RenderOnce for HomeScreen {
             .overflow_y_scroll()
             .when_some(self.scroll.clone(), |row, scroll| row.track_scroll(&scroll))
             .bg(p.bg1)
+            .when(self.inbodyscreenworkspace, |row| row.hidden())
             .children(self.children)
     }
 }
@@ -714,6 +719,7 @@ impl RenderOnce for HomeActions {
 // generated:end homeActions
 // generated:begin homeActionButton by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// HomeActionButton is a button of the launcher actions: the button of the component set, home-acts-h high, with its icon before its label,
 /// primary when it is the first action, showing label in the color fg, which the hover draws the background in bg4. It is the element of
 /// its name with the role button.
@@ -841,12 +847,14 @@ impl HomeActionButton {
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text"))
                     .font_weight(FontWeight(declarations().number("set-btn-weight")))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -857,8 +865,7 @@ impl HomeActionButton {
 
 impl RenderOnce for HomeActionButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -1727,7 +1734,8 @@ impl HomeRowName {
                     .text_size(declarations().length("home-name-text"))
                     .line_height(self.look.line(declarations().length("home-name-text")))
                     .font_weight(self.look.weight("weight-strong"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             )
             .child(div().ml_auto().flex().items_center().children(self.badge));
         let bound = Bound::new(self.binder, self.name, button)
@@ -1735,6 +1743,7 @@ impl HomeRowName {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1745,8 +1754,7 @@ impl HomeRowName {
 
 impl RenderOnce for HomeRowName {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -2284,6 +2292,7 @@ impl RenderOnce for HomeRowPin {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2409,6 +2418,7 @@ impl RenderOnce for HomeRowRemove {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2862,7 +2872,8 @@ impl RenderOnce for HomeSearchField {
             );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
-            .focus(&focus);
+            .focus(&focus)
+            .disabled(false);
         match self.value {
             Some(value) => bound.on_value(value),
             _ => bound,

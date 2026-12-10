@@ -171,7 +171,8 @@ const RULES = [
   { css: ".set-search__crumb", design: ".c-crumb" },
   { css: ".set-surface", design: "body", only: ["color"] },
   { css: ".set-icon:not([stroke-width])", attrs: ICO },
-  { css: ".set-button--chip:focus-visible, .set-segmented__b:focus-visible", design: ":focus-visible" },
+  // The focus of a segment is the item state focus of controlsSegmented (F1987-55.02), the same ring of the design.
+  { css: ".set-segmented__b:focus-visible", design: ":focus-visible" },
   // The button is the generated part controlsButton (docs/spec/components/controls.json), whose focus is the one focus of a part,
   // compared by its line as the link.
   { css: "button.set-btn", design: ".c-btn" },
