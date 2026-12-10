@@ -1459,7 +1459,7 @@ test("a row of place stands over its parent at its anchor and offsets, and a row
   assert.match(rustTokens(writerOf("gpuikit")(fill)), /\.absolute\(\)\.inset_0\(\)/);
   // A middle anchor centers the part on its middle axis: by half its own size on the page and in mygo, in a full cell in gpuikit.
   const [middle] = readSpec({ components: [bareRow({ place: { anchor: "top", y: "u-2" } })] }, DECLARATION);
-  assert.match(writerOf("page", 1)(middle), /position:absolute;top:var\(--u-2\);left:50%;transform:translateX\(-50%\)/);
+  assert.match(writerOf("page", 1)(middle), /position:absolute;top:var\(--u-2\);left:var\(--center\);transform:translateX\(calc\(0% - var\(--center\)\)\)/);
   assert.match(writerOf("mygo")(middle), /\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.LeftPercent\(50\)\.TranslatePercent\(-50, 0\)/);
   assert.match(rustTokens(writerOf("gpuikit")(middle)),
     /letplaced=div\(\)\.flex\(\)\.children\(self\.children\);div\(\)\.absolute\(\)\.inset_0\(\)\.flex\(\)\.justify_center\(\)\.items_start\(\)\.pt\(self\.look\.step\("u-2"\)\)\.child\(placed\)/);

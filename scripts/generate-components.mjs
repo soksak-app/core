@@ -10523,13 +10523,16 @@ function pagePlace(look) {
     out.push(place.x === undefined && place.y === undefined ? "inset:0" : `inset:${offset(place.y)} ${offset(place.x)}`);
     return out;
   }
+  // An axis that the anchor does not name is centered by the chrome metric center (50%), since a stylesheet holds no literal length
+  // (docs/spec/settings.md#layout-values); the part moves back by its own half.
+  const back = "calc(0% - var(--center))";
   if (sides.y !== null) out.push(`${sides.y}:${offset(place.y)}`);
-  else out.push("top:50%");
+  else out.push("top:var(--center)");
   if (sides.x !== null) out.push(`${sides.x}:${offset(place.x)}`);
-  else out.push("left:50%");
-  if (sides.x === null && sides.y === null) out.push("transform:translate(-50%,-50%)");
-  else if (sides.x === null) out.push("transform:translateX(-50%)");
-  else if (sides.y === null) out.push("transform:translateY(-50%)");
+  else out.push("left:var(--center)");
+  if (sides.x === null && sides.y === null) out.push(`transform:translate(${back},${back})`);
+  else if (sides.x === null) out.push(`transform:translateX(${back})`);
+  else if (sides.y === null) out.push(`transform:translateY(${back})`);
   return out;
 }
 

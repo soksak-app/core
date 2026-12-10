@@ -670,7 +670,7 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:end settingsThemePreview */
 
 /* generated:begin settingsThemeRail by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-theme__rail{display:flex;position:absolute;top:50%;left:0;transform:translateY(-50%);width:var(--theme-rail-w);background:var(--set-theme__rail-fill);height:var(--fill)}
+.set-theme__rail{display:flex;position:absolute;top:var(--center);left:0;transform:translateY(calc(0% - var(--center)));width:var(--theme-rail-w);background:var(--set-theme__rail-fill);height:var(--fill)}
 /* generated:end settingsThemeRail */
 
 /* generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
