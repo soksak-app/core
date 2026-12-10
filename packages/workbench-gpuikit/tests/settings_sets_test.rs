@@ -58,6 +58,11 @@ fn manifest() -> Value {
 /// model returns the model of a window that loaded acme, whose environment declares the set set-1 on the left side and whose
 /// project p has a space whose card a chose the set set-2 on its right side.
 fn model() -> Model {
+    model_of(manifest())
+}
+
+/// model_of returns the model of model for the plugin of manifest.
+fn model_of(manifest: Value) -> Model {
     let environment = json!({
         "workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}},
         "sidebars": {
@@ -65,7 +70,7 @@ fn model() -> Model {
             "links": [{"place": "left", "plugin": null, "set": "set-1"}]
         }
     });
-    let mut model = Model::declared("main", &environment, &[manifest()]).expect("the model");
+    let mut model = Model::declared("main", &environment, &[manifest]).expect("the model");
     // The window holds the release of each plugin that it loaded, the version that installed.json of the host lists.
     model.releases.insert(
         "acme".into(),
@@ -296,6 +301,17 @@ fn open_with(
     host: Shared,
     common: Map<String, Value>,
 ) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
+    let mut model = model();
+    model.common.extend(common);
+    open_model(app, host, model)
+}
+
+/// open_model opens the window of open with the model model.
+fn open_model(
+    app: &mut TestAppContext,
+    host: Shared,
+    model: Model,
+) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
     let held = host.lock().expect("the host").held.clone();
     let held = if held.is_null() { json!([]) } else { held };
@@ -330,8 +346,6 @@ fn open_with(
         }
         Ok(Value::Null)
     });
-    let mut model = model();
-    model.common.extend(common);
     let (shell, cx) = app.add_window_view({
         let binder = binder.clone();
         move |window, cx| Shell::new(binder, model, calls, window, cx)
@@ -803,4 +817,55 @@ fn a_stored_value_outside_its_range_draws_clamped_and_records_once() {
         .filter(|text| text.starts_with("the stepper") && text.contains("value 99"))
         .count();
     assert_eq!((slider, stepper), (1, 1), "the records {errors:?}");
+    // Each box shows the value clamped into the range of its item: 통로 0 to 32 and 글자 크기 10 to 20.
+    let shown = |key: &str, cx: &mut VisualTestContext| {
+        let field = cx.update(|_, cx| {
+            shell
+                .read(cx)
+                .fields()
+                .settings_numbers
+                .get(key)
+                .expect("the value field")
+                .state()
+                .clone()
+        });
+        cx.update(|_, cx| field.read(cx).value().to_string())
+    };
+    assert_eq!(
+        (shown("gap", cx), shown("size", cx)),
+        ("32".to_string(), "20".to_string())
+    );
+}
+
+/// An AccountList item of a plugin page with four commands, which the reader of the window does not refuse, draws its rows without
+/// the fifth command and records its error once. This proves the fallback of declared_command.
+#[test]
+fn an_account_list_with_four_commands_records_its_missing_command_once() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    let command = |name: &str| {
+        json!({"name": name, "description": "Runs the account step.",
+               "params": {"type": "object"}})
+    };
+    let mut manifest = manifest();
+    manifest["exposes"]["commands"] = json!([
+        command("acme.add"), command("acme.remove"), command("acme.login"), command("acme.cancel")
+    ]);
+    manifest["settings"][0]["sections"][0]["items"] = json!([{
+        "component": "AccountList", "source": "acme.accounts",
+        "commands": ["acme.add", "acme.remove", "acme.login", "acme.cancel"]
+    }]);
+    let (shell, _, cx) = open_model(&mut app, host.clone(), model_of(manifest));
+    perform(&shell, cx, "core.settings.open", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.plugin",
+        json!({"plugin": "acme"}),
+    );
+    draws(cx);
+    assert_eq!(
+        recorded(&host, "the AccountList item has no command 5"),
+        1
+    );
 }
