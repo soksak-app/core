@@ -1883,6 +1883,13 @@ impl RenderOnce for ControlsSegmented {
             let dead = off || option.disabled;
             let press = presses[index].clone();
             let ink = if on { p.fg } else { p.fg2 };
+            let focus_ring = vec![BoxShadow {
+                color: p.rail.into(),
+                offset: point(px(0.), px(0.)),
+                blur_radius: px(0.),
+                spread_radius: d.length("focus-outline"),
+                inset: true,
+            }];
             let radio = Radio::new(ElementId::Name(format!("{id}/{index}/radio").into()))
                 .checked(on)
                 .disabled(dead)
@@ -1899,6 +1906,7 @@ impl RenderOnce for ControlsSegmented {
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
+                .focus_visible(move |style| style.shadow(focus_ring))
                 .when(dead, |radio| {
                     radio.opacity(d.number("set-input-disabled-opacity"))
                 })
