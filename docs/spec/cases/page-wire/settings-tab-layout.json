@@ -2,7 +2,7 @@
   "name": "settings-tab-layout",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-82dd3f5d",
+  "start": "start-c88d3646",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "8e2a3e68-3dab-45ef-aeed-7ee62d29d9ef",
+      "example": "01d3c65a-9bdb-474a-b90a-7e35b3269318",
       "source": "page"
     }
   }

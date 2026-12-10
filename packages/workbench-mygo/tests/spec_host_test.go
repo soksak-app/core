@@ -169,7 +169,10 @@ func TestASpecTabIsReadyOnceItsSurfaceMounts(t *testing.T) {
 // A modal is a dialog surface, and a dialog stays a view until the top layer draws spec dialogs (docs/spec/plugin-ui.md#declaration), so
 // the open of a modal of a plugin whose surface is a spec is refused.
 func TestAModalOfASpecSurfaceIsRefused(t *testing.T) {
-	w := newServiceWindowOf(t, &surfaceHost{}, specPresentedDocument(t, t.TempDir(), `["tab", "modal"]`))
+	// The open of a modal is a layout operation, which the shell registers with its tab ports.
+	stored := &surfaceHost{}
+	stored.tabs = specTabPorts(&clock{})
+	w := newServiceWindowOf(t, stored, specPresentedDocument(t, t.TempDir(), `["tab", "modal"]`))
 	tab := pluginTab(t, w.f, "boxprobe")
 	err := w.f.runQuiet("core.layout.open", map[string]any{"card": cardOfTab(t, w, tab), "plugin": "boxprobe", "presentation": "modal"})
 	if err == nil || err.Error() != "plugin boxprobe draws its surface from a spec, and a modal is a view" {
@@ -181,20 +184,7 @@ func TestAModalOfASpecSurfaceIsRefused(t *testing.T) {
 func TestASpecTabPlacedAsALayerDrawsItsTree(t *testing.T) {
 	// The layer operations are layout operations, which the shell registers with its tab ports, as the tab overlay window gives them.
 	stored := &surfaceHost{}
-	timers := &clock{}
-	stored.tabs = func(shell *workbench.Shell) workbench.TabPorts {
-		return workbench.TabPorts{
-			Plugins:        func() []workbench.ShellPlugin { return nil },
-			Surfaces:       workbench.SurfacesOf(shell),
-			Enabled:        func() bool { return false },
-			Delay:          func() int { return 120 },
-			PluginSettings: func(string) map[string]any { return nil },
-			Commit:         func(answer func(error)) { answer(nil) },
-			Emit:           func(string, string, map[string]any) {},
-			Now:            func() int64 { return timers.now },
-			After:          timers.after,
-		}
-	}
+	stored.tabs = specTabPorts(&clock{})
 	w := newServiceWindowOf(t, stored, specPresentedDocument(t, t.TempDir(), `["tab", "layer"]`))
 	tab := pluginTab(t, w.f, "boxprobe")
 	if err := w.f.runQuiet("core.layer.place", map[string]any{"tab": tab}); err != nil {
@@ -335,5 +325,22 @@ func TestAServiceScrollsOnlyADrawnListOfItsSpecSurface(t *testing.T) {
 	if reply := w.callOf(tab, "boxprobe", "ui.scroll", map[string]any{"surface": tab, "list": "lines", "to": "end"}); reply["error"] == nil ||
 		reply["error"].(map[string]any)["message"] != "view call ui.scroll is served only to a service" {
 		t.Fatalf("a view other than the service was served ui.scroll: %v", reply)
+	}
+}
+
+// specTabPorts returns the tab ports of a spec window, with which the shell registers its layout operations, on the clock timers.
+func specTabPorts(timers *clock) func(shell *workbench.Shell) workbench.TabPorts {
+	return func(shell *workbench.Shell) workbench.TabPorts {
+		return workbench.TabPorts{
+			Plugins:        func() []workbench.ShellPlugin { return nil },
+			Surfaces:       workbench.SurfacesOf(shell),
+			Enabled:        func() bool { return false },
+			Delay:          func() int { return 120 },
+			PluginSettings: func(string) map[string]any { return nil },
+			Commit:         func(answer func(error)) { answer(nil) },
+			Emit:           func(string, string, map[string]any) {},
+			Now:            func() int64 { return timers.now },
+			After:          timers.after,
+		}
 	}
 }

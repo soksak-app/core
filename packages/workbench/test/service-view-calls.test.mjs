@@ -157,3 +157,29 @@ test("the project data calls of a service that name a spec surface use the proje
     ["data.set", "p-spec", "fieldprobe", "rooms", 1], ["data.replace", "p-spec", "fieldprobe", "rooms", 1, 2],
     ["data.on", null, "tab-spec1"]]);
 });
+
+/** specOptionsWith whose runtime records the data file calls of the host with their surface (docs/spec/native-surfaces.md#data-files). */
+function specFileOptionsWith(calls) {
+  const options = specOptionsWith(calls);
+  const file = (name) => (...args) => { calls.push([name, ...args]); return name === "dataFile.read" ? { text: "", size: 0 } : { offset: 0, size: 2 }; };
+  return { ...options, runtime: { ...options.runtime, dataFile: { tabFiles: false, append: file("dataFile.append"), read: file("dataFile.read"),
+    remove: file("dataFile.remove"), of: (surface) => ({ tabFiles: surface === "tab-spec1", append: file(`${surface}.append`),
+      read: file(`${surface}.read`), remove: file(`${surface}.remove`) }) } } };
+}
+
+// contract: service.serves-its-spec-surfaces
+test("a service names the tab files of a spec surface of its plugin with tab true and surface", async () => {
+  const calls = [];
+  const options = specFileOptionsWith(calls);
+  await answerViewCall({ id: 1, command: "runtime.dataFile.append", params: { name: "room.jsonl", text: "x\n", tab: true, surface: "tab-spec1" } }, options);
+  await answerViewCall({ id: 2, command: "runtime.dataFile.read", params: { name: "room.jsonl", from: 0, to: 0, tab: true, surface: "tab-spec1" } }, options);
+  await answerViewCall({ id: 3, command: "runtime.dataFile.remove", params: { name: "room.jsonl", tab: true, surface: "tab-spec1" } }, options);
+  await answerViewCall({ id: 4, command: "runtime.dataFile.append", params: { name: "log.jsonl", text: "y\n" } }, options);
+  assert.deepEqual(calls, [["tab-spec1.append", "room.jsonl", "x\n", true], ["tab-spec1.read", "room.jsonl", 0, 0, true],
+    ["tab-spec1.remove", "room.jsonl", true], ["dataFile.append", "log.jsonl", "y\n", false]]);
+  await assert.rejects(answerViewCall({ id: 5, command: "runtime.dataFile.append", params: { name: "room.jsonl", text: "x\n", surface: "tab-spec1" } }, options),
+    { message: "view call runtime.dataFile.append takes surface only with tab true" });
+  await assert.rejects(answerViewCall({ id: 6, command: "runtime.dataFile.read", params: { name: "room.jsonl", from: 0, to: 0, tab: true, surface: "tab-view1" } }, options),
+    { message: "ui tab-view1: not a mounted spec surface of fieldprobe" });
+  assert.equal(calls.length, 4);
+});

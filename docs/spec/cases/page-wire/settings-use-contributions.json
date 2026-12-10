@@ -2,7 +2,7 @@
   "name": "settings-use-contributions",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-fdcbfaa5",
+  "start": "start-3588527e",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "57a3fbbb-bb0f-4175-bf69-39d6ae11e020",
+      "example": "f9410c1d-e10f-48bc-8e10-2c05b3b84c60",
       "source": "page"
     }
   }

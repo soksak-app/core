@@ -2,7 +2,7 @@
   "name": "settings-plugin-page-head",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-f27cfdde",
+  "start": "start-e8b60cc4",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "4784e955-63e2-463c-bc42-90606c61a2d5",
+      "example": "ca2b8150-f768-4368-bcba-39b8d5ebb178",
       "source": "page"
     }
   }

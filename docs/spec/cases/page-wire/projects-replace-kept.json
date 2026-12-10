@@ -6,12 +6,12 @@
   "variables": {
     "cid-open": {
       "type": "string",
-      "example": "pf12c91c3-f479-4b80-8169-c2da03ba0337.1",
+      "example": "p7534734d-907b-4985-b76d-8960909a0feb.1",
       "source": "page"
     },
     "page-identity": {
       "type": "string",
-      "example": "f12c91c3-f479-4b80-8169-c2da03ba0337",
+      "example": "7534734d-907b-4985-b76d-8960909a0feb",
       "source": "page"
     },
     "root-prj-one": {
@@ -40,7 +40,7 @@
       "source": "page"
     }
   },
-  "start": "start-5ab0322a",
+  "start": "start-322db956",
   "steps": [
     {
       "call": {

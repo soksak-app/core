@@ -2,7 +2,7 @@
   "name": "settings-workspace-declared",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-868e1f92",
+  "start": "start-efce8336",
   "steps": [
     {
       "call": {

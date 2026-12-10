@@ -3,7 +3,7 @@
   "description": "A tab view is refused overlay.state.read and overlay.state.write, which only a tab overlay is served.",
   "replay": false,
   "reason": "The view calls reach the page as the notice view-call of a view that the host runs in a window, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "start": "start-e2fdd2b9",
+  "start": "start-283925e8",
   "steps": [
     {
       "call": {
@@ -122,7 +122,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "d1970417-9052-48cd-881f-93ac4ca0769f",
+      "example": "7112fde2-a318-4350-be8c-65ff29832f14",
       "source": "page"
     }
   }

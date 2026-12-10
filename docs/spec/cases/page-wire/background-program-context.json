@@ -2,7 +2,7 @@
   "name": "background-program-context",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-6754e193",
+  "start": "start-7a07416f",
   "steps": [
     {
       "notice": {
@@ -39,7 +39,7 @@
         "name": "sidecarSend",
         "payload": {
           "sidecar": "@scope/fixture-sidecar",
-          "surface": "$generated-3",
+          "surface": "tab-bbbbbb",
           "body": {
             "operation": "screen.read"
           },
@@ -328,7 +328,7 @@
         "name": "sidecarListen",
         "payload": {
           "sidecar": "@scope/fixture-sidecar",
-          "id": "$generated-3",
+          "id": "tab-bbbbbb",
           "on": false
         }
       }
@@ -449,7 +449,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "c3433fe6-25ec-484c-aa37-33c529add45a",
+      "example": "7ce787a9-efad-4bb9-8cb9-0b1672db060d",
       "source": "page"
     },
     "generated-3": {
@@ -459,7 +459,7 @@
     },
     "generated-5": {
       "type": "string",
-      "example": "a86faff5-89bc-4a53-a48d-af3ecbdad38b",
+      "example": "8a67981c-08b6-409b-bc62-5bb110e491af",
       "source": "page"
     },
     "generated-6": {

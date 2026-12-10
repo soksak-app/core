@@ -2,7 +2,7 @@
   "name": "settings-disabled",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-f730dfbf",
+  "start": "start-68d3c409",
   "steps": [
     {
       "call": {
@@ -373,6 +373,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -421,6 +428,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -469,6 +483,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -517,6 +538,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -540,7 +568,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p31c7284b-ec71-4e85-8d6e-8946dad6911d.1",
+      "example": "p0cd277cb-1d22-42dd-9475-d349a7be8321.1",
       "source": "page"
     },
     "root-prj-a": {
@@ -550,22 +578,22 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "p31c7284b-ec71-4e85-8d6e-8946dad6911d.2",
+      "example": "p0cd277cb-1d22-42dd-9475-d349a7be8321.2",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "p31c7284b-ec71-4e85-8d6e-8946dad6911d.3",
+      "example": "p0cd277cb-1d22-42dd-9475-d349a7be8321.3",
       "source": "page"
     },
     "generated-4": {
       "type": "string",
-      "example": "p31c7284b-ec71-4e85-8d6e-8946dad6911d.4",
+      "example": "p0cd277cb-1d22-42dd-9475-d349a7be8321.4",
       "source": "page"
     },
     "generated-5": {
       "type": "string",
-      "example": "31c7284b-ec71-4e85-8d6e-8946dad6911d",
+      "example": "0cd277cb-1d22-42dd-9475-d349a7be8321",
       "source": "page"
     }
   }

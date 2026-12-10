@@ -6,27 +6,27 @@
   "variables": {
     "cid-6": {
       "type": "string",
-      "example": "pb44882e2-c957-4a82-8c83-5ff742df9c3d.4",
+      "example": "pd50f01b6-7548-4b89-8c82-bd3fe0526b05.4",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "pb44882e2-c957-4a82-8c83-5ff742df9c3d.1",
+      "example": "pd50f01b6-7548-4b89-8c82-bd3fe0526b05.1",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "pb44882e2-c957-4a82-8c83-5ff742df9c3d.2",
+      "example": "pd50f01b6-7548-4b89-8c82-bd3fe0526b05.2",
       "source": "page"
     },
     "generated-4": {
       "type": "string",
-      "example": "pb44882e2-c957-4a82-8c83-5ff742df9c3d.3",
+      "example": "pd50f01b6-7548-4b89-8c82-bd3fe0526b05.3",
       "source": "page"
     },
     "generated-6": {
       "type": "string",
-      "example": "pb44882e2-c957-4a82-8c83-5ff742df9c3d.5",
+      "example": "pd50f01b6-7548-4b89-8c82-bd3fe0526b05.5",
       "source": "page"
     },
     "root-prj-alpha": {
@@ -71,7 +71,7 @@
     },
     "generated-5": {
       "type": "string",
-      "example": "b44882e2-c957-4a82-8c83-5ff742df9c3d",
+      "example": "d50f01b6-7548-4b89-8c82-bd3fe0526b05",
       "source": "page"
     }
   },
@@ -194,6 +194,19 @@
         "name": "workspace",
         "payload": {
           "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabFiles"
         }
       }
     },
@@ -1145,7 +1158,7 @@
                 }
               },
               "settings": {},
-              "lastOpened": 1796020163058
+              "lastOpened": 1796940006140
             }
           ],
           "pluginData": {},
@@ -1232,7 +1245,7 @@
                 }
               },
               "settings": {},
-              "lastOpened": 1796020163058
+              "lastOpened": 1796940006140
             }
           ],
           "pluginData": {},
@@ -1432,7 +1445,7 @@
                 }
               },
               "settings": {},
-              "lastOpened": 1796020163058
+              "lastOpened": 1796940006140
             }
           ],
           "pluginData": {},
@@ -1536,7 +1549,7 @@
                 }
               },
               "settings": {},
-              "lastOpened": 1796020163058
+              "lastOpened": 1796940006140
             }
           ],
           "pluginData": {},
@@ -1785,7 +1798,7 @@
                 }
               },
               "settings": {},
-              "lastOpened": 1796020163058
+              "lastOpened": 1796940006140
             }
           ],
           "pluginData": {},

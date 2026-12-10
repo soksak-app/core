@@ -2,7 +2,7 @@
   "name": "settings-card-choices",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-f4ded29f",
+  "start": "start-dc16f185",
   "steps": [
     {
       "call": {
@@ -160,6 +160,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -183,12 +190,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pb13982f6-86f1-495e-bfe5-37b1258586c0.1",
+      "example": "p84d3b088-431c-444d-8229-9b595abcc59f.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "b13982f6-86f1-495e-bfe5-37b1258586c0",
+      "example": "84d3b088-431c-444d-8229-9b595abcc59f",
       "source": "page"
     }
   }

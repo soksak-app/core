@@ -2,7 +2,7 @@
   "name": "settings-menu",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-ef3ff541",
+  "start": "start-40d02282",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "8b297366-0bbd-47b0-8ee5-b45fe5d3777e",
+      "example": "1d48d482-c2f2-4382-9e8c-6640c56beeaf",
       "source": "page"
     }
   }
