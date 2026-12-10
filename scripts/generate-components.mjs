@@ -9078,7 +9078,8 @@ function goPlate(component) {
     ...fill,
     border !== undefined && radius !== undefined ? `\tborder, radius := ${width}, ${round}` : `\tvar border, radius float32 = ${width}, ${round}`,
     ...(seam === undefined ? [] : ["\tif s.palette.Seam() {", "\t\tborder, radius = s.palette.BorderWidth, 0", "\t}"]),
-    `\tui.Box(s.binder.Name(c, ${component.element}, "")).Role(ui.RoleGroup).Label(${component.parts.label}).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H)${component.look.level === undefined ? "" : `.ZIndex(${LAYERS[component.look.level]})`}.`,
+    // A plate takes no pointer, so the drag goes on over it and a native view under it keeps the pointer (F1982-3).
+    `\tui.Box(s.binder.Name(c, ${component.element}, "")).Role(ui.RoleGroup).Label(${component.parts.label}).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H)${component.look.level === undefined ? "" : `.ZIndex(${LAYERS[component.look.level]})`}.IgnoreInput(true).`,
     `\t\tRadius(radius).Background(fill).Border(border, ${edge === undefined ? "ui.Transparent" : goColor(component, edge)})`,
     "}",
   ].join("\n");
