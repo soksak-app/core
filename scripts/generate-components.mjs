@@ -106,7 +106,7 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "shrink", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "shrink", ...WIDTH_KEYS]);
 const SHRINKS = Object.freeze(["width", "height", "both"]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
@@ -1587,6 +1587,25 @@ export function readSpec(spec, declaration) {
           }
         }
         if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
+      }
+      // The block padding is the top and bottom sides: one step for both or one each (F1987-45.31).
+      if (value.paddingBlock !== undefined) {
+        if (!Array.isArray(value.paddingBlock) || value.paddingBlock.length < 1 || value.paddingBlock.length > 2) refuse(name, `${where} paddingBlock holds one or two sides`);
+        for (const side of value.paddingBlock) {
+          if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
+            refuse(name, `${where} paddingBlock ${side} is no step u- of the scale and no chrome metric`);
+          }
+        }
+        if (value.padding !== undefined) refuse(name, `${where} has both padding and paddingBlock`);
+      }
+      // The items of a part lie on its cross axis by alignItems and on its main axis by justifyContent, as the properties of a flex box.
+      if (value.alignItems !== undefined) {
+        if (!Object.hasOwn(BREAKPOINT_ALIGNS, value.alignItems)) refuse(name, `${where} alignItems ${value.alignItems} is not start, center, end or stretch`);
+        if (value.align !== undefined && kind === "row") refuse(name, `${where} has both align and alignItems`);
+      }
+      if (value.justifyContent !== undefined) {
+        if (!Object.hasOwn(JUSTIFIES, value.justifyContent)) refuse(name, `${where} justifyContent ${value.justifyContent} is not start, center or end`);
+        if (value.justify !== undefined) refuse(name, `${where} has both justify and justifyContent`);
       }
       if (value.margin !== undefined) {
         if (!Array.isArray(value.margin) || value.margin.length < 1 || value.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
@@ -9090,6 +9109,21 @@ const LOOK_PROPERTIES = [
     },
   },
   {
+    // The top and the bottom padding: one side for both, or the top and the bottom. mygo has PaddingY for both, and the two sides as the
+    // top and the bottom of Padding, which the validator lets stand only where the look has no padding of the four sides.
+    key: "paddingBlock",
+    fields: ["paddingBlock"],
+    page: (look) => [`padding-block:${look.paddingBlock.map(pageSide).join(" ")}`],
+    go: (look, { frame }) => {
+      const [top, bottom = top] = look.paddingBlock.map((step) => (step === "u-0" ? "0" : goLength(step, frame)));
+      return top === bottom ? `.PaddingY(${top})` : `.Padding(${top}, 0, ${bottom}, 0)`;
+    },
+    rust: (look, { step }) => {
+      const [top, bottom = top] = look.paddingBlock;
+      return [...(top === "u-0" ? [] : [`.pt(${step(top)})`]), ...(bottom === "u-0" ? [] : [`.pb(${step(bottom)})`])];
+    },
+  },
+  {
     key: "margin",
     fields: ["margin"],
     page: (look) => [`margin:${look.margin.map(pageSide).join(" ")}`],
@@ -9130,6 +9164,22 @@ const LOOK_PROPERTIES = [
     page: (look) => [`align-self:${SELF_ALIGNS[look.alignSelf].page}`],
     go: (look) => `.AlignSelf(ui.${SELF_ALIGNS[look.alignSelf].mygo})`,
     rust: (look) => [`.${SELF_ALIGNS[look.alignSelf].gpuikit}()`],
+  },
+  {
+    // The cross axis alignment of the items of a part, as align-items.
+    key: "alignItems",
+    fields: ["alignItems"],
+    page: (look) => [`align-items:${BREAKPOINT_ALIGNS[look.alignItems].page}`],
+    go: (look) => `.AlignItems(${BREAKPOINT_ALIGNS[look.alignItems].mygo})`,
+    rust: (look) => [`.${BREAKPOINT_ALIGNS[look.alignItems].gpuikit}()`],
+  },
+  {
+    // The main axis alignment of the items of a part, as justify-content.
+    key: "justifyContent",
+    fields: ["justifyContent"],
+    page: (look) => [`justify-content:${JUSTIFIES[look.justifyContent].page}`],
+    go: (look) => `.Justify(${JUSTIFIES[look.justifyContent].mygo})`,
+    rust: (look) => [`.${JUSTIFIES[look.justifyContent].gpuikit}()`],
   },
   {
     // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.
