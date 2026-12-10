@@ -122,7 +122,7 @@ test("a rule whose field the generator refuses stays with the refusal, and a mov
   // A rule whose block is not in the stylesheet cannot move: nothing would write the look.
   const tools = family("menu").components.find(({ name }) => name === "chromeTools");
   const [noBlock] = planOverride([override(tools, ".chrome-bar__acts", 1, "margin:var(--u-1)")], { record: recordOf(".chrome-bar__acts{margin:var(--u-1)}"), sheets: [{ path: SHEET, text: ".chrome-bar__acts{margin:var(--u-1)}" }], spec: { "docs/spec/components/menu.json": JSON.stringify({ family: "menu", components: [tools] }) }, declaration: DECLARATION }).stays;
-  assert.deepEqual(noBlock.why, ["no generated block of the stylesheet holds chromeTools"]);
+  assert.deepEqual(noBlock.why, ["no generated block of the stylesheets holds chromeTools"]);
 });
 
 test("--apply override with --dry names the rules that leave, those that move and those that stay, and writes nothing", () => {
@@ -172,4 +172,25 @@ test("the plan of the class override moves a rule under one holder in a conditio
     [{ holder: "sidebarCard", flag: "side", value: "left", direct: true, look: { margin: ["u-0", "divider", "u-0", "u-0"] } }]);
   assert.ok(plan.sheets[0].text.includes('.card-sidebar[data-side="left"] > .set__body{margin:0 var(--divider) 0 0}'), plan.sheets[0].text);
   assert.ok(!plan.sheets[0].text.includes(".card-sidebar[data-side=left] > .set__body{margin-right"), plan.sheets[0].text);
+});
+
+// A rule that hides a part while the caller sets its hidden attribute, .x[hidden]{display:none}, is the look hidden of a row or a button
+// (F1987-45.35), which the generator writes as that same rule.
+test("the plan of the class override moves a rule of the hidden attribute into the look hidden of a row", () => {
+  const hint = family("menu").components.find(({ name }) => name === "closedHint");
+  const block = blockOf(hint);
+  const text = [block, ".closed-hint[hidden]{display:none}", ""].join("\n");
+  const plan = planOverride([override(hint, ".closed-hint[hidden]", block.split("\n").length + 1, "display:none")], {
+    record: recordOf(text),
+    sheets: [{ path: SHEET, text }],
+    spec: { "docs/spec/components/menu.json": JSON.stringify({ family: "menu", components: [hint] }) },
+    declaration: DECLARATION,
+  });
+  assert.deepEqual(plan.stays.map(({ why }) => why), []);
+  assert.deepEqual(plan.moved.map(({ into }) => into), [{ place: "look" }]);
+  assert.equal(JSON.parse(plan.spec.get("docs/spec/components/menu.json")).components[0].look.hidden, true);
+  // The generated block writes the rule, and the hand rule after the block is gone.
+  const [inBlock, after] = plan.sheets[0].text.split("/* generated:end closedHint */");
+  assert.ok(inBlock.includes(".closed-hint[hidden]{display:none}"), plan.sheets[0].text);
+  assert.ok(!after.includes(".closed-hint[hidden]"), plan.sheets[0].text);
 });
