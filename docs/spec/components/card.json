@@ -105,7 +105,8 @@
         "text": {
           "scale": "text-caption-at-base",
           "color": "muted"
-        }
+        },
+        "gridRow": "-2 / -1"
       },
       "states": [],
       "behaviors": [],

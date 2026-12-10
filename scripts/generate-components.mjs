@@ -106,7 +106,11 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", ...WIDTH_KEYS]);
+// The grid lines of a part in the grid of its holder (F1987-46.3): one line, or a start line and an end line, each a whole number that
+// counts from the start, or from the end when negative, as the sides and the status line of a card with sidebars stand in its grid.
+const GRID_LINES = /^-?[1-9]\d*( \/ -?[1-9]\d*)?$/;
+const GRID_KEYS = Object.freeze(["gridRow", "gridColumn"]);
 const SHRINKS = Object.freeze(["width", "height", "both"]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
@@ -446,7 +450,7 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // A flag modifier may also bound the size of the row, ROW_BOUND_KEYS (F1987-8.67).
 // sides names the sides of the border of the look that the row draws under the modifier in place of the sides of the look, as the
 // column of the project tabs at the right draws its line on its left edge (F1987-34.16).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "padStart", "flow", "radius", "shadow", ...ROW_BOUND_KEYS]);
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "padStart", "flow", "radius", "shadow", "gridRow", "gridColumn", ...ROW_BOUND_KEYS]);
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
 const DIVIDER_LOOK_KEYS = Object.freeze(["scale", "color", "fill", "gap"]);
@@ -1631,6 +1635,9 @@ export function readSpec(spec, declaration) {
       if (value.pointerEvents !== undefined && !["none", "auto"].includes(value.pointerEvents)) refuse(name, `${where} pointerEvents ${value.pointerEvents} is not none or auto`);
       if (value.pointerEvents === "none" && !["text", "row"].includes(kind)) refuse(name, `${where} pointerEvents none needs a text or a row: a part with a gesture takes the pointer`);
       if (value.scrollbarWidth !== undefined && !["none", "thin", "auto"].includes(value.scrollbarWidth)) refuse(name, `${where} scrollbarWidth ${value.scrollbarWidth} is not none, thin or auto`);
+      for (const key of GRID_KEYS) {
+        if (value[key] !== undefined && !(typeof value[key] === "string" && GRID_LINES.test(value[key]))) refuse(name, `${where} ${key} ${value[key]} is no grid line or start and end line`);
+      }
       if (value.margin !== undefined) {
         if (!Array.isArray(value.margin) || value.margin.length < 1 || value.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
         for (const side of value.margin) {
@@ -3149,6 +3156,9 @@ export function readSpec(spec, declaration) {
         if (modifier.look.align !== undefined && !["start", "center", "end"].includes(modifier.look.align)) refuse(name, `${where} align ${modifier.look.align} is not start, center or end`);
         if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
+        for (const key of GRID_KEYS) {
+          if (modifier.look[key] !== undefined && !(typeof modifier.look[key] === "string" && GRID_LINES.test(modifier.look[key]))) refuse(name, `${where} ${key} ${modifier.look[key]} is no grid line or start and end line`);
+        }
         // The colors of a modifier of a row are theme tokens; the color and the style of the border recolor the border of the look.
         if (modifier.look.background !== undefined) color(`${where} background`, modifier.look.background);
         if (modifier.look.border !== undefined && !tokens.has(modifier.look.border)) refuse(name, `${where} border ${modifier.look.border} is no theme token`);
@@ -9268,6 +9278,15 @@ const LOOK_PROPERTIES = [
     go: (look) => `${look.shrink === "width" || look.shrink === "both" ? ".MinWidth(0)" : ""}${look.shrink === "height" || look.shrink === "both" ? ".MinHeight(0)" : ""}`,
     rust: (look) => [...(look.shrink === "width" || look.shrink === "both" ? [".min_w_0()"] : []), ...(look.shrink === "height" || look.shrink === "both" ? [".min_h_0()"] : [])],
   },
+  ...GRID_KEYS.map((key) => ({
+    // The grid lines of a part in the grid of its holder (F1987-46.3). mygo and gpuikit seat these parts at the rectangles that their
+    // layout gives, as the sides of a card by drawSidebarCard of mygo and sided of gpuikit, so they write no call.
+    key,
+    fields: [key],
+    page: (look) => [`${key === "gridRow" ? "grid-row" : "grid-column"}:${look[key]}`],
+    go: () => "",
+    rust: () => [],
+  })),
   {
     // The opacity of a button of children is a chrome ratio of its look, the opacity of its box (F1987-20.00).
     key: "opacity",
@@ -9978,7 +9997,9 @@ function pagePartRulesOf(component) {
       sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}`,
-      margin: () => `margin:${value.map(pageSide).join(" ")}`, hidden: () => "display:none" })[key]?.() ?? rowCss[key][String(value)];
+      margin: () => `margin:${value.map(pageSide).join(" ")}`, hidden: () => "display:none",
+      // The grid lines of a modifier place the part in the grid of its holder (F1987-46.3).
+      gridRow: () => `grid-row:${value}`, gridColumn: () => `grid-column:${value}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
     const between = look.between === undefined ? [] : [`${selector}>*+*{border-top:var(--bw) solid ${cssColor(look.between)}}`];

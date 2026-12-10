@@ -832,7 +832,9 @@
           "look": {
             "sides": [
               "left"
-            ]
+            ],
+            "gridRow": "2 / -1",
+            "gridColumn": "3"
           }
         },
         {
@@ -841,7 +843,9 @@
           "look": {
             "sides": [
               "bottom"
-            ]
+            ],
+            "gridRow": "2",
+            "gridColumn": "2"
           }
         },
         {
@@ -850,7 +854,17 @@
           "look": {
             "sides": [
               "top"
-            ]
+            ],
+            "gridRow": "4",
+            "gridColumn": "2"
+          }
+        },
+        {
+          "modifier": "side",
+          "value": "left",
+          "look": {
+            "gridRow": "2 / -1",
+            "gridColumn": "1"
           }
         }
       ],
