@@ -3921,3 +3921,32 @@ fn the_required_plugins_of_the_row_needs_stand_on_one_line() {
         "the second plugin does not stand after the badge of the first and u-4"
     );
 }
+
+/// The look preview draws its box, its cards, their heads, their bodies and the spans of the sample lines with the parts generated from
+/// settings.json, in the frame look of the applied radius, gap and font, and sets no look of its own, as the page does
+/// ([look](../../../docs/spec/settings.md#look), F1987-61.06).
+#[test]
+fn the_look_preview_draws_the_generated_preview_parts() {
+    let look = PreviewLook::declared("midnight", "dark", 8., 0., "mono-d2coding", 15.)
+        .expect("the declaration holds the look");
+    assert_eq!(
+        (look.look.palette.r, look.look.palette.gap, look.look.palette.font, look.look.size),
+        (px(8.), px(0.), "mono-d2coding", 15.)
+    );
+    let source = include_str!("../src/components_settings.rs");
+    let start = source.find("pub fn look_preview(").expect("look_preview");
+    let drawn = &source[start..start + source[start..].find("\n}\n").expect("the end of look_preview")];
+    for part in [
+        "SettingsPreview::new(",
+        "SettingsPreviewCard::new(",
+        "SettingsPreviewHead::new(",
+        "CardHeadDot::new(",
+        "SettingsPreviewBody::new(",
+        "SettingsPreviewSpan::new(",
+    ] {
+        assert!(drawn.contains(part), "look_preview does not call {part}");
+    }
+    for setter in [".bg(", ".border(", ".rounded(", ".gap(", ".p(", ".text_size(", ".text_color(", ".stack_font("] {
+        assert!(!drawn.contains(setter), "look_preview sets the look {setter} itself");
+    }
+}
