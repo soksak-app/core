@@ -12,7 +12,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Text},
-    components::{FontStack, FrameLook, Look, Palette},
+    components::{FontStack, FrameLook, Look, Palette, Tipped},
     components_binder::Bound,
     components_cards::CardButton,
     components_controls::{field_events, ControlsTextInput, FieldState},
