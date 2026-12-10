@@ -40,6 +40,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardOverlayRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardOverlayRow(c, children)
 	}
+	kinds["layerDropTarget"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.layerDropTarget(c, n.Expose, specText(n, "label"), children)
+	}
 	kinds["planeDropLabel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.planeDropLabel(c, specText(n, "text"))
 	}
@@ -1081,6 +1084,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["cardButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["cardHeadButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["cardToolPair"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["layerDropTarget"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["planeDropLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["layerChipGhost"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "title", Kind: "text", Required: true}}
 	props["groupHead"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "head", Kind: "color", Required: true}, {Name: "line", Kind: "color", Required: true}}

@@ -655,6 +655,17 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 
 // generated:end planeDropPreview
 
+// generated:begin layerDropTarget by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// layerDropTarget draws the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point
+// on acc-soft, which holds the label at its centre and takes no pointer as the element name labelled by label: a row, and children draws
+// its items.
+func (s *Shell) layerDropTarget(c *ui.Context, name, label string, children func()) {
+	ui.Row(s.binder.Name(c, name, "")).PassThrough().AlignItems(ui.Center).Justify(ui.Center).Background(s.palette.AccSoft).BorderWidth(s.metrics.dropBorder, s.metrics.dropBorder, s.metrics.dropBorder, s.metrics.dropBorder).BorderColor(s.palette.Rail).BorderStyle(ui.BorderDashed).Radius(s.step("r-1")).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end layerDropTarget
+
 // generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // planeDropLabel draws the label at the centre of the drop target of a drag of the chip of a layer: its text in rail on bg in a box of a

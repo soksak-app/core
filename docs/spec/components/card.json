@@ -818,6 +818,58 @@
       }
     },
     {
+      "name": "layerDropTarget",
+      "family": "card",
+      "summary": "the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point on acc-soft, which holds the label at its centre and takes no pointer",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "justify": "center",
+        "background": "acc-soft",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rail",
+          "style": "dashed",
+          "width": "drop-border"
+        },
+        "radius": "r-1",
+        "pointerEvents": "none",
+        "topItem": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-drop"
+        }
+      }
+    },
+    {
       "name": "planeDropLabel",
       "family": "card",
       "summary": "the label at the centre of the drop target of a drag of the chip of a layer: its text in rail on bg in a box of a line of rail",

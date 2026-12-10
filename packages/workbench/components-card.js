@@ -552,6 +552,22 @@ export function planeDropPreviewElement(root, { name, label } = {}) {
 }
 // generated:end planeDropPreview
 
+// generated:begin layerDropTarget by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point on acc-soft, which holds the label at its centre and takes no pointer, a group labelled by label in the document doc and returns it. */
+export function layerDropTargetElement(doc, { name, label = "" } = {}) {
+  return layerDropTargetApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of layerDropTarget on root, an element that the caller holds, and returns root. */
+export function layerDropTargetApply(root, { name, label = "" } = {}) {
+  root.className = "layer-drop";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end layerDropTarget
+
 // generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the label at the centre of the drop target of a drag of the chip of a layer: its text in rail on bg in a box of a line of rail in the document doc, showing text. */
 export function planeDropLabelElement(doc, { text } = {}) {
