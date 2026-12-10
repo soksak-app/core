@@ -7521,7 +7521,7 @@ const FEATURE_LINKS = [
   {
     id: "F1039",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: ".card[data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}" },
+      { file: "packages/workbench/app.css", symbol: "[data-card-id][data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}" },
       { file: "packages/workbench-mygo/src/components_cards.go", symbol: "if on && card == s.focused {" },
     ],
     tests: [
@@ -22339,7 +22339,7 @@ const FEATURE_LINKS = [
       { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "finishDeferredCommit(owner, SURFACE_LAYOUT_COMMIT_VIEW_JOIN);" },
       { file: "packages/host/go/src/platform/darwin/capture.go", symbol: "func layoutRecords(values []float64, count int) ([]platform.LayoutRecord, error) {" },
       { file: "packages/host/rust/src/platform/darwin/capture.rs", symbol: "fn layout_records(values: &[f64], count: usize) -> Result<Vec<LayoutRecord>, String> {" },
-      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {" },
+      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect, shown bool) {" },
       { file: "packages/workbench-mygo/src/shell_project.go", symbol: "func (s *Shell) browse() error {" },
       { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {" },
       { file: "packages/workbench-mygo/src/keyboard.go", symbol: "func (s *Shell) afterCommands(mark int, run func()) {" },

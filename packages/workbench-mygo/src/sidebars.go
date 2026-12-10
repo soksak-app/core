@@ -640,7 +640,7 @@ func (s *Sidebars) fill(frame *SidebarFrame, set *SidebarSet) {
 }
 
 // Draw draws the frame at box, in window coordinates. The warning of a missing plugin stands in the status line of the sidebar (fill).
-func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
+func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect, shown bool) {
 	// The status names the rect of the set, as the page reports the box of `.set`: the set stands inside the insets of the frame and
 	// below the head of a window sidebar or above its status line of a card sidebar (DrawSidebar).
 	inset := frame.SetInsets
@@ -652,7 +652,7 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
 			drawn.rect = set
 		}
 	}
-	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
+	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), shown, func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat == nil {
 			return
 		}

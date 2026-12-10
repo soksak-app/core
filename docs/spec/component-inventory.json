@@ -3112,10 +3112,6 @@
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
           "symbol": "sidebarWindow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sidebarWhole"
         }
       ],
       "gpuikit": [

@@ -203,7 +203,7 @@ const noSetText = "세트 없음 — 설정 › 작업 공간에서 고른다"
 // DrawSidebar draws the sidebar of the frame in a box of width and height. seat runs in the body of an open section, where the
 // native view of the section surface stands, and at the end for each section that is not visible. The shell draws it, so its
 // parts read the steps of the scale of the shell (docs/spec/host-parity.md#the-scale).
-func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, height float32, seat seatDrawer) {
+func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, height float32, shown bool, seat seatDrawer) {
 	// A window sidebar has its head as the top row and no status line, and a card sidebar has its status line as the bottom row
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	window := frame.Side != ""
@@ -229,13 +229,9 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 		place.Box.Y += float64(inset.Top + bandTop)
 		seat(c, place)
 	}
-	whole := sidebarWhole(c, width, height)
-	if !named {
-		whole.Role(ui.RoleGroup).Label(frame.Sidebar)
-	}
-	// The × of the head shows while the pointer is over the sidebar or the sidebar has focus (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	shown := whole.Hovered() || whole.FocusWithin()
-	whole.Children(func() {
+	// The body is drawn in the box of the caller, which clips it; shown is the × of the head while the pointer is over the frame
+	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	{
 		if window {
 			s.drawSidebarHead(c, binder, frame, metrics, shown)
 		}
@@ -263,7 +259,7 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 		if !window {
 			s.drawSidebarStatus(c, binder, frame, metrics)
 		}
-	})
+	}
 	for _, place := range SidebarSeats(frame) {
 		if !place.Visible {
 			seat(c, place)

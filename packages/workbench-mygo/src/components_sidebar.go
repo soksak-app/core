@@ -13,7 +13,7 @@ import (
 
 // sidebarContent draws the box in which the frame of a sidebar is drawn.
 func sidebarContent(c *ui.Context, box layout.Rect, children func()) {
-	ui.Box(c).Size(float32(box.W), float32(box.H)).Children(children)
+	ui.Column(c).Size(float32(box.W), float32(box.H)).Clip().Children(children)
 }
 
 // sideToggleIcon draws the panel icon of a side in the header control of the side, in color.
@@ -68,11 +68,6 @@ func (s *Shell) styleSidebarEdgeButton(button ui.Element) {
 func sidebarNamedSet(c *ui.Context, binder *Binder, frame SidebarFrame, width, room float32, inset struct{ Top, Right, Bottom, Left float32 }) ui.Element {
 	return ui.Column(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(width, room).
 		Margin(inset.Top, inset.Right, inset.Bottom, inset.Left).Role(ui.RoleGroup).Label(frame.Sidebar)
-}
-
-// sidebarWhole draws the whole of a sidebar at its size, clipped to it: the body that the frame of a window sidebar holds.
-func sidebarWhole(c *ui.Context, width, height float32) ui.Element {
-	return ui.Column(c).Size(width, height).Clip()
 }
 
 // sidebarPlainSet draws the set of a sidebar that has no name, in its size.
