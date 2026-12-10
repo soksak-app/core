@@ -338,3 +338,55 @@ fn params_that_are_no_object_and_an_undeclared_command_are_refused() {
         None
     );
 }
+
+/// The font, icon, card tool, activity and settings reads never stop a frame either: a name that the declarations do not hold falls
+/// back to its neutral value (the generic family system-ui, a blank icon on the box 0 0 16 16 with the stroke width 1, an empty text,
+/// no default, no switch, no range) and queues its error once
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[test]
+fn a_font_icon_tool_or_setting_miss_falls_back_and_queues_its_error_once() {
+    let d = declarations();
+    take_draw_errors();
+    assert_eq!(d.font_stack("none"), "system-ui");
+    let icon = d.declared_icon("none");
+    assert_eq!(
+        (icon.svg, icon.view_box, icon.shape),
+        ("", "0 0 16 16", "stroke")
+    );
+    assert_eq!(d.icon_stroke("none"), "1");
+    assert_eq!(d.card_tool("none"), "");
+    assert_eq!(d.activity_name("none"), "");
+    assert_eq!(d.default("none"), &Value::Null);
+    assert_eq!(d.font_stack("none"), "system-ui");
+    let errors = take_draw_errors();
+    for expected in [
+        "workbench.json declares no font none",
+        "workbench.json declares no icon none",
+        "workbench.json declares no icon stroke none",
+        "workbench.json declares no cardTools none",
+        "workbench.json declares no activities none",
+        "workbench.json declares no default of the setting none",
+    ] {
+        assert!(
+            errors.iter().any(|error| error == expected),
+            "{errors:?} lacks {expected}"
+        );
+    }
+    let unique: std::collections::HashSet<&String> = errors.iter().collect();
+    assert_eq!(
+        unique.len(),
+        errors.len(),
+        "each error is queued once: {errors:?}"
+    );
+}
+
+/// A font stack that names no family falls back to system-ui and queues its error once.
+#[test]
+fn a_font_stack_without_a_family_falls_back_to_system_ui() {
+    take_draw_errors();
+    assert_eq!(
+        soksak_workbench_gpuikit::components::FontStack::declared(""),
+        soksak_workbench_gpuikit::components::FontStack::read("system-ui").unwrap()
+    );
+    assert_eq!(take_draw_errors().len(), 1);
+}
