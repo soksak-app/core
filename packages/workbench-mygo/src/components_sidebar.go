@@ -19,49 +19,6 @@ func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) 
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
-// sidebarEdgeButton draws the plus icon and the side name of the button of a hidden side's edge (design: .edge, docs/design/settings-projects-plugins.html,
-// line 1311). A left or right edge stacks the characters of the name one per line (vertical-rl); a top or bottom edge reads across.
-func (s *Shell) sidebarEdgeButton(c *ui.Context, button ui.Element, label string, vertical bool) {
-	color := s.sidebarEdgeLabelColor(button.Hovered())
-	icon := func() {
-		ui.Icon(c, s.designIcon("plus")).Size(s.metrics.cardIcon, s.metrics.cardIcon).Shrink(0).TextColor(color)
-	}
-	font := s.frameFont(s.textCaption())
-	if !vertical {
-		ui.Row(c).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeGap)).Children(func() {
-			icon()
-			ui.Text(c, label).SingleLine().FontSize(font).TextColor(color)
-		})
-		return
-	}
-	ui.Column(c).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeGap)).Children(func() {
-		icon()
-		for _, r := range label {
-			ui.Text(c, string(r)).SingleLine().FontSize(font).TextColor(color)
-		}
-	})
-}
-
-// sidebarEdgeLabelColor is the color of the label of the edge button: fg3 at rest and fg when the button is hovered, as the design's
-// .edge draws it (docs/design/settings-projects-plugins.html, line 72 and its :hover rule).
-func (s *Shell) sidebarEdgeLabelColor(hovered bool) ui.Color {
-	if hovered {
-		return s.palette.Fg
-	}
-	return s.palette.Fg3
-}
-
-// styleSidebarEdgeButton gives the button of a hidden sidebar edge its look as the design's .edge draws it (docs/design/settings-projects-plugins.html, lines
-// 77 to 81): the card background and the line2 border while the content area is hovered, and the focus border with the accent-soft
-// background while the button itself is hovered.
-func (s *Shell) styleSidebarEdgeButton(button ui.Element) {
-	border, background := s.palette.Line2, s.palette.Card
-	if button.Hovered() {
-		border, background = s.palette.Focus, s.palette.AccSoft
-	}
-	button.Border(s.palette.BorderWidth, border).Radius(s.radiusSmall()).Background(background).Padding(s.frameLength(s.metrics.chromeGap))
-}
-
 // sidebarNamedSet draws the set of a named sidebar in its size, with the insets of the set and the name of the sidebar.
 func sidebarNamedSet(c *ui.Context, binder *Binder, frame SidebarFrame, width, room float32, inset struct{ Top, Right, Bottom, Left float32 }) ui.Element {
 	return ui.Column(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(width, room).
@@ -272,7 +229,6 @@ func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine f
 // pointer while folded; input makes the handler of its gestures from the run of its binding. A folded seam draws three dots of grip-dot,
 // grip-dot-spacing apart, at its center in muted at sp-grip-mix and in focus under the pointer. It returns the band.
 func (s *Shell) sidebarGrip(c *ui.Context, side ui.Rect, name, command, key, edge, title string, folded bool, input func(run func(params any)) func(ui.InputEvent) bool) ui.Element {
-	side = s.choiceOr("sidebarGrip", "side", side, "left", "top", "bottom", "left", "right")
 	run := s.binder.Control(c, name, command, key)
 	thick := float32(s.options.Declared.ChromeNumber("divider", "px"))
 	band, cursor := ui.Rect{X: side.X, Y: side.Y, W: thick, H: side.H}, ui.CursorResizeEW
