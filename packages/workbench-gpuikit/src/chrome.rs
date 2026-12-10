@@ -56,7 +56,7 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
     );
     if screen != Screen::Home && project_tabs_place(draw) == "top" {
         for tab in bar_tabs(draw) {
-            bar = bar.tab(tab);
+            bar = bar.part(tab);
         }
         tabs.push(
             ChromeBarAdd::new(draw.binder, "core.project-tab.add", "+", "project", look)

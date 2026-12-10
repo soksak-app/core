@@ -6305,7 +6305,7 @@
           "symbol": ".set-surface"
         },
         {
-          "file": "packages/workbench/components-form.js",
+          "file": "packages/workbench/settings-components.js",
           "symbol": "settingsSurfaceElement"
         }
       ],

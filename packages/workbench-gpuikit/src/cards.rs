@@ -619,7 +619,7 @@ fn window_sidebar(
         seam,
         draw.frame,
     )
-    .children([head].into_iter().chain(set))
+    .children([head(false)].into_iter().chain(set))
     .into_any_element()
 }
 
