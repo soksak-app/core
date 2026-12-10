@@ -1325,7 +1325,8 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
 });
 
 test("the page draws every add button of the strips and of the column through chromeBarAdd", () => {
-  assert.ok(!read("packages/workbench/components-bar.js").includes("barAddButton"), "components-bar.js keeps the hand-written barAddButton");
+  // The module of the hand bar tabs, which held barAddButton, is gone with them (F1987-34.29); the strips and the column draw in bar-tabs.js.
+  assert.ok(!read("packages/workbench/bar-tabs.js").includes("barAddButton"), "bar-tabs.js keeps the hand-written barAddButton");
   assert.ok(!read("packages/workbench/app.css").includes(".bar-tab--add"), "app.css keeps the rules of .bar-tab--add");
   assert.ok(read("packages/workbench/bar-tabs.js").includes("chromeBarAddElement(document, {"), "bar-tabs.js draws no add button through chromeBarAdd");
 });
@@ -1341,7 +1342,8 @@ test("gpuikit draws every add button of the strips and of the column through Chr
   const files = ["components_chrome.rs", "chrome.rs", "cards.rs", "components_projects.rs"].map((name) => read(`packages/workbench-gpuikit/src/${name}`));
   assert.ok(!files[0].includes("pub struct BarAdd"), "gpuikit keeps the hand-written BarAdd");
   assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
-  for (const [at, place] of [[1, '"project"'], [2, '"space"'], [3, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
+  // The add button of the column is drawn with the column of the project tabs in cards.rs (F1987-43.06).
+  for (const [at, place] of [[1, '"project"'], [2, '"space"'], [2, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
 });
 
 // F2083: a generated press part of gpuikit holds the command that it runs as data, as MenuItem holds it, lists the control that it shows
