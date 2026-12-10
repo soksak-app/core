@@ -389,6 +389,26 @@ func TestARightClickOfATabOpensItsKeepItem(t *testing.T) {
 	}
 }
 
+func TestARightClickOfATabOffersLayerForItsDeclaredPresentation(t *testing.T) {
+	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "notes"))}})
+	f.open(t)
+	f.shell.units["notes"].Layer = true
+	if err := f.shellFixture.runQuiet("core.tab.menu", map[string]any{"tab": "tab-aaaaaa", "x": 10, "y": 10}); err != nil {
+		t.Fatal(err)
+	}
+	status := f.menu()
+	if !slices.Equal(status.keys(), []string{"keep", "layer"}) || status.Items[1].Name != "레이어로" {
+		t.Fatalf("the menu is %+v", status)
+	}
+	if _, ok := exposedNode(f.tester.ElementTree(), "core.tab.menu-layer", "layer"); !ok {
+		t.Fatal("no layer element")
+	}
+	f.shellFixture.run("core.picker.pick", map[string]any{"index": 1})
+	if reflect.ValueOf(f.shell.layersStatus()).Len() != 1 {
+		t.Fatal("the tab menu did not place a layer")
+	}
+}
+
 func TestATabThatCanNeverUnloadHasNoMenu(t *testing.T) {
 	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "other"))}})
 	f.open(t)
