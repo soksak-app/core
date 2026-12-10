@@ -34,7 +34,7 @@ pub enum Operation {
 }
 
 /// TabFiles holds the operations that the window queued and whether it reconciled the folders at load.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct TabFiles {
     pending: Vec<Operation>,
     reconciled: bool,
