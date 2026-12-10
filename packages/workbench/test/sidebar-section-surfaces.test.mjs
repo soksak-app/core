@@ -288,12 +288,23 @@ test("section layout rejects an absent or invalid orientation explicitly", () =>
   } finally { clearSet(container); container.remove(); }
 });
 
+// drawSet gives a list set of a horizontal sidebar the flag horizontalList of sidebarSet, whose generated rule lays it out in a row, and
+// a vertical one none, so it stays the column of the set (docs/spec/components/sidebar.json sidebarSet, F1987-64.01).
 test("horizontal list sections use a row while vertical lists use a column", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  const styled = new JSDOM(`<style>${css}</style><div class="set" data-layout="list" data-orientation="horizontal"></div><div class="set" data-layout="list" data-orientation="vertical"></div>`);
+  const list = { id: "shared-set", title: "Shared", layout: "list", sections: [] };
+  const drawn = [];
+  for (const orientation of ["horizontal", "vertical"]) {
+    const container = sidebar();
+    try {
+      drawSet(container, `c1:${orientation}`, list, { space: "spc-aaaaaa", card: "c1", surface: "t1", orientation });
+      drawn.push(container.className);
+    } finally { clearSet(container); container.remove(); }
+  }
+  const styled = new JSDOM(`<style>${css}</style>${drawn.map((name) => `<div class="${name}"></div>`).join("")}`);
   try {
     const [horizontal, vertical] = styled.window.document.querySelectorAll(".set");
-    assert.equal(styled.window.getComputedStyle(horizontal).flexDirection, "row");
-    assert.equal(styled.window.getComputedStyle(vertical).flexDirection, "column");
+    assert.equal(styled.window.getComputedStyle(horizontal).flexDirection, "row", `the horizontal list set is ${drawn[0]}`);
+    assert.equal(styled.window.getComputedStyle(vertical).flexDirection, "column", `the vertical list set is ${drawn[1]}`);
   } finally { styled.window.close(); }
 });

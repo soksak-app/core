@@ -197,8 +197,6 @@ type metrics struct {
 	setKbdH, setTextKbd float32
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
-	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
-	previewHeadAtBase float32
 	// The focus mark at the corners of the focused card body (.focus-mark of packages/workbench/app.css).
 	focusMarkLen, focusMarkT float32
 
@@ -612,7 +610,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
 	read("text-small-at-base", &m.textSmallAtBase)
-	read("card-tab-at-base", &m.previewHeadAtBase)
 	read("text-base", &m.textBase)
 	mix := func(name string, into *float32) {
 		value, ok := declared.Share(name)

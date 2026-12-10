@@ -187,6 +187,14 @@ func (s *Shell) fontToken(name string) string {
 	panic("fontToken: " + name + " is no font theme token")
 }
 
+// monoPreviewFont returns the font id of set-preview-font: the font setting when it names a mono font, else mono-system.
+func monoPreviewFont(font string) string {
+	if strings.HasPrefix(font, "mono-") {
+		return font
+	}
+	return "mono-system"
+}
+
 // stripPlace is the scroll of a tab strip and the target it was last given.
 type stripPlace struct {
 	state  *ui.ScrollState

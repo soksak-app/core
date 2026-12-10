@@ -363,7 +363,11 @@ const SELF_ALIGNS = Object.freeze({
   end: { page: "flex-end", mygo: "End", gpuikit: "self_end" },
   stretch: { page: "stretch", mygo: "Stretch", gpuikit: "self_stretch" },
 });
-const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre", "keep"]);
+// lines keeps each line break of a text and breaks no line (F1987-61.05): the text of a row is a block of runs of such lines, and a text
+// part is one run of them, which the page writes as white-space pre and mygo and gpuikit as one line, since their caller lays the lines.
+const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre", "keep", "lines"]);
+// size is the size setting itself, a theme token that no scale holds, which only the text of a row of lines takes (F1987-61.05).
+const isSizeSetting = (value) => value === "size";
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
@@ -583,6 +587,8 @@ const flagState = (component, state) => (state === "selected" && component?.role
 const quietStates = (component) => flagStates(component).filter((state) => state.state === "disabled" || FLAG_STATES[state.state].quiet === true);
 
 /** The flag parameter of a component that sets a state: the flag whose field state names it, else the flag of the name of the state. */
+/** The flag of the modifier of a select that lets it give way to the room of its line (shrink width, F2150.2), or undefined. */
+const selectShrink = (component) => (component.modifiers ?? []).find((each) => each.look.shrink === "width")?.modifier;
 const flagOf = (component, state) => component.params.find((param) => param.kind === "flag" && (param.state ?? param.name) === state);
 
 /** The states of a component that a flag sets, in the order of the spec. */
@@ -1928,7 +1934,10 @@ export function readSpec(spec, declaration) {
       // The row gap gapY is the second gap of a row of a gap: the column gap is gap (F1987-25.35).
       if (value.gapY !== undefined && (kind !== "row" || value.gap === undefined)) refuse(name, `${where} gapY needs a row with a gap`);
       if (value.gapY !== undefined) metric(name, "gapY", value.gapY, where);
-      for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
+      // The size setting is the text size of a row of lines alone, its sample text at the size that the person sets (F1987-61.05).
+      const lines = where === "the look text" && kind === "row" && value.wrap === "lines";
+      if (value.wrap === "lines" && !lines && !(kind === "text" && where === "the look")) refuse(name, `${where} wrap lines needs the text of a row or the look of a text part`);
+      for (const key of ["font", "size", "line"]) if (value[key] !== undefined && !(key === "size" && lines && isSizeSetting(value.size))) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
       if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
         refuse(name, `${where} line ${value.line} of a size of the scale is no step line- of the scale`);
@@ -2097,7 +2106,12 @@ export function readSpec(spec, declaration) {
         if (state.look.background !== undefined) color(`the item state ${state.state} background`, state.look.background);
       }
       // The states of the box: the hover on its border, the open list on its border and its ring, and the disabled opacity and cursor.
-      if ((component.modifiers ?? []).length > 0) refuse(name, "a select has no modifier");
+      // A select has one modifier: a flag that lets the select give way to the room of its line, its chosen text ending with an
+      // ellipsis, as the group select of a head gives way at a narrow width (shrink width of the row modifiers, F2150.2).
+      for (const modifier of component.modifiers ?? []) {
+        if (params.get(modifier.modifier)?.kind !== "flag" || modifier.value !== undefined) refuse(name, `the modifier ${modifier.modifier} of a select names no flag`);
+        if (Object.keys(modifier.look).length !== 1 || modifier.look.shrink !== "width") refuse(name, `the modifier ${modifier.modifier} of a select draws only shrink width`);
+      }
       for (const state of component.states) {
         const keys = Object.keys(state.look);
         if (state.state === "hover") {
@@ -3536,7 +3550,8 @@ export function readSpec(spec, declaration) {
           refuse(name, `${where} radius ${modifier.look.radius} is no step and no chrome length`);
         }
         if (modifier.look.shadow !== undefined) shadowOf(`${where} shadow`, modifier.look.shadow);
-        if (modifier.look.flow !== undefined && component.look.direction !== "column") refuse(name, `${where} flow needs a column`);
+        // A column flows as a row or as a row that wraps; a row only wraps, as the head of a generic Row breaks into lines (F2150.2).
+        if (modifier.look.flow !== undefined && component.look.direction !== "column" && modifier.look.flow !== "wrap") refuse(name, `${where} flow row needs a column`);
         if (modifier.look.flow !== undefined && modifier.look.flow === "wrap" && component.look.scroll === true) refuse(name, `${where} wrap needs a non-scrolling column`);
         // A flag modifier of a row bounds its size: its maxWidth, a width step w-, and its maxHeight, a chrome length or the smaller of a
         // chrome length and the window less a step u-, as the grouped picker layer (F1987-8.67). A bound draws alone in its modifier.
@@ -3558,6 +3573,8 @@ export function readSpec(spec, declaration) {
       }
       // A modifier of a text of runs colors its runs, which the reader of its look reads (F1987-6.97).
       if (kind === "rich") continue;
+      // The modifier of a select is read with the select, which allows only its flag of shrink width (F2150.2).
+      if (kind === "select") continue;
       // The children of a button draw their own weight, so a modifier of such a button draws no weight; its size reaches the text children (F1987-7.100).
       for (const key of ["weight"]) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
@@ -4406,7 +4423,8 @@ function pageSelectFactory(component) {
   const label = component.params.find((param) => param.kind === "text");
   const disabled = flagOf(component, "disabled");
   const args = [...(kit === undefined ? [element.name, choice.name, ...(current === undefined ? [] : [current])] : []), ...(label === undefined ? [] : [label.name]), options, now,
-    ...(disabled === undefined ? [] : [`${disabled.name} = false`]), "report", "chevron", "check", "gap", "edge", "choose", ...(kit === undefined ? [] : ["option = () => {}"])];
+    ...(disabled === undefined ? [] : [`${disabled.name} = false`]), ...(selectShrink(component) === undefined ? [] : [`${selectShrink(component)} = false`]),
+    "report", "chevron", "check", "gap", "edge", "choose", ...(kit === undefined ? [] : ["option = () => {}"])];
   const { gap, edge } = component.parts.list.look;
   const lines = [
     ...commentLines("/**", `Creates ${component.summary} in the document doc: the box of the chosen choice {value, text, hint?} of ${options} and the list of every choice. chevron and check are the markup of the declared icons ${chevron.icon} and ${item.check.icon} at the strokes ${chevron.stroke} and ${item.check.stroke}, gap and edge the numbers of ${gap} and ${edge}; choose(value, box) runs on a choice of a new value, and report takes the words of an error. Returns {wrap, box, shown}.`).map((line, at) => (at === 0 ? line : line.replace(/^\/\*\*/, " *"))),
@@ -4421,6 +4439,7 @@ function pageSelectFactory(component) {
     `  const chosen = error !== null ? undefined : known ? ${options}.find((choice) => choice.value === ${now}) : ${options}[0];`,
     '  const wrap = doc.createElement("div");',
     `  wrap.className = ${JSON.stringify(`${boxClass}-w`)};`,
+    ...(selectShrink(component) === undefined ? [] : [`  wrap.classList.toggle(${JSON.stringify(`${boxClass}-w--${kebab(selectShrink(component))}`)}, ${selectShrink(component)});`]),
     '  const box = doc.createElement("button");',
     '  box.type = "button";',
     `  box.className = ${JSON.stringify(boxClass)};`,
@@ -4609,6 +4628,8 @@ function pageSelectRules(component) {
   const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
   const rules = [
     `${box}-w{position:relative;width:var(--fill)}`,
+    // A select that gives way shrinks to the room of its line from the width of its text, and its chosen text ends with an ellipsis.
+    ...(selectShrink(component) === undefined ? [] : [`${box}-w.${boxClass}-w--${kebab(selectShrink(component))}{flex:0 1 auto;width:auto;min-width:0}`]),
     `${box}{${[...(look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:flex", "align-items:center", `gap:${pageLength(look.gap)}`, "box-sizing:border-box", "width:var(--fill)", height(look.height),
       ...longPadding(look.padding ?? ["u-0"]), `border:var(--bw) solid ${cssColor(look.border)}`, `border-radius:${pageLength(look.radius)}`,
       `background:${cssColor(look.background)}`, ...(look.color === undefined ? [] : [`color:${cssColor(look.color)}`]), ...text(look),
@@ -9778,6 +9799,7 @@ function pageDeclarations(component, look) {
   if (look.breaks === "keep") out.push("white-space:pre-line");
   if (look.wrap === "pre") out.push("white-space:pre-wrap", "overflow-wrap:anywhere");
   if (look.wrap === "keep") out.push("word-break:keep-all");
+  if (look.wrap === "lines") out.push("white-space:pre");
   if (look.selectable === true) out.push("user-select:text");
   if (look.underline === true) out.push("text-decoration:underline");
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
@@ -10530,12 +10552,14 @@ function pagePartRulesOf(component) {
     const look = component.look;
     const track = (value) => (isShrinkTrack(value) ? `minmax(0,var(--${value.shrink}))` : typeof value === "object" ? `repeat(auto-fill,minmax(var(--${value.fill}),1fr))`
       : value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
-    const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
+    // A row of text lines is a block whose runs stand inline and keep their line breaks (F1987-61.05).
+    const lined = look.text?.wrap === "lines";
+    const out = lined ? ["display:block"] : look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     const seamRules = [];
     // A layer covers the window over every other layer of the page at its chrome z-index (F1987-8.64).
     if (look.layer !== undefined) out.push("position:fixed", "inset:0", `z-index:var(--${look.layer})`);
     if (look.rows !== undefined) out.push(`grid-template-rows:${look.rows.map(track).join(" ")}`);
-    if (look.direction === "column") out.push(look.reverse === true ? "flex-direction:column-reverse" : "flex-direction:column");
+    if (look.direction === "column" && !lined) out.push(look.reverse === true ? "flex-direction:column-reverse" : "flex-direction:column");
     if (look.reverse === true) out.push("align-content:flex-start");
     // A list resets the margin, the indent and the marks of an ol or a ul that the page gives it (F1987-17.04).
     if (component.role === "list") out.push("margin:0", ...(look.padding === undefined ? ["padding:0"] : []), "list-style:none");
@@ -10547,7 +10571,9 @@ function pagePartRulesOf(component) {
     if (look.justify === "center") out.push("justify-content:center");
     out.push(...pageGaps(look));
     if (look.fixed === true) out.push("flex:0 0 auto");
-    if (look.grow === true) out.push(look.basis === undefined ? "flex:1 1 0" : `flex:1 1 var(--${look.basis})`, "min-width:0", "min-height:0");
+    // A column that scrolls grows from the height of its content (flex:1 1 auto), so in a holder of no definite height, as a card of a
+    // most height, it is as high as its items up to the room; from the basis 0 it took no room there (F1987-66.17).
+    if (look.grow === true) out.push(look.basis !== undefined ? `flex:1 1 var(--${look.basis})` : look.scroll === true ? "flex:1 1 auto" : "flex:1 1 0", "min-width:0", "min-height:0");
     if (look.push === "end") out.push("margin-inline-start:auto");
     if (look.wrap !== undefined) out.push("flex-wrap:wrap");
     // A placed row keeps the position of its place, which holds an absolute part as well.
@@ -10673,7 +10699,7 @@ function pagePartRulesOf(component) {
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
     const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
       flex: { auto: "flex:1 1 auto" }, shrink: { width: "min-width:0", height: "min-height:0", both: "min-width:0;min-height:0" },
-      scroll: { y: "overflow-y:auto;min-height:0" }, flow: { row: "flex-direction:row", wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } };
+      scroll: { y: "overflow-y:auto;min-height:0" }, flow: look.direction === "column" ? { row: "flex-direction:row", wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } : { wrap: "flex-wrap:wrap" } };
     // Its colors draw the background and the color and the style of the border of the look (F1987-6.98).
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`,
       radius: () => `border-radius:${value === "u-0" ? "0" : `var(--${value})`}`, shadow: () => pageShadow(value), border: () => `border-color:${cssColor(value)}`,
@@ -11054,7 +11080,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   const length = (value) => goLength(value, frame);
   const scaled = (value) => (frame ? `s.frameLength(${value})` : value);
   if (look.grow === 1) chain += ".Grow(1)";
-  if (look.wrap === "none") chain += ".SingleLine()";
+  if (look.wrap === "none" || look.wrap === "lines") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
   // A text anywhere shrinks to any width, and its lines break a word that no line holds, as overflow-wrap anywhere; across a column
   // that aligns it at the start it is at most as wide as the column, as the fit-content width of the page (F1987-25.51).
@@ -11495,7 +11521,8 @@ function goSelect(component) {
   const sides = (padding) => paddingSides(padding ?? ["u-0"]).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ");
   const current = component.parts.value?.element;
   const args = [[component.element, "string"], [item.element, "string"], ...(current === undefined ? [] : [[current, "string"]]),
-    ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"], [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
+    ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"], [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]),
+    ...(selectShrink(component) === undefined ? [] : [[selectShrink(component), "bool"]]), ["command", "string"],
     ["press", "func(value string) map[string]any"]];
   const icon = (part) => `ui.Icon(c, s.declaredIcon(${JSON.stringify(part.icon)}, ${JSON.stringify(part.stroke)})).Size(${goLength(part.size)}, ${goLength(part.size)})`;
   const { gap: hintGap, ...hintText } = item.hint ?? {};
@@ -11605,6 +11632,8 @@ function goSelect(component) {
     "\tif trigger.Changed() && !off {",
     "\t\trun(press(value))",
     "\t}",
+    // A select that gives way shrinks to the room of its line, its chosen text ending with an ellipsis (F2150.2).
+    ...(selectShrink(component) === undefined ? [] : [`\tif ${selectShrink(component)} {`, "\t\ttrigger.Shrink(1).MinWidth(0)", "\t}"]),
     "\treturn trigger",
     "}",
   );
@@ -11815,7 +11844,9 @@ function goRow(component) {
   if (look.fixed === true) chain += ".Shrink(0)";
   if (look.span === "all") chain += ".ColumnSpan(-1)";
   // A row that grows takes the room that its container leaves, from no least size or from its basis (flex:1 1 0 of the page).
-  const grown = look.grow !== true ? "" : look.basis === undefined ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`;
+  // A column that scrolls grows from the height of its content, as the page does (flex:1 1 auto, F1987-66.17).
+  const grown = look.grow !== true ? "" : look.basis !== undefined ? `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`
+    : look.scroll === true ? ".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)" : ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)";
   if (scrollX) scroller += grown;
   else chain += grown;
   // A row pushed to the end takes the free room of its line before it (margin-inline-start:auto of the page).
@@ -11892,8 +11923,10 @@ function goRow(component) {
   // A row of a font theme token gives its texts that font, its size and its color, as a surface gives its font (F1987-61.03).
   if (look.text?.fontToken !== undefined) {
     chain += `.Font(s.fontToken(${JSON.stringify(look.text.fontToken)}))`;
-    if (look.text.size !== undefined) chain += `.FontSize(${length(look.text.size)})`;
+    // The size setting is the text size of a row of lines, which the shell reads from its settings (F1987-61.05).
+    if (look.text.size !== undefined) chain += `.FontSize(${isSizeSetting(look.text.size) ? 'float32(s.settings.Value("size").(float64))' : length(look.text.size)})`;
     if (look.text.scale !== undefined) chain += `.FontSize(${goScale(look.text.scale)})`;
+    if (look.text.line !== undefined) chain += `.LineHeight(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.text.line)}, "")))`;
     if (look.text.color !== undefined) chain += `.TextColor(${goColor(component, look.text.color)})`;
   }
   if (look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line)) {
@@ -11936,7 +11969,7 @@ function goRow(component) {
     const overlayRow = component.place?.over === "window";
     let opened = scrolls.length === 0 ? (overlayRow ? chain : `row := ${chain}`)
       : `row ${overlayRow ? "=" : ":="} ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
-    if (flows.length > 0) {
+    if (flows.length > 0 && look.direction === "column") {
       const horizontal = look.scroll === true ? chain.replace(/^ui\.Scroll\(c\)/, "ui.Scroll(c).Row()") : chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)");
       opened += `\n\tif ${flows.map((each) => each.go).join(" || ")} {\n\t\trow = ${horizontal}${flows.some((each) => each.look.flow === "wrap") ? ".Wrap()" : ""}\n\t}`;
     }
@@ -11944,7 +11977,7 @@ function goRow(component) {
     for (const each of modified) {
       const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : []),
         ...(each.look.flex === "auto" ? [".Grow(1).Shrink(1)"] : []), ...(each.look.shrink === "width" || each.look.shrink === "both" ? [".MinWidth(0)"] : []), ...(each.look.shrink === "height" || each.look.shrink === "both" ? [".MinHeight(0)"] : []),
-        ...(each.look.flow === "row" ? [".Row()"] : []), ...(each.look.flow === "wrap" ? [".Row().Wrap()"] : []),
+        ...(each.look.flow === "row" ? [".Row()"] : []), ...(each.look.flow === "wrap" ? [look.direction === "column" ? ".Row().Wrap()" : ".Wrap()"] : []),
         // Its colors draw over the background and the border of the look (F1987-6.98).
         ...(each.look.background === undefined ? [] : [`.Background(${goColor(component, each.look.background)})`]),
         ...(each.look.border === undefined ? [] : [`.BorderColor(${goColor(component, each.look.border)})`]), ...(each.look.dashed === true ? [".BorderStyle(ui.BorderDashed)"] : []),
@@ -12985,7 +13018,7 @@ function rustLook(component, look, indent) {
   // A chrome font is the declared stack of its metric, as mono_font draws ui-mono-font.
   if (look.font !== undefined) calls.push(`.stack_font(&FontStack::declared(declarations().token(${JSON.stringify(look.font)})))`);
   if (look.grow === 1) calls.push(".flex_1()");
-  if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
+  if (look.wrap === "none" || look.wrap === "lines") calls.push(".flex_none()", ".whitespace_nowrap()");
   // A text anywhere wraps, as every text of GPUI, and shrinks to any width, where its lines break a word that no line holds.
   if (look.wrap === "anywhere") calls.push(".min_w_0()");
   // A text pre keeps its lines, as every text of GPUI does, and wraps each as anywhere. A selectable text is the SelectableText of
@@ -13152,7 +13185,10 @@ function rustFieldComponent(component) {
   const overs = overLooks(component);
   const disabled = flagStates(component).find((state) => state.state === "disabled");
   const bare = look.border === undefined;
-  const input = "gpui_kit::Entity<gpui_kit::base::input::InputState>";
+  // A field of lines that masks nothing is the multi-line Textarea of gpui-base, which wraps its text and grows from its rows to its
+  // maxRows; a field that may mask its line keeps the single-line input, which alone masks (F2150.1).
+  const multi = component.parts.lines !== undefined && component.parts.secret === undefined;
+  const input = `gpui_kit::Entity<gpui_kit::base::input::${multi ? "TextareaState" : "InputState"}>`;
   // A mix or an alpha reads the palette as p, so a chain of the formatter keeps it on one line.
   const paint = (value) => rustColor(component, value, typeof value === "object" ? "p" : "self.look.palette");
   const mixed = [look.color, look.background, look.border, look.placeholder, ...component.states.flatMap((state) => Object.values(state.look)),
@@ -13226,8 +13262,14 @@ function rustFieldComponent(component) {
   const color = look.color === undefined ? "self.look.palette.fg" : paint(look.color);
   lines.push(`        let ${colored.length > 0 ? "mut " : ""}color = ${color};`);
   for (const each of colored) lines.push(`        if ${each.rust} {`, `            color = ${paint(each.look.color)};`, "        }");
+  // gpui-base shapes the placeholder of a Textarea on one line and grows the area by its value only, so a field of lines draws its
+  // placeholder itself, wrapped, over the empty input in one cell of a grid, which takes the height of the higher of the two, and the input
+  // draws its own placeholder in no color (F2150.1).
+  if (multi) lines.push("        let hint = {", "            let state = self.state.read(cx);",
+    "            Some(state.presentation().placeholder().clone())", "                .filter(|hint| state.value().is_empty() && !hint.is_empty())", "        };");
   lines.push("        let editor = gpui_kit::base::input::InputEditorStyle {", "            foreground: color.into(),",
-    ...(look.placeholder === undefined ? [] : [`            muted_foreground: ${paint(look.placeholder)}.into(),`]),
+    ...(multi ? ["            muted_foreground: crate::components::transparent().into(),"]
+      : look.placeholder === undefined ? [] : [`            muted_foreground: ${paint(look.placeholder)}.into(),`]),
     "            caret: color.into(),", "            ..Default::default()", "        };");
   // The state keeps the text of a field of the align end at the end of its line.
   const aligned = look.align === "end" ? ["            state.set_text_align(gpui_kit::TextAlign::Right, cx);"] : [];
@@ -13296,6 +13338,31 @@ function rustFieldComponent(component) {
       "                gpui_kit::base::input::Input::new(&self.state)",
       "                    .when_some(self.label.clone(), |input, label| {",
       "                        input.accessibility_label(label)",
+      "                    }),",
+      "            );",
+    ] : multi ? [
+      ...(component.parts.lines.padding === undefined ? [] : [`            .pt(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`, `            .pb(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`]),
+      "            .child(",
+      "                div()",
+      "                    .grid()",
+      "                    .grid_cols(1)",
+      "                    .w_full()",
+      "                    .min_w_0()",
+      "                    .child(",
+      "                        div()",
+      "                            .row_start(1)",
+      "                            .col_start(1)",
+      "                            .child(gpui_kit::base::input::Textarea::new(&self.state)),",
+      "                    )",
+      "                    .when_some(hint, |cell, hint| {",
+      "                        cell.child(",
+      "                            div()",
+      "                                .row_start(1)",
+      "                                .col_start(1)",
+      "                                .min_w_0()",
+      `                                .text_color(${look.placeholder === undefined ? "color" : paint(look.placeholder)})`,
+      "                                .child(hint),",
+      "                        )",
       "                    }),",
       "            );",
     ] : ["            .child(gpui_kit::base::input::Input::new(&self.state));"])),
@@ -13765,6 +13832,7 @@ function rustSelect(component) {
     `    ${options}: Vec<SelectOption>,`,
     `    ${now}: Option<SharedString>,`,
     ...(disabled === undefined ? [] : [`    ${disabled.name}: bool,`]),
+    ...(selectShrink(component) === undefined ? [] : [`    ${rustSnake(selectShrink(component))}: bool,`]),
     "    look: FrameLook,",
     "    choose: Option<Rc<dyn Fn(&SharedString) -> Press>>,",
     "}",
@@ -13782,6 +13850,7 @@ function rustSelect(component) {
     `            ${options},`,
     `            ${now}: None,`,
     ...(disabled === undefined ? [] : [`            ${disabled.name}: false,`]),
+    ...(selectShrink(component) === undefined ? [] : [`            ${rustSnake(selectShrink(component))}: false,`]),
     "            look,",
     "            choose: None,",
     "        }",
@@ -13792,6 +13861,7 @@ function rustSelect(component) {
   lines.push(...setter("item", "impl Into<SharedString>"));
   lines.push(...setter(now, "impl Into<SharedString>", `Some(${now}.into())`));
   if (disabled !== undefined) lines.push(...setter(disabled.name, "bool", disabled.name));
+  if (selectShrink(component) !== undefined) lines.push(...setter(rustSnake(selectShrink(component)), "bool", rustSnake(selectShrink(component))));
   lines.push("", "    pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {", "        self.choose = Some(Rc::new(choose));", "        self", "    }", "}", "");
   const hoverColor = hover?.border === undefined ? null : color(hover.border);
   const ring = expanded?.ring;
@@ -14142,6 +14212,8 @@ function rustSelect(component) {
     "        div()",
     "            .relative()",
     "            .w_full()",
+    // A select that gives way shrinks to the room of its line, its chosen text ending with an ellipsis (F2150.2).
+    ...(selectShrink(component) === undefined ? [] : [`            .when(self.${rustSnake(selectShrink(component))}, |select| select.w_auto().flex_shrink(1.).min_w_0())`]),
     "            .on_action({",
     "                let highlight = highlight.clone();",
     "                move |_: &SelectUp, _, cx| {",
@@ -15105,8 +15177,9 @@ function rustRowText(component) {
   if (look.justify === "center") calls.push(".justify_center()");
   // The box of a row: a row of grow takes the room of its container from no least size or from its basis. A column of a scroll parameter
   // draws its box around the div that scrolls, so the bar of gpui_base stands over its items.
-  const grown = look.basis === undefined ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"]
-    : [".flex_1()", ".min_w_0()", `.flex_basis(${rowLength(look.basis)})`, ".min_h_0()"];
+  // A column that scrolls grows from the height of its content, as the page does (flex:1 1 auto, F1987-66.17).
+  const grown = look.basis !== undefined ? [".flex_1()", ".min_w_0()", `.flex_basis(${rowLength(look.basis)})`, ".min_h_0()"]
+    : look.scroll === true ? [".flex_auto()", ".min_w_0()", ".min_h_0()"] : [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"];
   const box = [...(look.grow === true ? grown : []),
     ...(look.fixed === true ? [".flex_none()"] : []), ...(look.span === "all" ? [".col_span_full()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
   // A row of scroll x scrolls its own div along its line, in its box (F1987-32.00); gpui draws no bar of an overflow scroll.
@@ -15133,7 +15206,7 @@ function rustRowText(component) {
     const over = [...(each.look.align === undefined ? [] : [`.${rustAlign[each.look.align]}()`]), ...(each.look.grow === true ? [".flex_1()", ".min_w_0()", ".min_h_0()"] : []),
       ...(each.look.flex === "auto" ? [".flex_auto()"] : []), ...(each.look.shrink === "width" || each.look.shrink === "both" ? [".min_w_0()"] : []), ...(each.look.shrink === "height" || each.look.shrink === "both" ? [".min_h_0()"] : []),
       ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : []),
-      ...(each.look.flow === "row" || each.look.flow === "wrap" ? [".flex_row()"] : []), ...(each.look.flow === "wrap" ? [".flex_wrap()"] : [])];
+      ...((each.look.flow === "row" || each.look.flow === "wrap") && look.direction === "column" ? [".flex_row()"] : []), ...(each.look.flow === "wrap" ? [".flex_wrap()"] : [])];
     if (over.length > 0) calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
   }
   // A size axis is px, the content (left to the layout) or the fill of the room its holder leaves: a fill grows the box from no least size
@@ -15210,8 +15283,10 @@ function rustRowText(component) {
   // A row of a font theme token gives its texts the font of the token on the palette of its look, its size and its color (F1987-61.03).
   if (look.text?.fontToken !== undefined) {
     calls.push(`.stack_font(&self.look.palette.font_token(${JSON.stringify(look.text.fontToken)}))`);
-    if (look.text.size !== undefined) calls.push(`.text_size(${rowLength(look.text.size)})`);
+    // The size setting is the size of the look of the row, at the frame factor 1 (F1987-61.05).
+    if (look.text.size !== undefined) calls.push(`.text_size(${isSizeSetting(look.text.size) ? "px(self.look.size)" : rowLength(look.text.size)})`);
     if (look.text.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(look.text.scale)}))`);
+    if (look.text.line !== undefined) calls.push(`.line_height(gpui_kit::relative(declarations().number(${JSON.stringify(look.text.line)})))`);
     if (look.text.color !== undefined) calls.push(`.text_color(${rustColor(component, look.text.color, "p")})`);
   }
   if (surface) {
@@ -17438,6 +17513,12 @@ export function rustSpecArg(component, name, type) {
   // The blocks of a text of runs are read by the reader generated with it (F1987-6.96).
   if (type === `Vec<${rustType(component.name)}Block>`) return `crate::${componentFile(component, "gpuikit").replace(/^.*\//, "").replace(/\.rs$/, "")}::${rustSnake(component.name)}_blocks(n.props.get(${prop}))`;
   // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
+  // The multi-line state of a field of lines grows from the prop of its rows to the prop of its maxRows (F2150.1).
+  if (type === "&gpui_kit::Entity<gpui_kit::base::input::TextareaState>") {
+    const { rows, maxRows } = component.parts.lines;
+    const props = [rows, maxRows ?? rows].map((name) => JSON.stringify(specPropName(component, name)));
+    return `&spec_textarea(&press, n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, ${props.join(", ")}, window, cx)`;
+  }
   if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
     return `&spec_input(&press, n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
   }

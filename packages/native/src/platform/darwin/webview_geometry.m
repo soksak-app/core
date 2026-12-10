@@ -2,6 +2,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <CoreImage/CoreImage.h>
 #import <objc/runtime.h>
+#import "private/appkit.h"
 #import "input_inject.h"
 #import "input_virtual.h"
 #import "application_log.h"
@@ -205,11 +206,11 @@ static void configureWebViewTransparency(WKWebView *view) {
 @end
 
 // The drag destination at the top of a composition that lies above the view of the framework (sp_window_native_view_forward_drops).
-// It registers the dragged types of that view and passes each dragging message with its information to it, so the framework takes
-// every drag over the window as if the composition were absent. It returns no view from hit testing. It does not retain the view of
-// the framework, which holds the composition as a subview.
+// It registers the dragged types of the drag destination of the framework, its view or its window, and passes each dragging message
+// with its information to it, so the framework takes every drag over the window as if the composition were absent. It returns no
+// view from hit testing. It does not retain the destination, whose window holds the composition.
 @interface SPDropForwardView : NSView
-@property(nonatomic, assign) NSView *target;
+@property(nonatomic, assign) id target;
 @end
 
 @implementation SPDropForwardView
@@ -702,9 +703,9 @@ bool sp_window_native_view_lies_above(void *view) {
 bool sp_window_native_view_forward_drops(void *view, void *target) {
     NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
     SPWindowComposition *composition = (SPWindowComposition *)view;
-    NSView *framework = (NSView *)target;
+    id framework = (id)target;
     if (![composition isKindOfClass:SPWindowComposition.class] || !composition.aboveFramework || composition.mainWebview
-        || ![framework isKindOfClass:NSView.class]) {
+        || !([framework isKindOfClass:NSView.class] || [framework isKindOfClass:NSWindow.class])) {
         return false;
     }
     SPDropForwardView *forward = composition.dropForward;
@@ -716,7 +717,8 @@ bool sp_window_native_view_forward_drops(void *view, void *target) {
     }
     forward.target = framework;
     [forward unregisterDraggedTypes];
-    NSArray<NSPasteboardType> *types = framework.registeredDraggedTypes;
+    // NSWindow declares no public reader of its dragged types (private/appkit.h).
+    NSArray<NSPasteboardType> *types = [framework registeredDraggedTypes];
     if (types.count > 0) [forward registerForDraggedTypes:types];
     return true;
 }
@@ -1256,6 +1258,12 @@ static NSView *frameworkKeyView(NSView *view) {
         if (inside) return inside;
     }
     return nil;
+}
+
+void *sp_window_framework_key_view(void *window) {
+    NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
+    NSWindow *object = (NSWindow *)window;
+    return [object isKindOfClass:NSWindow.class] ? frameworkKeyView(object.contentView) : NULL;
 }
 
 static void focusWorkbenchNow(NSWindow *window) {
