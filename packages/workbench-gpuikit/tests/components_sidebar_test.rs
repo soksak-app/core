@@ -451,6 +451,8 @@ fn the_edge_button_draws_a_dashed_border_only_while_hovered() {
             .into_any_element()
     });
     let edge = find(&binder, "core.sidebar.edge", 0);
+    cx.hover(point(px(500.), px(500.)));
+    cx.draw_next_frame();
     let before = cx.painted_quads();
     assert!(
         !before
