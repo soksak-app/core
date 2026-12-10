@@ -2756,6 +2756,11 @@ pub struct SidebarSet {
         crate::components_spec::SpecLength,
         crate::components_spec::SpecLength,
     ),
+    insidebarcardsideleft: bool,
+    insidebarcardsideright: bool,
+    insidebarcardsidetop: bool,
+    insidebarcardsidebottom: bool,
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
@@ -2766,10 +2771,19 @@ impl SidebarSet {
             crate::components_spec::SpecLength,
             crate::components_spec::SpecLength,
         ),
-        _look: FrameLook,
+        insidebarcardsideleft: bool,
+        insidebarcardsideright: bool,
+        insidebarcardsidetop: bool,
+        insidebarcardsidebottom: bool,
+        look: FrameLook,
     ) -> Self {
         Self {
             size,
+            insidebarcardsideleft,
+            insidebarcardsideright,
+            insidebarcardsidetop,
+            insidebarcardsidebottom,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -2818,6 +2832,18 @@ impl RenderOnce for SidebarSet {
                 self.size.1 == crate::components_spec::SpecLength::Fill,
                 |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
             )
+            .when(self.insidebarcardsideleft, |row| {
+                row.mr(self.look.length("divider"))
+            })
+            .when(self.insidebarcardsideright, |row| {
+                row.ml(self.look.length("divider"))
+            })
+            .when(self.insidebarcardsidetop, |row| {
+                row.mb(self.look.length("divider"))
+            })
+            .when(self.insidebarcardsidebottom, |row| {
+                row.mt(self.look.length("divider"))
+            })
             .children(self.children)
     }
 }

@@ -10305,6 +10305,8 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/workbench/test/card-sidebar-sides.test.mjs", id: "a card draws a sidebar on each side, and a folded side hides its set and its status line" },
+      { file: "packages/workbench-gpuikit/tests/card_sidebars_test.rs", id: "the_set_of_each_side_stops_before_the_band_of_its_grip" },
+      { file: "packages/workbench-mygo/tests/card_sidebars_test.go", id: "TestACardShowsItsSetBesideItsContent" },
     ],
     expected: "A content card draws a card sidebar of a set and a status line on each of its four sides, and a folded side is marked folded on the card, which the rules of the page read to hide its set and its status line.",
     levels: ["unit"],
@@ -10741,7 +10743,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F709",
-    implementation: [{ file: "packages/workbench-mygo/src/sidebars.go", symbol: "inset := float32(s.divider)" }],
+    implementation: [{ file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "inset := frame.setInsets(float32(s.options.Declared.ChromeNumber(\"divider\", \"px\")))" }],
     tests: [
       { file: "packages/workbench-mygo/tests/card_sidebars_test.go", id: "TestATopSideLiesInTheContentColumn" },
       { file: "packages/workbench-mygo/tests/card_sidebars_test.go", id: "TestTheSizeOfASideIsStoredWithinItsBounds" },
@@ -22745,7 +22747,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F406",
-    implementation: [{ file: "packages/workbench/app.css", symbol: ".card-sidebar[data-side=left] > .set{margin-right:var(--divider)}" }],
+    implementation: [{ file: "packages/workbench/app.css", symbol: '.card-sidebar[data-side="left"] > .set{margin:0 var(--divider) 0 0}' }],
     tests: [{ file: "packages/workbench/test/card-sidebars.test.mjs", id: "a section view of an open sidebar stops before the boundary line, so the view does not cover the grip" }],
     expected: "The set of an open card sidebar stops before the band of its grip.",
     levels: ["unit"],

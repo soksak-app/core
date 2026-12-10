@@ -351,7 +351,8 @@ func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
 		if orientation == "tabs" {
 			frame.Orientation, frame.Layout, frame.Tab = "vertical", "tabs", "fieldprobe.tree"
 		}
-		frame.SetInsets.Left, frame.SetInsets.Top = 7, 7
+		// A card sidebar on the right side keeps the divider free on the left edge of its set, the holder margin of sidebarSet.
+		frame.Side, frame.CardSide, frame.Status = "", "right", "오른쪽 사이드바 · Set"
 		binder := recorder(t, new([]call), sidebarCommands...)
 		places := map[string][2]float64{}
 		shell := drawShell(t)

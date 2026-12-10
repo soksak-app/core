@@ -976,7 +976,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.sidebarTabsBox(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
 	}
 	kinds["sidebarSet"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.sidebarSet(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
+		s.sidebarSet(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children, specFlag(n, "insidebarcardsideleft"), specFlag(n, "insidebarcardsideright"), specFlag(n, "insidebarcardsidetop"), specFlag(n, "insidebarcardsidebottom"))
 	}
 	kinds["sidebarCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarCard(c, children, specTextOr(n, "side", "left"))

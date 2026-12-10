@@ -41,9 +41,10 @@ type SidebarSection struct {
 
 // SidebarFrame is what a sidebar draws.
 type SidebarFrame struct {
-	// SetInsets reserve a card border and native-input grip outside the exposed
-	// set. The full sidebar column and its status line keep their original size.
-	SetInsets struct{ Top, Right, Bottom, Left float32 }
+	// CardSide is the side of the card that a card sidebar stands on, and empty for a window sidebar. Its set stops before the band of
+	// its grip on the inner edge of that side, the holder margin of sidebarSet in sidebarCard (docs/spec/components/sidebar.json); the
+	// full sidebar column and its status line keep their size.
+	CardSide string
 	// Sidebar is `left`, `right` or `<card>:<side>`.
 	Sidebar string
 	Space   string
@@ -189,6 +190,22 @@ func sectionItem(frame SidebarFrame, section SidebarSection) string {
 	return frame.Sidebar + "/" + section.ID
 }
 
+// setInsets are the insets of the set of the frame in its column: the divider on the inner edge of the side of a card sidebar, where
+// the generated sidebarSet draws its margin, and none for a window sidebar.
+func (f SidebarFrame) setInsets(divider float32) (inset struct{ Top, Right, Bottom, Left float32 }) {
+	switch f.CardSide {
+	case "left":
+		inset.Right = divider
+	case "right":
+		inset.Left = divider
+	case "top":
+		inset.Bottom = divider
+	case "bottom":
+		inset.Top = divider
+	}
+	return inset
+}
+
 // sidebarBands returns the height of the band above the set and of the band below it: a window sidebar has its head above the set and
 // no status line, and a card sidebar has its status line below it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarBands(frame SidebarFrame, metrics SidebarMetrics) (top, bottom float32) {
@@ -219,7 +236,7 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 	metrics.SectionCapH = s.sidebarSectionHeaderHeight()
 	bandTop, bandBottom := sidebarBands(frame, metrics)
 	room := height - bandTop - bandBottom
-	inset := frame.SetInsets
+	inset := frame.setInsets(float32(s.options.Declared.ChromeNumber("divider", "px")))
 	setWidth := max(float32(0), width-inset.Left-inset.Right)
 	setRoom := max(float32(0), room-inset.Top-inset.Bottom)
 	// The group of the sidebar is its set, as the page names its container when it draws a set, and the set holds no status line. A
@@ -238,13 +255,7 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 			s.drawSidebarHead(c, binder, frame, metrics, shown)
 		}
 		// The set takes all the room, so a set of short sections leaves the status line at the bottom.
-		var set ui.Element
-		if named {
-			set = sidebarNamedSet(c, binder, frame, setWidth, setRoom, inset)
-		} else {
-			set = sidebarPlainSet(c, width, room)
-		}
-		set.Children(func() {
+		sections := func() {
 			switch {
 			// A window sidebar of no set shows where a set is chosen in place of its sections
 			// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
@@ -257,7 +268,15 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 			default:
 				s.drawVerticalList(c, frame, metrics, setWidth, setRoom, body)
 			}
-		})
+		}
+		// The named set stands in the generated sidebarSet, which takes the divider on the inner edge of the side of a card sidebar.
+		if named {
+			s.sidebarSet(c, setWidth, setRoom, func() {
+				sidebarNamedSet(c, binder, frame, setWidth, setRoom).Children(sections)
+			}, frame.CardSide == "left", frame.CardSide == "right", frame.CardSide == "top", frame.CardSide == "bottom")
+		} else {
+			sidebarPlainSet(c, width, room).Children(sections)
+		}
 		if !window {
 			s.drawSidebarStatus(c, binder, frame, metrics)
 		}

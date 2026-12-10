@@ -19,10 +19,10 @@ func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) 
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
-// sidebarNamedSet draws the set of a named sidebar in its size, with the insets of the set and the name of the sidebar.
-func sidebarNamedSet(c *ui.Context, binder *Binder, frame SidebarFrame, width, room float32, inset struct{ Top, Right, Bottom, Left float32 }) ui.Element {
-	return ui.Column(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(width, room).
-		Margin(inset.Top, inset.Right, inset.Bottom, inset.Left).Role(ui.RoleGroup).Label(frame.Sidebar)
+// sidebarNamedSet draws the set of a named sidebar in its size with the name of the sidebar, in the generated sidebarSet that holds its
+// margin.
+func sidebarNamedSet(c *ui.Context, binder *Binder, frame SidebarFrame, width, room float32) ui.Element {
+	return ui.Column(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(width, room).Role(ui.RoleGroup).Label(frame.Sidebar)
 }
 
 // sidebarPlainSet draws the set of a sidebar that has no name, in its size.
@@ -506,8 +506,21 @@ func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children fu
 // sidebarSet draws the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
 // the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name, and children draws its
 // items.
-func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func()) {
-	sizeAxes(ui.Column(c), width, height).Children(children)
+func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom bool) {
+	row := sizeAxes(ui.Column(c), width, height)
+	if insidebarcardsideleft {
+		row.Margin(0, float32(s.options.Declared.ChromeNumber("divider", "px")), 0, 0)
+	}
+	if insidebarcardsideright {
+		row.Margin(0, 0, 0, float32(s.options.Declared.ChromeNumber("divider", "px")))
+	}
+	if insidebarcardsidetop {
+		row.Margin(0, 0, float32(s.options.Declared.ChromeNumber("divider", "px")), 0)
+	}
+	if insidebarcardsidebottom {
+		row.Margin(float32(s.options.Declared.ChromeNumber("divider", "px")), 0, 0, 0)
+	}
+	row.Children(children)
 }
 
 // generated:end sidebarSet

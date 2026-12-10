@@ -748,7 +748,65 @@
         "page": {
           "class": "set"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "sidebarCard",
+          "flag": "side",
+          "value": "left",
+          "direct": true,
+          "look": {
+            "margin": [
+              "u-0",
+              "divider",
+              "u-0",
+              "u-0"
+            ]
+          }
+        },
+        {
+          "holder": "sidebarCard",
+          "flag": "side",
+          "value": "right",
+          "direct": true,
+          "look": {
+            "margin": [
+              "u-0",
+              "u-0",
+              "u-0",
+              "divider"
+            ]
+          }
+        },
+        {
+          "holder": "sidebarCard",
+          "flag": "side",
+          "value": "top",
+          "direct": true,
+          "look": {
+            "margin": [
+              "u-0",
+              "u-0",
+              "divider",
+              "u-0"
+            ]
+          }
+        },
+        {
+          "holder": "sidebarCard",
+          "flag": "side",
+          "value": "bottom",
+          "direct": true,
+          "look": {
+            "margin": [
+              "divider",
+              "u-0",
+              "u-0",
+              "u-0"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "sidebarGrip",

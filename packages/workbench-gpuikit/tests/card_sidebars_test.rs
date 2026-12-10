@@ -477,6 +477,43 @@ fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
     assert_eq!(side(&shell, cx, "left")["shownSize"], json!(190));
 }
 
+/// The set of each side stops the divider before the band of its grip on the inner edge of the side, and spans the rest of its column
+/// on the other edges, the holder margin of sidebarSet in sidebarCard (docs/spec/components/sidebar.json, F1987-54.01).
+#[test]
+fn the_set_of_each_side_stops_before_the_band_of_its_grip() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, binder) = open_bound(&mut app);
+    for side in ["left", "right", "top", "bottom"] {
+        run(
+            &shell,
+            cx,
+            "core.card.sidebar.set",
+            json!({"card": "main", "side": side, "set": SET}),
+        )
+        .expect("the set of the side");
+    }
+    let bounds = |name: &str, key: &str| {
+        drawn(&binder, name)
+            .into_iter()
+            .find(|element| element.item.as_ref() == key)
+            .and_then(|element| element.bounds)
+            .unwrap_or_else(|| panic!("no {name} of {key}"))
+    };
+    for side in ["left", "right", "top", "bottom"] {
+        let key = format!("main:{side}");
+        let set = bounds("core.sidebar", &key);
+        let grip = bounds("core.card.sidebar.grip", &key);
+        // The edge of the set that faces the grip lies the divider before the inner edge of the grip band, where the band starts.
+        let (set_edge, grip_edge) = match side {
+            "left" => (set.origin.x + set.size.width, grip.origin.x),
+            "right" => (set.origin.x, grip.origin.x + grip.size.width),
+            "top" => (set.origin.y + set.size.height, grip.origin.y),
+            _ => (set.origin.y, grip.origin.y + grip.size.height),
+        };
+        assert_eq!(set_edge, grip_edge, "the set of the {side} side ends at its grip band");
+    }
+}
+
 // contract: workspace.stored.member-order
 #[test]
 fn the_stored_text_in_the_build_of_gpuikit_writes_the_members_in_the_order_of_their_names() {

@@ -199,16 +199,21 @@ test("a drag stores an open choice with the size", () => {
 });
 
 test("a section view of an open sidebar stops before the boundary line, so the view does not cover the grip", async () => {
-  const { JSDOM } = await import("jsdom");
+  // The set of each side keeps the divider on the inner edge of its side and no margin on the other edges, the holder margin of
+  // sidebarSet in sidebarCard (docs/spec/components/sidebar.json). jsdom expands no margin shorthand that holds var(), so the cascade of
+  // the stylesheet is read by the style oracle of the repository, which expands each shorthand into its sides as a browser does.
   const { readFile } = await import("node:fs/promises");
+  const { rulesOf } = await import("../../../scripts/loose-rules.mjs");
+  const { cascadeOf } = await import("../../../scripts/style-oracle.mjs");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
+  const rules = rulesOf(css);
   for (const [side, margin] of [["left", "right"], ["right", "left"], ["top", "bottom"], ["bottom", "top"]]) {
-    const dom = new JSDOM(`<style>${css}</style><article class="card" data-sidebar-${side}="open"><aside class="card-sidebar" data-side="${side}"><div class="set"></div></aside></article>`);
-    try {
-      const style = dom.window.getComputedStyle(dom.window.document.querySelector(".set"));
-      assert.equal(style.getPropertyValue(`margin-${margin}`), "var(--divider)", `${side}: the set keeps the band of the grip`);
-    } finally {
-      dom.window.close();
+    const selector = `.card-sidebar[data-side="${side}"] > .set`;
+    const held = rules.filter((rule) => rule.selectors.some(([text]) => text === selector));
+    assert.ok(held.length > 0, `${side}: a rule of the set of the side`);
+    const drawn = cascadeOf(held, new Set([selector]));
+    for (const edge of ["top", "right", "bottom", "left"]) {
+      assert.equal(drawn.get(`margin-${edge}`), edge === margin ? "var(--divider)" : "0", `${side}: the margin ${edge} of the set`);
     }
   }
 });
