@@ -44,6 +44,8 @@ fn open(
     let calls: Calls = Arc::new(move |name, argument| match name {
         _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         // The host answers a layout preparation with its ticket and placements
         // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),

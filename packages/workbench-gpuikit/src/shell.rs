@@ -407,6 +407,9 @@ pub struct Model {
     /// projects_read is whether the window took its first workspace snapshot: the apply of a plugin change saves the projects, so
     /// the window follows `plugins-changed` only after it.
     pub projects_read: bool,
+    /// tab_states_reconciled is whether the window reconciled its tab state store with the layouts of the workspace, which it does
+    /// once ([persistence](../../../docs/spec/projects.md#persistence)).
+    pub tab_states_reconciled: bool,
     pub settings: SettingsTab,
     /// notices is the notice center of the window ([notice center](../../../docs/spec/notifications.md#notice-center)).
     pub notices: Notices,
@@ -754,6 +757,7 @@ impl Model {
             left: BTreeMap::new(),
             plugins_apply: PluginsApply::default(),
             projects_read: false,
+            tab_states_reconciled: false,
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -3000,6 +3004,10 @@ type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
 /// modified tabs ([Shell::hold]).
 const HELD: &str = "held";
 
+/// DATA_FILE_ORDER is the order of the data file calls of the views, which reach the host in the order of the calls
+/// ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+const DATA_FILE_ORDER: &str = "data-file";
+
 /// NOTIFICATIONS is the order of the calls of the notification center, so its posts and removals keep the order of the frames.
 const NOTIFICATIONS: &str = "notifications";
 
@@ -3368,7 +3376,32 @@ impl Shell {
         shell.read_notification_state(cx);
         shell.read_plugins(cx);
         shell.read_roles(cx);
+        shell.open_tab_states(cx);
         shell
+    }
+
+    /// open_tab_states reads the tab state store through `workspace {kind: "tabState"}` when the window starts, in the order of the
+    /// store, opens it, and reconciles it once the window holds the projects of the workspace; a store that the window opened before
+    /// it started is only reconciled ([persistence](../../../docs/spec/projects.md#persistence)). A store that fails to open shows
+    /// its error, and the next view call of the state reads it again ([state_call](Self::state_call)).
+    fn open_tab_states(&mut self, cx: &mut Context<Self>) {
+        if self.model.tab_states.is_open() {
+            self.model.reconcile_tab_states();
+            return;
+        }
+        self.call_in_order(
+            tab_state::ORDER,
+            "tab state",
+            |calls| calls("workspace", json!({"kind": "tabState"})),
+            |model, read| {
+                if !model.tab_states.is_open() {
+                    read.and_then(|document| model.tab_states.open(&document))?;
+                }
+                model.reconcile_tab_states();
+                Ok(())
+            },
+            cx,
+        );
     }
 
     /// read_workspace reads the workspace snapshot through `workspace {kind: snapshot}`, one read after the other, and the model
@@ -3382,6 +3415,7 @@ impl Shell {
             |model, answer| {
                 let changed = answer.and_then(|snapshot| model.take_snapshot(&snapshot))?;
                 model.projects_read = true;
+                model.reconcile_tab_states();
                 // The read layouts open with the groups whose owner they do not hold released
                 // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
                 model.release_groups();
@@ -6358,6 +6392,27 @@ impl Shell {
                 Ok(()) => return,
                 Err(error) => Err(view_calls::failed(error)),
             },
+            // The data files of the plugin of the view run in their own order, so the calls of a view reach the host in the order of
+            // the view ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+            Route::DataFile => match view_calls::data_file(&call) {
+                Ok((name, argument)) => {
+                    let call = call.clone();
+                    self.call_in_order(
+                        DATA_FILE_ORDER,
+                        &format!("view call {name}"),
+                        move |calls| calls(name, argument),
+                        move |model, taken| {
+                            model
+                                .view_replies
+                                .push((call, taken.map_err(view_calls::failed)));
+                            Ok(())
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::NativeOn => view_calls::native_on(&call.params)
                 .map(|()| {
                     // default: native_on accepts only a text name, so the empty name is not reached.
@@ -6789,10 +6844,11 @@ impl Shell {
     }
 
     /// state_call answers the view call `tab.state.*` or `overlay.state.*` of call from the tab state store of the window: a call
-    /// before the store is open waits for its read, `workspace {kind: "tabState"}`, in the order of the store, so a read at the start
-    /// of a view answers the stored value ([memory saver](../../../docs/spec/plugins.md#memory-saver),
-    /// [overlay state](../../../docs/spec/plugins.md#overlay-state)). A store that fails to open answers the call with its error and
-    /// shows it.
+    /// before the store is open waits, in the order of the store, for the read that the start of the window made
+    /// ([open_tab_states](Self::open_tab_states)), so a read at the start of a view answers the stored value and the window reads the
+    /// store once ([memory saver](../../../docs/spec/plugins.md#memory-saver),
+    /// [overlay state](../../../docs/spec/plugins.md#overlay-state)). A store that the read at the start did not open is read again;
+    /// a store that fails to open answers the call with its error and shows it.
     fn state_call(&mut self, call: Call, cx: &mut Context<Self>) {
         self.stored_call(call, cx, |model, call| {
             match call.command.starts_with("tab.") {
@@ -6804,9 +6860,30 @@ impl Shell {
     }
 
     /// stored_call answers the view call call with answer on the open tab state store of the window: a call before the store is
-    /// open waits for its read, `workspace {kind: "tabState"}`, in the order of the store. A store that fails to open answers the
-    /// call with its error and shows it.
+    /// open waits, in the order of the store, for the read that the start of the window made
+    /// ([open_tab_states](Self::open_tab_states)), so the window reads the store once. A store that the read at the start did not
+    /// open is read again, `workspace {kind: "tabState"}`; a store that fails to open answers the call with its error and shows it.
     fn stored_call(
+        &mut self,
+        call: Call,
+        cx: &mut Context<Self>,
+        answer: impl FnOnce(&mut Model, &Call) -> Result<Value, Refusal> + 'static,
+    ) {
+        if self.model.tab_states.is_open() {
+            self.stored_call_open(call, cx, answer);
+            return;
+        }
+        self.then_in_order(
+            tab_state::ORDER,
+            |_| (),
+            move |shell, (), cx| shell.stored_call_open(call, cx, answer),
+            cx,
+        );
+    }
+
+    /// stored_call_open answers call with answer on the open tab state store, and reads the store first when it is not open
+    /// ([stored_call](Self::stored_call)).
+    fn stored_call_open(
         &mut self,
         call: Call,
         cx: &mut Context<Self>,
@@ -6827,6 +6904,7 @@ impl Shell {
                     true => Ok(()),
                     false => read.and_then(|document| model.tab_states.open(&document)),
                 };
+                model.reconcile_tab_states();
                 let answered = match &opened {
                     Ok(()) => answer(model, &call),
                     Err(error) => Err(view_calls::failed(error.clone())),
@@ -10438,7 +10516,9 @@ impl Shell {
 
     /// write_layout stores the layout of the shown project through the host when it differs from before, the layout write of the
     /// model before a change, and shows a refused write as an error of place. A write that drops a tab or a space of the same
-    /// project makes a retain due, which follows the write in its order ([send_retain](Shell::send_retain)).
+    /// project makes a retain due, which follows the write in its order ([send_retain](Shell::send_retain)). The entries of the tab
+    /// state store of the tabs that the write drops, and of their tab overlays, are removed once the host confirms the write; a
+    /// refused write removes none ([persistence](../../../docs/spec/projects.md#persistence)).
     fn write_layout(&mut self, before: Option<Value>, place: &str, cx: &mut Context<Self>) {
         // A change of the layout that removed the owner of a group releases the group, and the write stores it so
         // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
@@ -10448,14 +10528,27 @@ impl Shell {
             .layout_write()
             .filter(|after| before.as_ref() != Some(after))
         {
+            let mut dropped = Vec::new();
             if let Some(before) = before.filter(|before| before["id"] == write["id"]) {
                 self.model.sessions.retain |= session_recovery::left_layouts(&before, &write);
+                // A layout that the window cannot read drops no tab that it knows, so the write removes no entry; the
+                // reconcile of the next load removes the entries of the tabs that no layout holds.
+                if let (Ok(held), Ok(kept)) = (
+                    space_tab_ids(&before["patch"]),
+                    space_tab_ids(&write["patch"]),
+                ) {
+                    dropped = held.into_iter().filter(|tab| !kept.contains(tab)).collect();
+                }
             }
             self.call_in_order(
                 "layout",
                 place,
                 move |calls| calls("workspace", write),
-                |_, written| written.map(drop),
+                move |model, written| {
+                    written?;
+                    model.tab_states.remove_tabs(&dropped);
+                    Ok(())
+                },
                 cx,
             );
         }
