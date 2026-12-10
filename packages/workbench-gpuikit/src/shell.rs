@@ -8738,6 +8738,9 @@ impl Shell {
     /// object, a point under no view and a plugin without a drop command run nothing, and those reasons and a refusal of the command
     /// set `error` of `core.drop` and show at `drop` ([input over native views](../../../docs/spec/native-surfaces.md#input-over-native-views)).
     pub fn files_dropped(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        // Each drop is an operation of its own, so its error is a new occurrence and no redraw of the error of the drop before it, as
+        // the page records the error of each drop (`file-drop-records`, [notices](../../../docs/spec/notifications.md#notices)).
+        self.model.recovered("drop");
         let mut record = json!({"urls": null, "x": null, "y": null, "surface": null, "command": null, "error": null});
         let started = self.run_drop(payload, &mut record);
         match started {
