@@ -537,3 +537,60 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
         assert_eq!(fonts.line(text), font, "{text}");
     }
 }
+
+/// The heights of the sections of a vertical list set are one model in every host: gpuikit runs the shared cases of
+/// docs/spec/cases/layout/section-heights.json, as the page and mygo run them (docs/spec/plugins.md#sections).
+#[test]
+fn the_section_heights_follow_the_shared_cases() {
+    use soksak_workbench_gpuikit::{
+        components_sidebar::section_heights,
+        plugins::{Section, SectionHeight},
+        sidebar_sections::DrawnSection,
+    };
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/spec/cases/layout/section-heights.json"
+    ))
+    .unwrap();
+    let file: serde_json::Value = serde_json::from_str(&text).unwrap();
+    for case in file["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let mut look = look();
+        look.section_min_h = case["least"].as_f64().unwrap() as f32;
+        look.section_cap_h = case["caption"].as_f64().unwrap() as f32;
+        let sections: Vec<DrawnSection> = case["sections"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .map(|(at, section)| DrawnSection {
+                section: Section {
+                    id: format!("probe.s{at}"),
+                    name: format!("s{at}"),
+                    composition: serde_json::Value::Null,
+                    height: match section["height"].as_u64() {
+                        Some(points) => SectionHeight::Points(points as u32),
+                        None => SectionHeight::Fill,
+                    },
+                    caption: section["caption"].as_bool().unwrap(),
+                },
+                plugin: "probe".into(),
+                surface_id: format!("s{at}"),
+            })
+            .collect();
+        let heights = section_heights(&sections, &look, case["room"].as_f64().unwrap() as f32);
+        let want: Vec<f32> = case["heights"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|height| height.as_f64().unwrap() as f32)
+            .collect();
+        assert_eq!(heights.len(), want.len(), "{name}");
+        for (at, (height, want)) in heights.iter().zip(&want).enumerate() {
+            assert!(
+                (height - want).abs() < 1e-3,
+                "{name}: section {at} is {height}, not {want}"
+            );
+        }
+    }
+}
