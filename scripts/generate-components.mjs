@@ -16168,9 +16168,12 @@ function rustTextComponent(component) {
           ...itemCall.map((call) => `                ${call}`), `                .text(self.${child.text}.clone()),`, `            )${end}`);
         return;
       }
-      const one = `            .child(div()${calls.join("")})${end}`;
-      if (one.length <= 100 && `div()${calls.join("")}`.length <= 60) lines.push(one);
-      else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
+      // The text child of the shown text records it where it paints it, as a text of a row does (F1987-58.09), so a text snapshot holds
+      // the bounds of the text and not of the whole button (F1987-63.03).
+      const recorded = recordsOnChild(component, child) ? [...calls, `.test_text(self.${child.text}.clone())`] : calls;
+      const one = `            .child(div()${recorded.join("")})${end}`;
+      if (one.length <= 100 && `div()${recorded.join("")}`.length <= 60) lines.push(one);
+      else lines.push("            .child(", "                div()", ...recorded.map((call, index) => `                    ${call}${index === recorded.length - 1 ? "," : ""}`), `            )${end}`);
     });
   } else if (component.look.breaks === "path") {
     // A text of a path draws a zero-width space after each separator, and its binder keeps the text as it is (F1987-8.18).
@@ -16233,9 +16236,21 @@ function rustTextComponent(component) {
   lines[renderAt + 1] = lines[renderAt + 1].replace("    fn render(", "    fn drawn(");
   const follow = component.follow === undefined ? [] : [`        if self.${rustSnake(component.follow)}`, "            && let Some(scroll) = &self.scroll", "        {",
     "            scroll.scroll_to_bottom();", "        }"];
+  // A button whose text child records the text draws through drawn alone (F1987-63.03).
+  const onChild = (childrenOf(component) ?? []).some((child) => recordsOnChild(component, child));
   lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {", ...follow,
-    `        let shown = self.${text.name}.clone();`, "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)", "    }", "}");
+    ...(onChild ? ["        self.drawn(window, cx)"]
+      : [`        let shown = self.${text.name}.clone();`, "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)"]), "    }", "}");
   return lines.join("\n");
+}
+
+/**
+ * Whether the text child of a button of children records the shown text of the part in gpuikit: the unnamed child of the text of the part,
+ * which the button always paints; a button that hides its text (textAs) records the text on the whole button (F1987-63.03).
+ */
+function recordsOnChild(component, child) {
+  return component.parts.kind === "button" && child.kind === "text" && child.name === undefined && child.text === component.parts.text
+    && textAsFlag(component) === undefined;
 }
 
 // ---- plugin --------------------------------------------------------------------------------------------------------------------------

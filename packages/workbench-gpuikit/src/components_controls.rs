@@ -1619,7 +1619,8 @@ impl ControlsOverlayToggle {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -1638,8 +1639,7 @@ impl ControlsOverlayToggle {
 
 impl RenderOnce for ControlsOverlayToggle {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -4015,7 +4015,8 @@ impl ControlsAppliedMark {
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-xs"))
                     .font_weight(self.look.weight("weight-strong"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -4033,8 +4034,7 @@ impl ControlsAppliedMark {
 
 impl RenderOnce for ControlsAppliedMark {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 

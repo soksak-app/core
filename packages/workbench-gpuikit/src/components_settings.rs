@@ -2524,7 +2524,8 @@ impl SettingsThemeSwatch {
                 div()
                     .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
                     .text_size(declarations().length("set-text-xs"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -2543,8 +2544,7 @@ impl SettingsThemeSwatch {
 
 impl RenderOnce for SettingsThemeSwatch {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -4676,7 +4676,8 @@ impl SettingsPluginName {
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text"))
                     .font_weight(self.look.weight("weight-strong"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -4694,8 +4695,7 @@ impl SettingsPluginName {
 
 impl RenderOnce for SettingsPluginName {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -5461,6 +5461,8 @@ pub fn order(
                 key.clone(),
                 SharedString::from((index + 1).to_string()),
                 row.label.clone(),
+                // The first row draws no rule line, as the page's :first-child does (F1987-63.01).
+                if index == 0 { px(0.) } else { look.palette.bw },
                 look.unframed(),
             );
             if let Some(note) = row.note {
@@ -8310,7 +8312,8 @@ impl SettingsBackLink {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-sm"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -8328,8 +8331,7 @@ impl SettingsBackLink {
 
 impl RenderOnce for SettingsBackLink {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -8559,7 +8561,8 @@ impl SettingsMenuItem {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             )
             .child(div().ml_auto().flex().items_center().children(self.end));
         let bound = Bound::new(self.binder, self.name, button)
@@ -8578,8 +8581,7 @@ impl SettingsMenuItem {
 
 impl RenderOnce for SettingsMenuItem {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -9208,9 +9210,10 @@ impl RenderOnce for SettingsStatusRow {
 // generated:end settingsStatusRow
 // generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsOrderRow is one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its
-/// buttons up and down side by side, and the further controls of the caller, u-4 apart: a row, recorded as the element of its name keyed by
-/// its item with the role listitem and the label label. Its children are its items.
+/// SettingsOrderRow is one row of an Order (.c-order-row): its top rule line of topLine inside its height, none on the first row, its
+/// number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of
+/// the caller, u-4 apart: a row whose top line has the width top_line, recorded as the element of its name keyed by its item with the role
+/// listitem and the label label. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsOrderRow {
     binder: Rc<Binder>,
@@ -9218,6 +9221,7 @@ pub struct SettingsOrderRow {
     item: SharedString,
     number: SharedString,
     label: SharedString,
+    top_line: Pixels,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     marks: Vec<gpui_kit::AnyElement>,
@@ -9225,13 +9229,14 @@ pub struct SettingsOrderRow {
 }
 
 impl SettingsOrderRow {
-    /// new returns one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart of the element name name.
+    /// new returns one row of an Order (.c-order-row): its top rule line of topLine inside its height, none on the first row, its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart of the element name name.
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         item: impl Into<SharedString>,
         number: impl Into<SharedString>,
         label: impl Into<SharedString>,
+        top_line: Pixels,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -9240,6 +9245,7 @@ impl SettingsOrderRow {
             item: item.into(),
             number: number.into(),
             label: label.into(),
+            top_line,
             look: look.unframed(),
             children: Vec::new(),
             marks: Vec::new(),
@@ -9290,6 +9296,7 @@ impl ParentElement for SettingsOrderRow {
 
 impl RenderOnce for SettingsOrderRow {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let row = crate::components::accessible(div().id(id), "listitem", self.label.clone())
             .flex()
@@ -9300,6 +9307,8 @@ impl RenderOnce for SettingsOrderRow {
             .pr(self.look.length("set-order-pad-end"))
             .pl(self.look.length("set-order-pad-start"))
             .w_full()
+            .border_t(self.top_line)
+            .border_color(p.rule)
             .child(
                 div()
                     .flex()
@@ -9312,6 +9321,7 @@ impl RenderOnce for SettingsOrderRow {
                             .whitespace_nowrap()
                             .text_size(declarations().length("set-text-xs"))
                             .text_color(self.look.palette.muted)
+                            .w_full()
                             .child(self.number.clone())
                             .test_text(self.number.clone()),
                     ),
@@ -9353,7 +9363,7 @@ impl RenderOnce for SettingsOrderRow {
 // generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsOrderList is the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on
-/// the background color, the rule line between two: a row of no element name. Its children are its items.
+/// the background color, each row after the first with its own top rule line: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsOrderList {
     label: SharedString,
@@ -9363,7 +9373,7 @@ pub struct SettingsOrderList {
 }
 
 impl SettingsOrderList {
-    /// new returns the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two.
+    /// new returns the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, each row after the first with its own top rule line.
     pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             label: label.into(),
@@ -9426,13 +9436,7 @@ impl RenderOnce for SettingsOrderList {
             .border_l(p.bw)
             .border_color(p.edge)
             .rounded(self.look.length("set-r"))
-            .children(self.children.into_iter().enumerate().map(|(at, child)| {
-                div()
-                    .flex()
-                    .flex_col()
-                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
-                    .child(child)
-            }))
+            .children(self.children)
     }
 }
 
@@ -9620,7 +9624,8 @@ impl SettingsFold {
                     .text_ellipsis()
                     .text_size(declarations().length("set-text-sm"))
                     .font_weight(FontWeight(declarations().number("set-grp-t-weight")))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             )
             .child(
                 div()
@@ -9659,8 +9664,7 @@ impl SettingsFold {
 
 impl RenderOnce for SettingsFold {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 

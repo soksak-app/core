@@ -1578,6 +1578,7 @@ impl RenderOnce for SidebarEdge {
 // generated:end sidebarEdge
 // generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
 /// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
 /// and the background in acc-soft and the border in rail. It is the element of its name with the role button.
@@ -1722,7 +1723,8 @@ impl SidebarEdgeButton {
                     })
                     .when(!(&*self.side == "left" || &*self.side == "right"), |text| {
                         text.child(self.label.clone())
-                    }),
+                    })
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -1740,8 +1742,7 @@ impl SidebarEdgeButton {
 
 impl RenderOnce for SidebarEdgeButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -2020,7 +2021,8 @@ impl SidebarTab {
                         declarations().length("sidebar-tab-text"),
                         "sidebar-section-line",
                     ))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -2038,8 +2040,7 @@ impl SidebarTab {
 
 impl RenderOnce for SidebarTab {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 

@@ -444,6 +444,7 @@ impl RenderOnce for StatusDot {
 
 // generated:begin statusLayerIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// StatusLayerIcon is the button for one layer in the status bar, with its plugin icon, title and declared activity, showing label in the
 /// color muted, which the hover draws the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -584,7 +585,8 @@ impl StatusLayerIcon {
                     .whitespace_nowrap()
                     .text_ellipsis()
                     .text_size(declarations().length("statusbar-text"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -602,8 +604,7 @@ impl StatusLayerIcon {
 
 impl RenderOnce for StatusLayerIcon {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 

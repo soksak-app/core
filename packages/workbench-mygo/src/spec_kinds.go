@@ -916,7 +916,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.settingsOrderList(c, specText(n, "label"), children)
 	}
 	kinds["settingsOrderRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.settingsOrderRow(c, n.Expose, n.Item, specText(n, "number"), specText(n, "label"), func() {}, func() {}, children)
+		s.settingsOrderRow(c, n.Expose, n.Item, specLengthOr(n, "topLine", s.palette.BorderWidth), specText(n, "number"), specText(n, "label"), func() {}, func() {}, children)
 	}
 	kinds["settingsRowPad"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsRowPad(c, children, specFlag(n, "sub"))

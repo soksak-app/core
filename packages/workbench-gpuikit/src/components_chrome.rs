@@ -969,6 +969,7 @@ impl RenderOnce for ChromeSettingsChip {
 // generated:end chromeSettingsChip
 // generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// ChromeSettingsChipOpen is the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
 /// label in the color fg2. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -1079,7 +1080,8 @@ impl ChromeSettingsChipOpen {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.step("size-control"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .focus(&focus)
@@ -1096,8 +1098,7 @@ impl ChromeSettingsChipOpen {
 
 impl RenderOnce for ChromeSettingsChipOpen {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -1734,7 +1735,6 @@ impl RenderOnce for PickerHead {
 // generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-use gpui_kit::base::TestTextExt as _;
 /// PickerGroup is the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
 /// name. Its children are its items.
 #[derive(IntoElement)]

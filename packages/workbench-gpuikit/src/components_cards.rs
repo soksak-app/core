@@ -2495,6 +2495,7 @@ impl RenderOnce for CardHeadDot {
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// CardButton is the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box, showing
 /// label in the color fg, which the hover draws the border in rail. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -2629,7 +2630,8 @@ impl CardButton {
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-control-at-base"))
                     .line_height(self.look.line(self.look.text("text-control-at-base")))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -2647,8 +2649,7 @@ impl CardButton {
 
 impl RenderOnce for CardButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -4323,7 +4324,8 @@ impl CardTabClose {
                         self.look.text("text-small-at-base")
                             * declarations().number("line-height-tight"),
                     )
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -4341,8 +4343,7 @@ impl CardTabClose {
 
 impl RenderOnce for CardTabClose {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 

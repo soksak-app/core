@@ -422,6 +422,7 @@ impl RenderOnce for GenericColumn {
 
 // generated:begin genericButton by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// GenericButton is a push button of a spec surface: its label in an edged box, filled with the accent for the tone accent, showing label
 /// in the color fg, which the hover draws the border in rail. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -544,7 +545,8 @@ impl GenericButton {
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-control-at-base"))
                     .line_height(self.look.line(self.look.text("text-control-at-base")))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .focus(&focus)
@@ -561,8 +563,7 @@ impl GenericButton {
 
 impl RenderOnce for GenericButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -571,7 +572,6 @@ impl RenderOnce for GenericButton {
 // generated:begin genericChoiceGroup by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 use crate::components_controls::MapPress as _;
-use gpui_kit::base::TestTextExt as _;
 /// GenericChoiceGroup draws a row of buttons of a spec surface, one per option, which runs its select with the pressed option: the box of
 /// the role radiogroup under the element name name and a radio under the element name choice per choice of options, the one of now checked;
 /// item tells the radios of one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose
