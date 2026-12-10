@@ -361,27 +361,6 @@ pub fn kept_lines(text: SharedString) -> SharedString {
         .into()
 }
 
-/// kept_words returns the drawn text of a generated text that keeps its words whole: a word joiner, at which no line breaks, between two
-/// adjacent letters of Hangul, Han or kana, as word-break keep-all of the page keeps them (docs/spec/settings.md#text-layout).
-pub fn kept_words(text: SharedString) -> SharedString {
-    let mut kept = String::with_capacity(text.len());
-    let mut previous: Option<char> = None;
-    for letter in text.chars() {
-        if previous.is_some_and(is_kept_letter) && is_kept_letter(letter) {
-            kept.push('\u{2060}');
-        }
-        kept.push(letter);
-        previous = Some(letter);
-    }
-    kept.into()
-}
-
-/// is_kept_letter tells the letters of Hangul, Han and kana, between which keep-all gives no line break.
-fn is_kept_letter(letter: char) -> bool {
-    matches!(letter, '\u{1100}'..='\u{11FF}' | '\u{3040}'..='\u{30FF}' | '\u{3130}'..='\u{318F}'
-        | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}')
-}
-
 /// path_breaks returns the drawn text of a generated text of a path with a zero-width space after each space, hyphen, slash and
 /// backslash, so the line breaks after them ([settings page head](../../../docs/spec/settings.md#page-head)).
 pub fn path_breaks(text: SharedString) -> SharedString {
