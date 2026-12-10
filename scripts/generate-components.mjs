@@ -3614,8 +3614,8 @@ const dotElementWords = (component) => {
 function pageToggleFactory(component) {
   const cls = component.targets.page.class;
   return [
-    `/** Creates ${component.summary} in the document doc. */`,
-    `export function ${component.name}Element(doc, { name, label, now = false, disabled = false } = {}) {`,
+    `/** Creates ${component.summary} in the document doc. change, when given, binds the switch: it runs with the element and the value that a press makes, which the caller writes as it is. */`,
+    `export function ${component.name}Element(doc, { name, label, now = false, disabled = false, change } = {}) {`,
     `  const el = doc.createElement("button");`,
     `  el.type = "button";`,
     `  el.className = ${JSON.stringify(cls)};`,
@@ -3627,6 +3627,7 @@ function pageToggleFactory(component) {
     `  const knob = doc.createElement("span");`,
     `  knob.className = ${JSON.stringify(`${cls}__knob`)};`,
     `  el.append(knob);`,
+    "  change?.(el, !now);",
     "  return el;",
     "}",
   ].join("\n");
@@ -3663,8 +3664,8 @@ function goToggle(component) {
   const length = (name) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(name)}, "px"))`;
   const field = (name) => name.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join("");
   return [
-    ...commentLines("//", `${component.name} draws ${component.summary}, bound to the element name and labelled by label; the press belongs to the caller.`),
-    `func (s *Shell) ${component.name}(c *ui.Context, name, label string, on, disabled bool) ui.Element {`,
+    ...commentLines("//", `${component.name} draws ${component.summary}, bound to the element name and labelled by label; a press runs change with the new value, which the caller writes as it is.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, name, label string, on, disabled bool, change func(on bool)) ui.Element {`,
     `\twidth := ${length(width)}`,
     `\theight := ${length(height)}`,
     `\tknobSize := ${length(knob.size)}`,
@@ -3679,6 +3680,9 @@ function goToggle(component) {
     "\t})",
     "\tif disabled {",
     `\t\tbody.DimDisabled(false).Opacity(${number(component.parts.disabled.opacity)})`,
+    "\t}",
+    "\tif body.Changed() && change != nil {",
+    "\t\tchange(on)",
     "\t}",
     "\treturn body",
     "}",
@@ -12282,6 +12286,8 @@ export function goSpecArg(component, name, type) {
   if (type === `[]${component.name}Block`) return `${component.name}Blocks(n.Props[${prop}])`;
   // A row that wraps at a basis takes each item apart; a spec node gives its children as one item.
   if (type === "func()" || type === "...func()") return "children";
+  // A switch of a spec node runs no change of its own: the spec page reads its state, as before the change parameter.
+  if (type === "func(on bool)") return "nil";
   if (type === "[]RadioChoice") return `specChoices(n, ${prop})`;
   if (type === "*string") return `specNow(n, ${prop})`;
   if (type === "*float64") return `specFraction(n, ${prop})`;
@@ -12501,6 +12507,8 @@ export function pageSpecArg(component, name) {
   if (name === "root") return "specRoot(doc, n)";
   if (name === "report") return "ctx.report";
   if (name === "choose") return "(value) => ctx.select(n, value)";
+  // A switch of a spec node binds no change of its own, as the Go and Rust spec kinds.
+  if (name === "change") return "undefined";
   const markup = /^iconMarkup(\d*)$/.exec(name);
   if (markup !== null && component.files?.page !== undefined) return iconCalls(pageFactoryOfKind(component))[markup[1] === "" ? 0 : Number(markup[1]) - 1];
   const { parts } = component;

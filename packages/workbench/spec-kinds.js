@@ -58,7 +58,7 @@ export const generatedSpecKinds = () => ({
   "controlsSearchKey": (doc, n, children, ctx) => specParent(controlsSearchKeyElement(specRoot(doc, n)), children),
   "controlsSearchKeyText": (doc, n, children, ctx) => controlsSearchKeyTextElement(doc, { text: specText(n, "text") }),
   "controlsButton": (doc, n, children, ctx) => controlsButtonElement(doc, { name: n.expose, label: specText(n, "label"), item: n.item, tip: specNow(n, "tip"), icon: specNow(n, "icon"), variant: specTextOr(n, "variant", "secondary"), size: specTextOr(n, "size", "md"), iconOnly: specFlag(n, "iconOnly"), disabled: specFlag(n, "disabled"), selected: specFlag(n, "selected") }),
-  "controlsToggle": (doc, n, children, ctx) => controlsToggleElement(doc, { name: n.expose, label: specText(n, "label"), now: specChosen(n, "now"), disabled: specChosen(n, "disabled") }),
+  "controlsToggle": (doc, n, children, ctx) => controlsToggleElement(doc, { name: n.expose, label: specText(n, "label"), now: specChosen(n, "now"), disabled: specChosen(n, "disabled"), change: undefined }),
   "controlsChip": (doc, n, children, ctx) => specParent(controlsChipElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label"), tip: specNow(n, "tip"), missing: specFlag(n, "missing"), removable: specFlag(n, "removable") }), children),
   "controlsChipText": (doc, n, children, ctx) => controlsChipTextElement(doc, { text: specText(n, "text") }),
   "controlsChipRemove": (doc, n, children, ctx) => controlsChipRemoveElement(doc, { name: n.expose, item: n.item, label: specText(n, "label"), icon: specText(n, "icon"), iconMarkup: designIcon(icon, "design") }),

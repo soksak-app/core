@@ -274,8 +274,8 @@ export function mountNoticeView(document, store) {
     const quiet = settingValue("quietToasts") === true;
     // The switch Quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
     // The switch is the generated Toggle of the component set (controlsToggle) after its label, which names it.
-    const quietButton = controlsToggleElement(document, { name: "core.notices.quiet", label: "조용히", now: quiet });
-    bind(quietButton, "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
+    const quietButton = controlsToggleElement(document, { name: "core.notices.quiet", label: "조용히", now: quiet,
+      change: (el, value) => bind(el, "core.settings.set", { patch: { quietToasts: value }, scope: "common" }) });
     filters.append(noticeQuietLabelElement(document, { text: "조용히" }), quietButton);
     const groups = noticeCenterGroups(document);
     const shownEntries = entries.filter((e) => status.filter === "all" || (status.filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress"));

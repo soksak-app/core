@@ -798,8 +798,9 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, tip, i
 // generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsToggle draws the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track
-// and at the end while checked, bound to the element name and labelled by label; the press belongs to the caller.
-func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled bool) ui.Element {
+// and at the end while checked, bound to the element name and labelled by label; a press runs change with the new value, which the caller
+// writes as it is.
+func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled bool, change func(on bool)) ui.Element {
 	width := float32(s.options.Declared.ChromeNumber("set-toggle-w", "px"))
 	height := float32(s.options.Declared.ChromeNumber("set-toggle-h", "px"))
 	knobSize := float32(s.options.Declared.ChromeNumber("set-knob", "px"))
@@ -814,6 +815,9 @@ func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled b
 	})
 	if disabled {
 		body.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", "")))
+	}
+	if body.Changed() && change != nil {
+		change(on)
 	}
 	return body
 }

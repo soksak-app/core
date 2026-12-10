@@ -207,7 +207,9 @@ export function createUi({ root, binder, report }) {
     requireText("Toggle", "label", label);
     requireBoolean("Toggle", "disabled", disabled);
     requireParams("Toggle", params);
-    return bind("Toggle", controlsToggleElement(doc, { name: expose, label, now, disabled }), command, { ...params, [valueName]: !now }, expose);
+    let bound;
+    controlsToggleElement(doc, { name: expose, label, now, disabled, change: (el, value) => { bound = bind("Toggle", el, command, { ...params, [valueName]: value }, expose); } });
+    return bound;
   }
 
   /** Segmented: two or more segments [value, text] in one box; a segment runs command with params and its value as valueName. */

@@ -215,11 +215,10 @@ export function backLink({ label, command, params = {}, expose = "core.settings-
 export function toggle({ key, now, label, disabled = false, command = "core.settings.change", params = null, scope = "common", valueName = "value",
   expose = "core.settings-tab.set" }) {
   if (typeof now !== "boolean") throw new Error(`the switch ${key} shows ${String(now)}, which is not a boolean`);
-  const el = controlsToggleElement(document, { name: expose, label, now, disabled });
+  // default: a command without params takes the item key and scope; the switch hands the value that its press makes.
+  const el = controlsToggleElement(document, { name: expose, label, now, disabled, change: (switchEl, value) => mark(switchEl, command, { ...(params ?? { key, scope }), [valueName]: value }) });
   el.dataset.expose = expose;
   el.dataset.set = key;
-  // default: a command without params takes the item key and scope.
-  mark(el, command, { ...(params ?? { key, scope }), [valueName]: !now });
   return el;
 }
 

@@ -497,16 +497,14 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	run := s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	body := s.controlsToggle(c, control.Name, control.Label, on, control.Disabled)
-	if body.Changed() {
+	body := s.controlsToggle(c, control.Name, control.Label, on, control.Disabled, func(value bool) {
 		params := make(map[string]any, len(control.Command.Params)+1)
 		for key, param := range control.Command.Params {
 			params[key] = param
 		}
-		// The switch flips its own copy of on, so the change writes the other value, as the quiet switch of the notice center does.
-		params[control.param] = !on
+		params[control.param] = value
 		run(params)
-	}
+	})
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
 	body.FocusRingOffset(-pane.focusOutline)
 }

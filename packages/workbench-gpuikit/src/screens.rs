@@ -334,10 +334,13 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         })
         .collect();
     let quiet = model.applied("quietToasts").0.as_bool() == Some(true);
-    let quiet_press = draw.press(
-        "core.settings.set",
-        json!({"patch": {"quietToasts": !quiet}}),
-    );
+    // The switch hands the value that its press makes; each value has its press.
+    let quiet_presses = [false, true].map(|value| {
+        draw.press(
+            "core.settings.set",
+            json!({"patch": {"quietToasts": value}}),
+        )
+    });
     let bar = notice_bar(
         &draw.look,
         Section::Bar,
@@ -353,7 +356,9 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 quiet,
                 draw.look.unframed(),
             )
-            .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
+            .on_change(Rc::new(move |on: bool, window, cx| {
+                quiet_presses[usize::from(on)](window, cx)
+            }))
             .into_any_element(),
         ],
     );

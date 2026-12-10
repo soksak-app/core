@@ -116,10 +116,7 @@ func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 		// The switch is the generated controlsToggle after its label, which names it; its change runs core.settings.set.
 		s.noticeQuietLabel(c, "", "조용히")
 		run := s.binder.Control(c, "core.notices.quiet", "core.settings.set", "")
-		quietButton := s.controlsToggle(c, "core.notices.quiet", "조용히", quiet, false)
-		if quietButton.Changed() {
-			run(s.appliedPatch("quietToasts", !quiet))
-		}
+		s.controlsToggle(c, "core.notices.quiet", "조용히", quiet, false, func(value bool) { run(s.appliedPatch("quietToasts", value)) })
 	})
 }
 

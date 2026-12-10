@@ -870,8 +870,8 @@ export function controlsButtonElement(doc, { name, label, item = "", tip = null,
 }
 // generated:end controlsButton
 // generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Creates the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track and at the end while checked in the document doc. */
-export function controlsToggleElement(doc, { name, label, now = false, disabled = false } = {}) {
+/** Creates the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track and at the end while checked in the document doc. change, when given, binds the switch: it runs with the element and the value that a press makes, which the caller writes as it is. */
+export function controlsToggleElement(doc, { name, label, now = false, disabled = false, change } = {}) {
   const el = doc.createElement("button");
   el.type = "button";
   el.className = "set-toggle";
@@ -883,6 +883,7 @@ export function controlsToggleElement(doc, { name, label, now = false, disabled 
   const knob = doc.createElement("span");
   knob.className = "set-toggle__knob";
   el.append(knob);
+  change?.(el, !now);
   return el;
 }
 // generated:end controlsToggle

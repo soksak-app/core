@@ -1283,7 +1283,9 @@ fn item_row(
     // ([diagnostic switch](../../../docs/spec/settings.md#diagnostic-switch)).
     if text(&item["component"]) == "Toggle" && item["command"] == "core.settings.debug" {
         let on = draw.model.debug_on();
-        let press = draw.press("core.settings.debug", json!({"on": !on}));
+        // The switch hands the value that its press makes; each value has its press.
+        let presses =
+            [false, true].map(|value| draw.press("core.settings.debug", json!({"on": value})));
         let switch = ControlsToggle::new(
             draw.binder,
             "core.settings-tab.debug",
@@ -1292,7 +1294,9 @@ fn item_row(
             draw.look.unframed(),
         )
         .key("debug")
-        .on_change(Rc::new(move |_, window, cx| press(window, cx)));
+        .on_change(Rc::new(move |on: bool, window, cx| {
+            presses[usize::from(on)](window, cx)
+        }));
         return Some(
             settings_row(look, name, description, switch, None::<Caption>).into_any_element(),
         );
@@ -1383,7 +1387,7 @@ fn item_row(
     let control = match text(&item["component"]) {
         "Toggle" => {
             let on = value.as_bool()?;
-            let press = change(&json!(!on));
+            let presses = [false, true].map(|value| change(&json!(value)));
             ControlsToggle::new(
                 draw.binder,
                 "core.settings-tab.set",
@@ -1393,7 +1397,9 @@ fn item_row(
             )
             .key(key.clone())
             .disabled(disabled)
-            .on_change(Rc::new(move |_, window, cx| press(window, cx)))
+            .on_change(Rc::new(move |on: bool, window, cx| {
+                presses[usize::from(on)](window, cx)
+            }))
             .into_any_element()
         }
         "Segmented" if chosen => ControlsSegmented::new(
@@ -2561,7 +2567,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                 );
             }
             if list.switches {
-                let press = change(side, Value::Bool(!on));
+                let presses = [false, true].map(|value| change(side, Value::Bool(value)));
                 row = row.control(
                     ControlsToggle::new(
                         draw.binder,
@@ -2571,7 +2577,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                         draw.look.unframed(),
                     )
                     .key(side.to_string())
-                    .on_change(Rc::new(move |_, window, cx| press(window, cx))),
+                    .on_change(Rc::new(move |on: bool, window, cx| presses[usize::from(on)](window, cx))),
                 );
             }
             row
