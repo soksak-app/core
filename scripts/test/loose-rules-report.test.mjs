@@ -11,10 +11,15 @@ import test from "node:test";
 import { RECORD, reportRow, repositoryLooseRules } from "../loose-rules.mjs";
 import { unplacedRules } from "../component-coverage.mjs";
 
-// The component an override moves into: a row with a hover state and a fill modifier, of the page class tab.
-const component = { name: "sidebarTab", family: "sidebar", parts: { kind: "row" }, states: [{ state: "hover", look: {} }], modifiers: [{ modifier: "fill", look: {} }], targets: { page: { class: "tab" } } };
+// The component an override moves into: a row with a children parameter, a hover state and a fill modifier, of the page class tab,
+// as the reader of the generator reads a component and as a spec file writes it.
+const component = {
+  name: "sidebarTab", family: "sidebar", summary: "the tab of a sidebar", element: null, role: null, params: [{ name: "children", kind: "children" }, { name: "fill", kind: "flag" }],
+  parts: { kind: "row", children: "children" }, look: {}, states: [{ state: "hover", look: { background: "bg4" } }], modifiers: [{ modifier: "fill", look: { background: "acc-soft" } }], behaviors: [], targets: { page: { class: "tab" } },
+};
 const world = {
   componentOf: () => component,
+  rawOf: () => component,
   handDraftOf: (name) => (name === "groupCard" ? { group: "C", missing: ["look field for align-items"] } : null),
   classDraftOf: (cls) => (cls === "tabs" ? { group: "A", missing: [] } : { group: "C", missing: ["look field for align-self"] }),
 };
@@ -28,6 +33,8 @@ test("an override row gives the draft status of its declarations in the look of 
   assert.deepEqual(row(".tab", "gap:var(--u-1)"), { rule: ".tab", at: "packages/workbench/app.css:7", class: "override", target: "sidebarTab", status: "A", missing: "" });
   const lacks = row(".tab", "align-items:stretch");
   assert.deepEqual([lacks.status, lacks.missing], ["C", "look field for align-items"]);
+  // A field the reader of the generator refuses waits for a generator key: a level needs a place or a stage.
+  assert.deepEqual([row(".tab", "z-index:4").status, row(".tab", "z-index:4").missing], ["C", "generator refuses: the look level needs place or stage, as only a placed or staged part has an order"]);
   // A rule of a state the component has is the look of that state; one of a state it lacks waits for its flag.
   assert.equal(row(".tab:hover", "background:var(--bg)").status, "A");
   assert.equal(row(".tab:focus-visible", "outline:0").status, "B");

@@ -287,10 +287,33 @@ export function cascadeOf(rules, matched, inline = null) {
   return new Map([...winners].map(([name, { value }]) => [name, value]));
 }
 
+/** The shorthands that take the values of four sides (top, right, bottom, left) or of two axes, and how many. */
+const SIDES = Object.freeze(Object.fromEntries(["margin", "padding", "inset", "border-width", "border-style", "border-color", "border-radius", "scroll-margin", "scroll-padding"].map((name) => [name, 4])));
+const AXES = Object.freeze(Object.fromEntries(["gap", "overflow", "overscroll-behavior", "place-items", "place-content", "place-self"].map((name) => [name, 2])));
+
+/**
+ * Whether two written values of a property draw the same when they differ only in the form of a shorthand: one value of a shorthand
+ * of four sides or of two axes names them all, two name top and bottom then left and right, three top, left and right, bottom.
+ */
+export function alike(property, a, b) {
+  if (a === b) return true;
+  const count = SIDES[property] ?? AXES[property];
+  if (count === undefined || a === null || b === null) return false;
+  const expand = (value) => {
+    const parts = splitTop(value, " ");
+    if (parts.length === 0 || parts.length > count) return null;
+    const [top, right = top, bottom = top, left = right] = parts;
+    return (count === 4 ? [top, right, bottom, left] : [top, right]).join(" ");
+  };
+  const [x, y] = [expand(a), expand(b)];
+  return x !== null && x === y;
+}
+
 /**
  * What two states of the stylesheets draw apart: for each element, in each state and for each pseudo element, the properties whose
  * cascaded value differs. before and after map the name of an element to {state → Map(property → value)}; a state one side lacks
- * reads as empty. Returns [{element, state, property, before, after}].
+ * reads as empty. Two values of one property that differ only in the form of a shorthand draw the same. Returns
+ * [{element, state, property, before, after}].
  */
 export function differences(before, after) {
   const out = [];
@@ -300,7 +323,7 @@ export function differences(before, after) {
       const a = before.get(element)?.[state] ?? new Map();
       const b = after.get(element)?.[state] ?? new Map();
       for (const property of new Set([...a.keys(), ...b.keys()])) {
-        if (a.get(property) !== b.get(property)) out.push({ element, state, property, before: a.get(property) ?? null, after: b.get(property) ?? null });
+        if (!alike(property, a.get(property) ?? null, b.get(property) ?? null)) out.push({ element, state, property, before: a.get(property) ?? null, after: b.get(property) ?? null });
       }
     }
   }

@@ -103,12 +103,12 @@ test("the plan of the class override moves a rule of an empty draft into the loo
   assert.deepEqual(plan.moved.map(({ rule, into }) => [rule.selector, into.place]), [[".chrome-bar__acts", "look"]]);
   assert.deepEqual(plan.redundant.map((rule) => rule.selector), [".chrome-bar__acts"]);
   assert.deepEqual(plan.stays.map(({ rule, why }) => [rule.body, why]), [["align-items:baseline", ["look field for align-items"]]]);
-  // The block writes the margin in the four sides the look names; the rule that stays is the only hand rule left.
+  // The block writes the margin the look names; the rule that stays is the only hand rule left.
   const after = plan.sheets[0].text.split("\n");
-  assert.ok(after.some((line) => line.includes("margin:var(--u-1) var(--u-1) var(--u-1) var(--u-1)")), plan.sheets[0].text);
+  assert.ok(after[1].endsWith(";margin:var(--u-1)}"), plan.sheets[0].text);
   assert.deepEqual(after.slice(-2), [".chrome-bar__acts{align-items:baseline}", ""]);
   const spec = JSON.parse(plan.spec.get("docs/spec/components/menu.json"));
-  assert.deepEqual(spec.components[0].look.margin, ["u-1", "u-1", "u-1", "u-1"]);
+  assert.deepEqual(spec.components[0].look.margin, ["u-1"]);
 });
 
 test("a rule whose field the generator refuses stays with the refusal, and a move the oracle tells apart stays with what it draws", () => {
@@ -133,10 +133,10 @@ test("--apply override with --dry names the rules that leave, those that move an
     const dry = spawnSync(process.execPath, [script, "--apply", "override", "--dry", join(folder, "record.json")], { encoding: "utf8" });
     assert.equal(dry.status, 0, dry.stderr);
     // .set-side-row .set-select-w: the block of controlsSelect draws it for the element of its own selector.
-    assert.match(dry.stdout, /^leaves, drawn by its block: \.set-side-row \.set-select-w$/m);
+    assert.match(dry.stdout, /^leaves, drawn by its block: \.set-side-row \.set-select-w\s/);
     assert.match(dry.stdout, /^the page draws the same: (\d+) rules leave, (\d+) move into the spec, (\d+) stay\n--dry: nothing is written$/m);
     const [leaving, moving, staying] = dry.stdout.match(/the page draws the same: (\d+) rules leave, (\d+) move into the spec, (\d+) stay/).slice(1).map(Number);
-    assert.equal(dry.stdout.split("\n").filter((line) => /^(leaves|moves|stays) /.test(line)).length, leaving + moving + staying);
+    assert.equal(dry.stdout.split("\n").filter((line) => /^(leaves|moves|stays)\b/.test(line)).length, leaving + moving + staying);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

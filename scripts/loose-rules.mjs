@@ -20,7 +20,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FAMILIES, blocksOf, repositorySpec } from "./generate-components.mjs";
+import { DECLARATION, FAMILIES, TARGETS, blocksOf, readFamilies, readSpec, repositorySpec, specFile } from "./generate-components.mjs";
 import { INVENTORY, coverage, unplacedRules } from "./component-coverage.mjs";
 import { baseClassOf, convertClass, creatorsOf, cssRules, groupOf, lookOf, missingOf, pageSources, sortHandParts } from "./spec-from-page.mjs";
 import { capturePageDom, elementKey, filesOf, indexSelectors, matchesOf, selectorTable } from "./page-dom.mjs";
@@ -278,32 +278,47 @@ export function classDraftOf(cls, family) {
 }
 
 /**
- * What the move of an override rule waits for: the todo of its declarations in the look of its component (F1987-27.95), as the
- * converter writes it. A rule of the class alone is a look; a rule of a state or a modifier the component has is the look of that
- * state; a rule of a state or a modifier the component lacks, of a pseudo element, or under a holder or a context, is a todo of its own.
+ * Where an override rule goes in its component and what it waits for: {todo, into, look}, as the converter writes it. into is {place:
+ * "look"} for a rule of the class alone, {place: "state", name} for a rule of a state the component has and {place: "modifier", name}
+ * for one of its modifiers, else null: a rule of a state or a modifier the component lacks, of a pseudo element, or under a holder or a
+ * context is a todo of its own. look is what the declarations give for the kind of the component. A rule of several selectors moves
+ * by the first that names the class of the component.
  */
-export function overrideTodo(rule, component) {
+export function overrideMove(rule, component) {
   const decls = cssRules(`.x{${rule.body}}`)[0].decls;
-  return rule.selectors.flatMap((selector) => {
-    const compounds = compoundsOf(selector);
-    const simple = simpleOf(compounds.at(-1));
-    const base = component.targets.page.class;
-    const modifier = simple.filter(({ kind }) => kind === "class").map(({ name }) => name).find((name) => name.startsWith(`${base}--`));
-    if (simple.some(({ kind }) => kind === "pseudoElement")) return [{ kind: "generator", where: selector, what: "pseudo element", why: "a part drawn by a pseudo element of a rule, which no part kind draws" }];
-    if (modifier !== undefined) {
-      const name = modifier.slice(base.length + 2).replace(/-([a-z0-9])/g, (_, letter) => letter.toUpperCase());
-      return (component.modifiers ?? []).some((each) => each.modifier === name) ? lookOf(decls, component.parts.kind, selector).todo
-        : [{ kind: "generator", where: selector, what: `modifier ${name}`, why: `the component has no modifier ${name}` }];
+  const written = decls.map(([property, value]) => `${property}: ${value}`).join("; ");
+  const base = component.targets.page.class;
+  const own = rule.selectors.filter((selector) => subjectClassesOf(selector).some((cls) => cls === base || cls.startsWith(`${base}--`)));
+  const selector = own[0] ?? rule.selectors[0];
+  const compounds = compoundsOf(selector);
+  const simple = simpleOf(compounds.at(-1));
+  const modifier = simple.filter(({ kind }) => kind === "class").map(({ name }) => name).find((name) => name.startsWith(`${base}--`));
+  if (simple.some(({ kind }) => kind === "pseudoElement")) return { todo: [{ kind: "generator", where: selector, what: "pseudo element", why: "a part drawn by a pseudo element of a rule, which no part kind draws" }], into: null, look: {} };
+  if (modifier !== undefined) {
+    const name = modifier.slice(base.length + 2).replace(/-([a-z0-9])/g, (_, letter) => letter.toUpperCase());
+    const held = (component.modifiers ?? []).find((each) => each.modifier === name);
+    const { look, todo } = lookOf(decls, component.parts.kind, selector);
+    return held === undefined
+      ? { todo: [{ kind: "generator", where: selector, what: `modifier ${name}`, why: `the component has no modifier ${name}` }], into: null, look: {} }
+      : { todo, into: { place: "modifier", name }, look };
+  }
+  if (simple.some(({ kind }) => ["pseudo", "attr"].includes(kind))) {
+    const known = (component.states ?? []).map(({ state }) => state);
+    // A rule of a state the component has is the look of that state.
+    if (simple.every(({ kind, name }) => kind === "class" || (kind === "pseudo" && known.includes(name)))) {
+      const { look, todo } = lookOf(decls, component.parts.kind, selector);
+      return { todo, into: { place: "state", name: simple.find(({ kind }) => kind === "pseudo").name }, look };
     }
-    if (simple.some(({ kind }) => ["pseudo", "attr"].includes(kind))) {
-      const known = (component.states ?? []).map(({ state }) => state);
-      // A rule of a state the component has is the look of that state.
-      if (simple.every(({ kind, name }) => kind === "class" || (kind === "pseudo" && known.includes(name)))) return lookOf(decls, component.parts.kind, selector).todo;
-      return [{ kind: "state", where: selector, what: decls.map(([property, value]) => `${property}: ${value}`).join("; "), why: "a state rule; the spec needs its flag and state" }];
-    }
-    if (compounds.length > 1) return [{ kind: "conditional", where: selector, what: decls.map(([property, value]) => `${property}: ${value}`).join("; "), why: "a rule of a holder, a descendant or a media query" }];
-    return lookOf(decls, component.parts.kind, selector).todo;
-  });
+    return { todo: [{ kind: "state", where: selector, what: written, why: "a state rule; the spec needs its flag and state" }], into: null, look: {} };
+  }
+  if (compounds.length > 1) return { todo: [{ kind: "conditional", where: selector, what: written, why: "a rule of a holder, a descendant or a media query" }], into: null, look: {} };
+  const { look, todo } = lookOf(decls, component.parts.kind, selector);
+  return { todo, into: { place: "look" }, look };
+}
+
+/** What the move of an override rule waits for: the todo of overrideMove. */
+export function overrideTodo(rule, component) {
+  return overrideMove(rule, component).todo;
 }
 
 /**
@@ -320,9 +335,75 @@ export function statusOf(rule, world = {}) {
       : (world.handDraftOf ?? handDraftOf)(rule.target);
     return draft === null ? { status: "no draft", missing: [] } : { status: draft.group, missing: draft.missing ?? [] };
   }
-  const todo = overrideTodo(rule, (world.componentOf ?? componentOf)(rule.target));
+  const component = (world.componentOf ?? componentOf)(rule.target);
+  const { todo, into, look } = overrideMove(rule, component);
+  // The reader of the generator reads the look with the fields of the move: a field it refuses waits for a generator key.
+  if (todo.length === 0 && into !== null) {
+    const raw = (world.rawOf ?? rawComponentOf)(rule.target);
+    try {
+      readSpec({ components: [mergedComponent(raw, into, look)] }, (world.declaration ?? declarationOf()));
+    } catch (error) {
+      todo.push({ kind: "generator", where: specFile(raw.family), what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });
+    }
+  }
   return { status: groupOf(todo), missing: missingOf(todo) };
 }
+
+let declarationValue = null;
+/** The declaration of the workbench as the generator reads it. */
+export function declarationOf() {
+  if (declarationValue === null) declarationValue = JSON.parse(readFileSync(join(ROOT, DECLARATION), "utf8"));
+  return declarationValue;
+}
+
+const rawComponents = new Map();
+/** The component of the spec files as it is written, before the reader of the generator reads it. */
+export function rawComponentOf(name, spec = specOf()) {
+  const texts = [...(spec instanceof Map ? spec.values() : Object.values(spec))];
+  const key = `${name}\n${texts.join("\n")}`;
+  if (!rawComponents.has(key)) {
+    const found = texts.map((text) => JSON.parse(text)).flatMap((file) => file.components).find((component) => component.name === name);
+    if (found === undefined) throw new Error(`no spec file holds the component ${name}`);
+    rawComponents.set(key, structuredClone(found));
+  }
+  return structuredClone(rawComponents.get(key));
+}
+
+/** The files of the spec as the repository holds them: path → text. */
+export function specOf(root = ROOT) {
+  return Object.fromEntries(readdirSync(join(root, "docs/spec/components")).filter((name) => name.endsWith(".json")).map((name) => [`docs/spec/components/${name}`, readFileSync(join(root, "docs/spec/components", name), "utf8")]));
+}
+
+/** The component with the look of a move written into its place: the look, a state or a modifier. */
+export function mergedComponent(raw, into, look) {
+  const component = structuredClone(raw);
+  const place = into.place === "look" ? component.look
+    : (into.place === "state" ? component.states : component.modifiers).find((each) => each[into.place] === into.name).look;
+  Object.assign(place, look);
+  return component;
+}
+
+/** The text of a spec file with the component in the place of the one of its name. */
+function withComponent(text, component) {
+  const file = JSON.parse(text);
+  file.components = file.components.map((each) => (each.name === component.name ? component : each));
+  return `${JSON.stringify(file, null, 2)}\n`;
+}
+
+/**
+ * The stylesheet with the block of the component written again from the spec, or null when the stylesheet holds no block of the
+ * component. The component is as the reader of the generator reads it.
+ */
+export function withBlock(text, path, component) {
+  const block = blocksOf(text, path).get(component.name);
+  if (block === undefined) return null;
+  const body = TARGETS.find(({ target, comment }) => target === "page" && comment === "css").write(component);
+  const lines = text.split("\n");
+  const begin = `/* generated:begin ${component.name} by scripts/generate-components.mjs from ${specFile(component.family)}; edit the spec, not this block */`;
+  return [...lines.slice(0, block.start), begin, ...body.split("\n"), `/* generated:end ${component.name} */`, ...lines.slice(block.end + 1)].join("\n");
+}
+
+
 
 /** The row of the report of a classified rule: the rule, its place, its class, its target and its draft status with what it waits for. */
 export function reportRow(rule, world = {}) {
@@ -529,6 +610,90 @@ export function planDead(rules, files, record) {
   return { files: files.map((file) => ({ path: file.path, text: lines.has(file.path) ? withoutRules(file.text, lines.get(file.path)) : file.text })), removed, found };
 }
 
+/**
+ * The plan of an apply of the class override (F1987-27.107). For each rule of the class override: a rule of an empty draft moves
+ * into the look, the state or the modifier of its component, which the reader of the generator reads, and the generator writes the
+ * block of the component again; a rule that the page draws the same without, on the elements of the record and on the element of its
+ * selector, leaves as it is, because the block already draws it; the rest stays with what it waits for. The oracle reads each rule
+ * on its own and then every move together. Returns {sheets: the stylesheets after, spec: path → text after, moved, redundant, stays,
+ * found: what the moves together would draw apart, needs: selectors the record does not hold}; with a finding or a need the plan
+ * changes nothing. record, sheets, spec and declaration default to those of the repository.
+ */
+export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = specOf(), declaration = declarationOf() } = {}) {
+  const before = sheets.map((file) => file.text);
+  const components = new Map(readSpec(readFamilies(Object.fromEntries(Object.entries(spec).map(([path, text]) => [path, JSON.parse(text)]))), declaration).map((component) => [component.name, component]));
+  // The component of each move with the looks of the moves that hold, and the components as the spec files write them.
+  const mergedByComponent = new Map();
+  const raws = new Map();
+  const needs = new Set();
+  // The oracle for an after state: a selector the record does not hold is a need, which ends the plan with nothing changed.
+  const oracle = (after, selectors) => {
+    try {
+      return drawn({ before, after, record, selectors });
+    } catch (error) {
+      if (!/^the record holds no match of the selector/.test(error.message)) throw error;
+      for (const selector of selectors) if (!record.selectors.includes(selector)) needs.add(selector);
+      return { found: [{ element: "the record", property: "selectors", before: [...needs].join(", "), after: null }], unbuilt: [] };
+    }
+  };
+  const same = ({ found, unbuilt }) => found.length === 0 && unbuilt.length === 0;
+  const moved = [];
+  const redundant = [];
+  const stays = [];
+  for (const rule of rules.filter((each) => each.class === "override")) {
+    const component = components.get(rule.target);
+    const without = sheets.map((file) => (file.path === rule.file ? withoutRules(file.text, [rule.line]) : file.text));
+    if (same(oracle(without, rule.selectors))) {
+      redundant.push(rule);
+      continue;
+    }
+    const { todo, into, look } = overrideMove(rule, component);
+    if (todo.length > 0) {
+      stays.push({ rule, why: missingOf(todo) });
+      continue;
+    }
+    if (!raws.has(rule.target)) raws.set(rule.target, mergedByComponent.has(rule.target) ? mergedByComponent.get(rule.target) : rawComponentOf(rule.target, spec));
+    const merged = mergedComponent(raws.get(rule.target), into, look);
+    let read;
+    try {
+      [read] = readSpec({ components: [merged] }, declaration);
+    } catch (error) {
+      stays.push({ rule, why: [`generator refuses: ${error.message.replace(/^[^:]*: component \w+: /, "")}`] });
+      continue;
+    }
+    const after = without.map((text, at) => withBlock(text, sheets[at].path, read));
+    if (after.some((text) => text === null)) {
+      stays.push({ rule, why: [`no generated block of the stylesheet holds ${rule.target}`] });
+      continue;
+    }
+    const apart = oracle(after, rule.selectors);
+    if (!same(apart)) {
+      stays.push({ rule, why: ["the generator draws it in another form than the page"], found: apart.found });
+      continue;
+    }
+    // The move holds: the component keeps it for the moves that follow and for the plan.
+    mergedByComponent.set(rule.target, merged);
+    moved.push({ rule, into });
+  }
+  const leaves = [...redundant, ...moved.map(({ rule }) => rule)];
+  const lines = new Map();
+  for (const rule of leaves) lines.set(rule.file, [...(lines.get(rule.file) ?? []), rule.line]);
+  const after = sheets.map((file) => ({ path: file.path, text: lines.has(file.path) ? withoutRules(file.text, lines.get(file.path)) : file.text }));
+  const specAfter = new Map(Object.entries(spec));
+  for (const merged of mergedByComponent.values()) {
+    const path = specFile(merged.family);
+    specAfter.set(path, withComponent(specAfter.get(path), merged));
+    for (const file of after) {
+      const text = withBlock(file.text, file.path, readSpec({ components: [merged] }, declaration)[0]);
+      if (text !== null) file.text = text;
+    }
+  }
+  const together = oracle(after.map((file) => file.text), leaves.flatMap((rule) => rule.selectors));
+  if (same(together)) return { sheets: after, spec: specAfter, moved, redundant, stays, found: [], needs: [] };
+  // What the moves draw apart together leaves everything as it is.
+  return { sheets, spec: new Map(Object.entries(spec)), moved: [], redundant: [], stays: [...moved.map(({ rule }) => ({ rule, why: ["the moves together draw something apart"] })), ...stays], found: together.found, needs: [...needs].sort() };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [mode, arg] = process.argv.slice(2);
   if (mode === "--record") {
@@ -561,14 +726,41 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (mode === "--apply") {
     const rest = process.argv.slice(4);
     const dry = rest.includes("--dry");
-    if (arg !== "dead") {
-      console.error("usage: node scripts/loose-rules.mjs --apply dead [--dry] [<record>]");
+    if (!["dead", "override"].includes(arg)) {
+      console.error("usage: node scripts/loose-rules.mjs --apply <dead|override> [--dry] [<record>]");
       process.exit(2);
     }
-    const record = readRecord(rest.find((each) => !each.startsWith("--")));
+    let record = readRecord(rest.find((each) => !each.startsWith("--")));
     if (record === null) {
       console.error(`no record of the page cases, or the page sources changed since it was taken: run node scripts/loose-rules.mjs --record`);
       process.exit(2);
+    }
+    if (arg === "override") {
+      let plan = planOverride(repositoryLooseRules(record).rules, { record });
+      if (plan.needs.length > 0) {
+        // A block written again names a selector the record does not hold: record again with every selector of both states.
+        const selectors = [...new Set([...sheetSelectors(), ...plan.needs])];
+        const again = await capturePageDom({ selectors });
+        record = { selectors, classes: again.classes, contexts: again.contexts, unsupported: again.unsupported };
+        plan = planOverride(repositoryLooseRules(record).rules, { record });
+      }
+      for (const rule of plan.redundant) console.log(`leaves, drawn by its block: ${rule.selector}  ${rule.file}:${rule.line}`);
+      for (const { rule, into } of plan.moved) console.log(`moves into the ${into.place}${into.name === undefined ? "" : ` ${into.name}`} of ${rule.target}: ${rule.selector}  ${rule.file}:${rule.line}`);
+      for (const { rule, why } of plan.stays) console.log(`stays ${rule.selector}  ${rule.file}:${rule.line}: ${why.join("; ")}`);
+      for (const each of plan.found) console.log(`drawn apart ${each.element} ${each.state} ${each.property}: ${each.before} -> ${each.after}`);
+      console.log(`the page draws the same: ${plan.redundant.length} rules leave, ${plan.moved.length} move into the spec, ${plan.stays.length} stay`);
+      if (dry) {
+        console.log("--dry: nothing is written");
+      } else if (plan.needs.length > 0) {
+        console.error(`the record holds no match of ${plan.needs.join(", ")}: run node scripts/loose-rules.mjs --record again`);
+        process.exit(2);
+      } else {
+        for (const { path, text } of plan.sheets) writeFileSync(join(ROOT, path), text);
+        for (const [path, text] of plan.spec) writeFileSync(join(ROOT, path), text);
+        for (const script of ["generate-components.mjs", "generate-view-ui.mjs"]) execFileSync(process.execPath, [join(ROOT, "scripts", script)], { cwd: ROOT, stdio: "inherit" });
+        console.log(`${plan.redundant.length} rules left the stylesheets and ${plan.moved.length} moved into the spec; the generated files are written again`);
+      }
+      process.exit(0);
     }
     const plan = planDead(repositoryLooseRules(record).rules, stylesheetsOf(), record);
     for (const rule of plan.removed) console.log(`${rule.selector}  ${rule.file}:${rule.line}`);
@@ -583,7 +775,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.log(`${plan.removed.length} rules left the stylesheets; the generated files are written again`);
     }
   } else {
-    console.error("usage: node scripts/loose-rules.mjs --record [<path>] | --report [<path>] | --apply dead [--dry] [<record>]");
+    console.error("usage: node scripts/loose-rules.mjs --record [<path>] | --report [<path>] | --apply <dead|override> [--dry] [<record>]");
     process.exit(2);
   }
 }
