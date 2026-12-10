@@ -273,7 +273,8 @@ const RULES = [
   { css: ".set-order", design: ".c-order" },
   { css: ".set-keys__label", design: ".lay-cap" },
   { css: ".set-keys__key", design: ".lay-cap kbd" },
-  { css: ".set-order>*+*", design: ".c-order-row", only: ["border-top"] },
+  // settingsOrderRow draws its own top line, which its first row takes off as .c-order-row:first-child does (F1987-63.01).
+  { css: ".set-order-row", design: ".c-order-row", only: ["border-top"] },
   { css: ".set-order-row__number", design: ".c-order-n" },
   { css: ".set-order-row__label", design: ".c-order-l", inherit: true },
   { css: ".set-side-list>*+*", design: ".sl-r", only: ["border-top"] },
