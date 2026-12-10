@@ -3548,7 +3548,8 @@ impl LayerChipGhost {
                     .text_size(declarations().length("set-text-xs"))
                     .font_weight(self.look.weight("weight-strong"))
                     .text_color(self.look.palette.fg)
-                    .child(self.title.clone()),
+                    .child(self.title.clone())
+                    .test_text(self.title.clone()),
             )
             .children(self.children);
         Bound::new(self.binder, self.name, row)
