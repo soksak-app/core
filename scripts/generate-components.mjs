@@ -15328,7 +15328,8 @@ export function goSpecArg(component, name, type) {
   if (type === "int" && specParam(component, name)?.kind === "number") return `specCount(n, ${prop})`;
   if (type === "string") {
     if (name === "command") return `specCommand(n, ${event})`;
-    if (name === "item") return "n.Item";
+    // An item is the key of the row of the node, whatever its parameter is named, as the page reads it (F1987-27.68).
+    if (name === "item" || specParam(component, name)?.kind === "item") return "n.Item";
     if (name === ownElement(component)) return "n.Expose";
     if (component.params.some((param) => param.name === name && param.kind === "element")) return `specName(n, ${prop})`;
     // A text of the clock is the label that the host draws from its frame clock, which wakes the host at its next change (F1987-6.98).
@@ -15423,7 +15424,8 @@ export function rustSpecArg(component, name, type) {
   if (name === "id" && component.parts.kind === "rich") return "n.path.clone()";
   if (type === "impl Into<SharedString>" && component.parts.kind === "field" && rustCamel(name) === component.parts.value) return "n.draft.clone()";
   if (type === "impl Into<SharedString>") {
-    if (name === "item") return "n.item.clone()";
+    // An item is the key of the row of the node, whatever its parameter is named, as the page reads it (F1987-27.68).
+    if (name === "item" || specParam(component, rustCamel(name))?.kind === "item") return "n.item.clone()";
     if (rustCamel(name) === ownElement(component)) return "n.expose.clone()";
     if (component.params.some((param) => param.name === rustCamel(name) && param.kind === "element")) return `spec_name(n, ${prop})`;
     // A text of the clock is the label that the host draws from its frame clock (F1987-6.98).

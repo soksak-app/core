@@ -496,10 +496,10 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.pickerHead(c, specText(n, "text"))
 	}
 	kinds["pickerGroup"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.pickerGroup(c, specText(n, "group"), specText(n, "plane"), specTextOr(n, "bounds", "0 0 16 10"), specText(n, "label"), children, specDepth(n, "depth"))
+		s.pickerGroup(c, n.Item, specText(n, "plane"), specTextOr(n, "bounds", "0 0 16 10"), specText(n, "label"), children, specDepth(n, "depth"))
 	}
 	kinds["pickerItem"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.pickerItem(c, n.Expose, specCommand(n, "press"), specText(n, "key"), specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), specText(n, "mark"), specParams(n, "press"), specFlag(n, "active"), specFlag(n, "grouped"), specDepth(n, "depth"), specHighlight(n, "highlighted"))
+		s.pickerItem(c, n.Expose, specCommand(n, "press"), n.Item, specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), specText(n, "mark"), specParams(n, "press"), specFlag(n, "active"), specFlag(n, "grouped"), specDepth(n, "depth"), specHighlight(n, "highlighted"))
 	}
 	kinds["closedHint"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.closedHint(c, specText(n, "text"), children)
@@ -934,7 +934,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.sidebarStatus(c, n.Expose, specText(n, "label"), n.Item, specLengthOr(n, "topLine", s.palette.BorderWidth), children)
 	}
 	kinds["sidebarTabStrip"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.sidebarTabStrip(c, n.Expose, specText(n, "key"), children)
+		s.sidebarTabStrip(c, n.Expose, n.Item, children)
 	}
 	kinds["sidebarTab"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarTab(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"), specFlag(n, "selected"), specFlag(n, "missing"))
