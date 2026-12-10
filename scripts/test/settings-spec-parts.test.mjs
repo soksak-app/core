@@ -269,6 +269,6 @@ test("the surface of a view is settingsSurface from the spec in every host, with
   for (const path of ["packages/workbench/components-form.js", "packages/plugin-api/ui-shapes.js"]) {
     assert.doesNotMatch(read(path), /formSurface/, `${path} keeps the hand shape formSurface`);
   }
-  assert.match(read("packages/plugin-api/ui.js"), /settingsSurfaceElement\(doc, \{ children \}\)/);
+  assert.match(read("packages/plugin-api/ui.js"), /settingsSurfaceElement\(doc\);\s+surface\.append\(\.\.\.children\)/);
   assert.match(blockOf(GO, "settingsSurface"), /\.KeepAll\(\)/);
 });

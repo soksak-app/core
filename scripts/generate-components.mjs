@@ -371,6 +371,9 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // settings tab holds the line of saving and the undo toast (F1987-8.11).
 // A row of container (container: true) is the box whose width the rows inside it lay out by: a query container of its inline size on the
 // page; mygo and gpuikit give the width of a box to the rows that read it.
+// A row of document (document: true) is the root of the components in a document of its own, as the surface of a view: on the page it
+// and every element inside it size by the border box, and its texts keep every word whole (word-break keep-all), as a layer does; mygo
+// keeps the words whole too. A gpuikit box is a border box already, and its text layout has no whole-word break of its own.
 // A row of fillHeight is as high as its container, and a column of scroll scrolls its items in that height, as the settings menu does.
 // A row of grow takes the room that its container leaves, from no least size, as the main column and the pane of the settings tab do.
 // A row of minHeight (a chrome metric) is at least that high, as the name line of a plugin row is (F1987-8.82) and a file row of the
@@ -395,7 +398,7 @@ const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
 const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", "hidden", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -2150,6 +2153,7 @@ export function readSpec(spec, declaration) {
         if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of its group");
       }
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
+      if (value.document !== undefined && value.document !== true) refuse(name, "the look document is not true");
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
       // A row of scroll x scrolls its items along its line with no bar, as the tab strip of a card head does (F1987-32.00): it is a bare
       // row of children and one scroll parameter, which keeps its position, and no modifier, state or reveal.
@@ -8347,6 +8351,8 @@ function pagePartRules(component) {
     if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
     if (look.color !== undefined) out.push(`color:${cssColor(look.color)}`);
     if (look.container === true) out.push("container-type:inline-size");
+    if (look.document === true) out.push("word-break:keep-all");
+    const documentBox = look.document === true ? [`${selector},${selector} *{box-sizing:border-box}`] : [];
     if (look.fillHeight === true) out.push("height:var(--fill)");
     if (look.cursor === "pointer") out.push("cursor:pointer");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
@@ -8427,7 +8433,7 @@ function pagePartRules(component) {
     // A row of the look hidden keeps its hidden attribute over its display, as the surface state of a card once its surface is ready
     // (F1987-32.17); mygo and gpuikit draw no row that the caller hides.
     const hiddenRule = look.hidden === true ? [`${selector}[hidden]{display:none}`] : [];
-    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...overlay, ...modified,
+    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...documentBox, ...frame, ...hover, ...focus, ...states, ...shown, ...overlay, ...modified,
       // The breakpoints follow the rules of the nested rows, whose looks they change at the same specificity (F1987-31.10).
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true), ...breakpoints].join("\n");
   }
@@ -9532,6 +9538,8 @@ function goRow(component) {
   // A layer keeps every word of its texts whole and is the modal focus scope of the window; mygo has no dialog of its own, so the card
   // takes the focus of the dialog without a ring, and a key presses no control before Tab or a press reaches one.
   if (look.layer !== undefined) chain += ".KeepAll().Modal()";
+  // A row of document keeps every word of its texts whole, as the page does.
+  if (look.document === true) chain += ".KeepAll()";
   if (component.role === "dialog") chain += ".Focusable().FocusRing(false)";
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
   const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList", dialog: "Dialog" }[component.role];
