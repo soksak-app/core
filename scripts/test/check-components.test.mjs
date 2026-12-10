@@ -75,6 +75,12 @@ test("the project tab, the home screen and the hue of the mark draw through comp
   assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
 
+test("the chrome bar, the project home, the notice screens and the range change draw through components, with no ui item of a page (F1987-40.30)", () => {
+  const files = ["packages/workbench-gpuikit/src/chrome.rs", "packages/workbench-gpuikit/src/home_page.rs", "packages/workbench-gpuikit/src/screens.rs", "packages/workbench-gpuikit/src/components.rs"];
+  const findings = auditRepository().findings.filter((finding) => files.includes(finding.file));
+  assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
+});
+
 test("a style write outside the allowance of its module is a finding at its line, and a read of a style is not", () => {
   const text = ["export function place(el, dot) {", "  el.style.height = \"12px\";", "  el.style.setProperty(\"--project-color\", dot);", "  const high = el.style.getPropertyValue(\"--project-color\");", "  return high;", "}"].join("\n");
   assert.deepEqual(auditWebModule("packages/workbench/bar-tabs.js", text), [
