@@ -5437,9 +5437,7 @@ impl RenderOnce for ControlsHelpLine {
             .items_center()
             .gap(self.look.step("u-2"))
             .mt(self.look.step("u-2"))
-            .when(!(self.shown), |row| {
-                row.absolute().w_0().h_0().overflow_hidden()
-            })
+            .when(!(self.shown), |row| row.absolute().w_0().overflow_hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())

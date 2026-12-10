@@ -690,10 +690,9 @@ impl RenderOnce for SidebarFoldHold {
             .when(!(within), |row| {
                 row.absolute()
                     .w_0()
-                    .h_0()
                     .overflow_hidden()
                     .group_hover("card", |style| {
-                        crate::components::natural_size(style.relative().overflow_visible())
+                        crate::components::natural_size(style.relative())
                     })
             })
             .children(self.children)
