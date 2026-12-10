@@ -277,7 +277,10 @@ func TestTheServiceRefusesTheCallsThatPresent(t *testing.T) {
 
 // contract: service.serves-its-spec-surfaces
 func TestTheServiceServesTheSpecSurfacesOfItsPlugin(t *testing.T) {
-	w := newServiceWindowOf(t, &surfaceHost{}, specServiceDocument(t))
+	// The tab state store opens with the tab ports of the shell.
+	stored := &surfaceHost{}
+	stored.tabs = specTabPorts(&clock{})
+	w := newServiceWindowOf(t, stored, specHostDocument(t, t.TempDir()))
 	tab := pluginTab(t, w.f, "boxprobe")
 	w.mustCall(boxService, "boxprobe", "tab.state.write", map[string]any{"surface": tab, "state": map[string]any{"open": 2}})
 	if reply := w.callOf(boxService, "boxprobe", "tab.state.read", map[string]any{"surface": tab}); !reflect.DeepEqual(reply["result"], map[string]any{"open": 2.0}) {
@@ -449,6 +452,7 @@ func removeEntry(t *testing.T, document, plugin string) string {
 // contract: service.serves-its-spec-surfaces
 func TestTheServiceNamesTheTabFilesOfItsSpecSurfaces(t *testing.T) {
 	stored := &surfaceHost{}
+	stored.tabs = specTabPorts(&clock{})
 	var mu sync.Mutex
 	var made []string
 	record := func(name string) workbench.HostCall {
@@ -460,7 +464,7 @@ func TestTheServiceNamesTheTabFilesOfItsSpecSurfaces(t *testing.T) {
 		}
 	}
 	// newServiceWindowOf sets the host calls of extra, so the data file calls join them before the window starts.
-	w := newServiceWindowWith(t, stored, specServiceDocument(t), map[string]workbench.HostCall{
+	w := newServiceWindowWith(t, stored, specHostDocument(t, t.TempDir()), map[string]workbench.HostCall{
 		"dataFileAppend": record("dataFileAppend"), "dataFileRemove": record("dataFileRemove")})
 	tab := pluginTab(t, w.f, "boxprobe")
 	w.mustCall(boxService, "boxprobe", "runtime.dataFile.append", map[string]any{"name": "room.jsonl", "text": "x\n", "tab": true, "surface": tab})

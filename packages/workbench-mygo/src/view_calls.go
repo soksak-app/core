@@ -291,8 +291,37 @@ func viewFields[T any](call viewCallEvent) (T, error) {
 
 // dataFileRequest checks the params of a data file call and returns its host call with its argument: dataFileAppend {surface, name,
 // text}, dataFileRead {surface, name, from, to}, whose from and to are non-negative integers, and dataFileRemove {surface, name}, as the
-// page checks them (docs/spec/native-surfaces.md#data-files).
-func dataFileRequest(call viewCallEvent) (string, map[string]any, error) {
+// page checks them, with tab true for a tab file of the surface; keepsTabFiles tells whether the surface keeps a tab state, without which a
+// call with tab true is refused (docs/spec/native-surfaces.md#data-files).
+func dataFileRequest(call viewCallEvent, keepsTabFiles bool) (string, map[string]any, error) {
+	host, request, err := dataFileFields(call)
+	if err != nil {
+		return "", nil, err
+	}
+	fields, err := viewFields[struct {
+		Tab json.RawMessage `json:"tab"`
+	}](call)
+	if err != nil {
+		return "", nil, err
+	}
+	if len(fields.Tab) == 0 {
+		return host, request, nil
+	}
+	var tab bool
+	if json.Unmarshal(fields.Tab, &tab) != nil || string(fields.Tab) == "null" {
+		return "", nil, fmt.Errorf("view call %s requires tab as a boolean", call.Command)
+	}
+	if tab && !keepsTabFiles {
+		return "", nil, fmt.Errorf("view call %s: plugin %s declares no surface.unload, so its view keeps no tab files", call.Command, call.Plugin)
+	}
+	if tab {
+		request["tab"] = true
+	}
+	return host, request, nil
+}
+
+// dataFileFields checks the members name, text, from and to of a data file call and returns its host call with its argument.
+func dataFileFields(call viewCallEvent) (string, map[string]any, error) {
 	fields, err := viewFields[struct {
 		Name json.RawMessage `json:"name"`
 		Text json.RawMessage `json:"text"`
@@ -784,9 +813,14 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 	case "runtime.dataFile.append", "runtime.dataFile.read", "runtime.dataFile.remove":
 		// The data files of the plugin of the view: the workbench checks the form of the call, and the host checks the name and the
 		// range and finds the plugin by the surface (docs/spec/native-surfaces.md#data-files).
-		host, request, err := dataFileRequest(call)
+		host, request, err := dataFileRequest(call, s.keepsTabFiles(call.Surface, unit))
 		if err != nil {
 			return err
+		}
+		// A tab file call runs in the order of the folders of the tab files, after the move of the folder of a placed modal to its tab.
+		if request["tab"] == true && s.tabs != nil && s.tabs.files != nil {
+			s.tabs.files.Call(host, request, func(value any, err error) { answer(value, err) })
+			return nil
 		}
 		s.calls.Call(host, request, func(value any, err error) { answer(value, err) })
 	case "runtime.files.watch", "runtime.files.unwatch":
@@ -1322,6 +1356,23 @@ func (s *Shell) storedTextSize(surface string) (float64, bool) {
 		}
 	}
 	return 0, false
+}
+
+// keepsTabFiles tells whether the view of surface keeps tab files: a surface that keeps an entry in the tab state store, a tab, a modal or
+// a section whose declaration holds unload and a tab overlay that declares state; a dialog and a service keep neither
+// (docs/spec/native-surfaces.md#data-files).
+func (s *Shell) keepsTabFiles(surface string, unit *installedUnit) bool {
+	held := s.surfaces.held[surface]
+	switch {
+	case s.shownModal(surface) != nil:
+		return unit.Unload != nil
+	case held == nil || held.service || held.dialog != nil:
+		return false
+	case held.overlay != nil:
+		_, overlay := s.declaredOverlay(held.overlay.Overlay)
+		return overlay != nil && overlay.State != nil
+	}
+	return s.unloadOf(surface, unit) != nil
 }
 
 // unloadOf returns the declaration of unload of the surface: a section surface has the declaration of its section, and a tab that of its plugin.
