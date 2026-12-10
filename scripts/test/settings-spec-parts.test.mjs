@@ -336,3 +336,10 @@ test("the surface of a view is settingsSurface from the spec in every host, with
   assert.match(read("packages/plugin-api/ui.js"), /settingsSurfaceElement\(doc\);\s+surface\.append\(\.\.\.children\)/);
   assert.match(blockOf(GO, "settingsSurface"), /\.KeepAll\(\)/);
 });
+
+// The chips of a wide declared row stand in settingsChips of the spec in mygo, as .set-chips on the page (F1987-45.47).
+test("the chips of a wide row are the line settingsChips in mygo and gpuikit", () => {
+  hosts("settingsChips");
+  assert.match(handOf(GO), /s\.settingsChips\(c, func\(\) \{/);
+  assert.doesNotMatch(handOf(GO), /\.c-chips: the controls in the flow of a line/);
+});
