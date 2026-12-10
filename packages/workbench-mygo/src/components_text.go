@@ -37,3 +37,22 @@ func keptLines(text string) string {
 func pathBreaks(text string) string {
 	return strings.NewReplacer(" ", " \u200b", "-", "-\u200b", "/", "/\u200b", "\\", "\\\u200b").Replace(text)
 }
+
+// fitHint keeps field, an empty text area of least rows and most lines, at least as many lines high as its whole placeholder hint wraps
+// into at the width of its content, in the font family at size, as a draft of that text makes it (F2150.1): mygo wraps the placeholder
+// of a text area but sizes the area by its value only. The area keeps its own line height: only its least lines change. across is the
+// padding and the border of the field across it. The width is that of the last frame, so a change of the width asks for one more frame,
+// which fits the new wrap.
+func (s *Shell) fitHint(c *ui.Context, field ui.Element, hint, family string, size float32, rows, most int, across float32) {
+	width := ui.Local(field, "fitHint", func() float32 { return 0 })
+	if *width > across {
+		lines := len(ui.ShapeText(hint, ui.Font{Family: family, Size: size, Lang: c.Locale()}, *width-across).Lines())
+		field.Lines(min(max(rows, lines), most), most)
+	}
+	field.AfterLayout(func(r ui.Rect) {
+		if r.W != *width {
+			*width = r.W
+			c.Invalidate()
+		}
+	})
+}

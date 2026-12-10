@@ -11269,6 +11269,17 @@ function goField(component) {
   if (bare) chain += ".FocusRing(false)";
   chain += flagStates(component).map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
+  // An empty field of lines is as many lines high as its whole placeholder wraps into at the width of its content, up to its most rows,
+  // as the page fits it (fitLines, F2150.1): mygo wraps the placeholder of a text area but sizes the area by its value only.
+  if (several !== undefined && placeholder !== undefined) {
+    // The edge of the field across it: its padding and its border on both sides.
+    const [, right, , left] = paddingSides(look.padding ?? ["u-0"]);
+    const across = [...[right, left].filter((side) => side !== "u-0").map((side) => goLength(side)), ...(look.border === undefined ? [] : ["2*s.palette.BorderWidth"])].join("+") || "0";
+    const most = several.maxRows === undefined ? several.rows : `max(${several.rows}, ${several.maxRows})`;
+    lines.push(`\tif ${several.rows} >= 1 && *${value} == "" && ${placeholder} != "" {`,
+      `\t\ts.fitHint(c, field, ${placeholder}, ${fonted ? "font" : fontOf(look)}, ${sized ? "size" : goLength(look.size)}, ${several.rows}, ${most}, ${across})`,
+      "\t}");
+  }
   // An explicit cursor of the element takes the place of the text cursor of an editable element (mygo ui/runtime.go:1471).
   const cursors = [...(hover === undefined ? [] : [{ go: `field.Hovered() && !field.Focused()${free}`, look: hover.look }]), ...overs];
   for (const each of cursors.filter((item) => item.look.cursor !== undefined)) lines.push(`\tif ${each.go} {`, "\t\tfield.Cursor(ui.CursorNotAllowed)", "\t}");
