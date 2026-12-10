@@ -373,10 +373,11 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 	}
 	strip := tabStripHeight(c, frame, metrics, width)
 	top := strip + metrics.TabsMb
-	// The set keeps the height of the room, so a section with an integer height leaves the status line at the end of the sidebar.
-	setTabs(c, width, room, func() {
-		// The generated strip holds the margin below it, so the box that keeps the measured height takes the strip and its margin.
-		s.sidebarTabsBox(c, width, top, func() {
+	// The set is the column of its strip and the section of the selected tab (sidebarSet): the strip has its content height, and the section
+	// fills the room that the strip leaves.
+	s.sidebarSet(c, width, room, func() {
+		// The generated strip holds the margin below it, so the box of the strip takes the strip and its margin at its content height.
+		s.sidebarTabsBox(c, width, 0, func() {
 			s.sidebarTabStrip(c, "core.sidebar.tabs", frame.Sidebar, func() {
 				// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
 				// (docs/spec/plugins.md#missing-plugins).
@@ -391,16 +392,13 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 			})
 		})
 		for _, section := range frame.Sections {
-			height := room - top
-			if !section.fills() {
-				height = min(height, section.points())
-			}
 			if section.ID != frame.Tab {
 				absentSection(c, binder, frame, section)
 				continue
 			}
-			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, height, func() {
-				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(height)}, seat)
+			// The section of the selected tab is a fill section below the strip, whatever height its plugin declares.
+			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, sizeFill, func() {
+				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(room - top)}, seat)
 			})
 		}
 	})

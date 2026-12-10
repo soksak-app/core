@@ -323,6 +323,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("sidebarTab".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarTab::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), spec_flag(n, "selected"), spec_flag(n, "missing"), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds.insert("sidebarLineHold".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarLineHold::new(look).children(children).into_any_element()) });
     kinds.insert("sidebarTabsBox".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarTabsBox::new(spec_size(n, "size"), look).children(children).into_any_element()) });
+    kinds.insert("sidebarSet".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarSet::new(spec_size(n, "size"), look).children(children).into_any_element()) });
     kinds.insert("sidebarSection".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarSection::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), spec_size(n, "size"), look).children(children).into_any_element()) });
     kinds.insert("sidebarSectionBody".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarSectionBody::new(spec_size(n, "size"), look).children(children).into_any_element()) });
     kinds.insert("statusBar".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusBar::new(&binder, n.expose.clone(), spec_size(n, "size"), spec_length_or(n, "topLine", look.palette.bw), look).children(children).into_any_element()) });
@@ -516,6 +517,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("sidebarStatus", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("sidebarTab", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("sidebarTabsBox", vec![SpecProp { name: "size", kind: "size", required: true }]);
+    props.insert("sidebarSet", vec![SpecProp { name: "size", kind: "size", required: true }]);
     props.insert("sidebarSection", vec![SpecProp { name: "size", kind: "size", required: true }]);
     props.insert("sidebarSectionBody", vec![SpecProp { name: "size", kind: "size", required: true }]);
     props.insert("statusBar", vec![SpecProp { name: "size", kind: "size", required: true }]);

@@ -573,20 +573,6 @@ pub fn section_row(
         .children(children)
 }
 
-/// set_tabs draws the column that holds the tab strip and the body of the selected section.
-pub fn set_tabs(
-    width: f32,
-    room: f32,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w(px(width))
-        .h(px(room))
-        .children(children)
-}
-
 /// CARD_STATUS_NAME is the element name of the status line of a card sidebar; a window sidebar has no status line
 /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
 pub const CARD_STATUS_NAME: &str = "core.card.sidebar.status";
@@ -1775,11 +1761,8 @@ fn tabs_set(
         if sidebar.tab.as_deref() != Some(section.section.id.as_str()) {
             return absent_section(binder).into_any_element();
         }
-        // A fill section takes the room that the strip leaves, and a section of points has those points (docs/spec/plugins.md#sections).
-        let height = match height_of(&section.section) {
-            Some(points) => SpecLength::Px(points),
-            None => SpecLength::Fill,
-        };
+        // The section of the selected tab fills the room that the strip leaves, whatever height its plugin declares (sidebarSet).
+        let height = SpecLength::Fill;
         SidebarSection::new(
             binder,
             "core.sidebar.section",
@@ -1793,7 +1776,9 @@ fn tabs_set(
             .into_any_element()])
         .into_any_element()
     });
-    set_tabs(width, room, [strip].into_iter().chain(sections)).into_any_element()
+    SidebarSet::new((SpecLength::Px(width), SpecLength::Px(room)), look.frame)
+        .children([strip].into_iter().chain(sections))
+        .into_any_element()
 }
 
 /// folded_set draws the set of a folded side as the page keeps it under `display: none`: the set, the strip and the chips of a tabs
@@ -2024,3 +2009,66 @@ impl RenderOnce for SidebarTabsBox {
 }
 
 // generated:end sidebarTabsBox
+// generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarSet is the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
+/// the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct SidebarSet {
+    size: (
+        crate::components_spec::SpecLength,
+        crate::components_spec::SpecLength,
+    ),
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarSet {
+    /// new returns the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of the selected tab, which fills the rest, and a list set holds its sections in order.
+    pub fn new(
+        size: (
+            crate::components_spec::SpecLength,
+            crate::components_spec::SpecLength,
+        ),
+        _look: FrameLook,
+    ) -> Self {
+        Self {
+            size,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarSet {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarSet {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .when_some(self.size.0.px(), |row, width| row.w(width))
+            .when(
+                self.size.0 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0(),
+            )
+            .when_some(self.size.1.px(), |row, height| row.h(height))
+            .when(
+                self.size.1 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarSet

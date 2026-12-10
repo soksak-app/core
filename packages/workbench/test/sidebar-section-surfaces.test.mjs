@@ -260,6 +260,22 @@ test("a section has its declared height and a fill section shares the remaining 
   } finally { clearSet(container); container.remove(); }
 });
 
+test("the set of a tabs layout is a column of its strip and the section of the selected tab, which fills the rest", () => {
+  const container = sidebar();
+  try {
+    drawSet(container, "c6:left", tabs, { space: "spc-aaaaaa", card: "c6", surface: null, orientation: "vertical" });
+    assert.equal(container.dataset.layout, "tabs");
+    assert.equal(container.className, "set", "the set is the generated sidebarSet");
+    const strip = container.querySelector(":scope > .set__tabs");
+    assert.ok(strip, "the strip is the first child of the set");
+    assert.equal(container.firstElementChild, strip);
+    // The selected section is a fill section below the strip, with its least height (sidebarSection, sidebarSectionBody).
+    const selected = container.querySelector(':scope > .set__section:not([hidden])');
+    assert.equal(selected.style.minHeight, "var(--section-min-h)");
+    assert.equal(selected.querySelector(":scope > .set__body").style.height, "");
+  } finally { clearSet(container); container.remove(); }
+});
+
 test("section layout rejects an absent or invalid orientation explicitly", () => {
   const container = sidebar();
   const set = { id: "shared-set", title: "Shared", layout: "list", sections: [] };

@@ -1236,3 +1236,6 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 /* generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-tabs-box{display:flex;flex-direction:column}
 /* generated:end sidebarTabsBox */
+/* generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set{display:flex;flex-direction:column}
+/* generated:end sidebarSet */

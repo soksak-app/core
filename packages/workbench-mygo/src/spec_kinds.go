@@ -945,6 +945,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["sidebarTabsBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarTabsBox(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
 	}
+	kinds["sidebarSet"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarSet(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
+	}
 	kinds["sidebarSection"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarSection(c, n.Expose, specText(n, "label"), n.Item, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
 	}
@@ -1179,6 +1182,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarTab"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarTabsBox"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
+	props["sidebarSet"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["sidebarSection"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["sidebarSectionBody"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
