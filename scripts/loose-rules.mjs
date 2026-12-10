@@ -140,3 +140,33 @@ export function stylesheetsOf(root = ROOT) {
   return paths.map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }));
 }
 
+/** The classified loose rules of the repository, with the page code and the generated names of its stylesheets. */
+export function repositoryLooseRules(root = ROOT) {
+  const files = stylesheetsOf(root);
+  const rules = unplacedRules();
+  return classifyRules(rules, { code: codeOf(root), generated: generatedNames(files) });
+}
+
+/** The row of the report of a classified rule: its class, the inventory part of an override, and the draft status of its target. */
+export function reportRow(rule, inventory) {
+  const part = rule.class === "override" ? inventory.parts.find((each) => each.spec === rule.target) : undefined;
+  const status = { dead: "-", base: "-", override: "generated", holder: "new part" }[rule.class];
+  return { rule: rule.selector, at: `${rule.file}:${rule.line}`, class: rule.class, target: part?.name ?? rule.target ?? "-", status };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const inventory = JSON.parse(readFileSync(join(ROOT, INVENTORY), "utf8"));
+  const [mode] = process.argv.slice(2);
+  if (mode !== "--report") {
+    console.error("usage: node scripts/loose-rules.mjs --report");
+    process.exit(2);
+  }
+  const rows = repositoryLooseRules().map((rule) => reportRow(rule, inventory));
+  const width = (key) => Math.max(key.length, ...rows.map((row) => String(row[key]).length));
+  const columns = ["rule", "at", "class", "target", "status"];
+  const widths = Object.fromEntries(columns.map((key) => [key, width(key)]));
+  console.log(columns.map((key) => key.padEnd(widths[key])).join("  "));
+  for (const row of rows) console.log(columns.map((key) => String(row[key]).padEnd(widths[key])).join("  "));
+  const counts = Object.fromEntries(["dead", "override", "holder", "base"].map((klass) => [klass, rows.filter((row) => row.class === klass).length]));
+  console.log(`${rows.length} loose hand rules: ${Object.entries(counts).map(([klass, count]) => `${klass} ${count}`).join(", ")}`);
+}
