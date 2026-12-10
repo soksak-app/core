@@ -7,7 +7,7 @@ import { JSDOM } from "jsdom";
 
 test("the active tab of the focused card takes the focus border, and another card's active tab takes none", { timeout: 5000 }, async () => {
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
-  const card = (focused) => `<article class="card" data-focused="${focused}"><header class="chrome"><div class="tab" data-active="true"></div>` +
+  const card = (focused) => `<article class="card" data-card-id="card" data-focused="${focused}"><header class="chrome"><div class="tab" data-active="true"></div>` +
     `<div class="tab" data-active="false"></div></header></article>`;
   const dom = new JSDOM(`<style>${css}</style>${card(true)}${card(false)}`);
   try {

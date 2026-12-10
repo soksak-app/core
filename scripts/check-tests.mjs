@@ -7521,7 +7521,7 @@ const FEATURE_LINKS = [
   {
     id: "F1039",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: "[data-card-id][data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}" },
+      { file: "packages/workbench/app.css", symbol: ".card[data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}" },
       { file: "packages/workbench-mygo/src/components_cards.go", symbol: "if on && card == s.focused {" },
     ],
     tests: [
