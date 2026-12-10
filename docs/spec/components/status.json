@@ -298,6 +298,46 @@
       }
     },
     {
+      "name": "statusLayerIcon",
+      "family": "status",
+      "summary": "the button for one layer in the status bar, with its plugin icon, title and declared activity",
+      "element": "name",
+      "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "label", "kind": "text" },
+        { "name": "icon", "kind": "svg" },
+        { "name": "bounds", "kind": "text", "default": "0 0 16 16" },
+        { "name": "item", "kind": "item" },
+        { "name": "activity", "kind": "text", "default": "idle" },
+        { "name": "pressed", "kind": "flag" }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "activity": "activity",
+        "children": [
+          { "kind": "svg", "svg": "icon", "box": "bounds", "look": { "size": "statusbar-text", "stroke": "icon" } },
+          { "kind": "text", "text": "label", "look": { "size": "statusbar-text", "wrap": "ellipsis" } }
+        ]
+      },
+      "look": { "gap": "u-2", "padding": ["u-0", "u-0"], "height": "button-sm-h", "radius": "r-2", "color": "muted" },
+      "modifiers": [
+        { "modifier": "activity", "value": "attention", "look": { "color": "focus" } },
+        { "modifier": "activity", "value": "running", "look": { "color": "rail" } },
+        { "modifier": "activity", "value": "failed", "look": { "color": "fail" } }
+      ],
+      "states": [
+        { "state": "pressed", "look": { "background": "bg4" }, "design": "docs/design/settings-projects-plugins.html, status bar layer icon of a shown layer" },
+        { "state": "hover", "look": { "background": "bg4" }, "design": "docs/design/settings-projects-plugins.html, status bar layer icon under the pointer" }
+      ],
+      "behaviors": ["press"],
+      "targets": {
+        "page": { "class": "statusbar__layer" },
+        "gpuikit": { "inherits": ["font"], "reason": "the gpuikit status bar draws its items in the UI font of the window, where the page and mygo draw ui-mono-font" }
+      }
+    },
+    {
       "name": "statusSpacer",
       "family": "status",
       "summary": "the flexible space that moves the items after it to the end of a status bar",

@@ -1118,13 +1118,20 @@ export function readSpec(spec, declaration) {
     }
     if (kind === "text" || kind === "button") {
       // A button may hold text children in place of one label, or an icon; the text of the button names it, and a child shows it.
-      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon", "badge", "command"] : ["kind", "text", "children"]);
+      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon", "badge", "command", "activity"] : ["kind", "text", "children"]);
       // command: the command that the button runs, which gpuikit records on its bound element while its caller passes the press, as
       // the Press of mygo records the command (F1987-25.14).
       if (component.parts.command !== undefined && (typeof component.parts.command !== "string" || !/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(component.parts.command))) {
         refuse(name, `the command ${component.parts.command} is no command name`);
       }
+      if (kind === "button" && component.parts.activity !== undefined) {
+        const activity = params.get(component.parts.activity);
+        if (activity?.kind !== "text" || component.parts.children?.length !== 2 || !component.parts.children.some((child) => child.kind === "svg" && child.svg === "icon")) {
+          refuse(name, `its activity-linked SVG button ${component.parts.activity} needs one text activity and an svg icon child`);
+        }
+      }
       // A button of an icon may hold a children parameter as its badge, drawn over the top end corner of the button, as the count of the
+
       // bell (F1987-7.12).
       const { badge } = component.parts;
       if (badge !== undefined && params.get(badge)?.kind !== "children") refuse(name, `its badge ${badge} is no children parameter`);
@@ -2983,7 +2990,15 @@ export function readSpec(spec, declaration) {
         if (cursor !== undefined && cursor !== "not-allowed") refuse(name, `the state disabled cursor ${cursor} is not not-allowed`);
       }
       if (icon.half !== undefined && (icon.scale !== undefined || !/^\d*\.?\d+$/.test(chrome[icon.half] ?? ""))) refuse(name, `the look icon half ${icon.half} is no chrome ratio of a stroked icon`);
-      if ((component.modifiers ?? []).length > 0) refuse(name, "a button of an icon has no modifier");
+      for (const modifier of component.modifiers ?? []) {
+        const choice = paramsOf(component, "choice").find((param) => param.name === modifier.modifier);
+        if (choice === undefined || modifier.value === undefined || !choice.values.includes(modifier.value)) {
+          refuse(name, "a button of an icon has modifiers only for values of its choice parameters");
+        }
+        if (Object.keys(modifier.look ?? {}).some((key) => key !== "color") || modifier.hover !== undefined) {
+          refuse(name, "a button of an icon choice modifier draws only its color");
+        }
+      }
     } else if (childrenOf(component) !== undefined) {
       // The look of a button of children holds the row of its children only: its padding, its gap, its indent, its frame, its widths, its
       // radius and the color that a child without one takes.
@@ -3342,10 +3357,12 @@ export function readSpec(spec, declaration) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
       }
       const param = params.get(modifier.modifier);
-      if (param?.kind !== "flag" && param?.kind !== "choice") refuse(name, `${where} names no flag and no choice parameter`);
-      if (param.kind === "flag" && modifier.value !== undefined) refuse(name, `${where} of a flag takes no value`);
-      if (param.kind === "choice" && modifier.value === undefined) refuse(name, `${where} of a choice needs a value`);
-      if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
+      if (param?.kind !== "flag" && param?.kind !== "choice" && component.parts.activity !== modifier.modifier) refuse(name, `${where} names no flag and no choice parameter`);
+      if (component.parts.activity === modifier.modifier && param?.kind === "text") {
+        if (!modifier.value || !["attention", "running", "failed"].includes(modifier.value)) refuse(name, `${where} names an unknown activity value`);
+      } else if (param.kind === "flag" && modifier.value !== undefined) refuse(name, `${where} of a flag takes no value`);
+      else if (param.kind === "choice" && modifier.value === undefined) refuse(name, `${where} of a choice needs a value`);
+      else if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
       // The look of a modifier of a plate is its fill, which the reader of the plate checks (F1987-8.26).
       if (kind === "plate") continue;
       // A flag modifier of a button with an svg child may widen the slot of the child by a space step (F1987-6.35).
@@ -3457,7 +3474,7 @@ export function readSpec(spec, declaration) {
         refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
       }
     }
-    for (const param of paramsOf(component, "choice")) if (!modified(param) && component.parts.icon !== param.name && !(kind === "stack" && component.parts.form === param.name) && !(kind === "seam" && [component.parts.axis, component.parts.side].includes(param.name))) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
+    for (const param of paramsOf(component, "choice")) if (!modified(param) && component.parts.icon !== param.name && component.parts.activity !== param.name && !(kind === "stack" && component.parts.form === param.name) && !(kind === "seam" && [component.parts.axis, component.parts.side].includes(param.name))) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
     // files: the file of each host in the directory of the family file that holds the block, when it is not the family file (F1987-24.00).
     if (component.files !== undefined) {
       onlyKeys(name, "the files", component.files, ["page", "css", "mygo", "gpuikit"]);
@@ -9287,6 +9304,12 @@ function pageTextFactory(component, kit = false) {
   // The tone of a box is its data attribute, which a rule of each value of the tone fills (F1987-6.23).
   const tone = toneOf(component);
   if (tone !== undefined) lines.push(`  if (${tone.name} !== null) el.dataset.${tone.name} = ${tone.name};`);
+  // A button whose look follows an activity choice carries the activity as data for its declared color modifiers.
+  if (component.parts.activity !== undefined) lines.push(`  el.dataset.${component.parts.activity} = ${component.parts.activity};`);
+  if (component.parts.activity !== undefined) {
+    lines.push(`  if (!${JSON.stringify(["attention", "running", "failed", "idle"])}.includes(${component.parts.activity})) throw new Error(${JSON.stringify(`${component.name} activity must be attention, running, failed, or idle`)});`);
+  }
+
   // The rule of the part reads the levels of the depth from --depth of the element.
   for (const param of paramsOf(component, "depth")) lines.push(`  el.style.setProperty("--depth", String(${param.name}));`);
   if (element !== undefined && !kit) {
@@ -11888,7 +11911,7 @@ function goTextMethod(component) {
   // hold it, the flag highlighted of mygo (F1987-6.35).
   const focus = component.behaviors.includes("focus");
   const flags = paramsOf(component, "flag").map((param) => param.name).filter((name) => !(focus && name === flagOf(component, "highlighted")?.name));
-  const choices = paramsOf(component, "choice").map((param) => param.name);
+  const choices = paramsOf(component, "choice").map((param) => param.name).filter((name) => name !== component.parts.activity);
   const depths = paramsOf(component, "depth").map((param) => param.name);
   const look = lookOf(component, "mygo");
   // A selectable text returns its text, so its caller may reveal a part of it, as the tail view of a shown file reveals its end.
@@ -15602,7 +15625,7 @@ function rustTextComponent(component) {
   const itemCall = kept === undefined ? [] : [`.item(self.${rustSnake(kept.name)}.clone())`];
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
-  const choices = paramsOf(component, "choice").map((param) => rustSnake(param.name));
+  const choices = paramsOf(component, "choice").map((param) => rustSnake(param.name)).filter((name) => name !== rustSnake(component.parts.activity ?? ""));
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   // An svg is the asset path of the SVG elements, which the shell writes, or none for an empty slot (F1987-6.35).
   const svgs = paramsOf(component, "svg").map((param) => param.name);
