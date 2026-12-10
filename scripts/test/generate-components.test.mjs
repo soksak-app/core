@@ -2200,3 +2200,32 @@ test("a head is the row of a content card with its line, its dot first and the s
   assert.match(rustTokens(writerOf("gpuikit")(head)), /\.child\(CardHeadDot::new\(head_dot_look\(look\)\)\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, line: "nothing" } }] }, DECLARATION), /the look line nothing is no theme token/);
 });
+
+// The keep wrap of a text look draws keep-all on its element in gpuikit, and the surface of the settings tab, whose text names the wrap
+// keep, gives it to its subtree: its container draws word_break_keep_all, which its texts inherit (F1987-40).
+const keepText = {
+  name: "sampleKeepText",
+  family: "settings",
+  summary: "a sample text that keeps its words whole",
+  element: null,
+  role: null,
+  params: [{ name: "text", kind: "text" }],
+  parts: { kind: "text", text: "text" },
+  look: { size: "set-text", wrap: "keep", color: "fg" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-keep-text", reason: "a sample of the keep wrap" } },
+};
+
+test("the settings surface container draws word_break_keep_all, which its texts inherit", () => {
+  const surface = repositorySpec().find((component) => component.name === "settingsSurface");
+  assert.notEqual(surface, undefined);
+  const render = generator.TARGETS.find((entry) => entry.target === "gpuikit").write(surface).split("impl RenderOnce for SettingsSurface")[1];
+  assert.ok(render, "the surface has a RenderOnce impl");
+  assert.match(render, /\.line_height\(gpui_kit::relative\(d\.number\("line-height"\)\)\)\n\s*\.word_break_keep_all\(\)/);
+});
+
+test("a text whose look wraps keep draws word_break_keep_all on its element", () => {
+  const text = generator.TARGETS.find((entry) => entry.target === "gpuikit").write(readSpec({ components: [keepText] }, DECLARATION)[0]);
+  assert.match(text, /\.word_break_keep_all\(\)/);
+});
