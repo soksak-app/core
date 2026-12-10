@@ -3176,3 +3176,23 @@ fn the_tool_menu_of_a_narrow_group_header_opens_from_its_reported_tools() {
         "{picker}"
     );
 }
+
+#[test]
+fn zz_probe_group_header_report() {
+    for width in [560., 320.] {
+        let mut app = TestAppContext::single();
+        let (binder, shell, cx) = open(&mut app, model(grouped()), width);
+        redraw(cx);
+        eprintln!("PROBE width {width} report {:?}", binder.reported("core.group.header", "card-3"));
+        for element in binder.tree() {
+            if element.name == "core.card.tools" || element.name.starts_with("core.card.tool") {
+                eprintln!("PROBE element {} item {} bounds {:?}", element.name, element.item, element.bounds);
+            }
+        }
+        eprintln!("PROBE acts {}", acts(&shell, cx, "card-3"));
+        eprintln!("PROBE grid {}", status(&shell, cx, "core.grid")["cards"]);
+        perform(&shell, cx, "core.card.tools", json!({"card": "card-3"}));
+        eprintln!("PROBE failures {:?}", failures(&shell, cx));
+        eprintln!("PROBE picker {}", status(&shell, cx, "core.picker"));
+    }
+}
