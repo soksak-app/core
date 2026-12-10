@@ -2205,3 +2205,25 @@ test("the chips and the card tab declare the command of their press in every hos
   }
   assert.deepEqual(missing, []);
 });
+
+// The icon of an activity is a named icon of a table (F1987-34.37): the image of its element name and item, its label as its name and
+// its tooltip, at the share activity-icon-em of the text of its holder, in the color of its activity, in every host.
+test("activityIcon is a named icon of a table of its activity in every host", () => {
+  const component = repositorySpec().find((each) => each.name === "activityIcon");
+  assert.ok(component, "the spec has no activityIcon");
+  const page = writerOf("page")(component);
+  for (const line of ['el.setAttribute("role", "img");', "el.dataset.expose = name;", 'el.setAttribute("aria-label", label);', "el.title = label;"]) {
+    assert.ok(page.includes(line), `page: ${line}`);
+  }
+  const rules = writerOf("page", 1)(component);
+  for (const rule of [".activity{", "width:var(--activity-icon-em)", "font-size:var(--activity-text)", ".tab .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--tab-gap)}",
+    '.activity[data-activity="failed"]{color:var(--fail)}']) {
+    assert.ok(rules.includes(rule), `page rules: ${rule} in ${rules}`);
+  }
+  const go = writerOf("mygo")(component);
+  for (const line of ["func (s *Shell) activityIcon(c *ui.Context, name, item, activity, label string, text float32) ui.Element {", ".Role(ui.RoleImage).Label(label).Tooltip(label)", "s.binder.Name(c, name, item)"]) {
+    assert.ok(go.includes(line), `mygo: ${line}`);
+  }
+  const rust = writerOf("gpuikit")(component);
+  for (const line of ["pub struct ActivityIcon {", ".role(\"img\")", ".tipped(", "activity_mark(self.text)"]) assert.ok(rust.includes(line), `gpuikit: ${line}`);
+});
