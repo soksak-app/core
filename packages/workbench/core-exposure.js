@@ -448,7 +448,7 @@ function gridState() {
       notice: cardNotice(card.id),
       // A fixed window sidebar has no status line, so its status is null (docs/spec/plugins.md#sections).
       // default: a content card that is not drawn yet has no footer text element, so the text is empty.
-      status: windowSidebar(card.id) !== null || cardNotice(card.id) !== null ? null : el.querySelector(":scope > .status .status__text")?.textContent ?? "",
+      status: windowSidebar(card.id) !== null || cardNotice(card.id) !== null ? null : el.querySelector(":scope > .status > .status__text")?.textContent ?? "",
       // default: a card that draws no tab has no active tab.
       active: activeTab(card)?.id ?? null,
       acts: drawn ? cardActs(card.id) : null,

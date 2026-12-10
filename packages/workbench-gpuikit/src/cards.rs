@@ -14,6 +14,7 @@ use crate::{
     card_sidebars::DrawnSides,
     components_bars::StatusSpacer,
     components_activity::{ActivityIcon, activity_mark},
+    components_binder::Reported,
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
         GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
@@ -392,8 +393,16 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             let groups = rail_drawn
                 .as_ref()
                 .map_or_else(Vec::new, |(_, group)| vec![group.clone()]);
-            draw.binder
-                .report(RAIL_REPORT.into(), "".into(), json!({"groups": groups}));
+            // The binder starts the reports of a frame when its root prepaints, after this render, so the report is an element.
+            parts.push(
+                Reported::new(
+                    draw.binder.clone(),
+                    RAIL_REPORT,
+                    "",
+                    json!({"groups": groups}),
+                )
+                .into_any_element(),
+            );
             if let Some((path, _)) = rail_drawn {
                 parts.push(
                     gpui_kit::div()

@@ -16,7 +16,7 @@ use soksak_workbench_gpuikit::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
         ChromeToolSeparator, SettingsChip, chrome_height,
     },
-    components_tabs::{BarTab, TabKind},
+    components_home::ProjectTab,
     declarations::declarations,
 };
 use window::{draw, frame_look, named, press};
@@ -55,14 +55,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
                         .on_press(presses[0].clone()),
                 )
                 .tab(
-                    BarTab::new(
-                        binder,
-                        "core.project-tab",
-                        "p1",
-                        "core",
-                        TabKind::Project,
-                        look,
-                    )
+                    ProjectTab::new(binder, "core.project-tab", "p1", "core", look)
                     .on(true),
                 )
                 .tab(

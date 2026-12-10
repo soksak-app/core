@@ -90,7 +90,9 @@ test("a named section of a sidebar keys its name by its item on every host", () 
 
 test("the head, the status line and the notice line of a card and the error line and set card of settings are keyed on every host", () => {
   keyedIn(gpuikit("components_notice.rs"), '"core.card.notice"', "gpuikit notice_card_line");
-  keyedIn(gpuikit("components_cards.rs"), '"core.card.status"', "gpuikit card_status_row");
+  // The status line is the generated CardStatus, which keys its Bound by its item; the card names it core.card.status by its id.
+  keyedIn(block(gpuikit("components_cards.rs"), "cardStatus"), "self.name", "gpuikit cardStatus");
+  assert.match(gpuikit("cards.rs"), /CardStatus::new\(\s*draw\.binder,\s*"core\.card\.status",\s*id\.to_string\(\),/);
   keyedIn(gpuikit("components_cards.rs"), '"core.card.header"', "gpuikit card head");
   keyedIn(gpuikit("components_settings.rs"), '"core.settings-tab.text-error"', "gpuikit field_error");
   keyedIn(gpuikit("components_settings.rs"), '"core.settings-tab.set-card"', "gpuikit set_card");
@@ -215,7 +217,7 @@ test("gpuikit gives, times, toasts and holds sidebar notices as page and mygo do
   assert.match(toasts, /self\.notices\.sidebar_lines\.retain\(\|shown\| shown\.id != id\)/);
   // Toast: a card sidebar's toast carries its card, which gives it Go to card (core.card.focus).
   assert.match(toasts, /card: line\.card\.clone\(\),\n\s*\};\n\s*\(line\.after, 1, self\.arrival\(&line\.id\), toast\)/);
-  // Hold: the sidebar notice line is held by line_holder, and the shell tracks the pointer and focus of each sidebar line.
-  assert.match(gpuikit("cards.rs"), /draw\.line_holder\(&entry\.id\)[\s\S]{0,200}sidebar_notice_line\(/);
+  // Hold: the sidebar notice line is held by the line hold of its notice, and the shell tracks the pointer and focus of each sidebar line.
+  assert.match(gpuikit("cards.rs"), /\.hold\(draw\.line_hold\(&entry\.id\)\)[\s\S]{0,200}sidebar_notice_line\(/);
   assert.match(gpuikit("shell.rs"), /\.chain\(\s*self\.model\s*\.notices\s*\.sidebar_lines\s*\.iter\(\)\s*\.map\(\|line\| line\.id\.clone\(\)\),?\s*\)/);
 });

@@ -19,7 +19,7 @@ use crate::{
     binder::{Amount, Binder, Press},
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
-    components_binder::Bound,
+    components_binder::{Bound, Reported},
     components_controls::{
         Badge, Choice, ControlsOverlayToggle, ControlsSegmented, Tone, choosing,
     },
@@ -2152,8 +2152,10 @@ impl RenderOnce for GroupHeader {
             });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         // The header reports for its group card the state of each tool, as the head of a content card reports its acts.
-        self.binder.report(
-            "core.group.header".into(),
+        // The report is an element, which reports in the prepaint of the frame.
+        let report = Reported::new(
+            self.binder.clone(),
+            "core.group.header",
             self.key.clone(),
             Value::Object(acts),
         );
@@ -2172,7 +2174,7 @@ impl RenderOnce for GroupHeader {
         .children(choices)
         .children(tools)
         .child(more);
-        div().w(self.size.0).flex_none().child(row)
+        div().w(self.size.0).flex_none().child(row).child(report)
     }
 }
 
