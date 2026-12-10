@@ -226,8 +226,6 @@ type metrics struct {
 	// button, the box of an icon button, the height of the filter segment and the place of the unread dot (notice-radius, notice-radius-sm,
 	// notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
 	noticeRadius, noticeRadiusSm, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
-	// The padding of an entry of the center, top, right, bottom and left (notice-item-pad).
-	noticeItemPad [4]float32
 	// The texts of the center: the size of its title and of the time and source of an entry, and the radius of the source chip
 	// (notice-title-size, notice-src-size and notice-radius-xs).
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
@@ -294,26 +292,13 @@ type metrics struct {
 func readMetrics(declared *Declarations) (metrics, error) {
 	var m metrics
 	var failed error
-	// read takes a number metric into a float32 and a box metric (one to four lengths, top right bottom left) into a [4]float32.
-	read := func(name string, into any) {
-		switch target := into.(type) {
-		case *float32:
-			value, ok := declared.Metric(name)
-			if !ok {
-				failed = fmt.Errorf("the chrome metric %s has no number", name)
-			}
-			*target = float32(value)
-		case *[4]float32:
-			value, ok := declared.Box(name)
-			if !ok {
-				failed = fmt.Errorf("the chrome metric %s is not a box of one to four lengths", name)
-			}
-			for i := range value {
-				target[i] = float32(value[i])
-			}
-		default:
-			panic(fmt.Sprintf("readMetrics takes no target of type %T for %s", into, name))
+	// read takes a number metric into a float32.
+	read := func(name string, into *float32) {
+		value, ok := declared.Metric(name)
+		if !ok {
+			failed = fmt.Errorf("the chrome metric %s has no number", name)
 		}
+		*into = float32(value)
 	}
 	for name, into := range map[string]*float32{"u-2": &m.space1, "u-4": &m.space2, "u-6": &m.space3, "u-8": &m.space4,
 		"field-pad-y": &m.fieldPadY} {
@@ -578,7 +563,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-seg-h", &m.noticeSegH)
 	read("notice-dot-top", &m.noticeDotTop)
 	read("notice-dot-left", &m.noticeDotLeft)
-	read("notice-item-pad", &m.noticeItemPad)
 	read("notice-title-size", &m.noticeTitleSize)
 	read("notice-src-size", &m.noticeSrcSize)
 	read("notice-radius-xs", &m.noticeRadiusXs)

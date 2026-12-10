@@ -942,6 +942,7 @@ impl RenderOnce for SidebarFold {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1569,6 +1570,7 @@ impl RenderOnce for SidebarEdge {
 // generated:end sidebarEdge
 // generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
 /// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
 /// and the background in acc-soft and the border in rail. It is the element of its name with the role button.
@@ -1683,6 +1685,7 @@ impl SidebarEdgeButton {
                     .text_color(fg)
                     .bg(hover_background)
                     .border_color(hover_border)
+                    .border_dashed()
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -1713,13 +1716,15 @@ impl SidebarEdgeButton {
                     })
                     .when(!(&*self.side == "left" || &*self.side == "right"), |text| {
                         text.child(self.label.clone())
-                    }),
+                    })
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1730,8 +1735,7 @@ impl SidebarEdgeButton {
 
 impl RenderOnce for SidebarEdgeButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -2006,17 +2010,19 @@ impl SidebarTab {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("sidebar-tab-text"))
-                    .line_height(self.look.line_up(
+                    .line_height(self.look.line_of(
                         declarations().length("sidebar-tab-text"),
                         "sidebar-section-line",
                     ))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("tab")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2027,8 +2033,7 @@ impl SidebarTab {
 
 impl RenderOnce for SidebarTab {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 

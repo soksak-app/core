@@ -55,7 +55,9 @@ test("the group draws its rows with their labels, and the delay is indented and 
 test("the delay is enabled while the switch is on", (t) => {
   const root = drawn(t, { autoDismissProblemToasts: true });
   const group = [...root.querySelectorAll(".set-group[role=group]")].find((el) => el.querySelector(".set-group__name").textContent === "알림");
-  const delay = [...group.querySelectorAll(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)")].at(-1);
+  // A row carries its own padding (settingsRow, F1987-31.16), and the delay is a sub row in the line of its branch (settingsRowBranch).
+  const delay = [...group.querySelectorAll(":scope > .set-box > :is(.set-row, .set-row-wide), :scope > .set-box > .set-row-branch > :is(.set-row, .set-row-wide)")].at(-1);
+  assert.equal(delay.dataset.row, "problemToastDismissSeconds");
   const controls = [...delay.querySelectorAll("input, button")];
   assert.ok(controls.length > 0 && controls.every((el) => !el.disabled), "the delay is enabled while the switch is on");
 });

@@ -7043,6 +7043,11 @@
         "many": true
       },
       {
+        "name": "core.activity.layer",
+        "description": "The activity icons before the titles of the layer buttons of the status bar that have an activity, in workbench order; each is an image named by its activity.",
+        "many": true
+      },
+      {
         "name": "core.chrome.projects",
         "description": "The SOKSAK logo, the first element of the window tool row; it runs core.projects.browse."
       },
@@ -7230,6 +7235,11 @@
       {
         "name": "core.statusbar.theme",
         "description": "The theme and mode in the status bar of the main window."
+      },
+      {
+        "name": "core.statusbar.layer",
+        "description": "The button of one layer in the status bar of the main window, one for each layer tab, named by the name of its activity and its title; it runs core.layer.show while the layer is hidden and core.layer.hide while it is shown.",
+        "many": true
       },
       {
         "name": "core.sidebar.fold",

@@ -71,6 +71,8 @@ fn open(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTest
     let calls: Calls = Arc::new(|name, argument| match name {
         _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),

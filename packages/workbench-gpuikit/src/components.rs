@@ -189,6 +189,8 @@ pub struct Palette {
     pub bw: Pixels,
     /// r is the radius of a card of the theme (`--r`).
     pub r: Pixels,
+    /// gap is the gap between two cards, the gap setting; 0 when the cards share one line.
+    pub gap: Pixels,
     /// mode is the mode of the colors, `dark` or `light`, which names the chrome value of a mode color `<name>-<mode>`
     /// (F1987-6.24).
     pub mode: &'static str,
@@ -242,8 +244,18 @@ impl Palette {
             acc_fg: accent_foreground(rail),
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),
+            gap: px(declarations.theme_shape(theme, "gap")?),
             mode,
         })
+    }
+
+    /// half_gap is half the distance between two adjacent cards (`--half-gap`, halfGap of packages/workbench/settings.js): half the
+    /// gap, and at the seam, the gap 0, half the border width, so the cards stand one line apart and that line is the border they share.
+    pub fn half_gap(&self) -> Pixels {
+        match self.gap == Pixels::ZERO {
+            true => self.bw / 2.,
+            false => self.gap / 2.,
+        }
     }
 
     /// chip_on is the fill of a chosen choice: rail mixed with transparent at the alpha step alpha-3 (`--chip-on`).
@@ -687,15 +699,15 @@ pub fn set_reduce_motion(window: &mut Window, payload: &Value, cx: &mut App) {
     window.refresh();
 }
 
-/// natural_size restores the natural size and visible overflow of a leaving row under group hover, so its contents are laid out and not clipped.
+/// natural_size restores the natural size of a row that leaves with no width and no height at rest (the generated reveal of a leaving
+/// row): both sides of the refinement take Length::Auto, so the row is laid out at the size of its content under the hover of its group.
 pub fn natural_size(mut style: gpui_kit::StyleRefinement) -> gpui_kit::StyleRefinement {
     style.size.width = Some(gpui_kit::Length::Auto);
     style.size.height = Some(gpui_kit::Length::Auto);
-    style.overflow.x = Some(gpui_kit::Overflow::Visible);
-    style.overflow.y = Some(gpui_kit::Overflow::Visible);
     style
 }
 
+/// hovered returns whether the pointer stood on the element id in the last frame and the listener that keeps it: a component whose
 /// children change with the hover, such as the color of an icon, reads it while it draws.
 pub fn hovered(
     id: impl Into<ElementId>,
@@ -867,17 +879,6 @@ impl FontStack {
     /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
     /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
     /// first family, which GPUI replaces with its own fallback stack and logs.
-    /// choose_unchecked returns the first family of the stack and the others as its fallbacks, without the held families.
-    pub fn choose_unchecked(&self) -> (SharedString, FontFallbacks) {
-        // invariant: read refuses a stack that names no family, so the first family exists.
-        let first = self.families[0].clone();
-        let rest = self.families[1..]
-            .iter()
-            .map(SharedString::to_string)
-            .collect();
-        (first, FontFallbacks::from_fonts(rest))
-    }
-
     pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
         let sans = TypographyTokens::default().sans;
         let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
@@ -964,11 +965,11 @@ pub trait StackFont: Styled + Sized {
     fn stack_font(mut self, stack: &FontStack) -> Self {
         let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
             Some(held) => stack.choose(held),
-            // The families were not read on this thread yet: the stack draws as written, without the check of the held families.
-            None => fell_back(
+            // invariant: the shell of a window reads the families on the thread of the window before a component draws, so no runtime
+            // data reaches this arm; a component that draws before that read stops with the error
+            // ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)).
+            None => panic!(
                 "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
-                    .to_string(),
-                stack.choose_unchecked(),
             ),
         });
         let style = self.text_style();

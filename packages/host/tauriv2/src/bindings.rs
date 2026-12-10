@@ -594,6 +594,49 @@ fn account_home_remove(
     soksak_host::account_run::remove(&window.state::<WindowSidecars>().config_directory(), &request.plugin, &request.id)
 }
 
+/// Appends the text of a view call to a data file of the plugin of its surface (docs/spec/native-surfaces.md#data-files). The file
+/// operations wait for the earlier operations of the file, so they run on the blocking pool.
+#[tauri::command]
+async fn data_file_append(
+    window: Window,
+    request: Argument<soksak_host::data_file::AppendCall>,
+) -> Result<serde_json::Value, String> {
+    let Argument(request) = request;
+    blocking(move || {
+        let data = soksak_host::windows::window_data(&window)?;
+        soksak_host::data_file::append_call(&data, &window.state::<WindowSidecars>().config_directory(), request)
+    })
+    .await
+}
+
+/// Reads the range of a view call of a data file of the plugin of its surface.
+#[tauri::command]
+async fn data_file_read(
+    window: Window,
+    request: Argument<soksak_host::data_file::ReadCall>,
+) -> Result<serde_json::Value, String> {
+    let Argument(request) = request;
+    blocking(move || {
+        let data = soksak_host::windows::window_data(&window)?;
+        soksak_host::data_file::read_call(&data, &window.state::<WindowSidecars>().config_directory(), request)
+    })
+    .await
+}
+
+/// Removes a data file of the plugin of the surface of a view call.
+#[tauri::command]
+async fn data_file_remove(
+    window: Window,
+    request: Argument<soksak_host::data_file::RemoveCall>,
+) -> Result<(), String> {
+    let Argument(request) = request;
+    blocking(move || {
+        let data = soksak_host::windows::window_data(&window)?;
+        soksak_host::data_file::remove_call(&data, &window.state::<WindowSidecars>().config_directory(), request)
+    })
+    .await
+}
+
 /// Watches paths for the view document of a view call and answers {watch} after the system holds every path
 /// (docs/spec/native-surfaces.md#file-watches). A recursive watch of a large tree takes time, so it runs on the blocking pool.
 #[tauri::command]

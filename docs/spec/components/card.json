@@ -1125,7 +1125,10 @@
       "look": {
         "edge": "rule",
         "radius": "r-rail",
-        "seam": "square"
+        "seam": "square",
+        "share": [
+          "top"
+        ]
       },
       "states": [],
       "behaviors": [],
@@ -1134,7 +1137,19 @@
         "page": {
           "class": "stage"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "workScreen",
+          "direct": true,
+          "follows": "projectColumn",
+          "look": {
+            "share": [
+              "left"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "groupHead",

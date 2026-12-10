@@ -273,3 +273,18 @@ test("a select of a value element exposes the text of the chosen choice under th
     [{ value: { element: "current", look: {} } }, /the value has the unknown field look/],
   ]) assert.throws(() => read(select({ params: valued().params, parts: parts(change) })), refusal);
 });
+
+// A select box leaves with Tab (docs/spec/settings.md#controls): the key closes the open list also where the focus has no other stop and
+// stays on the box, beside the close on a focus loss, in gpuikit as in mygo (F1987-58.03).
+test("gpuikit closes the open list of a select on Tab and Shift+Tab", () => {
+  const written = flat(writtenBy("gpuikit"));
+  assert.ok(written.includes(flat(`.on_key_down({
+                let set_open = set_open.clone();
+                move |event: &KeyDownEvent, window, cx| {
+                    if open && event.keystroke.key == "tab" {
+                        set_open(false, window, cx);
+                    }
+                }
+            })
+            .child(select)`)), writtenBy("gpuikit"));
+});

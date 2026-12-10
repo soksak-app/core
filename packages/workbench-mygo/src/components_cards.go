@@ -752,6 +752,19 @@ func (s *Shell) planeStage(c *ui.Context, rect ui.Rect) {
 		BorderColor(s.palette.Rule).Radius(radius).PassThrough()
 }
 
+// planeStageShare is how far the edge of the stage around the plane lies on the line of its neighbour on each side while the cards share
+// one line: the border width on top, left while inworkscreenafterprojectcolumn, and none with a gap.
+func (s *Shell) planeStageShare(inworkscreenafterprojectcolumn bool) (top, right, bottom, left float32) {
+	if !s.palette.Seam() {
+		return 0, 0, 0, 0
+	}
+	top = s.palette.BorderWidth
+	if inworkscreenafterprojectcolumn {
+		left = s.palette.BorderWidth
+	}
+	return top, right, bottom, left
+}
+
 // generated:end planeStage
 
 // generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block

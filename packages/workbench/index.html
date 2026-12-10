@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, placeholderOf, hiddenLayer, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, placeholderOf, hiddenLayer, layersState, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -122,7 +122,7 @@ import { createSettingsChip, screenOfWindow } from "./settings-chip.js";
 import { createSidebarEdges } from "./sidebar-edges.js";
 import { gripMetrics, installChromeMetrics, installRowWidthRules } from "./chrome-metrics.js";
 import { chromeActElement, chromeSwitchElement, chromeToolSeparatorElement } from "./components-shell.js";
-import { createHomeStatusBar, createWorkStatusBar } from "./components-bars.js";
+import { createHomeStatusBar, createLayerStatusIcons, createWorkStatusBar } from "./components-bars.js";
 import { shortcutText } from "./settings-components.js";
 
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
@@ -416,6 +416,8 @@ onCommit((record) => {
    so they are connected in this document. */
 let presented = Promise.resolve();
 onRender(() => {
+  // A draw of the plane may show, hide, add or remove a layer, so the status bar draws its layer buttons again (F1983).
+  drawLayerIcons();
   const done = publish();
   presented = Promise.resolve(done);
   const record = latest();
@@ -551,6 +553,7 @@ function drawBars() {
   sideEdges.draw(browsing || chip.front);
   // The status bar shows on the work screen and in the settings tab, not on the project home.
   statusBar.draw(!browsing);
+  drawLayerIcons();
   homeStatus.draw(browsing);
 }
 
@@ -597,6 +600,10 @@ const statusBar = createWorkStatusBar(document.getElementById("statusBar"), {
   }),
   bind,
 });
+// The layer buttons of the status bar, one of each layer of the shown space, core.layers, with the declared icon of its plugin (F1983);
+// a plugin that is not loaded draws an empty icon, as its tab does.
+const layerIcons = createLayerStatusIcons(document.getElementById("statusBar"), bind);
+const drawLayerIcons = () => layerIcons.draw(layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" })));
 // The status line of the project home: its counts come from the projects and the plugin rows, which the page holds once it draws.
 const homeStatus = createHomeStatusBar(document.getElementById("homeStatus"), {
   values: () => {

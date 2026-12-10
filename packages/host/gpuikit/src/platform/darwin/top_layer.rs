@@ -14,6 +14,7 @@ use std::ffi::{c_char, c_void};
 use std::sync::{Mutex, OnceLock};
 
 use gpui_kit as gpui;
+use gpui::AppContext as _;
 use soksak_host::platform::{Handle, TopLayerPlatform};
 use soksak_host::top_layer::TopLayerItem;
 

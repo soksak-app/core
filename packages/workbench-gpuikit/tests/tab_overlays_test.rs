@@ -482,8 +482,10 @@ fn open(
     let (shell, cx) = app.add_window_view({
         let binder = binder.clone();
         move |window, cx| {
-            let calls = Arc::new(|name: &str, _| match name {
+            let calls = Arc::new(|name: &str, argument: Value| match name {
                 "appearance" => Ok(json!({"mode": "dark"})),
+                // The tab state store that the window reads when it opens is empty.
+                "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 "syncSurfaces" => Ok(
                     json!({"ticket": 4, "placements": [], "chrome": {"controls": null, "row": 38}}),

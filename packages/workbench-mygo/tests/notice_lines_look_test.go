@@ -131,13 +131,13 @@ func TestTheNoticeCenterDrawsTheLinesAndTextButtonsOfThePage(t *testing.T) {
 		t.Errorf("the entry draws %v at its top, the page draws a line in rule %v above it", p, palette.Rule)
 	}
 	all := node("core.notices.clear-all", "").Bounds
-	// The line above the foot lies within notice-foot-pad and the line itself above the clear-all button.
-	pad, ok := declared.Box("notice-foot-pad")
+	// The line above the foot lies within notice-foot-pad-y, the padding of noticeFoot, and the line itself above the clear-all button.
+	pad, ok := declared.Metric("notice-foot-pad-y")
 	if !ok {
-		t.Fatal("the chrome box notice-foot-pad is not declared")
+		t.Fatal("the chrome metric notice-foot-pad-y is not declared")
 	}
 	found := false
-	for y := all.Y - 1; y > all.Y-float32(pad[0])-all.H-2 && !found; y -= 1 / frame.scale {
+	for y := all.Y - 1; y > all.Y-float32(pad)-all.H-2 && !found; y -= 1 / frame.scale {
 		found = sameAs(frame.at(all.X+all.W/2, y), palette.Rule)
 	}
 	if !found {

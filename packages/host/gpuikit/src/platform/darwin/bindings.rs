@@ -475,6 +475,35 @@ fn dispatch(
             )?;
             Value::Null
         }
+        // The data files of the plugin of a view surface (docs/spec/native-surfaces.md#data-files).
+        "data_file_append" => {
+            let request: soksak_host::data_file::AppendCall = argument(method, "request", body)?;
+            let data = soksak_host::windows::window_data(window)?;
+            soksak_host::data_file::append_call(
+                &data,
+                &window.state::<WindowSidecars>().config_directory(),
+                request,
+            )?
+        }
+        "data_file_read" => {
+            let request: soksak_host::data_file::ReadCall = argument(method, "request", body)?;
+            let data = soksak_host::windows::window_data(window)?;
+            soksak_host::data_file::read_call(
+                &data,
+                &window.state::<WindowSidecars>().config_directory(),
+                request,
+            )?
+        }
+        "data_file_remove" => {
+            let request: soksak_host::data_file::RemoveCall = argument(method, "request", body)?;
+            let data = soksak_host::windows::window_data(window)?;
+            soksak_host::data_file::remove_call(
+                &data,
+                &window.state::<WindowSidecars>().config_directory(),
+                request,
+            )?;
+            Value::Null
+        }
         "sidecars_outdated" => json!(window.state::<WindowSidecars>().outdated()),
         "sidecars_replace" => {
             #[derive(serde::Deserialize)]

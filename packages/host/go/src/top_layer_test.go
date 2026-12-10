@@ -134,6 +134,8 @@ type topLayerCalls struct {
 	calls   *[]string
 }
 
+func (topLayerCalls) DrawsPageTopLayer() bool { return false }
+
 func (p topLayerCalls) CreateTopLayer(window platform.Window) (unsafe.Pointer, error) {
 	*p.calls = append(*p.calls, fmt.Sprint("create ", window))
 	return p.layer, nil
@@ -207,6 +209,8 @@ func TestTopLayerApplyRefused(t *testing.T) {
 
 // refusedTopLayer refuses the creation of the top layer as a platform without its layer does.
 type refusedTopLayer struct{ platform.Platform }
+
+func (refusedTopLayer) DrawsPageTopLayer() bool { return false }
 
 func (refusedTopLayer) CreateTopLayer(platform.Window) (unsafe.Pointer, error) {
 	return nil, fmt.Errorf("the platform draws no native top layer")

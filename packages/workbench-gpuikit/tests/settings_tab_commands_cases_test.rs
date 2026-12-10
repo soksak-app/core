@@ -306,18 +306,26 @@ fn each_shared_behind_case_runs_the_command_and_the_status_reports_it() {
 }
 
 /// The members of `core.settings-tab` that list the elements of the page list them while the tab stands behind the project home as
-/// the page shows them in front: `controls` comes from the state of the tab, not from the frame of the home
-/// ([status](../../../docs/spec/settings.md#status)).
+/// the page shows them when the tab comes to the front: `controls` comes from the page of the tab, not from the frame of the home
+/// ([status](../../../docs/spec/settings.md#status)). On the project home no project is selected, so the page shows no scope control
+/// there, in front or behind ([page head](../../../docs/spec/settings.md#page-head)).
 #[test]
 fn the_tab_behind_the_home_reports_the_controls_that_it_shows_in_front() {
     let cases = cases();
     let mut app = TestAppContext::single();
     let mut window = open(&mut app, &cases);
     window.apply("core.settings.open", json!({}));
-    let front = window.status()["controls"].clone();
-    assert_ne!(front, json!([]), "the page in front shows controls");
     window.apply("core.projects.browse", json!({}));
-    assert_eq!(window.status()["controls"], front);
+    let behind = window.status()["controls"].clone();
+    window.apply("core.settings.open", json!({}));
+    let front = window.status()["controls"].clone();
+    let page = |controls: &Value| {
+        controls
+            .as_array()
+            .is_some_and(|controls| controls.iter().any(|control| control["name"] == "core.settings-tab.nav"))
+    };
+    assert!(page(&front), "the page in front shows its menu: {front}");
+    assert_eq!(behind, front);
 }
 
 /// The menu lists its controls from the page model: its find field, then each item of each group with the dot of an enabled plugin

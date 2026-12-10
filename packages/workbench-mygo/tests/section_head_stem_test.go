@@ -111,8 +111,8 @@ func referenceStem(t *testing.T, text, family string, weight int, at sectionName
 	return measureStem(tt.Image(), at.box, float32(tt.Image().Bounds().Dx())/240)
 }
 
-// The name of a section has the strokes of the page's header, weight 600 of the system font, whatever font the settings choose:
-// the page draws `.set__head` as `font: 600 var(--section-head-text) var(--ui-font)`.
+// The name of a section has the strokes of the page's header, whatever font the settings choose: the page draws the name
+// sidebarSectionName (.set__name) at its size sidebar-section-at-base and its weight sidebar-section-weight (docs/spec/components/sidebar.json).
 func TestTheNameOfASectionHasTheStemsOfThePageHeader(t *testing.T) {
 	for _, name := range []string{"파일 트리", "Files"} {
 		t.Run(name, func(t *testing.T) {

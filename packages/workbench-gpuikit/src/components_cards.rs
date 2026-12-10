@@ -120,6 +120,9 @@ fn head_button(
                 !enabled,
                 head_dot_look(look),
             )
+            // The button holds the command that its press runs, which its element states shown or disabled, as the hidden button above
+            // states it (docs/spec/exposure.md#window-snapshot).
+            .command(Command::new(command, Value::Null))
             .on_press(press),
         )
         .into_any_element()
@@ -1804,7 +1807,7 @@ impl RenderOnce for CardTab {
                     .text_color(color)
                     .child(self.title.clone()),
             )
-            .children(closing)
+            .children(closing.map(|close| div().flex_none().ml(d.length("tab-gap")).child(close)))
             .when(ring, |tab| {
                 tab.child(
                     div()
@@ -1905,10 +1908,11 @@ pub fn card_frame(
 pub struct PlaneGutter;
 
 impl PlaneGutter {
-    /// stage returns the stage width by height that reaches share over the line above it, with the edge edge and the parts parts.
+    /// stage returns the stage width by height that lies on the lines of its neighbours by share, its top, right, bottom and left, which it
+    /// reaches over, with the edge edge and the parts parts (F1987-62.02).
     pub fn stage(
         edge: impl IntoElement,
-        share: Pixels,
+        share: [Pixels; 4],
         width: Pixels,
         height: Pixels,
         parts: impl IntoIterator<Item = impl IntoElement>,
@@ -1916,7 +1920,10 @@ impl PlaneGutter {
         div()
             .relative()
             .flex_shrink_0()
-            .mt(-share)
+            .mt(-share[0])
+            .mr(-share[1])
+            .mb(-share[2])
+            .ml(-share[3])
             .w(width)
             .h(height)
             .overflow_hidden()
@@ -2492,6 +2499,7 @@ impl RenderOnce for CardHeadDot {
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// CardButton is the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box, showing
 /// label in the color fg, which the hover draws the border in rail. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -2626,13 +2634,15 @@ impl CardButton {
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-control-at-base"))
                     .line_height(self.look.line(self.look.text("text-control-at-base")))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -2643,8 +2653,7 @@ impl CardButton {
 
 impl RenderOnce for CardButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -3682,7 +3691,8 @@ impl LayerChipGhost {
                     .text_size(declarations().length("set-text-xs"))
                     .font_weight(self.look.weight("weight-strong"))
                     .text_color(self.look.palette.fg)
-                    .child(self.title.clone()),
+                    .child(self.title.clone())
+                    .test_text(self.title.clone()),
             )
             .children(self.children);
         let layered = Bound::new(self.binder, self.name, row)
@@ -3906,6 +3916,20 @@ impl PlaneStage {
     /// new returns the edge of the stage around the plane at the gap of the plane gap.
     pub fn new(gap: Pixels, look: FrameLook) -> Self {
         Self { gap, look }
+    }
+
+    /// share returns how far the edge of the stage around the plane lies on the line of its neighbour on each side, top, right, bottom and
+    /// left: bw on top, left while inworkscreenafterprojectcolumn while seam, and none with a gap.
+    pub fn share(seam: bool, bw: Pixels, inworkscreenafterprojectcolumn: bool) -> [Pixels; 4] {
+        let mut share = [Pixels::ZERO; 4];
+        if !seam {
+            return share;
+        }
+        share[0] = bw;
+        if inworkscreenafterprojectcolumn {
+            share[3] = bw;
+        }
+        share
     }
 }
 
@@ -4527,6 +4551,7 @@ impl RenderOnce for CardHeadButton {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -4659,13 +4684,15 @@ impl CardTabClose {
                         self.look.text("text-small-at-base")
                             * declarations().number("line-height-tight"),
                     )
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -4676,8 +4703,7 @@ impl CardTabClose {
 
 impl RenderOnce for CardTabClose {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 

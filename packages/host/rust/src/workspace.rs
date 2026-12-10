@@ -112,7 +112,7 @@ pub struct Workspace {
 }
 
 /// A store request. kind is one of snapshot, add, patch, remove, move, settings, tabState, tabStatePut, notices, noticesPut,
-/// tabSession, tabSessionPut and tabSessions.
+/// tabSession, tabSessionPut, tabSessions, tabFiles, tabFilesRemove and tabFilesMove.
 #[derive(Deserialize)]
 pub struct Request {
     kind: String,
@@ -123,6 +123,8 @@ pub struct Request {
     remove: Option<Vec<String>>,
     delta: Option<i64>,
     tab: Option<String>,
+    /// to is the surface to which the operation tabFilesMove moves the tab files of tab (docs/spec/projects.md#persistence).
+    to: Option<String>,
     entry: Option<Map<String, Value>>,
     /// notices is the list of noticesPut; an absent member and a JSON null are both None and both refused.
     notices: Option<Value>,
@@ -340,12 +342,13 @@ fn same_value(one: &Value, other: &Value) -> bool {
 }
 
 /// Tells whether a store request that succeeded with result sends workspace-changed to every window: each request that changes a project
-/// or a setting, and an operation pluginData only when it stored its entry; the tab state store, the tab sessions and the reads of the
-/// role definitions change no project or setting (docs/spec/plugins.md#plugin-data).
+/// or a setting, and an operation pluginData only when it stored its entry; the tab state store, the tab sessions, the tab files and the
+/// reads of the role definitions change no project or setting (docs/spec/plugins.md#plugin-data).
 pub fn notifies_windows(kind: &str, result: &Value) -> bool {
     match kind {
         "snapshot" | "tabState" | "tabStatePut" | "notices" | "noticesPut" | "tabSession"
-        | "tabSessionPut" | "tabSessions" | "roles" | "rolesPut" | "rolesStatus" | "role" => false,
+        | "tabSessionPut" | "tabSessions" | "tabFiles" | "tabFilesRemove" | "tabFilesMove"
+        | "roles" | "rolesPut" | "rolesStatus" | "role" => false,
         "pluginData" => result == &Value::Bool(true),
         _ => true,
     }
@@ -806,6 +809,22 @@ impl Workspace {
                 );
             }
             "tabSessions" => return list_tab_sessions(&self.directory),
+            // The folders of the tab files of the surfaces (docs/spec/projects.md#persistence).
+            "tabFiles" => return crate::tab_file::list(&self.directory),
+            "tabFilesRemove" => {
+                // default: a request without a tab is refused by remove_folder with its own error.
+                let tab = req.tab.as_deref().unwrap_or_default();
+                return crate::tab_file::remove_folder(&self.directory, tab).map(|()| Value::Null);
+            }
+            "tabFilesMove" => {
+                // default: a request without a tab or a to is refused by move_folder with its own error.
+                let (tab, to) = (
+                    req.tab.as_deref().unwrap_or_default(),
+                    req.to.as_deref().unwrap_or_default(),
+                );
+                return crate::tab_file::move_folder(&self.directory, tab, to)
+                    .map(|()| Value::Null);
+            }
             "pluginData" => return put_plugin_data(&self.directory.join("plugin-data.json"), req),
             "roles" => return read_roles(&self.directory.join("roles.json")),
             "rolesPut" => {

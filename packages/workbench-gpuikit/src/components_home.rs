@@ -719,6 +719,7 @@ impl RenderOnce for HomeActions {
 // generated:end homeActions
 // generated:begin homeActionButton by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// HomeActionButton is a button of the launcher actions: the button of the component set, home-acts-h high, with its icon before its label,
 /// primary when it is the first action, showing label in the color fg, which the hover draws the background in bg4. It is the element of
 /// its name with the role button.
@@ -846,12 +847,14 @@ impl HomeActionButton {
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text"))
                     .font_weight(FontWeight(declarations().number("set-btn-weight")))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -862,8 +865,7 @@ impl HomeActionButton {
 
 impl RenderOnce for HomeActionButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -1732,7 +1734,8 @@ impl HomeRowName {
                     .text_size(declarations().length("home-name-text"))
                     .line_height(self.look.line(declarations().length("home-name-text")))
                     .font_weight(self.look.weight("weight-strong"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             )
             .child(div().ml_auto().flex().items_center().children(self.badge));
         let bound = Bound::new(self.binder, self.name, button)
@@ -1740,6 +1743,7 @@ impl HomeRowName {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1750,8 +1754,7 @@ impl HomeRowName {
 
 impl RenderOnce for HomeRowName {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -2289,6 +2292,7 @@ impl RenderOnce for HomeRowPin {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2414,6 +2418,7 @@ impl RenderOnce for HomeRowRemove {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2867,7 +2872,8 @@ impl RenderOnce for HomeSearchField {
             );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
-            .focus(&focus);
+            .focus(&focus)
+            .disabled(false);
         match self.value {
             Some(value) => bound.on_value(value),
             _ => bound,

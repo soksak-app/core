@@ -54,6 +54,9 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         "workspace" if argument["kind"] == "snapshot" => {
             Ok(json!({"projects": [], "common": {}, "pluginData": {}}))
         }
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "setupState" | "setupInstall" | "setupChange" => {
             host.calls.push((name.to_string(), argument));
             match host.refusal.take() {
@@ -398,7 +401,9 @@ fn the_agents_page_reads_the_parts_when_it_appears_and_on_its_events(app: &mut T
         binder
             .tree()
             .iter()
-            .filter(|element| element.name == "core.settings-tab.setup")
+            // Each part is one row, the element core.settings-tab.status-row of every row of a Status
+            // ([agents](../../../docs/spec/settings.md#agents)).
+            .filter(|element| element.name == "core.settings-tab.status-row")
             .count(),
         2,
         "the agents page draws a row for each part"
