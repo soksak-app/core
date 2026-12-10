@@ -72,7 +72,13 @@ test("a card draws a sidebar on each side, and a folded side hides its set and i
     plane.foldSidebar("main", "top");
     drawHeld();
     assert.equal(card.dataset.sidebarTop, "folded", "the top side is folded");
-    assert.ok(card.querySelector(':scope > .card-sidebar[data-side="top"] > .card-sidebar__status'), "the folded side keeps its status line element");
+    const top = card.querySelector(':scope > .card-sidebar[data-side="top"]');
+    assert.ok(top.querySelector(":scope > .card-sidebar__status"), "the folded side keeps its status line element");
+    // The body of the folded side is the generated sidebarCard folded, whose holder rules hide its set and its status line.
+    assert.ok(top.classList.contains("card-sidebar--folded"), "the body of the folded side is not marked folded");
+    for (const side of ["bottom", "left", "right"]) {
+      assert.equal(card.querySelector(`:scope > .card-sidebar[data-side="${side}"]`).classList.contains("card-sidebar--folded"), false, `the open ${side} side is marked folded`);
+    }
     await drained();
     await flushEvents();
     await wire.finish();

@@ -10312,6 +10312,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-54.02",
+    implementation: [
+      { file: "packages/workbench/plane.js", symbol: "el.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`] = state.collapsed ? \"folded\" : \"open\";" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-sidebar-set.test.mjs", id: "a folded card side hides its set and its status line by the holder rules of sidebarCard, on every host" },
+    ],
+    expected: "A folded card side hides its set and its status line by the holder rules of sidebarCard folded, which the page marks and mygo and gpuikit pass.",
+    levels: ["unit"],
+  },
+  {
     id: "F745",
     implementation: [
       { file: "packages/workbench/sidebar-sections.js", symbol: "container.toggleAttribute(\"inert\", context.hidden === true);" },

@@ -42,3 +42,24 @@ test("no hand rule of the page and no hand margin of a host draws the inset of t
   assert.doesNotMatch(cards, /"left" => set\.mr\(divider\)/, "the side column of gpuikit margins its set by hand");
   assert.match(cards, /SidebarSet::new\(/, "the side column of gpuikit draws the generated SidebarSet");
 });
+
+// A folded side hides its set and its status line (docs/spec/example-model.md#example-model): the flag folded of sidebarCard, which
+// the holder rules of sidebarSet and sidebarStatus read, and which the page marks by its class and mygo and gpuikit pass.
+test("a folded card side hides its set and its status line by the holder rules of sidebarCard, on every host", () => {
+  const components = repositorySpec();
+  const card = components.find((component) => component.name === "sidebarCard");
+  assert.ok(card.params.some((param) => param.name === "folded" && param.kind === "flag"), "sidebarCard takes the flag folded");
+  const page = writerOf("page")(card);
+  assert.match(page, /root\.classList\.toggle\("card-sidebar--folded", folded\);/, "the page marks a folded side by its class");
+  for (const [name, selector] of [["sidebarSet", ".set"], ["sidebarStatus", ".card-sidebar__status"]]) {
+    const part = components.find((component) => component.name === name);
+    assert.ok(writerOf("page", 1)(part).includes(`.card-sidebar.card-sidebar--folded > ${selector}{display:none}`), `the page hides ${name} on a folded side`);
+    assert.match(writerOf("mygo")(part), /if insidebarcardfolded \{\n\t\trow[^\n]*\.Hidden\(true\)/, `mygo hides ${name} on a folded side`);
+    assert.match(writerOf("gpuikit")(part), /\.when\(self\.insidebarcardfolded, \|row\| row\.hidden\(\)\)/, `gpuikit hides ${name} on a folded side`);
+  }
+  const css = read("packages/workbench/app.css");
+  assert.doesNotMatch(css, /\.card\[data-sidebar-(top|bottom|left|right)=folded\] > \.card-sidebar/, "a hand rule hides the parts of a folded side");
+  assert.match(read("packages/workbench/plane.js"), /sidebarCardApply\(body, \{ side, folded: state\.collapsed \}\);/, "the page marks the body of a folded side");
+  assert.match(read("packages/workbench-mygo/src/shell_sidebars.go"), /\}, current\.shown\.Collapsed, string\(side\)\)/, "mygo passes the fold of the side");
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /SidebarCard::new\(self\.folded, self\.side/, "gpuikit passes the fold of the side");
+});
