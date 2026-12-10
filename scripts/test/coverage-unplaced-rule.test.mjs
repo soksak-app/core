@@ -2,7 +2,9 @@
 // inventory names it as a place (F1987-27.85): the holder of the project tabs (.tabs, .tabs--project of app.css) is drawn by hand while
 // the inventory names no part for it, and the count of the parts drawn by hand missed it.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { unplacedRules } from "../component-coverage.mjs";
 
 const CSS = [
@@ -24,4 +26,19 @@ test("a rule outside the generated blocks that no place names is drawn by hand",
 test("the holder of the project tabs is a rule drawn by hand in the repository", () => {
   const selectors = unplacedRules().map((rule) => rule.selector);
   assert.ok(selectors.includes(".tabs") && selectors.includes(".tabs--project"), selectors.join("\n"));
+});
+
+test("the selector of a loose rule is the first of its list, split outside the parentheses (F1987-27.113)", () => {
+  const list = ".placed{gap:0}\n:is(.chrome, .group__head) > .more, .other{display:none}";
+  const inventory = { parts: [{ name: "placed", family: "menu", spec: null, page: [{ file: "packages/workbench/app.css", symbol: ".placed" }], mygo: [], gpuikit: [] }] };
+  assert.deepEqual(unplacedRules(inventory, () => list, ["packages/workbench/app.css"]).map((rule) => rule.selector), [":is(.chrome, .group__head) > .more"]);
+});
+
+test("component-coverage counts the loose hand rules in a line of its own and exits 1 while any remain (F1987-27.113)", () => {
+  const script = fileURLToPath(new URL("../component-coverage.mjs", import.meta.url));
+  const run = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  const counted = /^(\d+) loose hand rules$/m.exec(run.stdout);
+  assert.ok(counted !== null, run.stdout.slice(-400));
+  assert.equal(Number(counted[1]), unplacedRules().length);
+  assert.notEqual(run.status, 0);
 });
