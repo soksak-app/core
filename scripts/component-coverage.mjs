@@ -171,9 +171,10 @@ export function families(states) {
 
 /**
  * The theme shape radii: r of a card and r-rail of the rail around the cards, which the settings write from the theme and the gap
- * (docs/spec/settings.md#values). They are tokens, as a color is, so a radius of them is on the scale.
+ * (docs/spec/settings.md#values). They are tokens, as a color is, so a radius of them is on the scale. The radius card is the radius
+ * of a card frame: var(--r) in the page and the theme radius of mygo and gpuikit, which the seam line takes away (F1987-45.08).
  */
-const THEME_RADII = new Set(["r", "r-rail"]);
+const THEME_RADII = new Set(["r", "r-rail", "card"]);
 /** The space tokens of the theme that the settings write from the gap, which the scale does not hold (docs/spec/settings.md#values). */
 const THEME_SPACES = new Set(["half-gap"]);
 

@@ -3065,7 +3065,7 @@
       "name": "sidebarWindow",
       "family": "sidebar",
       "summary": "the frame of a window sidebar: a card at one side of the work area that holds the head row and the set",
-      "spec": null,
+      "spec": "sidebarWindow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3101,39 +3101,27 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".card[data-place]"
+          "symbol": ".sidebar-window"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card:has(> .sidebar-head)"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardArticle"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarWindowApply"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "cardSurface"
+          "symbol": "sidebarWindow"
         },
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
           "symbol": "sidebarWhole"
-        },
-        {
-          "file": "packages/workbench-mygo/src/sidebar_screen.go",
-          "symbol": "DrawSidebar"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "card_surface"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "sidebar_whole"
+          "symbol": "SidebarWindow"
         }
       ]
     },

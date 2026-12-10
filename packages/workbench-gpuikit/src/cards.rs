@@ -31,7 +31,7 @@ use crate::{
     components_projects::{ProjectTab, ProjectsLook, column_tab},
     components_sidebar::{
         SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
-        SidebarHeadTitle, SidebarLook, SidebarNoSet, card_surface, sidebar_set,
+        SidebarHeadTitle, SidebarLook, SidebarNoSet, SidebarWindow, sidebar_set,
     },
     components_tabs::{TabKind, tab_colors},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
@@ -580,16 +580,20 @@ fn window_sidebar(
             CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element()
         }
     };
-    card_surface(
+    // The frame of the window sidebar is SidebarWindow of the spec, keyed by its side as mygo keys it.
+    SidebarWindow::new(
         draw.binder,
+        "core.card",
         side,
-        rect,
-        0.,
-        f32::from(frame.border),
-        f32::from(frame.radius),
-        &look,
-        [head].into_iter().chain(set),
+        side,
+        rect.origin.x,
+        rect.origin.y,
+        rect.size.width,
+        rect.size.height,
+        seam,
+        draw.frame,
     )
+    .children([head].into_iter().chain(set))
     .into_any_element()
 }
 

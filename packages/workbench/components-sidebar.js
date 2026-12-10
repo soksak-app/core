@@ -232,6 +232,29 @@ export function setHeader(name, item) {
   return header;
 }
 
+// generated:begin sidebarWindow by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the div of the frame of a window sidebar: a card at one side of the work area that holds the head row and the set, clipped to its rectangle, a group labelled by label in the document doc and returns it. */
+export function sidebarWindowElement(doc, { name, label = "" } = {}) {
+  return sidebarWindowApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of sidebarWindow on root, an element that the caller holds, and returns root. */
+export function sidebarWindowApply(root, { name, label = "" } = {}) {
+  root.className = "sidebar-window";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  return root;
+}
+/** Places el, an element of sidebarWindow, at the lengths left, top, width, height in px, and returns el. */
+export function sidebarWindowPlace(el, { left, top, width, height } = {}) {
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  el.style.width = `${width}px`;
+  el.style.height = `${height}px`;
+  return el;
+}
+// generated:end sidebarWindow
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the div of the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host, a group labelled by label in the document doc and returns it. */
 export function sidebarHeadElement(doc, { name, label = "" } = {}) {

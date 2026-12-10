@@ -164,43 +164,6 @@ impl SidebarLook {
     }
 }
 
-/// card_surface draws the surface of the card id in its rectangle with the card background, the card line and the card radius, and
-/// clips its children (element `core.card`), whose bounds the binder keeps for id ([Binder::reported_bounds]).
-#[allow(clippy::too_many_arguments)]
-pub fn card_surface(
-    binder: &Rc<Binder>,
-    id: &str,
-    rect: Bounds<Pixels>,
-    inset: f32,
-    border: f32,
-    radius: f32,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.card",
-        // The card is the group whose hover shows the fold of its head (sidebarFoldHold of the spec).
-        div()
-            .group("card")
-            .absolute()
-            .left(rect.origin.x + px(inset))
-            .top(rect.origin.y + px(inset))
-            .w(rect.size.width)
-            .h(rect.size.height)
-            .bg(look.card)
-            .border(px(border))
-            .border_color(look.edge)
-            .rounded(px(radius))
-            .overflow_hidden()
-            .flex()
-            .flex_col()
-            .children(children),
-    )
-    .item(id.to_string())
-    .report(id.to_string(), serde_json::Value::Null)
-}
-
 /// sidebar_content draws the box in which the frame of a sidebar is drawn.
 pub fn sidebar_content(
     width: f32,
@@ -223,21 +186,6 @@ pub fn side_surface(
         .w(place.size.width)
         .h(place.size.height)
         .bg(look.card)
-        .children(children)
-}
-
-/// sidebar_whole draws the whole of a sidebar at its size, clipped to it.
-pub fn sidebar_whole(
-    width: f32,
-    height: f32,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w(px(width))
-        .h(px(height))
-        .overflow_hidden()
         .children(children)
 }
 
@@ -704,7 +652,8 @@ impl RenderOnce for SidebarFoldHold {
             .items_center()
             .flex_none()
             .when(!(within), |row| {
-                row.hidden().group_hover("card", |style| style.flex())
+                row.hidden()
+                    .group_hover("sidebar-window", |style| style.flex())
             })
             .children(self.children)
     }
@@ -1693,6 +1642,101 @@ fn folded_set(
     hidden_set(binder, sidebar.sidebar.clone(), parts)
 }
 
+// generated:begin sidebarWindow by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarWindow is the frame of a window sidebar: a card at one side of the work area that holds the head row and the set, clipped to its
+/// rectangle: a row in card, recorded as the element of its name keyed by its item with the role group and the label label. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct SidebarWindow {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+    seam: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarWindow {
+    /// new returns the frame of a window sidebar: a card at one side of the work area that holds the head row and the set, clipped to its rectangle of the element name name.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        left: Pixels,
+        top: Pixels,
+        width: Pixels,
+        height: Pixels,
+        seam: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            left,
+            top,
+            width,
+            height,
+            seam,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarWindow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarWindow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .overflow_hidden()
+            .group("sidebar-window")
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .w(self.width)
+            .h(self.height)
+            .bg(p.card)
+            .border_t(if self.seam { px(0.) } else { p.bw })
+            .border_r(if self.seam { px(0.) } else { p.bw })
+            .border_b(if self.seam { px(0.) } else { p.bw })
+            .border_l(if self.seam { px(0.) } else { p.bw })
+            .border_color(p.edge)
+            .rounded(if self.seam { px(0.) } else { p.r })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("group")
+            .text(self.label)
+            .report(self.item.to_string(), serde_json::Value::Null)
+    }
+}
+
+// generated:end sidebarWindow
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarHead is the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its

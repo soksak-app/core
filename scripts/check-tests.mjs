@@ -3211,7 +3211,7 @@ const FEATURE_LINKS = [
     id: "F1694",
     expected: "A window sidebar is a card, so its head is the head of a card, head-h high with no space below it, on the web and mygo hosts.",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: ".card:has(> .sidebar-head){grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr)}" },
+      { file: "packages/workbench/app.css", symbol: ".sidebar-window" },
       { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "FillWidth().AlignItems(ui.Center).Gap(s.metrics.sidebarHeadGap)" },
     ],
     tests: [

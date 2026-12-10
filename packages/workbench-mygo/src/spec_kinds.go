@@ -903,6 +903,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsRowBranch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsRowBranch(c, children)
 	}
+	kinds["sidebarWindow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarWindow(c, n.Expose, n.Item, specText(n, "label"), func(bool) { children() }, specLength(n, "left"), specLength(n, "top"), specLength(n, "width"), specLength(n, "height"))
+	}
 	kinds["sidebarHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHead(c, n.Expose, specText(n, "label"), n.Item, children)
 	}
@@ -1167,6 +1170,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsStatusRow"] = []SpecProp{{Name: "title", Kind: "text", Required: true}, {Name: "path", Kind: "text", Required: true}}
 	props["settingsOrderList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsOrderRow"] = []SpecProp{{Name: "number", Kind: "text", Required: true}, {Name: "label", Kind: "text", Required: true}}
+	props["sidebarWindow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}, {Name: "width", Kind: "length", Required: true}, {Name: "height", Kind: "length", Required: true}}
 	props["sidebarHead"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["sidebarSectionHeader"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}

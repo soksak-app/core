@@ -40,9 +40,10 @@ func (s *Shell) drawSidebarCard(c *ui.Context, id string, rect layout.Rect, inse
 	// The border takes its width from every edge of the card, so the set with its status line stands in what lies inside it.
 	edge := float64(s.palette.CardBorder())
 	box := layout.Rect{X: rect.X + float64(originX) + edge, Y: rect.Y + float64(originY) + edge, W: rect.W - 2*edge, H: rect.H - 2*edge}
-	s.cardSurface(c, id, rect, inset, func() {
+	// The frame of the window sidebar is sidebarWindow of the spec; the press on it sets the scope of the card (placeInput).
+	s.sidebarWindow(c, "core.card", id, id, func(bool) {
 		sidebarContent(c, box, func() { s.sidebars.Draw(c, frame, box) })
-	})
+	}, float32(rect.X)+inset, float32(rect.Y)+inset, float32(rect.W), float32(rect.H)).ObserveInput(s.placeInput(CardScope(id)))
 }
 
 // keepHiddenSidebars seats, not visible, the sections of each window sidebar of a side with a choice that the frame did not draw: its
