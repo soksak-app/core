@@ -804,17 +804,19 @@ export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = s
   const mergedByComponent = new Map();
   const raws = new Map();
   const needs = new Set();
-  // The oracle for an after state: a selector the record does not hold is a need, which ends the plan with nothing changed.
+  // The oracle for an after state: a selector the record does not hold is a need, which ends the plan with nothing changed; the record
+  // names the selector that it lacks, which an after state writes, so --apply records again with it (F1987-45.41).
   const oracle = (after, selectors) => {
     try {
       return drawn({ before, after, record, selectors });
     } catch (error) {
-      if (!/^the record holds no match of the selector/.test(error.message)) throw error;
-      for (const selector of selectors) if (!record.selectors.includes(selector)) needs.add(selector);
-      return { found: [{ element: "the record", property: "selectors", before: [...needs].join(", "), after: null }], unbuilt: [] };
+      const lacked = /^the record holds no match of the selector (.+?): take it again/.exec(error.message)?.[1];
+      if (lacked === undefined) throw error;
+      needs.add(lacked);
+      return { found: [], unbuilt: [], lacked };
     }
   };
-  const same = ({ found, unbuilt }) => found.length === 0 && unbuilt.length === 0;
+  const same = ({ found, unbuilt, lacked }) => lacked === undefined && found.length === 0 && unbuilt.length === 0;
   const moved = [];
   const redundant = [];
   const stays = [];
@@ -847,6 +849,10 @@ export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = s
     }
     const after = written.map((text, at) => text ?? without[at]);
     const apart = oracle(after, rule.selectors);
+    if (apart.lacked !== undefined) {
+      stays.push({ rule, why: [`the record holds no match of ${apart.lacked}`] });
+      continue;
+    }
     if (!same(apart)) {
       stays.push({ rule, why: ["the generator draws it in another form than the page"], found: apart.found });
       continue;
@@ -869,7 +875,7 @@ export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = s
     }
   }
   const together = oracle(after.map((file) => file.text), leaves.flatMap((rule) => rule.selectors));
-  if (same(together)) return { sheets: after, spec: specAfter, moved, redundant, stays, found: [], needs: [] };
+  if (same(together)) return { sheets: after, spec: specAfter, moved, redundant, stays, found: [], needs: [...needs].sort() };
   // What the moves draw apart together leaves everything as it is.
   return { sheets, spec: new Map(Object.entries(spec)), moved: [], redundant: [], stays: [...moved.map(({ rule }) => ({ rule, why: ["the moves together draw something apart"] })), ...stays], found: together.found, needs: [...needs].sort() };
 }
