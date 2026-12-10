@@ -3203,8 +3203,16 @@ fn the_tool_menu_of_a_narrow_group_header_opens_from_its_reported_tools() {
         !folded.is_empty(),
         "the header folds tools into its menu: {head}"
     );
+    // The failures of the refusal above stay in the window, so only the failures that this press adds count.
+    let before = failures(&shell, cx).len();
     perform(&shell, cx, "core.card.tools", json!({"card": "card-3"}));
-    assert_eq!(failures(&shell, cx), [], "the tool menu of card-3 opens");
+    let after = failures(&shell, cx);
+    assert_eq!(
+        after.len(),
+        before,
+        "the tool menu of card-3 opens: {:?}",
+        &after[before..]
+    );
     let picker = status(&shell, cx, "core.picker");
     assert_eq!(
         (&picker["open"], &picker["title"]),
