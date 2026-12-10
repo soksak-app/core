@@ -9920,12 +9920,13 @@ const LOOK_PROPERTIES = [
     rust: (look) => [`.${look.position}()`],
   },
   {
-    // None lets the pointer through: PassThrough in mygo. A div of gpui has a hitbox only where it has a handler or occludes, and the
+    // None lets the pointer through the part and its children, which inherit it on the page: IgnoreInput in mygo, as PassThrough lets it
+    // through the box alone (F1982-3). A div of gpui has a hitbox only where it has a handler or occludes, and the
     // validator lets none stand only on a text or a row, which have none, so gpuikit draws no call. auto is the default of each host.
     key: "pointerEvents",
     fields: ["pointerEvents"],
     page: (look) => [`pointer-events:${look.pointerEvents}`],
-    go: (look) => (look.pointerEvents === "none" ? ".PassThrough()" : ""),
+    go: (look) => (look.pointerEvents === "none" ? ".IgnoreInput(true)" : ""),
     rust: () => [],
   },
   {
@@ -13162,7 +13163,10 @@ function rustFieldComponent(component) {
   const overs = overLooks(component);
   const disabled = flagStates(component).find((state) => state.state === "disabled");
   const bare = look.border === undefined;
-  const input = "gpui_kit::Entity<gpui_kit::base::input::InputState>";
+  // A field of lines that masks nothing is the multi-line Textarea of gpui-base, which wraps its text and grows from its rows to its
+  // maxRows; a field that may mask its line keeps the single-line input, which alone masks (F2150.1).
+  const multi = component.parts.lines !== undefined && component.parts.secret === undefined;
+  const input = `gpui_kit::Entity<gpui_kit::base::input::${multi ? "TextareaState" : "InputState"}>`;
   // A mix or an alpha reads the palette as p, so a chain of the formatter keeps it on one line.
   const paint = (value) => rustColor(component, value, typeof value === "object" ? "p" : "self.look.palette");
   const mixed = [look.color, look.background, look.border, look.placeholder, ...component.states.flatMap((state) => Object.values(state.look)),
@@ -13236,8 +13240,14 @@ function rustFieldComponent(component) {
   const color = look.color === undefined ? "self.look.palette.fg" : paint(look.color);
   lines.push(`        let ${colored.length > 0 ? "mut " : ""}color = ${color};`);
   for (const each of colored) lines.push(`        if ${each.rust} {`, `            color = ${paint(each.look.color)};`, "        }");
+  // gpui-base shapes the placeholder of a Textarea on one line and grows the area by its value only, so a field of lines draws its
+  // placeholder itself, wrapped, over the empty input in one cell of a grid, which takes the height of the higher of the two, and the input
+  // draws its own placeholder in no color (F2150.1).
+  if (multi) lines.push("        let hint = {", "            let state = self.state.read(cx);",
+    "            Some(state.presentation().placeholder().clone())", "                .filter(|hint| state.value().is_empty() && !hint.is_empty())", "        };");
   lines.push("        let editor = gpui_kit::base::input::InputEditorStyle {", "            foreground: color.into(),",
-    ...(look.placeholder === undefined ? [] : [`            muted_foreground: ${paint(look.placeholder)}.into(),`]),
+    ...(multi ? ["            muted_foreground: crate::components::transparent().into(),"]
+      : look.placeholder === undefined ? [] : [`            muted_foreground: ${paint(look.placeholder)}.into(),`]),
     "            caret: color.into(),", "            ..Default::default()", "        };");
   // The state keeps the text of a field of the align end at the end of its line.
   const aligned = look.align === "end" ? ["            state.set_text_align(gpui_kit::TextAlign::Right, cx);"] : [];
@@ -13306,6 +13316,31 @@ function rustFieldComponent(component) {
       "                gpui_kit::base::input::Input::new(&self.state)",
       "                    .when_some(self.label.clone(), |input, label| {",
       "                        input.accessibility_label(label)",
+      "                    }),",
+      "            );",
+    ] : multi ? [
+      ...(component.parts.lines.padding === undefined ? [] : [`            .pt(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`, `            .pb(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`]),
+      "            .child(",
+      "                div()",
+      "                    .grid()",
+      "                    .grid_cols(1)",
+      "                    .w_full()",
+      "                    .min_w_0()",
+      "                    .child(",
+      "                        div()",
+      "                            .row_start(1)",
+      "                            .col_start(1)",
+      "                            .child(gpui_kit::base::input::Textarea::new(&self.state)),",
+      "                    )",
+      "                    .when_some(hint, |cell, hint| {",
+      "                        cell.child(",
+      "                            div()",
+      "                                .row_start(1)",
+      "                                .col_start(1)",
+      "                                .min_w_0()",
+      `                                .text_color(${look.placeholder === undefined ? "color" : paint(look.placeholder)})`,
+      "                                .child(hint),",
+      "                        )",
       "                    }),",
       "            );",
     ] : ["            .child(gpui_kit::base::input::Input::new(&self.state));"])),
@@ -17450,6 +17485,12 @@ export function rustSpecArg(component, name, type) {
   // The blocks of a text of runs are read by the reader generated with it (F1987-6.96).
   if (type === `Vec<${rustType(component.name)}Block>`) return `crate::${componentFile(component, "gpuikit").replace(/^.*\//, "").replace(/\.rs$/, "")}::${rustSnake(component.name)}_blocks(n.props.get(${prop}))`;
   // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
+  // The multi-line state of a field of lines grows from the prop of its rows to the prop of its maxRows (F2150.1).
+  if (type === "&gpui_kit::Entity<gpui_kit::base::input::TextareaState>") {
+    const { rows, maxRows } = component.parts.lines;
+    const props = [rows, maxRows ?? rows].map((name) => JSON.stringify(specPropName(component, name)));
+    return `&spec_textarea(&press, n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, ${props.join(", ")}, window, cx)`;
+  }
   if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
     return `&spec_input(&press, n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
   }

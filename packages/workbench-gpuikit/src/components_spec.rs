@@ -10,12 +10,12 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Bounds, ElementId, Entity, Focusable, InteractiveElement,
+    AnyElement, App, AppContext, Bounds, Context, ElementId, Entity, Focusable, InteractiveElement,
     IntoElement, ParentElement, Pixels, Rgba, ScrollHandle, SharedString,
     StatefulInteractiveElement, Styled, Subscription, Window,
     base::{
         ElementExt,
-        input::{InputEvent, InputState},
+        input::{InputBaseState, InputEvent, InputModeKind, InputState, TextareaState},
         slider::{SliderEvent, SliderState},
     },
     div, point, px,
@@ -232,8 +232,8 @@ pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
 
 /// SpecInput is the input state of the text widget of a drawn node, the draft that it last took from the surface and the subscription
 /// that reports its events.
-pub struct SpecInput {
-    state: Entity<InputState>,
+pub struct SpecInput<M: InputModeKind> {
+    state: Entity<InputBaseState<M>>,
     seen: Rc<RefCell<String>>,
     /// open tells whether the suggestion list of the widget shows, so its keys go to the list.
     open: Rc<Cell<bool>>,
@@ -330,6 +330,42 @@ pub fn spec_input(
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<InputState> {
+    spec_input_of(press, n, placeholder, InputState::new, window, cx)
+}
+
+/// spec_textarea is the input state of the text widget of n as spec_input is, in the multi-line Textarea of gpui-base, which wraps its
+/// text and grows with it from the count prop rows of n to its count prop most (docs/spec/spec-renderer.md#generic-kinds, F2150.1): a
+/// node of no rows is one row high, and a most below the rows is the rows.
+pub fn spec_textarea(
+    press: &SpecPress,
+    n: &SpecDrawn,
+    placeholder: &str,
+    rows: &str,
+    most: &str,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<TextareaState> {
+    let rows = spec_count(n, rows).unwrap_or(1).max(1) as usize;
+    let most = (spec_count(n, most).unwrap_or(0) as usize).max(rows);
+    spec_input_of(
+        press,
+        n,
+        placeholder,
+        move |window, cx| TextareaState::new(window, cx).auto_grow(rows, most),
+        window,
+        cx,
+    )
+}
+
+/// spec_input_of is the input state of the text widget of n that make creates, kept and reported as spec_input states.
+fn spec_input_of<M: InputModeKind>(
+    press: &SpecPress,
+    n: &SpecDrawn,
+    placeholder: &str,
+    make: impl FnOnce(&mut Window, &mut Context<InputBaseState<M>>) -> InputBaseState<M> + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<InputBaseState<M>> {
     let hint = spec_text(n, placeholder);
     let draft = n.draft.clone();
     let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
@@ -338,9 +374,7 @@ pub fn spec_input(
         cx,
         move |window, cx| {
             let state = cx.new(|cx| {
-                let mut state = InputState::new(window, cx)
-                    .submit_on_enter(true)
-                    .placeholder(hint);
+                let mut state = make(window, cx).submit_on_enter(true).placeholder(hint);
                 state.set_value(draft.clone(), window, cx);
                 state
             });
@@ -488,7 +522,7 @@ pub fn spec_suggest_field(
     let bounds = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, _| {
         None::<(Bounds<Pixels>, Option<Bounds<Pixels>>)>
     });
-    let input = spec_input(press, n, "hint", window, cx);
+    let input = spec_textarea(press, n, "hint", "rows", "maxRows", window, cx);
     let anchor = bounds.read(cx).map(|(field, caret)| match caret {
         Some(caret) => Bounds {
             origin: caret.origin,

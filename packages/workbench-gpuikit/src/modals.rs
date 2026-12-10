@@ -48,7 +48,7 @@ impl Model {
                     return Ok(json!({"closed": true}));
                 }
                 let at = self.modal_at(tab)?;
-                self.end_modal(at);
+                self.end_modal(at, None);
                 Ok(json!({"closed": true}))
             }
             // Escape in the native menu runs this command; the picker is the only native menu of the gpuikit workbench.
@@ -209,7 +209,9 @@ impl Model {
             self.tab_states
                 .set_state(tab, format, state["value"].clone())?;
         }
-        self.end_modal(at);
+        // The new tab starts with the tab state of the modal, so it takes the tab files of the modal too
+        // ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+        self.end_modal(at, made["tab"].as_str());
         Ok(made)
     }
 
@@ -222,11 +224,13 @@ impl Model {
     }
 
     /// end_modal ends the modal at the position at, which a close answers again, forgets the title of its view, removes the entry of
-    /// its tab state and shows the next waiting modal.
-    fn end_modal(&mut self, at: usize) {
+    /// its tab state and shows the next waiting modal. Its tab files end with its tab state, or move to the tab files_to that
+    /// `core.modal.place` made of it ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+    fn end_modal(&mut self, at: usize, files_to: Option<&str>) {
         let modal = self.modals.remove(at);
         self.labels.remove(&modal.tab);
         self.tab_states.remove(&modal.tab);
+        self.end_tab_files(&modal.tab, files_to);
         self.ended_modals.insert(modal.tab);
     }
 
@@ -239,7 +243,7 @@ impl Model {
                 .first()
                 .is_some_and(|modal| modal.tab == surface);
         if shown {
-            self.end_modal(0);
+            self.end_modal(0, None);
         }
         shown
     }
