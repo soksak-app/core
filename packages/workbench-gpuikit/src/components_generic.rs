@@ -1292,7 +1292,7 @@ impl RenderOnce for GenericTextArea {
         let color = self.look.palette.fg;
         let hint = {
             let state = self.state.read(cx);
-            Some(state.placeholder().clone())
+            Some(state.presentation().placeholder().clone())
                 .filter(|hint| state.value().is_empty() && !hint.is_empty())
         };
         let editor = gpui_kit::base::input::InputEditorStyle {

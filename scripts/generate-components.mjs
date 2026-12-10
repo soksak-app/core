@@ -12974,7 +12974,7 @@ function rustFieldComponent(component) {
   // placeholder itself, wrapped, over the empty input in one cell of a grid, which takes the height of the higher of the two, and the input
   // draws its own placeholder in no color (F2150.1).
   if (multi) lines.push("        let hint = {", "            let state = self.state.read(cx);",
-    "            Some(state.placeholder().clone()).filter(|hint| state.value().is_empty() && !hint.is_empty())", "        };");
+    "            Some(state.presentation().placeholder().clone())", "                .filter(|hint| state.value().is_empty() && !hint.is_empty())", "        };");
   lines.push("        let editor = gpui_kit::base::input::InputEditorStyle {", "            foreground: color.into(),",
     ...(multi ? ["            muted_foreground: crate::components::transparent().into(),"]
       : look.placeholder === undefined ? [] : [`            muted_foreground: ${paint(look.placeholder)}.into(),`]),
