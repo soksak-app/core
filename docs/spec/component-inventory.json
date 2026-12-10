@@ -3129,7 +3129,7 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "card_surface"
+          "symbol": "CardSurface"
         },
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
