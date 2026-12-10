@@ -754,9 +754,14 @@ impl FontStack {
         Ok(Self { families })
     }
 
-    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration.
+    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration,
+    /// which falls back to system-ui.
     pub fn declared(stack: &str) -> Self {
-        Self::read(stack).expect("workbench.json")
+        // A stack that names no family draws the generic system-ui and queues its error once.
+        Self::read(stack).unwrap_or_else(|error| {
+            draw_error(format!("workbench.json: {error}"));
+            Self::read("system-ui").expect("system-ui is a generic family")
+        })
     }
 
     /// families returns the families of the stack in their order.
