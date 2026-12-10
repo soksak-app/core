@@ -57,9 +57,13 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
     let card_hover_state = card_hovered.clone();
     let (binder, mut cx) = draw(move |binder| {
         // The card is the group whose hover shows the fold (sidebarFoldHold of the spec).
-        let mut card = div().group("card").w(px(200.)).h(px(28.));
-        card.on_hover(move |hovered, _, _| card_hover_state.set(*hovered));
-        card.child(
+        div()
+            .group("card")
+            .id("card-hover-test")
+            .on_hover(move |hovered, _, _| card_hover_state.set(*hovered))
+            .w(px(200.))
+            .h(px(28.))
+            .child(
             SidebarHead::new(binder, "core.sidebar.head", "", "left", frame_look()).children([
                     SidebarHeadOrder::new("2", frame_look()).into_any_element(),
                     SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
