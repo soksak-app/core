@@ -1313,7 +1313,14 @@ impl RenderOnce for SidebarEdge {
                 }
             })
             .opacity(0.)
-            .group_hover("stage", |style| style.opacity(1.))
+            .group_hover("stage", |style| {
+                style
+                    .opacity(1.)
+                    .border(self.look.palette.bw)
+                    .border_dashed()
+                    .border_color(self.look.palette.line2)
+                    .bg(self.look.palette.card)
+            })
             .children(self.children)
     }
 }
@@ -1323,7 +1330,7 @@ impl RenderOnce for SidebarEdge {
 
 /// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
 /// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
-/// and the background in acc-soft. It is the element of its name with the role button.
+/// and the background in acc-soft and the border in focus. It is the element of its name with the role button.
 #[derive(IntoElement)]
 pub struct SidebarEdgeButton {
     binder: Rc<Binder>,
@@ -1393,6 +1400,7 @@ impl SidebarEdgeButton {
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
         let hover_background = self.look.palette.acc_soft;
+        let hover_border = self.look.palette.focus;
         let (hovered, on_hover) = crate::components::hovered(
             ElementId::Name(format!("{}/hover", self.name).into()),
             window,
@@ -1416,7 +1424,14 @@ impl SidebarEdgeButton {
             .pr(self.look.step("u-4"))
             .pl(self.look.step("u-4"))
             .rounded(self.look.step("r-2"))
-            .hover(move |style| style.text_color(fg).bg(hover_background))
+            .border(self.look.palette.bw)
+            .border_color(crate::components::transparent())
+            .hover(move |style| {
+                style
+                    .text_color(fg)
+                    .bg(hover_background)
+                    .border_color(hover_border)
+            })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| {

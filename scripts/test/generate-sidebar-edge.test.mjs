@@ -59,9 +59,11 @@ test("mygo and gpuikit place the percentage of the side as a percent setter and 
 
 test("the edge is shown while the content area of the stage is hovered", () => {
   const edge = find("sidebarEdge");
-  assert.deepEqual(edge.look.reveal, { flags: [], on: "hover", of: "planeStage" });
-  assert.deepEqual(readNamed("sidebarEdge").look.reveal, { flags: [], on: "hover", of: "planeStage", group: "stage" });
+  assert.deepEqual(edge.look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "card" } });
+  assert.deepEqual(readNamed("sidebarEdge").look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "card" }, group: "stage" });
   assert.match(writerOf("page", 1)(readNamed("sidebarEdge")), /\.stage:hover \.sidebar-edge\{opacity:var\(--opaque\)\}/);
+  // While the stage is hovered the edge draws the dashed line2 border and the card background, as .area:hover .edge does (design line 78).
+  assert.ok(writerOf("page", 1)(readNamed("sidebarEdge")).includes(".stage:hover .sidebar-edge{border:var(--bw) dashed var(--line2);background:var(--card)}"));
 });
 
 test("sidebarEdgeButton is a pressed button of the plus icon and the side name", () => {
@@ -73,6 +75,6 @@ test("sidebarEdgeButton is a pressed button of the plus icon and the side name",
   assert.deepEqual(button.parts.children.map((child) => [child.kind, child.kind === "icon" ? child.icon : child.text]), [["icon", "icon"], ["text", "label"]]);
   assert.deepEqual(button.params.map((param) => [param.name, param.kind]), [["name", "element"], ["label", "text"], ["icon", "icon"], ["item", "item"]]);
   assert.deepEqual(button.behaviors, ["press"]);
-  assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft" });
+  assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft", border: "focus" });
   assert.equal(button.look.color, "fg3");
 });

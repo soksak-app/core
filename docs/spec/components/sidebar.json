@@ -819,7 +819,11 @@
         "reveal": {
           "flags": [],
           "on": "hover",
-          "of": "planeStage"
+          "of": "planeStage",
+          "hoverLook": {
+            "border": "line2",
+            "background": "card"
+          }
         }
       },
       "states": [],
@@ -946,7 +950,8 @@
           "state": "hover",
           "look": {
             "color": "fg",
-            "background": "acc-soft"
+            "background": "acc-soft",
+            "border": "focus"
           },
           "design": "docs/design/settings-projects-plugins.html, .edge:hover and .edge:focus-visible"
         }

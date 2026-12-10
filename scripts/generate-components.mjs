@@ -2170,7 +2170,7 @@ export function readSpec(spec, declaration) {
       // scrollInto names a flag that scrolls the row into the view that holds it, as the shown entry of the notice center (F1987-42.03).
       if (value.scrollInto !== undefined && params.get(value.scrollInto)?.kind !== "flag") refuse(name, `the look scrollInto ${value.scrollInto} is no flag parameter`);
       if (value.reveal !== undefined) {
-        onlyKeys(name, "the look reveal", value.reveal, ["flags", "on", "of", "leave", "focus"]);
+        onlyKeys(name, "the look reveal", value.reveal, ["flags", "on", "of", "leave", "focus", "hoverLook"]);
         // focus: the row shows while the keyboard focus is inside it, as the close mark of a tab of the project column (F1987-34.27);
         // gpuikit keeps the focus handle of the row by its item, so each row of a list holds its own.
         // focus group: the focus inside the part of of shows the row, as the fold of a sidebar head shows while its card holds the
@@ -2192,6 +2192,16 @@ export function readSpec(spec, declaration) {
         if (value.reveal.of !== undefined && value.reveal.on === undefined) refuse(name, "the look reveal of needs on hover");
         if (value.reveal.on !== undefined && value.reveal.of === undefined) refuse(name, "the look reveal on needs of");
         if (value.reveal.of !== undefined && (typeof value.reveal.of !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.reveal.of))) refuse(name, `the look reveal of ${value.reveal.of} is no component name`);
+        // hoverLook draws the row while the hover of its part shows it: a dashed line of its border color and its background, both theme
+        // tokens, as the design draws the .edge of an area that is hovered (F1987-42.19).
+        if (value.reveal.hoverLook !== undefined) {
+          if (value.reveal.of === undefined) refuse(name, "the look reveal hoverLook needs of, the part whose hover shows it");
+          onlyKeys(name, "the look reveal hoverLook", value.reveal.hoverLook, ["border", "background"]);
+          if (Object.keys(value.reveal.hoverLook).length === 0) refuse(name, "the look reveal hoverLook names no border and no background");
+          for (const key of ["border", "background"]) {
+            if (value.reveal.hoverLook[key] !== undefined && !tokens.has(value.reveal.hoverLook[key])) refuse(name, `the look reveal hoverLook ${key} ${value.reveal.hoverLook[key]} is no theme token`);
+          }
+        }
         if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of the part of its of");
       }
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
@@ -8744,6 +8754,10 @@ function pagePartRules(component) {
     const shown = reveal === undefined ? []
       : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), ...(reveal.of === undefined ? [] : [`.${reveal.group}:hover ${selector}`]), ...(reveal.focus === true ? [`${selector}:focus-within`] : []),
         ...(reveal.focus === "group" ? [`.${reveal.group}:focus-within ${selector}`] : [])].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
+    // A row of reveal with a hover look draws its dashed border and its background while the hover of its part shows it (F1987-42.19).
+    const hoverLook = reveal?.hoverLook === undefined ? [] : [`.${reveal.group}:hover ${selector}{${[
+      ...(reveal.hoverLook.border === undefined ? [] : [`border:var(--bw) dashed ${cssColor(reveal.hoverLook.border)}`]),
+      ...(reveal.hoverLook.background === undefined ? [] : [`background:${cssColor(reveal.hoverLook.background)}`])].join(";")}}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
@@ -8778,7 +8792,7 @@ function pagePartRules(component) {
     // A row of the look hidden keeps its hidden attribute over its display, as the surface state of a card once its surface is ready
     // (F1987-32.17); mygo and gpuikit draw no row that the caller hides.
     const hiddenRule = look.hidden === true ? [`${selector}[hidden]{display:none}`] : [];
-    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
+    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...hoverLook, ...breakpoints, ...overlay, ...modified,
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true)].join("\n");
   }
   return pageTextRules(component);
@@ -9996,6 +10010,12 @@ function goRow(component) {
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
   if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, ...(reveal.of === undefined ? [] : ["hovered"]), ...(reveal.focus === true ? ["row.FocusWithin()"] : [])].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
+  // A row of reveal with a hover look draws its dashed border and its background while the hover of its part is set (F1987-42.19).
+  if (reveal?.hoverLook !== undefined) {
+    const { border, background } = reveal.hoverLook;
+    const draws = [...(border === undefined ? [] : [`Border(s.palette.BorderWidth, ${goColor(component, border)})`, "BorderStyle(ui.BorderDashed)"]), ...(background === undefined ? [] : [`Background(${goColor(component, background)})`])];
+    chain += `\n\tif hovered {\n\t\trow.${draws.join(".")}\n\t}`;
+  }
   // A row of nested parts draws them in the order of the spec, each text and icon in the color fg, as a row has no color (F1987-18.00).
   const list = rowChildren(component);
   // A row that wraps at a basis puts each nested part and each part of the slot in a box of the basis (F1987-27).
@@ -13116,7 +13136,10 @@ function rustRow(component) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
     // A row that leaves takes no place, display none, until the hover of its group shows it as a flex row (F1987-25.12).
     const leave = look.reveal.leave === true;
-    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
+    // A hover look draws the border and the background of the row over the group hover (F1987-42.19).
+    const hoverLook = look.reveal.hoverLook ?? {};
+    const look_ = [...(hoverLook.border === undefined ? [] : [".border(self.look.palette.bw)", ".border_dashed()", `.border_color(${rustColor(component, hoverLook.border)})`]), ...(hoverLook.background === undefined ? [] : [`.bg(${rustColor(component, hoverLook.background)})`])].join("");
+    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| style.${leave ? "flex()" : "opacity(1.)"}${look_})`;
     const rest = leave ? "row.hidden()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
     // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).

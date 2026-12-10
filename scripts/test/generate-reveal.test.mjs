@@ -157,3 +157,26 @@ test("gpuikit shows a row of reveal of a hover and no flag by the group hover al
   assert.doesNotMatch(rust, /when\(!\(\)/);
   assert.ok(rust.includes('.opacity(0.).group_hover("sample-row",|style|style.opacity(1.))'), rust);
 });
+
+// A row of reveal may draw a hover look: while the hover of its part shows it, the row takes a dashed border of its color and a background
+// (the design .area:hover .edge, docs/design/settings-projects-plugins.html line 78), in the page, mygo and gpuikit alike (F1987-42.19).
+test("a row of reveal draws its hover look of a border and a background while the hover of its part shows it", () => {
+  const row = read(actions({ hoverLook: { border: "line2", background: "card" } }));
+  assert.deepEqual(row.look.reveal.hoverLook, { border: "line2", background: "card" });
+  const rules = writerOf("page", 1)(row);
+  assert.ok(rules.includes(".sample-row:hover .sample-actions{border:var(--bw) dashed var(--line2);background:var(--card)}"), rules);
+  const drawn = writerOf("mygo")(row);
+  assert.ok(drawn.includes("\tif hovered {\n\t\trow.Border(s.palette.BorderWidth, s.palette.Line2).BorderStyle(ui.BorderDashed).Background(s.palette.Card)\n\t}"), drawn);
+  const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
+  assert.ok(rust.includes('.group_hover("sample-row",|style|{style.opacity(1.).border(self.look.palette.bw).border_dashed().border_color(self.look.palette.line2).bg(self.look.palette.card)})'), rust);
+  // The row without a hover look keeps its output: its page rule has no border and its hover is the opacity alone.
+  assert.doesNotMatch(writerOf("page", 1)(read(actions())), /border:var\(--bw\) dashed/);
+  assert.ok(writerOf("gpuikit")(read(actions())).includes('group_hover("sample-row", |style| style.opacity(1.))'));
+});
+
+test("the reader refuses a hover look without a part, with no color, or with a field or a token it does not know", () => {
+  refused(actions({ of: undefined, on: undefined, hoverLook: { border: "line2" } }), /the look reveal hoverLook needs of, the part whose hover shows it|the look reveal of needs on hover/);
+  refused(actions({ hoverLook: {} }), /the look reveal hoverLook names no border and no background/);
+  refused(actions({ hoverLook: { border: "line2", shadow: "card" } }), /unknown field shadow/);
+  refused(actions({ hoverLook: { background: "mauve" } }), /the look reveal hoverLook background mauve is no theme token/);
+});
