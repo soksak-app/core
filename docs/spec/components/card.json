@@ -639,6 +639,39 @@
       }
     },
     {
+      "name": "planeRailBox",
+      "family": "card",
+      "summary": "the box that places the rail of the plane at its inset, in its size",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "rail",
+          "kind": "children"
+        },
+        {
+          "name": "inset",
+          "kind": "length"
+        },
+        {
+          "name": "size",
+          "kind": "size"
+        }
+      ],
+      "parts": {
+        "kind": "box",
+        "children": "rail"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "plane-rail-box"
+        }
+      }
+    },
+    {
       "name": "planeFocusMark",
       "family": "card",
       "summary": "the focus mark at the four corners of the focused card body",

@@ -1125,6 +1125,9 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .rail{position:absolute;inset:0;z-index:var(--rail-z);pointer-events:none;overflow:visible}
 .rail path{fill:none;stroke:var(--rail);stroke-width:var(--bw);stroke-linejoin:round;vector-effect:non-scaling-stroke}
 /* generated:end planeRail */
+/* generated:begin planeRailBox by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.plane-rail-box{position:absolute;pointer-events:none}
+/* generated:end planeRailBox */
 /* generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .focus-mark{position:absolute;z-index:80;pointer-events:none;background-image:linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus));background-size:var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len);background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom;background-repeat:no-repeat}
 /* generated:end planeFocusMark */
