@@ -629,10 +629,11 @@ func TestTheGridStatesTheSidesOfACard(t *testing.T) {
 		if !ok || left.Set == nil || left.Size <= 0 || left.ShownSize == nil {
 			t.Fatalf("the sides of the card are %+v", drawn.Sidebars)
 		}
-		// The shown size is the width of the column, which the status line spans.
+		// The shown size is the width of the column. The status line spans the column inside the line of its inner edge, the border of
+		// the sidebarCard, as .card-sidebar holds .card-sidebar__status on the page (F1987-42.16), so the column is the line and that border.
 		box := f.box("core.card.sidebar.status", card+":left")
-		if *left.ShownSize != float64(box.W) {
-			t.Fatalf("the side states %v and the window drew a column of %v", *left.ShownSize, box.W)
+		if column := float64(box.W) + cardBorder; *left.ShownSize != column {
+			t.Fatalf("the side states %v and the window drew a column of %v", *left.ShownSize, column)
 		}
 		return
 	}
