@@ -832,6 +832,12 @@
           "look": {
             "sides": [
               "left"
+            ],
+            "gridArea": [
+              2,
+              -1,
+              3,
+              4
             ]
           }
         },
@@ -841,6 +847,12 @@
           "look": {
             "sides": [
               "bottom"
+            ],
+            "gridArea": [
+              2,
+              3,
+              2,
+              3
             ]
           }
         },
@@ -850,6 +862,24 @@
           "look": {
             "sides": [
               "top"
+            ],
+            "gridArea": [
+              4,
+              5,
+              2,
+              3
+            ]
+          }
+        },
+        {
+          "modifier": "side",
+          "value": "left",
+          "look": {
+            "gridArea": [
+              2,
+              -1,
+              1,
+              2
             ]
           }
         }

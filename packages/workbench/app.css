@@ -379,9 +379,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The look of a side is the generated sidebarCard; its place in the grid of the card is the layout of the page (F1987-42.16). */
 /* generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .card-sidebar{display:flex;flex-direction:column;position:relative;overflow:hidden;width:var(--fill);border-right:var(--bw) solid var(--edge);background:var(--card);height:var(--fill)}
-.card-sidebar[data-side="right"]{border-width:0 0 0 var(--bw);border-style:solid;border-color:var(--edge)}
-.card-sidebar[data-side="top"]{border-width:0 0 var(--bw) 0;border-style:solid;border-color:var(--edge)}
-.card-sidebar[data-side="bottom"]{border-width:var(--bw) 0 0 0;border-style:solid;border-color:var(--edge)}
+.card-sidebar[data-side="right"]{border-width:0 0 0 var(--bw);border-style:solid;border-color:var(--edge);grid-row:2 / -1;grid-column:3}
+.card-sidebar[data-side="top"]{border-width:0 0 var(--bw) 0;border-style:solid;border-color:var(--edge);grid-row:2;grid-column:2}
+.card-sidebar[data-side="bottom"]{border-width:var(--bw) 0 0 0;border-style:solid;border-color:var(--edge);grid-row:4;grid-column:2}
+.card-sidebar[data-side="left"]{grid-row:2 / -1;grid-column:1}
 /* generated:end sidebarCard */
 /* generated:begin sidebarEdge by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-edge{position:absolute;display:flex;align-items:center;justify-content:center;opacity:0}
@@ -400,10 +401,6 @@ button.sidebar-edge__button:hover{color:var(--fg);background:var(--acc-soft);bor
 button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end sidebarEdgeButton */
 .card-sidebar{min-width:0;min-height:0;user-select:none}
-.card-sidebar[data-side=top]{grid-row:2;grid-column:2}
-.card-sidebar[data-side=bottom]{grid-row:4;grid-column:2}
-.card-sidebar[data-side=left]{grid-row:2 / -1;grid-column:1}
-.card-sidebar[data-side=right]{grid-row:2 / -1;grid-column:3}
 /* A collapsed sidebar hides its content and keeps only the width of the boundary line. */
 .card[data-sidebar-top=folded] > .card-sidebar[data-side=top] > .set,
 .card[data-sidebar-bottom=folded] > .card-sidebar[data-side=bottom] > .set,
