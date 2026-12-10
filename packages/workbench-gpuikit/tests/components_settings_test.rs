@@ -3536,8 +3536,9 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
 
 use soksak_workbench_gpuikit::components_controls::ControlsRowName;
 
-/// The name line of a row is the text ControlsRowName of the spec at set-text and weight 550: the name of a row is as wide and as high as
-/// the name drawn alone, and the description stands under it (docs/spec/settings.md#rows, F1987-7.34).
+/// The name line of a row is the text ControlsRowName of the spec at set-text and weight 550: a line that fills the label column of the
+/// row, the row less its padding set-row-pad-x at each side, the gap set-row-gap and the control column set-control-w (.c-row and .c-ctl of
+/// the design), is as wide and as high as the name drawn alone in a column of that width (docs/spec/settings.md#rows, F1987-7.34).
 #[test]
 fn the_name_of_a_row_is_controls_row_name() {
     let pane = pane();
@@ -3554,9 +3555,15 @@ fn the_name_of_a_row_is_controls_row_name() {
             ))
             .into_any_element()
     });
+    let label = 600.
+        - 2. * metric("set-row-pad-x")
+        - metric("set-row-gap")
+        - metric("set-control-w");
     let (_, alone) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
         div()
-            .w(px(600.))
+            .flex()
+            .flex_col()
+            .w(px(label))
             .child(ControlsRowName::new("모서리", pane.parts))
             .into_any_element()
     });
