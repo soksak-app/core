@@ -469,13 +469,20 @@ thread_local! {
 }
 
 /// draw_error queues the error text of a drawing that falls back instead of stopping the frame, once per text.
-pub(crate) fn draw_error(text: String) {
+pub fn draw_error(text: String) {
     DRAW_ERRORS.with(|errors| {
         let (queued, reported) = &mut *errors.borrow_mut();
         if reported.insert(text.clone()) {
             queued.push(text);
         }
     });
+}
+
+/// fell_back queues the error text of a read of runtime data (state, a reply of the host, a spec, plugin input, the window) that the
+/// drawing cannot use, once, and returns the neutral fallback, so the frame goes on.
+pub fn fell_back<T>(text: String, fallback: T) -> T {
+    draw_error(text);
+    fallback
 }
 
 /// take_draw_errors returns the queued errors of the drawing and empties the queue.
@@ -816,9 +823,15 @@ impl FontStack {
         Ok(Self { families })
     }
 
-    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration.
+    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration,
+    /// which falls back to system-ui.
     pub fn declared(stack: &str) -> Self {
-        Self::read(stack).expect("workbench.json")
+        // A stack that names no family draws the generic system-ui and queues its error once.
+        Self::read(stack).unwrap_or_else(|error| {
+            draw_error(format!("workbench.json: {error}"));
+            // invariant: system-ui is a generic family that read takes.
+            Self::read("system-ui").expect("system-ui is a generic family")
+        })
     }
 
     /// families returns the families of the stack in their order.
@@ -829,6 +842,17 @@ impl FontStack {
     /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
     /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
     /// first family, which GPUI replaces with its own fallback stack and logs.
+    /// choose_unchecked returns the first family of the stack and the others as its fallbacks, without the held families.
+    pub fn choose_unchecked(&self) -> (SharedString, FontFallbacks) {
+        // invariant: read refuses a stack that names no family, so the first family exists.
+        let first = self.families[0].clone();
+        let rest = self.families[1..]
+            .iter()
+            .map(SharedString::to_string)
+            .collect();
+        (first, FontFallbacks::from_fonts(rest))
+    }
+
     pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
         let sans = TypographyTokens::default().sans;
         let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
@@ -915,8 +939,11 @@ pub trait StackFont: Styled + Sized {
     fn stack_font(mut self, stack: &FontStack) -> Self {
         let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
             Some(held) => stack.choose(held),
-            None => panic!(
+            // The families were not read on this thread yet: the stack draws as written, without the check of the held families.
+            None => fell_back(
                 "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+                    .to_string(),
+                stack.choose_unchecked(),
             ),
         });
         let style = self.text_style();
@@ -1063,7 +1090,10 @@ fn document(name: &str, stroke: &str, elements: &str) -> String {
 fn box_size(view_box: &str) -> (&str, &str) {
     match view_box.split(' ').collect::<Vec<_>>()[..] {
         [_, _, width, height] => (width, height),
-        _ => panic!("the view box {view_box:?} is not four numbers"),
+        _ => fell_back(
+            format!("the view box {view_box:?} is not four numbers"),
+            ("16", "16"),
+        ),
     }
 }
 
@@ -1123,9 +1153,12 @@ pub fn logo_shape() -> f32 {
     let (wide, high) = box_size(declarations().declared_icon("brand-logo").view_box);
     match (wide.parse::<f32>(), high.parse::<f32>()) {
         (Ok(wide), Ok(high)) if high > 0. => wide / high,
-        _ => {
-            panic!("the box of the icon brand-logo is {wide} by {high}, not a width over a height")
-        }
+        _ => fell_back(
+            format!(
+                "the box of the icon brand-logo is {wide} by {high}, not a width over a height"
+            ),
+            1.,
+        ),
     }
 }
 
@@ -1377,9 +1410,11 @@ impl Logo {
     /// new returns the logo of the mode mode, dark or light.
     pub fn new(mode: impl Into<SharedString>, height: Pixels) -> Self {
         let mode = mode.into();
-        if mode != "dark" && mode != "light" {
-            panic!("the logo has no mode {mode}");
-        }
+        let mode = if mode != "dark" && mode != "light" {
+            fell_back(format!("the logo has no mode {mode}"), "dark".into())
+        } else {
+            mode
+        };
         Self { mode, height }
     }
 }

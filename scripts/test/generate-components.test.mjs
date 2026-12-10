@@ -2200,3 +2200,23 @@ test("a head is the row of a content card with its line, its dot first and the s
   assert.match(rustTokens(writerOf("gpuikit")(head)), /\.child\(CardHeadDot::new\(head_dot_look\(look\)\)\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, line: "nothing" } }] }, DECLARATION), /the look line nothing is no theme token/);
 });
+
+// A generated gpuikit block never stops a frame: it calls no unwrap, expect, panic or unreachable on data of a spec or a state, as the
+// reads of the declarations fall back with an error record (docs/spec/hosts.md#gpuikit-component-set).
+test("the generated gpuikit blocks call no unwrap, expect, panic or unreachable", () => {
+  const folder = fileURLToPath(new URL("../../packages/workbench-gpuikit/src/", import.meta.url));
+  const found = [];
+  let blocks = 0;
+  for (const file of readdirSync(folder).filter((name) => name.endsWith(".rs"))) {
+    const text = readFileSync(join(folder, file), "utf8");
+    const lines = text.split("\n");
+    for (const [name, { start, end }] of blocksOf(text, file)) {
+      blocks += 1;
+      lines.slice(start, end).forEach((line, index) => {
+        if (/\.unwrap\(\)|\.expect\(|\bpanic!|\bunreachable!/.test(line.replace(/\/\/.*$/, ""))) found.push(`${file}:${start + index + 1} (${name}): ${line.trim()}`);
+      });
+    }
+  }
+  assert.ok(blocks > 0, "the gpuikit sources hold generated blocks");
+  assert.deepEqual(found, []);
+});

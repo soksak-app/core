@@ -1012,9 +1012,25 @@ impl Number {
         look: Look,
     ) -> Self {
         let name: SharedString = name.into();
-        if min >= max || value < min || value > max {
-            panic!("the stepper {name} has the value {value} outside the range {min} to {max}");
-        }
+        // A stored value outside the range, or a range that holds no value, draws clamped into a range of at least one step.
+        let max = if min >= max {
+            crate::components::fell_back(
+                format!("the stepper {name} has the range {min} to {max}"),
+                min + 1,
+            )
+        } else {
+            max
+        };
+        let value = if value < min || value > max {
+            crate::components::fell_back(
+                format!(
+                    "the stepper {name} has the value {value} outside the range {min} to {max}"
+                ),
+                value.clamp(min, max),
+            )
+        } else {
+            value
+        };
         Self {
             binder: binder.clone(),
             name,
@@ -1048,10 +1064,11 @@ impl Number {
     /// step sets the distance of one step; a step that is not positive is refused.
     pub fn step(mut self, step: i64) -> Self {
         if step <= 0 {
-            panic!(
+            let text = format!(
                 "the stepper {} has the step {step}, not a positive step",
                 self.name
             );
+            return crate::components::fell_back(text, self);
         }
         self.step = step;
         self
@@ -1184,11 +1201,19 @@ impl Slider {
     ) -> Self {
         let name: SharedString = name.into();
         let unit: SharedString = unit.into();
+        // A stored value outside the range, a range that holds no value or a step that is not positive draws clamped to a range of at
+        // least one step and the step 1.
         if min >= max || value < min || value > max || step <= 0 || unit.is_empty() {
-            panic!(
-                "the slider {name} has the value {value} in the range {min} to {max} with the step {step} and the unit {unit:?}"
+            crate::components::fell_back(
+                format!(
+                    "the slider {name} has the value {value} in the range {min} to {max} with the step {step} and the unit {unit:?}"
+                ),
+                (),
             );
         }
+        let max = max.max(min + 1);
+        let value = value.clamp(min, max);
+        let step = step.max(1);
         Self {
             binder: binder.clone(),
             name,

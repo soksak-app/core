@@ -50,7 +50,13 @@ use crate::{
 pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
-        .expect("the settings pane");
+        .unwrap_or_else(|error| {
+            crate::components::draw_error(format!("the settings pane: {error}"));
+            let fallback = crate::shell::default_look();
+            // invariant: the built-in default theme, whose pane a test draws.
+            SettingsPane::declared(&fallback.theme, &fallback.scheme, draw.look.size)
+                .expect("the default settings pane")
+        });
     let groups = menu_groups(model);
     let find = Search::new(
         draw.binder,
@@ -386,7 +392,8 @@ fn choose<V: AsRef<str> + 'static>(presses: Vec<(V, Press)>) -> Chosen {
             .iter()
             .find(|(choice, _)| choice.as_ref() == value.as_ref())
         else {
-            panic!("the control offers no value {value}");
+            // A value that the control does not offer runs nothing.
+            return crate::components::draw_error(format!("the control offers no value {value}"));
         };
         press(window, cx)
     })
@@ -606,7 +613,10 @@ fn declared_page(id: &str) -> Value {
         .find(|page| page["id"] == id)
     {
         Some(page) => page.clone(),
-        None => panic!("workbench.json declares no settings page {id}"),
+        None => crate::components::fell_back(
+            format!("workbench.json declares no settings page {id}"),
+            Value::Null,
+        ),
     }
 }
 
@@ -680,7 +690,13 @@ fn page_section(
             &applied.font,
             applied.size,
         )
-        .expect("the look preview");
+        .unwrap_or_else(|error| {
+            crate::components::draw_error(format!("the look preview: {error}"));
+            let d = crate::shell::default_look();
+            // invariant: the built-in default look, whose preview a test draws.
+            PreviewLook::declared(&d.theme, &d.scheme, d.radius, d.gap, &d.font, d.size)
+                .expect("the default look preview")
+        });
         return section(
             draw.binder,
             look,
@@ -813,10 +829,13 @@ fn page_section(
 fn declared_command(item: &Value, position: usize) -> &str {
     match item["commands"][position].as_str() {
         Some(command) => command,
-        None => panic!(
-            "the {} item has no command {}",
-            text(&item["component"]),
-            position + 1
+        None => crate::components::fell_back(
+            format!(
+                "the {} item has no command {}",
+                text(&item["component"]),
+                position + 1
+            ),
+            "",
         ),
     }
 }
@@ -832,9 +851,9 @@ fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
     let browse = &model.settings.browse;
     let command = declared_command(head, 0);
     if command != "core.settings-tab.browse" {
-        panic!(
+        crate::components::draw_error(format!(
             "the BrowseHead item declares the command {command} in place of core.settings-tab.browse"
-        );
+        ));
     }
     let (install, open, more) = (
         declared_command(list, 0),
@@ -967,7 +986,9 @@ fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
 fn installed_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
     let model = draw.model;
     if declared_command(head, 0) != "core.settings-tab.search" {
-        panic!("the PluginHead item declares no search core.settings-tab.search first");
+        crate::components::draw_error(
+            "the PluginHead item declares no search core.settings-tab.search first".to_string(),
+        );
     }
     let (filter, update_all, browse) = (
         declared_command(head, 1),
@@ -1157,7 +1178,11 @@ fn held_action(draw: &Draw, plugin: &str) -> Option<(String, Press)> {
     let sessions: u64 = sessions?.iter().sum();
     let action = text(&held["action"]);
     let Some((_, command, label)) = HELD_ACTIONS.iter().find(|(name, _, _)| *name == action) else {
-        panic!("plugin {plugin} holds an unknown action {action}");
+        // An action that the host holds and this build does not know shows no held row.
+        return crate::components::fell_back(
+            format!("plugin {plugin} holds an unknown action {action}"),
+            None,
+        );
     };
     Some((
         format!("세션 {sessions}개를 끝내고 {label}"),
@@ -1171,7 +1196,10 @@ fn held_action(draw: &Draw, plugin: &str) -> Option<(String, Press)> {
 fn setup_rows(draw: &Draw, look: &SettingsPane, item: &Value) -> Vec<impl IntoElement> {
     let command = |position: usize| match item["commands"][position].as_str() {
         Some(command) => command,
-        None => panic!("the SetupStatus item has no command {}", position + 1),
+        None => crate::components::fell_back(
+            format!("the SetupStatus item has no command {}", position + 1),
+            "",
+        ),
     };
     let state = match draw
         .model
@@ -1561,7 +1589,8 @@ fn item_row(
         }
         "Number" | "Slider" => {
             let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);
-            let shown = value.as_i64().filter(|shown| (min..=max).contains(shown))?;
+            // A stored value outside the range draws clamped, and the control records it once, as a read of runtime data.
+            let shown = value.as_i64()?;
             let field = draw.fields.settings_numbers.get(&key)?.state();
             // An entry is sent as typed; the store refuses a value that is not an integer inside the range
             // ([controls](../../../docs/spec/settings.md#controls)).
@@ -2094,20 +2123,29 @@ fn theme_row(
     let scheme = match model.shown_setting("mode").as_str() {
         Some("system") => model.appearance.clone()?,
         Some(mode) => mode.to_string(),
-        None => panic!("the shown setting mode is no text"),
+        None => crate::components::fell_back(
+            "the shown setting mode is no text".to_string(),
+            "dark".to_string(),
+        ),
     };
     let Some(themes) = declarations().setting_choices("theme") else {
-        panic!("workbench.json declares no choices of the setting theme");
+        return crate::components::fell_back(
+            "workbench.json declares no choices of the setting theme".to_string(),
+            None,
+        );
     };
     let swatches = themes
         .into_iter()
-        .map(|theme| {
+        .filter_map(|theme| {
             let theme = value_text(&theme);
             let palette = match Palette::declared(&theme, &scheme) {
                 Ok(palette) => palette,
-                Err(error) => panic!("the swatch of {theme}: {error}"),
+                Err(error) => {
+                    crate::components::draw_error(format!("the swatch of {theme}: {error}"));
+                    return None;
+                }
             };
-            ThemeSwatch {
+            Some(ThemeSwatch {
                 palette,
                 on: shown == theme.as_str(),
                 press: draw.press(
@@ -2115,7 +2153,7 @@ fn theme_row(
                     json!({"name": theme, "scope": model.settings_scope()}),
                 ),
                 name: theme.into(),
-            }
+            })
         })
         .collect();
     Some(wide_row(
@@ -2138,7 +2176,10 @@ fn core_account_list() -> Value {
         .cloned()
     {
         Some(item) => item,
-        None => panic!("workbench.json declares no AccountList on the agents page"),
+        None => crate::components::fell_back(
+            "workbench.json declares no AccountList on the agents page".to_string(),
+            Value::Null,
+        ),
     }
 }
 
@@ -2157,20 +2198,25 @@ fn account_lists(
     let model = draw.model;
     let command = |position: usize| match item["commands"][position].as_str() {
         Some(command) => command,
-        None => panic!("the AccountList item has no command {}", position + 1),
+        None => crate::components::fell_back(
+            format!("the AccountList item has no command {}", position + 1),
+            "",
+        ),
     };
     let (add, remove, login, cancel, logout) =
         (command(0), command(1), command(2), command(3), command(4));
     plugins
         .into_iter()
-        .map(|plugin| {
+        .filter_map(|plugin| {
             // The plugins are those that declare accounts, so their declaration and their row New account are read.
             let declared = match model.account_plugin(&plugin) {
                 Ok(declared) => declared,
+                // invariant: account_plugins lists only plugins that declare accounts.
                 Err(error) => panic!("the account list of {plugin}: {error}"),
             };
             let (id, kind) = match model.new_account(&plugin) {
                 Ok(fields) => fields,
+                // invariant: account_plugins lists only plugins that declare accounts, whose row new_account reads.
                 Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
             let name = match headed {
@@ -2235,7 +2281,7 @@ fn account_lists(
                     })
                     .collect(),
                 Err(error) => {
-                    return (
+                    return Some((
                         false,
                         wide_row(
                             look,
@@ -2250,9 +2296,10 @@ fn account_lists(
                             Vec::<Caption>::new(),
                         )
                         .into_any_element(),
-                    );
+                    ));
                 }
             };
+            // invariant: the shell makes the identifier field of each plugin of account_plugins before the frame draws it.
             let Some(field) = draw.fields.account_ids.get(&plugin) else {
                 panic!("the window keeps no identifier field of {plugin}");
             };
@@ -2278,6 +2325,7 @@ fn account_lists(
             // The records of the plugin were read for its rows above, so the check of the typed identifier reads them.
             let error = match model.new_account_error(&plugin) {
                 Ok(error) => error,
+                // invariant: the records of the plugin read above, or the row returned with their error before this line.
                 Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
             let form = NewAccount {
@@ -2307,10 +2355,10 @@ fn account_lists(
                 rows,
                 account_new(draw.binder, &draw.look, id_field, form),
             );
-            (
+            Some((
                 false,
                 wide_row(look, name, "", list, Vec::<Caption>::new()).into_any_element(),
-            )
+            ))
         })
         .collect()
 }
@@ -2613,6 +2661,7 @@ fn order_line(draw: &Draw, look: &SettingsPane, list: &SideList) -> Option<impl 
         let keys = SIDES
             .iter()
             .filter_map(|side| {
+                // invariant: the built-in shortcuts.json declares the toggle of each of the constant SIDES, which a test reads.
                 let row = shortcut_row(
                     declarations().shortcuts(),
                     "core.sidebar.toggle",
@@ -2622,6 +2671,7 @@ fn order_line(draw: &Draw, look: &SettingsPane, list: &SideList) -> Option<impl 
                 let key = key_text(&row.command, &row.key, MAC_KEYS).expect("shortcuts.json");
                 (!key.is_empty()).then(|| KeyPair {
                     key: key.into(),
+                    // invariant: SIDES are the four sides that side_name names.
                     label: crate::settings_sets::side_name(side)
                         .expect("a side")
                         .into(),
@@ -2762,7 +2812,9 @@ fn value_text(value: &Value) -> String {
 fn tone(name: &str) -> Tone {
     match Tone::named(name) {
         Some(tone) => tone,
-        None => panic!("no badge has the tone {name}"),
+        None => {
+            crate::components::fell_back(format!("no badge has the tone {name}"), Tone::Neutral)
+        }
     }
 }
 

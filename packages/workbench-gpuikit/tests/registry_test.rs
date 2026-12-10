@@ -410,18 +410,26 @@ fn an_element_request_is_refused_as_the_page_refuses_it() {
     );
 }
 
-/// An element name that the declaration does not hold is refused when its element is built, with the name.
+/// An element name that the declaration does not hold, as a spec of a plugin may give, keeps its name and queues its error once.
 #[test]
-#[should_panic(expected = "element name core.absent is not declared")]
-fn an_undeclared_element_name_is_refused_when_the_element_is_built() {
+fn an_undeclared_element_name_queues_its_error_when_the_element_is_built() {
+    soksak_workbench_gpuikit::components::take_draw_errors();
     let _ = Bound::absent(Rc::new(Binder::default()), "core.absent");
+    assert_eq!(
+        soksak_workbench_gpuikit::components::take_draw_errors(),
+        ["element name core.absent is not declared"]
+    );
 }
 
-/// A command that the declaration does not hold is refused when its element is built, with the command.
+/// A command that the declaration does not hold leaves the element without a command and queues its error once.
 #[test]
-#[should_panic(expected = "command core.absent is not declared")]
-fn an_undeclared_command_is_refused_when_the_element_is_built() {
+fn an_undeclared_command_queues_its_error_when_the_element_is_built() {
+    soksak_workbench_gpuikit::components::take_draw_errors();
     let _ = Bound::absent(Rc::new(Binder::default()), "core.card.tab").command("core.absent");
+    assert_eq!(
+        soksak_workbench_gpuikit::components::take_draw_errors(),
+        ["command core.absent is not declared"]
+    );
 }
 
 /// The element tree holds the declared command of each element that names one.

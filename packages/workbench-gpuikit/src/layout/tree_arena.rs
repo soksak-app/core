@@ -61,6 +61,7 @@ impl Arena {
     pub fn kid_index(&self, holder: NodeId, node: NodeId) -> usize {
         match self.kids(holder).iter().position(|kid| kid.node == node) {
             Some(at) => at,
+            // invariant: the parent index of the tree names holder as the holder of node.
             None => panic!("node {node} is no kid of its holder {holder}"),
         }
     }
@@ -68,6 +69,7 @@ impl Arena {
     pub fn kids_mut(&mut self, node: NodeId) -> &mut Vec<Kid> {
         match &mut self.items[node] {
             Item::Cut { kids, .. } => kids,
+            // invariant: callers pass only the holder of a kid, which is a cut.
             other => panic!("node {other:?} is no cut"),
         }
     }
@@ -76,6 +78,7 @@ impl Arena {
     pub fn axis(&self, node: NodeId) -> Axis {
         match &self.items[node] {
             Item::Cut { axis, .. } => *axis,
+            // invariant: callers pass only the holder of a kid, which is a cut.
             other => panic!("node {other:?} is no cut"),
         }
     }

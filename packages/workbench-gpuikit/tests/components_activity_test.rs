@@ -31,10 +31,11 @@ fn each_activity_has_its_color() {
     assert_eq!(activity_color(&p, "idle"), p.muted);
 }
 
+/// An undeclared activity, as a plugin may report, draws muted and queues its error once.
 #[test]
-#[should_panic(expected = "workbench.json declares no activity busy")]
-fn an_undeclared_activity_stops_with_its_name() {
-    activity_color(&frame_look(1.).palette, "busy");
+fn an_undeclared_activity_draws_muted() {
+    let palette = frame_look(1.).palette;
+    assert_eq!(activity_color(&palette, "busy"), palette.muted);
 }
 
 #[test]

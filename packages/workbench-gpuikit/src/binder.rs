@@ -203,6 +203,7 @@ impl Binder {
     /// close_above ends the elements above a dialog surface that open_above started.
     pub fn close_above(&self) {
         let open = self.above.get();
+        // invariant: close_above runs only in the draw function that ran open_above before it.
         assert!(open > 0, "close_above ran without open_above");
         self.above.set(open - 1);
     }
@@ -371,6 +372,7 @@ impl Binder {
     /// close_dialog ends the children of the dialog element that open_dialog started.
     pub fn close_dialog(&self) {
         let open = self.dialogs.get();
+        // invariant: close_dialog runs only in the draw function that opened the dialog before it.
         assert!(open > 0, "close_dialog ran without an open dialog");
         self.dialogs.set(open - 1);
     }
@@ -403,6 +405,7 @@ impl Binder {
         let mut frame = self.frame.borrow_mut();
         let recorded = frame
             .last_mut()
+            // invariant: every call follows the record of its element in the same draw function.
             .expect("record_focus runs after the record of its element");
         recorded.element.focus = Some(focus.clone());
     }

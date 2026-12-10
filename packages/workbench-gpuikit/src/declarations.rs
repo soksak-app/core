@@ -122,6 +122,7 @@ pub fn declarations() -> &'static Declarations {
     DECLARATIONS.get_or_init(
         || match Declarations::parse(EXPOSURE, SHORTCUTS, WORKBENCH) {
             Ok(declarations) => declarations,
+            // invariant: the built-in declarations, which a test parses; a failure is a defect of the build.
             Err(error) => panic!("{error}"),
         },
     )
@@ -537,7 +538,10 @@ impl Declarations {
     pub fn default(&self, key: &str) -> &Value {
         match self.defaults.get(key) {
             Some(value) => value,
-            None => panic!("workbench.json declares no default of the setting {key}"),
+            None => missed(
+                format!("workbench.json declares no default of the setting {key}"),
+                &Value::Null,
+            ),
         }
     }
 
@@ -554,7 +558,10 @@ impl Declarations {
     /// is_switch returns whether the setting key is a switch, whose value is a boolean (`settings.switches`).
     pub fn is_switch(&self, key: &str) -> bool {
         let Some(switches) = self.settings["switches"].as_array() else {
-            panic!("workbench.json: settings.switches is no list");
+            return missed(
+                "workbench.json: settings.switches is no list".to_string(),
+                false,
+            );
         };
         switches.iter().any(|switch| switch == key)
     }
@@ -590,18 +597,30 @@ impl Declarations {
     /// the declaration.
     pub fn setting_sides(&self) -> Vec<String> {
         let Some(orders) = self.settings["orders"].as_object() else {
-            panic!("workbench.json: settings.orders is no object");
+            return missed(
+                "workbench.json: settings.orders is no object".to_string(),
+                Vec::new(),
+            );
         };
         orders
             .values()
             .flat_map(|sides| {
                 let Some(sides) = sides.as_array() else {
-                    panic!("workbench.json: an order of settings.orders is no list");
+                    return missed(
+                        "workbench.json: an order of settings.orders is no list".to_string(),
+                        Vec::new(),
+                    );
                 };
-                sides.iter().map(|side| match side.as_str() {
-                    Some(side) => side.to_string(),
-                    None => panic!("workbench.json: a side of settings.orders is no text"),
-                })
+                sides
+                    .iter()
+                    .filter_map(|side| match side.as_str() {
+                        Some(side) => Some(side.to_string()),
+                        None => missed(
+                            "workbench.json: a side of settings.orders is no text".to_string(),
+                            None,
+                        ),
+                    })
+                    .collect()
             })
             .collect()
     }
@@ -623,9 +642,12 @@ impl Declarations {
             })?;
         match (range[0].as_f64(), range[1].as_f64()) {
             (Some(low), Some(high)) => Some((low, high)),
-            _ => {
-                panic!("workbench.json: the range of the setting {key} is {range}, not two numbers")
-            }
+            _ => missed(
+                format!(
+                    "workbench.json: the range of the setting {key} is {range}, not two numbers"
+                ),
+                None,
+            ),
         }
     }
 
@@ -716,7 +738,8 @@ impl Declarations {
     }
 
     /// scale_steps returns the steps of the scale of the declarations at the text size and the radius in points, by
-    /// [Declarations::steps_of_scale]. The declarations refused a scale that it refuses when they were read.
+    /// [Declarations::steps_of_scale]. The declarations refused a scale that it refuses when they were read; a refusal here gives no
+    /// steps and queues its error once, so each step then draws 0.
     pub fn scale_steps(&self, size: f32, radius: f32) -> HashMap<String, f32> {
         Self::steps_of_scale(&self.scale, size, radius)
             // default: none is substituted; a refused scale panics with its refusal.
@@ -741,7 +764,10 @@ impl Declarations {
         let numbers = |key: &str| -> Vec<f64> {
             match scale.get(key) {
                 Some(Value::Array(items)) => items.iter().map(|item| number(item, key)).collect(),
-                other => panic!("workbench.json: scale {key} is {other:?}, not a list"),
+                other => missed(
+                    format!("workbench.json: scale {key} is {other:?}, not a list"),
+                    Vec::new(),
+                ),
             }
         };
         let named = |value: Option<&Value>, key: &str| -> Vec<(String, f64)> {
@@ -750,7 +776,10 @@ impl Declarations {
                     .iter()
                     .map(|(name, item)| (name.clone(), number(item, key)))
                     .collect(),
-                other => panic!("workbench.json: scale {key} is {other:?}, not an object"),
+                other => missed(
+                    format!("workbench.json: scale {key} is {other:?}, not an object"),
+                    Vec::new(),
+                ),
             }
         };
         // round_to rounds value to a multiple of step, after an error of the floating point below 1e-9 is dropped.
@@ -930,24 +959,33 @@ impl Declarations {
     pub fn font_stack(&self, id: &str) -> &str {
         match self.fonts.get(id) {
             Some(stack) => stack,
-            None => panic!("workbench.json declares no font {id}"),
+            None => missed(format!("workbench.json declares no font {id}"), "system-ui"),
         }
     }
 
     /// declared_icon returns the declared icon name: its SVG elements, the box of their coordinates and its shape, which belong to
     /// the coordinates of the icon and not to a place that draws it (F1987-6.9).
     pub fn declared_icon(&self, name: &str) -> DeclaredIcon<'_> {
-        let Some(icon) = self.icons.get(name) else {
-            panic!("workbench.json declares no icon {name}")
+        // A missing icon is blank on the box of the design icons, drawn with lines.
+        let blank = DeclaredIcon {
+            svg: "",
+            view_box: "0 0 16 16",
+            shape: "stroke",
         };
-        let field = |key: &str| match icon.get(key) {
+        let Some(icon) = self.icons.get(name) else {
+            return missed(format!("workbench.json declares no icon {name}"), blank);
+        };
+        let field = |key: &str, fallback: &'static str| match icon.get(key) {
             Some(Value::String(text)) => text.as_str(),
-            _ => panic!("workbench.json: icon {name} has no text {key}"),
+            _ => missed(
+                format!("workbench.json: icon {name} has no text {key}"),
+                fallback,
+            ),
         };
         DeclaredIcon {
-            svg: field("svg"),
-            view_box: field("box"),
-            shape: field("shape"),
+            svg: field("svg", blank.svg),
+            view_box: field("box", blank.view_box),
+            shape: field("shape", blank.shape),
         }
     }
 
@@ -956,7 +994,10 @@ impl Declarations {
     pub fn icon_stroke(&self, name: &str) -> &str {
         match self.icon_strokes.get(name) {
             Some(Value::String(stroke)) => stroke,
-            _ => panic!("workbench.json declares no icon stroke {name}"),
+            _ => missed(
+                format!("workbench.json declares no icon stroke {name}"),
+                "1",
+            ),
         }
     }
 
@@ -987,8 +1028,11 @@ impl Declarations {
     pub fn card_tool(&self, name: &str) -> &str {
         match self.card_tools.get(name) {
             Some(Value::String(text)) => text,
-            Some(other) => panic!("workbench.json: cardTools {name} is {other}, not a text"),
-            None => panic!("workbench.json declares no cardTools {name}"),
+            Some(other) => missed(
+                format!("workbench.json: cardTools {name} is {other}, not a text"),
+                "",
+            ),
+            None => missed(format!("workbench.json declares no cardTools {name}"), ""),
         }
     }
 
@@ -997,8 +1041,14 @@ impl Declarations {
     pub fn activity_name(&self, activity: &str) -> &str {
         match self.activities.get(activity) {
             Some(Value::String(name)) => name,
-            Some(other) => panic!("workbench.json: activities {activity} is {other}, not a text"),
-            None => panic!("workbench.json declares no activities {activity}"),
+            Some(other) => missed(
+                format!("workbench.json: activities {activity} is {other}, not a text"),
+                "",
+            ),
+            None => missed(
+                format!("workbench.json declares no activities {activity}"),
+                "",
+            ),
         }
     }
 
