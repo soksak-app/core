@@ -96,7 +96,8 @@ test("a row of reveal that leaves takes no place until a flag or the hover of it
   assert.match(rules, /\.sample-actions\[data-selected="true"\],\.sample-actions\[data-pinned="true"\],\.sample-row:hover \.sample-actions\{display:flex\}/);
   assert.match(writerOf("mygo")(row), /\tif !\(selected \|\| pinned \|\| hovered\) \{\n\t\trow\.Hidden\(true\)\n\t\}/);
   const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
-  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|\{row\.hidden\(\)\.group_hover\("sample-row",\|style\|style\.flex\(\)\)\}\)/);
+  // A leaving row is clipped to no size, invisible at rest, and restored to natural size under group hover.
+  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|\{row\.w_0\(\)\.h_0\(\)\.overflow_hidden\(\)\.invisible\(\)\.group_hover\("sample-row",\|style\|crate::components::natural_size\(style\.visible\(\)\)\)\}\)/);
   refused(actions({ leave: 1 }), /the look reveal leave is not true/);
 });
 
@@ -116,7 +117,7 @@ test("a row of reveal of no group shows by its flags only, on every host", () =>
   assert.ok(go.includes("func (s *Shell) sampleActions(c *ui.Context, items func(), selected, pinned bool) {"), go);
   assert.match(go, /\tif !\(selected \|\| pinned\) \{\n\t\trow\.Hidden\(true\)\n\t\}/);
   const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
-  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|row\.hidden\(\)\)/);
+  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|\{row\.w_0\(\)\.h_0\(\)\.overflow_hidden\(\)\}\)/);
   assert.doesNotMatch(rust, /group_hover/);
 });
 
@@ -136,7 +137,7 @@ test("a row of reveal may show by the hover of the part it names and by the focu
   assert.ok(go.includes("\tif !(hovered) {\n\t\trow.Hidden(true)\n\t}"), go);
   const rust = writerOf("gpuikit")(read(fold())).replace(/\s+/g, "");
   assert.ok(rust.includes(".when(!(within),|row|{"), rust);
-  assert.ok(rust.includes('group_hover("sample-card",|style|style.flex())'), rust);
+  assert.ok(rust.includes('group_hover("sample-card",|style|crate::components::natural_size(style.visible())'), rust);
 });
 
 // The of of a reveal names any part of the spec: the row shows while the pointer is over the element of that part, keyed by its page class,

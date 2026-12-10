@@ -13187,18 +13187,19 @@ function rustRow(component) {
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it (F1987-6.67).
   if (look.reveal !== undefined) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
-    // A row that leaves takes no place, display none, until the hover of its group shows it as a flex row (F1987-25.12).
+    // A row that leaves keeps its children laid out and prepainted at the natural size; visibility hides its drawing at rest and the
+    // group hover makes them visible without a display change between prepaint and paint.
     const leave = look.reveal.leave === true;
     // A hover look draws the border and the background of the row over the group hover (F1987-42.19).
     const hoverLook = look.reveal.hoverLook ?? {};
     const look_ = [...(hoverLook.border === undefined ? [] : [".border(self.look.palette.bw)", ".border_dashed()", `.border_color(${rustColor(component, hoverLook.border)})`]), ...(hoverLook.background === undefined ? [] : [`.bg(${rustColor(component, hoverLook.background)})`])].join("");
-    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| style.${leave ? "flex()" : "opacity(1.)"}${look_})`;
-    const rest = leave ? "row.hidden()" : "row.opacity(0.)";
+    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| ${leave ? `crate::components::natural_size(style.visible()${look_})` : `style.opacity(1.)${look_}`})`;
+    const rest = leave ? "row.w_0().h_0().overflow_hidden().invisible()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
     // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
     const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(look.reveal.focus !== undefined ? ["within"] : [])];
     // A row with no flag shows by the group hover alone: its rest is set on the row, with no condition of no term.
-    if (terms.length === 0) calls.push(`.${leave ? "hidden()" : "opacity(0.)"}${hover}`);
+    if (terms.length === 0) calls.push(`.${leave ? "w_0().h_0().overflow_hidden()" : "opacity(0.)"}${hover}`);
     else calls.push(`.when(!(${terms.join(" || ")}), |row| {`, ...shown, "})");
   }
   // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of
