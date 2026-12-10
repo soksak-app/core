@@ -910,6 +910,17 @@
         {
           "name": "item",
           "kind": "item"
+        },
+        {
+          "name": "side",
+          "kind": "choice",
+          "values": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "default": "top"
         }
       ],
       "parts": {
@@ -958,6 +969,22 @@
       ],
       "behaviors": [
         "press"
+      ],
+      "modifiers": [
+        {
+          "modifier": "side",
+          "value": "left",
+          "look": {
+            "writing": "vertical"
+          }
+        },
+        {
+          "modifier": "side",
+          "value": "right",
+          "look": {
+            "writing": "vertical"
+          }
+        }
       ],
       "targets": {
         "page": {

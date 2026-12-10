@@ -423,6 +423,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 button.sidebar-edge__button{display:flex;align-items:center;gap:var(--u-2);padding:0 var(--u-4) 0 var(--u-4);border:var(--bw) solid transparent;background:none;border-radius:var(--r-2);color:var(--fg3);cursor:pointer}
 button.sidebar-edge__button > svg{width:var(--card-icon);height:var(--card-icon);flex:none}
 .sidebar-edge__button__label{font-size:var(--text-caption);flex:none;white-space:nowrap}
+button.sidebar-edge__button[data-side="left"]{writing-mode:vertical-rl}
+button.sidebar-edge__button[data-side="right"]{writing-mode:vertical-rl}
 button.sidebar-edge__button:hover{color:var(--fg);background:var(--acc-soft);border-color:var(--focus)}
 button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end sidebarEdgeButton */

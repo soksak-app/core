@@ -54,7 +54,7 @@ func (s *Shell) drawWorkArea(c *ui.Context, width, height float32) {
 					continue
 				}
 				s.sidebarEdge(c, func() {
-					s.sidebarEdgeButton(c, "core.sidebar.edge", "core.settings.change", sideNames[side], "plus", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
+					s.sidebarEdgeButton(c, "core.sidebar.edge", "core.settings.change", sideNames[side], "plus", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)}, side)
 				}, side, inArea)
 			}
 		})

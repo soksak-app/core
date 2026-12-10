@@ -1338,6 +1338,7 @@ pub struct SidebarEdgeButton {
     label: SharedString,
     icon: SharedString,
     item: SharedString,
+    side: SharedString,
     look: FrameLook,
     press: Option<Press>,
     commands: crate::settings_controls::Gestures,
@@ -1350,6 +1351,7 @@ impl SidebarEdgeButton {
         label: impl Into<SharedString>,
         icon: impl Into<SharedString>,
         item: impl Into<SharedString>,
+        side: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -1358,6 +1360,7 @@ impl SidebarEdgeButton {
             label: label.into(),
             icon: icon.into(),
             item: item.into(),
+            side: side.into(),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -1417,6 +1420,8 @@ impl SidebarEdgeButton {
             .cursor_pointer()
             .on_hover(on_hover)
             .flex()
+            .when(&*self.side == "left", |row| row.flex_col())
+            .when(&*self.side == "right", |row| row.flex_col())
             .items_center()
             .gap(self.look.step("u-2"))
             .group("sidebarEdgeButton")
@@ -1453,7 +1458,15 @@ impl SidebarEdgeButton {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-caption-at-base"))
-                    .child(self.label.clone()),
+                    .when(&*self.side == "left", |text| {
+                        text.children(self.label.chars().map(|c| div().child(c.to_string())))
+                    })
+                    .when(&*self.side == "right", |text| {
+                        text.children(self.label.chars().map(|c| div().child(c.to_string())))
+                    })
+                    .when(!(&*self.side == "left" || &*self.side == "right"), |text| {
+                        text.child(self.label.clone())
+                    }),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())

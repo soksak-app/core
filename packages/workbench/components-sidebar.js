@@ -185,10 +185,11 @@ export function sidebarEdgePlace(el, { side = "left" } = {}) {
 // generated:end sidebarEdge
 // generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in one line and takes the focus; its name stands fg3 at rest and fg on hover in the document doc, showing label, exposed as the element name. */
-export function sidebarEdgeButtonElement(doc, { name, label, icon, item = "" } = {}) {
+export function sidebarEdgeButtonElement(doc, { name, label, icon, item = "", side = "top" } = {}) {
   const el = doc.createElement("button");
   el.className = "sidebar-edge__button";
   el.type = "button";
+  el.dataset.side = side;
   el.dataset.expose = name;
   if (item !== "") el.dataset.key = item;
   el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));

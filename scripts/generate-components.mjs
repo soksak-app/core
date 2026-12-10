@@ -2996,6 +2996,15 @@ export function readSpec(spec, declaration) {
       for (const key of Object.keys(modifier.look)) {
         // A modifier of a field may color the ring of its focus, as the invalid field rings in no (F1987-6.38).
         if (key === "slot" || key === "wrap" || (key === "ring" && kind === "field")) continue;
+        // writing vertical stacks the label of a button of children one character per line and lays the children in a column, as the
+        // edge of a hidden side stands on its left or right side (F1987-42.20).
+        if (key === "writing") {
+          if (modifier.look.writing !== "vertical") refuse(name, `${where} writing ${modifier.look.writing} is not vertical`);
+          if (kind !== "button" || childrenOf(component) === undefined) refuse(name, `${where} writing needs a button of children`);
+          // The vertical variable is declared by the pressed element, which a button of named children does not draw.
+          if (!component.behaviors.includes("press") || namedChildren(component)) refuse(name, `${where} writing needs a pressed button of children, which names none of them`);
+          continue;
+        }
         if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && !FONT_KEYS.includes(key) && key !== "alignSelf") {
           refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, ...FONT_KEYS, "alignSelf"].join(", ").replace(/, (\w+)$/, " and $1")}`);
         }
@@ -3003,7 +3012,7 @@ export function readSpec(spec, declaration) {
       // A modifier aligns the part itself, as the room ends the bubble of its owner (F1987-6.84); a row draws no modifier.
       selfAlign(where, modifier.look);
       // The width fill is the width of the container, which a modifier takes beside the width steps.
-      const { background, border, size, height, square, slot, ring, alignSelf, wrap, ...rest } = modifier.look;
+      const { background, border, size, height, square, slot, ring, alignSelf, wrap, writing, ...rest } = modifier.look;
       if (ring !== undefined) {
         color(`${where} ring`, ring);
         if (component.look.border === undefined) refuse(name, `${where} ring needs a field of a border, which draws its focus`);
@@ -8376,6 +8385,8 @@ function pageOver(component, look) {
   if (look.underline === true) out.push("text-decoration:underline");
   if (look.background !== undefined) out.push(`background:${pageColor(component, look.background)}`);
   if (look.border !== undefined) out.push(`border-color:${pageColor(component, look.border)}`);
+  // writing vertical sets the writing mode of the box, whose text and items then run down the page (F1987-42.20).
+  if (look.writing === "vertical") out.push("writing-mode:vertical-rl");
   if (look.opacity !== undefined) out.push(`opacity:var(--${look.opacity})`);
   if (look.cursor !== undefined) out.push(`cursor:${look.cursor}`);
   if (look.strike === true) out.push("text-decoration:line-through");
@@ -10095,9 +10106,13 @@ function goChildLines(component, child, indent, context) {
       + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.gap === undefined ? "" : goGapChain(look, length)}${role}.Children(func() {`;
     return [head, ...child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context)), `${indent}})`];
   }
-  return [`${indent}ui.Text(${goChildAt(child, item)}, ${child.text})`
+  const textOf = (text) => `ui.Text(${goChildAt(child, item)}, ${text})`
     + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, child.look.weight === undefined ? weightValue : undefined, context.sized, undefined, framed)}`
-    + `.TextColor(${tint(child.look.color)})`];
+    + `.TextColor(${tint(child.look.color)})`;
+  // A text while vertical draws one character per line, as the label of a left or right edge does (F1987-42.20).
+  if (context.vertical !== undefined) return [`${indent}if ${context.vertical} {`, `${indent}\tfor _, r := range ${child.text} {`, `${indent}\t\t${textOf("string(r)")}`, `${indent}\t}`,
+    `${indent}} else {`, `${indent}\t${textOf(child.text)}`, `${indent}}`];
+  return [`${indent}${textOf(child.text)}`];
 }
 
 /**
@@ -10368,7 +10383,10 @@ function goTextMethod(component) {
   // An icon child is a ui.Icon of the declared icon at its named stroke and size, in the color of the button.
   // An icon of a color of its own draws in it, and an icon that turns turns by its angle while its flag is set; mygo turns it at once.
   // The svg child of a button is as wide as the slot of a modifier, and a named one is labelled by the text of the button.
-  const context = { colorValue, weightValue, framed, item, sized: sized ? sizeName : undefined, svgWidth: slotted.length > 0 ? "slot" : undefined, svgLabel: text.name };
+  // A modifier that writes vertical is chosen by its condition, which the variable vertical holds in the Go method (F1987-42.20).
+  const writing = overs.some((each) => each.state === undefined && each.look.writing !== undefined);
+  const context = { colorValue, weightValue, framed, item, sized: sized ? sizeName : undefined, svgWidth: slotted.length > 0 ? "slot" : undefined, svgLabel: text.name,
+    vertical: writing ? "vertical" : undefined };
   const iconLine = (child, indent = "\t\t") => goChildLines(component, child, indent, context)[0];
   // A named child is drawn under its element name, bound apart by the item of the button (F1987-6.35).
   const childAt = (child) => goChildAt(child, item);
@@ -10474,7 +10492,11 @@ function goTextMethod(component) {
       lines.push("\t\trow.Children(func() {", ...bodyLines("\t\t\t"), "\t\t})", "\t})", ...(focus ? [`\treturn ${local}`] : []), "}");
       return lines.join("\n");
     }
+    // A modifier that writes vertical sets the variable vertical before the pressed element, which then lays its children in a column.
+    const vertical = overs.filter((each) => each.state === undefined && each.look.writing !== undefined);
+    if (vertical.length > 0) lines.push("\tvertical := false", ...vertical.flatMap((each) => [`\tif ${each.go} {`, "\t\tvertical = true", "\t}"]));
     lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}${goSelf(look)}`);
+    if (vertical.length > 0) lines.push("\tif vertical {", `\t\t${local}.Column()`, "\t}");
     // An optional title is the tooltip of the element while it is given.
     if (title?.optional) lines.push(`\tif ${title.name} != "" {`, `\t\t${local}.Tooltip(${title.name})`, "\t}");
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system, at the corner of the part.
@@ -12767,8 +12789,15 @@ function rustChain(head, calls, indent) {
  * The calls of a text child in gpuikit, shared by a button and a row (F1987-18.00): its place at the end, its own look and its text; a
  * text of a row takes fg when it names no color, as a row has none.
  */
-const rustTextCalls = (component, child, fill) => [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""),
-  ...(fill !== undefined && child.look.color === undefined ? [`.text_color(${fill})`] : []), `.child(self.${child.text}.clone())`];
+const rustTextCalls = (component, child, fill) => {
+  // A text while a modifier writes vertical draws one character per line, and the plain text otherwise (F1987-42.20).
+  const writing = overLooks(component).filter((each) => each.state === undefined && each.look.writing !== undefined);
+  const text = writing.length === 0 ? [`.child(self.${child.text}.clone())`]
+    : [...writing.map((each) => `.when(${each.rust}, |text| text.children(self.${child.text}.chars().map(|c| div().child(c.to_string()))))`),
+      `.when(!(${writing.map((each) => each.rust).join(" || ")}), |text| text.child(self.${child.text}.clone()))`];
+  return [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""),
+    ...(fill !== undefined && child.look.color === undefined ? [`.text_color(${fill})`] : []), ...text];
+};
 
 /**
  * The expression of a nested part of a row in gpuikit as lines of an indent of its own, ended by the calls of tail (F1987-18.00): a text is
@@ -14067,7 +14096,9 @@ function rustTextComponent(component) {
   if (press && hoverColor !== undefined && (childrenOf(component) ?? []).some((child) => child.kind === "icon" || child.kind === "svg")) lines.push("            .on_hover(on_hover)");
   // A button of children lays them in a row at its center, its gap apart.
   if (childrenOf(component) !== undefined) {
-    lines.push("            .flex()", ...(look.direction === "column" ? ["            .flex_col()"] : []), "            .items_center()", ...(look.fixed === true ? ["            .flex_none()"] : []),
+    // A modifier that writes vertical lays the children in a column, one under the other, as the edge of a left or right side is written (F1987-42.20).
+    const writing = overLooks(component).filter((each) => each.state === undefined && each.look.writing !== undefined);
+    lines.push("            .flex()", ...(look.direction === "column" ? ["            .flex_col()"] : []), ...writing.map((each) => `            .when(${each.rust}, |row| row.flex_col())`), "            .items_center()", ...(look.fixed === true ? ["            .flex_none()"] : []),
       ...(look.gap === undefined ? [] : [`            .gap(${isStep(look.gap) ? `self.look.step(${JSON.stringify(look.gap)})` : `self.look.length(${JSON.stringify(look.gap)})`})`]));
     // A part whose hover colors an icon child is the group of that hover.
     if (hoverColor !== undefined && childrenOf(component).some((child) => child.kind === "icon")) lines.push(`            .group(${JSON.stringify(component.name)})`);

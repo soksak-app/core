@@ -853,7 +853,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.sidebarEdge(c, children, specTextOr(n, "side", "left"), specFlag(n, "hovered"))
 	}
 	kinds["sidebarEdgeButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.sidebarEdgeButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), n.Item, specParams(n, "press"))
+		s.sidebarEdgeButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), n.Item, specParams(n, "press"), specTextOr(n, "side", "top"))
 	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)
