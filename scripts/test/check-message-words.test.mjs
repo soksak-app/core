@@ -3,7 +3,7 @@
 // made the rule, so a commit that skipped the commit-msg hook is refused before a release, and no message before the rule is read.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -44,4 +44,23 @@ test("make check-commits runs the range check, and the base commit of the script
   for (const spec of ["docs/spec/installation.md", "docs/spec/installation.ko.md"]) {
     assert.ok(readFileSync(join(ROOT, spec), "utf8").includes(base.slice(0, 10)), `${spec} names the base commit ${base.slice(0, 10)}`);
   }
+});
+
+// The commit-msg hook refuses a subject line above 60 characters, the whole line with its type, scope and identifier, whichever kit the
+// checkout installed: the kit 0.0.24 that the lock pins counts only the text of the subject, so a line of 70 characters passed (27.84).
+test("the hook form refuses a subject line above 60 characters and takes one of 60", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "soksak-subject-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const run = (subject) => {
+    const file = join(folder, "message");
+    writeFileSync(file, `${subject}\n\nThe step gives the host its value.\n`);
+    return spawnSync("node", [SCRIPT, file], { cwd: ROOT, encoding: "utf8" });
+  };
+  const long = "fix(declaration): Drop the chrome metrics nothing draws (#F1987-27.84)";
+  const refused = run(long);
+  assert.equal(refused.status, 1, refused.stderr);
+  assert.match(refused.stderr, /subject line is 70 characters, above 60/);
+  const sixty = "fix(declaration): Drop the chrome metrics nothing (#F1987-1)";
+  assert.equal(sixty.length, 60);
+  assert.equal(run(sixty).status, 0);
 });
