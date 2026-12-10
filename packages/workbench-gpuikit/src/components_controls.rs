@@ -160,7 +160,7 @@ impl Button {
 }
 
 impl RenderOnce for Button {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(mut self, _: &mut Window, _: &mut App) -> impl IntoElement {
         if self.icon_only && self.icon.is_none() {
             // An icon-only button without an icon shows its label.
             self.icon_only = crate::components::fell_back(

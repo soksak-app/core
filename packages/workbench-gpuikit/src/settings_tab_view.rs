@@ -2126,7 +2126,7 @@ fn theme_row(
     };
     let swatches = themes
         .into_iter()
-        .map(|theme| {
+        .filter_map(|theme| {
             let theme = value_text(&theme);
             let palette = match Palette::declared(&theme, &scheme) {
                 Ok(palette) => palette,
@@ -2135,7 +2135,7 @@ fn theme_row(
                     return None;
                 }
             };
-            ThemeSwatch {
+            Some(ThemeSwatch {
                 palette,
                 on: shown == theme.as_str(),
                 press: draw.press(
@@ -2143,7 +2143,7 @@ fn theme_row(
                     json!({"name": theme, "scope": model.settings_scope()}),
                 ),
                 name: theme.into(),
-            }
+            })
         })
         .collect();
     Some(wide_row(
@@ -2197,7 +2197,7 @@ fn account_lists(
         (command(0), command(1), command(2), command(3), command(4));
     plugins
         .into_iter()
-        .map(|plugin| {
+        .filter_map(|plugin| {
             // The plugins are those that declare accounts, so their declaration and their row New account are read.
             let declared = match model.account_plugin(&plugin) {
                 Ok(declared) => declared,
@@ -2277,7 +2277,7 @@ fn account_lists(
                     })
                     .collect(),
                 Err(error) => {
-                    return (
+                    return Some((
                         false,
                         wide_row(
                             look,
@@ -2292,7 +2292,7 @@ fn account_lists(
                             Vec::<Caption>::new(),
                         )
                         .into_any_element(),
-                    );
+                    ));
                 }
             };
             let Some(field) = draw.fields.account_ids.get(&plugin) else {
@@ -2357,10 +2357,10 @@ fn account_lists(
                 rows,
                 account_new(draw.binder, &draw.look, id_field, form),
             );
-            (
+            Some((
                 false,
                 wide_row(look, name, "", list, Vec::<Caption>::new()).into_any_element(),
-            )
+            ))
         })
         .collect()
 }
@@ -2548,7 +2548,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
         .map(|(index, side)| {
             let side = text(side);
             let name = crate::settings_sets::side_name(side)
-                .unwrap_or_else(|error| crate::components::fell_back(format!("the order {}: {error}", list.order), side.to_string()));
+                .unwrap_or_else(|error| crate::components::fell_back(format!("the order {}: {error}", list.order), ""));
             let up = (index > 0).then(|| change(&list.order, swapped(index - 1, index)));
             let down = (index + 1 < order.len()).then(|| change(&list.order, swapped(index, index + 1)));
             let mut row = OrderItem::new(name, up, down);

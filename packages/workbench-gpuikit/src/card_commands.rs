@@ -1693,10 +1693,10 @@ impl Model {
         let frame = applied.frame()?;
         let lengths = picker_lengths(frame.size, f32::from(frame.palette.r), frame.frame);
         let number = |name: &str| {
-            f64::from(f32::from(*lengths.get(name).unwrap_or_else(|| {
+            f64::from(f32::from(lengths.get(name).copied().unwrap_or_else(|| {
                 crate::components::fell_back(
                     format!("the picker has no length {name}"),
-                    &gpui_kit::px(0.),
+                    gpui_kit::px(0.),
                 )
             })))
         };

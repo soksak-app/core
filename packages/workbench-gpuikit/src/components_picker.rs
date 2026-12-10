@@ -98,10 +98,10 @@ impl Lengths {
     }
 
     fn get(&self, name: &str) -> Pixels {
-        *self.0.get(name).unwrap_or_else(|| {
+        self.0.get(name).copied().unwrap_or_else(|| {
             crate::components::fell_back(
                 format!("the picker has no length {name}"),
-                &gpui_kit::px(0.),
+                gpui_kit::px(0.),
             )
         })
     }
