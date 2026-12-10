@@ -196,6 +196,7 @@ func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
 // generated:end sidebarHeadLayout
 // generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
+// hovered is the hover of the part cardFrame, which the caller passes; the row shows while it holds.
 // sidebarFoldHold draws the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the
 // sidebar card or the keyboard focus is in it, keyed by its side: a row of no element name, and children draws its items.
 func (s *Shell) sidebarFoldHold(c *ui.Context, item string, children func(), hovered bool) {

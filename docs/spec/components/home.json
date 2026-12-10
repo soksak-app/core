@@ -1037,7 +1037,8 @@
             "selected",
             "pinned"
           ],
-          "hover": "home-row"
+          "on": "hover",
+          "of": "homeRow"
         }
       },
       "states": [],

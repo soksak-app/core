@@ -416,7 +416,7 @@ test("every host draws the key hints of the footer from the spec, and homeHint, 
 test("the buttons of a row are homeRowActions, a row shown while the row is selected or pinned or while the pointer is over home-row", () => {
   const actions = repositorySpec().find((component) => component.name === "homeRowActions");
   assert.ok(actions, "the spec has homeRowActions");
-  assert.deepEqual(actions.look.reveal, { flags: ["selected", "pinned"], hover: "home-row" });
+  assert.deepEqual(actions.look.reveal, { flags: ["selected", "pinned"], on: "hover", of: "homeRow", group: "home-row" });
   assert.equal(actions.look.gap, "home-ra-gap");
 });
 

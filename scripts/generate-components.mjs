@@ -686,6 +686,20 @@ const mixedTone = (param) => {
 const withMixTones = (component) => (component.params.some((param) => param.kind === "tone" && param.mix !== undefined)
   ? { ...component, params: component.params.map((param) => (param.kind === "tone" && param.mix !== undefined ? mixedTone(param) : param)) } : component);
 
+// readReveals resolves the of of a row of reveal to the part of the spec that it names, and keeps the page class of that part as the group
+// of the reveal: the page reads it in the selector of the hover, gpuikit keys its group hover by it, and mygo takes the hover of that part
+// as the parameter hovered (F1987-6.67). A part of the spec that has no page class names no group.
+const readReveals = (components) => components.map((component) => {
+  const reveal = component.look?.reveal;
+  if (reveal?.of === undefined) return component;
+  const holder = components.find((other) => other.name === reveal.of);
+  if (holder === undefined) refuse(component.name, `the look reveal of ${reveal.of} is no component of the spec`);
+  if (holder.name === component.name) refuse(component.name, "the look reveal of names the row itself");
+  const group = holder.targets?.page?.class;
+  if (typeof group !== "string" || !/^[a-z][a-z0-9-]*$/.test(group)) refuse(component.name, `the look reveal of ${reveal.of} has no page class`);
+  return { ...component, look: { ...component.look, reveal: { ...reveal, group } } };
+});
+
 export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
@@ -716,7 +730,7 @@ export function readSpec(spec, declaration) {
   // The row boxes that a List names, parts of it and no kinds of their own.
   const rowBoxes = new Set(spec.components.flatMap((component) => [component.parts?.rows, component.parts?.scroll].filter((part) => typeof part === "string")));
   const held = holdersOf(spec.components);
-  return readBars(held.map((component) => {
+  return readReveals(readBars(held.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
@@ -2150,31 +2164,35 @@ export function readSpec(spec, declaration) {
         if (component.targets?.page?.class !== value.group) refuse(name, "the look group is the page class of the row, which the hover of its reveal rows reads");
         if (component.parts.children === undefined || rowChildren(component) !== undefined) refuse(name, "a row of a group gives its children parameter the hover");
       }
-      // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
-      // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
+      // reveal names the flags that show the row and, by on hover and of, the part whose hover shows it: the page class of that part is the
+      // group that the page reads, the hover that mygo takes as the parameter hovered, and the group of gpuikit (F1987-6.67). readReveals
+      // resolves of to the part of the spec and keeps its page class.
       // scrollInto names a flag that scrolls the row into the view that holds it, as the shown entry of the notice center (F1987-42.03).
       if (value.scrollInto !== undefined && params.get(value.scrollInto)?.kind !== "flag") refuse(name, `the look scrollInto ${value.scrollInto} is no flag parameter`);
       if (value.reveal !== undefined) {
-        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover", "leave", "focus"]);
+        onlyKeys(name, "the look reveal", value.reveal, ["flags", "on", "of", "leave", "focus"]);
         // focus: the row shows while the keyboard focus is inside it, as the close mark of a tab of the project column (F1987-34.27);
         // gpuikit keeps the focus handle of the row by its item, so each row of a list holds its own.
-        // focus group: the focus inside the group of the hover shows the row, as the fold of a sidebar head shows while its card holds the
+        // focus group: the focus inside the part of of shows the row, as the fold of a sidebar head shows while its card holds the
         // focus (F1987-35.24); mygo takes it in hovered, and gpuikit, which keeps no focus of a group, the focus of the row.
         if (value.reveal.focus !== undefined && value.reveal.focus !== true && value.reveal.focus !== "group") refuse(name, "the look reveal focus is not true");
-        if (value.reveal.focus === "group" && value.reveal.hover === undefined) refuse(name, "the look reveal focus group needs a hover");
+        if (value.reveal.focus === "group" && value.reveal.of === undefined) refuse(name, "the look reveal focus group needs of");
         if (value.reveal.focus !== undefined && !component.params.some((param) => param.kind === "item")) refuse(name, "a row of reveal focus is keyed by an item parameter");
         // leave: the row takes no place until it shows, as the fold of a sidebar head outside a hovered card (F1987-25.12).
         if (value.reveal.leave !== undefined && value.reveal.leave !== true) refuse(name, "the look reveal leave is not true");
         if (value.reveal.leave === true && value.columns !== undefined) refuse(name, "a row of reveal that leaves is a flex row, not a grid");
         // A reveal without a hover shows the row by its flags alone (F1987-30.14); a hover or the focus may show a row of no flag.
         if (!Array.isArray(value.reveal.flags)) refuse(name, "the look reveal needs flags");
-        if (value.reveal.flags.length === 0 && value.reveal.hover === undefined && value.reveal.focus === undefined) refuse(name, "the look reveal needs flags, a hover or the focus");
+        if (value.reveal.flags.length === 0 && value.reveal.of === undefined && value.reveal.focus === undefined) refuse(name, "the look reveal needs flags, a hover or the focus");
         for (const [at, flag] of value.reveal.flags.entries()) {
           if (params.get(flag)?.kind !== "flag") refuse(name, `the look reveal flag ${flag} is no flag parameter`);
           if (value.reveal.flags.indexOf(flag) !== at) refuse(name, `the look reveal names the flag ${flag} twice`);
         }
-        if (value.reveal.hover !== undefined && (typeof value.reveal.hover !== "string" || !/^[a-z][a-z0-9-]*$/.test(value.reveal.hover))) refuse(name, `the look reveal hover ${value.reveal.hover} is no group name`);
-        if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of its group");
+        if (value.reveal.on !== undefined && value.reveal.on !== "hover") refuse(name, `the look reveal on ${value.reveal.on} is not hover`);
+        if (value.reveal.of !== undefined && value.reveal.on === undefined) refuse(name, "the look reveal of needs on hover");
+        if (value.reveal.on !== undefined && value.reveal.of === undefined) refuse(name, "the look reveal on needs of");
+        if (value.reveal.of !== undefined && (typeof value.reveal.of !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.reveal.of))) refuse(name, `the look reveal of ${value.reveal.of} is no component name`);
+        if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of the part of its of");
       }
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
@@ -3106,7 +3124,7 @@ export function readSpec(spec, declaration) {
     // The percentages of the place are read here, at generation, for the Go and Rust setters (F1987-42.17).
     const percents = component.place === undefined ? {} : placePercentsOf(component.place, component.modifiers ?? [], chrome);
     return Object.keys(percents).length === 0 ? out : { ...out, placePercents: percents };
-  }).map(withMixTones), tokens);
+  }).map(withMixTones), tokens));
 }
 
 // ---- bars ----------------------------------------------------------------------------------------------------------------------------
@@ -8719,13 +8737,13 @@ function pagePartRules(component) {
         ...(maxHeight === undefined ? [] : [`max-height:${height}`])].join(";")}}`;
     });
     states.push(...bounds);
-    // A row of reveal is at no opacity until a flag of it or the hover of the holder of its group shows it (F1987-6.67).
+    // A row of reveal is at no opacity until a flag of it or the hover of the part of its of shows it (F1987-6.67).
     const { reveal } = look;
     // A row of reveal that leaves takes no place until it shows (F1987-25.12).
     if (reveal !== undefined) out.push(reveal.leave === true ? "display:none" : "opacity:0");
     const shown = reveal === undefined ? []
-      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), ...(reveal.hover === undefined ? [] : [`.${reveal.hover}:hover ${selector}`]), ...(reveal.focus === true ? [`${selector}:focus-within`] : []),
-        ...(reveal.focus === "group" ? [`.${reveal.hover}:focus-within ${selector}`] : [])].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
+      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), ...(reveal.of === undefined ? [] : [`.${reveal.group}:hover ${selector}`]), ...(reveal.focus === true ? [`${selector}:focus-within`] : []),
+        ...(reveal.focus === "group" ? [`.${reveal.group}:focus-within ${selector}`] : [])].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
@@ -9751,7 +9769,8 @@ function goRow(component) {
   const depth = paramsOf(component, "depth")[0]?.name;
   if (depth !== undefined) params.push([depth, "int"]);
   const { reveal } = look;
-  if (reveal?.hover !== undefined) params.push(["hovered", "bool"]);
+  // The hover of the part of the of of a row of reveal comes in as hovered, the one parameter for it whatever part it names (F1987-6.67).
+  if (reveal?.of !== undefined) params.push(["hovered", "bool"]);
   const bare = component.element === null;
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
@@ -9976,7 +9995,7 @@ function goRow(component) {
   const placed = component.parts.placed === true;
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
-  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, ...(reveal.hover === undefined ? [] : ["hovered"]), ...(reveal.focus === true ? ["row.FocusWithin()"] : [])].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
+  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, ...(reveal.of === undefined ? [] : ["hovered"]), ...(reveal.focus === true ? ["row.FocusWithin()"] : [])].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
   // A row of nested parts draws them in the order of the spec, each text and icon in the color fg, as a row has no color (F1987-18.00).
   const list = rowChildren(component);
   // A row that wraps at a basis puts each nested part and each part of the slot in a box of the basis (F1987-27).
@@ -13097,7 +13116,7 @@ function rustRow(component) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
     // A row that leaves takes no place, display none, until the hover of its group shows it as a flex row (F1987-25.12).
     const leave = look.reveal.leave === true;
-    const hover = look.reveal.hover === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
+    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
     const rest = leave ? "row.hidden()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
     // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
@@ -14633,13 +14652,20 @@ const contextNamed = (write, style) => (component) => {
     : `${style} ${flags.join(" and ")} ${flags.length === 1 ? "is the flag" : "are the flags"} of its holder, which the caller passes; nothing is inherited.\n${text}`;
 };
 
+// goHovered documents the parameter hovered of a row of reveal: the hover of the part that its of names, which its caller passes (F1987-6.67).
+const goHovered = (component) => {
+  const text = contextNamed(goMethod, "//")(component);
+  const reveal = component.look?.reveal;
+  return reveal?.of === undefined ? text : `// hovered is the hover of the part ${reveal.of}, which the caller passes; the row shows while it holds.\n${text}`;
+};
+
 /** A component, or a family name that stands for a component of that family without a files map. */
 const asComponent = (component) => (typeof component === "string" ? { name: component, family: component } : component);
 
 export const TARGETS = Object.freeze([
   { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed(pageFactory, "//") },
   { target: "page", file: (component) => componentFile(asComponent(component), "css"), comment: "css", write: pageRules },
-  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: contextNamed(goMethod, "//") },
+  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: goHovered },
   { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustComponent(component)), "///") },
   { target: "plugin", file: (component) => pluginFile("ui-elements.js")(asComponent(component).family), comment: "js", write: pluginElement },
   { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(asComponent(component).family), comment: "js", write: pluginTypes },

@@ -143,8 +143,8 @@ test("a row of reveal may show by the hover of the part it names and by the focu
 // whether or not the part is a row of a group of its own.
 test("a row of reveal of a part shows while the pointer is over the page class of that part", () => {
   const frame = { ...holder("sampleFrame", "sample-frame"), look: {} };
-  const row = readSpec({ components: [...holders, frame, actions({ flags: [], of: "sampleFrame" })] }, DECLARATION).at(-1);
-  assert.deepEqual(row.look.reveal, { flags: [], on: "hover", of: "sampleFrame", group: "sample-frame" });
-  assert.ok(writerOf("page", 1)(row).includes(".sample-frame:hover .sample-actions{opacity:var(--opaque)}"), writerOf("page", 1)(row));
+  const row = readSpec({ components: [...holders, frame, actions({ of: "sampleFrame" })] }, DECLARATION).at(-1);
+  assert.deepEqual(row.look.reveal, { flags: ["selected", "pinned"], on: "hover", of: "sampleFrame", group: "sample-frame" });
+  assert.ok(writerOf("page", 1)(row).includes(',.sample-frame:hover .sample-actions{opacity:var(--opaque)}'), writerOf("page", 1)(row));
   assert.ok(writerOf("gpuikit")(row).includes('group_hover("sample-frame", |style| style.opacity(1.))'), writerOf("gpuikit")(row));
 });

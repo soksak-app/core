@@ -185,7 +185,8 @@
         "align": "center",
         "reveal": {
           "flags": [],
-          "hover": "card",
+          "on": "hover",
+          "of": "cardFrame",
           "focus": "group",
           "leave": true
         }
