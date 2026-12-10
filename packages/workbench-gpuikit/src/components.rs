@@ -324,6 +324,7 @@ pub fn accessible(
         "tablist" => Role::TabList,
         "tab" => Role::Tab,
         "dialog" => Role::Dialog,
+        "textbox" => Role::TextInput,
         _ => Role::Unknown,
     };
     element.test_support().role(role).aria_label(label)

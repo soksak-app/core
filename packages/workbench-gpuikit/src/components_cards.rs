@@ -1003,6 +1003,7 @@ impl RenderOnce for TabRenameField {
         let cancel = self.cancel.clone();
         let start = declarations().length("tab-pad-x") - p.bw - look.length("bar-tab-root-pad");
         let field = div()
+            .id(ElementId::Name(format!("{}/rename/box", self.name).into()))
             .flex()
             .items_center()
             .when(self.grow, |field| {
@@ -1029,6 +1030,8 @@ impl RenderOnce for TabRenameField {
             .child(Input::new(&self.state));
         let focus = self.state.focus_handle(cx);
         let (state, change) = (self.state.clone(), self.change.clone());
+        // The Input of gpui-base gives its editor no role, so the box of the field takes the role of the spec and its value as its name.
+        let field = crate::components::accessible(field, "textbox", state.read(cx).value());
         crate::components_binder::Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus)
