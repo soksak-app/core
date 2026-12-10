@@ -22,9 +22,9 @@ use soksak_workbench_gpuikit::{
     components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
         SetInsets, SidebarEdge, SidebarEdgeButton, SidebarFold, SidebarFoldHold, SidebarHead,
-        SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSectionHeader,
-        SidebarSectionName, SidebarStatus, SidebarTab, SidebarTabStrip, hidden_section_header,
-        hidden_set, hidden_status, section_column, sidebar_named_set,
+        SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSection,
+        SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab, SidebarTabStrip,
+        hidden_section_header, hidden_set, hidden_status, sidebar_named_set,
     },
     components_spec::SpecLength,
     declarations::declarations,
