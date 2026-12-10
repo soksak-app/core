@@ -48,6 +48,11 @@ func newTabApp(t *testing.T, stored *surfaceHost, document string) *tabApp {
 // newTabAppAt is newTabApp with the time of the application.
 func newTabAppAt(t *testing.T, stored *surfaceHost, document string, time workbench.TabClock) *tabApp {
 	t.Helper()
+	// The host seats each surface on the scale of its window, which is never 0: a host without a window of its test answers for the
+	// window of the tester, 1200 by 800, at the scale 2, as the fixture host does.
+	if stored.window.Scale == 0 {
+		stored.window = workbench.WindowView{Visible: true, Scale: 2, Width: 1200, Height: 800}
+	}
 	f := &tabApp{t: t, window: &appWindow{}, queue: make(steps, 1024), stored: stored, replies: make(chan map[string]any, 64)}
 	table := func(host.Frontend) map[string]workbench.HostCall {
 		calls := stored.surfaceTable()
