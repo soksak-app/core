@@ -2276,6 +2276,8 @@ test("the chips and the card tab declare the command of their press in every hos
   const missing = [];
   for (const name of ["spaceTab", "cardTab", "projectTab", "projectColumnTab"]) {
     const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === name));
+    assert.match(rust, /activity\.clone\(\),\s+declarations\(\)\.activity_name\(&activity\)\.to_string\(\),/,
+      `${name}: the activity label reads the activity after passing a clone to ActivityIcon`);
     for (const line of ["    commands: crate::settings_controls::Gestures,", "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
       "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {", "        control.command = self.commands.press().cloned();", "        if self.press.is_none() {"]) {
       if (!rust.includes(line)) missing.push(`${name}: ${line.trim()}`);
