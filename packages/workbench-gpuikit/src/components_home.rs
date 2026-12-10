@@ -2862,7 +2862,8 @@ impl RenderOnce for HomeSearchField {
             );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
-            .focus(&focus);
+            .focus(&focus)
+            .disabled(false);
         match self.value {
             Some(value) => bound.on_value(value),
             _ => bound,

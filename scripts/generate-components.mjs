@@ -12842,8 +12842,10 @@ function rustFieldComponent(component) {
       "                    }),",
       "            );",
     ] : ["            .child(gpui_kit::base::input::Input::new(&self.state));"])),
-    `        let bound = Bound::new(self.binder, self.${element.name}, field)`, `            .role(${JSON.stringify(component.role)})`, `            .focus(&focus)${disabled === undefined ? ";" : ""}`,
-    ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name});`]),
+    `        let bound = Bound::new(self.binder, self.${element.name}, field)`, `            .role(${JSON.stringify(component.role)})`, "            .focus(&focus)",
+    // A field without a disabled flag always takes its text, so its element states that it is not disabled, as every item of a window
+    // snapshot states it (docs/spec/exposure.md#window-snapshot).
+    `            .disabled(${disabled === undefined ? "false" : `self.${flagOf(component, "disabled").name}`});`,
     "        match self.value {", `            Some(value)${disabled === undefined ? "" : " if !disabled"} => bound.on_value(value),`, "            _ => bound,", "        }", "    }", "}");
   return lines.join("\n");
 }
