@@ -746,6 +746,14 @@ const readReveals = (components) => components.map((component) => {
   return { ...component, look: { ...component.look, reveal: { ...reveal, group } } };
 });
 
+// readFrameSidebars keeps the page class of the sidebar part that the look sidebars of a frame names as sidebarClass of the look: the
+// page lays a card that holds such a part in the tracks of its sides (F1987-50.04).
+const readFrameSidebars = (components) => components.map((component) => {
+  const name = component.parts?.kind === "frame" ? component.look.sidebars : undefined;
+  if (name === undefined) return component;
+  return { ...component, look: { ...component.look, sidebarClass: components.find((other) => other.name === name).targets.page.class } };
+});
+
 export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
@@ -776,7 +784,7 @@ export function readSpec(spec, declaration) {
   // The row boxes that a List names, parts of it and no kinds of their own.
   const rowBoxes = new Set(spec.components.flatMap((component) => [component.parts?.rows, component.parts?.scroll].filter((part) => typeof part === "string")));
   const held = holdersOf(spec.components);
-  return readReveals(readBars(held.map((component) => {
+  return readFrameSidebars(readReveals(readBars(held.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
@@ -2587,7 +2595,12 @@ export function readSpec(spec, declaration) {
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a tab has no state and no modifier");
     } else if (kind === "frame") {
       const value = component.look;
-      onlyKeys(name, "the look", value, FRAME_LOOK_KEYS);
+      // sidebars names the component of the sidebar part of the card: while the card holds one, the page lays it in the tracks of its
+      // sides (F1987-50.04).
+      onlyKeys(name, "the look", value, [...FRAME_LOOK_KEYS, "sidebars"]);
+      if (value.sidebars !== undefined && !(typeof value.sidebars === "string" && typeof held.find((each) => each.name === value.sidebars)?.targets?.page?.class === "string")) {
+        refuse(name, `the look sidebars ${value.sidebars} is no component of the spec`);
+      }
       for (const key of ["fill", "edge", "focus"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
       if (!Array.isArray(value.rows) || value.rows.length !== 2 || value.rows.some((row) => !Object.hasOwn(chrome, row))) refuse(name, "the look rows of a frame are the chrome heights of its head and its foot");
       if (typeof component.targets?.page?.focused !== "string") refuse(name, "the page target of a frame names the flag of its focus");
@@ -3379,7 +3392,7 @@ export function readSpec(spec, declaration) {
     // The percentages of the place are read here, at generation, for the Go and Rust setters (F1987-42.17).
     const percents = component.place === undefined ? {} : placePercentsOf(component.place, component.modifiers ?? [], chrome);
     return Object.keys(percents).length === 0 ? out : { ...out, placePercents: percents };
-  }).map(withMixTones), tokens));
+  }).map(withMixTones), tokens)));
 }
 
 // ---- bars ----------------------------------------------------------------------------------------------------------------------------
@@ -7007,7 +7020,7 @@ function pageFrameFactory(component) {
 /** The rules of a frame on the page: the grid of its rows, its fill, its border and its radius, the focus ring, and the seam. */
 function pageFrameRules(component) {
   const { page } = component.targets;
-  const { fill, edge, focus, rows: [head, foot] } = component.look;
+  const { fill, edge, focus, rows: [head, foot], sidebarClass } = component.look;
   const selector = `.${page.class}`;
   // A frame whose identity is card-id takes its focus rule by the card identity that every card carries, not by its class (F1987-45.15).
   const focused = page.identity === "card-id" ? `[data-card-id][data-${page.focused}=true]` : `${selector}[data-${page.focused}=true]`;
@@ -7016,6 +7029,11 @@ function pageFrameRules(component) {
     `:root[data-focus-ind=border] ${focused}{border-color:${cssColor(focus)}}`,
     `:root[data-seam=line] ${selector}{border-width:0;border-radius:0}`,
     `:root[data-seam=line][data-focus-ind=border] ${focused}{outline:var(--bw) solid ${cssColor(focus)}}`,
+    // A card that holds a sidebar lays it in the tracks of its sides: the left sidebar, the content and the right sidebar, and the head,
+    // the top sidebar, the content, the bottom sidebar and the foot. The plane sets the size of each shown side as --p<side initial>;
+    // mygo and gpuikit place each sidebar by its rectangle (F1987-50.04).
+    ...(sidebarClass === undefined ? [] : [`${selector}:has(> .${sidebarClass}){grid-template-columns:var(--pl,0px) minmax(0,1fr) var(--pr,0px);`
+      + `grid-template-rows:minmax(0,var(--${head})) var(--pt,0px) minmax(0,1fr) var(--pb,0px) minmax(0,var(--${foot}))}`]),
   ].join("\n");
 }
 

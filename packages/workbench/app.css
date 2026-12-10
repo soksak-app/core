@@ -230,6 +230,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-focus-ind=border] [data-card-id][data-focused=true]{border-color:var(--focus)}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
 :root[data-seam=line][data-focus-ind=border] [data-card-id][data-focused=true]{outline:var(--bw) solid var(--focus)}
+.card:has(> .card-sidebar){grid-template-columns:var(--pl,0px) minmax(0,1fr) var(--pr,0px);grid-template-rows:minmax(0,var(--head-h)) var(--pt,0px) minmax(0,1fr) var(--pb,0px) minmax(0,var(--foot-h))}
 /* generated:end cardFrame */
 /* The default min-width auto of a grid child expands the column to min-content, and
    overflow:hidden only clips the display and does not shrink the rect. Then the native surface
@@ -362,11 +363,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
 /* The seat of the dialog of the window covers the content below the title bar, sidebars included (docs/spec/plugins.md#dialogs). */
 .slot.layer-seat{position:fixed;z-index:20}
-/* Places the sidebars on four sides and the content slot inside a card in rows and columns. */
-.card:has(> .card-sidebar){
-  grid-template-columns:var(--pl,0px) minmax(0,1fr) var(--pr,0px);
-  grid-template-rows:minmax(0,var(--head-h)) var(--pt,0px) minmax(0,1fr) var(--pb,0px) minmax(0,var(--foot-h));
-}
 /* The left and right sidebars continue from below the head to the bottom edge of the card, and the content column is the top sidebar, the content, the bottom sidebar and the content foot.
    The bottom edge of the card is a band of foot height in which the status lines of the left and right sidebars and the content foot lie in one line. */
 .card:has(> .card-sidebar) > .chrome{grid-column:1 / -1}
