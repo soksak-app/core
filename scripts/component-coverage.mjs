@@ -278,6 +278,50 @@ export function literals(components) {
   return findings;
 }
 
+/**
+ * The rules of the workbench stylesheets at paths that draw by hand while no place of inventory names them (F1987-27.85): each rule at the
+ * top of a stylesheet outside its generated blocks whose first selector no place of the inventory in that file names. A rule that sets only
+ * custom properties declares values and draws nothing. read gives the text of a repository path; the default reads the repository.
+ */
+export function unplacedRules(inventory, read, paths) {
+  if (read === undefined) {
+    read = (path) => readFileSync(join(ROOT, path), "utf8");
+    inventory = JSON.parse(read(INVENTORY));
+    paths = [...new Set(Object.values(FAMILIES).map((family) => family?.css).filter((path) => typeof path === "string"))];
+  }
+  const named = new Set(inventory.parts.flatMap((part) => PLACED.flatMap((host) => part[host] ?? [])).map(({ file, symbol }) => `${file} ${symbol}`));
+  const found = [];
+  for (const path of paths) {
+    const text = read(path);
+    const inside = new Set([...blocksOf(text, path).values()].flatMap(({ start, end }) => Array.from({ length: end - start + 1 }, (_, at) => start + at)));
+    // The text without comments, the same length, so an index keeps its line.
+    const plain = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
+    let depth = 0;
+    let start = 0;
+    for (let at = 0; at < plain.length; at += 1) {
+      const ch = plain[at];
+      if (ch === "{") {
+        if (depth === 0) {
+          const selector = plain.slice(start, at).trim();
+          const line = plain.slice(0, start + plain.slice(start, at).search(/\S/)).split("\n").length - 1;
+          const close = plain.indexOf("}", at);
+          const body = plain.slice(at + 1, close);
+          const draws = body.split(";").some((declaration) => declaration.trim() !== "" && !declaration.trim().startsWith("--"));
+          const first = selector.split(",")[0].trim();
+          if (selector !== "" && !selector.startsWith("@") && draws && !inside.has(line) && !named.has(`${path} ${first}`)) {
+            found.push({ file: path, line: line + 1, selector: first });
+          }
+        }
+        depth += 1;
+      } else if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) start = at + 1;
+      } else if (ch === ";" && depth === 0) start = at + 1;
+    }
+  }
+  return found;
+}
+
 export function repositoryCoverage(root = ROOT) {
   const read = (path) => readFileSync(join(root, path), "utf8");
   return coverage(JSON.parse(read(INVENTORY)), read);
@@ -293,6 +337,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const kit = states.filter((state) => state.hosts[PLUGIN_HOST] !== "none");
   console.log(`plugin kit: ${kit.filter((state) => state.hosts[PLUGIN_HOST] === "hand").length} of ${kit.length} parts by hand`);
   console.log(`${hand} of ${states.length} parts are drawn by hand`);
+  const loose = unplacedRules();
+  console.log(`${loose.length} rules of the stylesheets are drawn by hand and named by no part`);
   const { repositorySpec } = await import("./generate-components.mjs");
   const outside = outsideScale(repositorySpec());
   for (const finding of outside) console.log(`outside the scale: ${finding}`);
