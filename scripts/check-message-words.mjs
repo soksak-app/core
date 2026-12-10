@@ -48,6 +48,20 @@ if ((file === undefined) === (ranges.length === 0) || since === undefined) {
   console.error("usage: node scripts/check-message-words.mjs <message file> | [--since <commit>] --range <revision range>...");
   process.exit(2);
 }
-const errors = file === undefined ? rangeErrors(ranges, since) : messageErrors(readFileSync(file, "utf8"), file);
+/** The longest subject line of a commit, the whole first line with its type, scope and identifier (docs/spec/installation.md). */
+const SUBJECT_LIMIT = 60;
+
+/**
+ * The error of the subject line of a message above SUBJECT_LIMIT characters, or none. The hook checks it here, whichever kit the checkout
+ * installed, because the kit that the lock pins counts only the text of the subject. A line of git comments is not the subject.
+ */
+function subjectErrors(text, where) {
+  const subject = text.split("\n").find((line) => !line.startsWith("#")) ?? "";
+  return subject.length > SUBJECT_LIMIT ? [`${where}:1: subject line is ${subject.length} characters, above ${SUBJECT_LIMIT}: ${subject}`] : [];
+}
+
+// The hook form checks the subject line too; the range form reads the words only, as the history before this rule holds longer lines.
+const errors = file === undefined ? rangeErrors(ranges, since)
+  : [...subjectErrors(readFileSync(file, "utf8"), file), ...messageErrors(readFileSync(file, "utf8"), file)];
 for (const error of errors) console.error(error);
 process.exit(errors.length === 0 ? 0 : 1);
