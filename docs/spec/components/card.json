@@ -783,7 +783,8 @@
         "border": "drop-border",
         "edge": "focus",
         "radius": "r",
-        "seam": "square"
+        "seam": "square",
+        "level": "drop"
       },
       "states": [],
       "behaviors": [],

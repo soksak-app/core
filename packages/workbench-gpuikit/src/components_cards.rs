@@ -3284,6 +3284,9 @@ pub struct PlaneDropPreview {
 }
 
 impl PlaneDropPreview {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 40;
+
     /// new returns the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it at rect in
     /// the stage.
     pub fn new(

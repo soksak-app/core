@@ -472,7 +472,8 @@ const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
 const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
 // The look of a plate: its fill, a theme token or a color of an alpha step or a chrome share; a border of a chrome metric in the theme
 // color edge and the radius r of a card; and the look at the seam, square: the border width bw and no radius (F1987-8.29).
-const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam"]);
+// A plate takes a level of LAYERS too, as the drop preview stands over the cards and the dividers of the plane (F1987-46.5).
+const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam", "level"]);
 // The look of a border: the theme token of its line of the theme border width, its radius and the look at the seam, square (F1987-8.35).
 const BORDER_LOOK_KEYS = Object.freeze(["edge", "radius", "seam"]);
 // The radius of a border by its name, in each workbench: r of a card, and r-rail of the rail around the cards, r and half the gap, which
@@ -487,8 +488,9 @@ const SEAM_LOOK_KEYS = Object.freeze(["thick", "length", "fill", "active", "tran
 // The look of a seam of a side: the band of thick on the inner edge of its side, and the three dots of dot, spacing apart, of a folded side
 // in its fill and its active color, which a chrome time changes (F1987-42.15).
 const EDGE_SEAM_LOOK_KEYS = Object.freeze(["thick", "dot", "spacing", "fill", "active", "transition"]);
-/** Whether a seam of the plane takes a level of LAYERS (F1987-46.1): its caller places it, so it takes no place or stage. */
-const seamLevel = (component) => component.parts?.kind === "seam" && component.parts.side === undefined && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined);
+/** Whether a seam or a plate of the plane takes a level of LAYERS (F1987-46.1, 46.5): its caller places it, so it takes no place or stage. */
+const seamLevel = (component) => ((component.parts?.kind === "seam" && component.parts.side === undefined) || component.parts?.kind === "plate")
+  && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined);
 /** Whether a seam stands on the inner edge of a side: the grip of a card sidebar (F1987-42.15). */
 const edgeSeam = (component) => component.parts.kind === "seam" && component.parts.side !== undefined;
 // The look of a handle: the text scale of its name, the theme token of its text and the chrome length of the padding at its ends, which
@@ -8414,7 +8416,8 @@ function pagePlateRules(component) {
   const { border, edge, radius, seam } = component.look;
   const box = [...(border === undefined ? [] : [`border:var(--${border}) solid ${cssColor(edge)}`]), ...(radius === undefined ? [] : [`border-radius:var(--${radius})`])];
   return [
-    `${selector}{${["position:absolute", "pointer-events:none", `background:${cssColor(component.look.fill)}`, ...box].join(";")}}`,
+    `${selector}{${["position:absolute", "pointer-events:none", `background:${cssColor(component.look.fill)}`, ...box,
+      ...(component.look.level === undefined ? [] : [`z-index:${LAYERS[component.look.level]}`])].join(";")}}`,
     ...(seam === undefined ? [] : [`:root[data-seam=line] ${selector}{border-radius:0;border-width:var(--bw)}`]),
     ...plateFlags(component).filter((flag) => plateFill(component, flag) !== undefined)
       .map((flag) => `${selector}[data-${flag}=true]{background:${cssColor(plateFill(component, flag))}}`),
@@ -8449,7 +8452,7 @@ function goPlate(component) {
     ...fill,
     border !== undefined && radius !== undefined ? `\tborder, radius := ${width}, ${round}` : `\tvar border, radius float32 = ${width}, ${round}`,
     ...(seam === undefined ? [] : ["\tif s.palette.Seam() {", "\t\tborder, radius = s.palette.BorderWidth, 0", "\t}"]),
-    `\tui.Box(s.binder.Name(c, ${component.element}, "")).Role(ui.RoleGroup).Label(${component.parts.label}).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).`,
+    `\tui.Box(s.binder.Name(c, ${component.element}, "")).Role(ui.RoleGroup).Label(${component.parts.label}).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H)${component.look.level === undefined ? "" : `.ZIndex(${LAYERS[component.look.level]})`}.`,
     `\t\tRadius(radius).Background(fill).Border(border, ${edge === undefined ? "ui.Transparent" : goColor(component, edge)})`,
     "}",
   ].join("\n");
@@ -8491,6 +8494,8 @@ function rustPlate(component) {
     "}",
     "",
     `impl ${type} {`,
+    // The level of the plate is the constant LEVEL, by which the plane adds the siblings in their order (F1987-46.5).
+    ...rustLayerConst(component.look),
     ...rustDoc("    ", `new returns ${component.summary} at rect in the stage.`),
     ...rustSignature(args),
     // rustfmt keeps a struct literal of at most 18 columns on one line, and else writes a field a line.
@@ -8551,6 +8556,8 @@ function rustNamedPlate(component) {
     "}",
     "",
     `impl ${type} {`,
+    // The level of the plate is the constant LEVEL, by which the plane adds the siblings in their order (F1987-46.5).
+    ...rustLayerConst(component.look),
     ...rustDoc("    ", `new returns ${component.summary} at rect in the stage.`),
     ...rustSignature(args),
     "        Self {",
@@ -9709,7 +9716,8 @@ function overlayPlace(overlay) {
 }
 
 /** Whether a part other than a row is placed, staged or layered (F1987-14.12). */
-const placedPart = (component) => !["row", "radios", "seam"].includes(component.parts.kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined);
+// A seam and a plate write their level in their own writers (F1987-46.1, 46.5).
+const placedPart = (component) => !["row", "radios", "seam", "plate"].includes(component.parts.kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined);
 
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {

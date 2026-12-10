@@ -493,9 +493,8 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 
 /* The drop preview is planeDropPreview of the spec. Its z is lower than the surfaces, so the host repeats it as the shape drop over the
    shown surface hosts with the values of its rules (docs/spec/hosts.md#platform-interface). */
-.plane > .drop{z-index:40}
 /* generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
-.drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r)}
+.drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r);z-index:40}
 :root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}
 /* generated:end planeDropPreview */
 
