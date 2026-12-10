@@ -5354,8 +5354,7 @@ function rustMark(component) {
   // A named mark records its name through named, which the caller gives while the mark is an element, keyed by its item (F1987-33.01).
   const element = component.element;
   const item = paramsOf(component, "item")[0]?.name;
-  const fields = [...component.params.filter((param) => param.kind !== "element" && param.name !== item).map(field), ["look", "FrameLook", "FrameLook", rustLookValue(component.look)]];
-  const args = [...paramsOf(component, "element").length > 0 ? [] : [], ...fields.filter(([name]) => name !== "look").map(([, , arg]) => arg), "look: FrameLook"];
+  const fields = [...component.params.filter((param) => param.kind !== "element").map(field), ["look", "FrameLook", "FrameLook", rustLookValue(component.look)]];
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}${markWords(component, "")}${element === null ? "" : ", the element of the name that named gives"}.`),
     "#[derive(IntoElement)]",

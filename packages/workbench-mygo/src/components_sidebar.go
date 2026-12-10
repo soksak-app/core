@@ -129,9 +129,13 @@ func (s *Shell) sidebarHeadTitle(c *ui.Context, text string) {
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarHeadLayout draws the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line,
-// showing text in the color fg3. It is the element name.
+// showing text in the color fg3. A nonempty name exposes the item as the element of that name, whose text the commands read.
 func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
-	ui.Text(s.binder.Name(c, name, ""), text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarHeadLayout
