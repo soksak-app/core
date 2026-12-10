@@ -487,4 +487,3 @@ fn the_sidebar_order_reads_and_a_gone_shell_queues_its_error() {
 fn the_built_in_declarations_parse_with_their_pages() {
     assert!(!declarations().settings_pages().is_empty());
 }
-

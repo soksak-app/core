@@ -687,15 +687,7 @@ pub fn set_reduce_motion(window: &mut Window, payload: &Value, cx: &mut App) {
     window.refresh();
 }
 
-/// natural_size restores the natural size and visible overflow of a leaving row under group hover, so its contents are laid out and not clipped.
-pub fn natural_size(mut style: gpui_kit::StyleRefinement) -> gpui_kit::StyleRefinement {
-    style.size.width = Some(gpui_kit::Length::Auto);
-    style.size.height = Some(gpui_kit::Length::Auto);
-    style.overflow.x = Some(gpui_kit::Overflow::Visible);
-    style.overflow.y = Some(gpui_kit::Overflow::Visible);
-    style
-}
-
+/// hovered returns whether the pointer stood on the element id in the last frame and the listener that keeps it: a component whose
 /// children change with the hover, such as the color of an icon, reads it while it draws.
 pub fn hovered(
     id: impl Into<ElementId>,
