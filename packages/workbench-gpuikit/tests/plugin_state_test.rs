@@ -300,6 +300,9 @@ fn open_model(
     app.update(gpui_kit::init);
     let calls: Calls = Arc::new(move |name, argument| match name {
         _ if roles::is_read(name, &argument) => Ok(roles::status()),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "pluginsState" => host.lock().map_err(|error| error.to_string())?.clone(),
         "sidecarsOutdated" => Ok(json!([])),
         "appearance" => Ok(json!({"mode": "dark"})),

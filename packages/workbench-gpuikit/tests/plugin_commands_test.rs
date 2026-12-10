@@ -67,6 +67,9 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "pluginsState" => Ok(state()),
         "sidecarsOutdated" => Ok(json!([])),
         "pluginsRun" => Ok(json!({"plugin": argument["plugin"]})),
