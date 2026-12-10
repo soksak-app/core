@@ -71,3 +71,29 @@ test("every host takes the dialog seat from the generated dialogSeat", () => {
   const parts = inventory.parts ?? inventory.components ?? Object.values(inventory).find(Array.isArray);
   assert.equal(parts.find((part) => part.name === "dialogSeat")?.spec, "dialogSeat");
 });
+
+// A seat at the frame of its surface stands where its host places it, at a chrome layer: the seat of a layer of the plane, whose frame
+// the layer holds (F1987-48.05). The page fixes it at its layer and sets its frame on the element; mygo and gpuikit take its layer.
+test("a seat at the frame of its surface takes only its layer, and its host places it", () => {
+  assert.equal(DECLARATION.chrome["layer-seat-z"], "20", "workbench.json names no layer layer-seat-z of the layer seat");
+  const framed = () => ({ ...seat(), look: { layer: "layer-seat-z", top: "frame" } });
+  const writtenFramed = (target, index = 0) => writerOf(target, index)(readSpec({ components: [framed()] }, DECLARATION)[0]);
+  assert.match(writtenFramed("page"), /el\.dataset\.nativeLayer = "20";/);
+  assert.equal(writtenFramed("page", 1), ".sample-seat{position:fixed;z-index:var(--layer-seat-z)}");
+  assert.match(writtenFramed("mygo"), /const sampleSeatLayer = 20/);
+  assert.doesNotMatch(writtenFramed("mygo"), /func \(s \*Shell\) sampleSeat\(/);
+  assert.match(writtenFramed("gpuikit"), /pub const SAMPLE_SEAT_LAYER: u8 = 20;/);
+  assert.doesNotMatch(writtenFramed("gpuikit"), /pub fn sample_seat\(/);
+  assert.throws(() => readSpec({ components: [{ ...seat(), look: { layer: "layer-seat-z", top: "middle" } }] }, DECLARATION), /the look top middle of a seat is not chrome or frame/);
+});
+
+test("the seat of a layer of the plane is layerSeat of menu.json, and no hand rule places it", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json")).components.find((each) => each.name === "layerSeat");
+  assert.deepEqual(menu?.look, { layer: "layer-seat-z", top: "frame" });
+  assert.doesNotMatch(read("packages/workbench/app.css"), /\.slot\.layer-seat\{/);
+  assert.match(read("packages/workbench/plane.js"), /layerSeatElement\(document\)/);
+  assert.doesNotMatch(read("packages/workbench/plane.js"), /const LAYER_SEAT = /);
+  assert.match(read("packages/workbench-gpuikit/src/placement.rs"), /LAYER_SEAT_LAYER/);
+  assert.match(read("packages/workbench-mygo/src/surfaces.go"), /return layerSeatLayer/);
+  assert.match(read("packages/workbench-mygo/src/surfaces.go"), /return dialogSeatLayer/);
+});
