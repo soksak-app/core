@@ -11005,11 +11005,14 @@ function goIconMethod(component) {
     `\tcolor := ${goColor(component, color ?? "fg")}`,
   ];
   // A state of a flag draws its color and its background over the look while its flag is set, and the hover over them.
-  // A disabled button draws no hover, is dim and shows the cursor not-allowed (F1987-32.05).
+  // A disabled button draws no hover; its state dims it by its opacity, a step alpha- of the scale or a chrome ratio, and shows the cursor
+  // not-allowed, each while the state gives it (F1987-32.05).
   const off = flagStates(component).find((state) => state.state === "disabled");
   if (off !== undefined) {
-    const opacity = off.look.opacity.startsWith("alpha-") ? `s.step(${JSON.stringify(off.look.opacity)})` : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(off.look.opacity)}, ""))`;
-    lines.push(`\tif ${flagOf(component, "disabled").name} {`, `\t\tbutton.Opacity(${opacity}).Cursor(ui.CursorNotAllowed)`, "\t}");
+    const opacity = off.look.opacity === undefined ? "" : `.Opacity(${off.look.opacity.startsWith("alpha-") ? `s.step(${JSON.stringify(off.look.opacity)})`
+      : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(off.look.opacity)}, ""))`})`;
+    const calls = `${opacity}${off.look.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`;
+    if (calls !== "") lines.push(`\tif ${flagOf(component, "disabled").name} {`, `\t\tbutton${calls}`, "\t}");
   }
   const hovered = off === undefined ? "button.Hovered()" : `button.Hovered() && !${flagOf(component, "disabled").name}`;
   // A state over the hover draws its color again after the hover.
@@ -13025,7 +13028,6 @@ function rustIconComponent(component) {
   }
   if (!scaled) lines.push(`        let size = ${length(icon.size)};`,
     `        let icon = crate::components::Icon::new(self.${component.parts.icon}, size, color).${icon.half === undefined ? "drawn" : "head"}(${JSON.stringify(icon.stroke)});`);
-  const dim = flagStates(component).find((state) => state.state === "disabled")?.look;
   lines.push(
     // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
     ...rustAccessibleLines(component, "button", `self.${text.name}.clone()`, ["            .track_focus(&focus)", "            .cursor_pointer()",
@@ -13038,15 +13040,12 @@ function rustIconComponent(component) {
       // An optional text into title is the tooltip while it is not empty (F1987-32.05).
       : ["            .tipped(", `                if self.${rustSnake(intoOf(component, "title").name)}.is_empty() {`, `                    self.${text.name}.clone()`,
         "                } else {", `                    self.${rustSnake(intoOf(component, "title").name)}.clone()`, "                },", "                self.look.look(),", "            )"]),
-    // A disabled button is dim and shows the cursor not-allowed (F1987-32.05).
-    ...(dim === undefined ? [] : [`            .when(self.${off.name}, |button| {`,
-      `                button.opacity(${dim.opacity.startsWith("alpha-") ? `self.look.step(${JSON.stringify(dim.opacity)})` : `declarations().number(${JSON.stringify(dim.opacity)})`}).cursor_not_allowed()`, "            })"]),
     ...flagStates(component).filter((state) => state.look.background !== undefined)
       .map((state) => `            .when(self.${flagOf(component, state.state).name}, |button| button.bg(${rustColor(component, state.look.background)}))`),
-    // The state disabled dims the button and shows its cursor while its flag is set (F1987-33.12).
+    // A disabled button draws no hover; its state dims it by its opacity and shows its cursor while it gives each (F1987-32.05, F1987-33.12).
     ...flagStates(component).filter((state) => state.look.opacity !== undefined || state.look.cursor !== undefined)
       .flatMap((state) => [`            .when(self.${flagOf(component, state.state).name}, |button| {`, "                button",
-        ...(state.look.opacity === undefined ? [] : [`                    .opacity(declarations().number(${JSON.stringify(state.look.opacity)}))`]),
+        ...(state.look.opacity === undefined ? [] : [`                    .opacity(${rustOpacity(state.look.opacity)})`]),
         ...(state.look.cursor === undefined ? [] : [state.look.cursor === "default" ? "                    .cursor_default()" : "                    .cursor_not_allowed()"]),
         "            })"]),
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),

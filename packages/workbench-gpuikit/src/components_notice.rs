@@ -1395,11 +1395,6 @@ impl RenderOnce for NoticeHeadButton {
                     .opacity(declarations().number("button-disabled-opacity"))
                     .cursor_not_allowed()
             })
-            .when(self.disabled, |button| {
-                button
-                    .opacity(declarations().number("button-disabled-opacity"))
-                    .cursor_not_allowed()
-            })
             .when(hover, |button| button.bg(background))
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
