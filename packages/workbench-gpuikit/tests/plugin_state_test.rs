@@ -303,6 +303,9 @@ fn open_model(
         "pluginsState" => host.lock().map_err(|error| error.to_string())?.clone(),
         "sidecarsOutdated" => Ok(json!([])),
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "appUpdateState" => Ok(json!({"version": "1.4.0", "available": null})),
         _ => Ok(Value::Null),
     });

@@ -70,6 +70,9 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         "pluginsState" => Ok(state()),
         "sidecarsOutdated" => Ok(json!([])),
         "pluginsRun" => Ok(json!({"plugin": argument["plugin"]})),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "pluginsUseRegistry" => Ok(json!({"index": argument["index"]})),
         _ => Ok(Value::Null),
     }
