@@ -85,7 +85,7 @@ test("a state of a button of children strikes its text through on every host", (
   const drawn = readOne(tab());
   assert.match(writerOf("page", 1)(drawn), /\.sample-tab\[data-missing\]\{opacity:var\(--sidebar-tab-miss-opacity\);text-decoration:line-through\}/);
   assert.match(writerOf("mygo")(drawn), /if missing \{\n\t\tbutton\.Opacity\([^\n]*\)\.Strikethrough\(\)\n\t\}/);
-  assert.match(writerOf("gpuikit")(drawn).replace(/\s+/g, ""), /\.when\(self\.missing,\|button\|\{?button\.opacity\(self\.look\.opacity\("sidebar-tab-miss-opacity"\)\)\.line_through\(\)\}?\)/);
+  assert.match(writerOf("gpuikit")(drawn).replace(/\s+/g, ""), /\.when\(self\.missing,\|button\|\{?button\.opacity\(declarations\(\)\.number\("sidebar-tab-miss-opacity"\)\)\.line_through\(\)\}?\)/);
 });
 
 test("the strike of a state is true or absent", () => {

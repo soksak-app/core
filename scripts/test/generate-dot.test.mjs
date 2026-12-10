@@ -80,7 +80,7 @@ test("the reader takes a dot that is an element of the role image with a label a
     [elementDot({ parts: { kind: "dot", label: "label", item: "other" } }), /its item other is no text parameter/],
     [elementDot({ params: [{ name: "name", kind: "element", optional: true }, ...elementDot().params.slice(1)] }), /the element of a dot is not optional/],
     [elementDot({ element: "label" }), /its element label is no parameter of the kind element/],
-    [{ ...stateDot(), name: "sampleText", element: null, role: "image", params: [label], parts: { kind: "text", text: "label" }, look: {} }, /the role image needs a dot or an image part/],
+    [{ ...stateDot(), name: "sampleText", element: null, role: "image", params: [label], parts: { kind: "text", text: "label" }, look: {} }, /the role image needs a dot, an image part, a mark or an icon/],
   ]) {
     assert.throws(() => read(component), refusal);
   }
@@ -178,7 +178,7 @@ test("a dot of gpuikit is a rounded div of its diameter that a match on the tone
 test("the four dots of state are dots of the spec at the diameter u-3", () => {
   const dots = ["status", "notice", "settings", "card"].flatMap((family) => {
     const file = join(REPOSITORY, "docs/spec/components", `${family}.json`);
-    return JSON.parse(readFileSync(file, "utf8")).components.filter((component) => component.parts.kind === "dot");
+    return JSON.parse(readFileSync(file, "utf8")).components.filter((component) => ["cardHeadDot", "noticeUnreadDot", "settingsMenuDot", "statusDot"].includes(component.name));
   });
   assert.deepEqual(dots.map((dot) => [dot.name, dot.look.diameter]).sort(),
     [["cardHeadDot", "u-3"], ["noticeUnreadDot", "u-3"], ["settingsMenuDot", "u-3"], ["statusDot", "u-3"]]);

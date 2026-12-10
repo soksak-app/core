@@ -104,7 +104,8 @@ test("the spec of the menu declares the heading of a picker group, which fills t
   const spec = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8"));
   const group = readSpec({ components: spec.components.filter((each) => each.name === "pickerGroup") }, DECLARATION)[0];
   assert.ok(group !== undefined, "menu.json has no pickerGroup");
-  assert.deepEqual(group.params, [{ name: "children", kind: "children" }, { name: "depth", kind: "depth" }]);
+  assert.deepEqual(group.params, [{ name: "group", kind: "item" }, { name: "plane", kind: "svg" }, { name: "bounds", kind: "text", default: "0 0 16 10" },
+    { name: "label", kind: "text" }, { name: "children", kind: "children" }, { name: "depth", kind: "depth" }]);
   assert.deepEqual(group.look, { align: "center", gap: "u-4", padding: ["u-3", "u-4", "u-2", "u-4"], indent: "u-6", frame: true, width: "fill",
     text: { size: "size-small", color: "muted" } });
   assert.deepEqual(group.targets, { page: { class: "picker__group", frame: "carried" } });

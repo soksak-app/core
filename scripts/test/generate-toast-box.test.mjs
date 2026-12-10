@@ -78,7 +78,8 @@ test("a row with a page tag creates its element from the document, and the reade
   assert.ok(Array.isArray(readOne(tagged)), readOne(tagged));
   const factory = written("page", tagged, 0);
   assert.ok(factory.includes("export function sampleBoxElement(doc) {"), factory);
-  assert.ok(factory.includes('  const root = doc.createElement("div");'), factory);
+  assert.ok(factory.includes('  return sampleBoxApply(doc.createElement("div"));'), factory);
+  assert.ok(factory.includes("export function sampleBoxApply(root) {"), factory);
   assert.ok(factory.includes('  root.className = "sample-box";'), factory);
   assert.ok(factory.includes("  return root;"), factory);
 });

@@ -77,6 +77,7 @@ test("a stack of the page is a fixed reversed column above the status bar that s
   const component = readFirst(sampleStack());
   holds(written("page", component), [
     "export function sampleStackElement(doc, { form = \"card\", spread = false } = {}) {",
+    '  if (!["card","line","deck"].includes(form)) throw new Error(`sampleStack form ${form} is not one of card, line, deck`);',
     '  return sampleStackUpdate(doc.createElement("div"), { form, spread });',
     "}",
   ], "the page factory");
@@ -105,6 +106,7 @@ test("a stack of mygo is an absolute column of its share of the window that scro
   const out = written("mygo", readFirst(sampleStack()));
   holds(out, [
     "func (s *Shell) sampleStack(c *ui.Context, form string, content float32, scroll *ui.ScrollState, children func()) {",
+    '\tform = s.choiceOr("sampleStack", "form", form, "card", "card", "line", "deck")',
     "\twidth, height := c.Size()",
     "\twide := min(s.metrics.toastWidth, width-2*s.metrics.toastRight)",
     "\tbottom := s.statusBarHeight() + s.metrics.toastBottom",

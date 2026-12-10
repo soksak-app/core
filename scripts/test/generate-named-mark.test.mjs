@@ -44,7 +44,8 @@ test("a mark takes an optional element name and an item, which each writer expos
   const gpuikit = writerOf("gpuikit")(component);
   assert.match(gpuikit, /named: Option<\(Rc<Binder>, SharedString\)>,/);
   assert.match(gpuikit, /pub fn named\(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>\) -> Self \{/);
-  assert.match(gpuikit, /Some\(\(binder, name\)\) => Bound::new\(binder, name, div\(\)\.flex_none\(\)\.child\(mark\)\)\n {16}\.item\(self\.item\.clone\(\)\)\n {16}\.role\("img"\)/);
+  assert.match(gpuikit, /let marked = crate::components::accessible\(div\(\)\.id\(id\), "img", name\.clone\(\)\)\n {20}\.flex_none\(\)\n {20}\.child\(mark\);/);
+  assert.match(gpuikit, /Bound::new\(binder, name, marked\)\s+\.item\(self\.item\.clone\(\)\)\s+\.role\("img"\)/);
 });
 
 test("a mark of no element name still takes no item and no role", () => {

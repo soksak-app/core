@@ -2223,6 +2223,14 @@ impl RenderOnce for ControlsSelect {
                 let press = press.clone();
                 face.on_click(move |_, window, cx| press(window, cx))
             })
+            .on_key_down({
+                let set_open = set_open.clone();
+                move |event: &KeyDownEvent, window, cx| {
+                    if open && event.keystroke.key == "tab" {
+                        set_open(false, window, cx);
+                    }
+                }
+            })
             .child(select)
             .on_prepaint({
                 let state = state.clone();

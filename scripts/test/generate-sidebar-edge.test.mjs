@@ -8,18 +8,18 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as generator from "../generate-components.mjs";
-import { readSpec } from "../generate-components.mjs";
+import { readSpec, repositorySpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
 const specOf = (file) => JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components", file), "utf8")).components;
-const COMPONENTS = [...specOf("sidebar.json"), ...specOf("card.json")];
+const COMPONENTS = repositorySpec();
 const find = (name) => {
   const component = COMPONENTS.find((each) => each.name === name);
   assert.ok(component, `${name} is a component of the spec`);
   return component;
 };
-const readNamed = (name) => readSpec({ components: COMPONENTS }, DECLARATION).find((component) => component.name === name);
+const readNamed = (name) => COMPONENTS.find((component) => component.name === name);
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 /** The place lengths of a modifier that are set, the null ones unset. */
 const setLengths = (modifier) => Object.fromEntries(Object.entries(modifier.place).filter(([, value]) => value !== null));
@@ -59,7 +59,7 @@ test("mygo and gpuikit place the percentage of the side as a percent setter and 
 
 test("the edge is shown while the content area of the stage is hovered", () => {
   const edge = find("sidebarEdge");
-  assert.deepEqual(edge.look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "card" } });
+  assert.deepEqual(edge.look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "card" }, group: "stage" });
   assert.deepEqual(readNamed("sidebarEdge").look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "card" }, group: "stage" });
   assert.match(writerOf("page", 1)(readNamed("sidebarEdge")), /\.stage:hover \.sidebar-edge\{opacity:var\(--opaque\)\}/);
   // While the stage is hovered the edge draws the dashed line2 border and the card background, as .area:hover .edge does (design line 78).
