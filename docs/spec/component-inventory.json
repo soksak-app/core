@@ -8361,34 +8361,18 @@
         {
           "file": "packages/workbench/settings-components.js",
           "symbol": "settingsPluginRowElement"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "settingsPluginNameElement"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": "button.set-button--name"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "settingsPluginRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsPluginName"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
           "symbol": "SettingsPluginRow"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "SettingsPluginName"
         }
       ]
     },
