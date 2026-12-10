@@ -21,10 +21,10 @@ use crate::{
 /// KINDS are the kinds of the declaration entries of the start values of a view, in the order of their members.
 const KINDS: [&str; 3] = ["status", "commands", "element"];
 
-/// The layer of the seat of a card, a sidebar, a hidden mount and a service, and the layer of the seat of a layer, which order the
-/// surface hosts of the window ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+/// The layer of the seat of a card, a sidebar, a hidden mount and a service, which orders the surface hosts of the window
+/// ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)); the seat of a layer stands at
+/// LAYER_SEAT_LAYER of the spec part layerSeat.
 const CARD_LAYER: u8 = 10;
-const LAYER_LAYER: u8 = 20;
 
 /// Held is what the host of the window holds from the preparations that it took: the surfaces whose composition it holds, the start
 /// values of each view as they were sent, the entries of the surfaces of the last preparation and that preparation without its
@@ -732,7 +732,7 @@ pub fn build(
         };
         let seat = layer_seat(model, &layer);
         let mut entry = json!({
-            "id": id, "layer": LAYER_LAYER, "raise": seat["raise"], "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
+            "id": id, "layer": crate::components_chrome::LAYER_SEAT_LAYER, "raise": seat["raise"], "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
             "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
         });
         next.surfaces.push(entry.clone());

@@ -114,11 +114,11 @@ test("the plan of the class override moves a rule of an empty draft into the loo
 test("a rule whose field the generator refuses stays with the refusal, and a move the oracle tells apart stays with what it draws", () => {
   const divider = family("card").components.find(({ name }) => name === "planeDivider");
   const block = blockOf(divider);
-  // z-index is the level divider of the generator, and a part of the kind seam takes no level.
-  const text = [block, ".sp-divider{z-index:4}", ""].join("\n");
+  // position:relative is the look stage of the generator, and a seam, which its caller places, takes a level only (F1987-46.1).
+  const text = [block, ".sp-divider{position:relative}", ""].join("\n");
   const spec = { "docs/spec/components/card.json": JSON.stringify({ family: "card", components: [divider] }) };
-  const [refused] = planOverride([override(divider, ".sp-divider", block.split("\n").length + 1, "z-index:4")], { record: recordOf(text), sheets: [{ path: SHEET, text }], spec, declaration: DECLARATION }).stays;
-  assert.match(refused.why.join("; "), /generator refuses: .*seam takes no place, stage or level/);
+  const [refused] = planOverride([override(divider, ".sp-divider", block.split("\n").length + 1, "position:relative")], { record: recordOf(text), sheets: [{ path: SHEET, text }], spec, declaration: DECLARATION }).stays;
+  assert.match(refused.why.join("; "), /generator refuses: the look has the unknown field stage/);
   // A rule whose block is not in the stylesheet cannot move: nothing would write the look.
   const tools = family("menu").components.find(({ name }) => name === "chromeTools");
   const [noBlock] = planOverride([override(tools, ".chrome-bar__acts", 1, "margin:var(--u-1)")], { record: recordOf(".chrome-bar__acts{margin:var(--u-1)}"), sheets: [{ path: SHEET, text: ".chrome-bar__acts{margin:var(--u-1)}" }], spec: { "docs/spec/components/menu.json": JSON.stringify({ family: "menu", components: [tools] }) }, declaration: DECLARATION }).stays;
@@ -238,4 +238,30 @@ test("the plan of the class override keeps every byte of the spec file outside w
   });
   assert.deepEqual(plan.moved.map(({ into }) => into), [{ place: "look" }]);
   assert.equal(plan.spec.get("docs/spec/components/menu.json"), fileOf({ ...hint, look: { ...hint.look, hidden: true } }));
+});
+
+// A rule of a part directly after a shown sibling, .<sibling>:not([hidden]) + .<part>, is a holder entry after: true of the part
+// (F1987-46.2), which the generator writes as that same rule.
+test("the plan of the class override moves a rule after a shown sibling into a holder entry after the sibling", () => {
+  const card = family("card");
+  const overlays = card.components.find(({ name }) => name === "cardOverlayRow");
+  const { holders, ...tools } = card.components.find(({ name }) => name === "cardToolRow");
+  const cssBoth = (raw) => TARGETS.find(({ target, comment }) => target === "page" && comment === "css").write(readSpec({ components: [overlays, raw] }, DECLARATION)[1]);
+  const block = [`/* generated:begin ${tools.name} by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */`, ...cssBoth(tools).split("\n"), `/* generated:end ${tools.name} */`].join("\n");
+  const text = [block, ".chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}", ""].join("\n");
+  const rule = override(tools, ".chrome__overlays:not([hidden]) + .chrome__acts", block.split("\n").length + 1, "margin-left:0");
+  const after = ".chrome__overlays:not([hidden]) + .chrome__acts{margin:0 0 0 0}";
+  const plan = planOverride([rule], {
+    record: recordOf(text, after),
+    sheets: [{ path: SHEET, text }],
+    spec: { "docs/spec/components/card.json": JSON.stringify({ family: "card", components: [overlays, tools] }) },
+    declaration: DECLARATION,
+  });
+  assert.deepEqual(plan.stays.map(({ why }) => why), []);
+  assert.deepEqual(plan.moved.map(({ into }) => into.entry), [{ holder: "cardOverlayRow", after: true }]);
+  assert.deepEqual(JSON.parse(plan.spec.get("docs/spec/components/card.json")).components[1].holders,
+    [{ holder: "cardOverlayRow", after: true, look: { margin: ["u-0", "u-0", "u-0", "u-0"] } }]);
+  const [inBlock, rest] = plan.sheets[0].text.split("/* generated:end cardToolRow */");
+  assert.ok(inBlock.includes(after), plan.sheets[0].text);
+  assert.ok(!rest.includes(".chrome__overlays:not([hidden]) + .chrome__acts"), plan.sheets[0].text);
 });

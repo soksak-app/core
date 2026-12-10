@@ -41,9 +41,9 @@ type specHost struct {
 	dispatcher *SpecDispatcher
 	// drawn tells that a frame drew a surface since the last Presented.
 	drawn map[string]bool
-	// focused holds the text widgets of a commit that held the focus at the last frame, by element name and row item, whose loss of the
-	// focus commits on blur.
-	focused map[string]bool
+	// blurCommits holds the text widgets of a commit that held the focus at the last frame, by element name and row item, whose loss of
+	// the focus commits on blur. It is no focus ring, which the keyboard moves in one place (keyboard.go).
+	blurCommits map[string]bool
 	// ticker is the one timer of the host that draws the elapsed texts again at the next change of a label.
 	ticker *specTicker
 	// carets holds the caret, in code points, that the answer of a suggestion gave a text widget, by element name and row item, which its
@@ -125,7 +125,7 @@ var specCalls = map[string]bool{"ui.on": true, "ui.state": true, "ui.patch": tru
 
 func (s *Shell) specs() *specHost {
 	if s.spec == nil {
-		s.spec = &specHost{surfaces: map[string]*SpecSurface{}, names: map[string]string{}, subscribed: map[string]bool{}, drawn: map[string]bool{},
+		s.spec = &specHost{surfaces: map[string]*SpecSurface{}, names: map[string]string{}, subscribed: map[string]bool{}, drawn: map[string]bool{}, blurCommits: map[string]bool{},
 			ticker: &specTicker{after: s.options.After, fire: func() {
 				if s.options.Invalidate != nil {
 					s.options.Invalidate()
@@ -491,22 +491,19 @@ func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest 
 	if s.spec == nil {
 		return
 	}
-	if s.spec.focused == nil {
-		s.spec.focused = map[string]bool{}
-	}
 	key := draftKey(expose, item)
 	if at, ok := s.spec.carets[key]; ok {
 		delete(s.spec.carets, key)
 		field.SetTextSelection(at, at)
 	}
 	focused := field.Focused()
-	if s.spec.focused[key] && !focused {
+	if s.spec.blurCommits[key] && !focused {
 		s.specCommit(expose, item, "blur", false)
 	}
 	if focused {
-		s.spec.focused[key] = true
+		s.spec.blurCommits[key] = true
 	} else {
-		delete(s.spec.focused, key)
+		delete(s.spec.blurCommits, key)
 	}
 	if !suggesting || !focused {
 		return

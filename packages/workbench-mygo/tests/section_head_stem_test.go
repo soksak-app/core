@@ -76,7 +76,9 @@ func drawnName(t *testing.T, name string) sectionName {
 	tt := ui.NewTester(func(c *ui.Context) {
 		// A font the settings choose, which the header of the page does not follow.
 		ui.Box(c).Size(240, 400).Font("monospace").Children(func() {
-			shell.DrawSidebar(c, binder, frame, metrics, 240, 400, true, func(*ui.Context, workbench.SidebarSeat) {})
+			frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+				shell.DrawSidebar(c, binder, frame, metrics, 240, 400, shown, func(*ui.Context, workbench.SidebarSeat) {})
+			})
 		})
 	}, 240, 400)
 	// The name element alone: the header around it carries the name as its label and holds the chevron as well.

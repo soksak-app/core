@@ -2,7 +2,7 @@
 // this module, which creates the element and the attributes of the object. A drawing module composes these components and creates no
 // element itself, so one component of an object serves every screen that shows it.
 import { bind, mark } from "./commands.js";
-import { cardHeadButtonElement, cardToolRowElement, drawGroupFocus, groupCardApply, groupHeadElement, groupNameElement, placeGroupCard } from "./components-card.js";
+import { cardHeadButtonElement, cardToolRowElement, drawGroupFocus, groupCardApply, groupHeadApply, groupNameElement, placeGroupCard } from "./components-card.js";
 
 export { drawGroupFocus, placeGroupCard };
 import { formSegmented } from "./components-form.js";
@@ -24,7 +24,7 @@ export function groupCardElement(id) {
   // focus: a group card takes no ring, and the press lands on no content card (docs/spec/groups.md#focus).
   bind(el, "core.card.focus", { card: null }, { event: "pointerdown", when: pressOutsideControls });
   // The header, groupHead of the spec, whose height and colors its group sets (docs/spec/groups.md#drawing).
-  const head = groupHeadElement(document);
+  const head = groupHeadApply(document.createElement("header"));
   head.dataset.expose = "core.group.header";
   // The name, groupName of the spec, fills the header outside its controls: a press clears the focus, a double press renames the group
   // card and a drag moves it, which the plane takes (docs/spec/groups.md#moving-and-dropping).

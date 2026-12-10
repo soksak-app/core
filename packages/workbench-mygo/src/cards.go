@@ -349,10 +349,14 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 		}
 		s.drawCardBadge(c, id)
 		if fit.Tools == "bar" {
+			// The tool row stands directly after the row of the overlay toggles while the tab has toggles and the head draws no badge
+			// between them, as the page draws .chrome__overlays:not([hidden]) + .chrome__acts, which a fold into ⋯ keeps (cardToolRow of
+			// the spec, F1987-46.2).
+			after := len(overlays) > 0 && s.CardBadgeOf(id) == nil
 			s.cardToolRow(c, func() {
 				s.drawSideToggles(c, id, sides)
 				s.drawTools(c, id)
-			})
+			}, after)
 			return
 		}
 		s.drawKeptTools(c, id, kept)
@@ -894,7 +898,7 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 		s.cardStatusText(c, text, color)
 		if phase == "error" {
 			// The control reloads the view of the failed tab through core.tab.reload (docs/spec/native-surfaces.md#view-surfaces).
-			s.cardButton(c, "core.tab.reload", "core.tab.reload", "다시 불러오기", tab, "", "", tabParam{Tab: tab}, false, false)
+			s.cardButton(c, "core.tab.reload", "core.tab.reload", "다시 불러오기", tab, "", "", tabParam{Tab: tab}, false, false, false)
 		}
 	})
 }

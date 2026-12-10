@@ -23,10 +23,10 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.cardSurfaceMark(c, specText(n, "icon"), specFlag(n, "turning"))
 	}
 	kinds["cardButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.cardButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "title"), specText(n, "accessible"), specParams(n, "press"), specFlag(n, "disabled"), specFlag(n, "fill"))
+		s.cardButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "title"), specText(n, "accessible"), specParams(n, "press"), specFlag(n, "disabled"), specFlag(n, "fill"), specFlag(n, "indebugtimelinerow"))
 	}
 	kinds["cardToolRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.cardToolRow(c, children)
+		s.cardToolRow(c, children, specFlag(n, "aftercardoverlayrow"))
 	}
 	kinds["spaceRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.spaceRow(c, children)
@@ -463,7 +463,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.chromeSwitch(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"), specFlag(n, "pressed"))
 	}
 	kinds["chromeTools"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.chromeTools(c, children)
+		s.chromeTools(c, children, specFlag(n, "inbodyscreenhome"))
 	}
 	kinds["chromeToolSeparator"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeToolSeparator(c)
@@ -503,6 +503,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["pickerItem"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.pickerItem(c, n.Expose, specCommand(n, "press"), n.Item, specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), specText(n, "mark"), specParams(n, "press"), specFlag(n, "active"), specFlag(n, "grouped"), specDepth(n, "depth"), specHighlight(n, "highlighted"))
+	}
+	kinds["workArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.workArea(c, children)
+	}
+	kinds["workScreen"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.workScreen(c, children)
+	}
+	kinds["projectTabs"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.projectTabs(c, children)
 	}
 	kinds["closedHint"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.closedHint(c, specText(n, "text"), children)
@@ -875,6 +884,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["settingsPluginSections"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginSections(c, children)
+	}
+	kinds["settingsChips"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsChips(c, children)
 	}
 	kinds["settingsPluginWarn"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginWarn(c, children)

@@ -76,7 +76,9 @@ func drawSidebarWith(t testing.TB, frame *workbench.SidebarFrame, metrics workbe
 	t.Helper()
 	shell := drawShell(t)
 	return ui.NewTester(func(c *ui.Context) {
-		shell.DrawSidebar(c, binder, *frame, metrics, 240, 400, true, func(*ui.Context, workbench.SidebarSeat) {})
+		frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+			shell.DrawSidebar(c, binder, *frame, metrics, 240, 400, shown, func(*ui.Context, workbench.SidebarSeat) {})
+		})
 	}, 240, 400)
 }
 
@@ -140,10 +142,12 @@ func TestATabsSidebarShowsTheSelectedSection(t *testing.T) {
 	shell := drawShell(t)
 	tt := ui.NewTester(func(c *ui.Context) {
 		bodies = bodies[:0]
-		shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, true, func(_ *ui.Context, seat workbench.SidebarSeat) {
-			if seat.Visible {
-				bodies = append(bodies, seat.Section)
-			}
+		frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+			shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, shown, func(_ *ui.Context, seat workbench.SidebarSeat) {
+				if seat.Visible {
+					bodies = append(bodies, seat.Section)
+				}
+			})
 		})
 	}, 240, 400)
 	element(t, tt, "core.sidebar.tabs", "left")
@@ -277,7 +281,9 @@ func TestTheElementsOfTwoSidebarsAreToldApart(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		ui.Row(c).Children(func() {
 			for _, frame := range []*workbench.SidebarFrame{&first, &second} {
-				shell.DrawSidebar(c, binder, *frame, sidebarMetrics, 240, 400, true, func(*ui.Context, workbench.SidebarSeat) {})
+				frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+					shell.DrawSidebar(c, binder, *frame, sidebarMetrics, 240, 400, shown, func(*ui.Context, workbench.SidebarSeat) {})
+				})
 			}
 		})
 	}, 480, 400)
@@ -350,10 +356,12 @@ func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
 		places := map[string][2]float64{}
 		shell := drawShell(t)
 		tt := ui.NewTester(func(c *ui.Context) {
-			shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, true, func(_ *ui.Context, seat workbench.SidebarSeat) {
-				if seat.Visible {
-					places[seat.SurfaceID] = [2]float64{seat.Box.X, seat.Box.Y}
-				}
+			frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+				shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, shown, func(_ *ui.Context, seat workbench.SidebarSeat) {
+					if seat.Visible {
+						places[seat.SurfaceID] = [2]float64{seat.Box.X, seat.Box.Y}
+					}
+				})
 			})
 		}, 240, 400)
 		if want := len(frame.Sections); len(places) != want && !(frame.Layout == "tabs" && len(places) == 1) {
@@ -380,7 +388,9 @@ func TestTheSectionOfAnUnselectedTabStaysWithoutAPlace(t *testing.T) {
 	binder := recorder(t, new([]call), sidebarCommands...)
 	shell := drawShell(t)
 	tt := ui.NewTester(func(c *ui.Context) {
-		shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, true, func(*ui.Context, workbench.SidebarSeat) {})
+		frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+			shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, shown, func(*ui.Context, workbench.SidebarSeat) {})
+		})
 	}, 240, 400)
 	if shown := element(t, tt, "core.sidebar.section", "left/fieldprobe.tree").Bounds; shown.W == 0 || shown.H == 0 {
 		t.Fatalf("the selected section has no place: %+v", shown)
@@ -419,7 +429,9 @@ func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 	shell := drawShell(t)
 	tt := ui.NewTester(func(c *ui.Context) {
 		ui.Box(c).Size(240, 400).Background(ui.RGB(0xff, 0xff, 0xff)).Children(func() {
-			shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, true, func(*ui.Context, workbench.SidebarSeat) {})
+			frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+				shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, shown, func(*ui.Context, workbench.SidebarSeat) {})
+			})
 		})
 	}, 240, 400)
 	box := element(t, tt, "core.sidebar.section.header", "left/fieldprobe.tree").Bounds
@@ -449,10 +461,12 @@ func TestATabsSetIsARowOfChipsAboveTheSeat(t *testing.T) {
 		var seatY float64
 		shell := drawShell(t)
 		tt := ui.NewTester(func(c *ui.Context) {
-			shell.DrawSidebar(c, binder, frame, sidebarMetrics, width, 400, true, func(_ *ui.Context, seat workbench.SidebarSeat) {
-				if seat.Visible {
-					seatY = seat.Box.Y
-				}
+			frameSidebar(c, width, 400, func(c *ui.Context, shown bool) {
+				shell.DrawSidebar(c, binder, frame, sidebarMetrics, width, 400, shown, func(_ *ui.Context, seat workbench.SidebarSeat) {
+					if seat.Visible {
+						seatY = seat.Box.Y
+					}
+				})
 			})
 		}, int(width), 400)
 		strip := element(t, tt, "core.sidebar.tabs", "left").Bounds
@@ -492,7 +506,9 @@ func TestAnUnselectedTabIsAChipOnTheChipBackground(t *testing.T) {
 	shell := drawShell(t)
 	tt := ui.NewTester(func(c *ui.Context) {
 		ui.Box(c).Size(240, 400).Background(ui.RGB(0xff, 0xff, 0xff)).Children(func() {
-			shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, true, func(*ui.Context, workbench.SidebarSeat) {})
+			frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+				shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, shown, func(*ui.Context, workbench.SidebarSeat) {})
+			})
 		})
 	}, 240, 400)
 	scale := float32(tt.Image().Bounds().Dx()) / 240
@@ -518,7 +534,9 @@ func TestTheFoldOfAStatusLineIsAMutedStrokeIcon(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme = c.Theme()
 		ui.Box(c).Size(240, 400).Background(ui.RGB(body.R, body.G, body.B)).Children(func() {
-			shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, true, func(*ui.Context, workbench.SidebarSeat) {})
+			frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+				shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, shown, func(*ui.Context, workbench.SidebarSeat) {})
+			})
 		})
 	}, 240, 400)
 	hoverStatus(t, tt, "left")
@@ -589,7 +607,9 @@ func TestATabsFrameWhoseOrderOmitsASectionFails(t *testing.T) {
 		defer func() { failure = recover() }()
 		shell := drawShell(t)
 		tt := ui.NewTester(func(c *ui.Context) {
-			shell.DrawSidebar(c, recorder(t, new([]call), sidebarCommands...), frame, sidebarMetrics, 240, 400, true, func(*ui.Context, workbench.SidebarSeat) {})
+			frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+				shell.DrawSidebar(c, recorder(t, new([]call), sidebarCommands...), frame, sidebarMetrics, 240, 400, shown, func(*ui.Context, workbench.SidebarSeat) {})
+			})
 		}, 240, 400)
 		tt.Frame()
 	}()
@@ -636,8 +656,10 @@ func TestAListSectionWithoutCaptionHasNoCaptionRow(t *testing.T) {
 		boxes := map[string]float64{}
 		shell := drawShell(t)
 		tt := ui.NewTester(func(c *ui.Context) {
-			shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, true, func(_ *ui.Context, seat workbench.SidebarSeat) {
-				boxes[seat.Section] = seat.Box.Y
+			frameSidebar(c, 240, 400, func(c *ui.Context, shown bool) {
+				shell.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, shown, func(_ *ui.Context, seat workbench.SidebarSeat) {
+					boxes[seat.Section] = seat.Box.Y
+				})
 			})
 		}, 240, 400)
 		return tt, boxes

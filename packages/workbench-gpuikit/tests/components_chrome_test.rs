@@ -8,13 +8,16 @@ mod window;
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{IntoElement, Role, Styled, TestAppContext, base::test_support, div, px};
+use gpui_kit::{
+    Bounds, IntoElement, ParentElement, Pixels, Role, Styled, TestAppContext, base::test_support,
+    div, px,
+};
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::logo_shape,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
-        ChromeToolSeparator, SettingsChip, chrome_height,
+        ChromeToolSeparator, ChromeTools, SettingsChip, chrome_height,
     },
     components_home::ProjectTab,
     declarations::declarations,
@@ -261,4 +264,60 @@ fn an_act_reports_its_label_and_the_on_state_of_a_switch(app: &mut TestAppContex
             "no button {label:?} with the on state {on:?} in {buttons:?}"
         );
     }
+}
+
+/// The tools of the title bar stand at the end of the bar on the project home, as the page pushes body[data-screen=home]
+/// .chrome-bar__acts by margin-left auto, and right after the parts before them elsewhere (F1987-51.03).
+#[gpui_kit::test]
+fn the_tools_stand_at_the_end_of_the_bar_on_the_project_home(app: &mut TestAppContext) {
+    let (brand, settings) = tools_after_brand(app, true);
+    assert_eq!(
+        settings.right(),
+        brand.origin.x + px(900.),
+        "the tools end at the end of the bar on the home"
+    );
+}
+
+#[gpui_kit::test]
+fn the_tools_follow_the_parts_before_them_off_the_project_home(app: &mut TestAppContext) {
+    let (brand, settings) = tools_after_brand(app, false);
+    assert_eq!(
+        settings.origin.x,
+        brand.right(),
+        "the tools follow the brand off the home"
+    );
+}
+
+/// tools_after_brand draws the brand and the tools of one act in a row of 900 and returns the bounds of the brand and of the act.
+fn tools_after_brand(
+    app: &mut TestAppContext,
+    home: bool,
+) -> (Bounds<Pixels>, Bounds<Pixels>) {
+    let look = frame_look(1.);
+    let (binder, _, _) = draw(app, (0, 900.), move |binder, _| {
+        vec![
+            div()
+                .flex()
+                .w(px(900.))
+                .child(ChromeBrand::new(
+                    binder,
+                    "core.chrome.projects",
+                    "soksak",
+                    "brand-logo",
+                    look,
+                ))
+                .child(ChromeTools::new(home, look).child(ChromeAct::new(
+                    binder,
+                    "core.chrome.settings",
+                    "설정",
+                    "settings",
+                    look,
+                )))
+                .into_any_element(),
+        ]
+    });
+    (
+        named(&binder, "core.chrome.projects")[0].bounds.unwrap(),
+        named(&binder, "core.chrome.settings")[0].bounds.unwrap(),
+    )
 }

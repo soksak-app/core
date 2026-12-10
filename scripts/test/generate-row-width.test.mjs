@@ -20,7 +20,8 @@ test("a row refuses a width that is no step, no chrome metric and not fill", () 
 
 test("the render of a row of no element name is one line while its chain fits the chain width of rustfmt", () => {
   const rust = readFileSync(new URL("../../packages/workbench-gpuikit/src/components_settings.rs", import.meta.url), "utf8");
-  assert.match(rust, /impl RenderOnce for SettingsPluginList \{\n {4}fn render\(self, _: &mut Window, _: &mut App\) -> impl IntoElement \{\n {8}div\(\)\.flex\(\)\.flex_col\(\)\.w_full\(\)\.children\(self\.children\)\n/);
+  // The sample column is SettingsAccountList: SettingsPluginList draws the line between its rows by its look between (F1987-50.03).
+  assert.match(rust, /impl RenderOnce for SettingsAccountList \{\n {4}fn render\(self, _: &mut Window, _: &mut App\) -> impl IntoElement \{\n {8}div\(\)\.flex\(\)\.flex_col\(\)\.w_full\(\)\.children\(self\.children\)\n/);
   assert.match(rust, /impl RenderOnce for SettingsSetNew \{\n {4}fn render\(self, _: &mut Window, _: &mut App\) -> impl IntoElement \{\n {8}div\(\)\.flex\(\)\.items_center\(\)\.children\(self\.children\)\n/);
 });
 

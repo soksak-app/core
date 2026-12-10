@@ -38,6 +38,18 @@ test("the list of plugin rows is the column settingsPluginList in mygo and gpuik
   assert.match(handOf(RUST), /SettingsPluginList::new\(look\.unframed\(\)\)/);
 });
 
+// The rule line between two plugin rows is the look between of the list (F1987-50.03): the page writes .set-plugin-list>*+*, mygo its
+// Dividers and gpuikit the top line of each cell after the first, so no row draws a line of its own and no hand rule draws it.
+test("the list of plugin rows draws the rule line between two of its rows in every host", () => {
+  const settings = JSON.parse(read("docs/spec/components/settings.json"));
+  assert.equal(settings.components.find((each) => each.name === "settingsPluginList").look.between, "rule");
+  assert.match(read("packages/workbench/settings.css"), /\.set-plugin-list>\*\+\*\{border-top:var\(--bw\) solid var\(--rule\)\}/);
+  assert.ok(!read("packages/workbench/settings.css").includes(".set-plugin-row:not(:first-child)"), "a hand rule draws the line of a plugin row");
+  assert.match(blockOf(GO, "settingsPluginList"), /\.Dividers\(s\.palette\.BorderWidth, s\.palette\.Rule\)/);
+  assert.match(blockOf(RUST, "settingsPluginList"), /\.when\(at > 0, \|cell\| cell\.border_t\(p\.bw\)\.border_color\(p\.rule\)\)/);
+  assert.doesNotMatch(handOf(RUST), /fn plugin_row_lines\([^)]*rule: bool/);
+});
+
 test("the list of account rows is the column settingsAccountList in gpuikit", () => {
   hosts("settingsAccountList");
   assert.match(handOf(RUST), /SettingsAccountList::new\(look\.unframed\(\)\)/);
@@ -335,4 +347,11 @@ test("the surface of a view is settingsSurface from the spec in every host, with
   }
   assert.match(read("packages/plugin-api/ui.js"), /settingsSurfaceElement\(doc\);\s+surface\.append\(\.\.\.children\)/);
   assert.match(blockOf(GO, "settingsSurface"), /\.KeepAll\(\)/);
+});
+
+// The chips of a wide declared row stand in settingsChips of the spec in mygo, as .set-chips on the page (F1987-45.47).
+test("the chips of a wide row are the line settingsChips in mygo and gpuikit", () => {
+  hosts("settingsChips");
+  assert.match(handOf(GO), /s\.settingsChips\(c, func\(\) \{/);
+  assert.doesNotMatch(handOf(GO), /\.c-chips: the controls in the flow of a line/);
 });

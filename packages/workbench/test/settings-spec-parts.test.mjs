@@ -168,3 +168,14 @@ test("the side list of a sidebar group is the list settingsSideList on the page,
     "the side list draws no border but the rule between two rows");
   assert.match(read("packages/workbench/settings-components.js"), /settingsSideListElement\(document, \{ label \}\)/);
 });
+
+// A row of chips and badges in one line is settingsChips of the spec (F1987-45.47): a span, u-2 apart, centered across, wrapping.
+test("a row of chips is the line settingsChips on the page, and chipRow draws it", async () => {
+  generated("settingsChips", ".set-chips");
+  assert.equal(parts.settingsChipsElement(document).outerHTML, '<span class="set-chips"></span>');
+  assert.match(blockOf(CSS, "settingsChips"), /\.set-chips\{display:flex;align-items:center;gap:var\(--u-2\);flex-wrap:wrap\}/);
+  const { chipRow } = await import("../settings-components.js");
+  const row = chipRow([document.createElement("i")]);
+  assert.equal(row.outerHTML, '<span class="set-chips"><i></i></span>');
+  assert.match(read("packages/workbench/settings-components.js"), /settingsChipsElement\(document\)/);
+});

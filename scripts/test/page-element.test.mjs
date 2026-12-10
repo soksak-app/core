@@ -65,3 +65,16 @@ test("every selector of the loose rules of the repository gives an element", () 
   const unbuilt = elementsOf(selectors).filter(({ element }) => element === null).map(({ selector }) => selector);
   assert.deepEqual(unbuilt, []);
 });
+
+// A compound of no type whose class is a part of the spec takes the tag that the page draws for that part (F1987-45.42): a button
+// part is a button, as cardButtonElement draws .ui-button, so a held rule .dbg-card__pick button.ui-button that the generator writes
+// matches the element of the hand rule .dbg-card__pick .ui-button that it replaces.
+test("a compound of no type takes the tag of the part of its class, and a type of the compound wins", () => {
+  const tags = new Map([["ui-button", "button"], ["set__body", "div"]]);
+  const of = (selector) => elementOf(selector, tags)?.document.body.innerHTML ?? null;
+  assert.equal(of(".dbg-card__pick .ui-button"), '<div class="dbg-card__pick"><button class="ui-button"></button></div>');
+  assert.ok(elementOf(".dbg-card__pick .ui-button", tags).element.matches(".dbg-card__pick button.ui-button"));
+  assert.equal(of("span.ui-button"), '<span class="ui-button"></span>');
+  assert.equal(of(".other"), '<div class="other"></div>');
+  assert.deepEqual(elementsOf([".x .ui-button"], tags).map(({ element }) => element.localName), ["button"]);
+});

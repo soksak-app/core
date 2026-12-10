@@ -1659,11 +1659,13 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
             .and_then(|element| element.bounds)
             .expect("the row of web"),
     );
+    // A row and its notices are one item of settingsPluginList, whose look between draws the rule line, bw thick, between two items.
     let notice = bounds(&tree, "core.settings-tab.plugins.incompatible");
+    let bw = look.palette.bw;
     assert_eq!(notice.origin.y, app.origin.y + app.size.height);
-    assert_eq!(outdated.origin.y, notice.origin.y + notice.size.height);
-    assert_eq!(plain.origin.y, outdated.origin.y + outdated.size.height);
-    assert_eq!(web.origin.y, plain.origin.y + plain.size.height);
+    assert_eq!(outdated.origin.y, notice.origin.y + notice.size.height + bw);
+    assert_eq!(plain.origin.y, outdated.origin.y + outdated.size.height + bw);
+    assert_eq!(web.origin.y, plain.origin.y + plain.size.height + bw);
     let pad = px(metric("set-plugin-row-pad-x"));
     let lead = bounds(&tree, "mark probeplain");
     assert_eq!(lead.origin.x, plain.origin.x + pad);

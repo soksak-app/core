@@ -302,9 +302,10 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			s.anchored("core.card.tools/"+id, s.cardHeadButton(c, "core.card.tools", "core.card.tools", "카드 도구", "", "card-more", id, cardParam{Card: id}, false, false))
 			return
 		}
+		// A group header has no overlay toggles, so its tool row stands after none (F1987-46.2).
 		s.cardToolRow(c, func() {
 			s.drawToolRow(c, id, tools)
-		})
+		}, false)
 	})
 }
 

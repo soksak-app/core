@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"image/color"
 	"slices"
 	"strings"
 	"testing"
@@ -688,9 +687,10 @@ func TestAFilterOfTheTimelineHasTheBackgroundOfThePage(t *testing.T) {
 	}
 }
 
-// The browser rings a focused input of the timeline outside its box, in the focus color of the system. A select of the filter is the
-// select of the component set, which draws the focus of a part.
-func TestAFocusedFilterOfTheTimelineTakesTheRingOfTheSystem(t *testing.T) {
+// A focused input of the timeline filter is controlsTextInput of docs/spec/components/controls.json, which draws the focus of a part
+// field as the page does (.set-input:focus of settings.css): a ring set-focus-ring wide outside its edge in acc-soft, whatever focus
+// color the system prefers. A select of the filter is the select of the component set, which draws the focus of a part.
+func TestAFocusedFilterOfTheTimelineTakesTheRingOfItsField(t *testing.T) {
 	for _, name := range []string{"core.debug.timeline.class"} {
 		t.Run(name, func(t *testing.T) {
 			f, _ := timelineShell(t, logPage("null", 2, 1))
@@ -698,17 +698,25 @@ func TestAFocusedFilterOfTheTimelineTakesTheRingOfTheSystem(t *testing.T) {
 			if !ok {
 				t.Fatalf("no filter in %q", f.tester.Texts())
 			}
-			width := plainLength(t, "ring-w")
+			declared, err := workbench.Declared()
+			if err != nil {
+				t.Fatal(err)
+			}
+			width := float32(declared.ChromeNumber("set-focus-ring", "px"))
 			x, y := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y
-			around := f.pixelOf(x, y-width-.5)
-			ring := ui.Color{R: 200, G: 30, B: 90, A: 255}
-			f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
+			under, around := f.pixelOf(x, y-width/2), f.pixelOf(x, y-width-.5)
+			// A focus color of the system draws nowhere on the field.
+			f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ui.Color{R: 200, G: 30, B: 90, A: 255}})
 			f.tester.Key(0, ui.KeyTab)
 			f.settle()
 			f.run("core.focus.set", map[string]any{"name": name, "index": 0})
 			f.settle()
-			if got, want := f.pixelOf(x, y-width/2), (color.RGBA{ring.R, ring.G, ring.B, 255}); got != want {
-				t.Fatalf("the ring is %v, not %v", got, want)
+			if !f.tester.Focused("class") {
+				t.Fatalf("the filter %s holds no focus", name)
+			}
+			want := tinted(ui.Color{R: under.R, G: under.G, B: under.B, A: 255}, f.palette().AccSoft)
+			if got := f.pixelOf(x, y-width/2); !sameAs(got, want) {
+				t.Fatalf("the ring is %v, not acc-soft over the window %v", got, want)
 			}
 			if got := f.pixelOf(x, y-width-.5); got != around {
 				t.Fatalf("outside the ring lies %v, not %v", got, around)

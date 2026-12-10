@@ -44,7 +44,7 @@ import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceh
 import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
-import { layerSeat, pickerLayerApply, pickerLayerElement } from "./components-shell.js";
+import { layerSeatElement, pickerLayerApply, pickerLayerElement } from "./components-shell.js";
 import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
@@ -4210,8 +4210,6 @@ export function railState() {
 /** The frame of a layer placed without one, and the least size of a frame, in points of the content of the window. */
 export const LAYER_FRAME = Object.freeze({ x: 80, y: 80, width: 640, height: 420 });
 export const LAYER_LEAST = Object.freeze({ width: 200, height: 120 });
-/** The layer of a layer seat among the surface hosts: above the cards (10) and below a dialog (30). */
-const LAYER_SEAT = "20";
 
 /* The order of the layers of this window by the id of their tab, {turn, raise}: turn is the number of the place or of the last raise after
    which the layer stands above the layers of lower turns, and raise the number of its last raise, 0 while it was never raised
@@ -4617,7 +4615,9 @@ function drawLayerSeats() {
     const id = layer.tab.id;
     let seat = plane.querySelector(`:scope > .layer-seat[data-layer-tab="${CSS.escape(id)}"]`);
     if (seat === null) {
-      seat = layerSeat();
+      // The seat is layerSeat of the spec, which sets its layer among the surface hosts; it is a slot of the compositor as well.
+      seat = layerSeatElement(document);
+      seat.classList.add("slot");
       seat.dataset.layerTab = id;
       plane.append(seat);
     }
@@ -4627,7 +4627,6 @@ function drawLayerSeats() {
     setData(seat, "nativeSurface", "view");
     setData(seat, "nativeSurfaceId", seated);
     setData(seat, "nativeSeat", "layer");
-    setData(seat, "nativeLayer", LAYER_SEAT);
     setData(seat, "nativeRaise", String(orderOf(id).raise));
     setData(seat, "nativePlugin", surface.pluginId);
     setData(seat, "nativeTitle", layer.tab.title);

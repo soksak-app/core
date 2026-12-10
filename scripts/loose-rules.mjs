@@ -342,6 +342,7 @@ const componentOfClass = (cls, world) => {
 function holderMoveOf(selector, compounds, simple, base, decls, component, world) {
   if (compounds.length !== 2 || simple.length !== 1 || simple[0].kind !== "class" || simple[0].name !== base) return null;
   const between = selector.slice(selector.indexOf(compounds[0]) + compounds[0].length, selector.lastIndexOf(compounds[1])).trim();
+  if (between === "+") return siblingMoveOf(selector, compounds, decls, component, world);
   if (between !== "" && between !== ">") return null;
   const outer = simpleOf(compounds[0]);
   const classes = outer.filter(({ kind }) => kind === "class");
@@ -367,6 +368,19 @@ function holderMoveOf(selector, compounds, simple, base, decls, component, world
   if (between === ">") entry.direct = true;
   const { look, todo } = lookOf(decls, component.parts.kind, selector);
   return { todo, into: { place: "holder", holder: holder.name, entry }, look };
+}
+
+/**
+ * The move of a rule of a part directly after a shown sibling, `.<sibling>:not([hidden]) + .<part>`, into a holder entry after: true of
+ * its component (F1987-46.2), or null: the sibling is the class of another component of the spec, shown, as the generator writes it.
+ */
+function siblingMoveOf(selector, compounds, decls, component, world) {
+  const outer = simpleOf(compounds[0]);
+  if (outer.length !== 2 || outer[0].kind !== "class" || outer[1].kind !== "pseudo" || outer[1].name !== "not" || outer[1].arg !== "[hidden]") return null;
+  const sibling = componentOfClass(outer[0].name, world);
+  if (sibling === undefined || sibling.name === component.name) return null;
+  const { look, todo } = lookOf(decls, component.parts.kind, selector);
+  return { todo, into: { place: "holder", holder: sibling.name, entry: { holder: sibling.name, after: true } }, look };
 }
 
 /** What the move of an override rule waits for: the todo of overrideMove. */
@@ -432,7 +446,8 @@ export function mergedComponent(raw, into, look) {
   const component = structuredClone(raw);
   // A move under a holder adds a holder entry of its condition, or draws its look into the entry of the same condition (F1987-45.34).
   if (into.place === "holder") {
-    const same = (each) => each.holder === into.entry.holder && each.flag === into.entry.flag && each.value === into.entry.value && each.direct === into.entry.direct;
+    const same = (each) => each.holder === into.entry.holder && each.flag === into.entry.flag && each.value === into.entry.value && each.direct === into.entry.direct
+      && each.after === into.entry.after;
     component.holders = [...(component.holders ?? [])];
     const held = component.holders.find(same);
     if (held === undefined) component.holders.push({ ...into.entry, look: { ...look } });
@@ -694,11 +709,22 @@ export function drawnDifferences(input) {
  * selectors are those of the rules an apply reads: for each scripts/page-element.mjs builds the element, which stands beside the
  * elements of the record, because a case draws a part of the page only.
  */
-export function drawn({ before, after, markup = null, record = null, properties = null, selectors = [] }) {
+/**
+ * The tag that the page draws for each page class of a button part of the spec, whose generated rules name it as button.<class>
+ * (F1987-45.42): the element that the builder draws for a selector of that class is a button, as the page draws it.
+ */
+export function partTags(components = repositorySpec()) {
+  return new Map(components.filter((component) => component.parts?.kind === "button" && typeof component.targets?.page?.class === "string")
+    .map((component) => [component.targets.page.class, "button"]));
+}
+
+let repositoryTags = null;
+
+export function drawn({ before, after, markup = null, record = null, properties = null, selectors = [], tags = (repositoryTags ??= partTags()) }) {
   const states = [rulesOf(before), rulesOf(after)];
   const table = selectorTable(states.flatMap((rules) => rules.flatMap((rule) => rule.selectors.map(([text]) => text))));
-  const elements = [...(record === null ? elementsOfMarkup(markup, table) : elementsOfRecord(record, ...states)), ...elementsOfSelectors(selectors, table)];
-  const unbuilt = elementsOf(selectors).filter((each) => each.element === null).map((each) => each.selector);
+  const elements = [...(record === null ? elementsOfMarkup(markup, table) : elementsOfRecord(record, ...states)), ...elementsOfSelectors(selectors, table, tags)];
+  const unbuilt = elementsOf(selectors, tags).filter((each) => each.element === null).map((each) => each.selector);
   const found = [];
   for (const element of elements) {
     const [first, second] = states.map((rules) => {
@@ -716,9 +742,9 @@ export function drawn({ before, after, markup = null, record = null, properties 
 }
 
 /** The elements built for the selectors that give one: {key, sets, inline}, the key naming the selector before the element. */
-function elementsOfSelectors(selectors, table) {
+function elementsOfSelectors(selectors, table, tags) {
   const index = indexSelectors(table);
-  return elementsOf(selectors).filter(({ element }) => element !== null).map(({ selector, element }) => {
+  return elementsOf(selectors, tags).filter(({ element }) => element !== null).map(({ selector, element }) => {
     const sets = matchesOf(element, table, index);
     const texts = Object.fromEntries(Object.entries(sets).map(([state, ids]) => [state, ids.map((id) => table[id].text)]));
     return { key: `${selector} => ${elementKey(element)}`, sets: texts, inline: null };

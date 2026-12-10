@@ -136,14 +136,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-row__name{font-size:var(--set-text);font-weight:var(--set-row-name-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end controlsRowName */
 
-.set-chips,
-.set-chip-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--u-2);
-}
-
 /* The actions of a plugin row stand in one line at the start of the action column, u-4 apart, as the design's .pl-go
    (docs/spec/settings.md#installed). */
 /* generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -249,6 +241,7 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* The list of Installed holds one plugin row under another (docs/spec/settings.md#special-components). */
 /* generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-list{display:flex;flex-direction:column;width:var(--fill)}
+.set-plugin-list>*+*{border-top:var(--bw) solid var(--rule)}
 /* generated:end settingsPluginList */
 /* generated:begin settingsPluginRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-row{display:flex;align-items:center;gap:var(--set-plugin-row-gap);padding:var(--set-plugin-row-pad-y) var(--set-plugin-row-pad-x);width:var(--fill)}
@@ -278,12 +271,6 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:begin settingsBrowseTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-browse-card__title{font-size:var(--set-text);font-weight:var(--set-browse-title-weight);margin:0;color:var(--fg)}
 /* generated:end settingsBrowseTitle */
-
-/* The rule line between two rows of a plugin list, which mygo and gpuikit draw between the rows of the list as well; the row and its lead
-   are settingsPluginRow of the spec (docs/spec/settings.md#installed). */
-.set-plugin-row:not(:first-child) {
-  border-top: var(--bw) solid var(--rule);
-}
 
 /* The head of a plugin row is settingsPluginHead, the name line with its badges settingsPluginLab, and its name controlsRowName
    (docs/spec/settings.md#installed). */
@@ -457,11 +444,6 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
   outline: var(--focus-outline) solid var(--rail);
   outline-offset: calc(0px - var(--focus-outline));
 }
-.set-segmented__b svg {
-  flex: none;
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-}
 
 /* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 button.set-overlay-toggle{font:inherit;letter-spacing:inherit;display:flex;align-items:center;padding:0 var(--u-4);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);height:var(--card-button);box-sizing:border-box;color:var(--fg);cursor:pointer}
@@ -477,6 +459,7 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 .set-segmented__b:hover:not(:disabled){color:var(--fg)}
 .set-segmented__b[aria-checked="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}
 .set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}
+.set-segmented__b svg{flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon)}
 /* generated:end controlsSegmented */
 
 
@@ -787,6 +770,9 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:begin settingsPluginSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-sections{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap}
 /* generated:end settingsPluginSections */
+/* generated:begin settingsChips by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-chips{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap}
+/* generated:end settingsChips */
 
 /* generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-warn{display:flex;align-items:center;gap:var(--u-2)}

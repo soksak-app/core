@@ -35,7 +35,9 @@ func TestAWindowSidebarHasNoStatusLine(t *testing.T) {
 			failed = err
 			return
 		}
-		f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480}, true)
+		frameSidebar(c, 190, 480, func(c *ui.Context, shown bool) {
+			f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480}, shown)
+		})
 	}, 320, 520)
 	if failed != nil {
 		t.Fatal(failed)

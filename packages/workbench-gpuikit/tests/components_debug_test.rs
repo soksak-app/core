@@ -318,6 +318,7 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
                             "",
                             false,
                             true,
+                            false,
                             style.look.unframed(),
                         )
                         .on_press(none.clone())
@@ -331,6 +332,7 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
                         "",
                         false,
                         true,
+                        false,
                         style.look.unframed(),
                     )
                     .on_press(view.clone()),
@@ -343,6 +345,7 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
                         "",
                         false,
                         true,
+                        false,
                         style.look.unframed(),
                     )
                     .on_press(none.clone()),
@@ -414,6 +417,7 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
                                 "",
                                 true,
                                 false,
+                                false,
                                 style.look.unframed(),
                             )
                             .on_press(none.clone()),
@@ -426,6 +430,7 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
                                 "",
                                 "",
                                 "",
+                                false,
                                 false,
                                 false,
                                 style.look.unframed(),
@@ -475,6 +480,7 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                         "",
                         "",
                         "",
+                        false,
                         false,
                         false,
                         style.look.unframed(),
@@ -560,6 +566,7 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                         "select the row",
                         false,
                         false,
+                        true,
                         style.look.unframed(),
                     )
                     .on_press(none.clone()),
@@ -572,6 +579,7 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                         "",
                         false,
                         false,
+                        true,
                         style.look.unframed(),
                     )
                     .on_press(none.clone()),
@@ -595,6 +603,7 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                                 "",
                                 "",
                                 "",
+                                false,
                                 false,
                                 false,
                                 style.look.unframed(),

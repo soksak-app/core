@@ -152,7 +152,8 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
             .count(ChromeBellCount::new(tone, unread.to_string(), look))
             .into_any_element(),
     });
-    bar.part(ChromeTools::new(look).children(tools))
+    // The tools take the push of the project home, the screen of body[data-screen=home] of the page.
+    bar.part(ChromeTools::new(screen == Screen::Home, look).children(tools))
 }
 
 /// bell_title is the name and the tooltip of the bell: the notice center, with the number of the unread notices while there are some.

@@ -204,6 +204,32 @@ func (s *Shell) drawPluginRow(c *ui.Context, row settingsRow, pane settingsPane)
 	})
 }
 
+// drawWideRow draws a row of a wide component (Theme, Order, Chip) in settingsRowWide of the spec, the design's .c-row.wide: the label
+// area over the control, which takes the whole row (docs/spec/settings.md#rows).
+func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	s.settingsRowWide(c, func() { s.drawRowLabel(c, row) }, func() {
+		switch {
+		case len(row.sides) > 0:
+			s.drawOrderList(c, row.name, row.sides, pane)
+		case len(row.controls) > 0 && row.controls[0].kind == controlSwatch:
+			// The swatches stand in the grid settingsThemeGrid of the spec: as many columns of the least width as the pane holds, which
+			// share the free width (docs/spec/settings.md#theme).
+			s.settingsThemeGrid(c, func() {
+				for _, control := range row.controls {
+					s.drawControl(c, control, pane)
+				}
+			})
+		default:
+			// The controls stand in settingsChips of the spec, in the flow of a line u-2 apart (F1987-45.47).
+			s.settingsChips(c, func() {
+				for _, control := range row.controls {
+					s.drawControl(c, control, pane)
+				}
+			})
+		}
+	}, func() {}, func() {}, row.indent)
+}
+
 // drawCatalogRow draws a row of Browse as settingsPluginRow of the spec, as the page draws it: the Mark, the head with the name line of
 // settingsPluginName and the badges, the description and the meta line, then the install action or state in settingsPluginActions
 // (docs/spec/settings.md#browse).
@@ -847,6 +873,15 @@ func (s *Shell) settingsPluginSections(c *ui.Context, chips func()) {
 }
 
 // generated:end settingsPluginSections
+// generated:begin settingsChips by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsChips draws a row of chips and badges in one line, which the page places as one control: u-2 apart, centered across, wrapping at
+// its width: a row of no element name, and children draws its items.
+func (s *Shell) settingsChips(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsChips
 
 // generated:begin settingsBrowseBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -1301,7 +1336,7 @@ func (s *Shell) settingsAccountList(c *ui.Context, rows func()) {
 // settingsPluginList draws the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its
 // box: a row of no element name, and rows draws its items.
 func (s *Shell) settingsPluginList(c *ui.Context, rows func()) {
-	ui.Column(c).FillWidth().Children(rows)
+	ui.Column(c).FillWidth().Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, s.palette.Rule).Children(rows)
 }
 
 // generated:end settingsPluginList

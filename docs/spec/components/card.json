@@ -105,7 +105,8 @@
         "text": {
           "scale": "text-caption-at-base",
           "color": "muted"
-        }
+        },
+        "gridRow": "-2 / -1"
       },
       "states": [],
       "behaviors": [],
@@ -322,7 +323,15 @@
         "page": {
           "class": "ui-button"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "debugTimelineRow",
+          "look": {
+            "fixed": true
+          }
+        }
+      ]
     },
     {
       "name": "cardToolRow",
@@ -366,7 +375,21 @@
           "class": "chrome__acts",
           "tag": "span"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "cardOverlayRow",
+          "after": true,
+          "look": {
+            "margin": [
+              "u-0",
+              "u-0",
+              "u-0",
+              "u-0"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "cardTabStrip",
@@ -606,7 +629,8 @@
         "align": "center",
         "gap": "card-acts-gap",
         "fixed": true,
-        "push": "end"
+        "push": "end",
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
@@ -684,7 +708,8 @@
       "look": {
         "color": "focus",
         "length": "focus-mark-len",
-        "thick": "focus-mark-t"
+        "thick": "focus-mark-t",
+        "hidden": true
       },
       "states": [],
       "behaviors": [],
@@ -723,6 +748,26 @@
               "alpha": "sp-line-crossing-mix"
             }
           }
+        },
+        {
+          "modifier": "virtual",
+          "root": {
+            "setting": "fullRule",
+            "value": "over"
+          },
+          "look": {
+            "level": 70
+          }
+        },
+        {
+          "modifier": "virtual",
+          "root": {
+            "setting": "fullRule",
+            "value": "none"
+          },
+          "look": {
+            "hidden": true
+          }
         }
       ],
       "targets": {
@@ -760,7 +805,8 @@
         "border": "drop-border",
         "edge": "focus",
         "radius": "r",
-        "seam": "square"
+        "seam": "square",
+        "level": "drop"
       },
       "states": [],
       "behaviors": [],
@@ -818,7 +864,8 @@
           "alpha": "sp-grip-mix"
         },
         "active": "focus",
-        "transition": "grip-transition"
+        "transition": "grip-transition",
+        "level": "divider"
       },
       "states": [],
       "behaviors": [
@@ -1282,7 +1329,14 @@
         "rows": [
           "head-h",
           "foot-h"
-        ]
+        ],
+        "children": {
+          "head": "chrome",
+          "foot": "status",
+          "slot": "slot"
+        },
+        "sidebars": "sidebarCard",
+        "focusLevel": "divider"
       },
       "states": [],
       "behaviors": [],

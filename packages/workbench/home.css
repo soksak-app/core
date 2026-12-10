@@ -1,9 +1,10 @@
 /* The project home is the screen of a window with no project in front (docs/spec/projects.md#project-home). Colors come from the theme tokens. */
 .chrome-bar{order:-1}
-#home[hidden],body[data-screen=workspace] #home,body[data-screen=home] #workarea,
+body[data-screen=workspace] #home,body[data-screen=home] #workarea,
 body[data-screen=home] #projectBar{display:none}
 /* generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-screen{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;background:var(--bg1);overflow:auto}
+.home-screen[hidden]{display:none}
 /* generated:end homeScreen */
 /* generated:begin homePad by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home{display:flex;flex-direction:column;align-items:center;padding:var(--home-pad-top) var(--home-pad-x) var(--home-pad-bottom) var(--home-pad-x);width:var(--fill)}
@@ -146,7 +147,6 @@ button.home-row__remove:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:begin setupSummary by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .set-actions{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap;margin:0 0 var(--set-actions-margin) 0}
 /* generated:end setupSummary */
-body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 /* The settings tab chip beside the project tabs, whose look is the generated block chromeSettingsChip of app.css, and the container of the
    settings content (docs/spec/settings.md#opening-and-closing). */
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}

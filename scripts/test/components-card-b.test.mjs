@@ -36,7 +36,10 @@ test("the row of the overlay toggles of a card head is the generated cardOverlay
   const { component, hosts } = await generatedPart("cardOverlayRow");
   // The toggles stand card-acts-gap apart in a row that keeps its width, between the tab strip and the tools
   // (docs/spec/plugins.md#tab-overlays); the row takes the free room of the head before it, so no hand rule places it.
-  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", fixed: true, push: "end" });
+  // The caller hides the row while the shown tab has no overlay; the look hidden writes that rule in the block (F1987-50.01).
+  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", fixed: true, push: "end", hidden: true });
+  assert.match(read("packages/workbench/app.css"), /generated:begin cardOverlayRow[^]*\.chrome__overlays\[hidden\]\{display:none\}[^]*generated:end cardOverlayRow/);
+  assert.equal(read("packages/workbench/app.css").split(".chrome__overlays[hidden]{display:none}").length, 2);
   assert.doesNotMatch(read("packages/workbench/app.css"), /\.chrome > \.chrome__overlays\{margin-left:auto\}/);
   assert.match(read("packages/workbench/app.css"), /\.chrome__overlays\{[^}]*margin-inline-start:auto/);
   assert.match(read("packages/workbench-mygo/src/components_cards.go"), /\.Margin\(0, 0, 0, ui\.Auto\)\.AlignItems/);
@@ -52,7 +55,8 @@ test("the focus mark of a card is the generated planeFocusMark corners in the th
   // Two arms of focus-mark-len and focus-mark-t in the focus color at each corner of the rectangle that the caller gives
   // (docs/spec/groups.md#drawing).
   assert.equal(component.parts.kind, "corners");
-  assert.deepEqual(component.look, { color: "focus", length: "focus-mark-len", thick: "focus-mark-t" });
+  // The caller hides the mark by its hidden attribute while no card has the focus (F1987-50.02).
+  assert.deepEqual(component.look, { color: "focus", length: "focus-mark-len", thick: "focus-mark-t", hidden: true });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.match(read("packages/workbench/components-shell.js"), /planeFocusMarkElement\(part\("div", "focusMark", null/);
   assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeFocusMark\(p, ui\.Rect\{/);
@@ -108,11 +112,12 @@ test("the drop preview is the generated planeDropPreview plate in the three work
   // (docs/spec/groups.md#moving-and-dropping). The host repeats it over the surfaces as the shape drop.
   assert.equal(component.parts.kind, "plate");
   assert.equal(component.role, "group");
-  assert.deepEqual(component.look, { fill: { of: "focus", alpha: "drop-mix" }, border: "drop-border", edge: "focus", radius: "r", seam: "square" });
+  // It stands over the cards and the dividers at the level drop (F1987-46.5).
+  assert.deepEqual(component.look, { fill: { of: "focus", alpha: "drop-mix" }, border: "drop-border", edge: "focus", radius: "r", seam: "square", level: "drop" });
   assert.equal(component.parts.shape, "drop");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   const css = read("packages/workbench/app.css");
-  assert.ok(css.includes(".drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r)}"));
+  assert.ok(css.includes(".drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r);z-index:40}"));
   assert.ok(css.includes(":root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}"));
   assert.match(read("packages/workbench/components-shell.js"), /planeDropPreviewElement\(part\("div", "drop", null, \{\}, doc\), \{ name: "core\.drop", label: "놓을 자리" \}\)/);
   assert.match(read("packages/workbench-mygo/src/tab_drag.go"), /s\.planeDropPreview\(c, ui\.Rect\{/);
@@ -140,10 +145,12 @@ test("the grab area of a boundary is the generated planeDivider in the three wor
   assert.equal(component.parts.kind, "seam");
   assert.equal(component.role, "separator");
   assert.deepEqual(component.behaviors, ["press", "doublePress", "drag"]);
+  // It stands over the cards beside it at the level divider (F1987-46.1).
   assert.deepEqual(component.look, { thick: "sp-grip-thickness", length: "sp-grip-length", fill: { of: "muted", alpha: "sp-grip-mix" },
-    active: "focus", transition: "grip-transition" });
+    active: "focus", transition: "grip-transition", level: "divider" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".sp-divider{z-index:4}\n"));
   assert.ok(css.includes(".sp-divider[data-axis=x]{cursor:col-resize}"));
   assert.ok(css.includes(".sp-divider[data-grip=false]::after{content:none}"));
   assert.doesNotMatch(css, /--sp-grip:|--sp-grip-active:/);
@@ -383,7 +390,9 @@ test("the rail outline of the plane is the generated planeRail in the three work
   assert.match(read("packages/workbench/components-shell.js"), /planeRailElement\(doc\)/);
   assert.doesNotMatch(read("packages/workbench/app.css"), /^\.rail\{position:absolute;inset:0;z-index:3;/m);
   assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeRail\(p, &path\)/);
-  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneRail::new\(/);
+  // The plane draws the rail by plane_rail_from_path, which builds the generated PlaneRail from the path of the rail (F1987-45.16).
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /\.child\(plane_rail_from_path\(path, /);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn plane_rail_from_path\(path: String, look: FrameLook\) -> PlaneRail \{\n {4}PlaneRail::new\(/);
 });
 
 

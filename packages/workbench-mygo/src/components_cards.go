@@ -530,7 +530,7 @@ func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
 
 // cardButton draws the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box,
 // showing label in the color fg. It presses the command command with params under the element name name.
-func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element {
+func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill, indebugtimelinerow bool) ui.Element {
 	background, edge := s.palette.Bg, s.palette.Edge
 	spoken := label
 	if accessible != "" {
@@ -546,6 +546,9 @@ func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, acc
 	}
 	if fill {
 		button.FillWidth()
+	}
+	if indebugtimelinerow {
+		button.Shrink(0)
 	}
 	// The hover draws the border in rail (packages/workbench/app.css .ui-button:hover).
 	hovered := button.Hovered()
@@ -646,7 +649,7 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 	if s.palette.Seam() {
 		border, radius = s.palette.BorderWidth, 0
 	}
-	ui.Box(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(label).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).
+	ui.Box(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(label).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).ZIndex(40).
 		Radius(radius).Background(fill).Border(border, s.palette.Focus)
 }
 
@@ -666,7 +669,7 @@ func (s *Shell) planeDivider(c *ui.Context, rect ui.Rect, name, command, key, ax
 		cursor, across, along = ui.CursorResizeNS, along, across
 	}
 	// The focus stays where it is under a press, as a press on a divider is a drag and not a move of the keys.
-	box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
+	box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).ZIndex(4).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
 		HandleInput(input)
 	color := faded(s.palette.Muted, s.chromePercent("sp-grip-mix"))
 	if box.Hovered() || box.FocusVisible() || held {
@@ -740,8 +743,12 @@ func (s *Shell) groupName(c *ui.Context, name, command, key string, params any, 
 
 // cardToolRow draws the framed row of the tools of a card or group head, which keeps its width at the end of the head: a row of no element
 // name, and children draws its items.
-func (s *Shell) cardToolRow(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).Padding(s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2")).Children(children)
+func (s *Shell) cardToolRow(c *ui.Context, children func(), aftercardoverlayrow bool) {
+	row := ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).Padding(s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2"))
+	if aftercardoverlayrow {
+		row.Margin(0, 0, 0, 0)
+	}
+	row.Children(children)
 }
 
 // generated:end cardToolRow
