@@ -183,10 +183,11 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("sidebar-head-gap", &m.SidebarHeadGap)
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
-	read("weight-regular", &m.TabWeight)
-	read("weight-strong", &m.TabWeightOn)
+	// The weights of a chip are the steps weight-regular and weight-strong of the scale, which sidebarTab draws.
+	m.TabWeight, m.TabWeightOn = float32(declared.Scale.Weight["regular"]), float32(declared.Scale.Weight["strong"])
 	read("line-height", &m.SectionHeadLine)
 	read("sidebar-tab-text", &m.TabText)
+	read("sidebar-section-line", &m.TabLine)
 	read("sidebar-tab-pad-y", &m.TabPadY)
 	read("sidebar-tab-pad-x", &m.TabPadX)
 	read("sidebar-tab-r", &m.TabRadius)
