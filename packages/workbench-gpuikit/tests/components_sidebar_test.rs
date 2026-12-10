@@ -142,12 +142,7 @@ fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
             .into_any_element()
     });
     let fold = find(&binder, "core.sidebar.fold", 0);
-    assert!(
-        fold.bounds
-            .is_none_or(|bounds| bounds.size.width == px(0.) && bounds.size.height == px(0.)),
-        "core.sidebar.fold has an area: {:?}",
-        fold.bounds
-    );
+    assert_eq!(fold.bounds, None, "core.sidebar.fold has bounds: {:?}", fold.bounds);
     assert_eq!(fold.role, Some("button"));
     cx.press(&fold);
     let edge = find(&binder, "core.sidebar.edge", 0);
