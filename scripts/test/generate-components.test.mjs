@@ -2237,3 +2237,32 @@ test("a head is the row of a content card with its line, its dot first and the s
   assert.match(rustTokens(writerOf("gpuikit")(head)), /\.child\(CardHeadDot::new\(head_dot_look\(look\)\)\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, line: "nothing" } }] }, DECLARATION), /the look line nothing is no theme token/);
 });
+
+// A component whose part holds children takes them through the builders children and child of its generated impl, as its ParentElement
+// does, so a page passes children without a hand impl beside the generated block (F1987-45.16).
+test("every gpuikit component that holds children has its children and child builders in its generated impl", () => {
+  const sources = readdirSync(join(REPOSITORY, "packages/workbench-gpuikit/src")).filter((name) => /^components_.*\.rs$/.test(name));
+  const builders = /pub fn children\(mut self, children: impl IntoIterator[\s\S]*?pub fn child\(mut self, child: impl IntoElement\)/;
+  const misses = [];
+  for (const file of sources) {
+    const text = read(`packages/workbench-gpuikit/src/${file}`);
+    const spans = [];
+    for (const begin of text.matchAll(/^\/\/ generated:begin (\w+)/gm)) {
+      const end = text.indexOf(`// generated:end ${begin[1]}\n`, begin.index);
+      if (end < 0) misses.push(`${file}: the generated block ${begin[1]} has no end`);
+      else spans.push([begin.index, end]);
+    }
+    const inSpan = (index) => spans.some(([from, to]) => index >= from && index < to);
+    const impls = [...text.matchAll(/^impl (\w+) \{\n([\s\S]*?)\n\}\n/gm)].map((match) => ({ type: match[1], index: match.index, body: match[2] }));
+    for (const [, type] of text.matchAll(/^impl ParentElement for (\w+) \{/gm)) {
+      const index = text.indexOf(`impl ParentElement for ${type} {`);
+      if (!inSpan(index)) continue;
+      const held = impls.some((block) => block.type === type && inSpan(block.index) && builders.test(block.body));
+      if (!held) misses.push(`${file} ${type}: its generated impl holds no children and child builders`);
+    }
+    for (const block of impls) {
+      if (builders.test(block.body) && !inSpan(block.index)) misses.push(`${file} ${block.type}: a hand impl holds the children and child builders outside the generated blocks`);
+    }
+  }
+  assert.deepEqual(misses, []);
+});
