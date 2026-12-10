@@ -268,7 +268,8 @@ export function drawSet(container, sidebar, set, context, footer = null) {
         continue;
       }
       const section = item;
-      const element = parts.setSection(section.id);
+      const element = parts.sidebarSectionElement(document, { name: "core.sidebar.section", size: null });
+      element.dataset.section = section.id;
       const surfaceId = sectionSurfaceId(space, sidebar, section.id);
       // default: a window sidebar has no card (docs/spec/native-surfaces.md#view-surfaces).
       const start = { id: section.id, sidebar, card: context.card ?? null };

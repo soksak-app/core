@@ -1041,7 +1041,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__foot"
+          "class": "notice-center__foot",
+          "tag": "footer"
         }
       }
     },
@@ -1076,7 +1077,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__head"
+          "class": "notice-center__head",
+          "tag": "header"
         }
       }
     },

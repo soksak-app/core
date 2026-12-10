@@ -139,7 +139,7 @@ test("border names its sides, a theme color and a style, and the reader refuses 
   refused(row({ border: { sides: ["top", "top"], color: "rule" } }), /the look border names the side top twice/);
   refused(row({ border: { sides: ["top"], color: "red" } }), /the look border color red is no color parameter and no theme token/);
   refused(row({ border: { sides: ["top"], color: "rule", style: "dotted" } }), /the look border style dotted is not dashed/);
-  refused(row({ border: { sides: ["top"], color: "rule", width: "bw" } }), /the look border has the unknown field width/);
+  refused(row({ border: { sides: ["top"], color: "rule", width: "bw" } }), /the look border width bw is no chrome metric/);
   refused(row({ radius: "u-2" }), /the look radius u-2 is no step r- of the scale/);
 });
 
@@ -909,7 +909,7 @@ test("the reader takes a field of a text value, a type, a placeholder, the role 
   refused(field({ parts: { kind: "field", value: "value", type: "date" } }), /the field type date is not text or number/);
   refused(field({ parts: { kind: "field", value: "value", type: "text", placeholder: "name" } }), /its field placeholder name is no text parameter/);
   refused(field({ role: "button", behaviors: ["press"] }), /a field part needs the role textbox/);
-  refused({ ...text({ color: "muted" }), role: "textbox" }, /the role textbox needs a field part/);
+  refused({ ...text({ color: "muted" }), role: "textbox" }, /the role textbox needs a field or a rename part/);
   refused(field({ look: { ...field().look, wrap: "none" } }), /the look has the unknown field wrap/);
   refused(field({ look: { ...field().look, height: { text: "huge", space: "u-2" } } }), /the look height text huge is no text step of the scale/);
   // A radius may be a chrome metric too, as the field of the settings is set-r round (F1987-7.70).
@@ -1250,4 +1250,15 @@ test("a modifier of a text cuts it to one line by its wrap on every host", () =>
   const rustText = rust(component);
   assert.match(rustText, /\.when\(self\.elide, \|text\| \{?\s*text\.min_w_0\(\)\s*\.overflow_hidden\(\)\s*\.whitespace_nowrap\(\)\s*\.text_ellipsis_start\(\)/, rustText);
   assert.throws(() => read({ ...path, modifiers: [{ modifier: "elide", look: { wrap: "wrap" } }] }), /the modifier elide wrap wrap is no wrap that cuts a text to one line/);
+});
+
+// A row of a size parameter has the size that its caller measures on every host: mygo and gpuikit size the row by it, and the page sets
+// it inline on the element, each axis in px, an axis of null left to the layout, as the sections of a set take their heights (F1987-35.34).
+test("the page sets the size parameter of a row inline, each given axis in px", () => {
+  const sized = row({});
+  sized.params = [...sized.params, { name: "size", kind: "size" }];
+  const js = page(read(sized));
+  assert.match(js, /export function sampleRowApply\(root, \{[^}]*size = null[^}]*\} = \{\}\)/);
+  assert.match(js, /if \(size !== null && size\[0\] !== null\) root\.style\.width = `\$\{size\[0\]\}px`;/);
+  assert.match(js, /if \(size !== null && size\[1\] !== null\) root\.style\.height = `\$\{size\[1\]\}px`;/);
 });

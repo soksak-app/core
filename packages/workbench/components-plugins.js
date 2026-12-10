@@ -5,7 +5,8 @@ import { mark } from "./commands.js";
 import { controlsChipElement, controlsChipTextElement, controlsHelpLineElement, controlsHelpTextElement, controlsRowNameElement, formHelp, formHelpText } from "./components-form.js";
 import { designIcon } from "./icons.js";
 import { settingsAccountButtonsElement, settingsAccountElement, settingsAccountHeadElement, settingsAccountKindBoxElement, settingsAccountKindElement,
-  settingsAccountNameElement, settingsAccountNewElement, settingsPluginHeadElement, settingsPluginLabElement } from "./settings-components.js";
+  settingsAccountNameElement, settingsAccountNewElement, settingsPluginHeadElement, settingsPluginLabElement,
+  settingsPluginRowElement } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -15,12 +16,14 @@ function element(tag, className, text = null) {
   return el;
 }
 
-/** PluginRow: one row of a plugin list. It names its plugin, and its expose name when the row has one (docs/spec/settings.md#plugins). */
-export function plugRow({ plugin, expose = null, children }) {
-  const el = element("div", "set-plugin-row");
+/**
+ * PluginRow: one row of a plugin list, settingsPluginRow of the spec named by label: its lead, the Mark and the head, and its children, the
+ * actions. It names its plugin, and its expose name when the row has one (docs/spec/settings.md#plugins).
+ */
+export function plugRow({ plugin, expose = null, label, lead, children }) {
+  const el = settingsPluginRowElement(document, { label, lead, children });
   el.dataset.plugin = plugin;
   if (expose !== null) el.dataset.expose = expose;
-  el.append(...children);
   return el;
 }
 
@@ -28,13 +31,6 @@ export function plugRow({ plugin, expose = null, children }) {
 export function plugName(text) {
   // The name of a plugin row is the name of every settings row, controlsRowName of the spec.
   return controlsRowNameElement(document, { text });
-}
-
-/** The lead of a plugin row: the letter icon and the head, which the row sets in its first column (docs/spec/settings.md#plugins). */
-export function plugLead(children) {
-  const lead = element("div", "set-plugin-row__lead");
-  lead.append(...children);
-  return lead;
 }
 
 /** The name line of a plugin row: the name and its badges, on one line (docs/spec/settings.md#plugins). */
@@ -51,20 +47,20 @@ export function plugHead(children) {
   return head;
 }
 
-/** The core update row of Installed (docs/spec/settings.md#plugins). */
-export function appUpdateRow(children) {
-  const el = element("div", "set-plugin-row set-app-update");
+/** The core update row of Installed, a plugin row named core (docs/spec/settings.md#plugins). */
+export function appUpdateRow({ lead, children }) {
+  const el = settingsPluginRowElement(document, { label: "core", lead, children });
+  el.classList.add("set-app-update");
   el.dataset.expose = "core.settings-tab.plugins.app";
-  el.append(...children);
   return el;
 }
 
-/** The row of an outdated persistent service, which names its sidecar (docs/spec/settings.md#plugins). */
-export function outdatedRow({ sidecar, children }) {
-  const el = element("div", "set-plugin-row set-outdated");
+/** The row of an outdated persistent service, a plugin row that names its sidecar (docs/spec/settings.md#plugins). */
+export function outdatedRow({ sidecar, lead, children }) {
+  const el = settingsPluginRowElement(document, { label: sidecar, lead, children });
+  el.classList.add("set-outdated");
   el.dataset.expose = "core.settings-tab.plugins.outdated";
   el.dataset.sidecar = sidecar;
-  el.append(...children);
   return el;
 }
 

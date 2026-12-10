@@ -69,7 +69,7 @@ test("Button has the variants and the sizes of the design and runs its command",
   for (const variant of ["ghost", "danger"]) {
     assert.equal(place(sc.button({ label: variant, variant, command: "core.settings.open" })).dataset.variant, variant);
   }
-  assert.throws(() => sc.button({ label: "x", variant: "loud", command: "core.settings.open" }), /button variant loud is not one of/);
+  assert.throws(() => sc.button({ label: "x", variant: "loud", command: "core.settings.open" }), /controlsButton variant loud is not one of/);
 });
 
 test("Toggle is the switch of the design and runs its command with the other state", () => {

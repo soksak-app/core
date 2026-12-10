@@ -514,6 +514,7 @@ export function projectMarkElement(doc, { text, id } = {}) {
 // generated:begin projectColumn by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the div of the column of the project tabs at the left or the right side of the work area, with its line on the inner edge, a group labelled by label in the document doc and returns it. */
 export function projectColumnElement(doc, { name, label = "", place = "left" } = {}) {
+  if (!["left","right"].includes(place)) throw new Error(`projectColumn place ${place} is not one of left, right`);
   return projectColumnApply(doc.createElement("div"), { name, label, place });
 }
 
@@ -564,10 +565,8 @@ export function projectTabElement(doc, { name, text, on = false, tint = "" }) {
   el.append(title);
   if (tint !== "") {
     el.style.setProperty("--bar-tab-tint", tint);
-    el.style.setProperty("--bar-tab-tint-at-project-tab-mix", `color-mix(in srgb, ${tint} var(--project-tab-mix), transparent)`);
   } else {
     el.style.removeProperty("--bar-tab-tint");
-    el.style.removeProperty("--bar-tab-tint-at-project-tab-mix");
   }
   return el;
 }
@@ -605,10 +604,8 @@ export function projectColumnTabElement(doc, { name, text, on = false, tint = ""
   el.append(title);
   if (tint !== "") {
     el.style.setProperty("--bar-tab-tint", tint);
-    el.style.setProperty("--bar-tab-tint-at-project-tab-mix", `color-mix(in srgb, ${tint} var(--project-tab-mix), transparent)`);
   } else {
     el.style.removeProperty("--bar-tab-tint");
-    el.style.removeProperty("--bar-tab-tint-at-project-tab-mix");
   }
   return el;
 }

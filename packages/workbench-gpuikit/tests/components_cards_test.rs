@@ -27,13 +27,13 @@ use soksak_workbench_gpuikit::{
     components_cards::{
         CardBody, CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupColors, GroupHeader,
         GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneGutter, PlaneStage,
-        card_frame, card_place, group_focus_color, group_frame,
+        TabRenameField, card_frame, card_place, group_focus_color, group_frame,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
     surfaces::{FrameLayout, Slot, SurfaceSlots},
 };
-use window::{draw as draw_page, named, redraw};
+use window::{draw as draw_page, frame_look, named, redraw};
 
 fn look() -> Look {
     Look {
@@ -1354,4 +1354,38 @@ fn the_native_view_element_of_a_surface_places_its_host_in_the_frame(app: &mut T
         Some(vec![seat]),
         "the lines that the frame left to the placement"
     );
+}
+
+/// The rename field of a tab is a text box of the accessibility tree over its whole box: the spec tabRenameField is the element of its
+/// name with the role textbox, as the input of the page and the text input of mygo are text boxes
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[gpui_kit::test]
+fn the_rename_field_of_a_tab_is_a_text_box_of_the_accessibility_tree(app: &mut TestAppContext) {
+    let (binder, inputs, cx) = draw_page(app, (1, WIDTH), |binder, inputs| {
+        vec![TabRenameField::new(
+            binder,
+            "core.rename.input",
+            &inputs[0],
+            (px(120.), px(13.)),
+            false,
+            frame_look(1.),
+        )
+        .into_any_element()]
+    });
+    let fields = named(&binder, "core.rename.input");
+    assert_eq!(fields.len(), 1);
+    assert_eq!(fields[0].role, Some("textbox"));
+    let tree = cx.update(|window, _| {
+        test_support::snapshots(window)
+            .into_iter()
+            .map(|snapshot| (snapshot.role(), snapshot.bounds()))
+            .collect::<Vec<_>>()
+    });
+    let boxes = tree
+        .iter()
+        .filter(|(role, _)| *role == Some(Role::TextInput))
+        .map(|(_, bounds)| *bounds)
+        .collect::<Vec<_>>();
+    assert_eq!(boxes.len(), 1, "the roles of the tree: {tree:?}");
+    assert_eq!(Some(boxes[0]), fields[0].bounds);
 }

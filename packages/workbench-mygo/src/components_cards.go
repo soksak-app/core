@@ -132,7 +132,7 @@ func (s *Shell) tabRenameField(c *ui.Context, name string, value *string, width,
 // ellipsis and at most bar-tab-max-w wide, in fg3 on nothing, in fg on acc-soft while on, and on the hover fill while the pointer stands on
 // it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the
 // close button that spaceTabClose draws over the room that the chip keeps for it after the title.
-func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {
+func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(text float32), close func() ui.Element) {
 	size := s.frameFont(s.textControl())
 	pad := s.frameLength(s.metrics.spaceTabPad)
 	high := s.frameLength(s.metrics.spaceTabH)
@@ -166,7 +166,7 @@ func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() 
 			})
 		})
 		if activity != nil {
-			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })
+			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(size) })
 		}
 		if close != nil {
 			s.spaceTabClose(c, close(), color, size, high, pad)
@@ -359,7 +359,7 @@ func (s *Shell) cardTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 		})
 		if activity != "" {
 			ui.Box(c).Absolute().Left(iconAt).Top(padY + (line-icon)/2).Children(func() {
-				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
+				s.drawActivity(c, "core.activity.tab", tab.ID, activity, size)
 			})
 		}
 		// owned-held: a tab of a card of an owned group shows its close button only when it is closable (docs/spec/example-model.md#card-tools).
@@ -536,7 +536,7 @@ func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, acc
 	if accessible != "" {
 		spoken = accessible
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Tooltip(title).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
 	if title != "" {
 		button.Tooltip(title)
 	}
@@ -659,6 +659,7 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 // gestures, the double press and the drag. It returns its grip, sp-grip-thickness across and sp-grip-length along the line at the center of
 // rect, in muted at sp-grip-mix and in focus under the pointer, the focus of the keys or while held, and grip.
 func (s *Shell) planeDivider(c *ui.Context, rect ui.Rect, name, command, key, axis string, grip, held bool, input func(ui.InputEvent) bool) (ui.Rect, ui.Color, bool) {
+	axis = s.choiceOr("planeDivider", "axis", axis, "x", "x", "y")
 	s.binder.Control(c, name, command, key)
 	cursor, across, along := ui.CursorResizeEW, s.metrics.spGripThickness, s.metrics.spGripLength
 	if axis == "y" {

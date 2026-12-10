@@ -19,7 +19,7 @@ use crate::{
     binder::{Amount, Binder, Press},
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
-    components_binder::Bound,
+    components_binder::{Bound, Reported},
     components_controls::{
         Badge, Choice, ControlsOverlayToggle, ControlsSegmented, Tone, choosing,
     },
@@ -1036,6 +1036,7 @@ impl RenderOnce for TabRenameField {
         let cancel = self.cancel.clone();
         let start = declarations().length("tab-pad-x") - p.bw - look.length("bar-tab-root-pad");
         let field = div()
+            .id(ElementId::Name(format!("{}/rename/box", self.name).into()))
             .flex()
             .items_center()
             .when(self.grow, |field| {
@@ -1062,6 +1063,8 @@ impl RenderOnce for TabRenameField {
             .child(Input::new(&self.state));
         let focus = self.state.focus_handle(cx);
         let (state, change) = (self.state.clone(), self.change.clone());
+        // The Input of gpui-base gives its editor no role, so the box of the field takes the role of the spec and its value as its name.
+        let field = crate::components::accessible(field, "textbox", state.read(cx).value());
         crate::components_binder::Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus)
@@ -1096,6 +1099,7 @@ pub struct SpaceTab {
     activity: Option<(SharedString, SharedString)>,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     rename: Option<Press>,
     close: Option<SpaceTabClose>,
 }
@@ -1118,6 +1122,7 @@ impl SpaceTab {
             activity: None,
             look,
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             rename: None,
             close: None,
         }
@@ -1146,6 +1151,23 @@ impl SpaceTab {
         self
     }
 
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.title.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
     /// on_rename sets the handler that a double press runs.
     pub fn on_rename(mut self, rename: Press) -> Self {
         self.rename = Some(rename);
@@ -1160,7 +1182,13 @@ impl SpaceTab {
 }
 
 impl RenderOnce for SpaceTab {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let look = self.look;
         let p = look.palette;
         let d = declarations();
@@ -1180,7 +1208,7 @@ impl RenderOnce for SpaceTab {
         };
         let (high, pad) = (look.length("space-tab-h"), look.length("space-tab-pad"));
         let size = look.text("text-control-at-base");
-        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let (_, gap) = crate::components_activity::activity_mark(size);
         let key = self.key.clone();
         let close = self
             .close
@@ -1211,8 +1239,9 @@ impl RenderOnce for SpaceTab {
                     crate::components_activity::ActivityIcon::new(
                         &self.binder,
                         (name, self.key.clone()),
-                        activity,
-                        icon,
+                        activity.clone(),
+                        d.activity_name(&activity).to_string(),
+                        size,
                         crate::components::Look {
                             palette: look.palette,
                             size: look.size,
@@ -1537,6 +1566,7 @@ pub struct CardTab {
     focused: bool,
     look: Look,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     close: Option<Press>,
     menu: Option<TabMenu>,
     shown: bool,
@@ -1561,6 +1591,7 @@ impl CardTab {
             focused: false,
             look,
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             close: None,
             menu: None,
             shown: true,
@@ -1622,6 +1653,23 @@ impl CardTab {
         self
     }
 
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new("core.card.tab", self.title.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
     /// on_close sets the handler that a press of the close control runs.
     pub fn on_close(mut self, close: Press) -> Self {
         self.close = Some(close);
@@ -1636,7 +1684,13 @@ impl CardTab {
 }
 
 impl RenderOnce for CardTab {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         if !self.shown {
             let mut tab = Bound::absent(self.binder.clone(), "core.card.tab")
                 .role("button")
@@ -1726,12 +1780,13 @@ impl RenderOnce for CardTab {
                 })
             })
             .when_some(self.activity, |tab, activity| {
-                let (icon, gap) = activity_mark(size);
+                let (_, gap) = activity_mark(size);
                 tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(
                     &self.binder,
                     ("core.activity.tab", self.key.clone()),
-                    activity,
-                    icon,
+                    activity.clone(),
+                    declarations().activity_name(&activity).to_string(),
+                    size,
                     self.look,
                 )))
             })
@@ -2126,7 +2181,7 @@ impl RenderOnce for GroupHeader {
         acts.insert("tools".into(), json!(tools_fit.name()));
         acts.insert("choices".into(), json!(choices_fit.name()));
         let size = look.text("text-small-at-base");
-        let (icon, gap) = activity_mark(size);
+        let (_, gap) = activity_mark(size);
         let activity = self.activity.map(|activity| {
             div()
                 .flex_none()
@@ -2134,8 +2189,9 @@ impl RenderOnce for GroupHeader {
                 .child(ActivityIcon::new(
                     &self.binder,
                     ("core.activity.group", self.key.clone()),
-                    activity,
-                    icon,
+                    activity.clone(),
+                    d.activity_name(&activity).to_string(),
+                    size,
                     look,
                 ))
         });
@@ -2197,8 +2253,10 @@ impl RenderOnce for GroupHeader {
             });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         // The header reports for its group card the state of each tool, as the head of a content card reports its acts.
-        self.binder.report(
-            "core.group.header".into(),
+        // The report is an element, which reports in the prepaint of the frame.
+        let report = Reported::new(
+            self.binder.clone(),
+            "core.group.header",
             self.key.clone(),
             Value::Object(acts),
         );
@@ -2217,7 +2275,7 @@ impl RenderOnce for GroupHeader {
         .children(choices)
         .children(tools)
         .child(more);
-        div().w(self.size.0).flex_none().child(row)
+        div().w(self.size.0).flex_none().child(row).child(report)
     }
 }
 
@@ -3337,7 +3395,13 @@ impl PlaneDivider {
             rect,
             name: name.into(),
             key: key.into(),
-            axis: axis.into(),
+            axis: crate::components::choice_or(
+                "planeDivider",
+                "axis",
+                axis.into(),
+                "x",
+                &["x", "y"],
+            ),
             grip,
             held,
             commands: Gestures::default(),

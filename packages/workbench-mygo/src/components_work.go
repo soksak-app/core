@@ -3,6 +3,8 @@
 package workbench
 
 import (
+	"slices"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
@@ -33,7 +35,30 @@ func (s *Shell) drawWorkArea(c *ui.Context, width, height float32) {
 	}
 	// The stage stands below the title bar and the space row, beside the project column. Its edges are drawn over it.
 	stageTop := s.chromeHeight() + s.spaceRowHeight()
-	s.drawSidebarEdges(c, layout.Rect{X: float64(left), Y: float64(stageTop), W: float64(width - left - right), H: float64(workHeight - s.spaceRowHeight())})
+	stage := layout.Rect{X: float64(left), Y: float64(stageTop), W: float64(width - left - right), H: float64(workHeight - s.spaceRowHeight())}
+	// The edges of the hidden sides with a choice stand in the stage and show while the pointer is in its content area (design: .area:hover
+	// .edge). The area is measured with PassThrough and holds no child, so its pointer position is the hit of the area itself; the edges
+	// stand in a host at the stage that passes presses through, as the hand code did. An edge is drawn only while the area is hovered.
+	host := ui.Column(c).Absolute().Left(float32(stage.X)).Top(float32(stage.Y)).Size(float32(stage.W), float32(stage.H)).PassThrough()
+	// The pointer is in the area when its place in the area lies in the area: the element reports its place even while the pointer is
+	// over an edge button, which the area does not hit.
+	area := ui.Column(c).Absolute().Left(float32(stage.X)).Top(float32(stage.Y)).Size(float32(stage.W), float32(stage.H)).PassThrough()
+	px, py, _ := area.PointerPosition()
+	inArea := px >= 0 && py >= 0 && px < float32(stage.W) && py < float32(stage.H)
+	choices := s.sidebars.Sides()
+	if inArea {
+		host.Children(func() {
+			for _, side := range layout.WindowSides {
+				// silent: the settings store checks the type of the value of a side.
+				if on, _ := s.settings.Value(side).(bool); on || !slices.Contains(choices, side) {
+					continue
+				}
+				s.sidebarEdge(c, func() {
+					s.sidebarEdgeButton(c, "core.sidebar.edge", "core.settings.change", sideNames[side], "plus", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
+				}, side, inArea)
+			}
+		})
+	}
 }
 
 // drawSettingsTabPlace takes the content rectangle while the settings tab is in front, which draws over it, so the status bar keeps its

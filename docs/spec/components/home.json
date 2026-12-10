@@ -739,7 +739,7 @@
         ]
       },
       "look": {
-        "gap": "u-3",
+        "gap": "home-name-gap",
         "color": "fg",
         "alignSelf": "start"
       },

@@ -96,7 +96,10 @@ test("a row of reveal that leaves takes no place until a flag or the hover of it
   assert.match(rules, /\.sample-actions\[data-selected="true"\],\.sample-actions\[data-pinned="true"\],\.sample-row:hover \.sample-actions\{display:flex\}/);
   assert.match(writerOf("mygo")(row), /\tif !\(selected \|\| pinned \|\| hovered\) \{\n\t\trow\.Hidden\(true\)\n\t\}/);
   const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
-  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|\{row\.hidden\(\)\.group_hover\("sample-row",\|style\|style\.flex\(\)\)\}\)/);
+  // gpui prepaints no hidden element, so the caller tells the hover of the group as hovered and no style of the hover shows the row
+  // (F1987-35.30).
+  assert.ok(rust.includes(".when(!(self.selected||self.pinned||self.hovered),") && rust.includes("row.hidden()"), rust);
+  assert.ok(!rust.includes("group_hover"), rust);
   refused(actions({ leave: 1 }), /the look reveal leave is not true/);
 });
 
@@ -135,8 +138,8 @@ test("a row of reveal may show by the hover of the part it names and by the focu
   const go = writerOf("mygo")(read(fold()));
   assert.ok(go.includes("\tif !(hovered) {\n\t\trow.Hidden(true)\n\t}"), go);
   const rust = writerOf("gpuikit")(read(fold())).replace(/\s+/g, "");
-  assert.ok(rust.includes(".when(!(within),|row|{"), rust);
-  assert.ok(rust.includes('group_hover("sample-card",|style|style.flex())'), rust);
+  assert.ok(rust.includes(".when(!(self.hovered||within),") && rust.includes("row.hidden()"), rust);
+  assert.ok(!rust.includes("group_hover"), rust);
 });
 
 // The of of a reveal names any part of the spec: the row shows while the pointer is over the element of that part, keyed by its page class,
@@ -147,4 +150,36 @@ test("a row of reveal of a part shows while the pointer is over the page class o
   assert.deepEqual(row.look.reveal, { flags: ["selected", "pinned"], on: "hover", of: "sampleFrame", group: "sample-frame" });
   assert.ok(writerOf("page", 1)(row).includes(',.sample-frame:hover .sample-actions{opacity:var(--opaque)}'), writerOf("page", 1)(row));
   assert.ok(writerOf("gpuikit")(row).includes('group_hover("sample-frame", |style| style.opacity(1.))'), writerOf("gpuikit")(row));
+});
+
+// A row of reveal that has a hover and no flag, as the edge of a hidden side, is at no opacity until the hover of its part shows it: gpuikit
+// keeps no hovered parameter, so it writes the rest and the group hover without a condition, not a when of no term.
+test("gpuikit shows a row of reveal of a hover and no flag by the group hover alone, with no empty condition", () => {
+  const row = read(actions({ flags: [] }, { params: [{ name: "items", kind: "children" }] }));
+  const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
+  assert.doesNotMatch(rust, /when\(!\(\)/);
+  assert.ok(rust.includes('.opacity(0.).group_hover("sample-row",|style|style.opacity(1.))'), rust);
+});
+
+// A row of reveal may draw a hover look: while the hover of its part shows it, the row takes a dashed border of its color and a background
+// (the design .area:hover .edge, docs/design/settings-projects-plugins.html line 78), in the page, mygo and gpuikit alike (F1987-42.19).
+test("a row of reveal draws its hover look of a border and a background while the hover of its part shows it", () => {
+  const row = read(actions({ hoverLook: { border: "line2", background: "card" } }));
+  assert.deepEqual(row.look.reveal.hoverLook, { border: "line2", background: "card" });
+  const rules = writerOf("page", 1)(row);
+  assert.ok(rules.includes(".sample-row:hover .sample-actions{border:var(--bw) dashed var(--line2);background:var(--card)}"), rules);
+  const drawn = writerOf("mygo")(row);
+  assert.ok(drawn.includes("\tif hovered {\n\t\trow.Border(s.palette.BorderWidth, s.palette.Line2).BorderStyle(ui.BorderDashed).Background(s.palette.Card)\n\t}"), drawn);
+  const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
+  assert.ok(rust.includes('.group_hover("sample-row",|style|{style.opacity(1.).border(self.look.palette.bw).border_dashed().border_color(self.look.palette.line2).bg(self.look.palette.card)})'), rust);
+  // The row without a hover look keeps its output: its page rule has no border and its hover is the opacity alone.
+  assert.doesNotMatch(writerOf("page", 1)(read(actions())), /border:var\(--bw\) dashed/);
+  assert.ok(writerOf("gpuikit")(read(actions())).includes('group_hover("sample-row", |style| style.opacity(1.))'));
+});
+
+test("the reader refuses a hover look without a part, with no color, or with a field or a token it does not know", () => {
+  refused(actions({ of: undefined, on: undefined, hoverLook: { border: "line2" } }), /the look reveal hoverLook needs of, the part whose hover shows it|the look reveal of needs on hover/);
+  refused(actions({ hoverLook: {} }), /the look reveal hoverLook names no border and no background/);
+  refused(actions({ hoverLook: { border: "line2", shadow: "card" } }), /unknown field shadow/);
+  refused(actions({ hoverLook: { background: "mauve" } }), /the look reveal hoverLook background mauve is no theme token/);
 });

@@ -33,19 +33,19 @@ export function projectHome(doc = document) {
 }
 
 /**
- * The window chrome: the brand, the project tabs and the frequently used switches. Depending on the settings, the project tabs stand here or
- * go to the vertical rail on the left. The drag area covers all the empty space of the bar and the buttons and tabs stand above it: if the
- * bar itself were marked, its children would inherit the mark and the window would move under a pressed button. The colour of the icon
- * tile of the logo is fixed, and its letters follow the mode color brand-text of chromeBrand.
+ * The window chrome, the generated chromeBar: the brand, the project tabs and the frequently used switches. Depending on the settings, the
+ * project tabs stand here or go to the vertical rail on the left. The drag layer of the bar is the area that index.html makes move the
+ * window. The colour of the icon tile of the logo is fixed, and its letters follow the mode color brand-text of chromeBrand.
  */
 export function chromeBar(doc = document) {
-  const bar = part("header", null, "chrome-bar", { "data-expose": "core.chrome.bar" }, doc);
   // The logo is the button chromeBrand of docs/spec/components/menu.json, which index.html binds to core.projects.browse.
   const brand = chromeBrandElement(doc, { name: "core.chrome.projects", label: "soksak", icon: "brand-logo" });
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
-  bar.append(part("div", "winDrag", "chrome-bar__drag", {}, doc), brand, part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip,
-    chromeToolsApply(part("div", "chromeActs", "", {}, doc)));
+  const bar = chromeBarElement(doc, { brand: [brand],
+    children: [part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip, chromeToolsApply(part("div", "chromeActs", "", {}, doc))] });
+  bar.dataset.expose = "core.chrome.bar";
+  bar.querySelector(":scope > .chrome-bar__drag").id = "winDrag";
   return bar;
 }
 
@@ -97,7 +97,7 @@ export function workArea(doc = document) {
   const hint = part("div", "closedHint", null, {}, doc);
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
-  stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
+  stage.append(plane(doc));
   // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
   const bottom = projectRowApply(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
   work.append(hint, spaceRowApply(part("div", "spaceBar", null, {}, doc)), stage, bottom);
@@ -122,23 +122,28 @@ export function shell(doc = document) {
   return fragment;
 }
 
-/** The activity icon of a tab or a group: an image that the activity names, with its expose name. */
-export function activityIcon(expose) {
-  const icon = element("span", "activity");
-  icon.dataset.expose = expose;
-  icon.setAttribute("role", "img");
-  return icon;
-}
+// generated:begin activityIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** The declared icon of each value of activity of activityIcon, the table of the spec. */
+const activityIconIcons = Object.freeze({"attention":"activity-attention","failed":"activity-failed","running":"activity-running","idle":"activity-idle"});
 
-/** Draws the glyph of an activity into icon, the declared icon iconName. */
-export function activityGlyph(icon, iconName) {
-  icon.innerHTML = iconMarkup(iconName);
+/**
+ * Creates the activity glyph before the name of a tab, a group header, a space tab or a project tab: attention, failed, running or idle,
+ * with the activity name as label and tooltip in the document doc: the image exposed as the element name, named and tipped by label, the
+ * icon of activity of the table activityIconIcons, which iconOf draws at the stroke activity.
+ */
+export function activityIconElement(doc, { name, activity = "idle", label, iconOf }) {
+  if (!["attention","failed","running","idle"].includes(activity)) throw new Error(`activityIcon activity ${activity} is not one of attention, failed, running, idle`);
+  const el = doc.createElement("span");
+  el.className = "activity";
+  el.setAttribute("role", "img");
+  el.dataset.expose = name;
+  el.dataset.activity = activity;
+  el.setAttribute("aria-label", label);
+  el.title = label;
+  el.innerHTML = iconOf(activityIconIcons[activity], "activity");
+  return el;
 }
-
-/** The seat of a dialog: the slot that the dialog surface is placed in, over every other surface. */
-export function dialogSeat() {
-  return element("div", "dialog-seat slot");
-}
+// generated:end activityIcon
 
 /** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
 export function layerSeat() {
@@ -179,6 +184,18 @@ export function dialogBackdropApply(root) {
   return root;
 }
 // generated:end dialogBackdrop
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/**
+ * Creates the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface in the
+ * document doc, whose native surface stands at the layer dialog-seat-z.
+ */
+export function dialogSeatElement(doc) {
+  const el = doc.createElement("div");
+  el.className = "dialog-seat";
+  el.dataset.nativeLayer = "30";
+  return el;
+}
+// generated:end dialogSeat
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
 export function pickerHeadElement(doc, { text } = {}) {
@@ -450,6 +467,7 @@ export function chromeSettingsChipCloseElement(doc, { name, label, icon } = {}) 
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the add button + at the end of a tab strip or of the column of the projects in the document doc, showing text, exposed as the element name. */
 export function chromeBarAddElement(doc, { name, text, place = "project" } = {}) {
+  if (!["project","space","column"].includes(place)) throw new Error(`chromeBarAdd place ${place} is not one of project, space, column`);
   const el = doc.createElement("button");
   el.className = "bar-tab-add";
   el.type = "button";
@@ -459,6 +477,25 @@ export function chromeBarAddElement(doc, { name, text, place = "project" } = {})
   return el;
 }
 // generated:end chromeBarAdd
+// generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the header of the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start in the document doc and returns it. */
+export function chromeBarElement(doc, { brand = [], children = [] } = {}) {
+  return chromeBarApply(doc.createElement("header"), { brand, children });
+}
+
+/** Sets the class and the attributes of chromeBar on root, an element that the caller holds, and returns root. */
+export function chromeBarApply(root, { brand = [], children = [] } = {}) {
+  root.className = "chrome-bar";
+  const doc = root.ownerDocument;
+  const dragEl = doc.createElement("div");
+  dragEl.className = "chrome-bar__drag";
+  const leadEl = doc.createElement("div");
+  leadEl.className = "chrome-bar__lead";
+  leadEl.append(...brand);
+  root.append(dragEl, leadEl, ...children);
+  return root;
+}
+// generated:end chromeBar
 
 // generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the div of a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup in the document doc and returns it. */

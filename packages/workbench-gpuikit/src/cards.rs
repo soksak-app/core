@@ -13,7 +13,8 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_bars::StatusSpacer,
-    components_activity::{ActivityIcon, activity_mark},
+    components_binder::Bound,
+    components_binder::Reported,
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
         GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
@@ -23,17 +24,15 @@ use crate::{
         space_row_height,
     },
     components_chrome::ChromeBarAdd,
-    components_home::{ProjectColumn, ProjectRow},
+    components_home::{ProjectColumn, ProjectColumnTab, ProjectColumnTabClose, ProjectRow},
     components_notice::{
         NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardText,
         NoticeCardTitle,
     },
-    components_projects::{ProjectTab, ProjectsLook, column_tab},
     components_sidebar::{
         SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
-        SidebarHeadTitle, SidebarLook, SidebarNoSet, SidebarWindow, sidebar_set,
+        SidebarHeadTitle, SidebarLook, SidebarNoSet, CardSurface, sidebar_set,
     },
-    components_tabs::{TabKind, tab_colors},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
     layout::{
@@ -116,7 +115,6 @@ pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> im
 /// with a tab of the column for each project of the window, or its rename field while it is renamed, then the add button.
 fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
     let model = draw.model;
-    let look = ProjectsLook::declared(&draw.frame);
     let mut column = ProjectColumn::new(
         draw.binder,
         "core.projects.column",
@@ -132,30 +130,36 @@ fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
             column = column.part(crate::chrome::rename_field(draw, false));
             continue;
         }
-        let on = model.shown.as_deref() == Some(project.id.as_str());
-        let (color, fill) = tab_colors(&draw.frame, TabKind::Project, on, None, false);
-        let tab = ProjectTab {
-            id: project.id.clone().into(),
-            title: project.title.clone().into(),
-            color: color.into(),
-            fill: fill.into(),
-            open: draw.press("core.project.activate", json!({"id": project.id})),
-            close: draw.press("core.project.close", json!({"id": project.id})),
-        };
-        let size = draw.frame.text("text-control-at-base");
-        let activity = model.project_activity(&project.id).map(|activity| {
-            ActivityIcon::new(
+        // The tab is projectColumnTab of the spec, and its close control projectColumnTabClose.
+        column = column.part(
+            ProjectColumnTab::new(
                 draw.binder,
-                ("core.activity.project", project.id.clone()),
-                activity.to_string(),
-                activity_mark(size).0,
-                crate::components::Look {
-                    palette: draw.frame.palette,
-                    size: draw.frame.size,
-                },
+                "core.project-tab",
+                project.id.clone(),
+                project.title.clone(),
+                draw.frame,
             )
-        });
-        column = column.part(column_tab(draw.binder, &tab, &look, activity));
+            .on(model.shown.as_deref() == Some(project.id.as_str()))
+            .tint(crate::chrome::project_tint(project))
+            .activity(
+                "core.activity.project",
+                model.project_activity(&project.id).map(str::to_string),
+            )
+            .command(Command::new(
+                "core.project.activate",
+                json!({"id": project.id}),
+            ))
+            .on_rename(draw.press(
+                "core.rename.begin",
+                json!({"kind": "project", "id": project.id}),
+            ))
+            .close(ProjectColumnTabClose::new(
+                draw.binder,
+                "core.project-tab.close",
+                draw.press("core.project.close", json!({"id": project.id})),
+                draw.frame,
+            )),
+        );
     }
     column.part(
         ChromeBarAdd::new(
@@ -217,7 +221,7 @@ fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
                     .space_activity(&project.id, &id)
                     .map(str::to_string),
             )
-            .on_press(draw.press("core.space.activate", json!({"id": id})))
+            .command(Command::new("core.space.activate", json!({"id": id})))
             .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
         if closable {
             tab = tab.close(SpaceTabClose::new(
@@ -392,8 +396,16 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             let groups = rail_drawn
                 .as_ref()
                 .map_or_else(Vec::new, |(_, group)| vec![group.clone()]);
-            draw.binder
-                .report(RAIL_REPORT.into(), "".into(), json!({"groups": groups}));
+            // The binder starts the reports of a frame when its root prepaints, after this render, so the report is an element.
+            parts.push(
+                Reported::new(
+                    draw.binder.clone(),
+                    RAIL_REPORT,
+                    "",
+                    json!({"groups": groups}),
+                )
+                .into_any_element(),
+            );
             if let Some((path, _)) = rail_drawn {
                 parts.push(
                     PlaneRailBox::new(px(inset), (plane.width, plane.height))
@@ -522,70 +534,85 @@ fn window_sidebar(
             .map(IntoElement::into_any_element)
         });
     let scope = draw.model.applied(side).1;
-    let head = match (
+    let press = draw.press(
+        "core.settings.change",
+        json!({"key": side, "value": false, "scope": scope}),
+    );
+    let (binder, frame_look, error_look) = (draw.binder.clone(), draw.frame, draw.look.unframed());
+    let shown = (
         draw.model.window_sidebar_head(side),
         crate::settings_sets::side_name(side),
-    ) {
-        // The head row is SidebarHead of the spec, keyed by its side as mygo keys it.
-        (Ok(head), Ok(name)) => {
-            // The × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card or the focus of the hold shows; gpui keeps
-            // no focus of a group.
-            let fold = SidebarFoldHold::new(side, draw.frame).part(
-                SidebarFold::new(
-                    draw.binder,
-                    "core.sidebar.fold",
-                    format!("{name} 창 사이드바 숨기기"),
-                    "card-close",
-                    side,
-                    draw.frame,
+    );
+    let key = side.to_string();
+    // The head is drawn with the hover of the card: the × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card or
+    // the focus of the hold shows, and a fold that does not show keeps its element without an area, as the page keeps its button.
+    let head = move |hovered: bool| -> gpui_kit::AnyElement {
+        match shown {
+            // The head row is SidebarHead of the spec, keyed by its side as mygo keys it.
+            (Ok(head), Ok(name)) => {
+                let fold = if hovered {
+                    SidebarFoldHold::new(key.clone(), true, frame_look)
+                        .part(
+                            SidebarFold::new(
+                                &binder,
+                                "core.sidebar.fold",
+                                format!("{name} 창 사이드바 숨기기"),
+                                "card-close",
+                                key.clone(),
+                                frame_look,
+                            )
+                            .on_press(press),
+                        )
+                        .into_any_element()
+                } else {
+                    Bound::absent(binder.clone(), "core.sidebar.fold")
+                        .item(key.clone())
+                        .role("button")
+                        .text(format!("{name} 창 사이드바 숨기기"))
+                        .on_press(press)
+                        .into_any_element()
+                };
+                SidebarHead::new(
+                    &binder,
+                    "core.sidebar.head",
+                    format!("{name} 창 사이드바"),
+                    key.clone(),
+                    frame_look,
                 )
-                .on_press(draw.press(
-                    "core.settings.change",
-                    json!({"key": side, "value": false, "scope": scope}),
-                )),
-            );
-            SidebarHead::new(
-                draw.binder,
-                "core.sidebar.head",
-                format!("{name} 창 사이드바"),
-                side,
-                draw.frame,
-            )
-            .children(
-                [
-                    Some(
-                        SidebarHeadOrder::new(head.number.to_string(), draw.frame)
-                            .into_any_element(),
-                    ),
-                    Some(SidebarHeadTitle::new(head.title, draw.frame).into_any_element()),
-                    head.badge
-                        .map(|badge| SidebarHeadLayout::new(badge, draw.frame).into_any_element()),
-                    Some(StatusSpacer.into_any_element()),
-                    Some(fold.into_any_element()),
-                ]
-                .into_iter()
-                .flatten(),
-            )
-            .into_any_element()
-        }
-        (Err(error), _) | (_, Err(error)) => {
-            CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element()
+                .children(
+                    [
+                        Some(
+                            SidebarHeadOrder::new(head.number.to_string(), frame_look)
+                                .into_any_element(),
+                        ),
+                        Some(SidebarHeadTitle::new(head.title, frame_look).into_any_element()),
+                        head.badge.map(|badge| {
+                            SidebarHeadLayout::new(badge, frame_look).into_any_element()
+                        }),
+                        Some(StatusSpacer.into_any_element()),
+                        Some(fold),
+                    ]
+                    .into_iter()
+                    .flatten(),
+                )
+                .into_any_element()
+            }
+            (Err(error), _) | (_, Err(error)) => {
+                CardStatusText::new(error, p.no, error_look).into_any_element()
+            }
         }
     };
-    // The frame of the window sidebar is SidebarWindow of the spec, keyed by its side as mygo keys it.
-    SidebarWindow::new(
+    // The surface of the window sidebar draws its head with the hover of the card (F1987-35.30).
+    CardSurface::new(
         draw.binder,
-        "core.card",
-        side,
-        side,
-        rect.origin.x,
-        rect.origin.y,
-        rect.size.width,
-        rect.size.height,
-        seam,
-        draw.frame,
+        side.to_string(),
+        rect,
+        f32::from(frame.border),
+        f32::from(frame.radius),
+        &look,
+        head,
+        set,
     )
-    .children([head].into_iter().chain(set))
     .into_any_element()
 }
 
@@ -1803,7 +1830,7 @@ fn card(
             .on(key == active_id)
             .focused(focused == Some(id))
             .activity(activity)
-            .on_press(draw.press("core.tab.select", json!({"tab": key})))
+            .command(Command::new("core.tab.select", json!({"tab": key})))
             .on_menu(draw.tab_menu(&key));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),

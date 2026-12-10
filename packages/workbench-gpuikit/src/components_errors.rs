@@ -406,7 +406,13 @@ impl ToastStack {
         look: FrameLook,
     ) -> Self {
         Self {
-            form: form.into(),
+            form: crate::components::choice_or(
+                "toastStack",
+                "form",
+                form.into(),
+                "card",
+                &["card", "line", "deck"],
+            ),
             spread,
             width,
             bottom,

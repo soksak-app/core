@@ -1,6 +1,8 @@
 package workbench
 
 import (
+	"math"
+
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -251,9 +253,9 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 			case frame.Layout == "tabs":
 				s.drawSectionTabs(c, binder, frame, metrics, setWidth, setRoom, body)
 			case frame.Orientation == "horizontal":
-				s.drawHorizontalList(c, binder, frame, metrics, setWidth, setRoom, body)
+				s.drawHorizontalList(c, frame, metrics, setWidth, setRoom, body)
 			default:
-				s.drawVerticalList(c, binder, frame, metrics, setWidth, setRoom, body)
+				s.drawVerticalList(c, frame, metrics, setWidth, setRoom, body)
 			}
 		})
 		if !window {
@@ -315,22 +317,25 @@ func (s *Shell) drawSectionHeader(c *ui.Context, frame SidebarFrame, section Sid
 	})
 }
 
-// drawSeat draws the body of the section, which is the seat of its section surface, at box.
-func drawSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box layout.Rect, seat seatDrawer) {
+// drawSidebarSeat draws the body of the section, which is the seat of its section surface, at box: the generated body of the size of box holds
+// the seat of the surface.
+func (s *Shell) drawSidebarSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box layout.Rect, seat seatDrawer) {
 	place := seatOf(frame, section)
 	place.Box = box
-	seatBox(c, place, box, func() { seat(c, place) })
+	s.sidebarSectionBody(c, float32(box.W), float32(box.H), func() {
+		seatBox(c, place, func() { seat(c, place) })
+	})
 }
 
-func (s *Shell) drawVerticalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
+func (s *Shell) drawVerticalList(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
 	heights := SectionHeights(frame.Sections, metrics, room)
 	verticalScroll(c, width, room, func() {
 		listColumn(c, width, func() {
 			y := float32(0)
 			for i, section := range frame.Sections {
-				sectionColumn(c, binder, frame, section, func() {
+				s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, metrics.captionH(section)+heights[i], func() {
 					s.drawSectionHeader(c, frame, section)
-					drawSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.captionH(section)), W: float64(width), H: float64(heights[i])}, seat)
+					s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.captionH(section)), W: float64(width), H: float64(heights[i])}, seat)
 				})
 				y += metrics.captionH(section) + heights[i]
 			}
@@ -339,16 +344,16 @@ func (s *Shell) drawVerticalList(c *ui.Context, binder *Binder, frame SidebarFra
 }
 
 // drawHorizontalList divides the width equally among the sections within the height of the set.
-func (s *Shell) drawHorizontalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
+func (s *Shell) drawHorizontalList(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
 	share, x := float32(0), float32(0)
 	if n := len(frame.Sections); n > 0 {
 		share = width / float32(n)
 	}
 	sectionRow(c, width, room, func() {
 		for _, section := range frame.Sections {
-			sectionColumnWide(c, binder, frame, section, share, func() {
+			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), share, room, func() {
 				s.drawSectionHeader(c, frame, section)
-				drawSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.captionH(section)), W: float64(share), H: float64(room - metrics.captionH(section))}, seat)
+				s.drawSidebarSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.captionH(section)), W: float64(share), H: float64(room - metrics.captionH(section))}, seat)
 			})
 			x += share
 		}
@@ -391,8 +396,8 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 				absentSection(c, binder, frame, section)
 				continue
 			}
-			setSection(c, binder, frame, section, func() {
-				drawSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(height)}, seat)
+			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, height, func() {
+				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(height)}, seat)
 			})
 		}
 	})
@@ -400,7 +405,8 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 
 // tabChipHeight is the height of a section tab chip: one line of its text between its vertical padding.
 func tabChipHeight(metrics SidebarMetrics) float32 {
-	return lineBox(metrics.TabText, metrics.SectionHeadLine) + 2*metrics.TabPadY
+	// The line of a chip is sidebar-section-line rounded up, as sidebarTab draws its text.
+	return float32(math.Ceil(float64(metrics.TabText*metrics.TabLine))) + 2*metrics.TabPadY
 }
 
 // cardStatusName is the element name of the status line of a card sidebar. A window sidebar has no status line

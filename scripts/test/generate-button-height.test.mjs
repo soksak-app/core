@@ -21,7 +21,7 @@ const filter = {
   role: "radio",
   params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "checked", kind: "flag" }],
   parts: { kind: "button", text: "text" },
-  look: { scale: "text-caption-at-base", wrap: "none", color: "muted", padding: ["u-0", "notice-filter-pad"], height: "notice-seg-h" },
+  look: { scale: "text-caption-at-base", wrap: "none", color: "muted", padding: ["u-0", "tabs-pad"], height: "notice-seg-h" },
   states: [{ state: "checked", look: { color: "fg", weight: "weight-strong" } }],
   behaviors: ["press"],
   targets: { page: { class: "sample-filter" } },

@@ -20,6 +20,7 @@ use crate::{
     binder::{Binder, Press},
     components::{FontStack, FrameLook, StackFont, Tipped},
     components_binder::{Bound, Measured},
+    components_spec::SpecLength,
     declarations::declarations,
     sidebar_sections::{DrawnSection, DrawnSidebar, SET_RECT, height_of},
 };
@@ -64,16 +65,12 @@ pub struct SidebarLook {
     pub tab_gap: f32,
     pub tabs_mb: f32,
     pub tab_miss_opacity: f32,
-    /// tab_ring_w and tab_ring_mix are the width and the accent share of the ring of the selected chip (`set-tab-ring-*`), chip_on_mix
-    /// the accent share of its background, and section_head_hover_mix the text share of the background of a chip under the pointer.
-    pub tab_ring_w: f32,
+    /// tab_ring_mix is the accent share of the ring of the selected chip (`set-tab-ring-mix`), and chip_on_mix the accent share of
+    /// its background.
     pub tab_ring_mix: f32,
     pub chip_on_mix: f32,
-    pub section_head_hover_mix: f32,
-    /// section_head_line is the line height of the text of a chip as a share of its size, and section_head_weight the weight of an
-    /// unselected chip.
+    /// section_head_line is the line height of the text of a chip as a share of its size.
     pub section_head_line: f32,
-    pub section_head_weight: f32,
     /// section_tab_text is the label color of an unselected chip.
     pub section_tab_text: Hsla,
     /// The sidebar notice in the status line of a card sidebar: its gap (the step `u-3`, as the generated sidebarStatus), the width of the top line and its text
@@ -133,12 +130,9 @@ impl SidebarLook {
             tab_gap: f32::from(look.step("u-2")),
             tabs_mb: length("sidebar-tabs-mb"),
             tab_miss_opacity: declared.number("sidebar-tab-miss-opacity"),
-            tab_ring_w: length("set-tab-ring-w"),
             tab_ring_mix: declared.share("set-tab-ring-mix"),
             chip_on_mix: declared.number("alpha-3"),
-            section_head_hover_mix: declared.share("section-head-hover-mix"),
             section_head_line: declared.number("line-height"),
-            section_head_weight: declared.number("section-head-weight"),
             section_tab_text: palette.fg2.into(),
             status_gap: f32::from(look.step("u-3")),
             border_width: f32::from(palette.bw),
@@ -161,6 +155,82 @@ impl SidebarLook {
             fg3: palette.fg3.into(),
             warn: palette.warn.into(),
         }
+    }
+}
+
+/// CardSurface is the surface of the card id of a window sidebar in its rectangle with the card background, the card line and the card
+/// radius, which clips its children (element `core.card`), whose bounds the binder keeps for id ([Binder::reported_bounds]). It keeps
+/// whether the pointer is over it, and its head is drawn with that hover, as the fold of the head shows under it (sidebarFoldHold of the
+/// spec, F1987-35.30).
+#[derive(IntoElement)]
+pub struct CardSurface {
+    binder: Rc<Binder>,
+    id: SharedString,
+    rect: Bounds<Pixels>,
+    border: f32,
+    radius: f32,
+    look: SidebarLook,
+    head: Box<dyn FnOnce(bool) -> AnyElement>,
+    rest: Vec<AnyElement>,
+}
+
+impl CardSurface {
+    /// new returns the surface of the card id at rect, whose head draws head with the hover of the card, above rest.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        id: impl Into<SharedString>,
+        rect: Bounds<Pixels>,
+        border: f32,
+        radius: f32,
+        look: &SidebarLook,
+        head: impl FnOnce(bool) -> AnyElement + 'static,
+        rest: impl IntoIterator<Item = AnyElement>,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            id: id.into(),
+            rect,
+            border,
+            radius,
+            look: look.clone(),
+            head: Box::new(head),
+            rest: rest.into_iter().collect(),
+        }
+    }
+}
+
+impl RenderOnce for CardSurface {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("core.card/{}/hover", self.id).into()),
+            window,
+            cx,
+        );
+        let head = (self.head)(hovered);
+        Bound::new(
+            self.binder.clone(),
+            "core.card",
+            div()
+                .id(ElementId::Name(format!("core.card/{}", self.id).into()))
+                .on_hover(on_hover)
+                .absolute()
+                .left(self.rect.origin.x)
+                .top(self.rect.origin.y)
+                .w(self.rect.size.width)
+                .h(self.rect.size.height)
+                .bg(self.look.card)
+                .border(px(self.border))
+                .border_color(self.look.edge)
+                .rounded(px(self.radius))
+                .overflow_hidden()
+                .flex()
+                .flex_col()
+                .child(head)
+                .children(self.rest),
+        )
+        .item(self.id.to_string())
+        .report(self.id.to_string(), serde_json::Value::Null)
     }
 }
 
@@ -288,15 +358,6 @@ pub fn line_box(size: f32, multiple: f32) -> f32 {
     (size * multiple + 1e-3).floor()
 }
 
-/// seat_box draws the box of the body of a section, the seat of its section surface, in its size.
-pub fn seat_box(
-    width: f32,
-    height: f32,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div().w(px(width)).h(px(height)).children(children)
-}
-
 /// list_column draws the column of the sections of a vertical list at its width in a box of the height room, which scrolls the whole
 /// set when the sections do not fit in it ([sections](../../../docs/spec/plugins.md#sections)). id names the scroll state.
 pub fn list_column(
@@ -313,22 +374,182 @@ pub fn list_column(
         .child(div().flex().flex_col().w(px(width)).children(children))
 }
 
-/// section_column draws the column of the section name in a vertical list, which fills the width (element `core.sidebar.section`,
-/// a group named by the section).
-pub fn section_column(
-    binder: &Rc<Binder>,
-    name: impl Into<SharedString>,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    let name: SharedString = name.into();
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.section",
-        div().flex().flex_col().w_full().children(children),
-    )
-    .role("group")
-    .text(name)
+// generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarSection is one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at the
+/// size its layout measures: a row of its size, recorded as the element of its name keyed by its item with the role group and the label
+/// label. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarSection {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    size: (
+        crate::components_spec::SpecLength,
+        crate::components_spec::SpecLength,
+    ),
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl SidebarSection {
+    /// new returns one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at the size its layout measures of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        size: (
+            crate::components_spec::SpecLength,
+            crate::components_spec::SpecLength,
+        ),
+        _look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            size,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SidebarSection {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarSection {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .when_some(self.size.0.px(), |row, width| row.w(width))
+            .when(
+                self.size.0 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0(),
+            )
+            .when_some(self.size.1.px(), |row, height| row.h(height))
+            .when(
+                self.size.1 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
+            )
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end sidebarSection
+
+// generated:begin sidebarSectionBody by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarSectionBody is the body of a section: the slot where the view of its section surface is placed, at the size its layout measures:
+/// a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarSectionBody {
+    size: (
+        crate::components_spec::SpecLength,
+        crate::components_spec::SpecLength,
+    ),
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarSectionBody {
+    /// new returns the body of a section: the slot where the view of its section surface is placed, at the size its layout measures.
+    pub fn new(
+        size: (
+            crate::components_spec::SpecLength,
+            crate::components_spec::SpecLength,
+        ),
+        _look: FrameLook,
+    ) -> Self {
+        Self {
+            size,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SidebarSectionBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarSectionBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .when_some(self.size.0.px(), |row, width| row.w(width))
+            .when(
+                self.size.0 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0(),
+            )
+            .when_some(self.size.1.px(), |row, height| row.h(height))
+            .when(
+                self.size.1 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarSectionBody
 
 /// section_row draws the row of the sections of a horizontal list in its size.
 pub fn section_row(
@@ -344,29 +565,6 @@ pub fn section_row(
         .children(children)
 }
 
-/// section_column_wide draws the column of the section name in a horizontal list at its width, which fills the height (element
-/// `core.sidebar.section`, a group named by the section).
-pub fn section_column_wide(
-    binder: &Rc<Binder>,
-    name: impl Into<SharedString>,
-    wide: f32,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    let name: SharedString = name.into();
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.section",
-        div()
-            .flex()
-            .flex_col()
-            .w(px(wide))
-            .h_full()
-            .children(children),
-    )
-    .role("group")
-    .text(name)
-}
-
 /// set_tabs draws the column that holds the tab strip and the body of the selected section.
 pub fn set_tabs(
     width: f32,
@@ -379,30 +577,6 @@ pub fn set_tabs(
         .w(px(width))
         .h(px(room))
         .children(children)
-}
-
-/// set_section draws the column of the selected section name of a tabs set, in which its body is drawn (element
-/// `core.sidebar.section`, a group named by the section): below the strip, a fill section takes the rest of the set and a section of
-/// a height has that height, or the rest of the set when it is shorter ([sections](../../../docs/spec/plugins.md#sections)).
-pub fn set_section(
-    binder: &Rc<Binder>,
-    name: impl Into<SharedString>,
-    height: Option<f32>,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    let name: SharedString = name.into();
-    let column = div().flex().flex_col().w_full().min_h(px(0.));
-    let column = match height {
-        Some(height) => column.h(px(height)).flex_shrink(1.),
-        None => column.flex_grow(1.),
-    };
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.section",
-        column.children(children),
-    )
-    .role("group")
-    .text(name)
 }
 
 /// CARD_STATUS_NAME is the element name of the status line of a card sidebar; a window sidebar has no status line
@@ -595,14 +769,16 @@ impl RenderOnce for SidebarHeadLayout {
 #[derive(IntoElement)]
 pub struct SidebarFoldHold {
     item: SharedString,
+    hovered: bool,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SidebarFoldHold {
     /// new returns the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side.
-    pub fn new(item: impl Into<SharedString>, _look: FrameLook) -> Self {
+    pub fn new(item: impl Into<SharedString>, hovered: bool, _look: FrameLook) -> Self {
         Self {
             item: item.into(),
+            hovered,
             children: Vec::new(),
         }
     }
@@ -650,10 +826,7 @@ impl RenderOnce for SidebarFoldHold {
             .flex()
             .items_center()
             .flex_none()
-            .when(!(within), |row| {
-                row.hidden()
-                    .group_hover("sidebar-window", |style| style.flex())
-            })
+            .when(!(self.hovered || within), |row| row.hidden())
             .children(self.children)
     }
 }
@@ -1055,7 +1228,13 @@ impl SidebarGrip {
             binder: binder.clone(),
             name: name.into(),
             key: key.into(),
-            side: side.into(),
+            side: crate::components::choice_or(
+                "sidebarGrip",
+                "side",
+                side.into(),
+                "left",
+                &["top", "bottom", "left", "right"],
+            ),
             folded,
             title: title.into(),
             press: None,
@@ -1182,7 +1361,13 @@ impl SidebarCard {
     /// new returns the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side.
     pub fn new(side: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
-            side: side.into(),
+            side: crate::components::choice_or(
+                "sidebarCard",
+                "side",
+                side.into(),
+                "left",
+                &["left", "right", "top", "bottom"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1253,6 +1438,259 @@ impl RenderOnce for SidebarCard {
 }
 
 // generated:end sidebarCard
+// generated:begin sidebarEdge by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarEdge is the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each end,
+/// that holds the button of the side and is shown while the content area of the stage is hovered: a row of no element name. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct SidebarEdge {
+    side: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarEdge {
+    /// new returns the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each end, that holds the button of the side and is shown while the content area of the stage is hovered.
+    pub fn new(side: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            side: crate::components::choice_or(
+                "sidebarEdge",
+                "side",
+                side.into(),
+                "left",
+                &["left", "right", "top", "bottom"],
+            ),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SidebarEdge {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarEdge {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .absolute()
+            .map(|row| {
+                if &*self.side == "left" {
+                    row.left(self.look.length("sidebar-edge-inset"))
+                        .top(gpui_kit::relative(0.3))
+                        .w(self.look.length("sidebar-edge-w"))
+                        .bottom(gpui_kit::relative(0.3))
+                } else if &*self.side == "right" {
+                    row.top(gpui_kit::relative(0.3))
+                        .w(self.look.length("sidebar-edge-w"))
+                        .right(self.look.length("sidebar-edge-inset"))
+                        .bottom(gpui_kit::relative(0.3))
+                } else if &*self.side == "top" {
+                    row.left(gpui_kit::relative(0.3))
+                        .top(self.look.length("sidebar-edge-inset"))
+                        .h(self.look.length("sidebar-edge-w"))
+                        .right(gpui_kit::relative(0.3))
+                } else if &*self.side == "bottom" {
+                    row.left(gpui_kit::relative(0.3))
+                        .h(self.look.length("sidebar-edge-w"))
+                        .right(gpui_kit::relative(0.3))
+                        .bottom(self.look.length("sidebar-edge-inset"))
+                } else {
+                    row
+                }
+            })
+            .opacity(0.)
+            .group_hover("stage", |style| {
+                style
+                    .opacity(1.)
+                    .border(self.look.palette.bw)
+                    .border_dashed()
+                    .border_color(self.look.palette.line2)
+                    .bg(self.look.palette.card)
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarEdge
+// generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
+/// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
+/// and the background in acc-soft and the border in focus. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SidebarEdgeButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl SidebarEdgeButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl SidebarEdgeButton {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let fg = self.look.palette.fg;
+        let hover_background = self.look.palette.acc_soft;
+        let hover_border = self.look.palette.focus;
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let hover = hovered;
+        let mut color = self.look.palette.fg3;
+        if hover {
+            color = self.look.palette.fg;
+        }
+        let icon_hover = Some(fg);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .on_hover(on_hover)
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-2"))
+            .group("sidebarEdgeButton")
+            .text_color(self.look.palette.fg3)
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .rounded(self.look.step("r-2"))
+            .border(self.look.palette.bw)
+            .border_color(crate::components::transparent())
+            .hover(move |style| {
+                style
+                    .text_color(fg)
+                    .bg(hover_background)
+                    .border_color(hover_border)
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    declarations().length("card-icon"),
+                    color,
+                )
+                .drawn("design")
+                .group_hover("sidebarEdgeButton", icon_hover),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-caption-at-base"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SidebarEdgeButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarEdgeButton
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
@@ -1764,17 +2202,22 @@ pub fn sidebar_set(
                 room,
                 sidebar.sections.iter().map(|section| {
                     let body = room - caption_h(section, look);
-                    section_column_wide(
+                    SidebarSection::new(
                         binder,
+                        "core.sidebar.section",
                         section.section.name.clone(),
-                        share,
+                        format!("{}/{}", sidebar.sidebar, section.section.id),
+                        (SpecLength::Px(share), SpecLength::Px(room)),
+                        look.frame,
+                    )
+                    .children(
                         section_caption(binder, &sidebar.sidebar, section, look)
                             .into_iter()
-                            .chain([seat_box(
-                                share,
-                                body.max(0.),
-                                [(calls.seat)(&section.surface_id)],
+                            .chain([SidebarSectionBody::new(
+                                (SpecLength::Px(share), SpecLength::Px(body.max(0.))),
+                                look.frame,
                             )
+                            .children([(calls.seat)(&section.surface_id)])
                             .into_any_element()]),
                     )
                 }),
@@ -1792,16 +2235,22 @@ pub fn sidebar_set(
                     .iter()
                     .zip(heights)
                     .map(|(section, height)| {
-                        section_column(
+                        SidebarSection::new(
                             binder,
+                            "core.sidebar.section",
                             section.section.name.clone(),
+                            format!("{}/{}", sidebar.sidebar, section.section.id),
+                            (SpecLength::Px(width), SpecLength::Content),
+                            look.frame,
+                        )
+                        .children(
                             section_caption(binder, &sidebar.sidebar, section, look)
                                 .into_iter()
-                                .chain([seat_box(
-                                    width,
-                                    height,
-                                    [(calls.seat)(&section.surface_id)],
+                                .chain([SidebarSectionBody::new(
+                                    (SpecLength::Px(width), SpecLength::Px(height)),
+                                    look.frame,
                                 )
+                                .children([(calls.seat)(&section.surface_id)])
                                 .into_any_element()]),
                         )
                     }),
@@ -1882,12 +2331,22 @@ fn tabs_set(
         if sidebar.tab.as_deref() != Some(section.section.id.as_str()) {
             return absent_section(binder).into_any_element();
         }
-        set_section(
+        // A fill section takes the room that the strip leaves, and a section of points has those points (docs/spec/plugins.md#sections).
+        let height = match height_of(&section.section) {
+            Some(points) => SpecLength::Px(points),
+            None => SpecLength::Fill,
+        };
+        SidebarSection::new(
             binder,
+            "core.sidebar.section",
             section.section.name.clone(),
-            height_of(&section.section),
-            [(calls.seat)(&section.surface_id)],
+            format!("{}/{}", sidebar.sidebar, section.section.id),
+            (SpecLength::Content, height),
+            look.frame,
         )
+        .children([SidebarSectionBody::new((SpecLength::Px(width), SpecLength::Fill), look.frame)
+            .children([(calls.seat)(&section.surface_id)])
+            .into_any_element()])
         .into_any_element()
     });
     set_tabs(width, room, [strip].into_iter().chain(sections)).into_any_element()
@@ -2205,13 +2664,22 @@ impl RenderOnce for SidebarLineHold {
 /// element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SidebarTabsBox {
-    size: (Pixels, Pixels),
+    size: (
+        crate::components_spec::SpecLength,
+        crate::components_spec::SpecLength,
+    ),
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SidebarTabsBox {
     /// new returns the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip.
-    pub fn new(size: (Pixels, Pixels), _look: FrameLook) -> Self {
+    pub fn new(
+        size: (
+            crate::components_spec::SpecLength,
+            crate::components_spec::SpecLength,
+        ),
+        _look: FrameLook,
+    ) -> Self {
         Self {
             size,
             children: Vec::new(),
@@ -2252,8 +2720,16 @@ impl RenderOnce for SidebarTabsBox {
         div()
             .flex()
             .flex_col()
-            .w(self.size.0)
-            .h(self.size.1)
+            .when_some(self.size.0.px(), |row, width| row.w(width))
+            .when(
+                self.size.0 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0(),
+            )
+            .when_some(self.size.1.px(), |row, height| row.h(height))
+            .when(
+                self.size.1 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
+            )
             .children(self.children)
     }
 }

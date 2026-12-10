@@ -59,7 +59,13 @@ impl GenericText {
             mono,
             accented,
             text_size: text_size.into(),
-            tone: tone.into(),
+            tone: crate::components::choice_or(
+                "genericText",
+                "tone",
+                tone.into(),
+                "default",
+                &["default", "muted", "warn", "accent"],
+            ),
             text_weight: text_weight.into(),
             look: look.unframed(),
         }
@@ -197,7 +203,13 @@ impl GenericElapsedText {
             named: None,
             label: label.into(),
             accented,
-            tone: tone.into(),
+            tone: crate::components::choice_or(
+                "genericElapsedText",
+                "tone",
+                tone.into(),
+                "default",
+                &["default", "muted", "warn", "accent"],
+            ),
             look: look.unframed(),
         }
     }
@@ -342,8 +354,20 @@ impl GenericColumn {
     ) -> Self {
         Self {
             fill,
-            align: align.into(),
-            scroll: scroll.into(),
+            align: crate::components::choice_or(
+                "genericColumn",
+                "align",
+                align.into(),
+                "stretch",
+                &["stretch", "start", "center", "end"],
+            ),
+            scroll: crate::components::choice_or(
+                "genericColumn",
+                "scroll",
+                scroll.into(),
+                "none",
+                &["none", "y"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -426,7 +450,13 @@ impl GenericButton {
             name: name.into(),
             label: label.into(),
             disabled,
-            tone: tone.into(),
+            tone: crate::components::choice_or(
+                "genericButton",
+                "tone",
+                tone.into(),
+                "default",
+                &["default", "accent"],
+            ),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -1312,8 +1342,20 @@ impl GenericCard {
         look: FrameLook,
     ) -> Self {
         Self {
-            tone: tone.into(),
-            color: color.into(),
+            tone: crate::components::choice_or(
+                "genericCard",
+                "tone",
+                tone.into(),
+                "default",
+                &["default", "start", "end", "warn", "answering", "none"],
+            ),
+            color: crate::components::choice_or(
+                "genericCard",
+                "color",
+                color.into(),
+                "none",
+                &["none", "0", "1", "2", "3", "4", "5"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1889,7 +1931,13 @@ impl GenericList {
     /// new returns the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout grid.
     pub fn new(layout: impl Into<SharedString>, _look: FrameLook) -> Self {
         Self {
-            layout: layout.into(),
+            layout: crate::components::choice_or(
+                "genericList",
+                "layout",
+                layout.into(),
+                "column",
+                &["column", "grid"],
+            ),
             children: Vec::new(),
         }
     }

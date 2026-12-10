@@ -19,7 +19,7 @@ const DESIGN = {
   "home-search-pad-start": "13px", "home-search-pad-end": "11px", "home-search-gap": "10px",
   "home-acts-gap": "6px", "home-acts-h": "32px", "home-list-r": "10px",
   "home-group-pad-top": "8px", "home-group-pad-x": "12px", "home-group-pad-bottom": "4px", "home-group-weight": "650",
-  "home-row-pad-y": "7px", "home-name-text": "13px", "home-name-gap": "6px",
+  "home-row-pad-y": "7px", "home-name-text": "13px",
   "home-ra-gap": "2px",
   "home-foot-gap": "14px", "home-foot-pad-y": "2px", "home-foot-pad-x": "4px",
   "home-kbd-r": "4px", "home-kbd-pad-x": "4px", "home-kbd-gap": "4px",

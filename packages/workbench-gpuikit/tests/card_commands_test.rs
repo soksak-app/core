@@ -3246,3 +3246,78 @@ fn an_open_menu_is_an_item_of_the_top_layer_that_the_shell_sends_the_host(
         "the closed menu leaves the layer empty: {closed}"
     );
 }
+
+/// The header of a group card reports the state of its tools in the frame that draws it, as the head of a content card does: a header
+/// in the stage bar shows every tool and no ⋯, so it refuses the press of ⋯, and ⋯ of a narrow group header opens the tool menu with
+/// the enabled tools that the header folds, in their order ([headers](../../../docs/spec/groups.md#headers)).
+#[test]
+fn the_tool_menu_of_a_narrow_group_header_opens_from_its_reported_tools() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(grouped()), 560.);
+    let report = || {
+        binder
+            .reported("core.group.header", "card-3")
+            .expect("the header of card-3 reports its tools")
+    };
+    // A wide group header shows every tool and no ⋯, so it refuses the press of ⋯.
+    assert_eq!(report()["tools"], "bar");
+    assert_eq!(
+        refused(&shell, cx, "core.card.tools", json!({"card": "card-3"})).as_deref(),
+        Some("card card-3 has no tool menu button")
+    );
+    assert_eq!(status(&shell, cx, "core.picker")["open"], false);
+    cx.simulate_resize(size(px(320.), px(800.)));
+    redraw(cx);
+    let head = report();
+    assert!(
+        head["tools"] != "bar",
+        "the header of card-3 folds its tools: {head}"
+    );
+    assert_eq!(drawn(&binder, "core.card.tools"), 4, "⋯ is in the layout");
+    let folded: Vec<(&str, &str)> = [
+        ("split-x", "x"),
+        ("split-y", "y"),
+        ("group-x", "gx"),
+        ("group-y", "gy"),
+        ("leader", "leader"),
+        ("fullscreen", "fullscreen"),
+        ("close", "group-menu"),
+    ]
+    .into_iter()
+    .filter(|(status, _)| head[status]["enabled"] == true && head[status]["hidden"] == true)
+    .collect();
+    assert!(
+        !folded.is_empty(),
+        "the header folds tools into its menu: {head}"
+    );
+    // The failures of the refusal above stay in the window, so only the failures that this press adds count.
+    let before = failures(&shell, cx).len();
+    perform(&shell, cx, "core.card.tools", json!({"card": "card-3"}));
+    let after = failures(&shell, cx);
+    assert_eq!(
+        after.len(),
+        before,
+        "the tool menu of card-3 opens: {:?}",
+        &after[before..]
+    );
+    let picker = status(&shell, cx, "core.picker");
+    assert_eq!(
+        (&picker["open"], &picker["title"]),
+        (&json!(true), &json!("카드 도구")),
+        "{picker}"
+    );
+    assert_eq!(
+        keys(&picker),
+        folded.iter().map(|(_, key)| *key).collect::<Vec<_>>(),
+        "the enabled tools that the header does not show, in its order"
+    );
+    for ((status, _), item) in folded
+        .iter()
+        .zip(picker["items"].as_array().into_iter().flatten())
+    {
+        assert_eq!(
+            item["name"], head[status]["title"],
+            "the name of the tool {status}"
+        );
+    }
+}

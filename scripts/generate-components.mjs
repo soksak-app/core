@@ -127,6 +127,9 @@ const BORDER_SIDES = Object.freeze(["top", "right", "bottom", "left"]);
 // place it over the root of the window that the caller draws it in. A row of stage anchors its placed items on its box: the page makes it
 // positioned, and mygo and gpuikit place an absolute part over its direct parent in any case. The placement means the same box on each
 // host because each places against the direct parent (mygo Absolute: the padding box of the parent; GPUI: the parent of taffy).
+/** The Rust type of a size parameter of a row: an axis of px, the content or the fill of the room its holder leaves (docs/spec/host-parity.md). */
+const SPEC_LENGTH = "crate::components_spec::SpecLength";
+const SPEC_SIZE_TYPE = `(${SPEC_LENGTH}, ${SPEC_LENGTH})`;
 export const PLACE_ANCHORS = Object.freeze(["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right", "fill"]);
 const PLACE_KEYS = Object.freeze(["anchor", "x", "y", "over"]);
 const PLACEMENT_KEYS = Object.freeze(["place", "stage", "level"]);
@@ -203,7 +206,7 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box"]);
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
 const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line"]);
 // A group is the frame and the body of a group card: the body fill of its level, its frame line over its header, the frame of an owned
@@ -312,7 +315,9 @@ const THEME_COLORS = Object.freeze(["inset", "none"]);
 /**
  * The wraps of a text look: one line that does not shrink, lines that wrap, lines that wrap and break a word anywhere where no break
  * fits, so the text shrinks to any width, one line cut at its end or at its start, and pre: the lines of the text as it holds them, each
- * wrapped and broken anywhere as anywhere, as the text of a file shows (F1987-7.18).
+ * wrapped and broken anywhere as anywhere, as the text of a file shows (F1987-7.18). keep is the text of a surface of a document of its
+ * own: lines that wrap and keep every word of letters, digits, Hangul, Han and kana whole, as the page's word-break keep-all and mygo's
+ * KeepAll give the text inside it; a row names it in the text look of the row, and its items inherit it.
  */
 // The self alignments of a text or a row on the cross axis of its holder (F1987-6.83), and their names on the page, in mygo and in gpuikit.
 const SELF_ALIGNS = Object.freeze({
@@ -321,7 +326,7 @@ const SELF_ALIGNS = Object.freeze({
   end: { page: "flex-end", mygo: "End", gpuikit: "self_end" },
   stretch: { page: "stretch", mygo: "Stretch", gpuikit: "self_stretch" },
 });
-const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre"]);
+const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre", "keep"]);
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
@@ -352,8 +357,14 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
   : typeof value === "string" ? `FontWeight(declarations().number(${JSON.stringify(value)}))` : `FontWeight(${value}.)`);
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href, and pre holds the text of a file (F1987-7.18).
-// A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66).
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "aside", "style"]);
+// A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66), and h1 to h6 a heading of that level, as the title of a
+// folding section (F1987-27.75), which every host draws as a heading (headingTag).
+/** The level of the heading tag h1 to h6 of the page target of a part, which every host draws as a heading of it; none for another tag. */
+const headingTag = (component) => {
+  const tag = component.targets?.page?.tag;
+  return typeof tag === "string" && /^h[1-6]$/.test(tag) ? Number(tag.slice(1)) : undefined;
+};
+const PAGE_TAGS = Object.freeze(["span", "strong", "h1", "h2", "h3", "h4", "h5", "h6", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "aside", "style"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -380,6 +391,9 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // settings tab holds the line of saving and the undo toast (F1987-8.11).
 // A row of container (container: true) is the box whose width the rows inside it lay out by: a query container of its inline size on the
 // page; mygo and gpuikit give the width of a box to the rows that read it.
+// A row of document (document: true) is the root of the components in a document of its own, as the surface of a view: on the page it
+// and every element inside it size by the border box, and its texts keep every word whole (word-break keep-all), as a layer does; mygo
+// keeps the words whole too. A gpuikit box is a border box already, and its text layout has no whole-word break of its own.
 // A row of fillHeight is as high as its container, and a column of scroll scrolls its items in that height, as the settings menu does.
 // A row of grow takes the room that its container leaves, from no least size, as the main column and the pane of the settings tab do.
 // A row of minHeight (a chrome metric) is at least that high, as the name line of a plugin row is (F1987-8.82) and a file row of the
@@ -404,7 +418,7 @@ const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
 const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", "hidden", "scrollInto", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", "report", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", "scrollInto", "report", "titleBar", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -432,7 +446,7 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // A flag modifier may also bound the size of the row, ROW_BOUND_KEYS (F1987-8.67).
 // sides names the sides of the border of the look that the row draws under the modifier in place of the sides of the look, as the
 // column of the project tabs at the right draws its line on its left edge (F1987-34.16).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "flow", "radius", "shadow", ...ROW_BOUND_KEYS]);
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "padStart", "flow", "radius", "shadow", ...ROW_BOUND_KEYS]);
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
 const DIVIDER_LOOK_KEYS = Object.freeze(["scale", "color", "fill", "gap"]);
@@ -909,8 +923,8 @@ export function readSpec(spec, declaration) {
     const optionalText = component.parts.kind === "text" && params.get(component.element)?.optional === true;
     // A bare row of reveal focus keys its focus handle by its item (F1987-34.27).
     const focusKey = component.parts.kind === "row" && component.element === null && component.look?.reveal?.focus !== undefined;
-    // A named mark keys its optional name by its item, as the ring of a progress entry is core.notices.ring of its entry (F1987-33.01).
-    const namedMark = component.parts.kind === "mark" && component.element !== null;
+    // A named mark or icon keys its name by its item, as the ring of a progress entry is core.notices.ring of its entry (F1987-33.01).
+    const namedMark = (component.parts.kind === "mark" || component.parts.kind === "icon") && component.element !== null;
     // A row of no name may take an item for its named children, as the map and the name of a heading of the picker are keyed by its group
     // (F1987-27.68).
     const keyedChildren = component.element === null && component.parts.kind === "row" && Array.isArray(component.parts.children)
@@ -944,19 +958,22 @@ export function readSpec(spec, declaration) {
     if (kind === "countdown" && component.element !== null) refuse(name, "a countdown has no element name");
     // A stack is no element: it places the toasts of the window above its status bar (F1987-7.53).
     if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
-    // An icon draws a mark of the design, which names nothing: it has no element name and no role (F1987-7.87).
-    if (kind === "icon" && (component.element !== null || component.role !== null)) refuse(name, "an icon has no element name and no role");
+    // An icon draws a mark of the design, which names nothing: it has no element name and no role (F1987-7.87), unless it is the named image
+    // of a label, as the icon of an activity (F1987-34.37).
+    if (kind === "icon" && component.element === null && component.role !== null) refuse(name, "an icon of no element name has no role");
     // Corners are no element: they mark the rectangle of another element and take no pointer (F1987-8.25).
     if (kind === "corners" && component.element !== null) refuse(name, "corners have no element name");
     // A border is no element: it is the edge of the box that holds it (F1987-8.35).
     if (kind === "border" && component.element !== null) refuse(name, "a border has no element name");
     if (kind === "body" && (component.element !== null || component.role !== null)) refuse(name, "a body has no element name and no role");
+    // A seat is no element: a host stands a native surface of its own at it (F1987-27.79).
+    if (kind === "seat" && (component.element !== null || component.role !== null)) refuse(name, "a seat has no element name and no role");
     // An outline is no element: it draws a line over other elements and takes no pointer (F1987-32.12).
     if (kind === "outline" && (component.element !== null || component.role !== null)) refuse(name, "an outline has no element name and no role");
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1141,7 +1158,8 @@ export function readSpec(spec, declaration) {
       // Stepper by the label of its setting (F1987-7.83).
       // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
       // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll", "markup", "classes", "head"]);
+      // A named row of children states the text content of its element by a text parameter, which its children draw (F1987-31.21).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "text", "rows", "scroll", "markup", "classes", "head"]);
       // markup and classes: a copy of a part of the page, whose markup and classes are texts of its caller, as the top layer of the page
       // hosts draws a part of the main page at its box; mygo and gpuikit draw their top layer from their own tree (F1987-36.10).
       for (const key of ["markup", "classes"]) {
@@ -1173,6 +1191,16 @@ export function readSpec(spec, declaration) {
       if (label !== undefined && params.get(label)?.kind !== "text") refuse(name, `its row is labelled by ${label}, which is no text parameter`);
       if (component.role === "listbox" && label !== undefined && (params.get(label).optional || params.get(label).into !== undefined)) {
         refuse(name, `its label ${label} is no text parameter that is always given`);
+      }
+      // The text of a row part names the text parameter that states the text content of its element, which its children draw: gpuikit
+      // records the text of an element apart from its children, where the page reads the text content of its element and mygo the texts
+      // of its tree, so the parameter is the statement of gpuikit alone. A row of no element name records nothing, and a row of a label
+      // states its text by its label (F1987-31.21).
+      const { text } = component.parts;
+      if (text !== undefined) {
+        if (bare) refuse(name, "a row of no element name states the text of no element");
+        if (label !== undefined) refuse(name, "a row of a label states its text by its label");
+        if (params.get(text)?.kind !== "text") refuse(name, `its text is ${text}, which is no text parameter`);
       }
       // A row of no element name may be a group named by a text parameter, as the box of the rows of a section is named after it; it is no
       // element of the binder, so no command reaches it, and the accessibility tree reads its role and its name.
@@ -1263,8 +1291,17 @@ export function readSpec(spec, declaration) {
     } else if (kind === "icon") {
       // The icon of an icon part is fixed by its look, so it takes no parameter; or a table of the spec chooses it by the value of its one
       // choice parameter, the same table on every host, as the mark of a notice draws notice-<kind> (F1987-12.18).
-      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons", "turn"]);
-      const { icon: choice, icons, turn } = component.parts;
+      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons", "turn", "label", "text"]);
+      const { icon: choice, icons, turn, label, text } = component.parts;
+      // A named icon is the image of its element name and its item, which its label names and tips, at the share of the look size of the
+      // text of its holder, as the icon of an activity (F1987-34.37).
+      const named = component.element !== null;
+      if (named) {
+        if (component.role !== "image") refuse(name, "a named icon has the role image");
+        if (params.get(label)?.kind !== "text") refuse(name, `its image is named by ${label}, which is no text parameter`);
+        if (params.get(text)?.kind !== "length") refuse(name, `its size is a share of ${text}, which is no length parameter`);
+        if (choice === undefined) refuse(name, "a named icon needs the choice of an icon table");
+      } else if (label !== undefined || text !== undefined) refuse(name, "only a named icon has a label and a text");
       // A turn turns the icon of one value of the choice once in each period, a chrome metric of seconds, as the ring of a progress notice;
       // reduced motion stands it still on every host (F1987-12.19).
       if (turn !== undefined) {
@@ -1279,7 +1316,8 @@ export function readSpec(spec, declaration) {
       } else {
         const param = params.get(choice);
         if (param?.kind !== "choice") refuse(name, `its icon table reads ${choice}, which is no choice parameter`);
-        if (component.params.length > 1) refuse(name, "an icon of a table has no parameter but its choice");
+        const own = component.params.filter((each) => each.name !== choice && !(named && [component.element, label, text].includes(each.name)) && !(named && each.kind === "item"));
+        if (own.length > 0) refuse(name, "an icon of a table has no parameter but its choice, and a named icon its name, item, label and text");
         if (icons === null || typeof icons !== "object" || Array.isArray(icons)) refuse(name, "an icon of a choice needs the table icons");
         for (const value of param.values) if (!Object.hasOwn(icons, value)) refuse(name, `the icon table has no icon for the value ${value} of ${choice}`);
         for (const [value, icon] of Object.entries(icons)) {
@@ -1287,6 +1325,9 @@ export function readSpec(spec, declaration) {
           if (!Object.hasOwn(declaration.icons ?? {}, icon)) refuse(name, `the icon table names ${icon} for ${value}, which is no declared icon`);
         }
       }
+    } else if (kind === "seat") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.params.length > 0) refuse(name, "a seat takes no parameter: its host places its own surface at it");
     } else if (kind === "body") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
@@ -1402,7 +1443,7 @@ export function readSpec(spec, declaration) {
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "separator" && kind !== "divider" && kind !== "seam") refuse(name, "the role separator needs a divider or a seam part");
     if (kind !== "image" && component.params.some((param) => param.kind === "image")) refuse(name, "an image parameter needs an image part");
-    if (component.role === "image" && kind !== "dot" && kind !== "image" && kind !== "mark") refuse(name, "the role image needs a dot, an image part or a mark");
+    if (component.role === "image" && kind !== "dot" && kind !== "image" && kind !== "mark" && kind !== "icon") refuse(name, "the role image needs a dot, an image part, a mark or an icon");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "tab" && kind !== "button") refuse(name, "a tab part needs the part button");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
@@ -2076,6 +2117,13 @@ export function readSpec(spec, declaration) {
       } else if (value.padX !== undefined) metric(name, "padX", value.padX);
       for (const key of ["gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key]);
       if (value.sticky !== undefined && value.sticky !== true) refuse(name, "the look sticky is not true");
+      // A title bar names the length parameter of the width of the window controls, which it keeps beyond the start of its padding
+      // (F1987-27.81).
+      if (value.titleBar !== undefined) {
+        if (kind !== "row" || params.get(value.titleBar)?.kind !== "length") refuse(name, `the look titleBar ${value.titleBar} is no length parameter of a row`);
+        if (bare) refuse(name, "a title bar needs an element name");
+        if (!Array.isArray(value.padding)) refuse(name, "a title bar needs a padding, beyond whose start it keeps the window controls");
+      }
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js), or the line of
       // a text step or a named line step between the top and the bottom side of the padding of the row (space padding), which the height
       // of the component gives a layout of each host (F1987-6.46, F1987-6.48).
@@ -2251,7 +2299,7 @@ export function readSpec(spec, declaration) {
       // scrollInto names a flag that scrolls the row into the view that holds it, as the shown entry of the notice center (F1987-42.03).
       if (value.scrollInto !== undefined && params.get(value.scrollInto)?.kind !== "flag") refuse(name, `the look scrollInto ${value.scrollInto} is no flag parameter`);
       if (value.reveal !== undefined) {
-        onlyKeys(name, "the look reveal", value.reveal, ["flags", "on", "of", "leave", "focus"]);
+        onlyKeys(name, "the look reveal", value.reveal, ["flags", "on", "of", "leave", "focus", "hoverLook"]);
         // focus: the row shows while the keyboard focus is inside it, as the close mark of a tab of the project column (F1987-34.27);
         // gpuikit keeps the focus handle of the row by its item, so each row of a list holds its own.
         // focus group: the focus inside the part of of shows the row, as the fold of a sidebar head shows while its card holds the
@@ -2273,9 +2321,21 @@ export function readSpec(spec, declaration) {
         if (value.reveal.of !== undefined && value.reveal.on === undefined) refuse(name, "the look reveal of needs on hover");
         if (value.reveal.on !== undefined && value.reveal.of === undefined) refuse(name, "the look reveal on needs of");
         if (value.reveal.of !== undefined && (typeof value.reveal.of !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.reveal.of))) refuse(name, `the look reveal of ${value.reveal.of} is no component name`);
+        // hoverLook draws the row while the hover of its part shows it: a dashed line of its border color and its background, both theme
+        // tokens, as the design draws the .edge of an area that is hovered (F1987-42.19).
+        if (value.reveal.hoverLook !== undefined) {
+          if (value.reveal.of === undefined) refuse(name, "the look reveal hoverLook needs of, the part whose hover shows it");
+          onlyKeys(name, "the look reveal hoverLook", value.reveal.hoverLook, ["border", "background"]);
+          if (Object.keys(value.reveal.hoverLook).length === 0) refuse(name, "the look reveal hoverLook names no border and no background");
+          for (const key of ["border", "background"]) {
+            if (value.reveal.hoverLook[key] !== undefined && !tokens.has(value.reveal.hoverLook[key])) refuse(name, `the look reveal hoverLook ${key} ${value.reveal.hoverLook[key]} is no theme token`);
+          }
+        }
         if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of the part of its of");
       }
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
+      if (value.document !== undefined && value.document !== true) refuse(name, "the look document is not true");
+      if (value.boxes !== undefined && value.boxes !== "border") refuse(name, "the look boxes is not border");
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
       // A row of scroll x scrolls its items along its line with no bar, as the tab strip of a card head does (F1987-32.00): it is a bare
       // row of children and one scroll parameter, which keeps its position, and no modifier, state or reveal.
@@ -2420,6 +2480,12 @@ export function readSpec(spec, declaration) {
       if (!Number.isFinite(Number(chrome[opacity]))) refuse(name, `the look opacity ${opacity} is no chrome number`);
       if (component.states.length > 0) refuse(name, "a countdown has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a countdown has no modifier");
+    } else if (kind === "seat") {
+      // The seat lies below the title bar (top chrome), over the full width and down to the bottom of the window, at a chrome layer.
+      onlyKeys(name, "the look", component.look, ["layer", "top"]);
+      if (!/^\d+$/.test(chrome[component.look.layer] ?? "")) refuse(name, `the look layer ${component.look.layer} is no chrome z-index`);
+      if (component.look.top !== "chrome") refuse(name, `the look top ${component.look.top} of a seat is not chrome, the bottom of the title bar`);
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a seat has no state and no modifier");
     } else if (kind === "body") {
       onlyKeys(name, "the look", component.look, BODY_LOOK_KEYS);
       if (BODY_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a body needs ${BODY_LOOK_KEYS.join(", ")}`);
@@ -2512,6 +2578,9 @@ export function readSpec(spec, declaration) {
       if (!Object.hasOwn(chrome, value.grow.start)) refuse(name, `the look grow start ${value.grow.start} is no chrome metric`);
       if (!/^text-[a-z]+$/.test(value.grow.text)) refuse(name, `the look grow text ${value.grow.text} is no text size of the root`);
       if (typeof component.targets?.page?.grow !== "string") refuse(name, "the page target of a rename names its grow class");
+      // fill: the class of a scope in which the field fills its width, as the column of the project tabs (F1987-34.32).
+      const fill = component.targets?.page?.fill;
+      if (fill !== undefined && !(typeof fill === "string" && /^[a-z][a-z0-9-]*$/.test(fill))) refuse(name, "the page target fill of a rename is the class of its scope");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a rename has no state and no modifier");
     } else if (kind === "outline") {
       onlyKeys(name, "the look", component.look, OUTLINE_LOOK_KEYS);
@@ -2605,14 +2674,20 @@ export function readSpec(spec, declaration) {
       if (component.states.length > 0) refuse(name, "a progress bar has no state");
     } else if (kind === "icon") {
       // An icon draws a declared icon at a named stroke, a size and a color; it has no state and no modifier (F1987-7.87).
-      onlyKeys(name, "the look", component.look, ICON_PART_LOOK_KEYS);
+      const shared = component.parts.text !== undefined;
+      onlyKeys(name, "the look", component.look, [...ICON_PART_LOOK_KEYS, ...(shared ? ["gap"] : [])]);
       const { icon, stroke, size } = component.look;
+      // The size and the gap of a named icon are shares in em of the text of its holder (F1987-34.37).
+      const share = (key, token) => { if (!/^\d*\.?\d+em$/.test(declaration.chrome?.[token] ?? "")) refuse(name, `the look ${key} ${token} is no chrome share in em`); };
       const table = component.parts.icon !== undefined;
       if (table && icon !== undefined) refuse(name, "an icon of a table has no look icon");
       if (!table && !Object.hasOwn(declaration.icons ?? {}, icon ?? "")) refuse(name, `the look icon ${icon} is no declared icon`);
       if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
       if (typeof size !== "string") refuse(name, "the look of an icon needs a size");
-      metric(name, "size", size, "the look");
+      if (shared) {
+        share("size", size);
+        share("gap", component.look.gap);
+      } else metric(name, "size", size, "the look");
       color("the look", component.look.color);
       if (component.states.length > 0) refuse(name, "an icon has no state");
       // A modifier of the choice of a table colors the icon of a value, as the token of the kind of a notice (F1987-12.18).
@@ -3035,8 +3110,9 @@ export function readSpec(spec, declaration) {
         }
         if (modifier.look.dashed !== undefined && modifier.look.dashed !== true) refuse(name, `${where} dashed is not true`);
         // opacity, a chrome ratio, fades the row; strike strikes its text through in a color; padEnd, a chrome metric, is its end padding,
-        // as a chip of a missing plugin and a removable chip draw (F1987-25.24).
-        for (const key of ["opacity", "padEnd"]) {
+        // as a chip of a missing plugin and a removable chip draw (F1987-25.24); padStart is its start padding over the padding of every
+        // breakpoint, as a sub row starts further in at every width (F1987-31.16).
+        for (const key of ["opacity", "padEnd", "padStart"]) {
           const metricName = modifier.look[key];
           if (metricName !== undefined && (typeof metricName !== "string" || steps.has(metricName) || !Object.hasOwn(chrome, metricName))) refuse(name, `${where} ${key} ${metricName} is no chrome metric`);
         }
@@ -3183,7 +3259,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused", "identity"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow", "fill"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused", "identity"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : []), ...(kind === "icon" && component.element !== null ? ["holders"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -3493,7 +3569,7 @@ function rustBars(component) {
       "}",
       "",
       ...rustDoc("", `${rustSnake(bar.name)} returns ${barWords(bar)}: ${component.summary} of the size size whose top line has the width ${lengths.join(" and ")}${pressed ? "; press gives the handler that runs the command of a button" : ""}.`),
-      ...rustFunctionLines(`pub fn ${rustSnake(bar.name)}`, ["binder: &Rc<Binder>", "size: (Pixels, Pixels)", ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook",
+      ...rustFunctionLines(`pub fn ${rustSnake(bar.name)}`, ["binder: &Rc<Binder>", `size: ${SPEC_SIZE_TYPE}`, ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook",
         `values: ${values}`, ...(pressed ? ["press: impl Fn(&str) -> Press"] : [])], ` -> ${row} {`),
       "    let p = look.palette;",
       `    let mut bar = ${row}::new(binder, ${JSON.stringify(bar.element)}, size, ${lengths.join(", ")}, look);`,
@@ -3533,6 +3609,8 @@ const childrenOf = (component) => (component.parts.kind === "button" || (compone
 
 /** The nested parts of a row, or undefined for a row of a children parameter (F1987-18.00). */
 const rowChildren = (component) => (component.parts.kind === "row" && Array.isArray(component.parts.children) ? component.parts.children : undefined);
+/** The text parameter that a row part names in text, the text content of its element, or undefined. */
+const rowText = (component) => (component.parts?.kind === "row" ? component.parts.text : undefined);
 // A spec node gives its children as one list, which a row of nested parts lays in its trailing slot, the children parameter children;
 // another slot of such a row, as the badge column of a Status row, takes no part of a spec node (F1987-31.01).
 const specSlotless = (component, name) => rowChildren(component) !== undefined && name !== "children"
@@ -3711,6 +3789,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "corners") return pageCornersFactory(component);
   if (component.parts.kind === "outline") return pageOutlineFactory(component);
   if (component.parts.kind === "body") return pageBodyFactory(component);
+  if (component.parts.kind === "seat") return pageSeatFactory(component);
   if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipFactory(component);
   if (component.parts.kind === "gutter") return pageGutterFactory(component);
@@ -4304,7 +4383,7 @@ function pageRowFactory(component) {
   const copied = ["markup", "classes"].filter((key) => component.parts[key] !== undefined).map((key) => `${component.parts[key]} = ""`);
   const options = [...shown, ...copied, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`),
-    ...colorParams(component).map((param) => `${param.name} = ""`)];
+    ...colorParams(component).map((param) => `${param.name} = ""`), ...paramsOf(component, "size").map((param) => `${param.name} = null`)];
   // A pressed row is one press target of its item, which its caller binds (F1987-42.03).
   const pressedRow = component.behaviors.includes("press");
   const pressItem = pressedRow ? paramsOf(component, "item")[0]?.name : undefined;
@@ -4339,6 +4418,13 @@ function pageRowFactory(component) {
     // The optional title of a named row is its tooltip while it is given (F1987-25.32).
     ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
+    // A size of the caller is [width, height] of an axis per px, null (the content, left to the layout) or "fill" (the room that the holder
+    // leaves): a fill grows the row from no least size on that axis, as mygo and gpuikit size the row too (F1987-35.41).
+    ...paramsOf(component, "size").flatMap((param) => ["width", "height"].flatMap((axis, at) => {
+      const least = axis === "width" ? "minWidth" : "minHeight";
+      return [`  if (${param.name} !== null && ${param.name}[${at}] === "fill") {`, '    root.style.flex = "1 1 0";', `    root.style.${least} = "0";`,
+        `  } else if (${param.name} !== null && ${param.name}[${at}] !== null) root.style.${axis} = \`\${${param.name}[${at}]}px\`;`];
+    })),
     // A color of the caller is the custom property of its parameter, which the rules of the row read (F1987-40.01).
     ...colorPropertyLines(component, "root"),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${label});`] : []),
@@ -4355,10 +4441,22 @@ function pageRowFactory(component) {
     ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
     ...flagModifiers.map((flag) => `  root.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${kebab(flag.name)}`)}, ${flag.name});`),
     ...choices.map((param) => `  root.dataset.${param.name} = ${param.name};`),
-    ...(list === undefined ? [] : ["  const doc = root.ownerDocument;", ...pageChildNodes(component, list, "root", true)]),
+    ...(list === undefined ? (component.look.titleBar === undefined ? [] : ["  const doc = root.ownerDocument;", ...pageTitleBarDrag(component, ["  root.append();"])])
+      : ["  const doc = root.ownerDocument;", ...pageTitleBarDrag(component, pageChildNodes(component, list, "root", true))]),
     "  return root;",
     "}",
   ].join("\n") + (component.place === undefined ? "" : pagePlaceFunction(component)) + pageBars(component);
+}
+
+/**
+ * The nodes of a row with the drag layer of a title bar first (F1987-27.81): a div of the class <class>__drag under the items, which the page
+ * host makes the area that moves the window, so a press on an item never moves it.
+ */
+function pageTitleBarDrag(component, lines) {
+  if (component.look.titleBar === undefined) return lines;
+  const at = lines.findLastIndex((line) => line.startsWith("  root.append("));
+  return ["  const dragEl = doc.createElement(\"div\");", `  dragEl.className = ${JSON.stringify(`${component.targets.page.class}__drag`)};`, ...lines.slice(0, at),
+    lines[at].replace("  root.append(", "  root.append(dragEl, ").replace("dragEl, )", "dragEl)"), ...lines.slice(at + 1)];
 }
 
 /** Whether a value of a tone is a ring {ring: token}, which a dot draws as an inset ring of the width bw and no fill (F1987-6.81). */
@@ -4860,6 +4958,7 @@ function rustMark(component) {
       "                )",
       "                .into_any_element()",
       "        };"]),
+      // A named mark gives its div the role that Bound records, as every named part does; it has no label, as on the page (F1987-34.38).
       "        match self.named {",
       // The named mark gives its div the role that Bound records, as every part of an element and a role does (F1987-42.12).
       "            Some((binder, name)) => {",
@@ -5818,6 +5917,56 @@ function rustCorners(component) {
   ].join("\n");
 }
 
+// ---- seat (F1987-27.79) ---------------------------------------------------------------------------------------------------------------------
+// A seat is the place of a native surface that a host stands itself, as the seat of a plugin dialog (docs/spec/native-surfaces.md#dialog-seat):
+// the content of the window below the title bar, at its chrome layer. The host places the surface at the box of the seat.
+
+/** The layer of a seat, its chrome z-index. */
+const seatLayer = (component) => CHROME_METRICS[component.look.layer];
+
+/** The factory of a seat on the page: the element that the compositor places the surface of the seat in, at the layer of the seat. */
+function pageSeatFactory(component) {
+  return [
+    ...["/**", ...commentLines(" *", `Creates ${component.summary} in the document doc, whose native surface stands at the layer ${component.look.layer}.`), " */"],
+    `export function ${component.name}Element(doc) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.dataset.nativeLayer = ${JSON.stringify(seatLayer(component))};`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rule of a seat on the page: fixed in the window below the title bar row (--chrome-row), to its sides and bottom, at its layer. */
+function pageSeatRules(component) {
+  return `.${component.targets.page.class}{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-row);z-index:var(--${component.look.layer})}`;
+}
+
+/** The box of a seat on the Shell of mygo: the content of a window of width by height below the title bar. */
+function goSeat(component) {
+  return [
+    ...commentLines("//", `${component.name} is ${component.summary}: the box of the content of a window of width by height below the title bar, at which mygo places the native view of the seat over every other element.`),
+    `func (s *Shell) ${component.name}(width, height float32) layout.Rect {`,
+    "\ttop := s.chromeHeight()",
+    "\treturn layout.Rect{X: 0, Y: float64(top), W: float64(width), H: float64(max(0, height-top))}",
+    "}",
+  ].join("\n");
+}
+
+/** The frame and the layer of a seat in gpuikit: the content of a window of width by height below its title bar of row high. */
+function rustSeat(component) {
+  const snake = component.name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+  return [
+    ...rustDoc("", `${snake.toUpperCase()}_LAYER is the layer of ${component.summary}, ${component.look.layer}.`),
+    `pub const ${snake.toUpperCase()}_LAYER: u8 = ${seatLayer(component)};`,
+    "",
+    ...rustDoc("", `${snake} returns the frame (x, y, w, h) of ${component.summary}: the content of a window of width by height below its title bar of row high.`),
+    `pub fn ${snake}(row: f64, width: f64, height: f64) -> (f64, f64, f64, f64) {`,
+    "    (0., row, width, (height - row).max(0.))",
+    "}",
+  ].join("\n");
+}
+
 // ---- body (F1987-32.14) ---------------------------------------------------------------------------------------------------------------------
 
 /** The factories of a body on the page: the slot, the simulated surface of an id and the stand-in that shows the markup of a surface. */
@@ -6486,7 +6635,7 @@ function goTab(component) {
     "\t\t})",
     "\t\tif activity != \"\" {",
     "\t\t\tui.Box(c).Absolute().Left(iconAt).Top(padY + (line-icon)/2).Children(func() {",
-    "\t\t\t\ts.drawActivity(c, \"core.activity.tab\", tab.ID, activity, icon)",
+    "\t\t\t\ts.drawActivity(c, \"core.activity.tab\", tab.ID, activity, size)",
     "\t\t\t})",
     "\t\t}",
     "\t\t// owned-held: a tab of a card of an owned group shows its close button only when it is closable (docs/spec/example-model.md#card-tools).",
@@ -6533,6 +6682,7 @@ function rustTab(component) {
     "    focused: bool,",
     "    look: Look,",
     "    press: Option<Press>,",
+    "    commands: crate::settings_controls::Gestures,",
     "    close: Option<Press>,",
     "    menu: Option<TabMenu>,",
     "    shown: bool,",
@@ -6557,6 +6707,7 @@ function rustTab(component) {
     "            focused: false,",
     "            look,",
     "            press: None,",
+    "            commands: crate::settings_controls::Gestures::default(),",
     "            close: None,",
     "            menu: None,",
     "            shown: true,",
@@ -6618,6 +6769,9 @@ function rustTab(component) {
     "        self",
     "    }",
     "",
+    // The tab holds the command of its press as data and lists its control, the button core.card.tab (F2083).
+    ...rustCommandMethods({ name: "core.card.tab", label: "title", named: false, literal: true }).slice(1),
+    "",
     "    /// on_close sets the handler that a press of the close control runs.",
     "    pub fn on_close(mut self, close: Press) -> Self {",
     "        self.close = Some(close);",
@@ -6632,7 +6786,8 @@ function rustTab(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    ...rustCommandPress(false),
     "        if !self.shown {",
     "            let mut tab = Bound::absent(self.binder.clone(), \"core.card.tab\")",
     "                .role(\"button\")",
@@ -6714,12 +6869,13 @@ function rustTab(component) {
     "                })",
     "            })",
     "            .when_some(self.activity, |tab, activity| {",
-    "                let (icon, gap) = activity_mark(size);",
+    "                let (_, gap) = activity_mark(size);",
     "                tab.child(div().flex_none().mr(gap).child(ActivityIcon::new(",
     "                    &self.binder,",
     "                    (\"core.activity.tab\", self.key.clone()),",
-    "                    activity,",
-    "                    icon,",
+    "                    activity.clone(),",
+    "                    declarations().activity_name(&activity).to_string(),",
+    "                    size,",
     "                    self.look,",
     "                )))",
     "            })",
@@ -6984,9 +7140,9 @@ function rustGutter(component) {
 
 /** The templates of a chip and of its close control in mygo and gpuikit, whose names and looks goChip and rustChip fill in. */
 const CHIP_TEMPLATES = Object.freeze({
-  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in one line cut with an ellipsis and at most $MAXW wide, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the room that the chip keeps for it after the title.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {\n\tsize := s.frameFont(s.textControl())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tholder := ui.Box(c.Key(key)).Shrink(0)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase holder.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tholder.Children(func() {\n\t\t// The whole chip is the button, so a press above its title picks it. A control does not hold a control, so the close button\n\t\t// stands over the room that the chip keeps for it.\n\t\tchip := pick().Height(high).AlignItems(ui.Center).Radius(radius, radius, radius, radius).Label(title).Tooltip(title).Background(fill)\n\t\tdecorate(chip)\n\t\troom := pad\n\t\tif close != nil {\n\t\t\tmark := spanWidth(c, ui.Span{Text: \"✕\", Size: size, Font: s.fontFamily()})\n\t\t\troom = $GOGAP + mark + 2*$GOXPAD + pad\n\t\t}\n\t\ticon, gap := s.activityMark(size)\n\t\tstart := pad\n\t\tif activity != nil {\n\t\t\tstart += icon + gap\n\t\t}\n\t\tchip.Children(func() {\n\t\t\tui.Row(c).Padding(0, room, 0, start).Children(func() {\n\t\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(s.frameFont(s.barTabText())).Font(s.metrics.barTabFont).MaxWidth($GOMAXW).TextColor(color)\n\t\t\t})\n\t\t})\n\t\tif activity != nil {\n\t\t\tui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, high, pad)\n\t\t}\n\t})\n}",
+  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in one line cut with an ellipsis and at most $MAXW wide, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the room that the chip keeps for it after the title.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(text float32), close func() ui.Element) {\n\tsize := s.frameFont(s.textControl())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tholder := ui.Box(c.Key(key)).Shrink(0)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase holder.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tholder.Children(func() {\n\t\t// The whole chip is the button, so a press above its title picks it. A control does not hold a control, so the close button\n\t\t// stands over the room that the chip keeps for it.\n\t\tchip := pick().Height(high).AlignItems(ui.Center).Radius(radius, radius, radius, radius).Label(title).Tooltip(title).Background(fill)\n\t\tdecorate(chip)\n\t\troom := pad\n\t\tif close != nil {\n\t\t\tmark := spanWidth(c, ui.Span{Text: \"✕\", Size: size, Font: s.fontFamily()})\n\t\t\troom = $GOGAP + mark + 2*$GOXPAD + pad\n\t\t}\n\t\ticon, gap := s.activityMark(size)\n\t\tstart := pad\n\t\tif activity != nil {\n\t\t\tstart += icon + gap\n\t\t}\n\t\tchip.Children(func() {\n\t\t\tui.Row(c).Padding(0, room, 0, start).Children(func() {\n\t\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(s.frameFont(s.barTabText())).Font(s.metrics.barTabFont).MaxWidth($GOMAXW).TextColor(color)\n\t\t\t})\n\t\t})\n\t\tif activity != nil {\n\t\t\tui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(size) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, high, pad)\n\t\t}\n\t})\n}",
   "close.go": "$DOC:$NAME draws $SUMMARY: the button closing at the end of its chip, high high with the padding pad, its mark in color at the text size size, centered on the line of that size, with the padding $XPAD on each side and the opacity $OPACITY until the pointer stands on it.\nfunc (s *Shell) $NAME(c *ui.Context, closing ui.Element, color ui.Color, size, high, pad float32) {\n\tline := lineBox(size, s.metrics.lineHeight)\n\tclosing.Absolute().Top((high - line) / 2).Right(pad).Height(line).PaddingX($GOXPAD).AlignItems(ui.Center).Label(\"닫기\").Tooltip(\"닫기\")\n\tif !closing.Hovered() {\n\t\tclosing.Opacity($GOOPACITY)\n\t}\n\tclosing.Children(func() {\n\t\tui.Text(c, \"✕\").SingleLine().FontSize(size).TextColor(color)\n\t})\n}",
-  "chip.rs": "$DOC:$TYPE is $SUMMARY: the whole chip is the element of its name with the role button, whose press picks it and whose double press runs its rename. The icon of its activity stands before its title, and its close control, a button of its own ($CLOSETYPE), after it.\n#[derive(IntoElement)]\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    key: SharedString,\n    title: SharedString,\n    on: bool,\n    activity: Option<(SharedString, SharedString)>,\n    look: FrameLook,\n    press: Option<Press>,\n    rename: Option<Press>,\n    close: Option<$CLOSETYPE>,\n}\n\nimpl $TYPE {\n    /// new returns the chip key of the element name name with the title title.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        key: impl Into<SharedString>,\n        title: impl Into<SharedString>,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            key: key.into(),\n            title: title.into(),\n            on: false,\n            activity: None,\n            look,\n            press: None,\n            rename: None,\n            close: None,\n        }\n    }\n\n    /// on marks the chip in front.\n    pub fn on(mut self, on: bool) -> Self {\n        self.on = on;\n        self\n    }\n\n    /// activity shows the icon of the activity activity as the element name, and none for None.\n    pub fn activity(\n        mut self,\n        name: impl Into<SharedString>,\n        activity: Option<impl Into<SharedString>>,\n    ) -> Self {\n        let name = name.into();\n        self.activity = activity.map(|activity| (name, activity.into()));\n        self\n    }\n\n    /// on_press sets the handler that a press runs.\n    pub fn on_press(mut self, press: Press) -> Self {\n        self.press = Some(press);\n        self\n    }\n\n    /// on_rename sets the handler that a double press runs.\n    pub fn on_rename(mut self, rename: Press) -> Self {\n        self.rename = Some(rename);\n        self\n    }\n\n    /// close sets the close control of the chip.\n    pub fn close(mut self, close: $CLOSETYPE) -> Self {\n        self.close = Some(close);\n        self\n    }\n}\n\nimpl RenderOnce for $TYPE {\n    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n        let look = self.look;\n        let p = look.palette;\n        let d = declarations();\n        let id = ElementId::Name(format!(\"{}/{}\", self.name, self.key).into());\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, self.key).into()),\n            window,\n            cx,\n        );\n        let (color, fill) = match (self.on, hover) {\n            (true, _) => ($ONCOLOR, $ONFILL),\n            (false, true) => (\n                $COLOR,\n                crate::components::mix(p.fg, d.number(\"alpha-2\"), crate::components::transparent()),\n            ),\n            (false, false) => ($COLOR, crate::components::transparent()),\n        };\n        let (high, pad) = (look.length($HEIGHT), look.length($PAD));\n        let size = look.text(\"text-control-at-base\");\n        let (icon, gap) = crate::components_activity::activity_mark(size);\n        let key = self.key.clone();\n        let close = self\n            .close\n            .map(|close| close.drawn(key, color, size, window, cx));\n        let press = self.press.clone();\n        let rename = self.rename.clone();\n        let chip = crate::components::accessible(div().id(id), \"button\", self.title.clone())\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(high)\n            .pl(pad)\n            .pr(pad)\n            .rounded(d.length($RADIUS) * look.frame)\n            .bg(fill)\n            .on_hover(on_hover)\n            .on_click(move |event, window, cx| {\n                if event.click_count() == 2 {\n                    if let Some(rename) = rename.as_ref() {\n                        rename(window, cx);\n                    }\n                } else if let Some(press) = press.as_ref() {\n                    press(window, cx);\n                }\n            })\n            .when_some(self.activity, |chip, (name, activity)| {\n                chip.child(div().flex_none().mr(gap).child(\n                    crate::components_activity::ActivityIcon::new(\n                        &self.binder,\n                        (name, self.key.clone()),\n                        activity,\n                        icon,\n                        crate::components::Look {\n                            palette: look.palette,\n                            size: look.size,\n                        },\n                    ),\n                ))\n            })\n            .child(\n                div()\n                    .min_w_0()\n                    .max_w(look.length($MAXW))\n                    .overflow_hidden()\n                    .text_ellipsis()\n                    .whitespace_nowrap()\n                    .text_size(look.text(\"bar-tab-at-base\"))\n                    .text_color(color)\n                    .child(self.title.clone()),\n            )\n            .children(close);\n        let bound = crate::components_binder::Bound::new(self.binder, self.name, chip)\n            .role(\"button\")\n            .text(self.title)\n            .disabled(self.press.is_none());\n        match self.press {\n            Some(press) => bound.on_press(press),\n            None => bound,\n        }\n    }\n}",
+  "chip.rs": "$DOC:$TYPE is $SUMMARY: the whole chip is the element of its name with the role button, whose press picks it and whose double press runs its rename. The icon of its activity stands before its title, and its close control, a button of its own ($CLOSETYPE), after it.\n#[derive(IntoElement)]\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    key: SharedString,\n    title: SharedString,\n    on: bool,\n    activity: Option<(SharedString, SharedString)>,\n    look: FrameLook,\n    press: Option<Press>,\n    rename: Option<Press>,\n    close: Option<$CLOSETYPE>,\n}\n\nimpl $TYPE {\n    /// new returns the chip key of the element name name with the title title.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        key: impl Into<SharedString>,\n        title: impl Into<SharedString>,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            key: key.into(),\n            title: title.into(),\n            on: false,\n            activity: None,\n            look,\n            press: None,\n            rename: None,\n            close: None,\n        }\n    }\n\n    /// on marks the chip in front.\n    pub fn on(mut self, on: bool) -> Self {\n        self.on = on;\n        self\n    }\n\n    /// activity shows the icon of the activity activity as the element name, and none for None.\n    pub fn activity(\n        mut self,\n        name: impl Into<SharedString>,\n        activity: Option<impl Into<SharedString>>,\n    ) -> Self {\n        let name = name.into();\n        self.activity = activity.map(|activity| (name, activity.into()));\n        self\n    }\n\n    /// on_press sets the handler that a press runs.\n    pub fn on_press(mut self, press: Press) -> Self {\n        self.press = Some(press);\n        self\n    }\n\n    /// on_rename sets the handler that a double press runs.\n    pub fn on_rename(mut self, rename: Press) -> Self {\n        self.rename = Some(rename);\n        self\n    }\n\n    /// close sets the close control of the chip.\n    pub fn close(mut self, close: $CLOSETYPE) -> Self {\n        self.close = Some(close);\n        self\n    }\n}\n\nimpl RenderOnce for $TYPE {\n    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n        let look = self.look;\n        let p = look.palette;\n        let d = declarations();\n        let id = ElementId::Name(format!(\"{}/{}\", self.name, self.key).into());\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, self.key).into()),\n            window,\n            cx,\n        );\n        let (color, fill) = match (self.on, hover) {\n            (true, _) => ($ONCOLOR, $ONFILL),\n            (false, true) => (\n                $COLOR,\n                crate::components::mix(p.fg, d.number(\"alpha-2\"), crate::components::transparent()),\n            ),\n            (false, false) => ($COLOR, crate::components::transparent()),\n        };\n        let (high, pad) = (look.length($HEIGHT), look.length($PAD));\n        let size = look.text(\"text-control-at-base\");\n        let (_, gap) = crate::components_activity::activity_mark(size);\n        let key = self.key.clone();\n        let close = self\n            .close\n            .map(|close| close.drawn(key, color, size, window, cx));\n        let press = self.press.clone();\n        let rename = self.rename.clone();\n        let chip = crate::components::accessible(div().id(id), \"button\", self.title.clone())\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(high)\n            .pl(pad)\n            .pr(pad)\n            .rounded(d.length($RADIUS) * look.frame)\n            .bg(fill)\n            .on_hover(on_hover)\n            .on_click(move |event, window, cx| {\n                if event.click_count() == 2 {\n                    if let Some(rename) = rename.as_ref() {\n                        rename(window, cx);\n                    }\n                } else if let Some(press) = press.as_ref() {\n                    press(window, cx);\n                }\n            })\n            .when_some(self.activity, |chip, (name, activity)| {\n                chip.child(div().flex_none().mr(gap).child(\n                    crate::components_activity::ActivityIcon::new(\n                        &self.binder,\n                        (name, self.key.clone()),\n                        activity.clone(),\n                        d.activity_name(&activity).to_string(),\n                        size,\n                        crate::components::Look {\n                            palette: look.palette,\n                            size: look.size,\n                        },\n                    ),\n                ))\n            })\n            .child(\n                div()\n                    .min_w_0()\n                    .max_w(look.length($MAXW))\n                    .overflow_hidden()\n                    .text_ellipsis()\n                    .whitespace_nowrap()\n                    .text_size(look.text(\"bar-tab-at-base\"))\n                    .text_color(color)\n                    .child(self.title.clone()),\n            )\n            .children(close);\n        let bound = crate::components_binder::Bound::new(self.binder, self.name, chip)\n            .role(\"button\")\n            .text(self.title)\n            .disabled(self.press.is_none());\n        match self.press {\n            Some(press) => bound.on_press(press),\n            None => bound,\n        }\n    }\n}",
   "close.rs": "$DOC:$TYPE is $SUMMARY: the element of its name with the role button and the text ✕, whose press runs its handler and does not reach its chip, with the padding $XPAD on each side and the opacity $OPACITY until the pointer stands on it.\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    press: Press,\n    look: FrameLook,\n}\n\nimpl $TYPE {\n    /// new returns the close control of the element name name whose press runs press.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        press: Press,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            press,\n            look,\n        }\n    }\n\n    /// drawn returns the control of the chip key, its mark in color at the text size size.\n    pub fn drawn(\n        self,\n        key: SharedString,\n        color: Rgba,\n        size: Pixels,\n        window: &mut Window,\n        cx: &mut App,\n    ) -> impl IntoElement {\n        let look = self.look;\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, key).into()),\n            window,\n            cx,\n        );\n        let press = self.press.clone();\n        let mark = crate::components::accessible(\n            div().id(ElementId::Name(format!(\"{}/{}\", self.name, key).into())),\n            \"button\",\n            \"✕\",\n        )\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(look.line(size))\n            .ml(look.length($GAP))\n            .px(look.length($XPAD))\n            .text_size(size)\n            .text_color(color)\n            .when(!hover, |mark| mark.opacity(declarations().number($OPACITY)))\n            .on_hover(on_hover)\n            .on_click(move |_, window, cx| {\n                cx.stop_propagation();\n                press(window, cx)\n            })\n            .child(\"✕\");\n        crate::components_binder::Bound::new(self.binder, self.name, mark)\n            .role(\"button\")\n            .text(\"✕\")\n            .disabled(false)\n            .on_press(self.press)\n    }\n}"
 });
 
@@ -6996,7 +7152,7 @@ const CHIP_TEMPLATES = Object.freeze({
  * the pointer is on the chip or the keyboard focus is on the control.
  */
 const CHIP_COLUMN_TEMPLATES = Object.freeze({
-  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, as wide as width and $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in the middle in one line cut with an ellipsis, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the button; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the top right corner of the chip.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool$COLORARGS, width float32, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {\n\tsize := s.frameFont(s.barTabText())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tinset := $GOINSET\n\tchip := ui.Box(c.Key(key)).FillWidth().Height(high).Shrink(0).Radius(radius, radius, radius, radius)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase chip.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tchip.Background(fill).Children(func() {\n\t\t// The button fills the chip, so a press anywhere on the chip picks it; the close button stands over its corner.\n\t\tname := pick()\n\t\tdecorate(name)\n\t\ticon, gap := s.activityMark(size)\n\t\tlead := float32(0)\n\t\tif activity != nil {\n\t\t\tlead = icon + gap\n\t\t}\n\t\tname.Fill().Padding(0, pad, 0, pad+lead).Center().Label(title).Tooltip(title).Children(func() {\n\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(size).Font(s.metrics.barTabFont).TextColor(color)\n\t\t})\n\t\tif activity != nil {\n\t\t\t// The icon and the title stand in the middle together: the title is in the middle of the room after the icon and its gap.\n\t\t\ttext := min(spanWidth(c, ui.Span{Text: title, Size: size, Font: s.metrics.barTabFont}), width-2*pad-lead)\n\t\t\tui.Box(c).Absolute().Left((width - lead - text) / 2).Top((high - icon) / 2).Children(func() { activity(icon) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, inset, chip.Hovered())\n\t\t}\n\t})\n}",
+  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, as wide as width and $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in the middle in one line cut with an ellipsis, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the button; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the top right corner of the chip.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool$COLORARGS, width float32, pick func() ui.Element, decorate func(ui.Element), activity func(text float32), close func() ui.Element) {\n\tsize := s.frameFont(s.barTabText())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tinset := $GOINSET\n\tchip := ui.Box(c.Key(key)).FillWidth().Height(high).Shrink(0).Radius(radius, radius, radius, radius)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n\tcase chip.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tchip.Background(fill).Children(func() {\n\t\t// The button fills the chip, so a press anywhere on the chip picks it; the close button stands over its corner.\n\t\tname := pick()\n\t\tdecorate(name)\n\t\ticon, gap := s.activityMark(size)\n\t\tlead := float32(0)\n\t\tif activity != nil {\n\t\t\tlead = icon + gap\n\t\t}\n\t\tname.Fill().Padding(0, pad, 0, pad+lead).Center().Label(title).Tooltip(title).Children(func() {\n\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(size).Font(s.metrics.barTabFont).TextColor(color)\n\t\t})\n\t\tif activity != nil {\n\t\t\t// The icon and the title stand in the middle together: the title is in the middle of the room after the icon and its gap.\n\t\t\ttext := min(spanWidth(c, ui.Span{Text: title, Size: size, Font: s.metrics.barTabFont}), width-2*pad-lead)\n\t\t\tui.Box(c).Absolute().Left((width - lead - text) / 2).Top((high - icon) / 2).Children(func() { activity(size) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, inset, chip.Hovered())\n\t\t}\n\t})\n}",
   "close.go": "$DOC:$NAME draws $SUMMARY: the button closing over the top right corner of its chip at the inset inset, its mark in color at the text size size, with the padding $XPAD on each side, at no opacity until its chip is shown or the keyboard focus is on it.\nfunc (s *Shell) $NAME(c *ui.Context, closing ui.Element, color ui.Color, size, inset float32, shown bool) {\n\tclosing.Absolute().Top(inset).Right(inset).PaddingX($GOXPAD).AlignItems(ui.Center).Label(\"닫기\").Tooltip(\"닫기\")\n\tif !shown && !closing.FocusVisible() {\n\t\tclosing.Opacity(0)\n\t}\n\tclosing.Children(func() {\n\t\tui.Text(c, \"✕\").SingleLine().FontSize(size).TextColor(color)\n\t})\n}",
 });
 
@@ -7053,6 +7209,15 @@ function rustChip(component) {
       .replace("    on: bool,\n    activity:", `    on: bool,\n    ${field}: Option<Rgba>,\n    activity:`)
       .replace("            on: false,\n            activity: None,", `            on: false,\n            ${field}: None,\n            activity: None,`)
       .replace("    /// activity shows the icon", `    /// ${field} sets the color ${param.name} of the chip, and its default for None.\n    pub fn ${field}(mut self, ${field}: Option<Rgba>) -> Self {\n        self.${field} = ${field};\n        self\n    }\n\n    /// activity shows the icon`);
+  }
+  // A chip holds the command of its press as data, lists its control and makes its press from the command when it draws (F2083).
+  if (chip) {
+    template = template
+      .replace("    press: Option<Press>,\n    rename:", "    press: Option<Press>,\n    commands: crate::settings_controls::Gestures,\n    rename:")
+      .replace("            press: None,\n            rename: None,", "            press: None,\n            commands: crate::settings_controls::Gestures::default(),\n            rename: None,")
+      .replace("    /// on_rename sets", [...rustCommandMethods({ name: "name", label: "title", named: false }).slice(1), "", "    /// on_rename sets"].join("\n"))
+      .replace("    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n",
+        `    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n${rustCommandPress(false).join("\n")}\n`);
   }
   // A chip of a column fills its column with its title in the middle and places its close control over its top right corner, shown while
   // the pointer is on the group of the chip or the keyboard focus is on the control (F1987-34.28).
@@ -7217,6 +7382,7 @@ function pageRenameRules(component) {
     `${selector}{padding:0 var(--${padX});border:var(--bw) solid ${cssColor(border)};border-radius:var(--${radius});background:${cssColor(background)};color:${cssColor(color)};font:inherit;font-size:var(--${text});width:var(--${width});height:var(--${height})}`,
     `${selector}::selection{background:color-mix(in srgb,${cssColor(selection)} var(--${selectionMix}),${cssColor(background)});color:${cssColor(color)}}`,
     `.${component.targets.page.grow}{flex:1 1 0px;min-width:0;width:auto;font-size:var(--${grow.text});margin-left:calc(var(--${grow.start}) - var(--bw) - var(--${padX}))}`,
+    ...(component.targets.page.fill === undefined ? [] : [`.${component.targets.page.fill} ${selector}{width:var(--fill)}`]),
   ].join("\n");
 }
 
@@ -7247,7 +7413,7 @@ function goRename(component) {
 }
 
 /** The gpuikit component of a rename, whose names $TYPE, $SUMMARY and the looks rustRename fills in. */
-const RUST_RENAME = "/// $TYPE is $SUMMARY: the field over an input state, the element of its name with the role textbox, whose value handler sets the text\n/// and runs the change handler. It takes the focus with its whole text selected when it appears, runs its change handler with each typed\n/// text, commits on Enter and on the loss of the focus, and cancels on Escape.\n#[derive(IntoElement)]\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,\n    width: Pixels,\n    text: Pixels,\n    grow: bool,\n    look: FrameLook,\n    change: Option<crate::binder::Text>,\n    commit: Option<Press>,\n    cancel: Option<Press>,\n}\n\n/// $TYPEEvents is the subscription of a $TYPE to its input, with the handlers of the last frame that drew it.\nstruct $TYPEEvents {\n    handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>>,\n    _subscription: gpui_kit::Subscription,\n}\n\nimpl $TYPE {\n    /// new returns the field of the element name name over the input state state, width wide with the text size text, or growing into\n    /// the room of the name that it replaces while grow is set.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,\n        (width, text): (Pixels, Pixels),\n        grow: bool,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            state: state.clone(),\n            width,\n            text,\n            grow,\n            look,\n            change: None,\n            commit: None,\n            cancel: None,\n        }\n    }\n\n    /// on_change sets the handler that each typed text runs.\n    pub fn on_change(mut self, change: crate::binder::Text) -> Self {\n        self.change = Some(change);\n        self\n    }\n\n    /// on_commit sets the handler that Enter and the loss of the focus run.\n    pub fn on_commit(mut self, commit: Press) -> Self {\n        self.commit = Some(commit);\n        self\n    }\n\n    /// on_cancel sets the handler that Escape runs.\n    pub fn on_cancel(mut self, cancel: Press) -> Self {\n        self.cancel = Some(cancel);\n        self\n    }\n}\n\nimpl RenderOnce for $TYPE {\n    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n        use gpui_kit::{\n            Focusable,\n            base::input::{Input, InputEditorStyle, InputEvent},\n        };\n        let p = self.look.palette;\n        let id = ElementId::Name(format!(\"{}/rename\", self.name).into());\n        let state = self.state.clone();\n        let fresh = window.use_keyed_state(id.clone(), cx, |_, _| true);\n        let events = window.use_keyed_state(\n            ElementId::Name(format!(\"{}/rename/events\", self.name).into()),\n            cx,\n            move |window, cx| {\n                let handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>> = Rc::default();\n                // The input also reports a change for a key that leaves the text as it was, such as Enter, so the field runs the\n                // change handler only for a text that differs from the last one.\n                let last = std::cell::RefCell::new(state.read(cx).value());\n                let subscription = cx.subscribe_in(&state, window, {\n                    let handlers = handlers.clone();\n                    move |_, state, event: &InputEvent, window, cx| {\n                        let (change, commit) = handlers.borrow().clone();\n                        match event {\n                            InputEvent::Change => {\n                                let text = state.read(cx).value();\n                                if *last.borrow() != text {\n                                    last.replace(text.clone());\n                                    if let Some(change) = change {\n                                        change(text, window, cx);\n                                    }\n                                }\n                            }\n                            InputEvent::PressEnter { .. } | InputEvent::Blur => {\n                                if let Some(commit) = commit {\n                                    commit(window, cx);\n                                }\n                            }\n                            InputEvent::Focus => {}\n                        }\n                    }\n                });\n                $TYPEEvents {\n                    handlers,\n                    _subscription: subscription,\n                }\n            },\n        );\n        *events.read(cx).handlers.borrow_mut() = (self.change.clone(), self.commit.clone());\n        let look = self.look;\n        let selection = crate::components::mix($SELECTION, declarations().share($MIX), $BG);\n        self.state.update(cx, |state, _| {\n            state.set_editor_style(InputEditorStyle {\n                foreground: $FG.into(),\n                muted_foreground: p.muted.into(),\n                caret: $FG.into(),\n                selection: selection.into(),\n                ..InputEditorStyle::default()\n            })\n        });\n        // The field takes the focus with its whole text selected when it appears.\n        if *fresh.read(cx) {\n            fresh.update(cx, |fresh, _| *fresh = false);\n            self.state.update(cx, |state, cx| {\n                state.focus(window, cx);\n                state.select_all(window, cx);\n            });\n        }\n        let cancel = self.cancel.clone();\n        let start = declarations().length($START) - p.bw - look.length($PADX);\n        let field = div()\n            .flex()\n            .items_center()\n            .when(self.grow, |field| {\n                field.flex_grow(1.).flex_shrink(1.).min_w(px(0.)).ml(start)\n            })\n            .when(!self.grow, |field| field.flex_none().w(self.width))\n            .h(look.length($HEIGHT))\n            .px(look.length($PADX))\n            .border(p.bw)\n            .border_color($BORDER)\n            .rounded(look.radius_small())\n            .bg($BG)\n            .text_color($FG)\n            .text_size(self.text)\n            .line_height(look.line(self.text))\n            .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {\n                if event.keystroke.key == \"escape\"\n                    && let Some(cancel) = cancel.as_ref()\n                {\n                    cx.stop_propagation();\n                    cancel(window, cx);\n                }\n            })\n            .child(Input::new(&self.state));\n        let focus = self.state.focus_handle(cx);\n        let (state, change) = (self.state.clone(), self.change.clone());\n        crate::components_binder::Bound::new(self.binder, self.name, field)\n            .role(\"textbox\")\n            .focus(&focus)\n            .disabled(false)\n            .on_value(Rc::new(\n                move |value: &str, window: &mut Window, cx: &mut App| {\n                    state.update(cx, |state, cx| {\n                        state.set_value(value.to_string(), window, cx)\n                    });\n                    focus.focus(window, cx);\n                    if let Some(change) = change.as_ref() {\n                        change(value.to_string().into(), window, cx);\n                    }\n                },\n            ))\n    }\n}";
+const RUST_RENAME = "/// $TYPE is $SUMMARY: the field over an input state, the element of its name with the role textbox, whose value handler sets the text\n/// and runs the change handler. It takes the focus with its whole text selected when it appears, runs its change handler with each typed\n/// text, commits on Enter and on the loss of the focus, and cancels on Escape.\n#[derive(IntoElement)]\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,\n    width: Pixels,\n    text: Pixels,\n    grow: bool,\n    look: FrameLook,\n    change: Option<crate::binder::Text>,\n    commit: Option<Press>,\n    cancel: Option<Press>,\n}\n\n/// $TYPEEvents is the subscription of a $TYPE to its input, with the handlers of the last frame that drew it.\nstruct $TYPEEvents {\n    handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>>,\n    _subscription: gpui_kit::Subscription,\n}\n\nimpl $TYPE {\n    /// new returns the field of the element name name over the input state state, width wide with the text size text, or growing into\n    /// the room of the name that it replaces while grow is set.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,\n        (width, text): (Pixels, Pixels),\n        grow: bool,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            state: state.clone(),\n            width,\n            text,\n            grow,\n            look,\n            change: None,\n            commit: None,\n            cancel: None,\n        }\n    }\n\n    /// on_change sets the handler that each typed text runs.\n    pub fn on_change(mut self, change: crate::binder::Text) -> Self {\n        self.change = Some(change);\n        self\n    }\n\n    /// on_commit sets the handler that Enter and the loss of the focus run.\n    pub fn on_commit(mut self, commit: Press) -> Self {\n        self.commit = Some(commit);\n        self\n    }\n\n    /// on_cancel sets the handler that Escape runs.\n    pub fn on_cancel(mut self, cancel: Press) -> Self {\n        self.cancel = Some(cancel);\n        self\n    }\n}\n\nimpl RenderOnce for $TYPE {\n    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n        use gpui_kit::{\n            Focusable,\n            base::input::{Input, InputEditorStyle, InputEvent},\n        };\n        let p = self.look.palette;\n        let id = ElementId::Name(format!(\"{}/rename\", self.name).into());\n        let state = self.state.clone();\n        let fresh = window.use_keyed_state(id.clone(), cx, |_, _| true);\n        let events = window.use_keyed_state(\n            ElementId::Name(format!(\"{}/rename/events\", self.name).into()),\n            cx,\n            move |window, cx| {\n                let handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>> = Rc::default();\n                // The input also reports a change for a key that leaves the text as it was, such as Enter, so the field runs the\n                // change handler only for a text that differs from the last one.\n                let last = std::cell::RefCell::new(state.read(cx).value());\n                let subscription = cx.subscribe_in(&state, window, {\n                    let handlers = handlers.clone();\n                    move |_, state, event: &InputEvent, window, cx| {\n                        let (change, commit) = handlers.borrow().clone();\n                        match event {\n                            InputEvent::Change => {\n                                let text = state.read(cx).value();\n                                if *last.borrow() != text {\n                                    last.replace(text.clone());\n                                    if let Some(change) = change {\n                                        change(text, window, cx);\n                                    }\n                                }\n                            }\n                            InputEvent::PressEnter { .. } | InputEvent::Blur => {\n                                if let Some(commit) = commit {\n                                    commit(window, cx);\n                                }\n                            }\n                            InputEvent::Focus => {}\n                        }\n                    }\n                });\n                $TYPEEvents {\n                    handlers,\n                    _subscription: subscription,\n                }\n            },\n        );\n        *events.read(cx).handlers.borrow_mut() = (self.change.clone(), self.commit.clone());\n        let look = self.look;\n        let selection = crate::components::mix($SELECTION, declarations().share($MIX), $BG);\n        self.state.update(cx, |state, _| {\n            state.set_editor_style(InputEditorStyle {\n                foreground: $FG.into(),\n                muted_foreground: p.muted.into(),\n                caret: $FG.into(),\n                selection: selection.into(),\n                ..InputEditorStyle::default()\n            })\n        });\n        // The field takes the focus with its whole text selected when it appears.\n        if *fresh.read(cx) {\n            fresh.update(cx, |fresh, _| *fresh = false);\n            self.state.update(cx, |state, cx| {\n                state.focus(window, cx);\n                state.select_all(window, cx);\n            });\n        }\n        let cancel = self.cancel.clone();\n        let start = declarations().length($START) - p.bw - look.length($PADX);\n        let field = div()\n            .id(ElementId::Name(format!(\"{}/rename/box\", self.name).into()))\n            .flex()\n            .items_center()\n            .when(self.grow, |field| {\n                field.flex_grow(1.).flex_shrink(1.).min_w(px(0.)).ml(start)\n            })\n            .when(!self.grow, |field| field.flex_none().w(self.width))\n            .h(look.length($HEIGHT))\n            .px(look.length($PADX))\n            .border(p.bw)\n            .border_color($BORDER)\n            .rounded(look.radius_small())\n            .bg($BG)\n            .text_color($FG)\n            .text_size(self.text)\n            .line_height(look.line(self.text))\n            .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {\n                if event.keystroke.key == \"escape\"\n                    && let Some(cancel) = cancel.as_ref()\n                {\n                    cx.stop_propagation();\n                    cancel(window, cx);\n                }\n            })\n            .child(Input::new(&self.state));\n        let focus = self.state.focus_handle(cx);\n        let (state, change) = (self.state.clone(), self.change.clone());\n        // The Input of gpui-base gives its editor no role, so the box of the field takes the role of the spec and its value as its name.\n        let field =\n            crate::components::accessible(field, \"textbox\", state.read(cx).value());\n        crate::components_binder::Bound::new(self.binder, self.name, field)\n            .role(\"textbox\")\n            .focus(&focus)\n            .disabled(false)\n            .on_value(Rc::new(\n                move |value: &str, window: &mut Window, cx: &mut App| {\n                    state.update(cx, |state, cx| {\n                        state.set_value(value.to_string(), window, cx)\n                    });\n                    focus.focus(window, cx);\n                    if let Some(change) = change.as_ref() {\n                        change(value.to_string().into(), window, cx);\n                    }\n                },\n            ))\n    }\n}";
 
 /** The component of a rename in gpuikit: the field over an input state, which commits on Enter and on the loss of the focus and cancels on Escape. */
 function rustRename(component) {
@@ -8572,6 +8738,29 @@ function pageIconPartFactory(component) {
   const choice = component.parts.icon;
   // The icon of a table is the icon of the value of its choice; the caller passes iconOf, which draws a declared icon at a stroke, and the
   // value marks the span for the rules of its modifiers (F1987-12.18).
+  // A named icon is the image of its element name, which its label names and tips (F1987-34.37).
+  if (component.element !== null) {
+    const { label } = component.parts;
+    return [
+      `/** The declared icon of each value of ${choice} of ${component.name}, the table of the spec. */`,
+      `const ${component.name}Icons = Object.freeze(${JSON.stringify(component.parts.icons)});`,
+      "",
+      "/**",
+      ...commentLines(" *", `Creates ${component.summary} in the document doc: the image exposed as the element ${component.element}, named and tipped by ${label}, the icon of ${choice} of the table ${component.name}Icons, which iconOf draws at the stroke ${stroke}.`),
+      " */",
+      `export function ${component.name}Element(doc, { ${component.element}, ${choice} = ${JSON.stringify(component.params.find((param) => param.name === choice).default)}, ${label}, iconOf }) {`,
+      `  const el = doc.createElement("span");`,
+      `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+      `  el.setAttribute("role", "img");`,
+      `  el.dataset.expose = ${component.element};`,
+      `  el.dataset.${choice} = ${choice};`,
+      `  el.setAttribute("aria-label", ${label});`,
+      `  el.title = ${label};`,
+      `  el.innerHTML = iconOf(${component.name}Icons[${choice}], ${JSON.stringify(stroke)});`,
+      "  return el;",
+      "}",
+    ].join("\n");
+  }
   if (choice !== undefined) {
     return [
       `/** The declared icon of each value of ${choice} of ${component.name}, the table of the spec. */`,
@@ -8619,6 +8808,15 @@ function pageIconTurnRules(component) {
 function pageIconPartRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { size, color } = component.look;
+  // A named icon is the share of the text of its holder, which each holder of the page target sets with the gap of its row, and keeps
+  // the gap of its look to the name after it (F1987-34.37).
+  if (component.parts.text !== undefined) {
+    const holders = Object.entries(component.targets.page.holders ?? {});
+    return [`${selector}{display:inline-flex;flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
+      `${selector} > svg{width:var(--fill);height:var(--fill)}`,
+      ...holders.map(([holder, { text, gap }]) => `.${holder} ${selector}{--activity-text:var(--${text});--activity-holder-gap:var(--${gap})}`),
+      ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`)].join("\n");
+  }
   // inline-flex keeps an icon in the line of a text that follows it, as the mark before the title of a toast; in a row it is a flex item.
   return [`${selector}{display:inline-flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
     `${selector} > svg{width:var(--fill);height:var(--fill)}`,
@@ -8642,7 +8840,8 @@ function pageSpaceFactory(component) {
  * The options of the page factory of a text or a button, one object after doc: its element name, its texts, its flags, its choices and
  * its depth in the order of the spec, so a new parameter moves no other one.
  */
-const pageOptions = (component) => component.params.filter((param) => param.held !== true && (["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
+const pageOptions = (component) => component.params.filter((param) => param.held !== true && param.name !== rowText(component)
+  && (["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
   || (param.kind === "item" && (namedChildren(component) || component.parts?.kind === "button"))
   // A children parameter of a slot child is an option; a badge is one of its own (F1987-7.38).
   || (param.kind === "children" && (childrenOf(component) ?? []).some((child) => child.kind === "slot" && child.children === param.name))));
@@ -8831,6 +9030,7 @@ function pageDeclarations(component, look) {
   // The text layout of mygo and gpuikit breaks a line at each newline; the page keeps the newlines and still wraps (F1987-7.26).
   if (look.breaks === "keep") out.push("white-space:pre-line");
   if (look.wrap === "pre") out.push("white-space:pre-wrap", "overflow-wrap:anywhere");
+  if (look.wrap === "keep") out.push("word-break:keep-all");
   if (look.selectable === true) out.push("user-select:text");
   if (look.underline === true) out.push("text-decoration:underline");
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
@@ -8913,9 +9113,8 @@ function colorWords(value) {
 const radiusShare = (look) => (typeof look.radius === "string" ? /^(\d*\.?\d+)%$/.exec(CHROME_METRICS[look.radius] ?? "")?.[1] : undefined);
 // A color parameter is the one form of a color of the caller on every kind that reads it as a property (F1987-34.29): its caller gives a
 // color per instance, a look reads it bare or as the color value {of: <param>, alpha: <share>}, and the default of the parameter, a color
-// value, replaces the whole color that reads it when its caller gives none. On the page the factory sets the custom property of each
-// color that reads it, --<class>-<param> bare and --<class>-<param>-at-<alpha> at an alpha, and the rule reads that property with the
-// default as its fallback.
+// value, replaces the whole color that reads it when its caller gives none. On the page the factory sets --<class>-<param>, the
+// rules of the component define --<class>-<param>-at-<alpha> from it, and a rule reads either with the default as its fallback.
 const COLOR_PROPERTY_KINDS = Object.freeze(["row", "chip"]);
 /** The color parameters that the caller gives per instance as custom properties, those of a row or a chip. */
 const colorParams = (component) => (COLOR_PROPERTY_KINDS.includes(component.parts.kind) ? component.params.filter((param) => param.kind === "color") : []);
@@ -8937,11 +9136,8 @@ function colorAlphas(component, param) {
 /** The lines of a factory that set the custom properties of each color parameter on the element el, or remove them when none is given. */
 function colorPropertyLines(component, el) {
   return colorParams(component).flatMap((param) => {
-    const alphas = colorAlphas(component, param);
-    const set = [`${el}.style.setProperty(${JSON.stringify(colorProperty(component, param))}, ${param.name})`,
-      ...alphas.map((alpha) => `${el}.style.setProperty(${JSON.stringify(colorProperty(component, param, alpha))}, \`color-mix(in srgb, \${${param.name}} var(--${alpha}), transparent)\`)`)];
-    const unset = [colorProperty(component, param), ...alphas.map((alpha) => colorProperty(component, param, alpha))].map((name) => `${el}.style.removeProperty(${JSON.stringify(name)})`);
-    return [`  if (${param.name} !== "") {`, ...set.map((line) => `    ${line};`), "  } else {", ...unset.map((line) => `    ${line};`), "  }"];
+    return [`  if (${param.name} !== "") {`, `    ${el}.style.setProperty(${JSON.stringify(colorProperty(component, param))}, ${param.name});`, "  } else {",
+      `    ${el}.style.removeProperty(${JSON.stringify(colorProperty(component, param))});`, "  }"];
   });
 }
 
@@ -9358,7 +9554,22 @@ const goGapChain = (look, length) => (look.gapY === undefined ? `.Gap(${length(l
 const rustGapCalls = (look, rowLength) => (look.gapY === undefined ? [`.gap(${rowLength(look.gap)})`]
   : [`.gap_x(${rowLength(look.gap)})`, `.gap_y(${rowLength(look.gapY)})`]);
 
+/**
+ * The rules of the page of component, then the rule that defines the custom property of each color at an alpha of a color parameter:
+ * a color-mix of the property of the parameter, which is invalid while the caller gives no color, so the rule that reads it falls back
+ * to the default of the parameter (F1987-34.29).
+ */
 function pagePartRules(component) {
+  const rules = pagePartRulesOf(component);
+  const page = component.targets?.page;
+  const defined = colorParams(component).flatMap((param) => colorAlphas(component, param).map((alpha) =>
+    `${colorProperty(component, param, alpha)}:color-mix(in srgb, var(${colorProperty(component, param)}) var(--${alpha}), transparent)`));
+  if (defined.length === 0) return rules;
+  const scope = typeof page.scope === "string" ? `.${page.scope} ` : "";
+  return [rules, `${scope}.${page.class}{${defined.join(";")}}`].join("\n");
+}
+
+function pagePartRulesOf(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "select") return pageSelectRules(component);
@@ -9381,6 +9592,7 @@ function pagePartRules(component) {
   if (component.parts.kind === "corners") return pageCornersRules(component);
   if (component.parts.kind === "outline") return pageOutlineRules(component);
   if (component.parts.kind === "body") return pageBodyRules(component);
+  if (component.parts.kind === "seat") return pageSeatRules(component);
   if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipRules(component);
   if (component.parts.kind === "gutter") return pageGutterRules(component);
@@ -9479,6 +9691,8 @@ function pagePartRules(component) {
     if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
     if (look.color !== undefined) out.push(`color:${cssColor(look.color)}`);
     if (look.container === true) out.push("container-type:inline-size");
+    if (look.document === true) out.push("word-break:keep-all");
+    const documentBox = look.document === true ? [`${selector},${selector} *{box-sizing:border-box}`] : [];
     if (look.fillHeight === true) out.push("height:var(--fill)");
     if (look.cursor === "pointer") out.push("cursor:pointer");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
@@ -9521,6 +9735,8 @@ function pagePartRules(component) {
       return `${selector}--${kebab(modifier.modifier)}{${[...(maxWidth === undefined ? [] : [`max-width:var(--${maxWidth})`]),
         ...(maxHeight === undefined ? [] : [`max-height:${height}`])].join(";")}}`;
     });
+    // A row whose boxes are border-box sizes every part inside it so, as a surface of a document of its own does (F1987-40.16).
+    if (look.boxes === "border") states.push(`${selector} *{box-sizing:border-box}`);
     states.push(...bounds);
     // A row of reveal is at no opacity until a flag of it or the hover of the part of its of shows it (F1987-6.67).
     const { reveal } = look;
@@ -9529,6 +9745,10 @@ function pagePartRules(component) {
     const shown = reveal === undefined ? []
       : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), ...(reveal.of === undefined ? [] : [`.${reveal.group}:hover ${selector}`]), ...(reveal.focus === true ? [`${selector}:focus-within`] : []),
         ...(reveal.focus === "group" ? [`.${reveal.group}:focus-within ${selector}`] : [])].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
+    // A row of reveal with a hover look draws its dashed border and its background while the hover of its part shows it (F1987-42.19).
+    const hoverLook = reveal?.hoverLook === undefined ? [] : [`.${reveal.group}:hover ${selector}{${[
+      ...(reveal.hoverLook.border === undefined ? [] : [`border:var(--bw) dashed ${cssColor(reveal.hoverLook.border)}`]),
+      ...(reveal.hoverLook.background === undefined ? [] : [`background:${cssColor(reveal.hoverLook.background)}`])].join(";")}}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
@@ -9540,7 +9760,7 @@ function pagePartRules(component) {
       dashed: () => "border-style:dashed",
       // The sides of a modifier draw the line of the look on those sides alone.
       sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
-      opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
+      opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
@@ -9563,7 +9783,16 @@ function pagePartRules(component) {
     // A row of the look hidden keeps its hidden attribute over its display, as the surface state of a card once its surface is ready
     // (F1987-32.17); mygo and gpuikit draw no row that the caller hides.
     const hiddenRule = look.hidden === true ? [`${selector}[hidden]{display:none}`] : [];
-    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...overlay, ...modified,
+    // A title bar is the title bar row that frame-text.js measures (--chrome-row), selects no text, and keeps the width of the window controls, the root
+    // property --<length>-w that the page host sets, beyond the start of its padding. Its drag layer lies under its items; an item that is
+    // no button passes a press on its empty room to the drag layer, and its own items take theirs (F1987-27.81).
+    const drag = `.${component.targets.page.class}__drag`;
+    const start = look.titleBar === undefined ? undefined : paddingSides(look.padding)[3];
+    const titleBar = look.titleBar === undefined ? [] : [
+      `${selector}{position:relative;height:var(--chrome-row);user-select:none;padding-left:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--${kebab(look.titleBar)}-w))}`,
+      `${drag}{position:absolute;inset:0;z-index:0}`, `${selector} > :not(${drag}){position:relative;z-index:1}`,
+      `${selector} > :not(${drag}):not(button){pointer-events:none}`, `${selector} > :not(${drag}):not(button) > *{pointer-events:auto}`];
+    return [...root, `${selector}{${out.join(";")}}`, ...titleBar, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...documentBox, ...frame, ...hover, ...focus, ...states, ...shown, ...hoverLook, ...overlay, ...modified,
       // The breakpoints follow the rules of the nested rows, whose looks they change at the same specificity (F1987-31.10).
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true), ...breakpoints].join("\n");
   }
@@ -9940,6 +10169,8 @@ function goStructure(look, frame = false, depth = "depth", box = false) {
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
+  // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+  if (look.titleBar !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}${look.titleBar}`;
   if (look.padding !== undefined && !box) chain += `.Padding(${sides.join(", ")})`;
   if (look.margin !== undefined) chain += `.Margin(${paddingSides(look.margin).map(length).join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
@@ -10515,6 +10746,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "corners") return goCorners(component);
   if (component.parts.kind === "outline") return goOutline(component);
   if (component.parts.kind === "body") return goBody(component);
+  if (component.parts.kind === "seat") return goSeat(component);
   if (component.parts.kind === "rename") return goRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return goChip(component);
   if (component.parts.kind === "gutter") return goGutter(component);
@@ -10549,6 +10781,8 @@ function goRow(component) {
   const look = component.look;
   const params = [["c", "*ui.Context"]];
   for (const param of component.params) {
+    // The text of the part text is the statement of gpuikit alone: mygo reads the text content of an element in its tree (F1987-31.21).
+    if (param.name === rowText(component)) continue;
     if (["element", "text", "item", "svg"].includes(param.kind)) params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
@@ -10586,6 +10820,8 @@ function goRow(component) {
   const prelude = optional ? `at := c\n\tif ${component.element} != "" {\n\t\tat = s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})\n\t}\n\t` : "";
   let chain = pressedRow ? `s.binder.PressAll(c, ${component.element}, ${item === undefined ? '""' : item.name}, steps...).${kindOf}()`
     : `ui.${kindOf}(${bare ? "c" : optional ? "at" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
+  // A row of a heading tag of the page is a heading of its level (F1987-27.76).
+  if (headingTag(component) !== undefined) chain += `.Role(ui.RoleHeading).Level(${headingTag(component)})`;
   // A layer is an overlay root, whose presses the binder gives to the pointer sequence of the window, over the whole window (F1987-8.64).
   if (look.layer !== undefined) chain = `s.binder.Watched(${chain}).Absolute().Left(0).Top(0).Right(0).Bottom(0)`;
   const track = (value) => (isShrinkTrack(value) ? `ui.Fixed(${length(value.shrink)}).Shrink()` : isFillTrack(value) ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
@@ -10600,7 +10836,9 @@ function goRow(component) {
     if (scrollX) scroller += `.TrackScroll(${param.name})`;
     else chain += `.TrackScroll(${param.name})`;
   }
-  if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
+  // A size of the caller is an axis of px, the content (0) or the fill of the room that the holder leaves (sizeFill), which sizeAxes reads
+  // on the head of the row (workbench-mygo size_axes.go).
+  if (paramsOf(component, "size").length > 0) chain = `sizeAxes(${chain}, width, height)`;
   // A row of no size parameter takes the height of its chrome metric, as the page does and as the line of a toast is toast-line-h
   // high (F1987-6.50, F1987-7.50).
   else if (typeof look.height === "string") chain += `.Height(${paramsOf(component, "length").some((param) => param.name === look.height) ? look.height : length(look.height)})`;
@@ -10635,6 +10873,8 @@ function goRow(component) {
   if (padX !== undefined) chain += `.Padding(0, ${padX}, 0, ${padX})`;
   // A row draws its border on itself, so its padding and its widths are its own and no box of a text is around it (F1987-6.98).
   chain += goStructure(look, look.frame === true, depth, false) + goSelf(look);
+  // A title bar moves the window; mygo gives a press on an item to the item (F1987-27.81).
+  if (look.titleBar !== undefined) chain += ".DragWindow()";
   // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;
@@ -10699,6 +10939,10 @@ function goRow(component) {
   // A layer keeps every word of its texts whole and is the modal focus scope of the window; mygo has no dialog of its own, so the card
   // takes the focus of the dialog without a ring, and a key presses no control before Tab or a press reaches one.
   if (look.layer !== undefined) chain += ".KeepAll().Modal()";
+  // A row of document keeps every word of its texts whole, as the page does.
+  if (look.document === true) chain += ".KeepAll()";
+  // The text of a row that keeps its words whole gives it to every item, as word-break keep-all does (the text look keep).
+  if (look.text?.wrap === "keep") chain += ".KeepAll()";
   if (component.role === "dialog") chain += ".Focusable().FocusRing(false)";
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
   const rowRole = { button: "Button", group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList", dialog: "Dialog" }[component.role];
@@ -10783,6 +11027,10 @@ function goRow(component) {
   if (ranges.some((range) => range.calls.length > 0)) {
     chain += `\n\t${ranges.map((range) => `if width > 0 && width < s.step(${JSON.stringify(range.below)}) {${range.calls.length === 0 ? "" : `\n\t\trow${range.calls.join("")}`}\n\t}`).join(" else ")}`;
   }
+  // The start padding of a modifier draws over the padding of every range (F1987-31.16).
+  for (const each of rowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
+    chain += `\n\tif ${each.go} {\n\t\trow.PaddingStart(${goLength(each.look.padStart, look.frame === true)})\n\t}`;
+  }
   // The box of the drawn frame tells whether the width crossed a breakpoint since the frame that the build read; a crossing asks the
   // context for one more frame, which builds the row on its new side, and a width on the same side asks nothing, so no frame follows
   // another by itself (F1987-6.89).
@@ -10810,6 +11058,12 @@ function goRow(component) {
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
   if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, ...(reveal.of === undefined ? [] : ["hovered"]), ...(reveal.focus === true ? ["row.FocusWithin()"] : [])].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
+  // A row of reveal with a hover look draws its dashed border and its background while the hover of its part is set (F1987-42.19).
+  if (reveal?.hoverLook !== undefined) {
+    const { border, background } = reveal.hoverLook;
+    const draws = [...(border === undefined ? [] : [`Border(s.palette.BorderWidth, ${goColor(component, border)})`, "BorderStyle(ui.BorderDashed)"]), ...(background === undefined ? [] : [`Background(${goColor(component, background)})`])];
+    chain += `\n\tif hovered {\n\t\trow.${draws.join(".")}\n\t}`;
+  }
   // A row of nested parts draws them in the order of the spec, each text and icon in the color fg, as a row has no color (F1987-18.00).
   const list = rowChildren(component);
   // A row that wraps at a basis puts each nested part and each part of the slot in a box of the basis (F1987-27).
@@ -11010,6 +11264,26 @@ function goIconPart(component) {
     // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
     const values = Object.entries(component.parts.icons);
     const [first] = values;
+    // A named icon is the image of its element name and its item, which its label names and tips, at the share of its look size of the
+    // text of its holder (F1987-34.37).
+    const { label, text } = component.parts;
+    if (component.element !== null) {
+      const item = paramsOf(component, "item")[0].name;
+      return [
+        ...commentLines("//", `${component.name} draws ${component.summary}: the image ${component.element} of ${item}, named and tipped by ${label}, the icon of ${choice} of the table of the spec at the share ${size} of ${text}, and returns it.`),
+        `func (s *Shell) ${component.name}(c *ui.Context, ${component.element}, ${item}, ${choice}, ${label} string, ${text} float32) ui.Element {`,
+        `\ticon := ${JSON.stringify(first[1])}`,
+        `\tswitch ${choice} {`,
+        ...values.slice(1).flatMap(([value, name]) => [`\tcase ${JSON.stringify(value)}:`, `\t\ticon = ${JSON.stringify(name)}`]),
+        "\t}",
+        `\tcolor := ${goColor(component, color)}`,
+        ...overLooks(component).flatMap((each) => [`\tif ${each.go} {`, `\t\tcolor = ${goColor(component, each.look.color)}`, "\t}"]),
+        `\tsize := ${text} * float32(s.options.Declared.ChromeNumber(${JSON.stringify(size)}, "em"))`,
+        `\treturn ui.Icon(s.binder.Name(c, ${component.element}, ${item}), s.declaredIcon(icon, ${JSON.stringify(stroke)})).`,
+        `\t\tSize(size, size).Shrink(0).TextColor(color).Role(ui.RoleImage).Label(${label}).Tooltip(${label})`,
+        "}",
+      ].join("\n");
+    }
     return [
       ...commentLines("//", `${component.name} draws ${component.summary}: the icon of ${choice} of the table of the spec, and returns it.`),
       `func (s *Shell) ${component.name}(c *ui.Context, ${choice} string) ui.Element {`,
@@ -11056,8 +11330,9 @@ function goTextMethod(component) {
   const title = intoOf(component, "title");
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.
   const titled = titleOf(component);
-  // mygo shows no tooltip for an empty text, so an optional title of a text of children is its tooltip as it is (F1987-30.06).
-  const tip = title !== undefined ? (title.optional && childrenOf(component) === undefined ? "" : `.Tooltip(${title.name})`)
+  // mygo shows no tooltip for an empty text, so an optional title of a text part of children is its tooltip as it is (F1987-30.06); a
+  // button of children shows an optional title only while it is given, as any other part does.
+  const tip = title !== undefined ? (title.optional && !(component.parts.kind === "text" && childrenOf(component) !== undefined) ? "" : `.Tooltip(${title.name})`)
     : titled === undefined ? "" : `.Tooltip(${component.name}Title(${[...titled.texts, ...(titled.flag === undefined ? [] : [titled.flag])].join(", ")}))`;
   // A text of no element name takes no element name.
   const strings = [...(element === undefined ? [] : [element.name]), ...(press && href === undefined ? ["command"] : []),
@@ -11463,9 +11738,11 @@ function goIconMethod(component) {
   // A state of a flag draws its color and its background over the look while its flag is set, and the hover over them.
   // A disabled button draws no hover, is dim and shows the cursor not-allowed (F1987-32.05).
   const off = flagStates(component).find((state) => state.state === "disabled");
+  // A disabled state of no opacity is not dim, as the switches of the title bar (F1987-27.83).
   if (off !== undefined) {
-    const opacity = off.look.opacity.startsWith("alpha-") ? `s.step(${JSON.stringify(off.look.opacity)})` : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(off.look.opacity)}, ""))`;
-    lines.push(`\tif ${flagOf(component, "disabled").name} {`, `\t\tbutton.Opacity(${opacity}).Cursor(ui.CursorNotAllowed)`, "\t}");
+    const opacity = off.look.opacity === undefined ? "" : off.look.opacity.startsWith("alpha-") ? `.Opacity(s.step(${JSON.stringify(off.look.opacity)}))`
+      : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(off.look.opacity)}, "")))`;
+    lines.push(`\tif ${flagOf(component, "disabled").name} {`, `\t\tbutton${opacity}.Cursor(ui.CursorNotAllowed)`, "\t}");
   }
   const hovered = off === undefined ? "button.Hovered()" : `button.Hovered() && !${flagOf(component, "disabled").name}`;
   // A state over the hover draws its color again after the hover.
@@ -11774,6 +12051,8 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
     paddingSides(look.padding).forEach((side, at) => {
       const indent = at === 3 && look.indent !== undefined ? `${step(look.indent)} * self.${rustSnake(depth)} as f32` : null;
       if (indent !== null) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}${indent})`);
+      // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+      else if (at === 3 && look.titleBar !== undefined) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}self.${rustSnake(look.titleBar)})`);
       else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
@@ -13285,6 +13564,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "corners") return rustCorners(component);
   if (component.parts.kind === "outline") return rustOutline(component);
   if (component.parts.kind === "body") return rustBody(component);
+  if (component.parts.kind === "seat") return rustSeat(component);
   if (component.parts.kind === "rename") return rustRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return rustChip(component);
   if (component.parts.kind === "gutter") return rustGutter(component);
@@ -13344,7 +13624,7 @@ function rustLetLines(name, value) {
  * element name, its label, its command and whether it is disabled, disabled too while it has neither a press nor a command. An item of
  * an optional element name and no name lists no control. disabled is the flag that disables the part, or undefined.
  */
-function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"] }) {
+function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"], literal = false }) {
   const words = { press: "press", doublePress: "double press", drag: "drag" };
   return [...GESTURES.filter(([gesture]) => behaviors.includes(gesture)).flatMap(([gesture, method, variant]) => ["",
     gesture === "press" ? "    /// command makes the part run command, whose press the part makes from the command when it draws."
@@ -13355,7 +13635,7 @@ function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"
       ? [`        self.commands = self.commands.on(crate::settings_controls::Gesture::${variant}, command);`]
       : ["        self.commands = self", "            .commands", `            .on(crate::settings_controls::Gesture::${variant}, command);`]),
     "        self", "    }"]),
-    ...rustControlLines({ name, label, disabled, named, press: true })];
+    ...rustControlLines({ name, label, disabled, named, press: true, literal })];
 }
 
 /**
@@ -13363,10 +13643,11 @@ function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"
  * name and its label, and for a press part its command, disabled while it has neither a press nor a command; a part of a disabled flag is
  * disabled while the flag is set. An item of an optional element name and no name lists no control.
  */
-function rustControlLines({ name, label, disabled, named, press = false }) {
+function rustControlLines({ name, label, disabled, named, press = false, literal = false }) {
   const changed = press || disabled !== undefined;
   const local = changed ? "mut control" : "control";
-  const value = `crate::settings_controls::Control::new(${named ? "name" : `self.${name}`}.clone(), self.${label}.clone())`;
+    // A part of a fixed element name names it by its literal (F1987-34.36).
+  const value = `crate::settings_controls::Control::new(${literal ? JSON.stringify(name) : `${named ? "name" : `self.${name}`}.clone()`}, self.${label}.clone())`;
   // The formatter keeps the let on one line while it fits, else breaks it after the equals sign, else after the open parenthesis.
   const lets = `        let ${local} = ${value};`.length <= 100 ? [`        let ${local} = ${value};`]
     : `            ${value};`.length <= 100 ? [`        let ${local} =`, `            ${value};`] : rustLetLines(local, value);
@@ -13496,9 +13777,9 @@ function rustIconComponent(component) {
       // An optional text into title is the tooltip while it is not empty (F1987-32.05).
       : ["            .tipped(", `                if self.${rustSnake(intoOf(component, "title").name)}.is_empty() {`, `                    self.${text.name}.clone()`,
         "                } else {", `                    self.${rustSnake(intoOf(component, "title").name)}.clone()`, "                },", "                self.look.look(),", "            )"]),
-    // A disabled button is dim and shows the cursor not-allowed (F1987-32.05).
+    // A disabled button is dim and shows the cursor not-allowed (F1987-32.05); a disabled state of no opacity is not dim (F1987-27.83).
     ...(dim === undefined ? [] : [`            .when(self.${off.name}, |button| {`,
-      `                button.opacity(${dim.opacity.startsWith("alpha-") ? `self.look.step(${JSON.stringify(dim.opacity)})` : `declarations().number(${JSON.stringify(dim.opacity)})`}).cursor_not_allowed()`, "            })"]),
+      `                button${dim.opacity === undefined ? "" : `.opacity(${dim.opacity.startsWith("alpha-") ? `self.look.step(${JSON.stringify(dim.opacity)})` : `declarations().number(${JSON.stringify(dim.opacity)})`})`}.cursor_not_allowed()`, "            })"]),
     ...flagStates(component).filter((state) => state.look.background !== undefined)
       .map((state) => `            .when(self.${flagOf(component, state.state).name}, |button| button.bg(${rustColor(component, state.look.background)}))`),
     // The state disabled dims the button and shows its cursor while its flag is set (F1987-33.12).
@@ -13549,20 +13830,21 @@ const iconOnlyText = (component, label) => (component.params.some((param) => par
 
 function rustBoundRow(component, element, label, pressed = false) {
   const head = `Bound::new(self.binder, self.${element}, row)`;
+  // A row of the part text states the text content of its element by its text parameter (F1987-31.21).
+  const content = rowText(component) === undefined ? [] : [`.text(self.${rustSnake(rowText(component))}.clone())`];
   // A pressed row records its focus and its press, which the binder runs as a press of a person does (F1987-42.03).
   if (pressed) {
     const item = paramsOf(component, "item")[0];
     return ["        let bound = Bound::new(self.binder, self.${element}, row)".replace("${element}", element),
       ...(item === undefined ? [] : [`            .item(self.${rustSnake(item.name)}.clone())`]), "            .focus(&focus)",
-      `            .role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`            .text(self.${rustSnake(label)})`]),
+      `            .role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`            .text(self.${rustSnake(label)})`]), ...content.map((call) => `            ${call}`),
       "            .disabled(press.is_none());", "        match press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"];
   }
   // A row of an item records it, so a row of a keyed list has the same item on every host (F2117).
   const item = paramsOf(component, "item")[0];
   const iconOnly = component.params.some((param) => param.name === "iconOnly" && param.kind === "flag");
   const text = label === undefined ? "" : iconOnly ? `if self.${rustSnake("iconOnly")} { SharedString::default() } else { self.${rustSnake(label)}.clone() }` : `self.${rustSnake(label)}`;
-  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`]),
-    ...(component.look.report === true ? [`.report(self.${rustSnake(item.name)}.to_string(), serde_json::Value::Null)`] : [])];
+  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`]), ...content, ...(component.look.report === true ? [`.report(self.${rustSnake(item.name)}.to_string(), serde_json::Value::Null)`] : [])];
   const one = `        ${head}${calls.join("")}`;
   // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
   // A row of an optional element name is its accessible div while its caller names none, and no Bound records it (F1987-30.17).
@@ -13696,7 +13978,11 @@ function rustRowText(component) {
   const colors = colorParams(component).map((param) => rustSnake(param.name));
   // A padding of the border of a card reads whether the card stands at the seam, which its caller tells, as a plate does.
   const seamed = look.padX?.border !== undefined || look.border?.seam !== undefined || look.border?.width === "card" || look.radius === "card" ? ["seam"] : [];
-  const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
+  // A row of reveal that leaves under the hover of its group takes that hover as the flag hovered, which its caller tells, as mygo does:
+  // gpui prepaints no hidden element, so a style of the hover that showed it would paint an element that the frame never prepainted,
+  // which panics (F1987-35.30).
+  const leavesByHover = look.reveal?.leave === true && look.reveal.of !== undefined;
+  const flags = [...paramsOf(component, "flag").map((param) => rustSnake(param.name)), ...(leavesByHover ? ["hovered"] : [])];
   // The depth of a row of an indent follows its flags.
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   // A column of scroll keeps its position in the scroll handle of its scroll parameter, which its caller holds across frames.
@@ -13723,7 +14009,9 @@ function rustRowText(component) {
   // The view box of an svg child is the asset path of the shell, which gpuikit does not read, as a button of an svg child does not.
   const boxes = eachChild(list).filter((child) => child.kind === "svg" && child.box !== undefined).map((child) => child.box);
   // An optional text into title of a named row is its tooltip (F1987-25.32).
-  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || (list !== undefined && !boxes.includes(param.name))
+  // The text parameter of the part text is a string of the row, which its Bound states as the text of the element (F1987-31.21).
+  const content = rowText(component);
+  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || param.name === content || (list !== undefined && !boxes.includes(param.name))
     || (component.element !== null && param.into?.includes("title")))) || param.kind === "item"
     || (param.kind === "icon" && list !== undefined)).map((param) => rustSnake(param.name));
   const svgs = list === undefined ? [] : paramsOf(component, "svg").map((param) => rustSnake(param.name));
@@ -13739,7 +14027,7 @@ function rustRowText(component) {
   // (F1987-42.07).
   const scrollable = look.scroll === true && paramsOf(component, "scroll").length === 0;
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...binding(["binder: Rc<Binder>"]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
-    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
+    ...(hasSize ? [`size: ${SPEC_SIZE_TYPE}`] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
     "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
     // A pressed row keeps its press, and a row of scrollInto the scroll handle of the scroller that holds it (F1987-42.03).
@@ -13748,7 +14036,7 @@ function rustRowText(component) {
     // sections without a title are (F1987-7.39).
     ...labelled(["key: Option<SharedString>"]), ...placed(["place: SharedString"])];
   const args = [...placed(["place: impl Into<SharedString>"]), ...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...binding(["binder: &Rc<Binder>"]), ...strings.map((name) => `${name}: impl Into<SharedString>`), ...svgs.map((name) => `${name}: Option<SharedString>`),
-    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
+    ...(hasSize ? [`size: ${SPEC_SIZE_TYPE}`] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...binding(["binder: binder.clone()"]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
     ...(hasSize ? ["size"] : []), ...lengths, ...colors, ...seamed, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
@@ -13815,7 +14103,10 @@ function rustRowText(component) {
       ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : []), ...(each.look.flow === "wrap" ? [".flex_row()", ".flex_wrap()"] : [])];
     calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
   }
-  if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
+  // A size axis is px, the content (left to the layout) or the fill of the room its holder leaves: a fill grows the box from no least size
+  // on that axis, as the page and mygo write it (F1987-35.41).
+  if (hasSize) calls.push(".when_some(self.size.0.px(), |row, width| row.w(width))", `.when(self.size.0 == ${SPEC_LENGTH}::Fill, |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0())`,
+    ".when_some(self.size.1.px(), |row, height| row.h(height))", `.when(self.size.1 == ${SPEC_LENGTH}::Fill, |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0())`);
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${paramsOf(component, "length").some((param) => param.name === look.height) ? `self.${rustSnake(look.height)}` : rowLength(look.height)})`);
   // A height of the line of a text step and twice a space step; the padding gives it instead (F1987-7.81).
@@ -13843,6 +14134,8 @@ function rustRowText(component) {
   calls.push(...rustPlaceCalls(component));
   // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
   calls.push(...rustStructure(look, (name) => `self.look.length(${JSON.stringify(name)})`, depths[0]), ...rustSelf(look));
+  // A title bar is the area of the window that moves it; gpui gives a press on an item to the item (F1987-27.81).
+  if (look.titleBar !== undefined) calls.push(".window_control_area(gpui_kit::WindowControlArea::Drag)");
   const tracks = grid ? rustGridTracks(look, rowLength) : [];
   if (grid) calls.push(".grid_template_cols(cols)", ...(look.rows === undefined ? [] : [".grid_template_rows(rows)"]));
   // A row of the height of its padding has the height that its function gives a layout (F1987-6.46).
@@ -13981,12 +14274,17 @@ function rustRowText(component) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
     // A row that leaves takes no place, display none, until the hover of its group shows it as a flex row (F1987-25.12).
     const leave = look.reveal.leave === true;
-    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
+    // A hover look draws the border and the background of the row over the group hover (F1987-42.19).
+    const hoverLook = look.reveal.hoverLook ?? {};
+    const look_ = [...(hoverLook.border === undefined ? [] : [".border(self.look.palette.bw)", ".border_dashed()", `.border_color(${rustColor(component, hoverLook.border)})`]), ...(hoverLook.background === undefined ? [] : [`.bg(${rustColor(component, hoverLook.background)})`])].join("");
+    const hover = look.reveal.of === undefined || leave ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| style.opacity(1.)${look_})`;
     const rest = leave ? "row.hidden()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
     // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
-    const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(look.reveal.focus !== undefined ? ["within"] : [])];
-    calls.push(`.when(!(${terms.join(" || ")}), |row| {`, ...shown, "})");
+    const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(leave && look.reveal.of !== undefined ? ["self.hovered"] : []), ...(look.reveal.focus !== undefined ? ["within"] : [])];
+    // A row with no flag shows by the group hover alone: its rest is set on the row, with no condition of no term.
+    if (terms.length === 0) calls.push(`.${leave ? "hidden()" : "opacity(0.)"}${hover}`);
+    else calls.push(`.when(!(${terms.join(" || ")}), |row| {`, ...shown, "})");
   }
   // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of
   // the window keyed by its element name, how many breakpoints the width is below. It stores and notifies only when that count changes,
@@ -13995,6 +14293,12 @@ function rustRowText(component) {
   const breakpoints = look.breakpoints ?? [];
   // Each range of the breakpoints draws over the look while the width is in it, one call a line (F1987-31.09).
   calls.push(...rustBreakpointWhens(look, rowLength));
+  // The start padding of a modifier draws over the padding of every range (F1987-31.16).
+  for (const each of rowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
+    const args = `${each.rust}, |row| row.pl(${rowLength(each.look.padStart)})`;
+    if (args.length <= 60) calls.push(`.when(${args})`);
+    else calls.push(`.when(${each.rust}, |row| {`, ...rustRowBlock([`.pl(${rowLength(each.look.padStart)})`]), "})");
+  }
   if (breakpoints.length > 0) {
     calls.push(".relative()", ".child(", "    gpui_kit::canvas(", "        move |bounds, _, cx| {", "            let width = bounds.size.width;",
       "            let next = steps", "                .iter()", "                .filter(|step| width > gpui_kit::px(0.) && width < **step)", "                .count();",
@@ -14103,6 +14407,9 @@ function rustRowText(component) {
         : bare && scrolls.length > 0 && !scrollX ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
           ...calls.map((call, at) => `                    ${at === calls.length - 1 ? `${call},` : call}`), "            )",
           `            .child(gpui_kit::base::Scrollbar::vertical(&self.${scrolls[0]}))`]
+        // A bare row of a heading tag of the page is an accessible heading of its level, of the id of its kind (F1987-27.76).
+        : bare && headingTag(component) !== undefined ? ["        crate::components::accessible(", `            div().id(ElementId::Name(${JSON.stringify(component.name)}.into())),`,
+          '            "heading",', "            SharedString::default(),", "        )", `        .aria_level(${headingTag(component)})`, ...calls.map((call) => `        ${call}`)]
         : bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]
           // rustfmt keeps a short chain on the line of its last call when only that call breaks, as the AutoFillGrid of a bare row.
           : overflowLast !== null ? overflowLast
@@ -14524,12 +14831,78 @@ function rustRule(component) {
  * The component of an icon part in gpuikit (F1987-7.87): a struct that keeps the frame look and renders the Icon of the declared icon of
  * its look at its named stroke, of its size, in its color, in a box that keeps its size in a row.
  */
+/**
+ * The component of a named icon in gpuikit (F1987-34.37): the image of its element name and its key, which its label names and tips, the
+ * icon of its choice of the table of the spec at the share of its look size of the text of its holder, in the color of its choice.
+ */
+function rustNamedIcon(component) {
+  const type = rustType(component.name);
+  const { stroke, color } = component.look;
+  const { icon: choice, label, text } = component.parts;
+  const values = Object.entries(component.parts.icons);
+  const field = rustSnake(choice);
+  const overs = overLooks(component);
+  return [
+    ...rustDoc("", `${type} is ${component.summary}: the image of its element name and its key, recorded with the role img, named and tipped by its ${label}, the icon of ${choice} of the table of the spec at the share ${component.look.size} of the text ${text} of its holder, in the color of its ${choice}; it runs no command.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    "    name: SharedString,",
+    "    key: SharedString,",
+    `    ${field}: SharedString,`,
+    `    ${label}: SharedString,`,
+    `    ${text}: Pixels,`,
+    "    look: Look,",
+    "}",
+    "",
+    `impl ${type} {`,
+    `    /// new returns the icon of ${choice} of the holder key as the element name name, named by ${label}, at the share of ${text}, in look.`,
+    "    pub fn new(",
+    "        binder: &Rc<Binder>,",
+    "        (name, key): (impl Into<SharedString>, impl Into<SharedString>),",
+    `        ${field}: impl Into<SharedString>,`,
+    `        ${label}: impl Into<SharedString>,`,
+    `        ${text}: Pixels,`,
+    "        look: Look,",
+    "    ) -> Self {",
+    "        Self {",
+    "            binder: binder.clone(),",
+    "            name: name.into(),",
+    "            key: key.into(),",
+    `            ${field}: ${field}.into(),`,
+    `            ${label}: ${label}.into(),`,
+    `            ${text},`,
+    "            look,",
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    `        let (size, _) = activity_mark(self.${text});`,
+    `        let icon = match &*self.${field} {`,
+    ...values.slice(1).map(([value, name]) => `            ${JSON.stringify(value)} => ${JSON.stringify(name)},`),
+    `            _ => ${JSON.stringify(values[0][1])},`,
+    "        };",
+    `        let ${overs.length > 0 ? "mut " : ""}color = ${rustColor(component, color)};`,
+    ...overs.flatMap((each) => [`        if ${each.rust} {`, `            color = ${rustColor(component, each.look.color)};`, "        }"]),
+    "        let id = ElementId::Name(format!(\"{}/{}\", self.name, self.key).into());",
+    `        let image = crate::components::accessible(div().id(id), "img", self.${label}.clone())`,
+    `            .tipped(self.${label}, self.look)`,
+    `            .child(Icon::new(icon, size, color).drawn(${JSON.stringify(stroke)}));`,
+    "        Bound::new(self.binder, self.name, image).role(\"img\")",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 function rustIconPart(component) {
   const type = rustType(component.name);
   const { icon, stroke, size, color } = component.look;
   // A chrome metric is the length of the declaration, as the chevron of a select is.
   const length = rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`);
   const choice = component.parts.icon;
+  if (component.element !== null) return rustNamedIcon(component);
   if (choice !== undefined) {
     // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
     const values = Object.entries(component.parts.icons);
@@ -15173,6 +15546,9 @@ function rustTextComponent(component) {
   } else if (component.look.breaks === "path") {
     // A text of a path draws a zero-width space after each separator, and its binder keeps the text as it is (F1987-8.18).
     lines.push(bare ? `            .child(crate::components::path_breaks(self.${text.name}.clone()))` : `            .child(crate::components::path_breaks(self.${text.name}.clone()));`);
+  } else if (component.look.wrap === "keep") {
+    // A text that keeps its words whole joins the letters of Hangul, Han and kana, as the page word-break keep-all does (F1987-40.24).
+    lines.push(bare ? `            .child(crate::components::kept_words(self.${text.name}.clone()))` : `            .child(crate::components::kept_words(self.${text.name}.clone()));`);
   } else if (component.look.selectable === true) {
     if (bare || component.element === null) throw new Error(`${SPEC}: component ${component.name}: a selectable text is a named text`);
     const [focus, share, bg] = [rustColor(component, SELECTION.of), `declarations().share(${JSON.stringify(SELECTION.mix)})`, rustColor(component, SELECTION.with)];
@@ -15301,7 +15677,8 @@ function pluginParams(component) {
   const color = component.params.find((param) => param.kind === "color");
   if (color !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no color parameter ${color.name} yet`);
   // The children of a row are the children of its element, which no attribute holds (F1987-7.81).
-  const params = component.params.filter((param) => ["element", "text", "flag", "tone", "choice", "options", "value", "number"].includes(param.kind));
+  // The text of the part text is the statement of gpuikit alone: the element of the kit reads the text content of its DOM (F1987-31.21).
+  const params = component.params.filter((param) => param.name !== rowText(component) && ["element", "text", "flag", "tone", "choice", "options", "value", "number"].includes(param.kind));
   const taken = params.find((param) => everyElementHas(param.name));
   if (taken !== undefined) {
     throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
@@ -15548,11 +15925,40 @@ const goHovered = (component) => {
 /** A component, or a family name that stands for a component of that family without a files map. */
 const asComponent = (component) => (typeof component === "string" ? { name: component, family: component } : component);
 
+// A choice parameter takes one of its values in every host (F1987-38.45): the page factory, which the plugin kit copies, throws on any
+// other value, as a wrong argument of a caller is; mygo and gpuikit record the error once and draw the default, so a wrong value of a
+// plugin tree costs no frame. A writer whose factory takes no such parameter by its name leaves it to its caller.
+const choiceParams = (component) => component.params.filter((param) => param.kind === "choice");
+const choiceList = (param) => param.values.join(", ");
+/** The page factory text of component with the check of each choice that its signature takes, as the first lines of its body. */
+function pageChoices(component, text) {
+  const head = new RegExp(`^(export function ${component.name}Element\\(doc[^\\n]*\\{)$`, "m");
+  const signature = head.exec(text)?.[1];
+  if (signature === undefined) return text;
+  const checks = choiceParams(component).filter((param) => new RegExp(`\\b${param.name}\\b`).test(signature))
+    .map((param) => `  if (!${JSON.stringify(param.values)}.includes(${param.name})) throw new Error(\`${component.name} ${param.name} \${${param.name}} is not one of ${choiceList(param)}\`);`);
+  return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
+}
+/** The mygo method text of component with each choice of its signature set to its default when it is none of its values. */
+function goChoices(component, text) {
+  const head = new RegExp(`^(func \\(s \\*Shell\\) ${component.name}\\([^\\n]*\\{)$`, "m");
+  const signature = head.exec(text)?.[1];
+  if (signature === undefined) return text;
+  const checks = choiceParams(component).filter((param) => new RegExp(`\\b${param.name}\\b`).test(signature))
+    .map((param) => `\t${param.name} = s.choiceOr(${JSON.stringify(component.name)}, ${JSON.stringify(param.name)}, ${param.name}, ${JSON.stringify(param.default ?? param.values[0])}, ${param.values.map((value) => JSON.stringify(value)).join(", ")})`);
+  return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
+}
+/** The gpuikit component text of component with each choice that its constructor takes kept to its values. */
+function rustChoices(component, text) {
+  return choiceParams(component).reduce((out, param) => out.replace(`${param.name}: ${param.name}.into(),`,
+    `${param.name}: crate::components::choice_or(${JSON.stringify(component.name)}, ${JSON.stringify(param.name)}, ${param.name}.into(), ${JSON.stringify(param.default ?? param.values[0])}, &[${param.values.map((value) => JSON.stringify(value)).join(", ")}]),`), text);
+}
+
 export const TARGETS = Object.freeze([
-  { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed(pageFactory, "//") },
+  { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed((component) => pageChoices(asComponent(component), pageFactory(component)), "//") },
   { target: "page", file: (component) => componentFile(asComponent(component), "css"), comment: "css", write: pageRules },
-  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: goHovered },
-  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustComponent(component)), "///") },
+  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: (component) => goChoices(asComponent(component), goHovered(component)) },
+  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustChoices(asComponent(component), rustComponent(component))), "///") },
   { target: "plugin", file: (component) => pluginFile("ui-elements.js")(asComponent(component).family), comment: "js", write: pluginElement },
   { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(asComponent(component).family), comment: "js", write: pluginTypes },
 ]);
@@ -15904,7 +16310,8 @@ export function rustSpecArg(component, name, type) {
   if (type === "Option<SharedString>") return `spec_optional_text(n, ${prop})`;
   if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
-  if (type === "(Pixels, Pixels)") return `spec_size(n, ${prop})`;
+  if (type === SPEC_SIZE_TYPE) return `spec_size(n, ${prop})`;
+  if (type === "(Pixels, Pixels)") return `spec_size_px(n, ${prop})`;
   // A number of the spec (the time of a countdown) reads as a length does, 0 when the node gives none.
   if (type === "f32") return `f32::from(spec_length(n, ${prop}))`;
   if (type === "Pixels") {
@@ -16077,6 +16484,8 @@ export function pageSpecArg(component, name) {
   // A color of the caller is the theme token that the node names, which the page draws as its custom property (F1987-34.25).
   if (param.kind === "color") return `\`var(--\${${param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`}})\``;
   if (param.kind === "number") return `specCount(n, ${prop})`;
+  // A size is what the host measures, which a spec node does not name, so a node leaves both axes to the layout.
+  if (param.kind === "size") return "null";
   if (param.kind === "choice") return param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
   // A text of the clock is the label that the renderer draws from its frame clock (F1987-6.98).
   if (param.clock === true) return "ctx.clock(n)";
@@ -16173,11 +16582,12 @@ function pageSpecKinds(components) {
 // spec surface draws it either (F1987-8.81).
 // An image shows the decoded picture that its host holds (F1987-8.62), which no prop of a spec node carries, so no spec surface draws it.
 // A pressed row runs the steps of commands that its caller gives, which no prop of a spec node carries (F1987-42.07).
+// A named icon is the activity of a holder of the workbench, whose element name and key no prop of a spec node carries (F1987-34.37).
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
-  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
+  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border" && component.parts.kind !== "seat"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && component.parts.kind !== "box" && !component.params.some((param) => param.kind === "scroll")
-  && !(component.parts.kind === "row" && component.behaviors.includes("press")) && !(component.family === "generic" && component.kind === undefined);
+  && !(component.parts.kind === "row" && component.behaviors.includes("press")) && !(component.parts.kind === "icon" && component.element !== null) && !(component.family === "generic" && component.kind === undefined);
 
 /**
  * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme
@@ -16210,7 +16620,10 @@ function kitSpecKinds(components) {
       `export const ${component.kind} = ${children ? "container" : "kind"}(${JSON.stringify(component.kind)});`, "");
   }
   lines.push("/** Draws item once per element of items, an array value, with the element as the row item:. */",
-    "export const Each = ({ items, item }) => node(\"Each\", { props: { items }, item });", "");
+    "export const Each = ({ items, item }) => node(\"Each\", { props: { items }, item });", "",
+    // Switch draws the case named by the value of on, else its default, else nothing: it draws no element, as Each (docs/spec/spec-renderer.md).
+    "/** Draws the case named by the value of on, else default, else nothing. */",
+    "export const Switch = (members) => node(\"Switch\", members);", "");
   return lines.join("\n");
 }
 

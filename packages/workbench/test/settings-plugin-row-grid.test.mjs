@@ -8,11 +8,13 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
 const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 
-test("a plugin row takes its grid, gap and padding from the declared plugin row metrics", () => {
+test("a plugin row takes its columns, gap and padding from the declared plugin row metrics", () => {
+  // The row is settingsPluginRow of the spec: the lead takes the rest of the row and the actions, settingsPluginActions, the 260-point
+  // action column.
   const rule = css.match(/(?:^|\})\s*\.set-plugin-row\s*\{([^}]*)\}/m)?.[1];
   assert.ok(rule, "settings.css has no rule .set-plugin-row");
-  assert.match(rule, /display:\s*grid\s*;/, "the plugin row is not a grid");
-  assert.match(rule, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+var\(--set-control-w\)\s*;/, "the columns are not the lead and the 260-point action column");
+  assert.match(css, /^\.set-plugin-row__lead\{[^}]*flex:1 1 0/m, "the lead does not take the rest of the row");
+  assert.match(css, /^\.set-plugin-row__actions\{[^}]*flex:0 0 auto;width:var\(--set-control-w\)/m, "the actions are not the 260-point action column");
   assert.match(rule, /gap:\s*var\(--set-plugin-row-gap\)\s*;/, "the gap is not set-plugin-row-gap");
   assert.match(rule, /padding:\s*var\(--set-plugin-row-pad-y\)\s+var\(--set-plugin-row-pad-x\)\s*;/, "the padding is not set-plugin-row-pad-y and set-plugin-row-pad-x");
 });

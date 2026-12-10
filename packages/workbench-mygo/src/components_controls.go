@@ -883,6 +883,8 @@ func (s *Shell) controlsSearchKeyText(c *ui.Context, text string) {
 // danger, the sizes md and sm, an icon-only square and disabled, showing label in the color fg. It presses the command command with params
 // under the element name name.
 func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, tip, icon string, params any, iconOnly, disabled, selected bool, variant, size string) ui.Element {
+	variant = s.choiceOr("controlsButton", "variant", variant, "secondary", "secondary", "primary", "ghost", "danger")
+	size = s.choiceOr("controlsButton", "size", size, "md", "md", "sm")
 	color, background, edge, textSize, pad := s.palette.Fg, s.palette.Card, s.palette.Edge, s.metrics.setText, [4]float32{0, s.metrics.setBtnPad, 0, s.metrics.setBtnPad}
 	if variant == "primary" {
 		color, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail
@@ -902,7 +904,7 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, tip, i
 	if selected {
 		background = s.alpha(s.palette.Fg, "alpha-2")
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(tip).Cursor(ui.CursorPointer).FontSize(textSize).Disabled(disabled).DimDisabled(false).Justify(ui.Center).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(textSize).Disabled(disabled).DimDisabled(false).Justify(ui.Center).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
 	if tip != "" {
 		button.Tooltip(tip)
 	}

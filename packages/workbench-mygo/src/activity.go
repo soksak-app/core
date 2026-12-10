@@ -685,11 +685,11 @@ func (s *Shell) activityMark(text float32) (icon, gap float32) {
 	return text * s.metrics.activityIconEm, text * s.metrics.activityGapEm
 }
 
-// drawActivity draws the icon of activity, size wide, as the element name of item: an image with the declared name of the activity as
-// its label and tooltip, as drawActivity of packages/workbench/activity.js.
-func (s *Shell) drawActivity(c *ui.Context, name, item, activity string, size float32) ui.Element {
+// drawActivity draws activityIcon of the spec, the icon of activity beside a name of text points, as the element name of item, with the
+// declared name of the activity as its label and tooltip, as drawActivity of packages/workbench/activity.js.
+func (s *Shell) drawActivity(c *ui.Context, name, item, activity string, text float32) ui.Element {
 	label := s.options.Declared.ActivityNames[activity]
-	return s.drawActivityIcon(c, name, item, activity, size, label)
+	return s.activityIcon(c, name, item, activity, label, text)
 }
 
 // programError shows the error text of the program value of the tab in the error banner of the window with the source `program <tab>`,

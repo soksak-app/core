@@ -14,8 +14,8 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07, SectionCapH: 24,
-	TabsMb: 6, TabText: 10.5, TabPadY: 1, TabPadX: 6, TabRadius: 4, TabGap: 4, TabMissOpacity: 0.5, TabRingW: 1, TabRingMix: 0.5, TabFont: "monospace", TabBg: ui.RGB(0x21, 0x23, 0x31)}
+var sidebarMetrics = workbench.SidebarMetrics{TabWeight: 400, TabWeightOn: 600, TabLine: 1.5, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, FoldButton: 18, FoldIcon: 14, HideIcon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>`, FoldRadius: foldRadius, FoldHoverMix: 0.1, SectionCapH: 24,
+	TabsMb: 6, TabText: 10.5, TabPadY: 1, TabPadX: 6, TabRadius: 4, TabGap: 4, TabMissOpacity: 0.5, TabRingMix: 0.5, TabFont: "monospace", TabBg: ui.RGB(0x21, 0x23, 0x31)}
 
 func pixels(v int) *int { return &v }
 
@@ -440,7 +440,7 @@ func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 // line of its mono text between its vertical padding, on the chip background, the chips stand the tab gap apart, and the body of the
 // selected section starts the tab margin below the last row of chips.
 func TestATabsSetIsARowOfChipsAboveTheSeat(t *testing.T) {
-	chip := float32(math.Floor(float64(sidebarMetrics.TabText*sidebarMetrics.SectionHeadLine)+1e-3)) + 2*sidebarMetrics.TabPadY
+	chip := float32(math.Ceil(float64(sidebarMetrics.TabText*sidebarMetrics.TabLine))) + 2*sidebarMetrics.TabPadY
 	for _, width := range []float32{240, 70} {
 		var calls []call
 		frame := listFrame()

@@ -1,5 +1,5 @@
-//! The bar tab and the drop box in a window of the GPUI test platform: the colors of a tab, its height in each bar at the frame
-//! factor, its activity before its name, its close control and its double press.
+//! The bar tabs, the generated chips SpaceTab and ProjectTab, and the drop box in a window of the GPUI test platform: the height of
+//! a tab in each bar at the frame factor, its activity before its name and its close control.
 
 // Each test crate uses a part of the shared window support.
 #[allow(dead_code)]
@@ -11,39 +11,12 @@ use std::{cell::RefCell, rc::Rc};
 use gpui_kit::{IntoElement, TestAppContext, px};
 use soksak_workbench_gpuikit::{
     binder::{Element as Recorded, Press},
-    components::{mix, transparent},
     components_activity::activity_mark,
-    components_tabs::{BarTab, DropZone, TabClose, TabKind, tab_colors},
-    declarations::declarations,
+    components_cards::{SpaceTab, SpaceTabClose},
+    components_home::ProjectTab,
+    components_tabs::DropZone,
 };
 use window::{draw, frame_look, named, press};
-
-#[test]
-fn a_tab_takes_its_colors_from_its_state() {
-    let look = frame_look(1.);
-    let p = look.palette;
-    let d = declarations();
-    assert_eq!(
-        tab_colors(&look, TabKind::Space, true, None, false),
-        (p.fg, p.acc_soft)
-    );
-    assert_eq!(
-        tab_colors(&look, TabKind::Project, true, None, false),
-        (p.fg, p.chip_on())
-    );
-    assert_eq!(
-        tab_colors(&look, TabKind::Project, true, Some(p.ok), false),
-        (p.fg, mix(p.ok, d.share("project-tab-mix"), transparent()))
-    );
-    assert_eq!(
-        tab_colors(&look, TabKind::Space, false, None, true),
-        (p.fg3, mix(p.fg, d.number("alpha-2"), transparent()))
-    );
-    assert_eq!(
-        tab_colors(&look, TabKind::Space, false, None, false),
-        (p.fg3, transparent())
-    );
-}
 
 #[gpui_kit::test]
 fn a_tab_holds_its_activity_its_name_and_its_close_control(app: &mut TestAppContext) {
@@ -59,25 +32,18 @@ fn a_tab_holds_its_activity_its_name_and_its_close_control(app: &mut TestAppCont
     let look = frame_look(1.5);
     let (binder, _, cx) = draw(app, (0, 600.), move |binder, _| {
         vec![
-            BarTab::new(binder, "core.space-tab", "s1", "main", TabKind::Space, look)
+            SpaceTab::new(binder, "core.space-tab", "s1", "main", look)
                 .on(true)
                 .activity("core.activity.space", Some("running"))
                 .on_press(show.clone())
-                .close(TabClose {
-                    name: "core.space-tab.close".into(),
-                    label: "닫기".into(),
-                    press: close.clone(),
-                })
+                .close(SpaceTabClose::new(
+                    binder,
+                    "core.space-tab.close",
+                    close.clone(),
+                    look,
+                ))
                 .into_any_element(),
-            BarTab::new(
-                binder,
-                "core.project-tab",
-                "p1",
-                "core",
-                TabKind::Project,
-                look,
-            )
-            .into_any_element(),
+            ProjectTab::new(binder, "core.project-tab", "p1", "core", look).into_any_element(),
         ]
     });
     let spaces = named(&binder, "core.space-tab");

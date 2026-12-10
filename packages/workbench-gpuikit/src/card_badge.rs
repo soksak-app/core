@@ -41,7 +41,10 @@ pub struct CardBadge {
 pub fn tone(name: &str) -> Tone {
     match Tone::named(name) {
         Some(tone) => tone,
-        None => panic!("a card badge has no tone {name:?}"),
+        None => crate::components::fell_back(
+            format!("a card badge has no tone {name:?}"),
+            Tone::Neutral,
+        ),
     }
 }
 

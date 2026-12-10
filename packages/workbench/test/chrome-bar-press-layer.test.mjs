@@ -37,10 +37,11 @@ function raised() {
 
 test("each element of the title bar other than the drag area stands above the drag area", () => {
   const children = barChildren();
-  assert.ok(children.includes("chrome-bar__drag") && children.includes("settings-chip") && children.includes("brand"), `the bar children are ${children}`);
+  // The brand stands in the lead of the generated chromeBar, which keeps u-1 after it.
+  assert.ok(children.includes("chrome-bar__drag") && children.includes("settings-chip") && children.includes("chrome-bar__lead"), `the bar children are ${children}`);
   const selectors = raised();
   for (const child of children.filter((name) => name !== "chrome-bar__drag")) {
-    const covered = selectors.some((selector) => selector === `.${child}` || selector === `.chrome-bar .${child}`);
+    const covered = selectors.some((selector) => selector === `.${child}` || selector === `.chrome-bar .${child}` || selector === ".chrome-bar > :not(.chrome-bar__drag)");
     assert.ok(covered, `.${child} is a child of the title bar that the drag area covers; the raised selectors are ${selectors.join(", ")}`);
   }
 });

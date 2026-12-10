@@ -339,6 +339,7 @@ fn list_of(value: &Value, member: &str) -> Result<Vec<Value>, String> {
 /// and the form ([browse](../../../docs/spec/settings.md#browse)).
 fn check_days(index: &Index) -> Result<(), String> {
     // A day has the form YYYY-MM-DD, which jiff also reads in other forms of ISO 8601, so the pattern checks the form and jiff the day.
+    // invariant: a constant pattern, which the tests of this module compile.
     let form = Regex::new(r"^\d{4}-\d{2}-\d{2}$").expect("the day pattern");
     for plugin in &index.plugins {
         if !form.is_match(&plugin.updated) || plugin.updated.parse::<jiff::civil::Date>().is_err() {
