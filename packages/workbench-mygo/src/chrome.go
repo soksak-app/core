@@ -81,10 +81,7 @@ func (s *Shell) drawProjectTab(c *ui.Context, project projectRecord, column bool
 		activity = func(icon float32) { s.drawActivity(c, "core.activity.project", project.ID, act, icon) }
 	}
 	// default: a project of no color is in front on the rail, which a tint of no color leaves.
-	var tint ui.Color
-	if project.Color != "" {
-		tint = ui.Hex(project.Color)
-	}
+	tint := projectTint(project.Color)
 	pick := func() ui.Element {
 		return s.binder.Press(c, "core.project-tab", "core.project.activate", project.ID, idParam{project.ID})
 	}

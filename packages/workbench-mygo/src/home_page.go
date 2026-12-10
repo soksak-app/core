@@ -19,7 +19,7 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 	s.checkFolders()
 	s.showLayoutErrors()
 	// The screen of the home fills the room of width by height below the title bar.
-	ui.Column(c).Size(width, height).Children(func() {
+	s.homeRoom(c, width, height, func() {
 		s.homeScreen(c, func() {
 			s.homePad(c, func() {
 				s.homePanel(c, func() {
