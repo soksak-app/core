@@ -61,15 +61,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
                     .on_press(presses[0].clone()),
             )
             .part(
-                BarTab::new(
-                    binder,
-                    "core.project-tab",
-                    "p1",
-                    "core",
-                    TabKind::Project,
-                    look,
-                )
-                .on(true),
+                ProjectTab::new(binder, "core.project-tab", "p1", "core", look).on(true),
             )
             .part(
                 ChromeBarAdd::new(binder, "core.project-tab.add", "+", "project", look)
