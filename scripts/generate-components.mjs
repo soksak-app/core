@@ -15434,7 +15434,6 @@ export function rustSpecArg(component, name, type) {
   if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
   if (type === SPEC_SIZE_TYPE) return `spec_size(n, ${prop})`;
-  if (type === "(Pixels, Pixels)") return `spec_size_px(n, ${prop})`;
   // A number of the spec (the time of a countdown) reads as a length does, 0 when the node gives none.
   if (type === "f32") return `f32::from(spec_length(n, ${prop}))`;
   if (type === "Pixels") {

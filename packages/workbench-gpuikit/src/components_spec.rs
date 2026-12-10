@@ -648,13 +648,6 @@ pub fn spec_size(n: &SpecDrawn, prop: &str) -> (SpecLength, SpecLength) {
     (spec_axis(n, prop, 0), spec_axis(n, prop, 1))
 }
 
-/// spec_size_px is the size prop of n of a component that takes px on both axes: the fill has no meaning on a bar, and the content is
-/// zero, which draws nothing.
-pub fn spec_size_px(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
-    let axis = |length: SpecLength| length.px().unwrap_or(px(0.));
-    (axis(spec_axis(n, prop, 0)), axis(spec_axis(n, prop, 1)))
-}
-
 /// spec_color is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token
 /// and the apply a token of the state that names none, so the reader never stands a color in.
 pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str) -> Rgba {
