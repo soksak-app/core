@@ -10,18 +10,20 @@ mod frame;
 use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, draw_in, find, rect};
-use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
+use gpui_kit::{
+    Bounds, InteractiveElement, IntoElement, ParentElement, Styled, div, hsla, point, px, size,
+};
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, FrameLook, Palette},
+    components_bars::StatusSpacer,
     components_cards::CardStatusText,
     components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
-        SetInsets, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
-        SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTabStrip, head_fold,
-        head_fold_absent, head_spacer, hidden_section_header, hidden_set, hidden_status,
-        section_column, section_tab, set_header, set_tab_label, set_tab_missing,
-        sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
+        SetInsets, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
+        SidebarHeadTitle, SidebarLook, SidebarSectionHeader, SidebarSectionName, SidebarStatus,
+        SidebarTab, SidebarTabStrip, hidden_section_header, hidden_set, hidden_status,
+        section_column, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
     },
     declarations::declarations,
 };
@@ -48,31 +50,34 @@ fn counted(count: &Rc<Cell<usize>>) -> Press {
 
 #[test]
 fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold_button() {
-    let look = look();
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
     let (binder, mut cx) = draw(move |binder| {
+        // The card is the group whose hover shows the fold (sidebarFoldHold of the spec).
         div()
+            .group("card")
             .w(px(200.))
-            .child(set_header(
-                binder,
-                &look,
-                [
+            .child(
+                SidebarHead::new(binder, "core.sidebar.head", "", "left", frame_look()).children([
                     SidebarHeadOrder::new("2", frame_look()).into_any_element(),
                     SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
                     SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
-                    head_spacer().into_any_element(),
-                    head_fold(
-                        binder,
-                        "fold-left",
-                        "왼쪽 창 사이드바 숨기기",
-                        &look,
-                        press.clone(),
-                        div(),
-                    )
-                    .into_any_element(),
-                ],
-            ))
+                    StatusSpacer.into_any_element(),
+                    SidebarFoldHold::new("left", frame_look())
+                        .part(
+                            SidebarFold::new(
+                                binder,
+                                "core.sidebar.fold",
+                                "왼쪽 창 사이드바 숨기기",
+                                "card-close",
+                                "left",
+                                frame_look(),
+                            )
+                            .on_press(press.clone()),
+                        )
+                        .into_any_element(),
+                ]),
+            )
             .into_any_element()
     });
     let head = find(&binder, "core.sidebar.head", 0);
@@ -81,12 +86,14 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
         rect(&head),
         Bounds::new(point(px(0.), px(0.)), size(px(200.), px(28.)))
     );
+    // The pointer over the card shows the fold.
+    cx.hover(point(px(100.), px(14.)));
     let fold = find(&binder, "core.sidebar.fold", 0);
     assert_eq!(fold.role, Some("button"));
     assert_eq!(
         (fold.facts.text.as_deref(), fold.facts.disabled),
-        (Some(""), Some(false)),
-        "the fold control draws an icon and no text"
+        (Some("왼쪽 창 사이드바 숨기기"), Some(false)),
+        "the fold control is named by its label and draws an icon"
     );
     // The fold control stands at the end of the head, inside its side padding, and is centered in the head height.
     assert_eq!(
@@ -98,18 +105,37 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
 }
 
 #[test]
-fn a_hidden_fold_control_is_recorded_without_bounds_and_keeps_its_press() {
+fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
     let (binder, mut cx) = draw(move |binder| {
+        // The hold of a fold outside a hovered card takes no place (sidebarFoldHold of the spec), and its fold keeps its element.
         div()
-            .child(head_fold_absent(binder, press.clone()))
+            .child(
+                SidebarFoldHold::new("left", frame_look()).part(
+                    SidebarFold::new(
+                        binder,
+                        "core.sidebar.fold",
+                        "왼쪽 창 사이드바 숨기기",
+                        "card-close",
+                        "left",
+                        frame_look(),
+                    )
+                    .on_press(press.clone()),
+                ),
+            )
             .child(sidebar_edge_absent(binder, press.clone()))
             .into_any_element()
     });
     for name in ["core.sidebar.fold", "core.sidebar.edge"] {
         let element = find(&binder, name, 0);
-        assert_eq!(element.bounds, None, "{name} has bounds");
+        assert!(
+            element
+                .bounds
+                .is_none_or(|bounds| bounds.size.width == px(0.) && bounds.size.height == px(0.)),
+            "{name} has an area: {:?}",
+            element.bounds
+        );
         assert_eq!(element.role, Some("button"));
         cx.press(&element);
     }
@@ -224,7 +250,6 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     let look = look();
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
-    let rail = hsla(0.6, 0.5, 0.5, 1.);
     let (binder, mut cx) = draw(move |binder| {
         div()
             .flex()
@@ -236,15 +261,16 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
                         .into_iter()
                         .enumerate()
                         .map(|(index, name)| {
-                            section_tab(
+                            SidebarTab::new(
                                 binder,
-                                ("tab", index),
+                                "core.sidebar.section.tab",
                                 name,
+                                format!("left/{index}"),
                                 index == 0,
-                                rail,
-                                &look,
-                                press.clone(),
+                                false,
+                                look.frame,
                             )
+                            .on_press(press.clone())
                         }),
                 ),
             )
@@ -399,8 +425,6 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
 /// the chips of a tabs set (mono-system).
 #[test]
 fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
-    let look = look();
-    let color = hsla(0., 0., 1., 1.);
     let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
     draw_in(app, move |binder| {
         div()
@@ -415,8 +439,24 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
                 "left/files",
                 frame_look(),
             ))
-            .child(set_tab_label("Tree", color, 400., &look))
-            .child(set_tab_missing("gone", &look, color))
+            .child(SidebarTab::new(
+                binder,
+                "core.sidebar.section.tab",
+                "Tree",
+                "left/tree",
+                false,
+                false,
+                frame_look(),
+            ))
+            .child(SidebarTab::new(
+                binder,
+                "core.sidebar.section.tab",
+                "gone",
+                "left/gone",
+                false,
+                true,
+                frame_look(),
+            ))
             .into_any_element()
     });
     let declared = declarations();

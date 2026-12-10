@@ -18,6 +18,7 @@ static int refused(char **error, const char *reason) {
 // Whether the point x, y lies in the item at, five numbers x, y, width, height and radius, by the hit rule of the top layer.
 static BOOL holds(const double *at, double x, double y) {
     double left = at[0], top = at[1], width = at[2], height = at[3];
+    // default: a point outside the bounds of the item is not held by it; NO is the answer, not an error.
     if (x < left || y < top || x >= left + width || y >= top + height) return NO;
     double radius = fmin(at[4], fmin(width, height) / 2.0);
     double cx, cy;

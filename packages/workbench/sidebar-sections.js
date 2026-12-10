@@ -261,7 +261,8 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       if (typeof item === "string") {
         // A missing section keeps its tab in the set order, dimmed and struck through, and has no surface and no element to operate.
         if (strip) {
-          const tab = parts.setTabMissing(item);
+          const tab = parts.sidebarTabElement(document, { name: "core.sidebar.section.tab", label: item, item, missing: true });
+          tab.disabled = true;
           strip.append(tab);
         }
         continue;
@@ -278,7 +279,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       if (unloaded.has(surfaceId)) delete entry.body.dataset.nativeSurface;
       const params = { sidebar, section: section.id };
       if (strip) {
-        entry.tab = parts.setTab(section.name);
+        entry.tab = parts.sidebarTabElement(document, { name: "core.sidebar.section.tab", label: section.name, item: `${sidebar}/${section.id}` });
         bind(entry.tab, "core.sidebar.section.select", params);
         strip.append(entry.tab);
         element.append(entry.body);
@@ -402,7 +403,8 @@ function paintStatus(container, footer, sidebar, text) {
 
 function paintFooter(footer, sidebar, text) {
   const notice = notificationStore().sidebarLineOf(sidebar);
-  const line = footer.querySelector(":scope > .notice-line");
+  // The line stands in sidebarLineHold of the spec, as in mygo and gpuikit (docs/spec/components/sidebar.json).
+  const line = footer.querySelector(":scope > .sidebar__line-hold > .notice-line");
   // The line of the same notice stays, so the pointer over it and the focus in it keep holding its timers.
   if (notice !== null && line?.dataset.notice === notice.id) return;
   line?.release();
@@ -419,7 +421,8 @@ function paintFooter(footer, sidebar, text) {
   const shown = cardNoticeLine(document, notificationStore(), notice);
   // The notice line of a sidebar is keyed by its sidebar (F2117).
   shown.dataset.key = sidebar;
-  footer.append(shown);
+  footer.append(parts.sidebarLineHoldElement(document));
+  footer.lastElementChild.append(shown);
 }
 
 // Each store change repaints the footers, so a notice that is shown, merged or withdrawn shows at once.

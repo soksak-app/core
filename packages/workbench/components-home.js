@@ -1,26 +1,8 @@
 // The components of the project home (docs/spec/projects.md#project-home). Each object of the home is drawn here once, and home.js
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
-import { mark } from "./commands.js";
-import { cardButtonElement } from "./components-card.js";
 import { controlsSearchKeyElement, controlsSearchKeyTextElement } from "./components-form.js";
-import { drawBrandLogo } from "./components-shell.js";
-import { designIcon, homeIcon } from "./icons.js";
-import { badge, shortcutText } from "./settings-components.js";
-
-/** Creates an element with a class and a text. */
-function element(tag, className = "", text = null) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text !== null) el.textContent = text;
-  return el;
-}
-
-/** Runs command with params when the binder receives them; a command without params takes none. */
-function bindCommand(el, command, params) {
-  if (command === null) return;
-  if (params === null) mark(el, command);
-  else mark(el, command, params);
-}
+import { designIcon, homeIcon, iconMarkup } from "./icons.js";
+import { shortcutText } from "./settings-components.js";
 
 // generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the div of the box of the project home search: the search icon, the field and the key hint in one frame of the launcher, a group labelled by label in the document doc and returns it. */
@@ -65,25 +47,75 @@ export function homeSearchFieldElement(doc, { name, now = "", placeholder = null
 }
 // generated:end homeSearchField
 
-/** The project home screen: the panel of the launcher with its parts in the order of the design. */
-export function homeScreen({ brand, search, actions, list, hint }) {
-  const main = element("main", "home");
-  const panel = element("div", "home__panel");
-  panel.append(brand, search, actions, list, hint);
-  main.append(panel);
-  return main;
+// generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the screen of the project home on bg1, which scrolls the launcher in the document doc and returns it. */
+export function homeScreenElement(doc) {
+  return homeScreenApply(doc.createElement("div"));
 }
 
-/** The brand line: the soksak logo of the title bar, its icon tile and its wordmark, and the question of the launcher. */
-export function homeBrand() {
-  const brand = element("div", "home__brand");
-  const logo = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  logo.setAttribute("class", "home__logo");
-  logo.setAttribute("aria-hidden", "true");
-  drawBrandLogo(logo);
-  brand.append(logo, element("span", "home__question", "어디서 시작할까?"));
-  return brand;
+/** Sets the class and the attributes of homeScreen on root, an element that the caller holds, and returns root. */
+export function homeScreenApply(root) {
+  root.className = "home-screen";
+  return root;
 }
+// generated:end homeScreen
+// generated:begin homePad by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the column that centres the launcher inside the home padding in the document doc and returns it. */
+export function homePadElement(doc) {
+  return homePadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homePad on root, an element that the caller holds, and returns root. */
+export function homePadApply(root) {
+  root.className = "home";
+  return root;
+}
+// generated:end homePad
+// generated:begin homePanel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the launcher column of the home width, whose parts stand u-6 apart in the document doc and returns it. */
+export function homePanelElement(doc) {
+  return homePanelApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homePanel on root, an element that the caller holds, and returns root. */
+export function homePanelApply(root) {
+  root.className = "home__panel";
+  return root;
+}
+// generated:end homePanel
+
+// generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the brand line of the launcher: the soksak logo and the question where to start in the document doc and returns it. */
+export function homeBrandElement(doc) {
+  return homeBrandApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homeBrand on root, an element that the caller holds, and returns root. */
+export function homeBrandApply(root) {
+  root.className = "home__brand";
+  return root;
+}
+// generated:end homeBrand
+// generated:begin homeLogo by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the soksak logo of the title bar, an image named by its label in the brand text color of the mode, home-brand-mark high in the document doc, drawing the declared image icon icon in the chrome color brand-text of the mode. */
+export function homeLogoElement(doc, { icon, label } = {}) {
+  const el = doc.createElement("span");
+  el.className = "home__logo";
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", label);
+  el.innerHTML = iconMarkup(icon);
+  return el;
+}
+// generated:end homeLogo
+// generated:begin homeQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the question of the launcher, where to start, muted at set-text in the document doc, showing text. */
+export function homeQuestionElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "home__question";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeQuestion
 
 /**
  * The search field of the launcher: a live text field that filters the rows by its command. The parts are the components homeSearchBox,
@@ -155,22 +187,34 @@ export function homeFootLabelElement(doc, { text } = {}) {
 }
 // generated:end homeFootLabel
 
-/** A region of the launcher that holds drawn children: the actions, the form and the list. */
-export function homeRegion(className, { role = null, hidden = false } = {}) {
-  const region = element("div", className);
-  if (role !== null) region.setAttribute("role", role);
-  if (hidden) region.hidden = true;
-  return region;
+// generated:begin homeActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the row of the launcher buttons, which starts a new line when they do not fit in the document doc and returns it. */
+export function homeActionsElement(doc) {
+  return homeActionsApply(doc.createElement("div"));
 }
 
-/** A button of the launcher: the workbench button with an optional tone class, its expose name and its declared command. */
-export function homeButton(label, { tone = null, icon = null, expose, command = null, params = null }) {
-  const button = cardButtonElement(document, { name: expose, label });
-  if (tone !== null) button.classList.add(...tone.split(" "));
-  if (icon !== null) button.insertAdjacentHTML("afterbegin", homeIcon(icon));
-  bindCommand(button, command, params);
-  return button;
+/** Sets the class and the attributes of homeActions on root, an element that the caller holds, and returns root. */
+export function homeActionsApply(root) {
+  root.className = "home__actions";
+  return root;
 }
+// generated:end homeActions
+// generated:begin homeActionButton by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates a button of the launcher actions: the button of the component set, home-acts-h high, with its icon before its label, primary when it is the first action in the document doc, showing label, exposed as the element name. */
+export function homeActionButtonElement(doc, { name, label, icon, primary = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "home-action";
+  el.type = "button";
+  el.classList.toggle("home-action--primary", primary);
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "home"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "home-action__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end homeActionButton
 
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the div of the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows, the list box of the element name and the label in the document doc and returns it. */
@@ -253,57 +297,93 @@ export function homeCloneProgressElement(doc, { name = null, text } = {}) {
 }
 // generated:end homeCloneProgress
 
-/** One row of the list: a project in its group, with the selection and the open state as data attributes. */
-export function homeRow({ projectId, group, selected, open, pinned, confirming }) {
-  const row = element("div", "home-row");
-  row.id = `ln-${projectId}`;
-  row.dataset.projectId = projectId;
-  row.dataset.selected = String(selected);
-  row.setAttribute("aria-selected", String(selected));
-  row.dataset.open = String(open);
-  row.dataset.pinned = String(pinned);
-  row.setAttribute("role", "option");
-  row.dataset.group = group;
-  if (confirming) row.dataset.confirm = "";
-  return row;
+// generated:begin homeRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of one project row of the launcher: the mark, the name and path column, the meta and the row buttons, on bg4 under the pointer, on acc-soft while selected, with the rule line on its top edge while it follows another row, a group named label, in the document doc and returns it. */
+export function homeRowElement(doc, { label = "", selected = false, separated = false } = {}) {
+  return homeRowApply(doc.createElement("div"), { label, selected, separated });
 }
 
-/** The text of the removal confirmation of a row: the title and the note that the folder stays. */
-export function homeRowConfirmText(title) {
-  const text = element("p", "home-row__confirm");
-  text.append(element("strong", "", title), document.createTextNode(" — 목록에서 뺄까? 폴더는 그대로 둔다."));
-  return text;
+/** Sets the class and the attributes of homeRow on root, an element that the caller holds, and returns root. */
+export function homeRowApply(root, { label = "", selected = false, separated = false } = {}) {
+  root.className = "home-row";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  root.classList.toggle("home-row--selected", selected);
+  root.classList.toggle("home-row--separated", separated);
+  return root;
+}
+// generated:end homeRow
+
+// generated:begin homeRowMain by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the column of a project row that holds its name, its path and the notes of a folder or a layout that fails in the document doc and returns it. */
+export function homeRowMainElement(doc) {
+  return homeRowMainApply(doc.createElement("div"));
 }
 
-/** The answer buttons of the removal confirmation of a row: cancel (no) and remove (yes). */
-export function homeRowConfirmButtons(projectId) {
-  const buttons = element("div", "home-row__buttons");
-  const cancel = homeButton("취소", { expose: "core.home.confirm", command: "core.home.confirm", params: { project: projectId, answer: "no" } });
-  const yes = homeButton("빼기", { tone: "danger", expose: "core.home.confirm", command: "core.home.confirm", params: { project: projectId, answer: "yes" } });
-  buttons.append(cancel, yes);
-  return buttons;
+/** Sets the class and the attributes of homeRowMain on root, an element that the caller holds, and returns root. */
+export function homeRowMainApply(root) {
+  root.className = "home-row__main";
+  return root;
+}
+// generated:end homeRowMain
+
+// generated:begin homeRowName by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the name button of a project row, which opens the project, in the home name text, bold, with the Open badge of an open project after it in the document doc, showing label, exposed as the element name. */
+export function homeRowNameElement(doc, { name, label, item = "", badge = [] } = {}) {
+  const el = doc.createElement("button");
+  el.className = "home-row__name";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "home-row__name__label";
+  labelEl.textContent = label;
+  const badgeEl = doc.createElement("span");
+  badgeEl.className = "home-row__name__badge";
+  badgeEl.append(...badge);
+  el.append(labelEl, badgeEl);
+  return el;
+}
+// generated:end homeRowName
+
+// generated:begin homeRowConfirm by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of a project row in its removal question: the question and the answer buttons on the faded error fill, with the rule line on its top edge while it follows another row in the document doc and returns it. */
+export function homeRowConfirmElement(doc, { separated = false } = {}) {
+  return homeRowConfirmApply(doc.createElement("div"), { separated });
 }
 
-/** The main part of a row: the name, the path and the missing-folder note. */
-export function homeRowMain(children) {
-  const main = element("div", "home-row__main");
-  main.append(...children);
-  return main;
+/** Sets the class and the attributes of homeRowConfirm on root, an element that the caller holds, and returns root. */
+export function homeRowConfirmApply(root, { separated = false } = {}) {
+  root.className = "home-row-confirm";
+  root.classList.toggle("home-row-confirm--separated", separated);
+  return root;
+}
+// generated:end homeRowConfirm
+
+// generated:begin homeRowQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the removal question of a project row: its name and that the folder stays, in fg on one line cut with an ellipsis in the document doc, showing text. */
+export function homeRowQuestionElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "home-row-confirm__question";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeRowQuestion
+
+// generated:begin homeRowConfirmButtons by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the answer buttons of the removal question of a project row, Cancel and Remove in the document doc and returns it. */
+export function homeRowConfirmButtonsElement(doc) {
+  return homeRowConfirmButtonsApply(doc.createElement("div"));
 }
 
-/** The name button of a row: opens the project by its command. The open badge shows when the project is open. */
-export function homeRowName({ title, projectId, open }) {
-  const name = homeButton(title, { expose: "core.home.open", command: "core.home.open", params: { project: projectId } });
-  name.className = "home-row__name";
-  if (open) name.append(homeRowBadge());
-  return name;
+/** Sets the class and the attributes of homeRowConfirmButtons on root, an element that the caller holds, and returns root. */
+export function homeRowConfirmButtonsApply(root) {
+  root.className = "home-row-confirm__buttons";
+  return root;
 }
-
-/** The badge that shows the project is open: the shared Badge component in the acc tone (design: UI.badge("Open", "acc")). */
-export function homeRowBadge() {
-  // The badge names no element: the open state is the status core.projects, and the badge is no badge of the settings tab.
-  return badge({ text: "열림", tone: "acc", expose: null });
-}
+// generated:end homeRowConfirmButtons
 
 // generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its tooltip in the document doc, showing text, exposed as the element name. */
@@ -418,3 +498,70 @@ export function setupSummaryApply(root) {
 }
 // generated:end setupSummary
 
+// generated:begin projectMark by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the mark of a project or a plugin: the first letter of its name in mark-fg on the hue of its id in the document doc, showing text. */
+export function projectMarkElement(doc, { text, id } = {}) {
+  const el = doc.createElement("span");
+  el.className = "mark";
+  el.textContent = text;
+  let hue = 0;
+  for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+  el.style.setProperty("--hue", String(hue));
+  return el;
+}
+// generated:end projectMark
+
+// generated:begin projectColumn by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the column of the project tabs at the left or the right side of the work area, with its line on the inner edge, a group labelled by label in the document doc and returns it. */
+export function projectColumnElement(doc, { name, label = "", place = "left" } = {}) {
+  return projectColumnApply(doc.createElement("div"), { name, label, place });
+}
+
+/** Sets the class and the attributes of projectColumn on root, an element that the caller holds, and returns root. */
+export function projectColumnApply(root, { name, label = "", place = "left" } = {}) {
+  root.className = "project-column";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.dataset.place = place;
+  return root;
+}
+// generated:end projectColumn
+
+// generated:begin projectRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the line, a group named label, in the document doc and returns it. */
+export function projectRowElement(doc, { label = "" } = {}) {
+  return projectRowApply(doc.createElement("div"), { label });
+}
+
+/** Sets the class and the attributes of projectRow on root, an element that the caller holds, and returns root. */
+export function projectRowApply(root, { label = "" } = {}) {
+  root.className = "project-row";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end projectRow
+// generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the control of a setup row: the state badge of the part over its file, set-caption-gap apart in the document doc and returns it. */
+export function setupControlElement(doc) {
+  return setupControlApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of setupControl on root, an element that the caller holds, and returns root. */
+export function setupControlApply(root) {
+  root.className = "set-setup";
+  return root;
+}
+// generated:end setupControl
+// generated:begin setupFile by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the file of a setup part under its state, muted at the small text, which wraps anywhere in the document doc, showing text. */
+export function setupFileElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-setup__file";
+  el.textContent = text;
+  return el;
+}
+// generated:end setupFile

@@ -4,11 +4,11 @@ import (
 	"testing"
 )
 
-// The pill of a card tab has the radius of a small control, and its fill is the faded Fg of the chip selection when the tab is on, with
-// no fill when it is off (the chip look of .tab in docs/design/settings-projects-plugins.html, docs/spec/example-model.md#example-model). The look is read from the
-// declared component tabPillLook, which tabPill applies to the button of the tab.
+// The pill of a card tab has the radius of a small control, and its fill is fg at the alpha step alpha-2 when the tab is on, with no fill
+// when it is off (the chip look of .tab in docs/design/settings-projects-plugins.html, docs/spec/example-model.md#example-model). The
+// look is the generated cardTabPillLook of the spec cardTab.
 func TestTheTabPillLookIsTheSelectionFadeWhenOnAndNoFillWhenOff(t *testing.T) {
-	declared, err := Declared()
+	declared, err := ReadDeclarations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -16,15 +16,20 @@ func TestTheTabPillLookIsTheSelectionFadeWhenOnAndNoFillWhenOff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const mix, radius = 0.12, 5
-	on := tabPillLook(palette, true, mix, radius)
-	if !on.filled || on.fill != faded(palette.Fg, mix) {
-		t.Fatalf("the selected tab fill is %v (filled %v), want the faded Fg %v", on.fill, on.filled, faded(palette.Fg, mix))
+	store, err := NewSettingsStore(nil, func(string, map[string]any, []string, func()) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Shell{settings: store, palette: palette, options: ShellOptions{Declared: declared}}
+	radius := s.radiusSmall()
+	on := s.cardTabPillLook(true)
+	if want := s.alpha(palette.Fg, "alpha-2"); !on.filled || on.fill != want {
+		t.Fatalf("the selected tab fill is %v (filled %v), want fg at alpha-2 %v", on.fill, on.filled, want)
 	}
 	if on.radius != radius {
 		t.Fatalf("the selected tab radius is %v, want %v", on.radius, radius)
 	}
-	off := tabPillLook(palette, false, mix, radius)
+	off := s.cardTabPillLook(false)
 	if off.filled {
 		t.Fatalf("an unselected tab draws a fill %v, want none", off.fill)
 	}

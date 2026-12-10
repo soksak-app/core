@@ -49,3 +49,31 @@ test("the head row of the debug card is written from the spec", () => {
 test("a button of the debug view is the workbench button of the spec, its width the column of its row", () => {
   fromSpec("debugButton", "cardButton");
 });
+
+test("the hint of a closed settings tab, its text and its place, is written from the spec", () => {
+  fromSpec("closedHint");
+});
+
+test("a tab of a set of the tab layout, selected or missing, is written from the spec", () => {
+  fromSpec("sidebarTab");
+});
+
+test("a line of the timeline, of a state tree or of a difference is written from the spec", () => {
+  fromSpec("debugLine");
+});
+
+test("the progress of a save of the logs folder, its row, its bar and its text, is written from the spec", () => {
+  fromSpec("debugProgress");
+});
+
+test("the scrolling pane of the debug card is written from the spec", () => {
+  fromSpec("debugPane");
+});
+
+test("the head row of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarHead");
+});
+
+test("the fold control of the head of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarFold");
+});

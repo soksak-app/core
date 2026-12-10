@@ -174,7 +174,7 @@ impl RenderOnce for NoticePanel {
         } else {
             self.look.length("notice-radius")
         };
-        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
+        crate::components_top::TopShape::of(top, radius, self.object(window, cx))
     }
 }
 
@@ -1399,6 +1399,11 @@ impl RenderOnce for NoticeHeadButton {
                     .opacity(declarations().number("button-disabled-opacity"))
                     .cursor_not_allowed()
             })
+            .when(self.disabled, |button| {
+                button
+                    .opacity(declarations().number("button-disabled-opacity"))
+                    .cursor_not_allowed()
+            })
             .when(hover, |button| button.bg(background))
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
@@ -2439,6 +2444,7 @@ impl RenderOnce for NoticeProgressBar {
             .bg(self.look.palette.line2)
             .child(
                 div()
+                    // default: a bar without a known share is empty, its fill at no width.
                     .w(relative(share.unwrap_or(0.)))
                     .h_full()
                     .rounded(radius)

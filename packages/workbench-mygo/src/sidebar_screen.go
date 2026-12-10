@@ -207,6 +207,12 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 	// A window sidebar has its head as the top row and no status line, and a card sidebar has its status line as the bottom row
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	window := frame.Side != ""
+	// The generated parts of the sidebar bind their elements and presses in binder, the binder of the window that shows the sidebar.
+	if binder != nil && binder != s.binder {
+		shellBinder := s.binder
+		s.binder = binder
+		defer func() { s.binder = shellBinder }()
+	}
 	// The caption of a section is the generated sidebarSectionHeader, and the layout of the set reads its height.
 	metrics.SectionCapH = s.sidebarSectionHeaderHeight()
 	bandTop, bandBottom := sidebarBands(frame, metrics)
@@ -361,7 +367,6 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 			panic(fmt.Sprintf("sidebar %s: section %s is not in Order", frame.Sidebar, section.ID))
 		}
 	}
-	theme := c.Theme()
 	strip := tabStripHeight(c, frame, metrics, width)
 	top := strip + metrics.TabsMb
 	// The set keeps the height of the room, so a section with an integer height leaves the status line at the end of the sidebar.
@@ -373,10 +378,11 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 				// (docs/spec/plugins.md#missing-plugins).
 				for _, id := range frame.Order {
 					if section, ok := sectionOf(frame, id); ok {
-						drawSectionTab(c, binder, frame, section, metrics, theme)
+						s.sidebarTab(c, "core.sidebar.section.tab", "core.sidebar.section.select", section.Name, sectionItem(frame, section),
+							sectionParam{frame.Sidebar, section.ID}, section.ID == frame.Tab, false)
 						continue
 					}
-					setTabMissing(c, id, metrics, theme.TextMuted)
+					s.sidebarTab(c, "core.sidebar.section.tab", "", id, frame.Sidebar+"/"+id, nil, false, true)
 				}
 			})
 		})
@@ -414,7 +420,10 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 	}
 	s.sidebarStatus(c, cardStatusName, label, frame.Sidebar, metrics.BorderWidth, func() {
 		if frame.Notice != nil {
-			s.drawNoticeLine(c, frame.Sidebar, frame.Notice.title, frame.Notice)
+			// The line stands in sidebarLineHold of the spec, as on the page and in gpuikit (docs/spec/components/sidebar.json).
+			s.sidebarLineHold(c, func() {
+				s.drawNoticeLine(c, frame.Sidebar, frame.Notice.title, frame.Notice)
+			})
 			return
 		}
 		s.cardStatusText(c, frame.Status, s.palette.Muted)
@@ -425,7 +434,6 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 // name of its set (the side name without a set), the layout badge Tab or List of the set, and the × that turns the side off. shown tells
 // whether the pointer is over the sidebar or the sidebar has focus: the × is absent otherwise, as the page keeps it hidden.
 func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, shown bool) {
-	theme := c.Theme()
 	name, badge := sideNames[frame.Side], ""
 	if frame.Set != "" {
 		name, badge = frame.SetTitle, "목록"
@@ -435,7 +443,7 @@ func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFram
 	}
 	// The element core.sidebar.head is the head row: the place, the name and the badge stand in it, as in the page (sidebarHead of
 	// packages/workbench/components-card.js).
-	s.sidebarHead(c, "core.sidebar.head", frame.Label, frame.Sidebar, func() {
+	s.sidebarHead(c, "core.sidebar.head", sideNames[frame.Side]+" 창 사이드바", frame.Sidebar, func() {
 		s.sidebarHeadOrder(c, strconv.Itoa(frame.Number))
 		s.sidebarHeadTitle(c, name)
 		if badge != "" {
@@ -443,17 +451,17 @@ func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFram
 		}
 		// The spacer takes the free space of the head before the hide button, as the design's .sp does (docs/design/settings-projects-plugins.html).
 		statusSpacer(c)
-		icon, title := foldIcon(metrics.HideIcon), sideNames[frame.Side]+" 창 사이드바 숨기기"
+		// The × is sidebarFold of the spec in sidebarFoldHold, which shows it while the pointer is over the sidebar or the sidebar has
+		// the focus.
+		title := sideNames[frame.Side] + " 창 사이드바 숨기기"
 		params := settingChange{Key: frame.Side, Value: false, Scope: frame.Scope}
+		// The element of a fold that does not show stays without an area, so a command reaches it, as the page keeps its button.
 		if !shown {
 			binder.Absent(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title)
 			return
 		}
-		fold := binder.Press(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title).Size(metrics.FoldButton, metrics.FoldButton).
-			Radius(metrics.FoldRadius(theme.Radius))
-		color := styleFoldHover(fold, theme, metrics)
-		fold.Children(func() {
-			headFoldIcon(c, icon, metrics, color)
-		})
+		s.sidebarFoldHold(c, frame.Side, func() {
+			s.sidebarFold(c, "core.sidebar.fold", "core.settings.change", title, "card-close", frame.Side, params)
+		}, shown)
 	})
 }

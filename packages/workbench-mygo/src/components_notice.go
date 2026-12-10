@@ -362,7 +362,7 @@ func (s *Shell) noticeHeadButton(c *ui.Context, name, command, text, icon string
 	}
 	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html:181
 	// .c-btn.ghost:hover).
-	if button.Hovered() {
+	if button.Hovered() && !disabled {
 		color = s.palette.Fg
 		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
 	}

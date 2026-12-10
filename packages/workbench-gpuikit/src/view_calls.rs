@@ -86,6 +86,9 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 #[derive(Debug, PartialEq)]
 pub enum Route {
     Command,
+    /// A message of the plugin UI protocol to the spec surfaces of the plugin, which the spec host serves to a service
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#messages)).
+    Spec,
     TabParams,
     TabModified,
     TabKeep,
@@ -164,6 +167,7 @@ pub enum Route {
 pub fn route(command: &str) -> Route {
     match command {
         _ if command.starts_with("core.") => Route::Command,
+        "ui.on" | "ui.state" | "ui.patch" | "ui.rows.reply" | "ui.scroll" => Route::Spec,
         "tab.params" => Route::TabParams,
         "tab.modified" => Route::TabModified,
         "tab.keep" => Route::TabKeep,
@@ -306,7 +310,7 @@ pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Opti
     let Some(named) = fields.get("surface") else {
         return Ok(None);
     };
-    let surface = named.as_str().unwrap_or_default();
+    let surface = named.as_str().unwrap_or_default(); // default: a surface member that is no text is the empty name, refused below
     // A project data call that names a spec surface keeps its other members and reads the project of that surface.
     if call.command.starts_with("runtime.data.") {
         if surface.is_empty() || !is_spec(surface) {
@@ -373,7 +377,7 @@ pub fn status_surface(
         Some(surface) if !surface.is_empty() && is_spec(surface) => Ok(Some(surface.to_string())),
         _ => Err(format!(
             "view call registered status {} surface {} is not a spec surface of {}",
-            payload["name"].as_str().unwrap_or_default(),
+            payload["name"].as_str().unwrap_or_default(), // default: a status name that is no text is shown empty in the message
             named
                 .as_str()
                 .map_or_else(|| named.to_string(), str::to_string),
@@ -516,7 +520,7 @@ pub fn changed_surface(
         }
         _ => Err(format!(
             "view call changed status {} surface {} is not a spec surface of {}",
-            payload["name"].as_str().unwrap_or_default(),
+            payload["name"].as_str().unwrap_or_default(), // default: a status name that is no text is shown empty in the message
             named
                 .as_str()
                 .map_or_else(|| named.to_string(), str::to_string),
@@ -704,7 +708,7 @@ pub fn reply(page: &str, call: &Call, answer: &Result<Value, Refusal>) -> Value 
     reply.insert("page".into(), json!(page));
     reply.insert(
         "surface".into(),
-        json!(call.caller.as_deref().unwrap_or(&call.surface)),
+        json!(call.caller.as_deref().unwrap_or(&call.surface)), // default: a call without a caller answers to the surface that it named
     );
     reply.insert("generation".into(), json!(call.generation));
     reply.insert("id".into(), json!(call.id));

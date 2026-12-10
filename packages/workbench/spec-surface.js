@@ -44,6 +44,7 @@ export function specWord(value) {
 
 /** The value at the JSON pointer pointer of value, or null when the pointer reaches nothing. */
 export function specPointer(value, pointer) {
+  // default: a pointer into a missing value reads null, as JSON pointer misses do.
   if (pointer === "") return value ?? null;
   for (const raw of pointer.slice(1).split("/")) {
     const token = raw.replaceAll("~1", "/").replaceAll("~0", "~");
@@ -55,6 +56,7 @@ export function specPointer(value, pointer) {
       value = value[token];
     } else return null;
   }
+  // default: a pointer into a missing value reads null, as JSON pointer misses do.
   return value ?? null;
 }
 
@@ -240,6 +242,7 @@ export class SpecSurface {
         } catch (error) {
           // default: an error that is no refusal of the reader is counted as a refusal of the shape.
           const reason = error instanceof UiRefusal ? error.reason : "shape";
+          // default: a reason not refused before counts from 0.
           this.refused[reason] = (this.refused[reason] ?? 0) + 1;
           frame.refused.push(error.message);
           answers.push({ message, reply: null, error });
@@ -263,6 +266,7 @@ export class SpecSurface {
           for (const undo of undos.reverse()) undo();
           this.inFlight = inFlight;
           const text = `ui ${this.surface}: ${nodes} nodes exceed the cap ${this.caps.nodes}`;
+          // default: no node refused before counts from 0.
           this.refused.nodes = (this.refused.nodes ?? 0) + 1;
           frame.refused.push(text);
           for (const answer of answers) answer.error = new UiRefusal("nodes", text);
@@ -283,6 +287,7 @@ export class SpecSurface {
           }
         }
       }
+      // silent: a message sent without an answer callback wants no answer.
       for (const answer of answers) answer.message.answer?.(answer.error === null ? answer.reply : null, answer.error);
     }
     frame.rows = this.ask();
@@ -423,6 +428,7 @@ export class SpecSurface {
       return items.flatMap((element, i) => this.resolve(node.item, element, item, `${path}/${i}`, `${at}/item`, count));
     }
     count.nodes++;
+    // default: a node without expose has the empty element name.
     const drawn = { kind: node.kind, path, props: {}, expose: node.expose ?? "", item, events: {}, children: [], empty: false,
       inert: this.state.inert, draft: "", commit: null, context: [] };
     for (const [name, value] of Object.entries(isObject(node.props) ? node.props : {})) {
@@ -439,6 +445,7 @@ export class SpecSurface {
       drawn.draft = this.drafts.get(draftKey(drawn.expose, item)) ?? "";
       if (isObject(node.commit)) {
         // The protocol defaults: the draft goes in params.value, and the field commits on Enter and on blur.
+        // default: a commit names its value value and commits on enter unless the spec says otherwise.
         drawn.commit = { command: node.commit.command, valueName: node.commit.valueName ?? "value", on: node.commit.on ?? ["enter", "blur"],
           params: this.params(node.commit.params, row, `${at}/commit/params`, path) };
       }
@@ -626,10 +633,12 @@ export class SpecSurface {
       return { rows: [], mark: null };
     }
     const prefix = word.toLowerCase();
+    // default: a row whose name is no text matches as the empty name.
     const rows = this.held(suggest.list).rows.filter((row) => (specWord(row.value?.name) ?? "").toLowerCase().startsWith(prefix));
     const keys = rows.map((row) => row.key).join("\u0000");
     let state = this.suggests.get(key);
     if (state === undefined || state.keys !== keys) {
+      // default: no suggested row leaves no mark, null.
       state = { keys, mark: rows[0]?.key ?? null, closed: false };
       this.suggests.set(key, state);
     }
@@ -681,6 +690,7 @@ export class SpecSurface {
     if (key !== "Enter" && key !== "Tab") return null;
     state.closed = true;
     const suggest = this.drawnOf(expose, item).suggest;
+    // default: a row whose name is no text suggests the empty name.
     return { command: suggest.command, params: { name: specWord(rows[at].value?.name) ?? "", text: this.draft(expose, item), caret },
       revision: this.state.revision };
   }
@@ -775,6 +785,7 @@ export function specLoadOf(surfaces, processOf, now) {
     load.appliedPerSecond += applied;
     load.nodes += surface.nodes;
     load.stateBytes += uiSurfaceBytes(surface.state);
+    // default: a reason not counted before in the load counts from 0.
     for (const [reason, count] of Object.entries(surface.refused)) load.refused[reason] = (load.refused[reason] ?? 0) + count;
     const key = processOf(surface);
     if (!entry.processes.has(key)) entry.processes.set(key, { surfaces: [], updatesPerSecond: 0, appliedPerSecond: 0 });
@@ -827,6 +838,7 @@ export class SpecDispatcher {
       if (drawer === undefined) {
         if (!this.gapSet.has(node.kind)) {
           this.gapSet.add(node.kind);
+          // silent: a surface built without a reporter writes no report.
           this.report?.(`ui ${surface}: kind ${node.kind} has no component in ${this.host}`);
         }
         continue;
@@ -862,6 +874,7 @@ function specMarks(el, node, ctx) {
 }
 
 /** The caret of the text field el in code points, as a caret counts on every host. */
+// default: a field without a selection holds its caret at the end.
 const specCaret = (el) => [...el.value.slice(0, el.selectionStart ?? el.value.length)].length;
 
 /** The UTF-16 offset of the caret caret, in code points, of text, for setSelectionRange. */
@@ -930,6 +943,7 @@ export function specSuggest(ctx, n, el, list) {
     // The list stands at the caret: its start at the caret, above the line of the caret where it fits, else below it.
     const field = el.getBoundingClientRect();
     const caret = specCaretRect(el, specCaret(el));
+    // default: a theme without --set-pop-gap places the pop at no gap.
     const gap = parseFloat(doc.defaultView.getComputedStyle(shown).getPropertyValue("--set-pop-gap")) || 0;
     const height = shown.getBoundingClientRect().height + gap;
     const side = specSuggestSide({ top: caret.top, bottom: caret.bottom }, height, doc.defaultView.innerHeight);
@@ -964,19 +978,23 @@ export function specSuggest(ctx, n, el, list) {
 // of another shape reads as the default of its factory param, as a param that the caller leaves out.
 
 /** The text prop of n: a text, or the JSON text of a number or a boolean; the empty text otherwise. */
+// default: a missing text prop is the empty text.
 export const specText = (n, prop) => specWord(n.props[prop]) ?? "";
 
 /** The text prop of n, or fallback, the default of its spec param, when the prop is missing or null. */
+// default: a missing or null prop reads the default of its spec param.
 export const specTextOr = (n, prop, fallback) => specNow(n, prop) ?? fallback;
 
 /** The text prop of n, null when the prop is missing or null. */
 export function specNow(n, prop) {
   const value = n.props[prop];
   if (value === undefined || value === null) return null;
+  // default: a value of no text reads as the empty text.
   return specWord(value) ?? "";
 }
 
 /** The chosen value prop of n, undefined when the prop is missing or null, as a factory reads a now that the caller leaves out. */
+// default: a missing or null prop chooses nothing, undefined.
 export const specChosen = (n, prop) => specNow(n, prop) ?? undefined;
 
 /** The boolean prop of n. */
@@ -1005,12 +1023,16 @@ export function specChoices(n, prop) {
   const options = Array.isArray(n.props[prop]) ? n.props[prop] : [];
   return options.map((option) => {
     if (!isObject(option)) {
+      // default: an option word of no text is the empty value.
       const word = specWord(option) ?? "";
       return { value: word, text: word };
     }
     // A Select names the text of an option its label (docs/spec/spec-renderer.md#generic-kinds).
+    // default: an option without value or text has the empty value and text.
     const choice = { value: specWord(option.value) ?? "", text: specWord(option.text ?? option.label) ?? "" };
+    // default: an icon of no text shows no icon, the empty name.
     if (option.icon !== undefined) choice.icon = specWord(option.icon) ?? "";
+    // default: a hint of no text shows no hint, the empty text.
     if (option.hint !== undefined) choice.hint = specWord(option.hint) ?? "";
     return choice;
   });
@@ -1206,6 +1228,7 @@ export function specList(ctx, n, box, children, row) {
   const count = children.length;
   // The key of each drawn row that core holds; an empty row has none and is not measured.
   children.forEach((child, i) => { if (!child.empty && child.item !== "") kept.keys.set(from + i, child.item); });
+  // default: a row not measured yet has the height 0 until it draws.
   const heights = () => Array.from({ length }, (_, index) => kept.heights.get(kept.keys.get(index)) ?? 0);
   // The space of the rows before and after the window is a generated space of their height on each side of box.
   const before = genericListSpaceElement(doc);

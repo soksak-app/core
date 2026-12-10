@@ -71,6 +71,7 @@ export function Region(name) {
 
 /** The JSX factory of a build: `<List id="lines" item={...} />` is `List({id: "lines", item})`. */
 export function jsx(type, attributes, ...children) {
+  // default: an element called without attributes has no members, as h(kind) of the builder reads.
   const members = attributes ?? {};
   if (typeof type === "function") {
     return children.length > 0 ? type({ ...members, children: flat(children) }) : type(members);

@@ -213,16 +213,21 @@ test("a section view of an open sidebar stops before the boundary line, so the v
   }
 });
 
-test("the fold of a sidebar status line is a stroke icon in the color of its button, not a filled shape", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
-  // The declarations are read from the rule, because jsdom does not keep the keyword of an SVG paint in a computed style.
-  const rule = css.match(/\.sidebar-head__fold svg\{([^}]*)\}/);
-  assert.ok(rule, "the rule of the fold icon");
-  const declared = new Map(rule[1].split(";").map((item) => item.split(":").map((part) => part.trim())));
-  assert.equal(declared.get("fill"), "none");
-  assert.equal(declared.get("stroke"), "currentColor");
-  assert.equal(declared.get("stroke-width"), "var(--icon-stroke-icon)");
+test("the fold of a sidebar head is a stroke icon in the color of its button, not a filled shape", async () => {
+  // The fold is sidebarFold of the spec, whose icon is the declared icon at the named stroke icon (docs/spec/components/sidebar.json).
+  const { JSDOM } = await import("jsdom");
+  const dom = new JSDOM("");
+  globalThis.document = dom.window.document;
+  try {
+    const { sidebarFoldElement } = await import("../components-sidebar.js");
+    const fold = sidebarFoldElement(dom.window.document, { name: "core.sidebar.fold", label: "왼쪽 창 사이드바 숨기기", icon: "card-close", item: "left" });
+    const svg = fold.querySelector("svg");
+    assert.equal(svg.getAttribute("fill"), "none");
+    assert.equal(svg.getAttribute("stroke"), "currentColor");
+  } finally {
+    delete globalThis.document;
+    dom.window.close();
+  }
 });
 
 test("a section with an integer height gives way when the sidebar is short, and a fill section keeps its head and minimum height", async () => {
@@ -263,7 +268,7 @@ test("the × of a window sidebar head is not drawn while the pointer is off the 
   const { readFile } = await import("node:fs/promises");
   const { JSDOM } = await import("jsdom");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
-  const dom = new JSDOM(`<style>${css}</style><div class="card"><div class="sidebar-head"><button class="sidebar-head__fold"></button></div></div>`);
-  const fold = dom.window.document.querySelector(".sidebar-head__fold");
-  assert.equal(dom.window.getComputedStyle(fold).display, "none");
+  const dom = new JSDOM(`<style>${css}</style><div class="card"><div class="sidebar-head"><span class="sidebar-head__fold-hold"><button class="sidebar-head__fold"></button></span></div></div>`);
+  const hold = dom.window.document.querySelector(".sidebar-head__fold-hold");
+  assert.equal(dom.window.getComputedStyle(hold).display, "none");
 });

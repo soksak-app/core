@@ -187,7 +187,7 @@ test("a button of an icon takes a square icon box and a chrome metric radius, an
 test("the writers draw the square icon box from the steps and the chrome radius from its metric", () => {
   const component = read(close());
   const rules = writerOf("page", 1)(component);
-  assert.ok(rules.includes("width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px);height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px)"), rules);
+  assert.ok(rules.includes("width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), var(--pixel));height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), var(--pixel))"), rules);
   assert.ok(rules.includes("border-radius:var(--set-r-in)"), rules);
   assert.ok(rules.includes("button.sample-close:hover{color:var(--fg);background:var(--line2)}"), rules);
   const drawn = writerOf("mygo")(component);

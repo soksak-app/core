@@ -42,6 +42,32 @@ export function sidebarHeadLayoutElement(doc, { name = null, text = "" } = {}) {
   return el;
 }
 // generated:end sidebarHeadLayout
+// generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the span of the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side in the document doc and returns it. */
+export function sidebarFoldHoldElement(doc) {
+  return sidebarFoldHoldApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of sidebarFoldHold on root, an element that the caller holds, and returns root. */
+export function sidebarFoldHoldApply(root) {
+  root.className = "sidebar-head__fold-hold";
+  return root;
+}
+// generated:end sidebarFoldHold
+// generated:begin sidebarFold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the fold control of the head of a window sidebar, the × at the end of the head that turns its side off, keyed by its side in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function sidebarFoldElement(doc, { name, label, icon, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "sidebar-head__fold";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end sidebarFold
 
 // generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen in the document doc, showing text. */
@@ -119,6 +145,24 @@ export function sidebarTabStripApply(root) {
   return root;
 }
 // generated:end sidebarTabStrip
+// generated:begin sidebarTab by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates a tab of a set of the tab layout (.sb-tab): the name of its section in mono on bg4, on chip-on in fg with the rail ring while it is selected, and dimmed and struck through while its plugin is missing in the document doc, showing label, exposed as the element name. */
+export function sidebarTabElement(doc, { name, label, item = "", selected = false, missing = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set__tab";
+  el.type = "button";
+  el.setAttribute("role", "tab");
+  el.setAttribute("aria-selected", String(selected));
+  el.toggleAttribute("data-missing", missing);
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set__tab__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end sidebarTab
 
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChip(doc, { sectionId, name, pluginId }) {
@@ -146,14 +190,6 @@ export function sidebarEdgeButton(label) {
   return button;
 }
 
-/** The tab of a section that is missing its plugin: dimmed, struck through and disabled. */
-export function setTabMissing(name) {
-  const tab = element("button", "set__tab set__tab--missing", name);
-  tab.type = "button";
-  tab.setAttribute("role", "tab");
-  tab.disabled = true;
-  return tab;
-}
 
 /** The tab strip of a tabbed set, keyed by its sidebar, as mygo keys it and gpuikit records the item (F2117). */
 export function setTabStrip(sidebar) {
@@ -183,14 +219,6 @@ export function setBody({ surfaceId, plugin, name }) {
   return body;
 }
 
-/** The tab of a section in a tabbed set, named by the section. */
-export function setTab(name) {
-  const tab = element("button", "set__tab", name);
-  tab.type = "button";
-  tab.setAttribute("role", "tab");
-  tab.dataset.expose = "core.sidebar.section.tab";
-  return tab;
-}
 
 /** The caption of a section in a list set, the generated sidebarSectionHeader that holds the generated sidebarSectionName, both keyed by
  * item, the sidebar and the section, as mygo keys them and gpuikit records the item (F2117). A caption is not a control. */
@@ -205,7 +233,7 @@ export function setHeader(name, item) {
 }
 
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Creates the div of the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar, a group labelled by label in the document doc and returns it. */
+/** Creates the div of the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host, a group labelled by label in the document doc and returns it. */
 export function sidebarHeadElement(doc, { name, label = "" } = {}) {
   return sidebarHeadApply(doc.createElement("div"), { name, label });
 }
@@ -219,6 +247,19 @@ export function sidebarHeadApply(root, { name, label = "" } = {}) {
   return root;
 }
 // generated:end sidebarHead
+
+// generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the div of the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard focus holds in the document doc and returns it. */
+export function sidebarLineHoldElement(doc) {
+  return sidebarLineHoldApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of sidebarLineHold on root, an element that the caller holds, and returns root. */
+export function sidebarLineHoldApply(root) {
+  root.className = "sidebar__line-hold";
+  return root;
+}
+// generated:end sidebarLineHold
 
 // generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the div of the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip in the document doc and returns it. */

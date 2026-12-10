@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { javascriptRawFacts } from "../parity/facts-js.mjs";
-import { rawFacts } from "../parity/facts.mjs";
+import { rawFacts, runTool } from "../parity/facts.mjs";
 
 const JS = `function run(command) {
   switch (command) {
@@ -58,6 +58,14 @@ type PluginManifest struct {
 	Surface any \`json:"surface"\`
 }
 
+func token(name string) int {
+	switch name {
+	case "bg":
+		return 1
+	}
+	return 0
+}
+
 func (s *Shell) card() { ui.Box() }
 `;
 
@@ -87,6 +95,14 @@ fn read(members: &Map<String, Value>, request: &Request, manifest: &Value) {
     if request.method.as_str() == "surface.window" {}
     let _ = manifest["surface"].clone();
     let _ = loaded.exposes.get("commands");
+}
+
+// A function of a name that takes no payload is no event handler, so its arms name no host event.
+fn token(look: &Look, name: &str) -> u8 {
+    match name {
+        "bg" => 1,
+        _ => 0,
+    }
 }
 
 impl Card {
@@ -122,4 +138,10 @@ test("the Rust reader gives the facts of the shared sources, and the listener of
   assert.deepEqual(facts(result), expected);
   assert.deepEqual(result.listeners.map(({ where }) => where), ["Card::render"]);
   assert.deepEqual(result.drawing.map(({ where, call }) => `${where} ${call}`), ["Card::render div"]);
+});
+
+// A tool reads its input from a file, not from a pipe that node writes during spawnSync: on macOS that write can stall in kqueue
+// while the reader waits, which left go run scripts/parity-go.go waiting on its input with the build lock held.
+test("runTool gives the tool its input as a file on its standard input", () => {
+  assert.equal(runTool("sh", ["-c", "test -f /dev/stdin && cat"], "the sources"), "the sources");
 });

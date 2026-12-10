@@ -21,7 +21,7 @@ export function statusBarApply(root) {
  */
 export function createWorkStatusBar(root, { values, bind }) {
   const doc = root.ownerDocument;
-  statusBarElement(root);
+  statusBarApply(root);
   const slots = [
     statusButtonElement(doc, { name: "core.statusbar.home", label: "홈" }),
     statusTextElement(doc, { name: "core.statusbar.project" }),
@@ -53,7 +53,7 @@ export function createWorkStatusBar(root, { values, bind }) {
  */
 export function createHomeStatusBar(root, { values, bind }) {
   const doc = root.ownerDocument;
-  statusBarElement(root);
+  statusBarApply(root);
   const slots = [
     statusTextElement(doc, { name: "core.home.status.projects" }),
     statusTextElement(doc, { text: "·" }),
@@ -129,23 +129,5 @@ export function cardToolbarElement(doc) {
   return cardToolRowElement(doc);
 }
 
-/** Creates one card tool button in the document doc, with its action, its title, its exposed element name expose and its icon markup markup. */
-export function cardToolElement(doc, action, title, expose, markup) {
-  const button = doc.createElement("button");
-  button.type = "button";
-  button.className = "chrome__act";
-  button.dataset.do = action;
-  button.dataset.expose = expose;
-  button.dataset.title = title;
-  button.title = title;
-  button.setAttribute("aria-label", title);
-  button.innerHTML = markup;
-  return button;
-}
-
-/** Sets the icon markup markup of a card tool button. */
-export function setCardToolIcon(button, markup) {
-  button.innerHTML = markup;
-}
 
 

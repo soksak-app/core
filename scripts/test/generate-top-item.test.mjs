@@ -66,7 +66,7 @@ test("gpuikit keeps the slots and the id, and draws the block inside TopShape wi
     "    pub fn top(\n        mut self,\n        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,\n        id: impl Into<SharedString>,\n    ) -> Self {",
     "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
     '        let radius = self.look.length("toast-line-h");',
-    "        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))",
+    "        crate::components_top::TopShape::of(top, radius, self.object(window, cx))",
   ]) {
     assert.ok(block.includes(line), `the block lacks ${line}:\n${block}`);
   }

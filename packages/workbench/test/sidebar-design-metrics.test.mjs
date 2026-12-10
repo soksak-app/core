@@ -34,22 +34,23 @@ test("the sidebar tab strip is a row of chips with the declared metrics, not an 
   assert.match(strip, /flex-wrap:\s*wrap/);
   assert.match(strip, /var\(--sidebar-tabs-mb\)/);
   assert.doesNotMatch(strip, /box-shadow/);
-  const tab = rule(".set__tab");
+  const tab = rule("button.set__tab");
   assert.match(tab, /var\(--sidebar-tab-r\)/);
   assert.match(tab, /var\(--sidebar-tab-pad-x\)/);
-  assert.match(tab, /var\(--sidebar-tab-text\)/);
+  assert.match(rule(".set__tab__label"), /var\(--sidebar-tab-text\)/);
   assert.match(tab, /background:\s*var\(--bg4\)/);
   assert.match(tab, /color:\s*var\(--fg2\)/);
-  assert.match(rule(".set__tab--missing"), /var\(--sidebar-tab-miss-opacity\)/);
+  assert.match(rule("button.set__tab[data-missing]"), /var\(--sidebar-tab-miss-opacity\)/);
 });
 
 test("the selected sidebar tab takes the design look of the selected segment, and a missing tab keeps its dimmed look", () => {
   // The design selected look is .c-seg-b.on: the accent soft background (--chip-on, the design acc-soft), the foreground colour, weight 600
   // and an inset accent ring (--rail, the design acc).
-  const selected = rule(".set__tab[aria-selected=true]");
-  assert.match(selected, /background:\s*var\(--chip-on\)/);
+  // --chip-on is the rail at alpha-3 over transparent, and the ring is the inset line of the width bw (set-tab-ring-w is 1px).
+  const selected = rule('button.set__tab[aria-selected="true"]');
+  assert.match(selected, /background:\s*color-mix\(in srgb, var\(--rail\) var\(--alpha-3\), transparent\)/);
   assert.match(selected, /color:\s*var\(--fg\)/);
-  assert.match(selected, /font-weight:\s*600/);
-  assert.match(selected, /box-shadow:\s*inset 0 0 0 var\(--set-tab-ring-w\) color-mix\(in srgb,\s*var\(--rail\) var\(--set-tab-ring-mix\),\s*transparent\)/);
-  assert.match(rule(".set__tab--missing"), /opacity:\s*var\(--sidebar-tab-miss-opacity\)/);
+  assert.match(selected, /font-weight:\s*var\(--weight-strong\)/);
+  assert.match(selected, /box-shadow:\s*inset 0 0 0 var\(--bw\) color-mix\(in srgb,\s*var\(--rail\) var\(--set-tab-ring-mix\),\s*transparent\)/);
+  assert.match(rule("button.set__tab[data-missing]"), /opacity:\s*var\(--sidebar-tab-miss-opacity\);text-decoration:line-through/);
 });

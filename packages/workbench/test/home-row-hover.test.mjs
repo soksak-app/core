@@ -16,5 +16,6 @@ function hoverRules() {
 test("an unselected row takes the chip hover background on hover", () => {
   const rule = hoverRules().find(({ body }) => body.includes("background:var(--bg4)"));
   assert.ok(rule, "home.css has a hover background of the rows that the design shows");
-  assert.ok(rule.selector.includes(":not([data-selected=true])"), `the hover background skips the selected row: ${rule.selector}`);
+  // The selected row keeps acc-soft: its rule has the same weight and follows the hover rule (homeRow, F1987-34.21).
+  assert.ok(css.indexOf(".home-row.home-row--selected{background:var(--acc-soft)}") > css.indexOf(rule.selector), "the selected rule follows the hover rule");
 });

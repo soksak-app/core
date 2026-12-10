@@ -117,7 +117,7 @@ impl RenderOnce for ToastBox {
         let hold = self.hold.take();
         let radius = self.look.step("r-1");
         let object = self.object(window, cx);
-        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
+        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
     }
 }
 
@@ -216,7 +216,7 @@ impl RenderOnce for ToastLine {
         let hold = self.hold.take();
         let radius = self.look.length("toast-line-h");
         let object = self.object(window, cx);
-        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
+        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
     }
 }
 
@@ -1100,7 +1100,7 @@ impl RenderOnce for ToastMore {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let top = self.top.take();
         let radius = self.look.length("toast-line-h");
-        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
+        crate::components_top::TopShape::of(top, radius, self.object(window, cx))
     }
 }
 

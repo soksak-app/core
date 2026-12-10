@@ -302,6 +302,125 @@ declare global {
   }
 }
 // generated:end controlsChipRemove
+// generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-text>: the label after the key of a shortcut line, in the help size in muted. */
+export interface SokControlsKeyTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-key-text": SokControlsKeyTextElement;
+  }
+}
+// generated:end controlsKeyText
+// generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-item>: one key of a shortcut line: the key box and its label, in a row. */
+export interface SokControlsKeyItemElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-key-item": SokControlsKeyItemElement;
+  }
+}
+// generated:end controlsKeyItem
+// generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-line>: a wrapping line of key items, each key box followed by its label, then the controls. */
+export interface SokControlsKeyLineElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-key-line": SokControlsKeyLineElement;
+  }
+}
+// generated:end controlsKeyLine
+// generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-choice-text>: the text of a choice, in the row label weight, which wraps between words and inside a long word. */
+export interface SokControlsChoiceTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-choice-text": SokControlsChoiceTextElement;
+  }
+}
+// generated:end controlsChoiceText
+// generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-choice-body>: the body of a choice: its text and the help caption under it, in a column that takes the rest of the row. */
+export interface SokControlsChoiceBodyElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-choice-body": SokControlsChoiceBodyElement;
+  }
+}
+// generated:end controlsChoiceBody
+// generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-choice-row>: one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice. */
+export interface SokControlsChoiceRowElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-choice-row": SokControlsChoiceRowElement;
+  }
+}
+// generated:end controlsChoiceRow
+// generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-folder>: the folder control: the folder path, which wraps, and the small Browse button after it. */
+export interface SokControlsFolderElement extends HTMLElement {
+  label: string | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-folder": SokControlsFolderElement;
+  }
+}
+// generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-badge>: Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err, neutral; smaller inside a chip. */
+export interface SokControlsBadgeElement extends HTMLElement {
+  name: string | null;
+  text: string;
+  tone: "ok" | "acc" | "warn" | "err" | "neutral" | null;
+  tip: string | null;
+  chip: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-badge": SokControlsBadgeElement;
+  }
+}
+// generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-applied-mark>: the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens the project scope. */
+export interface SokControlsAppliedMarkElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  addEventListener<K extends keyof SokControlsAppliedMarkEventMap>(type: K, listener: (this: SokControlsAppliedMarkElement, event: SokControlsAppliedMarkEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-applied-mark>: press, when the person presses it. */
+export interface SokControlsAppliedMarkEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-applied-mark": SokControlsAppliedMarkElement;
+  }
+}
+// generated:end controlsAppliedMark
+// generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-box>: the key of a shortcut line: its text in the mono font in a small edged box, in fg2. */
+export interface SokControlsKeyBoxElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-key-box": SokControlsKeyBoxElement;
+  }
+}
+// generated:end controlsKeyBox
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-number>: the box of a number stepper: − [number unit] + in one field-high frame. */
@@ -494,6 +613,7 @@ declare global {
 export interface SokControlsButtonElement extends HTMLElement {
   name: string | null;
   label: string;
+  tip: string | null;
   variant: "secondary" | "primary" | "ghost" | "danger";
   size: "md" | "sm";
   iconOnly: boolean;
@@ -526,3 +646,84 @@ declare global {
   }
 }
 // generated:end controlsToggle
+
+// generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-text-box>: Text: the field and its error line under it, in one column of the width of the field. */
+export interface SokControlsTextBoxElement extends HTMLElement {
+  name: string | null;
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-text-box": SokControlsTextBoxElement;
+  }
+}
+// generated:end controlsTextBox
+
+// generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-line>: the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message is shown. */
+export interface SokControlsHelpLineElement extends HTMLElement {
+  name: string | null;
+  shown: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-help-line": SokControlsHelpLineElement;
+  }
+}
+// generated:end controlsHelpLine
+
+// generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-icon>: the warn icon at the start of a help line. */
+export interface SokControlsHelpIconElement extends HTMLElement {
+  tone: "warn" | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-help-icon": SokControlsHelpIconElement;
+  }
+}
+// generated:end controlsHelpIcon
+
+// generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-text>: the message of a help line, in the error or the warn color. */
+export interface SokControlsHelpTextElement extends HTMLElement {
+  text: string;
+  warn: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-help-text": SokControlsHelpTextElement;
+  }
+}
+// generated:end controlsHelpText
+
+// generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider>: Slider: the range filled in rail up to the value with a round thumb, followed by the value box. */
+export interface SokControlsSliderElement extends HTMLElement {
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider": SokControlsSliderElement;
+  }
+}
+// generated:end controlsSlider
+
+// generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-range>: the range of a Slider: a track in edge filled in rail up to the value, with a round thumb. */
+export interface SokControlsSliderRangeElement extends HTMLElement {
+  name: string | null;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  label: string;
+  disabled: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider-range": SokControlsSliderRangeElement;
+  }
+}
+// generated:end controlsSliderRange

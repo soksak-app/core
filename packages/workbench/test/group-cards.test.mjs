@@ -123,12 +123,12 @@ test("a group card is one container at its drawn rectangle with the fill of its 
   probe.style.borderBottomColor = currentGroupLook(1).line;
   assert.equal(header.style.borderBottomColor, probe.style.borderBottomColor, "the header draws the line below it in the color of groupLook");
   assert.equal(header.querySelector('[data-expose="core.group.name"]').textContent, "그룹 1");
-  assert.deepEqual([...header.querySelectorAll(".chrome__act")].map((button) => button.dataset.expose),
+  assert.deepEqual([...header.querySelectorAll(".chrome__acts .chrome__act")].map((button) => button.dataset.expose),
     ["core.group.split-x", "core.group.split-y", "core.group.group-x", "core.group.group-y", "core.card.leader", "core.group.fullscreen",
       "core.group.close"]);
-  assert.deepEqual([...header.querySelectorAll(".chrome__act")].map((button) => button.dataset.command),
+  assert.deepEqual([...header.querySelectorAll(".chrome__acts .chrome__act")].map((button) => button.dataset.command),
     ["core.card.menu", "core.card.menu", "core.card.menu", "core.card.menu", "core.group.leader", "core.card.fullscreen", "core.group.menu"]);
-  assert.deepEqual([...header.querySelectorAll(".chrome__act")].slice(0, 4).map((button) => JSON.parse(button.dataset.params).menu),
+  assert.deepEqual([...header.querySelectorAll(".chrome__acts .chrome__act")].slice(0, 4).map((button) => JSON.parse(button.dataset.params).menu),
     ["split-x", "split-y", "group-x", "group-y"], "a group header holds the four split buttons and no add button");
   // The frames stand below the cards.
   const order = [...planeElement.children];
@@ -440,12 +440,12 @@ test("a group header too narrow for its buttons folds them into its tool menu, w
   // text, 40 wide.
   const name = head.querySelector(".group__name");
   Object.defineProperty(name, "scrollWidth", { value: 1000, configurable: true });
-  name.getBoundingClientRect = () => ({ x: 0, y: 0, width: head.dataset.measure === undefined ? 1000 : 40, height: 20 });
+  name.getBoundingClientRect = () => ({ x: 0, y: 0, width: name.style.flex === "" ? 1000 : 40, height: 20 });
   Object.defineProperty(head, "clientWidth", { value: 400, configurable: true });
   head.querySelector(".chrome__acts").getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
   plane.settle();
   assert.equal(head.dataset.tools, "bar", "a group header with room for its name and its buttons shows its buttons in one row");
-  assert.equal(head.dataset.measure, undefined, "the fit leaves the name free to grow");
+  assert.equal(name.style.flex, "", "the fit leaves the name free to grow");
   Object.defineProperty(head, "clientWidth", { value: 120, configurable: true });
   head.querySelector(".chrome__acts").getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
   plane.settle();
