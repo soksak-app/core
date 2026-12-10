@@ -371,6 +371,41 @@ func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
 	}
 }
 
+// The seat box that a frame reports is the laid-out box of the seat element of that frame, at every width that the window is resized
+// to. The tabs set reserves the height of its strip before it draws the strip, so the box of the seat must come from the frame that is
+// laid out, not from an estimate of the strip that the drawn strip does not share.
+func TestTheSeatBoxOfAResizedWindowIsTheLaidOutSeatOfItsFrame(t *testing.T) {
+	metrics := sidebarMetrics
+	metrics.TabGap = 9
+	shell := drawShell(t)
+	for width := float32(30); width <= 320; width++ {
+		frame := listFrame()
+		frame.Layout, frame.Tab = "tabs", "fieldprobe.tree"
+		frame.Sections = append(frame.Sections, workbench.SidebarSection{ID: "third.long", Name: "Some longer section name", Plugin: "third", Height: 50, Caption: true})
+		frame.Order = append(frame.Order, "third.long")
+		binder := recorder(t, new([]call), sidebarCommands...)
+		var seats []workbench.SidebarSeat
+		tt := ui.NewTester(func(c *ui.Context) {
+			shell.DrawSidebar(c, binder, frame, metrics, width, 400, func(_ *ui.Context, seat workbench.SidebarSeat) {
+				if seat.Visible {
+					seats = append(seats, seat)
+				}
+			})
+		}, int(width), 400)
+		if len(seats) != 1 {
+			t.Fatalf("width %v: the visible seats are %+v, want the one of the selected tab", width, seats)
+		}
+		seat := seats[0]
+		body, ok := seatNode(tt.ElementTree(), seat.SurfaceID)
+		if !ok {
+			t.Fatalf("width %v: no element of the seat %s", width, seat.SurfaceID)
+		}
+		if seat.Box.X != float64(body.Bounds.X) || seat.Box.Y != float64(body.Bounds.Y) || seat.Box.W != float64(body.Bounds.W) || seat.Box.H != float64(body.Bounds.H) {
+			t.Fatalf("width %v: the seat box is %+v and the laid-out seat of its frame is %+v", width, seat.Box, body.Bounds)
+		}
+	}
+}
+
 // A folded side keeps its set as the page keeps it under display:none: each section stays an element without a place, so the
 // section elements of the sidebars follow the order of their sections, and every section keeps its seat without a body.
 // The section of an unselected tab stays an element without a place, as the page keeps it under display:none.
