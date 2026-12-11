@@ -118,6 +118,8 @@ type Registry struct {
 	// specGroup gives the element names of a mounted spec surface and whether it is inert, and false for any other surface
 	// (SpecGroup).
 	specGroup func(surface string) (names []string, inert bool, ok bool)
+	// specDeclares tells whether a mounted spec surface registered an element name (SpecDeclares).
+	specDeclares func(name string) bool
 	// caller is the caller of the later command whose handler runs now, which Caller gives it
 	// (docs/spec/exposure.md#the-caller-of-a-command), and nil outside such a run.
 	caller json.RawMessage
@@ -487,6 +489,12 @@ func (r *Registry) AwaitDrawn(drawn func(run func())) {
 // (docs/spec/plugin-ui.md#service-end).
 func (r *Registry) SpecInert(refuse func(name string) error) {
 	r.specInert = refuse
+}
+
+// SpecDeclares installs what tells whether a mounted spec surface registered the element name, which core registers from the drawn
+// tree of the surface (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+func (r *Registry) SpecDeclares(declares func(name string) bool) {
+	r.specDeclares = declares
 }
 
 // SpecGroup installs what gives the element names of a mounted spec surface, which core registered from its drawn tree, and whether
