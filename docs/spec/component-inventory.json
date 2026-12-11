@@ -12540,6 +12540,253 @@
           "symbol": "DebugFileSpace"
         }
       ]
+    },
+    {
+      "name": "modalHead",
+      "family": "frames",
+      "summary": "the head of a modal above its card: its title, the count of the waiting modals and its two buttons in one row",
+      "spec": "modalHead",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-modal__head"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "modalHeadElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "modalTitle",
+      "family": "frames",
+      "summary": "the title of the head of a modal, one line that ends in an ellipsis",
+      "spec": "modalTitle",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-modal__title"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "modalTitleElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "modalWaiting",
+      "family": "frames",
+      "summary": "the count of the modals that wait after the shown one, in the head of a modal",
+      "spec": "modalWaiting",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-modal__waiting"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "modalWaitingElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "modalPlaces",
+      "family": "frames",
+      "summary": "the row of the other places of a modal below its head, which wraps its buttons",
+      "spec": "modalPlaces",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-modal__places"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "modalPlacesElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "modalPlacesCaption",
+      "family": "frames",
+      "summary": "the caption of the row of the other places of a modal",
+      "spec": "modalPlacesCaption",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-modal__caption"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "modalPlacesCaptionElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "layerHead",
+      "family": "frames",
+      "summary": "the head of a layer at the top of the view of its tab: the tab chip, the badge, the move area, the slots of the home and the overlays and the two buttons in one row over the window",
+      "spec": "layerHead",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-layer__head"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "layerHeadElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "layerChip",
+      "family": "frames",
+      "summary": "the tab chip of the head of a layer, which a drag carries onto a card: the grip, the icon of the plugin, the activity dot and the title",
+      "spec": "layerChip",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-layer__chip"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "layerChipElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "layerChipIcon",
+      "family": "frames",
+      "summary": "the box of the declared icon of the plugin in the tab chip of a layer",
+      "spec": "layerChipIcon",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-layer__icon"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "layerChipIconElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "layerChipTitle",
+      "family": "frames",
+      "summary": "the title of the tab chip of a layer, one line that ends in an ellipsis",
+      "spec": "layerChipTitle",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-layer__title"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "layerChipTitleElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "layerMove",
+      "family": "frames",
+      "summary": "the move area of the head of a layer, the room that its buttons leave, which a drag moves the layer by",
+      "spec": "layerMove",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-layer__move"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "layerMoveElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "layerSlot",
+      "family": "frames",
+      "summary": "a slot of the head of a layer, the badge, the home button or the overlay toggles, whose items stand in the head",
+      "spec": "layerSlot",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-layer__slot"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "layerSlotElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "layerLine",
+      "family": "frames",
+      "summary": "the line around the view of a layer, over its edges, which takes no pointer",
+      "spec": "layerLine",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-layer__line"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "layerLineElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "layerEdge",
+      "family": "frames",
+      "summary": "an edge of a layer, which a drag resizes the layer by: a strip at a side of the window or a square at a corner",
+      "spec": "layerEdge",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/frames.css",
+          "symbol": ".sok-layer__edge"
+        },
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "layerEdgeElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
     }
   ]
 }

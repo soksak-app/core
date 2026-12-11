@@ -328,7 +328,7 @@ core 0.0.77과 그 이전의 reader는 `"layer"`를 `<plugin>: surface.presentat
 
 ### Layer head
 
-`@soksak/plugin-api`는 모달의 틀을 그리듯 모든 host에서 레이어의 머리줄을 view의 문서에 그린다. `layer-frame.js`의 `installLayerFrame`은 `core.layers`와 `core.grid`를 지켜보며, `core.layers`가 view의 표면을 나열하는 동안 머리줄을 그리고, 레이어가 다시 탭이 되면 같은 문서에서 머리줄을 지운다. 레이어와 탭은 같은 표면이기 때문이다. 머리줄은 view 위쪽에 높이 30 point로 있고, 페이지의 body는 그 아래에서 시작한다. 가장자리 색의 선이 view를 두른다. 머리줄은 왼쪽부터 다음을 가진다.
+`@soksak/plugin-api`는 모달의 틀을 그리듯 모든 host에서 레이어의 머리줄을 view의 문서에 그린다. `layer-frame.js`의 `installLayerFrame`은 `core.layers`와 `core.grid`를 지켜보며, `core.layers`가 view의 표면을 나열하는 동안 머리줄을 그리고, 레이어가 다시 탭이 되면 같은 문서에서 머리줄을 지운다. 레이어와 탭은 같은 표면이기 때문이다. 머리줄은 view 위쪽에 높이 `layer-head-h`(30 point)로 있고, 페이지의 body는 그 아래에서 시작한다. 가장자리 색의 선이 view를 두른다. 그 부분은 family `frames`(`docs/spec/components/frames.json`)의 component인 `layerHead`, `layerChip`, `layerChipIcon`, `layerChipTitle`, `layerMove`, `layerSlot`, `layerLine`과 여덟 개의 `layerEdge`다. generator가 이것을 `packages/workbench/components-frames.js`와 `frames.css`에 쓰고 kit은 `ui-frames.js`와 `ui-frames-style.js`로 복사한다. native workbench는 view를 스스로 보이므로, 어떤 workbench page나 native workbench도 이것을 그리지 않는다. 머리줄은 왼쪽부터 다음을 가진다.
 
 - 탭 칩: grip, plugin의 아이콘, `core.layers`가 알리는 제목. 제목이 없으면 plugin id다. 아이콘은 view의 start 값 `icon`, 곧 그 plugin `plugin.json`의 `icon`이다. 그 start 값이 없는 view는 아이콘 없이 칩을 그린다. 칩을 끌면 탭 드래그다. 4 point를 움직인 뒤부터 pointer의 창 좌표로 `core.layer.drag {tab, x, y, phase: "move"}`를 보낸다. 창 좌표는 틀의 원점에 view 안의 점을 더한 것이며, 붙잡힌 pointer가 가는 view 밖에서도 그렇다. 놓으면 그 점으로 `phase: "drop"`을, Escape나 취소된 pointer는 마지막 점으로 `phase: "cancel"`을 보낸다. 덜 움직인 누름은 탭 드래그가 아니며 아무것도 보내지 않는다.
 - 탭의 선언된 activity 배지([activity](activity.ko.md)): `attention`이면 `확인 필요`, `running`이면 `작업 중`, `failed`이면 `실패`다. `idle` 레이어에는 배지가 없다.

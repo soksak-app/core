@@ -96,6 +96,9 @@ export const FAMILIES = Object.freeze({
   room: workbench("components-room.js", "room.css", "components_room.go", "components_room.rs"),
   // The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): each component names the kind it draws.
   generic: workbench("components-generic.js", "app.css", "components_generic.go", "components_generic.rs"),
+  // The frames that @soksak/plugin-api draws in the document of a view, the head of a layer and the frame of a modal: no workbench page
+  // draws them and the native workbenches present the view itself, so the family has page files only, which the kit copies (F1987-71.42).
+  frames: workbench("components-frames.js", "frames.css", null, null),
 });
 /**
  * The file that the writer of host fills for component (F1987-22): the file of its family, or the file that its files map names in the

@@ -47,6 +47,8 @@ test("a missing copy is reported with its source", () => {
 // settings-components.js holds the generated block of the surface that the kit copies beside the shapes (F1987-40.22).
 const KIT_SOURCES = ["packages/workbench/components-form.js", "packages/workbench/settings-components.js", "packages/workbench/settings.css", "packages/workbench/components-room.js",
   "packages/workbench/room.css", "packages/workbench/app.css",
+  // The frames of a view, which the kit copies as ui-frames.js and ui-frames-style.js (F1987-71.42).
+  "packages/workbench/components-frames.js", "packages/workbench/frames.css",
   "packages/workbench/workbench.json", "packages/workbench/settings.js", "packages/workbench/icons.js", "packages/workbench/chrome-metrics.js",
   "packages/workbench/theme-tokens.js", "packages/workbench/accent-foreground.js", "packages/workbench/scale.js",
   // The kit copies the generated block settingsSurface of the settings components (F1987-40.22).
@@ -84,6 +86,8 @@ for (const [source, edit, generated] of [
   ["packages/workbench/components-form.js", (text) => `${text}\n// a change of the shapes\n`, VIEW_UI_FILES.shapes],
   ["packages/workbench/components-room.js", (text) => `${text}\n// a change of the room shapes\n`, VIEW_UI_FILES.room],
   ["packages/workbench/room.css", (text) => `${text}\n.room-probe {\n  color: var(--fg);\n}\n`, VIEW_UI_FILES.roomStyle],
+  ["packages/workbench/components-frames.js", (text) => `${text}\n// a change of the frame shapes\n`, VIEW_UI_FILES.frames],
+  ["packages/workbench/frames.css", (text) => `${text}\n.sok-probe {\n  color: var(--fg);\n}\n`, VIEW_UI_FILES.framesStyle],
   ["packages/workbench/workbench.json", (text) => text.replace('"settings-close": {"svg": "', '"settings-close": {"svg": "<path d=\\"M1 1\\"/>'), [VIEW_UI_FILES.icons, VIEW_UI_FILES.declaration]],
 ]) {
   test(`a change of ${source} that is not generated again is a finding of ${generated}`, async () => {
