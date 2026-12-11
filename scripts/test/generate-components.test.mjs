@@ -2333,6 +2333,12 @@ test("frame, group and head components create their tagged page elements", () =>
 });
 
 
+test("plugin captions reuse the generated controls caption", () => {
+  const source = read("packages/workbench/components-plugins.js");
+  assert.match(source, /formCaption\(document, \{ text \}\)/);
+  assert.doesNotMatch(source, /export function plugCaption[\s\S]*?element\("p", "set-caption"/);
+});
+
 test("a named icon declares its page inline layout", () => {
   const activity = repositorySpec().find((component) => component.name === "activityIcon");
   const component = { ...activity, look: { ...activity.look, layout: "inline-grid" } };
@@ -2340,6 +2346,7 @@ test("a named icon declares its page inline layout", () => {
   assert.match(output, /\.activity\{[^}]*display:inline-grid;/);
   assert.throws(() => readSpec({ components: [{ ...component, look: { ...component.look, layout: "block" } }] }, DECLARATION), /layout block is not inline-flex or inline-grid/);
 });
+
 
 
 test("a group card fills its body by its level and fades the focus mark of its frame by the levels up to the focused card", () => {
