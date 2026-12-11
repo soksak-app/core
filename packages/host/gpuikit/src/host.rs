@@ -35,7 +35,7 @@ pub use menu::{Modifier, menu_key};
 use soksak_host::assets::Assets;
 use soksak_host::framework::{AppHandle, BlockingBody, BlockingTask};
 use soksak_host::{RunEvent, Setup};
-pub use workbench::Workbench;
+pub use workbench::{Workbench, WorkbenchAssets};
 
 /// The application of the adapter.
 pub(crate) fn app() -> AppHandle {
