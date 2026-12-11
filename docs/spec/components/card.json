@@ -1209,7 +1209,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "group__head"
+          "class": "group__head",
+          "tag": "header"
         }
       }
     },
@@ -1666,7 +1667,8 @@
       "targets": {
         "page": {
           "class": "group",
-          "focus": "group-focus"
+          "focus": "group-focus",
+          "tag": "section"
         }
       }
     },
@@ -1704,7 +1706,8 @@
       "targets": {
         "page": {
           "class": "chrome",
-          "card": "card"
+          "card": "card",
+          "tag": "header"
         }
       }
     }

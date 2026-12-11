@@ -120,7 +120,7 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "margin", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
 // The looks of a row of a frame of a view, the head of a layer and the frame of a modal (F1987-71.41): corners, the radius of each corner
 // (top-left, top-right, bottom-right, bottom-left, as the CSS shorthand and mygo Radius read them); gesture, the cursor of the gesture that the
 // caller binds on the row; drag, a row whose pointer its caller follows, which picks no text and does not scroll on touch; contents, a slot
@@ -288,7 +288,7 @@ const BODY_LOOK_KEYS = Object.freeze(["fill", "color", "text", "padding", "layer
 // chrome z-index, as the rail outline that joins the focused card with its window sidebars (F1987-32.12).
 const OUTLINE_LOOK_KEYS = Object.freeze(["color", "layer"]);
 // The look of an icon part: the declared icon, its named stroke, its size and its color.
-const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color"]);
+const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color", "layout"]);
 // A handle is the name of a holder, a button that fills the room of the holder outside its controls and carries its gestures: a press, a
 // double press and a drag, as the name of a group card in its header (F1987-8.36).
 // A border draws the edge of the box that holds it, which its caller places and sizes, as the line around the stage (F1987-8.35).
@@ -425,7 +425,7 @@ const headingTag = (component) => {
   const tag = component.targets?.page?.tag;
   return typeof tag === "string" && /^h[1-6]$/.test(tag) ? Number(tag.slice(1)) : undefined;
 };
-const PAGE_TAGS = Object.freeze(["span", "strong", "h1", "h2", "h3", "h4", "h5", "h6", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "aside", "style"]);
+const PAGE_TAGS = Object.freeze(["span", "strong", "h1", "h2", "h3", "h4", "h5", "h6", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "article", "aside", "style"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -3098,6 +3098,9 @@ export function readSpec(spec, declaration) {
         share("gap", component.look.gap);
       } else metric(name, "size", size, "the look");
       color("the look", component.look.color);
+      if (component.look.layout !== undefined && !["inline-flex", "inline-grid"].includes(component.look.layout)) {
+        refuse(name, `layout ${component.look.layout} is not inline-flex or inline-grid`);
+      }
       if (component.states.length > 0) refuse(name, "an icon has no state");
       // A modifier of the choice of a table colors the icon of a value, as the token of the kind of a notice (F1987-12.18).
       for (const modifier of component.modifiers ?? []) {
@@ -3753,7 +3756,7 @@ export function readSpec(spec, declaration) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
-      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
+      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" || kind === "frame" || kind === "head" || kind === "group" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
         ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow", "fill"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused", "identity"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : []), ...(kind === "icon" && component.element !== null ? ["holders"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
@@ -6782,6 +6785,14 @@ function rustBox(component) {
 
 function pageHeadFactory(component) {
   return [
+    `/** Creates the ${component.targets.page.tag ?? "div"} of ${component.summary} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const root = doc.createElement(${JSON.stringify(component.targets.page.tag ?? "div")});`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  root.append(${component.parts.dot}Element(doc));`,
+    "  return root;",
+    "}",
+    "",
     `/** Sets the class of root to ${component.summary}, puts the dot ${component.parts.dot} first in it, and returns root; its caller names it. */`,
     `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
@@ -6882,7 +6893,6 @@ function pageGroupFactory(component) {
   const { page } = component.targets;
   return [
     `/**`,
-    ` * The colors of ${component.summary} whose members stand on level, from the tokens of its theme and mode (colors), whether the cards share`,
     ` * one line (seam) and the chrome value ${look.body.fade} (fade): head is ${look.head}; line is ${look.line.gap} with a gap and ${look.line.seam} at the seam;`,
     ` * body is ${look.body.of} mixed into ${look.body.into} by fade to the power of level, each channel rounded; frame is ${look.owned} for a group`,
     ` * that a plugin owns (owned) and ${look.frame} otherwise (docs/spec/cases/group-look.json).`,
@@ -6897,6 +6907,13 @@ function pageGroupFactory(component) {
     "    body: `#${a.map((c, i) => Math.round(c * share + b[i] * (1 - share)).toString(16).padStart(2, \"0\")).join(\"\")}`,",
     `    frame: owned ? colors[${JSON.stringify(look.owned)}] : colors[${JSON.stringify(look.frame)}],`,
     "  };",
+    "}",
+    "",
+    `/** Creates the ${page.tag ?? "div"} of ${component.summary} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const root = doc.createElement(${JSON.stringify(page.tag ?? "div")});`,
+    `  root.className = ${JSON.stringify(page.class)};`,
+    "  return root;",
     "}",
     "",
     `/** Sets the class of root to ${component.summary}, and returns root; its caller binds it and adds its header. */`,
@@ -7595,6 +7612,13 @@ function rustTab(component) {
 /** Sets the class of root, a content card, and returns root; its caller binds the card and sets its focus flag. */
 function pageFrameFactory(component) {
   return [
+    `/** Creates the ${component.targets.page.tag ?? "div"} of ${component.summary} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const root = doc.createElement(${JSON.stringify(component.targets.page.tag ?? "div")});`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+    "",
     `/** Sets the class of root to ${component.summary}, and returns root; its caller sets data-${component.targets.page.focused} while the card has the focus. */`,
     `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
@@ -9611,7 +9635,7 @@ function pageIconPartRules(component) {
   // the gap of its look to the name after it (F1987-34.37).
   if (component.parts.text !== undefined) {
     const holders = Object.entries(component.targets.page.holders ?? {});
-    return [`${selector}{display:inline-flex;flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
+    return [`${selector}{display:${component.look.layout ?? "inline-flex"};flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
       `${selector} > svg{width:var(--fill);height:var(--fill)}`,
       ...holders.map(([holder, { text, gap }]) => `.${holder} ${selector}{--activity-text:var(--${text});--activity-holder-gap:var(--${gap})}`),
       ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`)].join("\n");

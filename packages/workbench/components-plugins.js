@@ -2,7 +2,7 @@
 // (docs/spec/settings.md#plugins). Each draws the markup of the settings design with the classes of settings.css; the plugin pages
 // compose these components and create no element of their own.
 import { mark } from "./commands.js";
-import { controlsChipElement, controlsChipTextElement, controlsHelpLineElement, controlsHelpTextElement, controlsRowNameElement, formHelp, formHelpText } from "./components-form.js";
+import { controlsChipElement, controlsChipTextElement, controlsHelpLineElement, controlsHelpTextElement, controlsRowNameElement, formHelp, formHelpText, formCaption } from "./components-form.js";
 import { designIcon } from "./icons.js";
 import { settingsAccountButtonsElement, settingsAccountElement, settingsAccountHeadElement, settingsAccountKindBoxElement, settingsAccountKindElement,
   settingsAccountNameElement, settingsAccountNewElement, settingsPluginHeadElement, settingsPluginLabElement,
@@ -66,7 +66,7 @@ export function outdatedRow({ sidecar, lead, children }) {
 
 /** One line of muted help text of a plugin page, with its expose name when it has one (docs/spec/settings.md#plugin-page). */
 export function plugCaption(text, expose = null) {
-  const el = element("p", "set-caption", text);
+  const el = formCaption(document, { text });
   if (expose !== null) el.dataset.expose = expose;
   return el;
 }

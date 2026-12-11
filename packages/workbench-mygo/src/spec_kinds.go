@@ -627,6 +627,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeSpacer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		noticeSpacer(c)
 	}
+	kinds["noticeGroups"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeGroups(c, children)
+	}
 	kinds["noticeGroup"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeGroup(c, children)
 	}
