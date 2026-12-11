@@ -290,8 +290,11 @@ fn save_file(
 }
 
 impl Platform for Darwin {
-    fn application(&self) -> Result<gpui::Application, String> {
-        let application = gpui::application();
+    fn application(
+        &self,
+        assets: crate::workbench::WorkbenchAssets,
+    ) -> Result<gpui::Application, String> {
+        let application = gpui::application().with_assets(assets);
         receive_deep_links(&application);
         // The second GPUI view of each window is its top layer ([top layer](top_layer.rs)).
         // default: a second application of the same process, as in a test, keeps the provider that the first gave.

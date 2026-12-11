@@ -8,10 +8,11 @@ use gpui_kit as gpui;
 use soksak_host::framework as port;
 
 /// The asset source installed on the GPUI application by the platform adapter.
-pub(crate) struct WorkbenchAssets(Box<dyn gpui::AssetSource>);
+pub struct WorkbenchAssets(Box<dyn gpui::AssetSource>);
 
 impl WorkbenchAssets {
-    pub(crate) fn new(source: Box<dyn gpui::AssetSource>) -> Self {
+    /// Wraps the asset source the workbench wants GPUI to serve.
+    pub fn new(source: Box<dyn gpui::AssetSource>) -> Self {
         Self(source)
     }
 }

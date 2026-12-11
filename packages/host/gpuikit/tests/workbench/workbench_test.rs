@@ -27,7 +27,6 @@ fn the_workbench_asset_source_serves_a_declared_icon() {
     assert_eq!(icon.as_ref(), b"<svg/>");
 }
 
-
 /// A workbench whose build refuses every window, which these tests never build.
 struct RefusingWorkbench;
 

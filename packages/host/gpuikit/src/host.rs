@@ -174,7 +174,7 @@ pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
         ));
     }
     let startup_app = app.clone();
-    let application = match platform::current().application() {
+    let application = match platform::current().application(workbench.assets()) {
         Ok(application) => application,
         Err(error) => {
             soksak_host::application_log::log_error("application", &error);
