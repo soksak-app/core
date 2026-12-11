@@ -47,7 +47,7 @@ fn a_window_without_a_main_page_gets_no_top_layer_ready() {
     let window = app.window_of(std::sync::Arc::new(
         crate::test_framework::FixtureFrontend::with_events("workbench-probe", events),
     ));
-    ready(&window).expect("the ready of a window without a main page");
+    super::ready(&window).expect("the ready of a window without a main page");
     assert_eq!(
         received.try_recv().map(|(name, _)| name),
         Err(std::sync::mpsc::TryRecvError::Empty),
