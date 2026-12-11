@@ -32,6 +32,9 @@ func TestARefusedThemeRefusesTheViewPlacementAndTheNextPlacementSendsItAgain(t *
 	var themes atomic.Int32
 	refuse.Store(true)
 	stored := &surfaceHost{}
+	// The refused theme is an error of the workbench, and it refuses the placement that waits for it, so the shell records both
+	// (docs/spec/native-surfaces.md#view-surfaces).
+	stored.records = []shownRecord{{"workbench", "setTheme: theme setter refused"}, {"workbench", "surface presentation failed: setTheme: theme setter refused"}}
 	stored.extra = map[string]workbench.HostCall{
 		"setTheme": func(_ context.Context, argument json.RawMessage) (any, error) {
 			themes.Add(1)
@@ -49,11 +52,21 @@ func TestARefusedThemeRefusesTheViewPlacementAndTheNextPlacementSendsItAgain(t *
 			t.Fatalf("a view was placed after the host refused the theme: %v", request["surfaces"])
 		}
 	}
+	// An error is titled before its reason (F1785): the toast is titled setTheme and the center entry holds the reason as its text.
 	reported := slices.ContainsFunc(f.toasts(), func(toast workbench.ToastStatus) bool {
-		return strings.Contains(toast.Title, "setTheme: theme setter refused")
-	}) || slices.ContainsFunc(f.lines, func(line string) bool { return strings.Contains(line, "setTheme: theme setter refused") })
+		return toast.Title == "setTheme" || strings.HasPrefix(toast.Title, "setTheme ×")
+	})
+	var center struct {
+		Entries []struct{ Title, Text string } `json:"entries"`
+	}
+	if err := json.Unmarshal([]byte(f.status("core.notices")), &center); err != nil {
+		t.Fatal(err)
+	}
+	reported = reported && slices.ContainsFunc(center.Entries, func(entry struct{ Title, Text string }) bool {
+		return (entry.Title == "setTheme" || strings.HasPrefix(entry.Title, "setTheme ×")) && entry.Text == "theme setter refused"
+	})
 	if !reported {
-		t.Fatalf("the window reports no refused theme: toasts %+v, lines %q", f.toasts(), f.lines)
+		t.Fatalf("the window reports no refused theme: toasts %+v, center %s", f.toasts(), f.status("core.notices"))
 	}
 	refuse.Store(false)
 	sent := themes.Load()

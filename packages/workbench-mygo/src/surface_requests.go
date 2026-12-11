@@ -223,10 +223,14 @@ func exposureFields(raw json.RawMessage) (map[string]any, error) {
 	return fields, nil
 }
 
-// isDeclared tells whether the core or a plugin declares the name of kind.
+// isDeclared tells whether the core or a plugin declares the name of kind. Core registers the elements of a mounted spec surface itself
+// from the expose names of its drawn tree, so such a name is a declared element (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
 func (r *Registry) isDeclared(kind, name string) bool {
 	core := map[string]map[string]bool{"status": r.declared.Statuses, "command": r.declared.Commands, "element": r.declared.Elements}[kind]
-	return core[name] || r.surfaces.declared[declarationKey(kind, name)]
+	if core[name] || r.surfaces.declared[declarationKey(kind, name)] {
+		return true
+	}
+	return kind == "element" && r.specDeclares != nil && r.specDeclares(name)
 }
 
 // Registered applies a registration or the end of a surface. A registration that does not match the declaration is not applied and
@@ -400,6 +404,10 @@ func (r *Registry) replySurface(origin uint64, method string, params json.RawMes
 		return false
 	}
 	if !r.isDeclared(kind, *name) || !registeredBySurface(kind, *name) {
+		return false
+	}
+	// Core draws the elements of a mounted spec surface and answers their requests itself, as no surface registers them.
+	if kind == "element" && r.specDeclares != nil && r.specDeclares(*name) {
 		return false
 	}
 	requested := fields["surface"]

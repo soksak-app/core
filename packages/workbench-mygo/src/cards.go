@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -898,7 +899,13 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 		if phase == "error" {
 			icon = "surface-failed"
 		}
-		s.cardSurfaceMark(c, icon, phase == "loading")
+		// The mark turns at each refresh of the display while the view loads, and each turn is a frame request of the surface, which the
+		// event workbench.frame.request records with the surface and the card that ask for it (docs/spec/events.json).
+		if s.cardSurfaceMark(c, icon, phase == "loading"); phase == "loading" {
+			s.events.Emit(sok.LevelDebug, "workbench.frame.request", func() map[string]any {
+				return map[string]any{"surface": tab, "card": card, "reason": "loading"}
+			}, nil)
+		}
 		s.cardStatusText(c, text, color)
 		if phase == "error" {
 			// The control reloads the view of the failed tab through core.tab.reload (docs/spec/native-surfaces.md#view-surfaces).

@@ -1024,6 +1024,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	// in the step after the frame.
 	s.registry.SpecInert(s.specInertRefusal)
 	s.registry.SpecGroup(s.specGroupOf)
+	s.registry.SpecDeclares(s.specDeclares)
 	s.registry.AwaitDrawn(func(run func()) {
 		if s.frameRequests.Load() == s.drawnRequests.Load() {
 			run()

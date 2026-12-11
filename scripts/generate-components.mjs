@@ -1755,12 +1755,12 @@ export function readSpec(spec, declaration) {
     }
     // A pressed row is one press target of the role button, as an entry of the notice center (F1987-42.03).
     if (kind === "row" && component.behaviors.includes("press") && (bare || component.role !== "button")) refuse(name, "a pressed row has the role button and an element name");
+    if (component.role === "listbox" && params.get(component.element)?.optional) refuse(name, "the element of a listbox is not optional");
     if (kind === "row" && !bare && !params.get(component.element)?.optional && !component.behaviors.includes("press") && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
     if (kind === "row" && params.get(component.element)?.optional && (component.behaviors.includes("press") || component.role !== "group" || component.parts.label === undefined)) {
       refuse(name, "an optional row element has the role group and its accessible name in a label");
     }
     if (component.role === "listbox" && kind !== "row") refuse(name, "the role listbox needs a row part");
-    if (component.role === "listbox" && params.get(component.element)?.optional) refuse(name, "the element of a listbox is not optional");
     if (["listitem", "status", "row", "tablist"].includes(component.role) && (kind !== "row" || bare)) refuse(name, `the role ${component.role} needs a row of an element name`);
     if (component.role === "heading" && !(Number.isInteger(component.level) && component.level >= 1 && component.level <= 6)) {
       refuse(name, "a heading needs a level of one to six");
