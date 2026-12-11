@@ -2230,7 +2230,7 @@ pub fn sidebar_set(
         binder,
         "core.sidebar",
         sidebar.sidebar.clone(),
-        sidebar.set.as_ref().unwrap().title.clone(),
+        sidebar.sidebar.clone(),
         (SpecLength::Px(width), SpecLength::Px(room)),
         sidebar.orientation() == "horizontal" && !sidebar.tabs(),
         false,

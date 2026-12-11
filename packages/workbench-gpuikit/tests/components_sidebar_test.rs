@@ -178,7 +178,7 @@ fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
 }
 
 #[test]
-fn a_named_set_records_its_element_and_holds_its_sections_with_their_headers() {
+fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_headers() {
     let look = look();
     let (binder, mut cx) = draw(move |binder| {
         SidebarSet::new(
