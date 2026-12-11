@@ -77,7 +77,13 @@ pub(crate) struct Record {
     shown: std::sync::atomic::AtomicBool,
     /// The frame counters of the window, which the root of a window without a main page reports each frame to.
     frames: Arc<soksak_host::window_frames::WindowFrames>,
+    /// The background of a window without a main page, which the root of its GPUI window draws behind the workbench.
+    background: Background,
 }
+
+/// The background colour of a window without a main page, which `set_background` stores and the root of the GPUI window reads in
+/// each frame.
+pub(crate) type Background = Arc<Mutex<Option<port::Color>>>;
 
 unsafe impl Send for Record {}
 unsafe impl Sync for Record {}
@@ -92,8 +98,14 @@ impl Record {
             frames: Arc::new(soksak_host::window_frames::WindowFrames::new(label.clone())),
             root: Mutex::new(None),
             shown: std::sync::atomic::AtomicBool::new(false),
+            background: Arc::new(Mutex::new(None)),
             label,
         }
+    }
+
+    /// The background of the window that the root of its GPUI window draws.
+    pub(crate) fn background(&self) -> Background {
+        Arc::clone(&self.background)
     }
 
     /// The label of the window.
