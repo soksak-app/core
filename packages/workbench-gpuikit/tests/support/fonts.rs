@@ -42,6 +42,11 @@ impl Fonts {
         self.lines.lock().unwrap().contains_key(text)
     }
 
+    /// laid_lines returns the line texts that the text system shaped.
+    pub fn laid_lines(&self) -> Vec<String> {
+        self.lines.lock().unwrap().keys().cloned().collect()
+    }
+
     /// chosen returns the family and the fallbacks that stack takes over the families of the text system.
     pub fn chosen(&self, stack: &FontStack) -> (String, Vec<String>) {
         let (family, fallbacks) = stack.choose(&self.held.iter().cloned().collect());
