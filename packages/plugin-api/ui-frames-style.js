@@ -264,3 +264,6 @@ export const FRAMES_STYLE = `/* generated:begin modalHead by scripts/generate-co
 
 /** The height in points of the head of a layer, below which the body of the page of the view starts. */
 export const LAYER_HEAD_HEIGHT = 30;
+
+/** The alpha of the black backdrop of a dialog and of a modal, the chrome alpha scrim-alpha of the scrim of core. */
+export const SCRIM_ALPHA = 0.5;

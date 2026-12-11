@@ -359,6 +359,9 @@ export const FRAMES_STYLE = ${cssLiteral(framesCss)};
 
 /** The height in points of the head of a layer, below which the body of the page of the view starts. */
 export const LAYER_HEAD_HEIGHT = ${JSON.stringify(parseFloat(declaration.chrome["layer-head-h"]))};
+
+/** The alpha of the black backdrop of a dialog and of a modal, the chrome alpha scrim-alpha of the scrim of core. */
+export const SCRIM_ALPHA = ${JSON.stringify(Number(declaration.chrome["scrim-alpha"]))};
 `;
   return { [VIEW_UI_FILES.frames]: read(FRAMES_SOURCE), [VIEW_UI_FILES.framesStyle]: framesStyle, [VIEW_UI_FILES.shapes]: `${read(SHAPES_SOURCE)}\n${generatedBlock(read(SETTINGS_SHAPES), "settingsSurface")}`, [VIEW_UI_FILES.style]: style, [VIEW_UI_FILES.icons]: icons, [VIEW_UI_FILES.theme]: theme,
     [VIEW_UI_FILES.room]: read(ROOM_SOURCE), [VIEW_UI_FILES.roomStyle]: roomStyle,

@@ -7,7 +7,7 @@
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
 import { modalHeadElement, modalPlacesCaptionElement, modalPlacesElement, modalTitleElement, modalWaitingElement } from "./ui-frames.js";
-import { FRAMES_STYLE } from "./ui-frames-style.js";
+import { FRAMES_STYLE, SCRIM_ALPHA } from "./ui-frames-style.js";
 
 /** The name of the start value dialog of a modal, which no declared dialog has. */
 export const MODAL_DIALOG = "@modal";
@@ -20,14 +20,14 @@ const SIDES = [["right", "오른쪽 분할"], ["left", "왼쪽 분할"], ["botto
 
 // The margin of the card from the edges of the window, and the gap below the head.
 const FRAME_STYLE = `
-html { background: rgba(0, 0, 0, 0.5) !important; }
+html { background: rgba(0, 0, 0, var(--sok-scrim-alpha)) !important; }
 body {
   position: fixed !important; box-sizing: border-box !important; margin: 0 !important; width: auto !important; height: auto !important;
   top: var(--sok-modal-top, 72px) !important; left: var(--sok-modal-side) !important; right: var(--sok-modal-side) !important;
   bottom: var(--sok-modal-bottom) !important; overflow: hidden !important; transform: translateZ(0);
   background: var(--bg, Canvas); border: 1px solid var(--edge, rgba(128, 128, 128, 0.4)); border-top: 0; border-radius: 0 0 10px 10px;
 }
-:root { --sok-modal-side: max(16px, 5vw); --sok-modal-bottom: max(16px, 5vh); --sok-modal-head-top: max(16px, 5vh); }
+:root { --sok-modal-side: max(16px, 5vw); --sok-modal-bottom: max(16px, 5vh); --sok-modal-head-top: max(16px, 5vh); --sok-scrim-alpha: ${SCRIM_ALPHA}; }
 sok-modal-frame {
   position: fixed; display: block; z-index: 2147483647; top: var(--sok-modal-head-top); left: var(--sok-modal-side);
   right: var(--sok-modal-side);
