@@ -5420,7 +5420,7 @@ function rustMark(component) {
     lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
   }
   lines.push(`        let size = ${rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`)};`,
-    `        let icon = crate::components::Icon::new(self.${icon}.clone(), size, color).drawn(${JSON.stringify(stroke)});`);
+    `        let icon = crate::components::Icon::new(self.${icon}.clone(), size).text_color(color).drawn(${JSON.stringify(stroke)});`);
   if (element !== null) {
     // A named mark draws its icon, turning or still, and wraps it in the Bound of its name while it has one.
     lines.push(...(turn === undefined ? ["        let mark = div().flex_none().child(icon).into_any_element();"] : [
@@ -13757,7 +13757,7 @@ function rustRadios(component) {
   }
   lines.push(
     "                .when_some(option.icon, |radio, icon| {",
-    `                    radio.child(Icon::new(icon, d.length(${JSON.stringify(itemLook.icon ?? "set-menu-icon")}), ink))`,
+    `                    radio.child(Icon::new(icon, d.length(${JSON.stringify(itemLook.icon ?? "set-menu-icon")})).text_color(ink))`,
     "                })",
     "                .child(",
     "                    div()",
@@ -13824,7 +13824,7 @@ function rustSelect(component) {
   const sideCalls = (padding) => paddingSides(padding ?? ["u-0"]).flatMap((side, at) => (side === "u-0" ? [] : [`.${["pt", "pr", "pb", "pl"][at]}(${length(side)})`]));
   const listPadding = paddingSides(listLook.padding ?? ["u-0"]);
   const listSides = listPadding.every((side) => side === listPadding[0]) ? (listPadding[0] === "u-0" ? [] : [`.p(${length(listPadding[0])})`]) : sideCalls(listLook.padding);
-  const icon = (part, ink) => `Icon::new(${JSON.stringify(part.icon)}, ${length(part.size)}, ${ink}).drawn(${JSON.stringify(part.stroke)})`;
+  const icon = (part, ink) => `Icon::new(${JSON.stringify(part.icon)}, ${length(part.size)}).text_color(${ink}).drawn(${JSON.stringify(part.stroke)})`;
   const font = (value) => (value === undefined ? [] : [`.stack_font(&FontStack::declared(d.token(${JSON.stringify(value)})))`]);
   const { gap: hintGap, ...hintText } = item.hint ?? {};
   const shadow = listLook.shadow;
@@ -14147,7 +14147,7 @@ function rustSelect(component) {
     `                            .w(${length(item.check.size)})`,
     "                            .when(on, |mark| {",
     "                                mark.child(",
-    `                                    Icon::new(${JSON.stringify(item.check.icon)}, ${length(item.check.size)}, ${color(item.check.color)})`,
+    `                                    Icon::new(${JSON.stringify(item.check.icon)}, ${length(item.check.size)}).text_color(${color(item.check.color)})`,
     `                                        .drawn(${JSON.stringify(item.check.stroke)}),`,
     "                                )",
     "                            }),",
@@ -14863,7 +14863,7 @@ function rustIconComponent(component) {
     if (hover.look.background !== undefined) lines.push(...rustLetLines("background", rustColor(component, hover.look.background)));
   }
   if (!scaled) lines.push(`        let size = ${length(icon.size)};`,
-    `        let icon = crate::components::Icon::new(self.${component.parts.icon}, size, color).${icon.half === undefined ? "drawn" : "head"}(${JSON.stringify(icon.stroke)});`);
+    `        let icon = crate::components::Icon::new(self.${component.parts.icon}, size).text_color(color).${icon.half === undefined ? "drawn" : "head"}(${JSON.stringify(icon.stroke)});`);
   lines.push(
     // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
     ...rustAccessibleLines(component, "button", `self.${text.name}.clone()`, ["            .track_focus(&focus)", "            .cursor_pointer()",
@@ -15000,12 +15000,10 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
   if (child.kind === "icon") {
     const size = rustLength(child.look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
     const tint = child.look.color === undefined ? fill : rustColor(component, child.look.color);
-    const args = [`self.${child.icon}.clone()`, size, tint];
-    const icon = `crate::components::Icon::new(${args.join(", ")})`;
-    const calls = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...tail];
-    if (indent + `${icon}${calls.join("")}`.length <= 100 && (calls.length < 2 || `${icon}${calls.join("")}`.length <= 60)) return [`${icon}${calls.join("")}`];
-    if (indent + icon.length <= 100) return [icon, ...calls.map((call) => `    ${call}`)];
-    return ["crate::components::Icon::new(", ...args.map((arg) => `    ${arg},`), ")", ...calls];
+    // The icon takes the color of its look from the block, as the Icon of components.rs draws no color of its own (F1987-70.10).
+    const icon = `crate::components::Icon::new(self.${child.icon}.clone(), ${size})`;
+    const calls = [`.text_color(${tint})`, `.drawn(${JSON.stringify(child.look.stroke)})`, ...tail];
+    return [icon, ...calls.map((call) => `    ${call}`)];
   }
   if (child.kind === "svg") {
     const size = rustLength(child.look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
@@ -16033,7 +16031,7 @@ function rustNamedIcon(component) {
     "        let id = ElementId::Name(format!(\"{}/{}\", self.name, self.key).into());",
     `        let image = crate::components::accessible(div().id(id), "img", self.${label}.clone())`,
     `            .tipped(self.${label}, self.look)`,
-    `            .child(Icon::new(icon, size, color).drawn(${JSON.stringify(stroke)}));`,
+    `            .child(Icon::new(icon, size).text_color(color).drawn(${JSON.stringify(stroke)}));`,
     "        Bound::new(self.binder, self.name, image).role(\"img\")",
     "    }",
     "}",
@@ -16066,7 +16064,7 @@ function rustIconPart(component) {
       "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
       `        let size = ${length};`,
       `        let color = ${rustColor(component, color)};`,
-      "        let icon = crate::components::Icon::new(self.icon, size, color);",
+      "        let icon = crate::components::Icon::new(self.icon, size).text_color(color);",
       `        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`,
       "    }",
       "}",
@@ -16109,7 +16107,7 @@ function rustIconPart(component) {
       "        };",
       `        let ${overLooks(component).length > 0 ? "mut " : ""}color = ${rustColor(component, color)};`,
       ...overLooks(component).flatMap((each) => [`        if ${each.rust} {`, `            color = ${rustColor(component, each.look.color)};`, "        }"]),
-      "        let icon = crate::components::Icon::new(icon, size, color);",
+      "        let icon = crate::components::Icon::new(icon, size).text_color(color);",
       ...(turn === undefined ? [] : [
         `        if &*self.${field} == ${JSON.stringify(turn.value)} && !self.reduce_motion {`,
         "            use gpui_kit::AnimationExt as _;",
@@ -16140,7 +16138,7 @@ function rustIconPart(component) {
       "}",
     ].join("\n");
   }
-  const made = `crate::components::Icon::new(${JSON.stringify(icon)}, size, color)`;
+  const made = `crate::components::Icon::new(${JSON.stringify(icon)}, size).text_color(color)`;
   return [
     ...rustDoc("", `${type} is ${component.summary}.`),
     "#[derive(IntoElement)]",
@@ -16159,8 +16157,7 @@ function rustIconPart(component) {
     `        let size = ${length};`,
     `        let color = ${rustColor(component, color)};`,
     // rustfmt breaks the arguments of the Icon over their own lines while the call reaches the 100 columns of a line.
-    ...(`        let icon = ${made};`.length <= 100 ? [`        let icon = ${made};`]
-      : ["        let icon = crate::components::Icon::new(", `            ${JSON.stringify(icon)},`, "            size,", "            color,", "        );"]),
+    `        let icon = ${made};`,
     `        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`,
     "    }",
     "}",
@@ -16636,10 +16633,9 @@ function rustTextComponent(component) {
       const end = at === childrenOf(component).length - 1 ? ";" : "";
       if (child.kind === "icon" && optionalIcon(component, child)) {
         const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
-        const icon = `crate::components::Icon::new(${child.icon}, ${size}, color).drawn(${JSON.stringify(child.look.stroke)})`;
-        const one = `                button.child(${icon})`;
-        // The child is one line while it fits; else the chain breaks its Icon over the lines of its arguments, as the formatter does.
-        const drawn = one.length <= 100 ? [one] : ["                button.child(", "                    crate::components::Icon::new(", ...[child.icon, size, "color"].map((arg) => `                        ${arg},`), "                    )", `                    .drawn(${JSON.stringify(child.look.stroke)}),`, "                )"];
+        const icon = `crate::components::Icon::new(${child.icon}, ${size}).text_color(color).drawn(${JSON.stringify(child.look.stroke)})`;
+        // The formatter lays the child out over its lines.
+        const drawn = [`                button.child(${icon})`];
         lines.push(`            .when_some(self.${child.icon}.clone(), |button, ${child.icon}| {`, ...drawn, `            })${end}`);
         return;
       }
@@ -16649,21 +16645,14 @@ function rustTextComponent(component) {
         const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
         // An icon of a color of its own draws in it, and an icon that turns turns by its angle while its flag is set (F1987-8.84).
         const tint = child.look.color === undefined ? "color" : rustColor(component, child.look.color);
-        const icon = `crate::components::Icon::new(self.${child.icon}.clone(), ${size}, ${tint})`;
-        // The hover color of the part colors the icon by the hover of the group of the part (F1987-7.38).
-        const grouped = hoverColor === undefined ? [] : [`.group_hover(${JSON.stringify(component.name)}, icon_hover)`];
+        const icon = `crate::components::Icon::new(self.${child.icon}.clone(), ${size})`;
+        // The hover color of the part colors the icon by the hover of the group of the part (F1987-7.38); the block writes both colors,
+        // as the Icon of components.rs draws no color of its own (F1987-70.10).
+        const grouped = hoverColor === undefined ? [] : [`.when_some(icon_hover, |icon, hover| icon.group_hover(${JSON.stringify(component.name)}, move |style| style.text_color(hover)))`];
         const turned = child.look.turn === undefined ? [] : [`.turned(self.${flagOf(component, child.look.turn.state).name}, ${child.look.turn.angle}.)`];
-        const drawn = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped, ...turned].join("");
-        // rustfmt breaks the arguments of the Icon over their own lines while the call reaches the 100 columns of a line.
-        const args = [`self.${child.icon}.clone()`, size, tint];
-        if (`            .child(${icon}${drawn})${end}`.length <= 100) lines.push(`            .child(${icon}${drawn})${end}`);
-        else if (`                ${icon}${drawn},`.length <= 100) lines.push("            .child(", `                ${icon}${drawn},`, `            )${end}`);
-        else if (`                ${icon}`.length < 100) lines.push("            .child(", `                ${icon}`, `                    ${drawn},`, `            )${end}`);
-        else {
-          const calls = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped, ...turned];
-          lines.push("            .child(", "                crate::components::Icon::new(", ...args.map((arg) => `                    ${arg},`), "                )",
-            ...calls.map((call, index) => `                ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
-        }
+        const calls = [`.text_color(${tint})`, `.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped, ...turned];
+        // rustfmt lays the chain out over its lines.
+        lines.push("            .child(", `                ${icon}`, ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
         return;
       }
       if (child.kind === "svg") {

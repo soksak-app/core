@@ -32,7 +32,6 @@ pub mod components_setup;
 pub mod components_sidebar;
 pub mod components_spec;
 pub mod components_spec_kinds;
-pub mod components_tabs;
 pub mod components_top;
 pub mod components_work;
 pub mod contributions;

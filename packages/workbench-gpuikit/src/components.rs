@@ -765,25 +765,10 @@ pub fn hovered(
     (now, listener)
 }
 
-/// pop_shadow returns the shadow of the popover of the design, `.set-pop`: black at `set-pop-shadow-opacity`, `set-pop-shadow-y`
-/// below the surface and blurred by `set-pop-shadow-blur`.
-pub fn pop_shadow() -> BoxShadow {
-    let d = declarations();
-    BoxShadow {
-        color: Hsla::from(gpui_kit::rgba(0x000000ff)).opacity(d.number("set-pop-shadow-opacity")),
-        offset: point(px(0.), d.length("set-pop-shadow-y")),
-        blur_radius: d.length("set-pop-shadow-blur"),
-        spread_radius: px(0.),
-        inset: false,
-    }
-}
-
 /// Tooltip is the tooltip of an element, the `title` of the page workbench, which the web view draws as the tooltip of the platform
 /// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the popup `gpui_base::Tooltip`, which gives the role
-/// `tooltip`, in the frame of the popover of the design, the border of the theme width in edge, the radius `set-pop-r`, the fill card
-/// and the shadow of [pop_shadow], around its text in fg at the small text size with the line height `line-height-tight`, inside
-/// the padding `u-2` above and below and `u-4` at the sides, one line for each line of the text. An element takes it through
-/// [Tipped], so GPUI shows it at the pointer after its delay and hides it on a leave, a press, a scroll and a key press.
+/// `tooltip`, around TooltipFrame of the spec, the frame of the popover of the design around its text (F1987-70.10). An element takes it
+/// through [Tipped], so GPUI shows it at the pointer after its delay and hides it on a leave, a press, a scroll and a key press.
 pub struct Tooltip {
     text: SharedString,
     look: Look,
@@ -791,23 +776,10 @@ pub struct Tooltip {
 
 impl Render for Tooltip {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
-        let size = self.look.text("text-small-at-base");
-        TooltipBase::new("tooltip")
-            .py(d.length("u-2"))
-            .px(d.length("u-4"))
-            .border(p.bw)
-            .border_color(p.edge)
-            .rounded(d.length("set-pop-r"))
-            .bg(p.card)
-            .shadow(vec![pop_shadow()])
-            .text_size(size)
-            .line_height(px(f32::from(size) * d.number("line-height-tight")))
-            .text_color(p.fg)
-            .whitespace_nowrap()
-            .child(self.text.clone())
-            .test_text(self.text.clone())
+        TooltipBase::new("tooltip").child(crate::components_chrome::TooltipFrame::new(
+            self.text.clone(),
+            self.look.unframed(),
+        ))
     }
 }
 
@@ -1339,27 +1311,28 @@ pub fn drawn_icon(name: &str, stroke: &str) -> String {
     format!("{ICON_PATH}{stroke}/{name}.svg")
 }
 
-/// Icon is a declared icon in a square of the side size, drawn in the color color.
+/// Icon is a declared icon in a square of the side size. It draws no color of its own: its caller, a generated block of the spec, gives
+/// it the color of its look through [Styled], as `text_color`, which the svg of the icon paints (F1987-70.10).
 #[derive(IntoElement, Clone, Debug, PartialEq)]
 pub struct Icon {
     name: SharedString,
     size: Pixels,
-    color: Rgba,
     path: SharedString,
-    hover: Option<(SharedString, Rgba)>,
+    style: gpui_kit::StyleRefinement,
+    hover: Option<(SharedString, gpui_kit::StyleRefinement)>,
     turn: f32,
 }
 
 impl Icon {
     /// new returns the declared icon name. The name must be an icon of `workbench.json`.
-    pub fn new(name: impl Into<SharedString>, size: Pixels, color: Rgba) -> Self {
+    pub fn new(name: impl Into<SharedString>, size: Pixels) -> Self {
         let name = name.into();
         declarations().icon(&name);
         Self {
             path: format!("{ICON_PATH}{name}.svg").into(),
             name,
             size,
-            color,
+            style: gpui_kit::StyleRefinement::default(),
             hover: None,
             turn: 0.,
         }
@@ -1372,10 +1345,14 @@ impl Icon {
         self
     }
 
-    /// group_hover colors the icon color while the pointer is over the element of the group group, as the hover of a part colors its
-    /// label; no color keeps the color of the icon.
-    pub fn group_hover(mut self, group: impl Into<SharedString>, color: Option<Rgba>) -> Self {
-        self.hover = color.map(|color| (group.into(), color));
+    /// group_hover gives the icon the style that style refines while the pointer is over the element of the group group, as the hover
+    /// of a part colors its label; the caller writes that style from its look.
+    pub fn group_hover(
+        mut self,
+        group: impl Into<SharedString>,
+        style: impl FnOnce(gpui_kit::StyleRefinement) -> gpui_kit::StyleRefinement,
+    ) -> Self {
+        self.hover = Some((group.into(), style(gpui_kit::StyleRefinement::default())));
         self
     }
 
@@ -1399,19 +1376,22 @@ impl Icon {
     }
 }
 
+impl Styled for Icon {
+    fn style(&mut self) -> &mut gpui_kit::StyleRefinement {
+        &mut self.style
+    }
+}
+
 impl RenderOnce for Icon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        svg()
-            .path(self.path)
-            .flex_none()
-            .size(self.size)
-            .text_color(self.color)
-            .when_some(self.hover, |icon, (group, color)| {
-                icon.group_hover(group, move |style| style.text_color(color))
-            })
-            .when(self.turn != 0., |icon| {
-                icon.with_transformation(Transformation::rotate(radians(self.turn.to_radians())))
-            })
+        let mut icon = svg().path(self.path).flex_none().size(self.size);
+        icon.style().refine(&self.style);
+        icon.when_some(self.hover, |icon, (group, hover)| {
+            icon.group_hover(group, move |style| hover)
+        })
+        .when(self.turn != 0., |icon| {
+            icon.with_transformation(Transformation::rotate(radians(self.turn.to_radians())))
+        })
     }
 }
 
