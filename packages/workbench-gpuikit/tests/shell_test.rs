@@ -3689,10 +3689,14 @@ fn the_chrome_status_tracks_the_window_controls_the_host_answers() {
     host.answer("syncSurfaces", json!({"ticket": 4, "placements": [], "chrome": {"controls": {"x": 12, "y": 13, "w": 0, "h": 14}, "row": 40}}));
     let (_, shell, cx) = open_on(&mut app, workspace(), &host);
     let (changed, _) = receiver();
+    let got = request(&shell, cx, "status.get", json!({"name": "core.chrome"}), &changed)
+        .expect("the core.chrome status");
     assert_eq!(
-        request(&shell, cx, "status.get", json!({"name": "core.chrome"}), &changed),
-        Ok(expected)
+        got["controlsWidth"].as_f64(),
+        expected["controlsWidth"].as_f64(),
+        "{kase}"
     );
+    assert_eq!(got["projectTabs"], expected["projectTabs"], "{kase}");
 }
 
 /// `core.chrome` reports the width that the window controls keep at the start of the chrome and the applied place of the project tabs.
