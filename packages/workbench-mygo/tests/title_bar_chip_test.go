@@ -52,14 +52,15 @@ func TestTheSettingsChipIsTheDesignHeight(t *testing.T) {
 	}
 }
 
-// The tools of the title bar are 2 points apart (the design .tb-tools gap): the bell follows the settings tool with that gap.
+// The tools of the title bar are 2 points apart (the design .tb-tools gap), and the bell keeps its margin of 2 before it (the design
+// .tb-bell margin-left, chromeBell start u-1 of docs/spec/components/menu.json, F1987-7.14): the bell follows the settings tool by 4.
 func TestTheTitleToolsGapIsTheDesignTwo(t *testing.T) {
 	f, _, _ := twoProjects(t)
 	settings := element(t, f.tester, "core.chrome.settings", "")
 	bell := element(t, f.tester, "core.chrome.notices", "")
 	gap := bell.Bounds.X - (settings.Bounds.X + settings.Bounds.W)
-	if gap < 1.5 || gap > 2.5 {
-		t.Fatalf("the bell follows the settings tool with a gap of %v points, want the design gap 2", gap)
+	if gap < 3.5 || gap > 4.5 {
+		t.Fatalf("the bell follows the settings tool with a gap of %v points, want the design gap 2 and the bell margin 2", gap)
 	}
 }
 

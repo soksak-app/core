@@ -255,6 +255,10 @@ func (s *Shell) keyboardTarget() *string {
 	if _, seated := s.surfaces.drawn[id]; !seated {
 		return nil
 	}
+	// A spec surface has no view, so the window draws its tree and the workbench keeps the keyboard (docs/spec/spec-renderer.md#seats-without-a-view).
+	if s.specMountedSurface(id) {
+		return nil
+	}
 	return &id
 }
 

@@ -50,6 +50,8 @@ type surfaceHost struct {
 	storedHost
 	// now is the clock of the window, which only a test moves.
 	now time.Time
+	// records are the error records that the test declares before the window starts (shellFixture.declared).
+	records []shownRecord
 	// window is the state of the window that core.window.workbench reads.
 	window          workbench.WindowView
 	windowReads     int
@@ -158,9 +160,6 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 	table := h.table()
 	// The host restarts the view of a surface; a test that follows the restarts serves the call in extra.
 	table["viewReload"] = func(context.Context, json.RawMessage) (any, error) { return nil, nil }
-	for name, call := range h.extra {
-		table[name] = call
-	}
 	table["syncSurfaces"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		if h.syncFailure != nil {
 			return nil, h.syncFailure
@@ -344,6 +343,10 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 	for name, call := range h.calls {
 		table[name] = call
 	}
+	// The calls of extra replace those of this table, as a test that serves a call itself means (setTheme of a refused theme).
+	for name, call := range h.extra {
+		table[name] = call
+	}
 	sync := table["syncSurfaces"]
 	table["syncSurfaces"] = func(ctx context.Context, argument json.RawMessage) (any, error) {
 		var request struct {
@@ -465,7 +468,7 @@ func surfaceShellOn(t testing.TB, document string, stored *surfaceHost) *shellFi
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &shellFixture{t: t, host: &stored.storedHost, pending: make(steps, 256)}
+	f := &shellFixture{t: t, host: &stored.storedHost, pending: make(steps, 256), declared: slices.Clone(stored.records)}
 	shell, err := workbench.NewShell(workbench.ShellOptions{
 		Now:         func() time.Time { return stored.now },
 		Detaching:   func() []string { return nil },
@@ -1538,8 +1541,15 @@ func TestARecoveredPlacementLeavesAnotherError(t *testing.T) {
 	f.shell.Registry().RunLater("core.card.add-tab", raw, func(any, error) {})
 	f.shownErrors()
 	f.shownErrors()
-	if got, text := f.newestNotice(); !strings.HasSuffix(text, "the host refused the declaration") {
-		t.Fatalf("after the placement that succeeded the banner holds %s", got)
+	// The shown notices are those of core.toasts: the declaration error stays and the placement failure is withdrawn. The center keeps
+	// every entry, and the warning of the missing plugin of the left sidebar is one of them (docs/spec/notifications.md#places).
+	titles := []string{}
+	for _, toast := range f.toasts() {
+		titles = append(titles, toast.Title)
+	}
+	if !slices.ContainsFunc(titles, func(title string) bool { return strings.HasPrefix(title, "surface tab-") }) ||
+		slices.Contains(titles, "surface presentation failed") {
+		t.Fatalf("after the placement that succeeded the toasts are %q, want the declaration error and no placement failure", titles)
 	}
 }
 

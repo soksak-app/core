@@ -161,8 +161,14 @@ func TestASpecTabIsReadyOnceItsSurfaceMounts(t *testing.T) {
 			t.Fatalf("core.surfaces shows the spec tab %v", row)
 		}
 	}
-	if texts := strings.Join(w.f.tester.Texts(), "\n"); strings.Contains(texts, "불러오는 중") {
-		t.Fatalf("the card status of the spec tab shows loading: %q", texts)
+	// The window also holds a view tab of textprobe, whose card shows loading until its view is ready; the status line of the card of
+	// the spec tab shows none.
+	node, ok := exposedNode(w.f.tester.ElementTree(), "core.card.status", cardOfTab(t, w, tab))
+	if !ok {
+		t.Fatalf("the card of the spec tab %s draws no status line", tab)
+	}
+	if text := nodeText(node); strings.Contains(text, "불러오는 중") {
+		t.Fatalf("the card status of the spec tab shows loading: %q", text)
 	}
 }
 
@@ -199,9 +205,13 @@ func TestASpecTabPlacedAsALayerDrawsItsTree(t *testing.T) {
 
 // A hidden tab keeps its surface, so a hidden spec tab stays mounted and the service is told of it.
 func TestAHiddenSpecTabStaysMounted(t *testing.T) {
-	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	// core.card.add-tab adds a second tab of the plugin to the card, where core.layout.open would select the equal first tab
+	// (docs/spec/cli.md#acting-on-a-layout); the shell registers the card operations with its tab ports.
+	stored := &surfaceHost{}
+	stored.tabs = specTabPorts(&clock{})
+	w := newServiceWindowOf(t, stored, specHostDocument(t, t.TempDir()))
 	first := pluginTab(t, w.f, "boxprobe")
-	if err := w.f.runQuiet("core.layout.open", map[string]any{"card": cardOfTab(t, w, first), "plugin": "boxprobe"}); err != nil {
+	if err := w.f.runQuiet("core.card.add-tab", map[string]any{"card": cardOfTab(t, w, first), "plugin": "boxprobe"}); err != nil {
 		t.Fatal(err)
 	}
 	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
@@ -237,22 +247,40 @@ func TestAnElementOfAnInertSpecSurfaceRefusesAnAct(t *testing.T) {
 // A spec surface has no view, so no syncSurfaces request holds it, shown or hidden, while the services of the window stay
 // placed (docs/spec/spec-renderer.md#seats-without-a-view).
 func TestASpecSurfaceIsNeverGivenToSyncSurfaces(t *testing.T) {
+	// core.card.add-tab adds a second tab of the plugin to the card, where core.layout.open would select the equal first tab
+	// (docs/spec/cli.md#acting-on-a-layout); the shell registers the card operations with its tab ports.
 	stored := &surfaceHost{}
+	stored.tabs = specTabPorts(&clock{})
 	w := newServiceWindowOf(t, stored, specHostDocument(t, t.TempDir()))
 	first := pluginTab(t, w.f, "boxprobe")
-	if err := w.f.runQuiet("core.layout.open", map[string]any{"card": cardOfTab(t, w, first), "plugin": "boxprobe"}); err != nil {
+	if err := w.f.runQuiet("core.card.add-tab", map[string]any{"card": cardOfTab(t, w, first), "plugin": "boxprobe"}); err != nil {
 		t.Fatal(err)
 	}
 	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	// A spec surface draws its empty placeholder until the first applied ui.state (docs/spec/plugin-ui.md#surface-state).
+	// The added tab is shown and the first is hidden, so the state goes to each mounted surface and the shown one draws it.
+	for _, mounted := range w.pushedOf(boxService, "ui.mounted") {
+		data, _ := mounted["data"].(map[string]any)
+		w.mustCall(boxService, "boxprobe", "ui.state", map[string]any{"surface": data["surface"], "revision": 1, "state": map[string]any{"title": "hello"}})
+	}
 	if _, ok := drawnText(w, "boxprobe.title"); !ok {
 		t.Fatal("the window draws no element boxprobe.title of the spec surface")
 	}
 	if !stored.holds(boxService) {
 		t.Fatalf("the last syncSurfaces does not hold the service %s", boxService)
 	}
+	// The sections of boxprobe in the right sidebar are views (composition view), which the host holds; only the tabs are spec surfaces.
+	spec := map[any]bool{}
+	for _, mounted := range w.pushedOf(boxService, "ui.mounted") {
+		data, _ := mounted["data"].(map[string]any)
+		spec[data["surface"]] = true
+	}
+	if len(spec) != 2 || !spec[first] {
+		t.Fatalf("ui.mounted names %v, want the hidden tab %s and the new one", spec, first)
+	}
 	for index, request := range stored.requests {
 		for _, item := range request["surfaces"].([]any) {
-			if surface := item.(map[string]any); surface["plugin"] == "boxprobe" && surface["id"] != boxService {
+			if surface := item.(map[string]any); spec[surface["id"]] {
 				t.Fatalf("syncSurfaces %d holds the spec surface %v", index, surface["id"])
 			}
 		}
