@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::application_log::log_failure;
 use crate::exposure;
 use crate::framework::Color;
+use crate::framework::Manager;
 use crate::framework::{LogicalPosition, LogicalSize, Webview, WebviewBuilder, WebviewUrl, Window};
 use crate::platform;
 use crate::surfaces::{PageFocus, isolate_webview};
