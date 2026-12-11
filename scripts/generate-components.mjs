@@ -271,7 +271,7 @@ const BODY_LOOK_KEYS = Object.freeze(["fill", "color", "text", "padding", "layer
 // chrome z-index, as the rail outline that joins the focused card with its window sidebars (F1987-32.12).
 const OUTLINE_LOOK_KEYS = Object.freeze(["color", "layer"]);
 // The look of an icon part: the declared icon, its named stroke, its size and its color.
-const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color"]);
+const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color", "layout"]);
 // A handle is the name of a holder, a button that fills the room of the holder outside its controls and carries its gestures: a press, a
 // double press and a drag, as the name of a group card in its header (F1987-8.36).
 // A border draws the edge of the box that holds it, which its caller places and sizes, as the line around the stage (F1987-8.35).
@@ -3061,6 +3061,9 @@ export function readSpec(spec, declaration) {
         share("gap", component.look.gap);
       } else metric(name, "size", size, "the look");
       color("the look", component.look.color);
+      if (component.look.layout !== undefined && !["inline-flex", "inline-grid"].includes(component.look.layout)) {
+        refuse(name, `layout ${component.look.layout} is not inline-flex or inline-grid`);
+      }
       if (component.states.length > 0) refuse(name, "an icon has no state");
       // A modifier of the choice of a table colors the icon of a value, as the token of the kind of a notice (F1987-12.18).
       for (const modifier of component.modifiers ?? []) {
@@ -9592,7 +9595,7 @@ function pageIconPartRules(component) {
   // the gap of its look to the name after it (F1987-34.37).
   if (component.parts.text !== undefined) {
     const holders = Object.entries(component.targets.page.holders ?? {});
-    return [`${selector}{display:inline-flex;flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
+    return [`${selector}{display:${component.look.layout ?? "inline-flex"};flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
       `${selector} > svg{width:var(--fill);height:var(--fill)}`,
       ...holders.map(([holder, { text, gap }]) => `.${holder} ${selector}{--activity-text:var(--${text});--activity-holder-gap:var(--${gap})}`),
       ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`)].join("\n");

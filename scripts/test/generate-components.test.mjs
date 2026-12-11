@@ -2333,6 +2333,15 @@ test("frame, group and head components create their tagged page elements", () =>
 });
 
 
+test("a named icon declares its page inline layout", () => {
+  const activity = repositorySpec().find((component) => component.name === "activityIcon");
+  const component = { ...activity, look: { ...activity.look, layout: "inline-grid" } };
+  const output = writerOf("page", 1)(component);
+  assert.match(output, /\.activity\{[^}]*display:inline-grid;/);
+  assert.throws(() => readSpec({ components: [{ ...component, look: { ...component.look, layout: "block" } }] }, DECLARATION), /layout block is not inline-flex or inline-grid/);
+});
+
+
 test("a group card fills its body by its level and fades the focus mark of its frame by the levels up to the focused card", () => {
   const spec = { name: "sampleGroup", family: "card", summary: "a group", element: null, role: null, params: [], parts: { kind: "group" },
     look: { head: "card", line: { gap: "edge", seam: "rule" }, body: { of: "bg", into: "card", fade: "group-fill-fade" }, frame: "edge", owned: "rail", focus: "focus", focusFade: "group-focus-fade" },
