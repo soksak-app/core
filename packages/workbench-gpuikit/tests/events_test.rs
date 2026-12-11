@@ -53,7 +53,7 @@ fn open(
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "log" => {
             let mut host = host.lock().expect("the host");
-            host.logs.push(argument["request"].clone());
+            host.logs.push(argument.clone());
             match host.refuse.take() {
                 Some(refusal) => Err(refusal),
                 None => Ok(Value::Null),

@@ -191,7 +191,7 @@ impl Model {
 }
 
 /// send delivers events, the events of the start start, to the writer of the host with the request `{action: "batch", events}` of
-/// the host call `log`.
+/// the host call `log`, which is the argument itself, as the host takes it.
 pub fn send(calls: &Calls, start: &str, events: Vec<Event>) -> Result<(), String> {
     let events: Vec<Value> = events
         .into_iter()
@@ -202,9 +202,5 @@ pub fn send(calls: &Calls, start: &str, events: Vec<Event>) -> Result<(), String
             })
         })
         .collect();
-    calls(
-        "log",
-        json!({"request": {"action": "batch", "events": events}}),
-    )
-    .map(drop)
+    calls("log", json!({"action": "batch", "events": events})).map(drop)
 }
