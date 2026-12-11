@@ -320,6 +320,15 @@ func noticeSpacer(c *ui.Context) {
 
 // generated:end noticeSpacer
 
+// generated:begin noticeGroups by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeGroups draws the column of groups of entries in the notice center: a row of no element name, and children draws its items.
+func (s *Shell) noticeGroups(c *ui.Context, children func()) {
+	ui.Column(c).FillWidth().Children(children)
+}
+
+// generated:end noticeGroups
+
 // generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeGroup draws a group of the notice center: its label row above its entries: a row of no element name, and children draws its items.

@@ -5,7 +5,7 @@ import { bind, mark } from "./commands.js";
 import { designIcon } from "./icons.js";
 import { showError } from "./shown-errors.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFilterElement, noticeFiltersElement, noticeFootApply, noticeFootElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadApply, noticeHeadButtonElement, noticeHeadElement, noticeHeadGearElement, noticeHeadingElement, noticeMetaElement, noticePanelApply, noticePanelElement, noticePanelPlace, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastStackUpdate, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFilterElement, noticeFiltersElement, noticeFootApply, noticeFootElement, noticeFootTextElement, noticeGroupElement, noticeGroupLabelElement, noticeGroupNameElement, noticeGroupsElement, noticeHeadApply, noticeHeadButtonElement, noticeHeadElement, noticeHeadGearElement, noticeHeadingElement, noticeMetaElement, noticePanelApply, noticePanelElement, noticePanelPlace, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastStackUpdate, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
@@ -288,13 +288,13 @@ export function mountNoticeView(document, store) {
     const quietButton = controlsToggleElement(document, { name: "core.notices.quiet", label: "조용히", now: quiet });
     bind(quietButton, "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
     filters.append(noticeQuietLabelElement(document, { text: "조용히" }), quietButton);
-    const groups = noticeCenterGroups(document);
+    const groups = noticeGroupsElement(document);
     const shownEntries = entries.filter((e) => status.filter === "all" || (status.filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress"));
     const order = ["progress", ...new Set(shownEntries.map((e) => e.group).filter((g) => g !== "progress"))];
     for (const group of order) {
       const entries = shownEntries.filter((e) => e.group === group);
       if (entries.length === 0) continue;
-      const section = noticeCenterGroup(document);
+      const section = noticeGroupElement(document);
       const label = noticeGroupLabelElement(document);
       // default: an earlier day has no label, so its group id, the day, is its label.
       label.append(noticeGroupNameElement(document, { text: GROUP_LABEL[group] ?? group }));

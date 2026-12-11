@@ -842,9 +842,14 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 .notice-center__spacer{flex:1 1 auto}
 /* generated:end noticeSpacer */
 
+
+/* generated:begin noticeGroups by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__groups{display:flex;flex-direction:column;width:var(--fill)}
+/* generated:end noticeGroups */
 /* generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__group{display:flex;flex-direction:column;width:var(--fill)}
 /* generated:end noticeGroup */
+
 
 /* generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-line__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--focus)}

@@ -622,6 +622,22 @@ test("the page factories of the notice pieces draw the tags of the hand-written 
   }
 });
 
+test("the notice group wrappers are declared components in their families", async () => {
+  const notice = repositorySpec().filter((component) => component.family === "notice" && component.name.startsWith("noticeGroup"));
+  assert.ok(notice.some((component) => component.name === "noticeGroups"));
+  const factories = await import("../../packages/workbench/components-notice.js");
+  const doc = fakeDocument();
+  assert.equal(String(factories.noticeGroupsElement(doc)), '<div class="notice-center__groups"></div>');
+  assert.equal(String(factories.noticeGroupElement(doc)), '<section class="notice-center__group"></section>');
+});
+
+test("the page notice view uses generated group wrappers", () => {
+  const source = read("packages/workbench/notice-view.js");
+  assert.match(source, /noticeGroupsElement\(document\)/);
+  assert.match(source, /noticeGroupElement\(document\)/);
+  assert.doesNotMatch(source, /noticeCenterGroups|noticeCenterGroup/);
+});
+
 test("the page rules of the notice pieces draw the values of the .notice-center rules", () => {
   // The weights are the chrome metric notice-title-weight and the step weight-strong, which hold the 650 and the 600 of the design.
   assert.equal(DECLARATION.chrome["notice-title-weight"], "650");
