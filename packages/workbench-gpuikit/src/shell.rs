@@ -361,7 +361,8 @@ pub struct Model {
     /// app is the application update of the window: the candidate that the host read, the plugins that judge it and the operation
     /// of `core.app.update` ([application update](../../../docs/spec/installation.md#application-update)).
     pub app: AppUpdates,
-    /// controls_width is the width that the window controls keep at the start of the chrome bar.
+    /// controls_width is x + w of the window buttons that the host answered, as the first row leaves that width to them
+    /// ([window buttons](../../../docs/spec/hosts.md#window-buttons)). An answer without buttons keeps the last width.
     pub controls_width: f32,
     /// common holds the stored common settings, the members of `settings.json`; a key that it does not hold takes its declared
     /// default.
@@ -938,6 +939,21 @@ impl Model {
             None => self.projects.push(project),
         }
         self.take_opened(&id, opened?)
+    }
+
+    /// keep_controls stores x + w of the host's window-button area; a zero-width answer keeps the previous width
+    /// ([window buttons](../../../docs/spec/hosts.md#window-buttons)).
+    fn keep_controls(&mut self, controls: &Value) -> Result<(), String> {
+        let x = controls.get("x").and_then(Value::as_f64).ok_or_else(|| {
+            format!("window controls answer {controls}, which has no x coordinate")
+        })?;
+        let width = controls.get("w").and_then(Value::as_f64).ok_or_else(|| {
+            format!("window controls answer {controls}, which has no width")
+        })?;
+        if width > 0.0 {
+            self.controls_width = (x + width) as f32;
+        }
+        Ok(())
     }
 
     /// separate tells whether an open asks the host for a separate window: the opening mode `windows`
@@ -3428,6 +3444,18 @@ impl Shell {
         shell.read_plugins(cx);
         shell.read_roles(cx);
         shell.open_tab_states(cx);
+        shell.call_in_order(
+            "window-controls",
+            "window controls",
+            |calls| calls("windowControls", Value::Null),
+            |model, answer| {
+                if let Some(controls) = answer.get("controls") {
+                    model.keep_controls(controls)?;
+                }
+                Ok(())
+            },
+            cx,
+        );
         shell
     }
 
@@ -5240,7 +5268,7 @@ impl Shell {
                     }
                     shell.surfaces.placement_ended();
                     shell.last_placement = placed.clone().map(drop);
-                    shell.verifying.placed(&placed);
+                    shell.verifying.placed(&placed, &mut shell.model.controls_width);
                     match (&placed, &held) {
                         (Ok(_), Some(held)) => shell.view_regions.placed(true, |surface| {
                             held.surfaces.iter().any(|kept| kept["id"] == surface)

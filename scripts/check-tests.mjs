@@ -7948,6 +7948,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2159",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "controls_width: f32," },
+      { file: "packages/workbench-gpuikit/src/plane_verify.rs", symbol: "*controls_width = (controls.x + controls.w) as f32;" },
+      { file: "packages/workbench/index.html", symbol: "controlsWidth = at.x + at.w;" },
+      { file: "packages/workbench-mygo/src/chrome.go", symbol: "s.controlsWidth = float32(at.X + at.W)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/status-value-cases.test.mjs", id: "the page answers the recorded core.grid and core.chrome values of the one-card fixture" },
+      { file: "packages/workbench-mygo/tests/status_value_cases_test.go", id: "TestTheRecordedStatusValuesAreTheValuesCoreAnswers" },
+      { file: "packages/workbench-gpuikit/tests/shell_test.rs", id: "the_chrome_status_tracks_the_window_controls_the_host_answers" },
+    ],
+    expected: "The three workbenches report x + w of window buttons in core.chrome.controlsWidth from the start and preparations, keeping the last width when w is zero (F2159).",
+    levels: ["unit"],
+  },
+  {
     id: "F915",
     implementation: [
       { file: "scripts/test-discovery.mjs", symbol: "args: ['-test.list', list], cwd: pkg.dir, env: selectedEnv } });" },

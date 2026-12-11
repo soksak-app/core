@@ -64,8 +64,8 @@ const { installCoreExposure } = await import("../core-exposure.js");
 const { logGate, logPolicyOf } = await import("../log-gate.js");
 logGate.set(logPolicyOf({ lifecycle: "info" }));
 const { pageMemorySaver } = await import("./support/memory-saver.mjs");
-await installCoreExposure({ home: { state: () => null }, renames: { state: () => null }, chrome: () => null, drawn: async () => {},
-  memorySaver: await pageMemorySaver() });
+await installCoreExposure({ home: { state: () => null }, renames: { state: () => null },
+  chrome: () => ({ controlsWidth: 59, projectTabs: "top" }), drawn: async () => {}, memorySaver: await pageMemorySaver() });
 plane.onLayout((made, draw) => draw());
 plane.nameWindow("main");
 begin({ common: { "diagnostics.log": { lifecycle: "info" } }, open: [], projects: [{ id: "prj-aaaaaa", root: "/work/project", spaces: [
@@ -84,9 +84,9 @@ async function answer(name) {
   return reply.result;
 }
 
-// contract: status.values.grid-recorded-in-the-fixtures
-test("the page answers the recorded core.grid value of the one-card fixture as the case file records it", { timeout: 10000 }, async () => {
-  for (const kase of cases.filter((kase) => kase.scenario === "one-card" && kase.status === "core.grid")) {
+// contract: status.values.grid-recorded-in-the-fixtures, status.values.chrome-controls-width-is-the-window-button-end
+test("the page answers the recorded core.grid and core.chrome values of the one-card fixture", { timeout: 10000 }, async () => {
+  for (const kase of cases.filter((kase) => kase.scenario === "one-card" && ["core.grid", "core.chrome"].includes(kase.status))) {
     assert.deepEqual(await answer(kase.status), JSON.parse(kase.value), `${kase.name}: the page answers another value than the case records`);
   }
 });

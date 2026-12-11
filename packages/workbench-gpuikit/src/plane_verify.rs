@@ -135,9 +135,13 @@ impl Verifying {
     /// None for a placement that sent no request, or the failure of the placement. The answer seats the latest record: each surface
     /// that a visible placement of the answer names stands where the host applied it on the device pixels of the scale of that
     /// placement, a surface that an invisible placement names is invisible, and a surface that the answer does not name stays unseated,
-    /// which V7b names. The answer also gives the area of the window buttons (`chrome.controls`). A failed placement keeps its record
-    /// unanswered, so the rows that read the placement stay skipped, and states its failure.
-    pub fn placed(&mut self, end: &Result<Option<Value>, String>) {
+    /// which V7b names. The answer also gives the area of the window buttons (`chrome.controls`), whose x + w updates `controls_width`
+    /// when buttons are present. A failed placement keeps its record unanswered, so the rows that read the placement stay skipped, and states its failure.
+    pub fn placed(
+        &mut self,
+        end: &Result<Option<Value>, String>,
+        controls_width: &mut f32,
+    ) {
         self.since = None;
         let prepared = match end {
             Err(error) => {
@@ -150,6 +154,13 @@ impl Verifying {
         self.failure = None;
         if let Some(controls) = prepared.pointer("/chrome/controls").and_then(rect_of) {
             self.controls = Some(controls);
+        }
+        if let Some(controls) = prepared.pointer("/chrome/controls").and_then(rect_of)
+            && controls.w > 0.0
+        {
+            // `core.chrome.controlsWidth` follows the controls area in each preparation, like the page and mygo.
+            // (docs/spec/hosts.md#window-buttons)
+            *controls_width = (controls.x + controls.w) as f32;
         }
         let Some(mut record) = self.latest.clone() else {
             return;
