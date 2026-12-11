@@ -2,8 +2,7 @@
 // The settings module supplies the content and its state: mount(container) draws the content, front() tells whether the settings tab is in front,
 // and open() tells whether the window has a settings tab. Each is injected so that the chip depends on no module that does not yet export it.
 import { bind } from "./commands.js";
-import { chromeSettingsChipApply, chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, closedHintApply } from "./components-shell.js";
-import { closedHintOpen } from "./settings-components.js";
+import { chromeSettingsChipApply, chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement } from "./components-shell.js";
 
 /**
  * The value of body[data-screen]: the settings tab is a tab of the work screen, so while it is in front on the project home, the
@@ -17,7 +16,7 @@ export function screenOfWindow({ browsing, settingsFront }) {
  * Draws the chip into root and returns the state it draws. root holds the chip button and the close control; the content container is
  * the element that the settings module mounts into while the settings tab is in front.
  */
-export function createSettingsChip(root, container, { mount, front, open, hint = null }) {
+export function createSettingsChip(root, container, { mount, front, open }) {
   if (typeof mount !== "function" || typeof front !== "function" || typeof open !== "function") {
     throw new Error("the settings chip needs the mount, front and open functions of the settings module");
   }
@@ -31,18 +30,8 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
   bind(openButton, "core.settings.open", {});
   bind(closeButton, "core.settings.close", {});
   let mounted = false;
-  // A window that has closed its settings tab shows the hint on the work screen until the tab opens again (docs/spec/settings.md#opening-and-closing).
-  // Nothing is stored: the hint depends on whether this page has opened the tab, so a window that never opened it shows no hint.
-  let opened = false;
-  let closed = false;
-  if (hint) {
-    const reopen = closedHintOpen();
-    hint.replaceChildren();
-    closedHintApply(hint, { text: "설정이 닫혀 있다", children: [reopen] });
-    bind(reopen, "core.settings.open", {});
-  }
-  /** Draws the chip for the current state. The content is mounted once, the first time the settings tab is in front. work tells whether the work screen is in front, where the hint shows. */
-  function draw(work = false) {
+  /** Draws the chip for the current state. The content is mounted once, the first time the settings tab is in front. */
+  function draw() {
     const shown = open();
     root.hidden = !shown;
     const isFront = shown && front();
@@ -52,10 +41,7 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
     container.hidden = !isFront;
     // While the tab is in front, the work surfaces are not drawn; the window hides them through the work screen.
     if (isFront && !mounted) { mount(container); mounted = true; }
-    if (shown) opened = true;
-    closed = opened && !shown;
-    if (hint) hint.hidden = !(closed && work);
-    return { open: shown, front: isFront, closed };
+    return { open: shown, front: isFront };
   }
-  return { draw, state: () => ({ open: !root.hidden, front: root.hasAttribute("data-active"), closed }) };
+  return { draw, state: () => ({ open: !root.hidden, front: root.hasAttribute("data-active") }) };
 }

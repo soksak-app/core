@@ -358,8 +358,6 @@ type settingsTab struct {
 	// front says that the tab stands in front of the work screen. A press on a project tab clears it while the tab stays open behind
 	// (docs/spec/settings.md#opening-and-closing).
 	front bool
-	// openedOnce says that this window has opened its settings tab, so the work screen shows the closed hint after a close.
-	openedOnce  bool
 	page, scope string
 	// find is the text of the menu search, filter the filter of Installed and back the page of the back link of the plugin page.
 	find, filter, back string
@@ -2064,7 +2062,7 @@ func (s *Shell) registerSettingsTab() {
 		}
 		s.closeDebug()
 		s.closePicker()
-		w.open, w.openedOnce, w.front = true, true, true
+		w.open, w.front = true, true
 		// The page reads the stored state of each declared secret key when it opens (docs/spec/settings.md#secret-settings).
 		s.loadSecretStates()
 		s.options.Invalidate()
@@ -2082,7 +2080,7 @@ func (s *Shell) registerSettingsTab() {
 		w.chosen = ""
 		w.scroll = ui.ScrollState{}
 		// The page comes to the front, as core.settings.open brings the tab forward (docs/spec/settings.md#opening-and-closing).
-		w.open, w.openedOnce, w.front = true, true, true
+		w.open, w.front = true, true
 		w.revealGroup = ""
 		if value.Group != "" {
 			// The group is named by its id in the rows declaration; the page scrolls it into view when it draws it.
