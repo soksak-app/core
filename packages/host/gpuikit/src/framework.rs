@@ -262,7 +262,13 @@ fn open_window(
     let main_page = crate::platform::current().main_page();
     match main_page {
         Some(page) => open_main_page(page, app, &options, handle, &record, cx)?,
-        None => open_composition(handle, &record, cx)?,
+        None => {
+            // A new window takes the background of the stored theme at its creation, as a main web view does.
+            if let Some(background) = options.background {
+                record.set_background(background);
+            }
+            open_composition(handle, &record, cx)?
+        }
     }
     frontend::register(options.label.clone(), Arc::clone(&record));
     if main_page.is_none() {
@@ -386,6 +392,8 @@ fn open_composition(
     let frames = record.frames();
     let created = handle
         .update(cx, |shell, window, _cx| {
+            // The root draws the background of the window, which has no web view to colour (docs/spec/hosts.md#gpui-framework).
+            shell.background = Some(record.background());
             // The root counts each frame of the workbench of the window (crate::frames).
             shell.painted = Some(std::rc::Rc::new(std::cell::RefCell::new(
                 crate::frames::Painted::new(frames),

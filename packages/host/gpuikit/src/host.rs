@@ -107,6 +107,20 @@ pub(crate) struct Shell {
     /// The receiver of the text of each drop of files that no element of the workbench takes, in a window without a main page,
     /// which has no file drop view (crate::file_drop).
     pub(crate) dropped: Option<std::rc::Rc<dyn Fn(String)>>,
+    /// The background of a window without a main page, the `bg1` of the stored theme that the host sets before the window is shown
+    /// (docs/spec/host-contract.md#contract-cases), which the root draws behind the workbench from the first frame.
+    pub(crate) background: Option<frontend::Background>,
+}
+
+/// The colour of GPUI of a colour of the port.
+fn gpui_colour(colour: soksak_host::framework::Color) -> gpui::Rgba {
+    let soksak_host::framework::Color(red, green, blue, alpha) = colour;
+    gpui::Rgba {
+        r: f32::from(red) / 255.,
+        g: f32::from(green) / 255.,
+        b: f32::from(blue) / 255.,
+        a: f32::from(alpha) / 255.,
+    }
 }
 
 impl gpui::Render for Shell {
@@ -118,10 +132,17 @@ impl gpui::Render for Shell {
         if let Some(painted) = &self.painted {
             frames::frame_drawn(painted, window, cx);
         }
-        let root = gpui::div()
+        let background = self
+            .background
+            .as_ref()
+            .and_then(|background| *frontend::locked(background, "background"));
+        let mut root = gpui::div()
             .size_full()
             .pt(gpui::px(self.top))
             .children(self.content.clone());
+        if let Some(background) = background {
+            root = root.bg(gpui_colour(background));
+        }
         match &self.dropped {
             Some(dropped) => file_drop::take_drops(root, std::rc::Rc::clone(dropped)),
             None => root,

@@ -108,6 +108,22 @@ impl Record {
         Arc::clone(&self.background)
     }
 
+    /// Stores the background of a window without a main page and asks its GPUI window for a frame, so the next frame draws it. A
+    /// record without a GPUI window keeps the colour for the root that open_window gives it.
+    pub(crate) fn set_background(&self, background: port::Color) {
+        *locked(&self.background, "background") = Some(background);
+        let Some(handle) = self.root() else {
+            return;
+        };
+        let asked = service::post(Box::new(move |cx: &mut gpui_kit::App| {
+            // default: a window that ended draws no further frame.
+            let _ = handle.update(cx, |_, window, _| window.refresh());
+        }));
+        if let Err(error) = asked {
+            soksak_host::application_log::log_error("window background", error);
+        }
+    }
+
     /// The label of the window.
     pub(crate) fn label(&self) -> &str {
         &self.label
@@ -337,6 +353,10 @@ impl port::Frontend for Frontend {
         let Some(background) = background else {
             return Ok(());
         };
+        if platform().main_page().is_none() {
+            self.record.set_background(background);
+            return Ok(());
+        }
         let label = self.record.label.clone();
         with_webview_value(&self.record, &label, move |page, view| {
             page.set_background(view, background)
