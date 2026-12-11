@@ -1109,7 +1109,8 @@ test("a row of grow takes the room of its container, and a column of scroll keep
   const [scrolled] = readSpec({ components: [pane] }, DECLARATION);
   const go = writerOf("mygo")(scrolled);
   assert.match(go, /func \(s \*Shell\) sampleTools\(c \*ui\.Context, children func\(\), position \*ui\.ScrollState\) \{/);
-  assert.match(go, /ui\.Scroll\(c\)\.TrackScroll\(position\)\.Grow\(1\)\.MinWidth\(0\)/);
+  // A scroll column grows from its content, Grow(1).Shrink(1) with no basis 0 (F1987-66.17, docs/spec/host-parity.md).
+  assert.match(go, /ui\.Scroll\(c\)\.TrackScroll\(position\)\.Grow\(1\)\.Shrink\(1\)\.MinWidth\(0\)/);
   const rust = rustTokens(writerOf("gpuikit")(scrolled));
   assert.match(rust, /position:gpui_kit::ScrollHandle,/);
   // gpuikit scrolls the items in a div inside the box of the row and draws the bar of gpui_base over them, as the pane of the tab did.
