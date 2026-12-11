@@ -438,16 +438,40 @@ fn a_view_subscribes_to_the_requests_of_the_exposure_and_the_events_of_its_regio
         "document-capture",
         "image-event",
     ] {
-        assert_eq!(native_on(&json!({"name": name})), Ok(()), "{name}");
+        assert_eq!(
+            native_on(&json!({"name": name}), SurfaceKind::Tab),
+            Ok(()),
+            "{name}"
+        );
     }
     assert_eq!(
-        native_on(&json!({"name": "status"})),
+        native_on(&json!({"name": "status"}), SurfaceKind::Tab),
         Err("native event status is not served".to_string())
     );
     assert_eq!(
-        native_on(&json!({})),
+        native_on(&json!({}), SurfaceKind::Tab),
         Err("view call runtime.native.on requires a non-empty name".to_string())
     );
+}
+
+/// A service subscribes to the view events of the plugin UI protocol, which `ui.on` serves, and every other view is refused them
+/// ([messages](../../../docs/spec/plugin-ui.md#messages), SPEC_EVENTS of view-answer.js).
+#[test]
+fn a_service_subscribes_to_the_view_events_of_the_plugin_ui_protocol() {
+    for name in ["ui.mounted", "ui.unmounted", "ui.rows", "ui.scrolled"] {
+        assert_eq!(
+            native_on(&json!({"name": name}), SurfaceKind::Service),
+            Ok(()),
+            "{name}"
+        );
+        for kind in [SurfaceKind::Tab, SurfaceKind::Overlay, SurfaceKind::Dialog] {
+            assert_eq!(
+                native_on(&json!({"name": name}), kind),
+                Err(format!("native event {name} is served only to a service")),
+                "{name}"
+            );
+        }
+    }
 }
 
 #[test]

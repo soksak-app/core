@@ -85,7 +85,7 @@ surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다
 
 ## 메시지
 
-메시지는 서비스의 view 채널로 오간다([view call](native-surfaces.ko.md#view-표면)). 서비스는 `ui.on`, `ui.state`, `ui.patch`, `ui.rows.reply`를 view call로 보낸다. 코어는 `ui.mounted`, `ui.unmounted`, `ui.rows`를 `ui.on` 구독의 view 이벤트 `{sok: 1, event, data}`로 보낸다. 이 호출은 서비스에만 응한다. 다른 view의 호출은 `view call <command> is served only to a service`로 거부한다. 창에 마운트된, 서비스 플러그인의 스펙 surface가 아닌 surface를 가리키는 호출은 `ui <surface>: not a mounted spec surface of <plugin>`으로 거부한다.
+메시지는 서비스의 view 채널로 오간다([view call](native-surfaces.ko.md#view-표면)). 서비스는 `ui.on`, `ui.state`, `ui.patch`, `ui.rows.reply`를 view call로 보낸다. 코어는 `ui.mounted`, `ui.unmounted`, `ui.rows`, `ui.scrolled`를 `ui.on` 구독의 view 이벤트 `{sok: 1, event, data}`로 보낸다. 서비스의 SDK는 이 각 이벤트를 그 이름의 `runtime.native.on` listener에 넘기므로, 서비스는 `ui.on`을 보내기 전에 `runtime.native.on("ui.mounted", listener)`와 다른 세 이름으로 듣는다. 이 네 이름은 `packages/plugin-api/view-answer.js`의 `SPEC_EVENTS`다. 모든 host는 서비스가 보낸 이 이름의 view call `runtime.native.on`에 `null`로 답하고 자신의 구독을 등록하지 않는다. `ui.on`이 구독이기 때문이다. 서비스가 아닌 view는 `native event <name> is served only to a service`로 거부한다. 이 호출은 서비스에만 응한다. 다른 view의 호출은 `view call <command> is served only to a service`로 거부한다. 창에 마운트된, 서비스 플러그인의 스펙 surface가 아닌 surface를 가리키는 호출은 `ui <surface>: not a mounted spec surface of <plugin>`으로 거부한다.
 
 | 메시지 | 방향 | 본문 | 응답 |
 | --- | --- | --- | --- |
