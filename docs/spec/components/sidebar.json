@@ -733,9 +733,22 @@
       "name": "sidebarSet",
       "family": "sidebar",
       "summary": "the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a tabs set holds its tab strip and selected section",
-      "element": null,
-      "role": null,
+      "element": "name",
+      "role": "group",
       "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
         {
           "name": "horizontalList",
           "kind": "flag"
@@ -751,7 +764,9 @@
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": "children",
+        "label": "label",
+        "measure": "item"
       },
       "look": {
         "direction": "column",

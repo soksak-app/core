@@ -1013,7 +1013,7 @@ export function readSpec(spec, declaration) {
       // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default", "mix"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
-        : param.kind === "depth" || param.kind === "item" || param.kind === "svg" || param.kind === "scroll" ? ["name", "kind"]
+        : param.kind === "depth" || param.kind === "svg" || param.kind === "scroll" ? ["name", "kind"]
         // A number of a field, its rows or its maximum length, may be absent, which the page reads as null (F1987-6.39).
         : param.kind === "number" ? ["name", "kind", "default", "optional"] : param.kind === "options" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state", "context"] : []), ...(param.kind === "text" ? ["into", "clock"] : []), ...(param.kind === "icon" ? ["markup"] : [])];
@@ -1123,7 +1123,7 @@ export function readSpec(spec, declaration) {
     const pressedButton = component.behaviors.includes("press") && component.parts.kind === "button" && component.look.icon?.scale === undefined;
     const namedRow = component.parts.kind === "row" && component.element !== null && !params.get(component.element)?.optional;
     const optionalName = component.element !== null && params.get(component.element)?.optional === true;
-    const optionalNamedRow = component.parts.kind === "row" && optionalName && component.role === "group" && component.parts.label !== undefined;
+    const optionalNamedRow = component.parts.kind === "row" && optionalName && component.role === "group" && component.parts.label !== undefined && items.length === 1;
     const itemPart = pressedButton || namedRow || optionalNamedRow || (!component.behaviors.includes("press") && ["text", "row"].includes(component.parts.kind))
       // A seam is keyed by its stretch, as two stretches of one line are two seams (F1987-8.32).
       || component.parts.kind === "seam" || component.parts.kind === "handle";
@@ -1137,7 +1137,7 @@ export function readSpec(spec, declaration) {
     // (F1987-27.68).
     const keyedChildren = component.element === null && component.parts.kind === "row" && Array.isArray(component.parts.children)
       && eachChild(component.parts.children).some((child) => child.name !== undefined);
-    if (items.length === 1 && !focusKey && !namedMark && !keyedChildren && (component.element === null || (params.get(component.element)?.optional && !optionalText) || !itemPart)) {
+    if (items.length === 1 && !focusKey && !namedMark && !keyedChildren && (component.element === null || (params.get(component.element)?.optional && !optionalText && !optionalNamedRow) || !itemPart)) {
       refuse(name, "an item needs an element name and a press, a text or a row");
     }
     const kind = component.parts.kind;
@@ -14941,7 +14941,8 @@ function rustBoundRow(component, element, label, pressed = false) {
   const item = paramsOf(component, "item")[0];
   const iconOnly = component.params.some((param) => param.name === "iconOnly" && param.kind === "flag");
   const text = label === undefined ? "" : iconOnly ? `if self.${rustSnake("iconOnly")} { SharedString::default() } else { self.${rustSnake(label)}.clone() }` : `self.${rustSnake(label)}`;
-  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`]), ...content, ...(component.look.report === true ? [`.report(self.${rustSnake(item.name)}.to_string(), serde_json::Value::Null)`] : [])];
+  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`]),
+    ...(component.parts.measure === undefined ? [] : [`.measure(self.${rustSnake(component.parts.measure)}.clone())`]), ...content, ...(component.look.report === true ? [`.report(self.${rustSnake(item.name)}.to_string(), serde_json::Value::Null)`] : [])];
   const one = `        ${head}${calls.join("")}`;
   // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
   // A row of an optional element name is its accessible div while its caller names none, and no Bound records it (F1987-30.17).

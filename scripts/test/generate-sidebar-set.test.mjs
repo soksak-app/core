@@ -16,6 +16,18 @@ const set = () => repositorySpec().find((component) => component.name === "sideb
 // The inner edge of each side, where its grip stands: the margin of the set on that edge is the divider.
 const INNER = { left: ["right", "mr", 1], right: ["left", "ml", 3], top: ["bottom", "mb", 2], bottom: ["top", "mt", 0] };
 
+test("sidebarSet records its optional element name, item, accessible group label, and rectangle", () => {
+  const component = set();
+  const go = writerOf("mygo")(component);
+  const rust = writerOf("gpuikit")(component);
+  assert.match(go, /s\.binder\.Name\(c, name, item\)/);
+  assert.match(go, /\.Role\(ui\.RoleGroup\)\.Label\(label\)/);
+  assert.match(rust, /Bound::new\(self\.binder, self\.name, row\)/);
+  assert.match(rust, /\.item\(self\.item\.clone\(\)\)/);
+  assert.match(rust, /\.measure\(self\.item\.clone\(\)\)/);
+  assert.match(rust, /crate::components::accessible\(div\(\)\.id\(id\), "group", self\.label\.clone\(\)\)/);
+});
+
 test("the set of a card side keeps the divider free on the inner edge of its side, on every host", () => {
   const component = set();
   const css = writerOf("page", 1)(component);
@@ -35,12 +47,15 @@ test("no hand rule of the page and no hand margin of a host draws the inset of t
   assert.doesNotMatch(css, /\.card-sidebar\[data-side=(left|right|top|bottom)\] > \.set\{margin/, "a hand rule margins the set");
   // mygo passes the side of the card sidebar to the generated set, and its named set takes no margin of its own.
   const screen = read("packages/workbench-mygo/src/sidebar_screen.go");
-  assert.match(screen, /s\.sidebarSet\(c, setWidth, setRoom, func\(\) \{/, "mygo draws the set of a sidebar by the generated sidebarSet");
-  assert.doesNotMatch(read("packages/workbench-mygo/src/components_sidebar.go"), /func sidebarNamedSet\([^)]*inset/, "the named set of mygo takes the insets by hand");
+  assert.match(screen, /s\.sidebarSet\(c, "core\.sidebar", frame\.Sidebar, frame\.Sidebar, setWidth, setRoom, sections,/);
+  assert.match(screen, /frame\.Layout == "list" && frame\.Orientation == "horizontal"/);
+  assert.doesNotMatch(screen, /sidebarNamedSet|sidebarPlainSet|verticalScroll|listColumn|sectionRow|ui\.Row\(c\)/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_sidebar.go"), /func sidebarNamedSet\([^)]*inset/, "the named set of mygo takes no insets by hand");
   // gpuikit draws the set of a side by the generated SidebarSet with the flag of its side, in place of a hand div of its margins.
   const cards = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.match(cards, /SidebarSet::new\(\s*&self\.binder,\s*"core\.sidebar",\s*key\.clone\(\),\s*self\.title\(\)/);
   assert.doesNotMatch(cards, /"left" => set\.mr\(divider\)/, "the side column of gpuikit margins its set by hand");
-  assert.match(cards, /SidebarSet::new\(/, "the side column of gpuikit draws the generated SidebarSet");
+  assert.match(cards, /self\.side == "left"/);
 });
 
 // A folded side hides its set and its status line (docs/spec/example-model.md#example-model): the flag folded of sidebarCard, which

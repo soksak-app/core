@@ -407,14 +407,17 @@ export function sidebarTabsBoxApply(root, { size = null } = {}) {
 }
 // generated:end sidebarTabsBox
 // generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Creates the div of the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a tabs set holds its tab strip and selected section in the document doc and returns it. */
-export function sidebarSetElement(doc, { horizontalList = false, size = null } = {}) {
-  return sidebarSetApply(doc.createElement("div"), { horizontalList, size });
+/** Creates the div of the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a tabs set holds its tab strip and selected section, a group labelled by label in the document doc and returns it. */
+export function sidebarSetElement(doc, { name, label = "", horizontalList = false, size = null } = {}) {
+  return sidebarSetApply(doc.createElement("div"), { name, label, horizontalList, size });
 }
 
 /** Sets the class and the attributes of sidebarSet on root, an element that the caller holds, and returns root. */
-export function sidebarSetApply(root, { horizontalList = false, size = null } = {}) {
+export function sidebarSetApply(root, { name, label = "", horizontalList = false, size = null } = {}) {
   root.className = "set";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
   if (size !== null && size[0] === "fill") {
     root.style.flex = "1 1 0";
     root.style.minWidth = "0";

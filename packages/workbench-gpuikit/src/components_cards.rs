@@ -2814,6 +2814,10 @@ impl RenderOnce for SideColumn {
         // margin of sidebarCard (docs/spec/components/sidebar.json).
         let set = (!self.folded).then(|| {
             crate::components_sidebar::SidebarSet::new(
+                &self.binder,
+                "core.sidebar",
+                key.clone(),
+                self.title(),
                 (
                     crate::components_spec::SpecLength::Content,
                     crate::components_spec::SpecLength::Fill,
@@ -2823,7 +2827,7 @@ impl RenderOnce for SideColumn {
                 self.side == "right",
                 self.side == "top",
                 self.side == "bottom",
-                false,
+                self.folded,
                 self.look.unframed(),
             )
             .children(content)
