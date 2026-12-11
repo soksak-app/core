@@ -153,3 +153,18 @@ test("the generator refuses a parameter named as each member of the base class o
     assert.throws(() => writer("plugin")(component), new RegExp(`no parameter ${name}: every element has a member of that name`), name);
   }
 });
+
+// A shadow root without adopted style sheets holds the rules of the kit in the generated style sheet controlsKitSheet (F1987-71.44).
+test("an element in a shadow root without adopted style sheets holds the rules of the kit in the style sheet controlsKitSheet", async () => {
+  const { JSDOM } = await import("jsdom");
+  const { defineElements } = await import("../ui-elements.js");
+  const { window } = new JSDOM("<!doctype html><body></body>");
+  defineElements(window);
+  const button = window.document.createElement("sok-controls-button");
+  button.setAttribute("name", "probe.press");
+  button.setAttribute("label", "누르기");
+  window.document.body.append(button);
+  const style = button.shadowRoot.querySelector("style");
+  assert.ok(style, "the shadow root holds no style element");
+  assert.equal(style.className, "set-kit-sheet");
+});
