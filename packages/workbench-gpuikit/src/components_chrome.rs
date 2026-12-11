@@ -1626,8 +1626,8 @@ impl RenderOnce for DialogBackdrop {
 // generated:begin documentRoot by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// document_root returns the document of a workbench window, the root that holds every other part: a column in bg with the text in fg in
-/// the font stack font of the font setting, whose texts keep every word whole and which clips what leaves it; the caller gives it its size
-/// and its children.
+/// the font stack font of the font setting, whose texts keep every word whole, as the page's body and the document of mygo do, and which
+/// clips what leaves it; the caller gives it its size and its children.
 pub fn document_root(look: &FrameLook, font: &FontStack) -> gpui_kit::Div {
     div()
         .flex()

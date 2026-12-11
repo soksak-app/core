@@ -6536,12 +6536,13 @@ function goDocument(component) {
   ].join("\n");
 }
 
-/** The root of a document in gpuikit: the column in the fill and the color of its look, in the font stack of the font setting. */
+/** The root of a document in gpuikit: the column in the fill and the color of its look, in the font stack of the font setting, whose texts keep
+ *  every word whole (word_break_keep_all of the gpui-pre fork), which every text of the window inherits (F2152). */
 function rustDocument(component) {
   const snake = rustSnake(component.name);
   const { fill, color } = component.look;
   return [
-    ...rustDoc("", `${snake} returns ${component.summary}: a column in ${fill} with the text in ${color} in the font stack font of the font setting, which clips what leaves it; the caller gives it its size and its children.`),
+    ...rustDoc("", `${snake} returns ${component.summary}: a column in ${fill} with the text in ${color} in the font stack font of the font setting, whose texts keep every word whole, as the page's body and the document of mygo do, and which clips what leaves it; the caller gives it its size and its children.`),
     `pub fn ${snake}(look: &FrameLook, font: &FontStack) -> gpui_kit::Div {`,
     "    div()",
     "        .flex()",
@@ -6550,6 +6551,7 @@ function rustDocument(component) {
     `        .bg(${rustColor(component, fill, "look.palette")})`,
     `        .text_color(${rustColor(component, color, "look.palette")})`,
     "        .stack_font(font)",
+    "        .word_break_keep_all()",
     "}",
   ].join("\n");
 }

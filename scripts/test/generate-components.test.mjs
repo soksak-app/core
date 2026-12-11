@@ -2514,3 +2514,12 @@ test("a gpuikit button of children records its text on the text child that shows
   assert.ok(tokens.includes('.text_size(declarations().length("set-text-xs")).child(self.label.clone()).test_text(self.label.clone())'), rust);
   assert.ok(!tokens.includes("TestTextExt::test_text(self.drawn(window,cx),shown)"), rust);
 });
+
+test("the document root keeps every word whole on the page, in mygo and in gpuikit (F2152)", () => {
+  const chrome = read("packages/workbench-gpuikit/src/components_chrome.rs");
+  const block = chrome.slice(chrome.indexOf("// generated:begin documentRoot"), chrome.indexOf("// generated:end documentRoot"));
+  assert.match(block, /\.stack_font\(font\)\s*\.word_break_keep_all\(\)/);
+  assert.match(read("packages/workbench/app.css"), /body\{[^}]*word-break:keep-all/);
+  const go = readdirSync(join(REPOSITORY, "packages/workbench-mygo/src")).filter((f) => f.endsWith(".go")).map((f) => read(`packages/workbench-mygo/src/${f}`)).join("\n");
+  assert.match(go, /func \(s \*Shell\) documentRoot\([^)]*\) ui\.Element \{\n\treturn ui\.Column\(c\)[^\n]*\.KeepAll\(\)/);
+});
