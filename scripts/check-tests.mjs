@@ -7918,6 +7918,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2158",
+    implementation: [
+      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "if (!objc_getAssociatedObject(self, &layerKey)) return send(&parent, selector, point);" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/top_view_test.rs", id: "an_observed_view_of_the_class_of_the_layer_keeps_its_hit_test" },
+    ],
+    expected: "The hit test of the top layer of macOS takes only the adopted view, so another view of its runtime class, such as the tauri main web view that key-value observing put into the class of the layer web view, keeps its own hit test (F2158).",
+    levels: ["unit"],
+  },
+  {
     id: "F2156",
     implementation: [
       { file: "packages/host/gpuikit/src/workbench.rs", symbol: "pub trait Workbench: 'static {" },
