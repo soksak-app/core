@@ -76,7 +76,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "sidebar-window"
+          "class": "sidebar-window",
+          "tag": "article"
         }
       }
     },

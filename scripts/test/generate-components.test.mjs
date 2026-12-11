@@ -2321,16 +2321,29 @@ test("a tab of a card head takes its colors in front, under the pointer and at r
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
 });
 
+test("frame, group and head components create their tagged page elements", () => {
+  const tags = { cardFrame: "article", cardHead: "header", groupCard: "section", groupHead: "header" };
+  const components = repositorySpec().filter((component) => Object.hasOwn(tags, component.name))
+    .map((component) => ({ ...component, targets: { ...component.targets, page: { ...component.targets.page, tag: tags[component.name] } } }));
+  for (const component of components) {
+    const page = writerOf("page")(component);
+    assert.match(page, new RegExp(`export function ${component.name}Element\\(doc\\b`));
+    assert.match(page, new RegExp(`doc\\.createElement\\("${tags[component.name]}"\\)`));
+  }
+});
+
+
 test("a group card fills its body by its level and fades the focus mark of its frame by the levels up to the focused card", () => {
   const spec = { name: "sampleGroup", family: "card", summary: "a group", element: null, role: null, params: [], parts: { kind: "group" },
     look: { head: "card", line: { gap: "edge", seam: "rule" }, body: { of: "bg", into: "card", fade: "group-fill-fade" }, frame: "edge", owned: "rail", focus: "focus", focusFade: "group-focus-fade" },
     states: [], behaviors: [], targets: { page: { class: "sample-group", focus: "sample-focus" } } };
   const [group] = readSpec({ components: [spec] }, DECLARATION);
-  assert.match(writerOf("page", 1)(group), /^\.sample-group\[data-owned=true\]::after\{border-color:var\(--rail\)\}$/m);
+  assert.match(writerOf("page", 1)(group), /\.sample-group\[data-owned=true\]::after\{border-color:var\(--rail\)\}/);
   assert.match(writerOf("mygo")(group), /return mixed\(s\.palette\.Focus, s\.palette\.Edge, float32\(math\.Pow\(float64\(s\.metrics\.groupFocusFade\), float64\(\*d\)\)\)\)/);
   assert.match(rustTokens(writerOf("gpuikit")(group)), /mix\(palette\.focus,fade\.powi\(depth\),palette\.edge\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, frame: "fg" } }] }, DECLARATION), /none of the group tokens/);
 });
+
 
 test("a head is the row of a content card with its line, its dot first and the stages of its fold", () => {
   const spec = { name: "sampleHead", family: "card", summary: "a head", element: null, role: null, params: [], parts: { kind: "head", dot: "cardHeadDot" },

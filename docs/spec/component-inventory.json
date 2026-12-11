@@ -2049,6 +2049,10 @@
         {
           "file": "packages/workbench/components-card.js",
           "symbol": "cardFrameApply"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardFrameElement"
         }
       ],
       "mygo": [
@@ -2101,6 +2105,10 @@
         {
           "file": "packages/workbench/components-card.js",
           "symbol": "cardHeadApply"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardHeadElement"
         }
       ],
       "mygo": [
@@ -2587,6 +2595,10 @@
         {
           "file": "packages/workbench/components-card.js",
           "symbol": "groupCardApply"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "groupCardElement"
         },
         {
           "file": "packages/workbench/components-card.js",
@@ -3132,6 +3144,10 @@
         {
           "file": "packages/workbench/components-sidebar.js",
           "symbol": "sidebarWindowApply"
+        },
+        {
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarWindowElement"
         }
       ],
       "mygo": [

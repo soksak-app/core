@@ -408,7 +408,7 @@ const headingTag = (component) => {
   const tag = component.targets?.page?.tag;
   return typeof tag === "string" && /^h[1-6]$/.test(tag) ? Number(tag.slice(1)) : undefined;
 };
-const PAGE_TAGS = Object.freeze(["span", "strong", "h1", "h2", "h3", "h4", "h5", "h6", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "aside", "style"]);
+const PAGE_TAGS = Object.freeze(["span", "strong", "h1", "h2", "h3", "h4", "h5", "h6", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "article", "aside", "style"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -3713,7 +3713,7 @@ export function readSpec(spec, declaration) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
-      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
+      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" || kind === "frame" || kind === "head" || kind === "group" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
         ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow", "fill"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused", "identity"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : []), ...(kind === "icon" && component.element !== null ? ["holders"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
@@ -6742,6 +6742,14 @@ function rustBox(component) {
 
 function pageHeadFactory(component) {
   return [
+    `/** Creates the ${component.targets.page.tag ?? "div"} of ${component.summary} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const root = doc.createElement(${JSON.stringify(component.targets.page.tag ?? "div")});`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  root.append(${component.parts.dot}Element(doc));`,
+    "  return root;",
+    "}",
+    "",
     `/** Sets the class of root to ${component.summary}, puts the dot ${component.parts.dot} first in it, and returns root; its caller names it. */`,
     `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
@@ -6842,7 +6850,6 @@ function pageGroupFactory(component) {
   const { page } = component.targets;
   return [
     `/**`,
-    ` * The colors of ${component.summary} whose members stand on level, from the tokens of its theme and mode (colors), whether the cards share`,
     ` * one line (seam) and the chrome value ${look.body.fade} (fade): head is ${look.head}; line is ${look.line.gap} with a gap and ${look.line.seam} at the seam;`,
     ` * body is ${look.body.of} mixed into ${look.body.into} by fade to the power of level, each channel rounded; frame is ${look.owned} for a group`,
     ` * that a plugin owns (owned) and ${look.frame} otherwise (docs/spec/cases/group-look.json).`,
@@ -6857,6 +6864,13 @@ function pageGroupFactory(component) {
     "    body: `#${a.map((c, i) => Math.round(c * share + b[i] * (1 - share)).toString(16).padStart(2, \"0\")).join(\"\")}`,",
     `    frame: owned ? colors[${JSON.stringify(look.owned)}] : colors[${JSON.stringify(look.frame)}],`,
     "  };",
+    "}",
+    "",
+    `/** Creates the ${page.tag ?? "div"} of ${component.summary} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const root = doc.createElement(${JSON.stringify(page.tag ?? "div")});`,
+    `  root.className = ${JSON.stringify(page.class)};`,
+    "  return root;",
     "}",
     "",
     `/** Sets the class of root to ${component.summary}, and returns root; its caller binds it and adds its header. */`,
@@ -7555,6 +7569,13 @@ function rustTab(component) {
 /** Sets the class of root, a content card, and returns root; its caller binds the card and sets its focus flag. */
 function pageFrameFactory(component) {
   return [
+    `/** Creates the ${component.targets.page.tag ?? "div"} of ${component.summary} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const root = doc.createElement(${JSON.stringify(component.targets.page.tag ?? "div")});`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+    "",
     `/** Sets the class of root to ${component.summary}, and returns root; its caller sets data-${component.targets.page.focused} while the card has the focus. */`,
     `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
