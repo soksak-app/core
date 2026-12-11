@@ -117,7 +117,7 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "margin", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
 // The grid lines of a part in the grid of its holder (F1987-46.3): one line, or a start line and an end line, each a whole number that
 // counts from the start, or from the end when negative, as the sides and the status line of a card with sidebars stand in its grid.
 const GRID_LINES = /^-?[1-9]\d*( \/ -?[1-9]\d*)?$/;

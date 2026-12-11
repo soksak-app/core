@@ -70,7 +70,7 @@ func (s *Shell) noticeEntryText(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)
+	ui.Text(at, text).Margin(float32(s.options.Declared.ChromeNumber("notice-meta-top", "px")), 0, 0, 0).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)
 }
 
 // generated:end noticeEntryText

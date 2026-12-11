@@ -498,6 +498,7 @@ impl NoticeEntryText {
         let text = div()
             .text_size(self.look.text("text-small-at-base"))
             .text_color(self.look.palette.fg2)
+            .mt(declarations().length("notice-meta-top"))
             .child(self.text.clone());
         match self.named {
             Some((binder, name)) => Bound::new(binder, name, text)

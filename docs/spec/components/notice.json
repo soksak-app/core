@@ -243,7 +243,13 @@
       "look": {
         "scale": "text-small-at-base",
         "wrap": "wrap",
-        "color": "fg2"
+        "color": "fg2",
+        "margin": [
+          "notice-meta-top",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
       },
       "states": [],
       "behaviors": [],

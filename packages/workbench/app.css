@@ -783,9 +783,8 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 .notice-center__title{font-size:var(--text-small);font-weight:var(--weight-strong);color:var(--fg)}
 /* generated:end noticeEntryTitle */
 /* generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-center__text{font-size:var(--text-small);color:var(--fg2)}
+.notice-center__text{font-size:var(--text-small);margin:var(--notice-meta-top) 0 0 0;color:var(--fg2)}
 /* generated:end noticeEntryText */
-.notice-center__text { margin-top: var(--notice-meta-top); }
 /* generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__source{font-family:var(--font-mono);font-size:var(--notice-src-size);flex:none;white-space:nowrap;padding:0 var(--u-3);border-radius:var(--notice-radius-xs);background:var(--bg4);color:var(--fg2)}
 /* generated:end noticeSource */
