@@ -233,6 +233,9 @@ func (s *Shell) debugLine(c *ui.Context, name, item, text string, context, selec
 	if selected {
 		weight = s.weight("weight-strong")
 	}
+	if context {
+		color = s.palette.Muted
+	}
 	return ui.Text(s.binder.Name(c, name, item), text).Grow(1).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).FontWeight(weight).TextColor(color).Label(text)
 }
 
@@ -281,7 +284,7 @@ func (s *Shell) debugProgressText(c *ui.Context, text string) {
 // debugPane draws the pane of the debug card under its head: the parts of the shown view in one column that takes the room of the card and
 // scrolls them: a row of no element name, and children draws its items.
 func (s *Shell) debugPane(c *ui.Context, head, children func(), position *ui.ScrollState) {
-	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Padding(float32(s.options.Declared.ChromeNumber("dbg-pane-pad-top", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-x", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-bottom", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-x", "px"))).Children(func() {
+	ui.Scroll(c).TrackScroll(position).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).Padding(float32(s.options.Declared.ChromeNumber("dbg-pane-pad-top", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-x", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-bottom", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-x", "px"))).Children(func() {
 		head()
 		children()
 	})

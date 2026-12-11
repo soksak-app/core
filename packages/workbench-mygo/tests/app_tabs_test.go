@@ -69,7 +69,8 @@ func newTabAppAt(t *testing.T, stored *surfaceHost, document string, time workbe
 	app, err := workbench.NewApp(workbench.AppOptions{SystemAppearance: systemAppearance, WatchAppearance: systemWatch, Environment: environment(t), Post: f.queue.post, Table: table, Clock: time,
 		Detaching: func(host.Frontend) []string { return stored.detaching },
 		Installed: func() []byte { return []byte(document) },
-		Element:   func(host.Frontend, string) (uintptr, uintptr, bool) { return 0, 0, false },
+		// The views of the surfaces are those of the host, none unless the test gives it elements (surfaceHost.element).
+		Element: func(_ host.Frontend, id string) (uintptr, uintptr, bool) { return stored.element(id) },
 		Report:    func(line string) { f.lines = append(f.lines, line) }})
 	if err != nil {
 		t.Fatal(err)

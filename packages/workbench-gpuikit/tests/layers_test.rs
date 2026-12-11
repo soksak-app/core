@@ -600,10 +600,12 @@ fn a_drag_of_the_chip_of_a_layer_drops_the_tab_into_the_card_under_the_point(
         .expect("the drag draws no chip ghost core.layer.ghost");
     let at = ghost.bounds.expect("bounds").origin;
     assert_eq!((f32::from(at.x), f32::from(at.y)), (1000., 600.), "the ghost stands at the point of the drag");
+    // The frame of a window without its own layer leaves its top items to the placement, so the lines of the last placement hold them.
     let items: Vec<(String, bool)> = shell.read_with(cx, |shell, _| {
-        shell
-            .surfaces()
-            .top_items()
+        let lines = shell.surfaces().take_lines();
+        shell.surfaces().placement_ended();
+        lines
+            .top_layer
             .into_iter()
             .map(|item| (item.id.to_string(), item.input))
             .collect()

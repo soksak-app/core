@@ -86,6 +86,9 @@ fn open(
                 _ if roles::is_read(name, &argument) => Ok(roles::status()),
                 "appearance" => Ok(json!({"mode": "dark"})),
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+                // The tab state store and the folders of the tab files that the window reads when it opens are empty.
+                "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
+                "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
                 "workspace" if argument["kind"] == "notices" => Ok(Value::Null),
                 "workspace" if argument["kind"] == "noticesPut" => Ok(json!(1)),
                 "compositionDeclare" | "presentSurfaces" | "surfaceFocus" | "log" | "setTheme" => {

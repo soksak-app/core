@@ -77,7 +77,13 @@ pub(crate) struct Record {
     shown: std::sync::atomic::AtomicBool,
     /// The frame counters of the window, which the root of a window without a main page reports each frame to.
     frames: Arc<soksak_host::window_frames::WindowFrames>,
+    /// The background of a window without a main page, which the root of its GPUI window draws behind the workbench.
+    background: Background,
 }
+
+/// The background colour of a window without a main page, which `set_background` stores and the root of the GPUI window reads in
+/// each frame.
+pub(crate) type Background = Arc<Mutex<Option<port::Color>>>;
 
 unsafe impl Send for Record {}
 unsafe impl Sync for Record {}
@@ -92,7 +98,29 @@ impl Record {
             frames: Arc::new(soksak_host::window_frames::WindowFrames::new(label.clone())),
             root: Mutex::new(None),
             shown: std::sync::atomic::AtomicBool::new(false),
+            background: Arc::new(Mutex::new(None)),
             label,
+        }
+    }
+
+    /// The background of the window that the root of its GPUI window draws.
+    pub(crate) fn background(&self) -> Background {
+        Arc::clone(&self.background)
+    }
+
+    /// Stores the background of a window without a main page and asks its GPUI window for a frame, so the next frame draws it. A
+    /// record without a GPUI window keeps the colour for the root that open_window gives it.
+    pub(crate) fn set_background(&self, background: port::Color) {
+        *locked(&self.background, "background") = Some(background);
+        let Some(handle) = self.root() else {
+            return;
+        };
+        let asked = service::post(Box::new(move |cx: &mut gpui_kit::App| {
+            // default: a window that ended draws no further frame.
+            let _ = handle.update(cx, |_, window, _| window.refresh());
+        }));
+        if let Err(error) = asked {
+            soksak_host::application_log::log_error("window background", error);
         }
     }
 
@@ -325,6 +353,10 @@ impl port::Frontend for Frontend {
         let Some(background) = background else {
             return Ok(());
         };
+        if platform().main_page().is_none() {
+            self.record.set_background(background);
+            return Ok(());
+        }
         let label = self.record.label.clone();
         with_webview_value(&self.record, &label, move |page, view| {
             page.set_background(view, background)

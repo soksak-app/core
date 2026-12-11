@@ -18,7 +18,7 @@ export const Divider = kind("Divider");
 /** The time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form time, the clock time of the start after its first hour. */
 export const ElapsedText = kind("ElapsedText");
 
-/** A horizontal stack of a spec surface: its children centered across it with a small gap. */
+/** A horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap. */
 export const Row = container("Row");
 
 /** A vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props. */
@@ -30,7 +30,7 @@ export const Button = kind("Button");
 /** A row of buttons of a spec surface, one per option, which runs its select with the pressed option. */
 export const ChoiceGroup = kind("ChoiceGroup");
 
-/** A drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it. */
+/** A drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it; it gives way to the room of its line by its prop shrink, its chosen text ending with an ellipsis. */
 export const Select = kind("Select");
 
 /** A text field of several lines of a spec surface, at least its rows high, which commits its draft. */

@@ -344,6 +344,26 @@ func notifications(t *testing.T, f *shellFixture) map[string]any {
 	return status
 }
 
+// activeOfFocused is the card that core.grid reports focused and its active tab.
+func activeOfFocused(t *testing.T, f *shellFixture) (string, string) {
+	t.Helper()
+	value, err := f.shell.Registry().Read("core.grid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	grid, _ := jsonOf(t, value).(map[string]any)
+	cards, _ := grid["cards"].([]any)
+	for _, entry := range cards {
+		card, _ := entry.(map[string]any)
+		if card["focused"] == true {
+			id, _ := card["id"].(string)
+			active, _ := card["active"].(string) // silent: a card without an active tab reports null.
+			return id, active
+		}
+	}
+	return "", ""
+}
+
 func hostCalls(stored *surfaceHost, name string) []string {
 	calls := []string{}
 	for _, line := range stored.hostName {
@@ -452,12 +472,24 @@ func TestALaterNoticeReplacesTheSystemNoticeOfItsTab(t *testing.T) {
 	}
 }
 
+// Pressing the notification of a tab selects the tab and focuses its card; a key that no tab holds is the notification of a plugin, whose
+// activation selects no tab and is no error (docs/spec/notifications.md#plugin-notices, as system-notifications.test.mjs of the page).
 func TestPressingANotificationSelectsItsTab(t *testing.T) {
-	f, _ := surfaceShell(t)
-	f.shell.Event("notification-activated", []any{map[string]any{"surface": "tab-gone"}})
+	f, stored := surfaceShell(t)
+	surface := otherCard(t, f, stored)
+	held := f.tabbedCards()[0]
+	f.shell.Event("notification-activated", []any{map[string]any{"surface": surface}})
 	f.settle()
-	if status := notifications(t, f); !strings.HasPrefix(status["error"].(string), "activate: ") {
+	if card, active := activeOfFocused(t, f); card != held || active != surface {
+		t.Fatalf("the activation focused %s with the tab %s, want %s with %s", card, active, held, surface)
+	}
+	f.shell.Event("notification-activated", []any{map[string]any{"surface": "probe"}})
+	f.settle()
+	if status := notifications(t, f); status["error"] != nil {
 		t.Fatalf("core.notifications is %v", status)
+	}
+	if card, active := activeOfFocused(t, f); card != held || active != surface {
+		t.Fatalf("the activation of a plugin notification focused %s with the tab %s", card, active)
 	}
 	f.shell.Event("notification-state", []any{map[string]any{"authorization": "denied"}})
 	f.settle()

@@ -1078,6 +1078,26 @@ test("a column of scroll scrolls its items in the height of its container, and a
   assert.throws(() => readSpec({ components: [{ ...bareRow({ scroll: true }) }] }, DECLARATION), /the look scroll is true on a column only/);
 });
 
+// A column that scrolls and grows starts from the height of its content, flex:1 1 auto, so in a holder of no definite height, the card
+// of the debug view that is at most set-card-max-h high, it is as high as its items up to the room and scrolls the rest; from the basis 0
+// of a row of grow it took no room there, and the debug pane drew nothing that a press could find (F1987-66.17).
+test("a column of scroll and grow grows from the height of its content in every host", () => {
+  const pane = { ...bareRow({ direction: "column", grow: true, scroll: true, padding: ["u-8"] }),
+    params: [{ name: "children", kind: "children" }, { name: "position", kind: "scroll" }] };
+  const [scrolled] = readSpec({ components: [pane] }, DECLARATION);
+  const css = writerOf("page", 1)(scrolled);
+  assert.match(css, /\.sample-tools\{[^}]*flex:1 1 auto;min-width:0;min-height:0;[^}]*overflow:auto\}/);
+  assert.doesNotMatch(css, /flex:1 1 0/);
+  const go = writerOf("mygo")(scrolled);
+  assert.match(go, /ui\.Scroll\(c\)\.TrackScroll\(position\)\.Grow\(1\)\.Shrink\(1\)\.MinWidth\(0\)\.MinHeight\(0\)\.Padding\(/);
+  assert.doesNotMatch(go, /Basis\(0\)/);
+  const rust = rustTokens(writerOf("gpuikit")(scrolled));
+  assert.match(rust, /div\(\)\.relative\(\)\.flex_auto\(\)\.min_w_0\(\)\.min_h_0\(\)\.child\(div\(\)\.id\("sampleTools"\)/);
+  const [plain] = readSpec({ components: [{ ...bareRow({ direction: "column", grow: true, scroll: true }) }] }, DECLARATION);
+  assert.match(rustTokens(writerOf("gpuikit")(plain)), /\.flex_auto\(\)\.min_w_0\(\)\.min_h_0\(\)/);
+  assert.match(writerOf("mygo")(plain), /ui\.Scroll\(c\)\.Grow\(1\)\.Shrink\(1\)\.MinWidth\(0\)\.MinHeight\(0\)/);
+});
+
 test("a row of grow takes the room of its container, and a column of scroll keeps its position in a scroll parameter", () => {
   const [main] = readSpec({ components: [bareRow({ direction: "column", grow: true, fillHeight: true })] }, DECLARATION);
   assert.match(writerOf("page", 1)(main), /\.sample-tools\{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var\(--fill\)\}/);
@@ -1089,11 +1109,11 @@ test("a row of grow takes the room of its container, and a column of scroll keep
   const [scrolled] = readSpec({ components: [pane] }, DECLARATION);
   const go = writerOf("mygo")(scrolled);
   assert.match(go, /func \(s \*Shell\) sampleTools\(c \*ui\.Context, children func\(\), position \*ui\.ScrollState\) \{/);
-  assert.match(go, /ui\.Scroll\(c\)\.TrackScroll\(position\)\.Grow\(1\)/);
+  assert.match(go, /ui\.Scroll\(c\)\.TrackScroll\(position\)\.Grow\(1\)\.MinWidth\(0\)/);
   const rust = rustTokens(writerOf("gpuikit")(scrolled));
   assert.match(rust, /position:gpui_kit::ScrollHandle,/);
   // gpuikit scrolls the items in a div inside the box of the row and draws the bar of gpui_base over them, as the pane of the tab did.
-  assert.match(rust, /div\(\)\.relative\(\)\.flex_grow\(1\.\)\.flex_basis\(gpui_kit::px\(0\.\)\)\.min_w_0\(\)\.min_h_0\(\)\.child\(div\(\)\.id\("sampleTools"\)\.size_full\(\)\.overflow_y_scroll\(\)\.track_scroll\(&self\.position\)\.flex\(\)\.flex_col\(\)/);
+  assert.match(rust, /div\(\)\.relative\(\)\.flex_auto\(\)\.min_w_0\(\)\.min_h_0\(\)\.child\(div\(\)\.id\("sampleTools"\)\.size_full\(\)\.overflow_y_scroll\(\)\.track_scroll\(&self\.position\)\.flex\(\)\.flex_col\(\)/);
   assert.match(rust, /\.child\(gpui_kit::base::Scrollbar::vertical\(&self\.position\)\)/);
   assert.throws(() => readSpec({ components: [{ ...pane, look: { direction: "column" } }] }, DECLARATION), /a scroll parameter needs the look scroll/);
   assert.throws(() => readSpec({ components: [bareRow({ grow: 1 })] }, DECLARATION), /the look grow is not true/);
@@ -2055,7 +2075,7 @@ test("a row of scroll x scrolls its items along its line with no bar and keeps i
   const rust = rustTokens(writerOf("gpuikit")(row));
   assert.match(rust, /div\(\)\.id\("sampleTools"\)\.flex\(\)\.items_center\(\)\.flex_grow\(1\.\)[^;]*\.overflow_x_scroll\(\)\.track_scroll\(&self\.strip\)/);
   assert.throws(() => readSpec({ components: [{ ...strip, look: { ...strip.look, direction: "column" } }] }, DECLARATION), /the look scroll x is a flex row/);
-  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }] }] }, DECLARATION), /a row of scroll x is a bare row of one scroll parameter/);
+  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }] }] }, DECLARATION), /a row of scroll x needs one scroll parameter/);
 });
 
 test("a row takes the colors of its caller and a padding of its metric and the border of a card, none at the seam", () => {

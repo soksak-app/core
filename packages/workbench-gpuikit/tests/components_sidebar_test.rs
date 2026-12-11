@@ -446,6 +446,7 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
 fn the_edge_button_draws_a_dashed_border_only_while_hovered() {
     let (binder, mut cx) = draw(move |binder| {
         div()
+            .group("stage")
             .size(px(400.))
             .child(
                 SidebarEdge::new("left", frame_look()).part(SidebarEdgeButton::new(
@@ -461,6 +462,10 @@ fn the_edge_button_draws_a_dashed_border_only_while_hovered() {
             .into_any_element()
     });
     let edge = find(&binder, "core.sidebar.edge", 0);
+    cx.hover(point(px(500.), px(500.)));
+    cx.draw_next_frame();
+    cx.hover(point(px(500.), px(500.)));
+    cx.draw_next_frame();
     let before = cx.painted_quads();
     assert!(
         !before

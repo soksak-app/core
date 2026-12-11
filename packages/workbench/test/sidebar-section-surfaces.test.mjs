@@ -288,12 +288,23 @@ test("section layout rejects an absent or invalid orientation explicitly", () =>
   } finally { clearSet(container); container.remove(); }
 });
 
-test("horizontal list sections use a row while other sets use a column", () => {
+// drawSet gives a horizontal list its generated horizontalList class.
+test("horizontal list sections use a row while vertical lists use a column", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  const styled = new JSDOM(`<style>${css}</style><div class="set set--horizontal-list" data-layout="list"></div><div class="set" data-layout="list"></div>`);
+  const list = { id: "shared-set", title: "Shared", layout: "list", sections: [] };
+  const drawn = [];
+  for (const orientation of ["horizontal", "vertical"]) {
+    const container = sidebar();
+    try {
+      drawSet(container, `c1:${orientation}`, list, { space: "spc-aaaaaa", card: "c1", surface: "t1", orientation });
+      drawn.push(container.className);
+    } finally { clearSet(container); container.remove(); }
+  }
+  assert.deepEqual(drawn, ["set set--horizontal-list", "set"], "orientation is expressed by the generated modifier class");
+  const styled = new JSDOM(`<style>${css}</style>${drawn.map((name) => `<div class="${name}"></div>`).join("")}`);
   try {
     const [horizontal, vertical] = styled.window.document.querySelectorAll(".set");
-    assert.equal(styled.window.getComputedStyle(horizontal).flexDirection, "row");
-    assert.equal(styled.window.getComputedStyle(vertical).flexDirection, "column");
+    assert.equal(styled.window.getComputedStyle(horizontal).flexDirection, "row", `the horizontal list set is ${drawn[0]}`);
+    assert.equal(styled.window.getComputedStyle(vertical).flexDirection, "column", `the vertical list set is ${drawn[1]}`);
   } finally { styled.window.close(); }
 });
