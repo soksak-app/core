@@ -1385,7 +1385,7 @@ impl Styled for Icon {
 impl RenderOnce for Icon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let mut icon = svg().path(self.path).flex_none().size(self.size);
-        icon.style().refine(&self.style);
+        gpui_kit::Refineable::refine(icon.style(), &self.style);
         icon.when_some(self.hover, |icon, (group, hover)| {
             icon.group_hover(group, move |style| hover)
         })

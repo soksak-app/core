@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use gpui_kit::{
     App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
-    SharedString, Window, div,
+    SharedString, Styled, Window, div,
 };
 
 use crate::{
