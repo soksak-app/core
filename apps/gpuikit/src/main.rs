@@ -63,6 +63,12 @@ fn installed(window: &Window) -> Result<Value, String> {
 struct Port(App);
 
 impl soksak_host_gpuikit::Workbench for Port {
+    fn assets(&self) -> soksak_host_gpuikit::WorkbenchAssets {
+        soksak_host_gpuikit::WorkbenchAssets::new(Box::new(
+            soksak_workbench_gpuikit::components::DeclaredIcons,
+        ))
+    }
+
     fn build(
         &self,
         window: &Window,

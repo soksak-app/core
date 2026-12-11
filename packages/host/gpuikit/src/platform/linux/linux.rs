@@ -77,6 +77,12 @@ pub fn parent_window(window: &gpui::Window) -> Result<ParentWindow, String> {
 /// thread of both. GPUI selects Wayland when WAYLAND_DISPLAY is set and the composition window lies inside the X window of a GPUI
 /// window, so both take the display that DISPLAY names (docs/spec/hosts.md#x11-display).
 pub fn application() -> Result<gpui::Application, String> {
+    application_with_assets(crate::workbench::WorkbenchAssets::default())
+}
+
+fn application_with_assets(
+    assets: crate::workbench::WorkbenchAssets,
+) -> Result<gpui::Application, String> {
     match std::env::var_os("DISPLAY") {
         Some(display) if !display.is_empty() => {}
         _ => {
@@ -87,7 +93,7 @@ pub fn application() -> Result<gpui::Application, String> {
     let _ = soksak_host::top_layer::provide(&top_layer::LinuxTopLayer);
     // GPUI does not start GTK, so the shared native library selects the X11 backend, starts GTK and checks the default display.
     soksak_host::platform::start_display()?;
-    Ok(gpui::platform::linux(gpui::WindowingModes::X11))
+    Ok(gpui::platform::linux(gpui::WindowingModes::X11).with_assets(assets))
 }
 
 unsafe extern "C" {
@@ -292,8 +298,8 @@ pub fn end_window(window: u32, remove: Box<dyn FnOnce() + Send>) -> bool {
 }
 
 impl Platform for Linux {
-    fn application(&self) -> Result<gpui::Application, String> {
-        application()
+    fn application(&self, assets: crate::workbench::WorkbenchAssets) -> Result<gpui::Application, String> {
+        application_with_assets(assets)
     }
 
     fn start_main_context(&self, cx: &mut gpui::App) -> Result<(), String> {
