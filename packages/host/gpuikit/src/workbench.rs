@@ -10,6 +10,12 @@ use soksak_host::framework as port;
 /// The asset source installed on the GPUI application by the platform adapter.
 pub struct WorkbenchAssets(Box<dyn gpui::AssetSource>);
 
+impl Default for WorkbenchAssets {
+    fn default() -> Self {
+        Self(Box::new(()))
+    }
+}
+
 impl WorkbenchAssets {
     /// Wraps the asset source the workbench wants GPUI to serve.
     pub fn new(source: Box<dyn gpui::AssetSource>) -> Self {

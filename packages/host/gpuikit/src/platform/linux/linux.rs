@@ -76,7 +76,13 @@ pub fn parent_window(window: &gpui::Window) -> Result<ParentWindow, String> {
 /// The GPUI application on X11 alone, with GTK started on the X11 backend of GDK in the calling thread, which becomes the main
 /// thread of both. GPUI selects Wayland when WAYLAND_DISPLAY is set and the composition window lies inside the X window of a GPUI
 /// window, so both take the display that DISPLAY names (docs/spec/hosts.md#x11-display).
-pub fn application(assets: crate::workbench::WorkbenchAssets) -> Result<gpui::Application, String> {
+pub fn application() -> Result<gpui::Application, String> {
+    application_with_assets(crate::workbench::WorkbenchAssets::default())
+}
+
+fn application_with_assets(
+    assets: crate::workbench::WorkbenchAssets,
+) -> Result<gpui::Application, String> {
     match std::env::var_os("DISPLAY") {
         Some(display) if !display.is_empty() => {}
         _ => {
@@ -293,7 +299,7 @@ pub fn end_window(window: u32, remove: Box<dyn FnOnce() + Send>) -> bool {
 
 impl Platform for Linux {
     fn application(&self, assets: crate::workbench::WorkbenchAssets) -> Result<gpui::Application, String> {
-        application(assets)
+        application_with_assets(assets)
     }
 
     fn start_main_context(&self, cx: &mut gpui::App) -> Result<(), String> {

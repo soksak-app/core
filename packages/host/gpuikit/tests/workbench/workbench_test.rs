@@ -23,7 +23,9 @@ impl AssetSource for TestIconAssets {
 #[test]
 fn the_workbench_asset_source_serves_a_declared_icon() {
     let assets = WorkbenchAssets::new(Box::new(TestIconAssets));
-    let icon = assets.load("icons/search.svg").unwrap().unwrap();
+    let icon = gpui::AssetSource::load(&assets, "icons/search.svg")
+        .unwrap()
+        .unwrap();
     assert_eq!(icon.as_ref(), b"<svg/>");
 }
 

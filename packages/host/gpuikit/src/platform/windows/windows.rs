@@ -57,7 +57,13 @@ pub(crate) fn current() -> &'static dyn Platform {
 /// the apartment that WebView2 requires, and makes the thread the main thread of GPUI. The backend is created here and not
 /// through `gpui_kit::platform::application`, which panics when the backend does not start, so the error of the start is
 /// returned to the host.
-pub fn application(assets: crate::workbench::WorkbenchAssets) -> Result<gpui::Application, String> {
+pub fn application() -> Result<gpui::Application, String> {
+    application_with_assets(crate::workbench::WorkbenchAssets::default())
+}
+
+fn application_with_assets(
+    assets: crate::workbench::WorkbenchAssets,
+) -> Result<gpui::Application, String> {
     // default: a second application of the same process, as in a test, keeps the provider that the first gave.
     let _ = soksak_host::top_layer::provide(&top_layer::WindowsTopLayer);
     let platform = gpui_windows::WindowsPlatform::new(false)
@@ -438,7 +444,7 @@ fn platform_webview(view: *mut WebView) -> Result<PlatformWebview, String> {
 
 impl Platform for Windows {
     fn application(&self, assets: crate::workbench::WorkbenchAssets) -> Result<gpui::Application, String> {
-        application(assets)
+        application_with_assets(assets)
     }
 
     /// WebView2 delivers its events as window messages of the thread that created it, which the message loop of GPUI already
