@@ -53,7 +53,7 @@ test("no hand rule of the page and no hand margin of a host draws the inset of t
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_sidebar.go"), /func sidebarNamedSet\([^)]*inset/, "the named set of mygo takes no insets by hand");
   // gpuikit draws the set of a side by the generated SidebarSet with the flag of its side, in place of a hand div of its margins.
   const cards = read("packages/workbench-gpuikit/src/components_cards.rs");
-  assert.match(cards, /SidebarSet::new\(\s*&self\.binder,\s*"core\.sidebar",\s*key\.clone\(\),\s*self\.title\(\)/);
+  assert.match(cards, /SidebarSet::new\(\s*&self\.binder,\s*"core\.sidebar",\s*key\.clone\(\),\s*key\.clone\(\)/);
   assert.doesNotMatch(cards, /"left" => set\.mr\(divider\)/, "the side column of gpuikit margins its set by hand");
   assert.match(cards, /self\.side == "left"/);
 });

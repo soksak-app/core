@@ -301,6 +301,7 @@ test("horizontal list sections use a row while vertical lists use a column", () 
       drawn.push(container.className);
     } finally { clearSet(container); container.remove(); }
   }
+  assert.deepEqual(drawn, ["set set--horizontal-list", "set"], "orientation is expressed by the generated modifier class");
   const styled = new JSDOM(`<style>${css}</style>${drawn.map((name) => `<div class="${name}"></div>`).join("")}`);
   try {
     const [horizontal, vertical] = styled.window.document.querySelectorAll(".set");

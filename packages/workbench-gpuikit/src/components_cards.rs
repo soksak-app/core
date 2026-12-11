@@ -2817,7 +2817,7 @@ impl RenderOnce for SideColumn {
                 &self.binder,
                 "core.sidebar",
                 key.clone(),
-                self.title(),
+                key.clone(),
                 (
                     crate::components_spec::SpecLength::Content,
                     crate::components_spec::SpecLength::Fill,
