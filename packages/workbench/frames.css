@@ -1,0 +1,73 @@
+/* The rules of the frames that the plugin kit draws in the document of a view (docs/spec/components/frames.json). */
+
+/* generated:begin modalHead by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-modal__head{display:flex;align-items:center;gap:var(--u-4);min-height:var(--set-card-head-h);padding:var(--u-4) var(--set-input-pad) var(--u-4) var(--set-row-pad-x);border-radius:var(--set-box-r) var(--set-box-r) 0 0;border:var(--bw) solid var(--edge);background:var(--card);color:var(--fg);word-break:keep-all;font-family:var(--font)}
+.sok-modal__head,.sok-modal__head *{box-sizing:border-box}
+/* generated:end modalHead */
+
+/* generated:begin modalTitle by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-modal__title{font-size:var(--size-base);font-weight:var(--weight-strong);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end modalTitle */
+
+/* generated:begin modalWaiting by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-modal__waiting{font-size:var(--set-text-sm);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end modalWaiting */
+
+/* generated:begin modalPlaces by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-modal__places{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap;padding:var(--u-2) var(--set-input-pad) var(--u-3) var(--set-row-pad-x);border-right:var(--bw) solid var(--edge);border-bottom:var(--bw) solid var(--edge);border-left:var(--bw) solid var(--edge);background:var(--card)}
+/* generated:end modalPlaces */
+
+/* generated:begin modalPlacesCaption by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-modal__caption{font-size:var(--set-text-sm);flex:none;white-space:nowrap;padding:0 var(--u-2) 0 0;color:var(--muted)}
+/* generated:end modalPlacesCaption */
+
+/* generated:begin layerHead by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-layer__head{position:fixed;display:flex;align-items:center;gap:var(--u-3);height:var(--layer-head-h);padding:0 var(--u-4);border-bottom:var(--bw) solid var(--rule);background:var(--card);color:var(--fg);word-break:keep-all;font-family:var(--font)}
+.sok-layer__head,.sok-layer__head *{box-sizing:border-box}
+/* generated:end layerHead */
+
+/* generated:begin layerChip by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-layer__chip{display:flex;align-items:center;gap:var(--set-chip-gap);flex:0 0 auto;padding:var(--u-1) var(--u-4) var(--u-1) var(--u-3);max-width:var(--layer-chip-max-w);cursor:grab;user-select:none;touch-action:none;border:var(--bw) solid var(--edge);border-radius:var(--set-r-chip);background:var(--bg)}
+.sok-layer__chip > svg{width:var(--set-text-help);height:var(--set-text-help);flex:none;color:var(--muted)}
+/* generated:end layerChip */
+
+
+/* generated:begin layerChipIcon by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-layer__icon{box-sizing:border-box;margin:0;align-items:center;flex:0 0 auto;height:var(--layer-chip-icon);width:var(--layer-chip-icon)}
+/* generated:end layerChipIcon */
+
+/* generated:begin layerChipTitle by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-layer__title{font-size:var(--set-text-xs);font-weight:var(--weight-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end layerChipTitle */
+
+/* generated:begin layerMove by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-layer__move{display:flex;flex:1 1 0;min-width:0;min-height:0;align-self:stretch;cursor:move;user-select:none;touch-action:none}
+/* generated:end layerMove */
+
+/* generated:begin layerSlot by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-layer__slot{display:contents}
+/* generated:end layerSlot */
+
+/* generated:begin layerLine by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-layer__line{display:flex;position:fixed;inset:0;pointer-events:none;border:var(--bw) solid var(--edge)}
+/* generated:end layerLine */
+
+/* generated:begin layerEdge by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-layer__edge{position:fixed;display:flex;user-select:none;touch-action:none}
+.sok-layer__edge[data-edge="n"]{cursor:ns-resize}
+.sok-layer__edge[data-edge="s"]{cursor:ns-resize}
+.sok-layer__edge[data-edge="e"]{cursor:ew-resize}
+.sok-layer__edge[data-edge="w"]{cursor:ew-resize}
+.sok-layer__edge[data-edge="ne"]{cursor:nesw-resize}
+.sok-layer__edge[data-edge="nw"]{cursor:nwse-resize}
+.sok-layer__edge[data-edge="se"]{cursor:nwse-resize}
+.sok-layer__edge[data-edge="sw"]{cursor:nesw-resize}
+/* generated:end layerEdge */
+
+/* generated:begin frameSheet by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+
+/* generated:end frameSheet */
+
+/* generated:begin kitSheet by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+
+/* generated:end kitSheet */

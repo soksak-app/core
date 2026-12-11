@@ -1,0 +1,700 @@
+{
+  "family": "frames",
+  "components": [
+    {
+      "name": "modalHead",
+      "family": "frames",
+      "summary": "the head of a modal above its card: its title, the count of the waiting modals and its two buttons in one row",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "minHeight": "set-card-head-h",
+        "padding": [
+          "u-4",
+          "set-input-pad",
+          "u-4",
+          "set-row-pad-x"
+        ],
+        "background": "card",
+        "color": "fg",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "corners": [
+          "set-box-r",
+          "set-box-r",
+          "u-0",
+          "u-0"
+        ],
+        "text": {
+          "fontToken": "font"
+        },
+        "document": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-modal__head"
+        }
+      }
+    },
+    {
+      "name": "modalTitle",
+      "family": "frames",
+      "summary": "the title of the head of a modal, one line that ends in an ellipsis",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-base",
+        "weight": "weight-strong",
+        "wrap": "ellipsis",
+        "color": "fg",
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-modal__title"
+        }
+      }
+    },
+    {
+      "name": "modalWaiting",
+      "family": "frames",
+      "summary": "the count of the modals that wait after the shown one, in the head of a modal",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-modal__waiting"
+        }
+      }
+    },
+    {
+      "name": "modalPlaces",
+      "family": "frames",
+      "summary": "the row of the other places of a modal below its head, which wraps its buttons",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true,
+        "padding": [
+          "u-2",
+          "set-input-pad",
+          "u-3",
+          "set-row-pad-x"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-modal__places"
+        }
+      }
+    },
+    {
+      "name": "modalPlacesCaption",
+      "family": "frames",
+      "summary": "the caption of the row of the other places of a modal",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "color": "muted",
+        "wrap": "none",
+        "padding": [
+          "u-0",
+          "u-2",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-modal__caption"
+        }
+      }
+    },
+    {
+      "name": "layerHead",
+      "family": "frames",
+      "summary": "the head of a layer at the top of the view of its tab: the tab chip, the badge, the move area, the slots of the home and the overlays and the two buttons in one row over the window",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "height": "layer-head-h",
+        "align": "center",
+        "gap": "u-3",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
+        "background": "card",
+        "color": "fg",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "rule"
+        },
+        "text": {
+          "fontToken": "font"
+        },
+        "document": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-layer__head"
+        }
+      },
+      "place": {
+        "position": "fixed",
+        "top": "u-0",
+        "left": "u-0",
+        "right": "u-0"
+      }
+    },
+    {
+      "name": "layerChip",
+      "family": "frames",
+      "summary": "the tab chip of the head of a layer, which a drag carries onto a card: the grip, the icon of the plugin, the activity dot and the title",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "grip",
+          "kind": "icon",
+          "markup": true
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "grip",
+            "look": {
+              "size": "set-text-help",
+              "stroke": "design",
+              "color": "muted"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "fixed": true,
+        "align": "center",
+        "gap": "set-chip-gap",
+        "maxWidth": "layer-chip-max-w",
+        "padding": [
+          "u-1",
+          "u-4",
+          "u-1",
+          "u-3"
+        ],
+        "background": "bg",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r-chip",
+        "gesture": "grab",
+        "drag": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-layer__chip"
+        }
+      }
+    },
+    {
+      "name": "layerChipIcon",
+      "family": "frames",
+      "summary": "the box of the declared icon of the plugin in the tab chip of a layer",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "markup",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "markup": "markup"
+      },
+      "look": {
+        "fixed": true,
+        "align": "center",
+        "width": "layer-chip-icon",
+        "height": "layer-chip-icon"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-layer__icon"
+        }
+      }
+    },
+    {
+      "name": "layerChipTitle",
+      "family": "frames",
+      "summary": "the title of the tab chip of a layer, one line that ends in an ellipsis",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-xs",
+        "weight": "weight-strong",
+        "wrap": "ellipsis",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-layer__title"
+        }
+      }
+    },
+    {
+      "name": "layerMove",
+      "family": "frames",
+      "summary": "the move area of the head of a layer, the room that its buttons leave, which a drag moves the layer by",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "grow": true,
+        "alignSelf": "stretch",
+        "gesture": "move",
+        "drag": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-layer__move"
+        }
+      }
+    },
+    {
+      "name": "layerSlot",
+      "family": "frames",
+      "summary": "a slot of the head of a layer, the badge, the home button or the overlay toggles, whose items stand in the head",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "contents": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-layer__slot"
+        }
+      }
+    },
+    {
+      "name": "layerLine",
+      "family": "frames",
+      "summary": "the line around the view of a layer, over its edges, which takes no pointer",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "place": {
+          "anchor": "fill",
+          "over": "window"
+        },
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "pointerEvents": "none"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-layer__line"
+        }
+      }
+    },
+    {
+      "name": "layerEdge",
+      "family": "frames",
+      "summary": "an edge of a layer, which a drag resizes the layer by: a strip at a side of the window or a square at a corner",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "edge",
+          "kind": "choice",
+          "values": [
+            "n",
+            "s",
+            "e",
+            "w",
+            "ne",
+            "nw",
+            "se",
+            "sw"
+          ],
+          "default": "n"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "place": {
+        "position": "fixed"
+      },
+      "look": {
+        "drag": true
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [
+        {
+          "modifier": "edge",
+          "value": "n",
+          "look": {
+            "gesture": "ns-resize"
+          },
+          "place": {
+            "top": "u-0",
+            "right": "layer-edge-corner",
+            "bottom": null,
+            "left": "layer-edge-corner",
+            "width": null,
+            "height": "layer-edge-w"
+          }
+        },
+        {
+          "modifier": "edge",
+          "value": "s",
+          "look": {
+            "gesture": "ns-resize"
+          },
+          "place": {
+            "top": null,
+            "right": "layer-edge-corner",
+            "bottom": "u-0",
+            "left": "layer-edge-corner",
+            "width": null,
+            "height": "layer-edge-w"
+          }
+        },
+        {
+          "modifier": "edge",
+          "value": "e",
+          "look": {
+            "gesture": "ew-resize"
+          },
+          "place": {
+            "top": "layer-edge-corner",
+            "right": "u-0",
+            "bottom": "layer-edge-corner",
+            "left": null,
+            "width": "layer-edge-w",
+            "height": null
+          }
+        },
+        {
+          "modifier": "edge",
+          "value": "w",
+          "look": {
+            "gesture": "ew-resize"
+          },
+          "place": {
+            "top": "layer-edge-corner",
+            "right": null,
+            "bottom": "layer-edge-corner",
+            "left": "u-0",
+            "width": "layer-edge-w",
+            "height": null
+          }
+        },
+        {
+          "modifier": "edge",
+          "value": "ne",
+          "look": {
+            "gesture": "nesw-resize"
+          },
+          "place": {
+            "top": "u-0",
+            "right": "u-0",
+            "bottom": null,
+            "left": null,
+            "width": "layer-edge-corner",
+            "height": "layer-edge-corner"
+          }
+        },
+        {
+          "modifier": "edge",
+          "value": "nw",
+          "look": {
+            "gesture": "nwse-resize"
+          },
+          "place": {
+            "top": "u-0",
+            "right": null,
+            "bottom": null,
+            "left": "u-0",
+            "width": "layer-edge-corner",
+            "height": "layer-edge-corner"
+          }
+        },
+        {
+          "modifier": "edge",
+          "value": "se",
+          "look": {
+            "gesture": "nwse-resize"
+          },
+          "place": {
+            "top": null,
+            "right": "u-0",
+            "bottom": "u-0",
+            "left": null,
+            "width": "layer-edge-corner",
+            "height": "layer-edge-corner"
+          }
+        },
+        {
+          "modifier": "edge",
+          "value": "sw",
+          "look": {
+            "gesture": "nesw-resize"
+          },
+          "place": {
+            "top": null,
+            "right": null,
+            "bottom": "u-0",
+            "left": "u-0",
+            "width": "layer-edge-corner",
+            "height": "layer-edge-corner"
+          }
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "sok-layer__edge"
+        }
+      }
+    },
+    {
+      "name": "frameSheet",
+      "family": "frames",
+      "summary": "the style sheet of a frame of a view, which holds the rules of the frame in the document of the view or in the shadow root of its head",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-frame-sheet",
+          "tag": "style"
+        }
+      }
+    },
+    {
+      "name": "kitSheet",
+      "family": "frames",
+      "summary": "the style sheet of the view component kit in a root without adopted style sheets, which holds the rules of the kit in the document of a view or in a shadow root",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-kit-sheet",
+          "tag": "style"
+        }
+      }
+    }
+  ]
+}

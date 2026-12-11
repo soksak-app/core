@@ -9,6 +9,7 @@
 // component; the theme tokens, the CSS custom properties of the view, pass the shadow boundary and set its colors and metrics.
 import * as room from "./ui-room.js";
 import { ROOM_STYLE } from "./ui-room-style.js";
+import { kitSheetElement } from "./ui-frames.js";
 import { DESIGN_ICONS, ICON_STROKES } from "./ui-icons.js";
 import * as shapes from "./ui-shapes.js";
 import { SELECT_METRICS, UI_STYLE } from "./ui-style.js";
@@ -49,7 +50,7 @@ function baseElement(view) {
         if (Array.isArray(shadow.adoptedStyleSheets) && typeof view.CSSStyleSheet?.prototype?.replaceSync === "function") {
           shadow.adoptedStyleSheets = [kitSheet(view)];
         } else {
-          const style = this.ownerDocument.createElement("style");
+          const style = kitSheetElement(this.ownerDocument);
           style.textContent = STYLE;
           this.#styles = [style];
         }

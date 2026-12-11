@@ -33,11 +33,14 @@ test("createUi installs the stylesheet of the kit once in the document and once 
   const styles = () => [...window.document.head.querySelectorAll("style")];
   assert.equal(styles().length, 1);
   assert.equal(styles()[0].textContent, UI_STYLE);
+  // The style element is the generated style sheet kitSheet of docs/spec/components/frames.json (F1987-71.44).
+  assert.equal(styles()[0].className, "set-kit-sheet");
   createUi({ root: window.document, binder, report: () => {} });
   assert.equal(styles().length, 1, "a second kit of the same document installs the stylesheet again");
   const shadow = window.document.body.appendChild(window.document.createElement("div")).attachShadow({ mode: "open" });
   createUi({ root: shadow, binder, report: () => {} });
   assert.equal(shadow.querySelectorAll("style").length, 1);
+  assert.equal(shadow.querySelector("style").className, "set-kit-sheet");
   assert.ok(ui.Surface().classList.contains("set-surface"));
   // A root with adoptedStyleSheets, as the document of the WebKit of the application, adopts one constructed sheet.
   const { window: other } = new JSDOM("<!doctype html><body></body>");

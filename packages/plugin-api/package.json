@@ -58,6 +58,8 @@
     "ui-style.js",
     "ui-room.js",
     "ui-room-style.js",
+    "ui-frames.js",
+    "ui-frames-style.js",
     "ui-icons.js",
     "ui-elements.js",
     "ui-elements.d.ts",
