@@ -186,6 +186,7 @@ function check() {
     drawn,
     rows: () => {
       controlsAt = presentedControls();
+      if (controlsAt) applyControls({ controls: controlsAt });
       return verify(controlsAt);
     },
     failure: pageLayout.failure(),
