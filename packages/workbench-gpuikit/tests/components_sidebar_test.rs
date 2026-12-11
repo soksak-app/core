@@ -253,7 +253,7 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
     assert_eq!(crate::look().section_cap_h, 6. + 16. + 2.);
     cx.assert_size(rect(&header).size.height, crate::look().section_cap_h);
     let name = find(&binder, "core.sidebar.section.name", 0);
-    assert_eq!(rect(&name).origin.x, px(4. + 8.));
+    assert_eq!(rect(&name).origin.x, px(8.));
     assert_eq!(name.facts.text.as_deref(), Some("파일"));
 }
 
