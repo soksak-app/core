@@ -505,7 +505,8 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // A flag modifier may also bound the size of the row, ROW_BOUND_KEYS (F1987-8.67).
 // sides names the sides of the border of the look that the row draws under the modifier in place of the sides of the look, as the
 // column of the project tabs at the right draws its line on its left edge (F1987-34.16).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "flex", "shrink", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "padStart", "flow", "radius", "shadow", "gridRow", "gridColumn", ...ROW_BOUND_KEYS]);
+// gesture: the cursor of the gesture of the value, as each edge of a layer shows the resize of its side (F1987-71.42).
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "flex", "shrink", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "padStart", "flow", "radius", "shadow", "gridRow", "gridColumn", "gesture", ...ROW_BOUND_KEYS]);
 
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
@@ -3531,6 +3532,9 @@ export function readSpec(spec, declaration) {
         if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
         if (modifier.hover !== undefined) refuse(name, `${where} of a row draws no hover`);
         onlyKeys(name, where, modifier.look, modifier.held === undefined ? ROW_MODIFIER_KEYS : [...ROW_MODIFIER_KEYS, "margin", "hidden", "push", "level"]);
+        if (modifier.look.gesture !== undefined && !Object.hasOwn(GESTURE_CURSORS, modifier.look.gesture)) {
+          refuse(name, `the look gesture ${modifier.look.gesture} is not one of ${Object.keys(GESTURE_CURSORS).join(", ")}`);
+        }
         if (modifier.look.margin !== undefined) {
           if (!Array.isArray(modifier.look.margin) || modifier.look.margin.length < 1 || modifier.look.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
           for (const side of modifier.look.margin) {
@@ -10777,7 +10781,9 @@ function pagePartRulesOf(component) {
       // mygo and gpuikit draw a row of a level in the popover layer of the window, which stands over the holder already.
       level: () => `position:absolute;z-index:${LAYERS[value]}`,
       // The grid lines of a modifier place the part in the grid of its holder (F1987-46.3).
-      gridRow: () => `grid-row:${value}`, gridColumn: () => `grid-column:${value}` })[key]?.() ?? rowCss[key][String(value)];
+      gridRow: () => `grid-row:${value}`, gridColumn: () => `grid-column:${value}`,
+      // The cursor of the gesture of the value (F1987-71.42).
+      gesture: () => `cursor:${GESTURE_CURSORS[value].page}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${each.root === undefined ? "" : `${each.root} `}${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
     const between = look.between === undefined ? [] : [`${selector}>*+*{border-top:var(--bw) solid ${cssColor(look.between)}}`];
@@ -12052,6 +12058,7 @@ function goRow(component) {
         ...(each.look.hidden === true ? [".Hidden(true)"] : []),
         // A holder pushes the row to the end of its line, as the page writes margin-left:auto (F1987-51.03).
         ...(each.look.push === "end" ? [".Margin(0, 0, 0, ui.Auto)"] : []),
+        ...(each.look.gesture === undefined ? [] : [`.Cursor(${GESTURE_CURSORS[each.look.gesture].mygo})`]),
         // Its radius and its shadow change the corners and the shadow of the look (F1987-42.07).
         ...(each.look.radius === undefined ? [] : [`.Radius(${each.look.radius === "u-0" ? "0" : length(each.look.radius)})`]),
         ...(each.look.shadow === undefined ? [] : [`.Shadow(${each.look.shadow.x === undefined ? "0" : length(each.look.shadow.x)}, ${length(each.look.shadow.y)}, ${length(each.look.shadow.blur)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.shadow.opacity)}, ""))))`])];
@@ -15402,7 +15409,8 @@ function rustRowText(component) {
         : [`.${["mt", "mr", "mb", "ml"][at]}(${rowLength(side)})`]))),
       ...(each.look.hidden === true ? [".hidden()"] : []),
       // A holder pushes the row to the end of its line, as the page writes margin-left:auto (F1987-51.03).
-      ...(each.look.push === "end" ? [".ml_auto()"] : [])];
+      ...(each.look.push === "end" ? [".ml_auto()"] : []),
+      ...(each.look.gesture === undefined ? [] : [`.${GESTURE_CURSORS[each.look.gesture].gpuikit}()`])];
     if (over.length === 0) continue;
     const args = `${each.rust}, |row| row${over.join("")}`;
     if (args.length <= 60) calls.push(`.when(${args})`);

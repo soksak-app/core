@@ -58,6 +58,6 @@ test("a modifier of a row gives its value the cursor of its gesture on every hos
   assert.match(page, /\.probe-row\[data-edge="n"\]\{cursor:ns-resize\}/);
   assert.match(page, /\.probe-row\[data-edge="e"\]\{cursor:ew-resize\}/);
   assert.match(write("mygo", "go")(component), /if edge == "n" \{\s*row\.Cursor\(ui\.CursorResizeNS\)/);
-  assert.match(write("gpuikit", "rust")(component), /\.when\(&\*self\.edge == "e", \|el\| el\.cursor_ew_resize\(\)\)/);
+  assert.match(write("gpuikit", "rust")(component), /\.when\(&\*self\.edge == "e", \|row\| row\.cursor_ew_resize\(\)\)/);
   assert.throws(() => read({ ...edge, modifiers: [{ modifier: "edge", value: "n", look: { gesture: "wait" } }] }), /the look gesture wait is not one of/);
 });
