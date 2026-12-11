@@ -32,6 +32,10 @@ fn the_workbench_asset_source_serves_a_declared_icon() {
 struct RefusingWorkbench;
 
 impl Workbench for RefusingWorkbench {
+    fn assets(&self) -> WorkbenchAssets {
+        WorkbenchAssets::new(Box::new(TestIconAssets))
+    }
+
     fn build(
         &self,
         _window: &port::Window,
