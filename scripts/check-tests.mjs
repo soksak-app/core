@@ -7919,6 +7919,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2156",
+    implementation: [
+      { file: "packages/host/gpuikit/src/workbench.rs", symbol: "pub trait Workbench: 'static {" },
+      { file: "packages/host/gpuikit/src/host.rs", symbol: "application(workbench.assets())" },
+      { file: "packages/host/gpuikit/src/platform/darwin/darwin.rs", symbol: "gpui::application().with_assets(assets)" },
+      { file: "packages/host/gpuikit/src/platform/linux/linux.rs", symbol: "gpui::platform::linux(gpui::WindowingModes::X11).with_assets(assets)" },
+      { file: "packages/host/gpuikit/src/platform/windows/windows.rs", symbol: "gpui::Application::with_platform(Rc::new(platform)).with_assets(assets)" },
+    ],
+    tests: [
+      { file: "packages/host/gpuikit/tests/workbench/workbench_test.rs", id: "the_workbench_asset_source_serves_a_declared_icon" },
+    ],
+    expected: "The host installs the workbench asset source on GPUI, which can then load a declared SVG icon (F2156).",
+    levels: ["unit"],
+  },
+  {
     id: "F915",
     implementation: [
       { file: "scripts/test-discovery.mjs", symbol: "args: ['-test.list', list], cwd: pkg.dir, env: selectedEnv } });" },
