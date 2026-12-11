@@ -104,3 +104,10 @@ test("the gpuikit sidebar, notice and stage files draw no loose native drawing (
   const found = coverageModule.looseNativeDrawing().filter(({ file }) => files.includes(file));
   assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
 });
+
+// The shared components of gpuikit draw only through generated blocks (F1987-70.10): the tooltip drew the frame of the popover of the design
+// by hand in Tooltip::render, and the icon primitive set its own color in Icon::render.
+test("the shared components of gpuikit draw no loose native drawing (F1987-70.10)", () => {
+  const found = coverageModule.looseNativeDrawing().filter(({ file }) => file === "packages/workbench-gpuikit/src/components.rs");
+  assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
+});
