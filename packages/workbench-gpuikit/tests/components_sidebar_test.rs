@@ -22,10 +22,10 @@ use soksak_workbench_gpuikit::{
     components_cards::CardStatusText,
     components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
-        SetInsets, SidebarEdge, SidebarEdgeButton, SidebarFold, SidebarFoldHold, SidebarHead,
+        SidebarEdge, SidebarEdgeButton, SidebarFold, SidebarFoldHold, SidebarHead, SidebarSet,
         SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSection,
         SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab, SidebarTabStrip,
-        hidden_section_header, hidden_set, hidden_status, sidebar_named_set,
+        hidden_section_header, hidden_set, hidden_status,
     },
     components_spec::SpecLength,
     declarations::declarations,
@@ -178,50 +178,61 @@ fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
 }
 
 #[test]
-fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_headers() {
+fn a_named_set_records_its_element_and_holds_its_sections_with_their_headers() {
     let look = look();
     let (binder, mut cx) = draw(move |binder| {
-        sidebar_named_set(
+        SidebarSet::new(
             binder,
+            "core.sidebar",
             "left",
-            180.,
-            300.,
-            SetInsets {
-                top: 1.,
-                right: 0.,
-                bottom: 0.,
-                left: 4.,
-            },
-            [SidebarSection::new(
+            "left",
+            (SpecLength::Px(180.), SpecLength::Px(300.)),
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            look.frame,
+        )
+        .child(SidebarSection::new(
+            binder,
+            "core.sidebar.section",
+            "파일",
+            "left/files",
+            (SpecLength::Content, SpecLength::Content),
+            look.frame,
+        )
+        .child(
+            SidebarSectionHeader::new(
                 binder,
-                "core.sidebar.section",
+                "core.sidebar.section.header",
                 "파일",
                 "left/files",
-                (SpecLength::Content, SpecLength::Content),
                 look.frame,
             )
-            .children([SidebarSectionHeader::new(
-                    binder,
-                    "core.sidebar.section.header",
-                    "파일",
-                    "left/files",
-                    look.frame,
-                )
-                .child(SidebarSectionName::new(
-                    binder,
-                    "core.sidebar.section.name",
-                    "파일",
-                    "left/files",
-                    look.frame,
-                ))])],
-        )
+            .child(SidebarSectionName::new(
+                binder,
+                "core.sidebar.section.name",
+                "파일",
+                "left/files",
+                look.frame,
+            )),
+        ))
         .into_any_element()
     });
     let set = find(&binder, "core.sidebar", 0);
-    assert_eq!(set.role, None);
+    assert_eq!(set.role, Some("group"));
+    assert_eq!(set.item.as_ref(), "left");
+    assert_eq!(set.facts.text.as_deref(), Some("left"));
+    assert_eq!(
+        binder.reported("core.sidebar", "left").is_some(),
+        true,
+        "the set reports its rectangle by the item",
+    );
     assert_eq!(
         rect(&set),
-        Bounds::new(point(px(4.), px(1.)), size(px(180.), px(300.)))
+        Bounds::new(point(px(0.), px(0.)), size(px(180.), px(300.)))
     );
     let section = find(&binder, "core.sidebar.section", 0);
     assert_eq!(rect(&section).size.width, px(180.));
