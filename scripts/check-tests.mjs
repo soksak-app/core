@@ -7886,6 +7886,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2153",
+    implementation: [
+      { file: "packages/host/rust/src/exposure.rs", symbol: "if !self.0.framework().main_page() {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/exposure_status_test.rs", id: "a_window_without_a_main_page_answers_in_window_points_as_received" },
+    ],
+    expected: "A window without a main page answers core.surfaces, element.rect, exposure.snapshot and core.layout.plan from its workbench in window points, and the host sends each reply as received without reading a main web view (F2153).",
+    levels: ["unit"],
+  },
+  {
     id: "F915",
     implementation: [
       { file: "scripts/test-discovery.mjs", symbol: "args: ['-test.list', list], cwd: pkg.dir, env: selectedEnv } });" },

@@ -4211,6 +4211,11 @@ impl Host {
                 // A page request has no time limit: it ends by the answer of the page, the end of the page or the end
                 // of the endpoint connection of the request.
                 let answer = self.page(window, method, params, reply)?;
+                // The workbench of a window without a main page states its frames in window points already, so its reply goes
+                // on as received and no main web view of the window facts is read (as PageRequest of the Go host does).
+                if !self.0.framework().main_page() {
+                    return Ok(answer);
+                }
                 match method {
                     "status.get" if name == "core.surfaces" && !surface => {
                         main_page_in_window(window, method, &answer, surfaces_in_window)
