@@ -844,12 +844,16 @@ pub(crate) fn cancel_window_layout_ticket(window: &Window, ticket: u64) -> Resul
     }
 }
 
-/// Sends an event to the web views of the window.
+/// Sends an event to the web views of the window. A window without a main page has its workbench in place of the main web view,
+/// so the workbench takes the event first, as the Go host sends it through `Emit` of the window (F2154).
 pub(crate) fn emit_window<S: Serialize + Clone>(
     window: &Window,
     event: &str,
     payload: S,
 ) -> crate::framework::Result<()> {
+    if !window.app_handle().framework().main_page() {
+        window.emit(event, payload.clone())?;
+    }
     window.emit_webviews(event, payload)
 }
 
