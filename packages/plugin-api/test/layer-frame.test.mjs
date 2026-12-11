@@ -289,3 +289,13 @@ test("the heads of a layer and of a modal are border boxes, so their padding sta
     assert.ok(rules.some((match) => /box-sizing: border-box;/.test(match[2])), `${head} is no border box`);
   }
 });
+
+// Each style element that the frames add to the document of the view and to their shadow roots is the generated style sheet frameSheet
+// of docs/spec/components/frames.json, as topLayerSheet of the page is, so the kit creates no element of its own (F1987-71.44).
+test("every style element of the head of a layer is the style sheet frameSheet", { timeout: 5000 }, async () => {
+  const { view } = await open();
+  const sheets = [...view.window.document.querySelectorAll("style"), ...headOf(view).querySelectorAll("style")];
+  assert.ok(sheets.length >= 2, `the head added ${sheets.length} style elements`);
+  for (const sheet of sheets) assert.equal(sheet.className, "sok-frame-sheet", `a style element of class ${sheet.className}`);
+  await view.close();
+});
