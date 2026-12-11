@@ -1,11 +1,32 @@
 //! Tests of the workbench that the application gives the GPUI framework adapter.
 
+use std::borrow::Cow;
 use std::rc::Rc;
 
-use gpui_kit as gpui;
+use gpui_kit::{self as gpui, AssetSource};
 use soksak_host::framework as port;
 
-use super::{Workbench, current, set};
+use super::{Workbench, WorkbenchAssets, current, set};
+
+struct TestIconAssets;
+
+impl AssetSource for TestIconAssets {
+    fn load(&self, path: &str) -> gpui::Result<Option<Cow<'static, [u8]>>> {
+        Ok((path == "icons/search.svg").then(|| Cow::Borrowed(&b"<svg/>"[..])))
+    }
+
+    fn list(&self, _path: &str) -> gpui::Result<Vec<gpui::SharedString>> {
+        Ok(vec![])
+    }
+}
+
+#[test]
+fn the_workbench_asset_source_serves_a_declared_icon() {
+    let assets = WorkbenchAssets::new(Box::new(TestIconAssets));
+    let icon = assets.load("icons/search.svg").unwrap().unwrap();
+    assert_eq!(icon.as_ref(), b"<svg/>");
+}
+
 
 /// A workbench whose build refuses every window, which these tests never build.
 struct RefusingWorkbench;
