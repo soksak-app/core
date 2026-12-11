@@ -288,7 +288,8 @@ test("section layout rejects an absent or invalid orientation explicitly", () =>
   } finally { clearSet(container); container.remove(); }
 });
 
-// drawSet gives a horizontal list its generated horizontalList class.
+// drawSet gives a list set of a horizontal sidebar the flag horizontalList of sidebarSet, whose generated rule lays it out in a row, and
+// a vertical one none, so it stays the column of the set (docs/spec/components/sidebar.json sidebarSet, F1987-64.01).
 test("horizontal list sections use a row while vertical lists use a column", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const list = { id: "shared-set", title: "Shared", layout: "list", sections: [] };
