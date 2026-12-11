@@ -7,7 +7,7 @@
 // A place of the inventory is where a part is drawn: an element of its own or a look. A caller that only composes generated parts and
 // gives them the model, the commands, the focus and the sizes that its layout measured places them and draws nothing, so the inventory
 // names no such caller (F1987-25.30): the size of a measured layout is placement, not drawing.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
@@ -362,6 +362,99 @@ export function unplacedRules(inventory, read, paths) {
   return found;
 }
 
+/**
+ * The drawing setters of the native workbenches (F1987-70.08): the calls that give a part its look, as the declarations of a loose rule of
+ * a stylesheet do. gpuikit (GPUI): the colors bg, text_color and text_decoration_color, the borders border, border_<side>, border_color and
+ * border_dashed, the radii rounded and rounded_<corner>, the shadows shadow and shadow_<size>, and the text text_size, text_<step>,
+ * font_weight and font_family. mygo (the ui package): the colors Background, TextColor, DecorationColor, PlaceholderColor, CaretColor,
+ * SelectionColor, FocusRingColor, TextBackground and the gradients, the borders Border, BorderWidth, BorderStartWidth, BorderEndWidth,
+ * BorderStyle, BorderColor and the border gradients, the radius Radius, the shadows Shadow, InsetShadow and TextShadow, and the text
+ * FontSize, FontWeight, Bold, Italic and Font. The size, the position, the flex, the padding, the gap, the line height and the opacity
+ * of a measured layout place a part and draw nothing (F1987-25.30), so they are no drawing setters.
+ */
+export const NATIVE_DRAWING = Object.freeze({
+  rs: /\.(bg|text_color|text_decoration_color|border(?:_(?:t|r|b|l|x|y|color|dashed|\d+))?|rounded(?:_[a-z0-9]+)?|shadow(?:_[a-z0-9]+)?|text_size|text_(?:xs|sm|base|lg|xl|2xl|3xl)|font_weight|font_family)\(/g,
+  go: /\.(Background|TextColor|DecorationColor|PlaceholderColor|CaretColor|SelectionColor|FocusRingColor|TextBackground|LinearGradient|RadialGradient|ConicGradient|Border|BorderWidth|BorderStartWidth|BorderEndWidth|BorderStyle|BorderColor|BorderLinearGradient|BorderConicGradient|Radius|Shadow|InsetShadow|TextShadow|FontSize|FontWeight|Bold|Italic|Font)\(/g,
+});
+// The import path of the ui package of mygo: a Go file that does not import it draws nothing, so its Background or Radius is another call.
+const MYGO_UI = "github.com/egoist/mygo/ui";
+// The source folders of the native workbenches whose drawing the coverage reads.
+const NATIVE_SOURCES = Object.freeze(["packages/workbench-gpuikit/src", "packages/workbench-mygo/src"]);
+
+/** text with its comments and its string literals blanked to spaces, the same length line by line, so a call in either is no call. */
+function codeOf(text, go) {
+  return text.replace(go ? /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|`[^`]*`/g : /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"/g,
+    (token) => token.replace(/[^\n]/g, " "));
+}
+
+/**
+ * The functions of a Go or Rust text as {name, start, end} line ranges: a Go func or method, and a Rust fn, named Type::fn inside the impl
+ * of Type. Rust modules of #[cfg(test)] come back in tests, as ranges, since a test draws no part of the workbench.
+ */
+function functionsOf(text, go) {
+  const lines = text.split("\n");
+  const path = go ? "x.go" : "x.rs";
+  const functions = [];
+  const tests = [];
+  const impls = [];
+  lines.forEach((line, index) => {
+    if (go) {
+      const func = /^func (?:\([^)]*\) )?(\w+)/.exec(line);
+      if (func !== null) functions.push({ name: func[1], start: index, end: index + symbolLength(text, path, index) - 1 });
+      return;
+    }
+    if (/^\s*#\[cfg\(test\)\]/.test(line) && index + 1 < lines.length) tests.push({ start: index, end: index + symbolLength(text, path, index + 1) });
+    const impl = /^\s*impl(?:<[^>]*>)?\s+(?:[\w:<>, ]+?\s+for\s+)?([A-Za-z_]\w*)/.exec(line);
+    if (impl !== null) impls.push({ name: impl[1], start: index, end: index + symbolLength(text, path, index) - 1 });
+    const fn = /^\s*(?:pub(?:\([^)]*\))? )?(?:const )?(?:async )?(?:unsafe )?fn (\w+)/.exec(line);
+    if (fn !== null) {
+      const owner = impls.filter(({ start, end }) => index > start && index <= end).at(-1);
+      functions.push({ name: owner === undefined ? fn[1] : `${owner.name}::${fn[1]}`, type: owner?.name, start: index, end: index + symbolLength(text, path, index) - 1 });
+    }
+  });
+  return { functions, tests };
+}
+
+/**
+ * The loose native drawing (F1987-70.08), the native counterpart of unplacedRules: each call of a drawing setter of NATIVE_DRAWING in a
+ * source of gpuikit or mygo outside its generated blocks and outside every place of inventory, as {file, line, fn, call}, where fn is the
+ * function that makes the call. A Go file that does not import the ui package of mygo, a call on an imported Go package (context.Background)
+ * and a Rust module of #[cfg(test)] draw nothing. read gives the text of a repository path; the default reads the sources of the repository.
+ */
+export function looseNativeDrawing(inventory, read, paths) {
+  if (read === undefined) {
+    read = (path) => readFileSync(join(ROOT, path), "utf8");
+    inventory = JSON.parse(read(INVENTORY));
+    const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => (entry.isDirectory()
+      ? walk(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`]));
+    paths = NATIVE_SOURCES.flatMap(walk).filter((path) => (path.endsWith(".rs") || path.endsWith(".go")) && !path.endsWith("_test.go")).sort();
+  }
+  const placed = new Set(inventory.parts.flatMap((part) => PLACED.flatMap((host) => part[host] ?? [])).map(({ file, symbol }) => `${file} ${symbol}`));
+  const found = [];
+  for (const path of paths) {
+    const go = path.endsWith(".go");
+    const text = read(path);
+    if (go && !text.includes(`"${MYGO_UI}"`)) continue;
+    const inside = [...blocksOf(text, path).values()];
+    const code = codeOf(text, go);
+    const { functions, tests } = functionsOf(code, go);
+    // The names of the imported Go packages, whose functions are no setters of an element.
+    const packages = new Set(go ? [...text.matchAll(/^\s*(?:import\s+)?(?:(\w+)\s+)?"([^"]+)"\s*$/gm)].map(([, alias, from]) => alias ?? from.split("/").at(-1)) : []);
+    code.split("\n").forEach((line, index) => {
+      if (inside.some(({ start, end }) => index >= start && index <= end) || tests.some(({ start, end }) => index >= start && index <= end)) return;
+      for (const match of line.matchAll(NATIVE_DRAWING[go ? "go" : "rs"])) {
+        const receiver = /(\w+)$/.exec(line.slice(0, match.index))?.[1];
+        if (go && receiver !== undefined && packages.has(receiver)) continue;
+        const owner = functions.filter(({ start, end }) => index >= start && index <= end).at(-1);
+        const names = owner === undefined ? [] : [owner.name, owner.name.split("::").at(-1), owner.type].filter(Boolean);
+        if (names.some((name) => placed.has(`${path} ${name}`))) continue;
+        found.push({ file: path, line: index + 1, fn: owner?.name ?? "(top level)", call: match[1] });
+      }
+    });
+  }
+  return found;
+}
+
 export function repositoryCoverage(root = ROOT) {
   const read = (path) => readFileSync(join(root, path), "utf8");
   return coverage(JSON.parse(read(INVENTORY)), read);
@@ -379,6 +472,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`${hand} of ${states.length} parts are drawn by hand`);
   const loose = unplacedRules();
   console.log(`${loose.length} loose hand rules`);
+  const native = looseNativeDrawing();
+  for (const { file, line, fn, call } of native) console.log(`loose native drawing: ${file}:${line} ${fn} ${call}`);
+  console.log(`${native.length} loose native drawing calls`);
   const { repositorySpec } = await import("./generate-components.mjs");
   const outside = outsideScale(repositorySpec());
   for (const finding of outside) console.log(`outside the scale: ${finding}`);
@@ -387,5 +483,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const finding of written) console.log(`literal: ${finding}`);
   console.log(`${written.length} values of the spec are literals`);
   // The goal of F1987: no part and no rule of the stylesheets drawn by hand (docs/spec/host-parity.md#components-from-one-spec).
-  process.exitCode = hand === 0 && loose.length === 0 && outside.length === 0 && written.length === 0 ? 0 : 1;
+  process.exitCode = hand === 0 && loose.length === 0 && native.length === 0 && outside.length === 0 && written.length === 0 ? 0 : 1;
 }

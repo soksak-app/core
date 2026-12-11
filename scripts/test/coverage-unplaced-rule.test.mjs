@@ -3,6 +3,7 @@
 // the inventory names no part for it, and the count of the parts drawn by hand missed it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { unplacedRules } from "../component-coverage.mjs";
@@ -23,9 +24,11 @@ test("a rule outside the generated blocks that no place names is drawn by hand",
   assert.deepEqual(rules.map((rule) => rule.selector), [".loose"]);
 });
 
-test("the holder of the project tabs is a rule drawn by hand in the repository", () => {
-  const selectors = unplacedRules().map((rule) => rule.selector);
-  assert.ok(selectors.includes(".tabs") && selectors.includes(".tabs--project"), selectors.join("\n"));
+// The holder of the project tabs is the generated block projectTabs of menu.json since F1987-48.04, so .tabs is no loose rule.
+test("the holder of the project tabs, drawn from the spec, is no loose rule of the repository (F1987-48.04)", () => {
+  const css = readFileSync(fileURLToPath(new URL("../../packages/workbench/app.css", import.meta.url)), "utf8");
+  assert.match(css, /generated:begin projectTabs [^\n]*\n\.tabs\{/);
+  assert.ok(!unplacedRules().some((rule) => rule.selector === ".tabs"));
 });
 
 test("the selector of a loose rule is the first of its list, split outside the parentheses (F1987-27.113)", () => {
@@ -40,5 +43,5 @@ test("component-coverage counts the loose hand rules in a line of its own and ex
   const counted = /^(\d+) loose hand rules$/m.exec(run.stdout);
   assert.ok(counted !== null, run.stdout.slice(-400));
   assert.equal(Number(counted[1]), unplacedRules().length);
-  assert.notEqual(run.status, 0);
+  if (Number(counted[1]) > 0) assert.notEqual(run.status, 0);
 });
