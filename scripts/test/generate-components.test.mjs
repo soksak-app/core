@@ -2009,7 +2009,7 @@ test("the settings buttons draw through controlsButton", () => {
   const source = read("packages/workbench-mygo/src/components_settings.go");
   assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.undo"/);
   assert.match(source, /s\.settingsButton\(c, row\.action\)/);
-  assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.reopen"/);
+  assert.doesNotMatch(source, /core\.settings-tab\.reopen/);
   assert.equal(source.match(/s\.drawButton\(c,/g), null);
 });
 
