@@ -1536,8 +1536,7 @@ async fn clipboard_persist_view_png(
 ) -> Result<serde_json::Value, String> {
     let Argument(request) = request;
     blocking(move || {
-        let path = clipboard::persist_view_png(&app, &window, request)?;
-        Ok(serde_json::json!({ "path": path }))
+        Ok(serde_json::json!({ "path": clipboard::persist_view_png(&app, &window, request)? }))
     })
     .await
 }

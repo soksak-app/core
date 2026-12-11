@@ -1,6 +1,10 @@
 //! The Tauri v2 framework adapter of the Rust language host library: `run`, and the Framework and Frontend of the
 //! library port on Tauri (docs/spec/hosts.md#mygo-host).
 
+// A json! expression inside a tauri::command exceeds the default recursion limit (128) of the serde_json macro in the release
+// build, as the host library states for its own (F2154.1).
+#![recursion_limit = "256"]
+
 mod bindings;
 mod framework;
 mod frontend;
