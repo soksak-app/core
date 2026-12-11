@@ -8,7 +8,7 @@ use std::{cell::RefCell, rc::Rc};
 use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, div, px, size};
 use soksak_workbench_gpuikit::{
     components::{FontStack, FrameLook, StackFont},
-    components_chrome::WindowRoot,
+    components_chrome::document_root,
     components_sidebar::SidebarNoSet,
     declarations::declarations,
     shell::{Applied, default_look},
@@ -33,20 +33,20 @@ impl Render for TextRoot {
         *self.long_word_layout.borrow_mut() = Some(long_word.layout().clone());
 
         let font = FontStack::declared(declarations().font_stack(&self.applied.font));
-        let text = div()
-            .flex()
-            .flex_col()
+        let text = document_root(&frame, &self.applied.font_stack())
             .w(px(self.width))
-            .stack_font(&font)
-            .child(SidebarNoSet::new(SIDEBAR_TEXT, frame.clone()))
-            .child(div().min_w_0().child(long_word))
-            .child(div().min_w_0().child(sidebar_text));
-        WindowRoot::new(
-            (px(self.width), px(300.)),
-            frame,
-            self.applied.font_stack(),
-        )
-        .part(text)
+            .h(px(300.))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .w(px(self.width))
+                    .stack_font(&font)
+                    .child(SidebarNoSet::new(SIDEBAR_TEXT, frame.clone()))
+                    .child(div().min_w_0().child(long_word))
+                    .child(div().min_w_0().child(sidebar_text)),
+            );
+        text
     }
 }
 
