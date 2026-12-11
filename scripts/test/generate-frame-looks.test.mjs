@@ -23,7 +23,9 @@ test("a row takes a radius of each corner, which every host draws", () => {
   const look = { corners: ["set-box-r", "set-box-r", "u-0", "u-0"] };
   assert.match(css(look), /border-radius:var\(--set-box-r\) var\(--set-box-r\) 0 0/);
   assert.match(write("mygo", "go")(read(row(look))), /\.Radius\(s\.metrics\.setBoxR, s\.metrics\.setBoxR, 0, 0\)/);
-  assert.match(write("gpuikit", "rust")(read(row(look))), /\.rounded_tl\([^)]*"set-box-r"[^)]*\)\s*\.rounded_tr\([^)]*"set-box-r"/);
+  const rust = write("gpuikit", "rust")(read(row(look)));
+  assert.match(rust, /\.rounded_tl\(self\.look\.length\("set-box-r"\)\)\s*\.rounded_tr\(self\.look\.length\("set-box-r"\)\)/);
+  assert.doesNotMatch(rust, /rounded_br|rounded_bl/);
   assert.throws(() => read(row({ corners: ["set-box-r"] })), /the look corners holds four corners/);
   assert.throws(() => read(row({ corners: ["fg", "u-0", "u-0", "u-0"] })), /the look corners fg is no step r- or u-0 of the scale and no chrome metric/);
   assert.throws(() => read(row({ corners: ["u-0", "u-0", "u-0", "u-0"], radius: "set-r" })), /the look has both radius and corners/);

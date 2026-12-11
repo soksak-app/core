@@ -118,6 +118,20 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
 const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
+// The looks of a row of a frame of a view, the head of a layer and the frame of a modal (F1987-71.41): corners, the radius of each corner
+// (top-left, top-right, bottom-right, bottom-left, as the CSS shorthand and mygo Radius read them); gesture, the cursor of the gesture that the
+// caller binds on the row; drag, a row whose pointer its caller follows, which picks no text and does not scroll on touch; contents, a slot
+// row that draws no box, so its items stand in the row of its holder.
+const FRAME_ROW_KEYS = Object.freeze(["corners", "gesture", "drag", "contents"]);
+/** The cursors of a gesture of a row, each with the cursor of the page, of mygo and of gpuikit. */
+const GESTURE_CURSORS = Object.freeze({
+  grab: { page: "grab", mygo: "ui.CursorGrab", gpuikit: "cursor_grab" },
+  move: { page: "move", mygo: "ui.CursorMove", gpuikit: "cursor_move" },
+  "ns-resize": { page: "ns-resize", mygo: "ui.CursorResizeNS", gpuikit: "cursor_ns_resize" },
+  "ew-resize": { page: "ew-resize", mygo: "ui.CursorResizeEW", gpuikit: "cursor_ew_resize" },
+  "nesw-resize": { page: "nesw-resize", mygo: "ui.CursorResizeNESW", gpuikit: "cursor_nesw_resize" },
+  "nwse-resize": { page: "nwse-resize", mygo: "ui.CursorResizeNWSE", gpuikit: "cursor_nwse_resize" },
+});
 // The grid lines of a part in the grid of its holder (F1987-46.3): one line, or a start line and an end line, each a whole number that
 // counts from the start, or from the end when negative, as the sides and the status line of a card with sidebars stand in its grid.
 const GRID_LINES = /^-?[1-9]\d*( \/ -?[1-9]\d*)?$/;
@@ -463,7 +477,7 @@ const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
 const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", "hidden", "scrollInto", "report", "titleBar", "sectionHeight", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", "scrollInto", "report", "titleBar", "sectionHeight", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, ...FRAME_ROW_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -2365,6 +2379,25 @@ export function readSpec(spec, declaration) {
         }
         color("the look border", value.border.color);
         if (value.border.style !== undefined && value.border.style !== "dashed") refuse(name, `the look border style ${value.border.style} is not dashed`);
+      }
+      // The looks of a frame of a view (FRAME_ROW_KEYS, F1987-71.41).
+      if (value.corners !== undefined) {
+        if (!Array.isArray(value.corners) || value.corners.length !== 4) refuse(name, "the look corners holds four corners");
+        for (const corner of value.corners) {
+          if (!(corner === "u-0" || (steps.has(corner) && String(corner).startsWith("r-")) || /^\d*\.?\d+px$/.test(chrome[corner] ?? ""))) {
+            refuse(name, `the look corners ${corner} is no step r- or u-0 of the scale and no chrome metric`);
+          }
+        }
+        if (value.radius !== undefined) refuse(name, "the look has both radius and corners");
+      }
+      if (value.gesture !== undefined && !Object.hasOwn(GESTURE_CURSORS, value.gesture)) {
+        refuse(name, `the look gesture ${value.gesture} is not one of ${Object.keys(GESTURE_CURSORS).join(", ")}`);
+      }
+      if (value.drag !== undefined && value.drag !== true) refuse(name, "the look drag is not true");
+      if (value.contents !== undefined) {
+        if (value.contents !== true) refuse(name, "the look contents is not true");
+        const boxed = Object.keys(value).filter((key) => key !== "contents");
+        if (boxed.length > 0) refuse(name, `a row of the look contents draws no box and takes no ${boxed[0]}`);
       }
       // A chrome number of no unit, as a ratio, an alpha or a z-index.
       const chromeRatio = (token) => typeof token === "string" && /^\d*\.?\d+$/.test(chrome[token] ?? "");
@@ -9981,6 +10014,32 @@ const LOOK_PROPERTIES = [
     rust: () => [],
   })),
   {
+    // The radius of each corner of a row, top-left, top-right, bottom-right and bottom-left (F1987-71.41): mygo Radius takes the four in
+    // that order, and gpuikit rounds each corner.
+    key: "corners",
+    fields: ["corners"],
+    page: (look) => [`border-radius:${look.corners.map(pageSide).join(" ")}`],
+    go: (look, { frame }) => `.Radius(${look.corners.map((corner) => (corner === "u-0" ? "0" : goLength(corner, frame))).join(", ")})`,
+    rust: (look, { step }) => look.corners.flatMap((corner, at) => (corner === "u-0" ? [] : [`.${["rounded_tl", "rounded_tr", "rounded_br", "rounded_bl"][at]}(${step(corner)})`])),
+  },
+  {
+    // The cursor of the gesture that the caller binds on the row (F1987-71.41).
+    key: "gesture",
+    fields: ["gesture"],
+    page: (look) => [`cursor:${GESTURE_CURSORS[look.gesture].page}`],
+    go: (look) => `.Cursor(${GESTURE_CURSORS[look.gesture].mygo})`,
+    rust: (look) => [`.${GESTURE_CURSORS[look.gesture].gpuikit}()`],
+  },
+  {
+    // A row that its caller drags picks no text and does not scroll on touch (F1987-71.41). The text of mygo and gpuikit is selectable only
+    // where a look makes it so, and neither scrolls a row on touch, so they draw no call.
+    key: "drag",
+    fields: ["drag"],
+    page: () => ["user-select:none", "touch-action:none"],
+    go: () => "",
+    rust: () => [],
+  },
+  {
     // The opacity of a button of children is a chrome ratio of its look, the opacity of its box (F1987-20.00).
     key: "opacity",
     fields: ["opacity"],
@@ -10557,7 +10616,8 @@ function pagePartRulesOf(component) {
       : value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     // A row of text lines is a block whose runs stand inline and keep their line breaks (F1987-61.05).
     const lined = look.text?.wrap === "lines";
-    const out = lined ? ["display:block"] : look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
+    // A row of the look contents draws no box, so its items stand in the row of its holder (F1987-71.41).
+    const out = look.contents === true ? ["display:contents"] : lined ? ["display:block"] : look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     const seamRules = [];
     // A layer covers the window over every other layer of the page at its chrome z-index (F1987-8.64).
     if (look.layer !== undefined) out.push("position:fixed", "inset:0", `z-index:var(--${look.layer})`);
