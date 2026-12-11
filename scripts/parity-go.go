@@ -13,7 +13,8 @@
 //	  identifier method or a selector .Method, or that a switch of them has as cases.
 //	members: the json names of the fields of the first level of a struct type of a field Manifest or of a type whose name ends in
 //	  Manifest, and exposes.<name> for the string index of a value named exposes or Exposes (an identifier or a selector).
-//	drawing: each call ui.<Name>, with the declaration that holds it and its line.
+//	drawing: each call ui.<Name> whose result is an element of the UI tree, with the declaration that holds it and its line. Calls that only
+//	  parse or compute values do not draw: Hex, ParseSVG, ShapeText and ShapeRichTextWith are the non-element readers of the mygo ui API.
 //	strings: in a test file, every string literal.
 //	contracts: in a test file, the ids of each comment // contract: <id>, ....
 //
@@ -64,6 +65,16 @@ type facts struct {
 
 var dotted = regexp.MustCompile(`^[a-z]+(\.[a-z]+)+$`)
 var contract = regexp.MustCompile(`^//\s*contract:\s*(.*)$`)
+
+// isNonElementUIReader names mygo ui API calls that only parse or compute a value, not an element of the design.
+func isNonElementUIReader(name string) bool {
+	switch name {
+	case "Hex", "ParseSVG", "ShapeText", "ShapeRichTextWith":
+		return true
+	default:
+		return false
+	}
+}
 
 // stringOf is the value of a string literal, or false.
 func stringOf(expr ast.Expr) (string, bool) {
@@ -274,7 +285,7 @@ func read(src source) facts {
 						result.Requests = append(result.Requests, value)
 					}
 				}
-				if isIdent(selector.X, "ui") {
+				if isIdent(selector.X, "ui") && !isNonElementUIReader(selector.Sel.Name) {
 					result.Drawing = append(result.Drawing, site{Where: where, Call: "ui." + selector.Sel.Name, Line: fset.Position(node.Pos()).Line})
 				}
 			case *ast.Field:

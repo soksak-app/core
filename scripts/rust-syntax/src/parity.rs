@@ -14,7 +14,8 @@
 //!   listeners: each function or method that calls a pointer or key listener method of GPUI and builds no binder element
 //!     (Bound::new, Bound::absent or a method bound), with its line; closures belong to the function that holds them.
 //!   drawing: each call of an element builder of GPUI (div, svg, img, canvas, anchored, deferred, list, uniform_list), with the
-//!     function that holds it and its line.
+//!     function that holds it and its line. A local `list` data reader such as `crate::declarations::list` is not a site;
+//!     `gpui_kit::list` is the list element builder.
 //!   strings: in a test file, every string literal; contracts: in a test file, the ids of each comment // contract: <id>, ....
 //! Outside a test file the items that only test builds compile, under #[cfg(test)] or #[cfg(all(test, ...))], have no facts.
 
@@ -54,6 +55,20 @@ const BUILDERS: &[&str] = &[
     "list",
     "uniform_list",
 ];
+
+/// Whether a `list` path resolves to gpui_kit's element builder rather than the local data reader.
+fn is_element_builder(path: &syn::Path) -> bool {
+    let Some(last) = path.segments.last() else {
+        return false;
+    };
+    let segments: Vec<_> = path.segments.iter().map(|segment| segment.ident.to_string()).collect();
+    if last.ident == "list" {
+        return segments == ["gpui_kit", "list"];
+    }
+    let last = last.ident.to_string();
+    BUILDERS.contains(&last.as_str())
+        && (segments.len() == 1 || (segments.len() == 2 && segments[0] == "gpui_kit"))
+}
 
 fn line(span: Span) -> usize {
     span.start().line
@@ -417,9 +432,16 @@ impl<'ast> Visit<'ast> for Facts {
                 .iter()
                 .map(|segment| segment.ident.to_string())
                 .collect();
-            if segments.len() == 1 && BUILDERS.contains(&segments[0].as_str()) {
+            let path_name = segments.last().expect("a path has a last segment");
+            let builder = is_element_builder(&path.path)
+                && !(path_name == "list"
+                    && self
+                        .functions
+                        .last()
+                        .is_some_and(|function| function.id == "declarations::list"));
+            if builder {
                 let holder = self.holder();
-                self.drawing.push(json!({ "where": holder, "call": segments[0], "line": line(path.path.segments[0].ident.span()) }));
+                self.drawing.push(json!({"where": holder, "call": path_name, "line": line(path.path.segments.last().expect("a path has a last segment").ident.span()) }));
             }
             if segments.len() >= 2
                 && segments[segments.len() - 2] == "Bound"

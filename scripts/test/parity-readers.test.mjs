@@ -132,6 +132,16 @@ test("the Go reader gives the facts of the shared sources", { timeout: 300000 },
   assert.deepEqual(result.drawing.map(({ where, call }) => `${where} ${call}`), ["Shell.card ui.Box"]);
 });
 
+test("the native readers count builders, not utilities that only compute values", { timeout: 600000 }, () => {
+  const go = `package bench\nfunc parse() { _ = ui.Hex(\"#fff\"); ui.Box() }`;
+  const [goFacts] = rawFacts("Go", [{ file: "packages/bench/src/components_card.go", text: go, router: false, test: false }]);
+  assert.deepEqual(goFacts.drawing.map(({ where, call }) => `${where} ${call}`), ["parse ui.Box"]);
+
+  const rust = `fn list() -> Result<Vec<String>, String> { Ok(Vec::new()) }\nfn draw() { let _ = list(); gpui_kit::list("menu", anchor, rows); div(); }`;
+  const [rustFacts] = rawFacts("Rust", [{ file: "packages/bench/src/components_card.rs", text: rust, router: false, test: false }]);
+  assert.deepEqual(rustFacts.drawing.map(({ where, call }) => `${where} ${call}`), ["draw list", "draw div"]);
+});
+
 test("the Rust reader gives the facts of the shared sources, and the listener of a function without a binder element", { timeout: 600000 }, () => {
   const [result] = rawFacts("Rust", [{ file: "packages/bench/src/components_card.rs", text: RUST, router: true, test: false }]);
   assert.equal(result.error, undefined);
