@@ -95,3 +95,12 @@ test("component-coverage counts the loose native drawing in a line of its own an
   assert.equal(Number(counted[1]), coverageModule.looseNativeDrawing().length);
   if (Number(counted[1]) > 0) assert.notEqual(run.status, 0);
 });
+
+// The gpuikit families of the sidebar, the notice and the stage draw only through their generated blocks (F1987-70.09): the hand helpers
+// notice_progress, status_text, sidebar_edge_button and DropZone drew what no caller shows or what a generated part draws, and the window
+// sidebar frame CardSurface drew the frame that sidebarWindow of the spec draws.
+test("the gpuikit sidebar, notice and stage files draw no loose native drawing (F1987-70.09)", () => {
+  const files = ["components_sidebar.rs", "components_notice.rs", "components_tabs.rs"].map((name) => `packages/workbench-gpuikit/src/${name}`);
+  const found = coverageModule.looseNativeDrawing().filter(({ file }) => files.includes(file));
+  assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
+});
