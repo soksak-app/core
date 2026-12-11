@@ -1,5 +1,5 @@
-//! The bar tabs, the generated chips SpaceTab and ProjectTab, and the drop box in a window of the GPUI test platform: the height of
-//! a tab in each bar at the frame factor, its activity before its name and its close control.
+//! The bar tabs, the generated chips SpaceTab and ProjectTab, and the drop preview PlaneDropPreview of the spec in a window of the GPUI
+//! test platform: the height of a tab in each bar at the frame factor, its activity before its name and its close control.
 
 // Each test crate uses a part of the shared window support.
 #[allow(dead_code)]
@@ -8,13 +8,13 @@ mod window;
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{IntoElement, TestAppContext, px};
+use gpui_kit::{Bounds, IntoElement, TestAppContext, point, px, size};
 use soksak_workbench_gpuikit::{
     binder::{Element as Recorded, Press},
     components_activity::activity_mark,
-    components_cards::{SpaceTab, SpaceTabClose},
+    components_cards::{PlaneDropPreview, SpaceTab, SpaceTabClose},
     components_home::ProjectTab,
-    components_tabs::DropZone,
+    surfaces::SurfaceSlots,
 };
 use window::{draw, frame_look, named, press};
 
@@ -88,16 +88,21 @@ fn a_tab_holds_its_activity_its_name_and_its_close_control(app: &mut TestAppCont
     assert_eq!(*seen.borrow(), ["show", "close"]);
 }
 
+/// The drop box over the cards of the stage is PlaneDropPreview of the spec, the group of its name at the rectangle of the drop
+/// (F1987-70.09): the hand DropZone that drew the same box outside the spec is gone.
 #[gpui_kit::test]
 fn a_drop_box_stands_where_the_drop_lands(app: &mut TestAppContext) {
     let look = frame_look(1.);
+    let slots = Rc::new(SurfaceSlots::default());
     let (binder, _, _) = draw(app, (0, 600.), move |binder, _| {
         vec![
-            DropZone::new(
+            PlaneDropPreview::new(
                 binder,
+                &slots,
+                Bounds::new(point(px(20.), px(30.)), size(px(200.), px(100.))),
                 "core.drop",
-                ((px(20.), px(30.)), (px(200.), px(100.))),
-                (px(10.), px(2.)),
+                "놓을 자리",
+                false,
                 look,
             )
             .into_any_element(),

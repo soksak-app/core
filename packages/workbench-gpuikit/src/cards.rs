@@ -31,7 +31,7 @@ use crate::{
     },
     components_sidebar::{
         SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
-        SidebarHeadTitle, SidebarLook, SidebarNoSet, CardSurface, sidebar_set,
+        SidebarHeadTitle, SidebarLook, SidebarNoSet, SidebarWindow, WindowSidebarPlace, sidebar_set,
     },
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
@@ -606,17 +606,25 @@ fn window_sidebar(
             }
         }
     };
-    // The surface of the window sidebar draws its head with the hover of the card (F1987-35.30).
-    CardSurface::new(
-        draw.binder,
-        side.to_string(),
-        rect,
-        f32::from(frame.border),
-        f32::from(frame.radius),
-        &look,
-        head,
-        set,
-    )
+    // The frame of the window sidebar is SidebarWindow of the spec, keyed by its side as mygo keys it, at the origin of its place, which
+    // keeps the hover of the card that the head is drawn with (F1987-35.30, F1987-70.09).
+    let (binder, frame_look, key) = (draw.binder.clone(), draw.frame, side.to_string());
+    WindowSidebarPlace::new(side.to_string(), rect, move |hovered| {
+        SidebarWindow::new(
+            &binder,
+            "core.card",
+            key.clone(),
+            key,
+            px(0.),
+            px(0.),
+            rect.size.width,
+            rect.size.height,
+            seam,
+            frame_look,
+        )
+        .children([head(hovered)].into_iter().chain(set))
+        .into_any_element()
+    })
     .into_any_element()
 }
 

@@ -10,7 +10,7 @@ use gpui_kit::{
     AnyElement, App, Bounds, BoxShadow, ElementId, FontWeight, Hsla, InteractiveElement,
     IntoElement, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
     Styled, Window,
-    base::{Button, Tab},
+    base::Tab,
     div, point,
     prelude::FluentBuilder,
     px,
@@ -31,12 +31,6 @@ pub fn faded(color: Hsla, share: f32) -> Hsla {
         a: color.a * share,
         ..color
     }
-}
-
-/// pressed returns a click handler of a GPUI element that runs press.
-fn pressed(press: &Press) -> impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut App) + 'static {
-    let press = press.clone();
-    move |_, window, cx| press(window, cx)
 }
 
 /// SidebarLook holds the chrome metrics of the declarations that the components of a sidebar read, in points at the text size of the
@@ -158,79 +152,48 @@ impl SidebarLook {
     }
 }
 
-/// CardSurface is the surface of the card id of a window sidebar in its rectangle with the card background, the card line and the card
-/// radius, which clips its children (element `core.card`), whose bounds the binder keeps for id ([Binder::reported_bounds]). It keeps
-/// whether the pointer is over it, and its head is drawn with that hover, as the fold of the head shows under it (sidebarFoldHold of the
-/// spec, F1987-35.30).
+/// WindowSidebarPlace places the frame of the window sidebar of side at rect and keeps whether the pointer is over it: frame draws the
+/// generated SidebarWindow of the spec at the origin of the place with that hover, as mygo hands the hover of sidebarWindow to its
+/// children, so the head shows its fold under the pointer (sidebarFoldHold of the spec, F1987-35.30). The place draws nothing itself:
+/// its position, its size and its hover are the placement of a measured layout (F1987-25.30, F1987-70.09).
 #[derive(IntoElement)]
-pub struct CardSurface {
-    binder: Rc<Binder>,
-    id: SharedString,
+pub struct WindowSidebarPlace {
+    side: SharedString,
     rect: Bounds<Pixels>,
-    border: f32,
-    radius: f32,
-    look: SidebarLook,
-    head: Box<dyn FnOnce(bool) -> AnyElement>,
-    rest: Vec<AnyElement>,
+    frame: Box<dyn FnOnce(bool) -> AnyElement>,
 }
 
-impl CardSurface {
-    /// new returns the surface of the card id at rect, whose head draws head with the hover of the card, above rest.
-    #[allow(clippy::too_many_arguments)]
+impl WindowSidebarPlace {
+    /// new returns the place of the window sidebar of side at rect, whose frame draws frame with the hover of the place.
     pub fn new(
-        binder: &Rc<Binder>,
-        id: impl Into<SharedString>,
+        side: impl Into<SharedString>,
         rect: Bounds<Pixels>,
-        border: f32,
-        radius: f32,
-        look: &SidebarLook,
-        head: impl FnOnce(bool) -> AnyElement + 'static,
-        rest: impl IntoIterator<Item = AnyElement>,
+        frame: impl FnOnce(bool) -> AnyElement + 'static,
     ) -> Self {
         Self {
-            binder: binder.clone(),
-            id: id.into(),
+            side: side.into(),
             rect,
-            border,
-            radius,
-            look: look.clone(),
-            head: Box::new(head),
-            rest: rest.into_iter().collect(),
+            frame: Box::new(frame),
         }
     }
 }
 
-impl RenderOnce for CardSurface {
+impl RenderOnce for WindowSidebarPlace {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let (hovered, on_hover) = crate::components::hovered(
-            ElementId::Name(format!("core.card/{}/hover", self.id).into()),
+            ElementId::Name(format!("core.card/{}/hover", self.side).into()),
             window,
             cx,
         );
-        let head = (self.head)(hovered);
-        Bound::new(
-            self.binder.clone(),
-            "core.card",
-            div()
-                .id(ElementId::Name(format!("core.card/{}", self.id).into()))
-                .on_hover(on_hover)
-                .absolute()
-                .left(self.rect.origin.x)
-                .top(self.rect.origin.y)
-                .w(self.rect.size.width)
-                .h(self.rect.size.height)
-                .bg(self.look.card)
-                .border(px(self.border))
-                .border_color(self.look.edge)
-                .rounded(px(self.radius))
-                .overflow_hidden()
-                .flex()
-                .flex_col()
-                .child(head)
-                .children(self.rest),
-        )
-        .item(self.id.to_string())
-        .report(self.id.to_string(), serde_json::Value::Null)
+        div()
+            .id(ElementId::Name(format!("core.card/{}/place", self.side).into()))
+            .on_hover(on_hover)
+            .absolute()
+            .left(self.rect.origin.x)
+            .top(self.rect.origin.y)
+            .w(self.rect.size.width)
+            .h(self.rect.size.height)
+            .child((self.frame)(hovered))
     }
 }
 
@@ -488,22 +451,6 @@ impl RenderOnce for SidebarSectionBody {
 /// CARD_STATUS_NAME is the element name of the status line of a card sidebar; a window sidebar has no status line
 /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
 pub const CARD_STATUS_NAME: &str = "core.card.sidebar.status";
-
-/// status_text draws the text of a status line in color, on one line that the room cuts.
-pub fn status_text(
-    text: impl Into<SharedString>,
-    look: &SidebarLook,
-    color: Hsla,
-) -> impl IntoElement {
-    div()
-        .min_w_0()
-        .flex_grow_1()
-        .flex_shrink(1.)
-        .truncate()
-        .text_size(px(look.status_text))
-        .text_color(color)
-        .child(text.into())
-}
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
@@ -1958,72 +1905,6 @@ impl RenderOnce for SidebarTab {
 }
 
 // generated:end sidebarTab
-
-/// sidebar_edge_button draws the button at the edge of a hidden side in its place (element `core.sidebar.edge`), the design `.edge`:
-/// the card background and the line2 border, the focus border on the soft accent under the pointer, and the plus icon with the side
-/// name, whose characters stand one per line on a left or right edge. The side name identifies the button, one for each side.
-pub fn sidebar_edge_button(
-    binder: &Rc<Binder>,
-    place: Bounds<Pixels>,
-    label: &str,
-    vertical: bool,
-    look: &SidebarLook,
-    press: Press,
-    icon: impl IntoElement,
-) -> impl IntoElement {
-    let (focus, soft) = (look.focus, look.acc_soft);
-    let icon = div().size(px(look.edge_icon)).flex_shrink_0().child(icon);
-    let text = |text: SharedString| {
-        div()
-            .whitespace_nowrap()
-            .text_size(px(look.edge_text))
-            .text_color(look.fg3)
-            .child(text)
-    };
-    let content = if vertical {
-        div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(px(look.edge_gap))
-            .child(icon)
-            .children(label.chars().map(|c| text(c.to_string().into())))
-    } else {
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(look.edge_gap))
-            .child(icon)
-            .child(text(SharedString::from(label.to_string())))
-    };
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.edge",
-        div()
-            .absolute()
-            .left(place.origin.x)
-            .top(place.origin.y)
-            .child(
-                Button::new(ElementId::Name(format!("sidebar-edge-{label}").into()))
-                    .accessibility_label(SharedString::from(label.to_string()))
-                    .w(place.size.width)
-                    .h(place.size.height)
-                    .p(px(look.edge_gap))
-                    .border(px(look.border_width))
-                    .border_color(look.line2)
-                    .rounded(px(look.edge_radius))
-                    .bg(look.card)
-                    .hover(move |style| style.border_color(focus).bg(soft))
-                    .on_click(pressed(&press))
-                    .child(content),
-            ),
-    )
-    .role("button")
-    .text(label)
-    .disabled(false)
-    .on_press(press)
-}
 
 /// sidebar_edge_absent is the button of a hidden side while the pointer is outside the content area, which keeps it out of the layout.
 pub fn sidebar_edge_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElement {

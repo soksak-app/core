@@ -2882,28 +2882,6 @@ impl RenderOnce for NoticeCardClose {
 
 // generated:end noticeCardClose
 
-/// notice_progress draws the bar of the progress of a save of the logs folder (`debug_progress`) in the look of `NoticeProgressBar`
-/// of the components spec, `u-2` high with ends round at `u-1`: the track in `line2` with the done part of fraction, between 0 and 1,
-/// in `rail`. `gpui_base::Progress` around it reports its value, so it has no role of its own; the debug family moves it to the spec.
-pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
-    let declared = declarations();
-    let (height, radius) = (declared.length("u-2"), declared.length("u-1"));
-    div()
-        .w_full()
-        .h(height)
-        .flex()
-        .flex_row()
-        .bg(look.palette.line2)
-        .rounded(radius)
-        .child(
-            div()
-                .w(relative(fraction.clamp(0., 1.)))
-                .h_full()
-                .bg(look.palette.rail)
-                .rounded(radius),
-        )
-}
-
 /// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the
 /// platform value, the rule of `effectiveReduceMotion` of mygo and `reduceMotionValue` of the page.
 pub fn effective_reduce_motion(override_motion: Option<bool>, platform: bool) -> bool {
