@@ -233,8 +233,12 @@ pub fn pick(webview: &Webview, revision: u64, part: String, path: Vec<u64>) -> R
     .map_err(|e| e.to_string())
 }
 
-/// ready tells the main page of window that the host draws its top layer, at the ready of the page.
+/// ready tells the main page of window that the host draws its top layer, at the ready of the page. A window without a main page
+/// draws its own top layer and has no page that reads the event (F2155).
 pub(crate) fn ready(window: &Window) -> Result<(), String> {
+    if !window.app_handle().framework().main_page() {
+        return Ok(());
+    }
     if !platform::current()?.draws_page_top_layer() {
         return Ok(());
     }

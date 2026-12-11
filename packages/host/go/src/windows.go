@@ -340,7 +340,8 @@ func (h *Host) WindowReady(ctx context.Context) error {
 	s.first.Do(func() { s.Emit("page-ready") })
 	// The page sends its top layer only to a host that draws it, so a host without the layer logs no refused call at each frame
 	// (docs/spec/native-surfaces.md#top-layer).
-	if system.DrawsPageTopLayer() {
+	// A window without a main page draws its own top layer and has no page that reads the event (F2155).
+	if framework.MainPage() && system.DrawsPageTopLayer() {
 		s.Emit("top-layer-ready")
 	}
 	s.imageDetachPageReady()
