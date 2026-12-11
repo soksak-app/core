@@ -652,14 +652,25 @@ fn exposure_reply(surface: &str, payload: &Value) -> Result<Value, String> {
     Ok(Value::String(reply.to_string()))
 }
 
-/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request`,
-/// `group-choice` and the events of the regions ([REGION_EVENTS]) are served, and every other name is refused as not served, as the
-/// native handle of a plugin page refuses it.
-pub fn native_on(params: &Value) -> Result<(), String> {
+/// SPEC_EVENTS are the view events of the plugin UI protocol that core sends to a service that subscribed with `ui.on`
+/// ([messages](../../../docs/spec/plugin-ui.md#messages), SPEC_EVENTS of view-answer.js).
+pub const SPEC_EVENTS: [&str; 4] = ["ui.mounted", "ui.unmounted", "ui.rows", "ui.scrolled"];
+
+/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view of the kind kind subscribes to:
+/// `exposure-request`, `group-choice` and the events of the regions ([REGION_EVENTS]) are served, the events of [SPEC_EVENTS] are
+/// served to a service, whose subscription is `ui.on`, and every other name is refused as not served, as the native handle of a plugin
+/// page refuses it.
+pub fn native_on(params: &Value, kind: SurfaceKind) -> Result<(), String> {
     let name = params["name"]
         .as_str()
         .filter(|name| !name.is_empty())
         .ok_or_else(|| "view call runtime.native.on requires a non-empty name".to_string())?;
+    if SPEC_EVENTS.contains(&name) {
+        return match kind {
+            SurfaceKind::Service => Ok(()),
+            _ => Err(format!("native event {name} is served only to a service")),
+        };
+    }
     match name {
         REQUEST_EVENT | crate::group_choices::CHOICE_EVENT => Ok(()),
         _ if REGION_EVENTS.contains(&name) => Ok(()),

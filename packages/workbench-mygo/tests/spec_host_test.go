@@ -372,3 +372,18 @@ func specTabPorts(timers *clock) func(shell *workbench.Shell) workbench.TabPorts
 		}
 	}
 }
+
+// A service subscribes to the view events of the plugin UI protocol through runtime.native.on, which the SDK of the service uses for
+// them, and a view that is not a service is refused them (docs/spec/plugin-ui.md#messages, SPEC_EVENTS of view-answer.js).
+func TestAServiceSubscribesToTheViewEventsOfThePluginUIProtocol(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	tab := pluginTab(t, w.f, "boxprobe")
+	for _, name := range []string{"ui.mounted", "ui.unmounted", "ui.rows", "ui.scrolled"} {
+		w.mustCall(boxService, "boxprobe", "runtime.native.on", map[string]any{"name": name})
+		reply := w.callOf(tab, "boxprobe", "runtime.native.on", map[string]any{"name": name})
+		want := "native event " + name + " is served only to a service"
+		if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != want {
+			t.Fatalf("the tab subscribed to %s: %v, want %q", name, reply, want)
+		}
+	}
+}

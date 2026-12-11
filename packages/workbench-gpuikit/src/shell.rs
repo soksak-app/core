@@ -6483,23 +6483,28 @@ impl Shell {
                     Err(error) => Err(view_calls::failed(error)),
                 }
             }
-            Route::NativeOn => view_calls::native_on(&call.params)
-                .map(|()| {
-                    // default: native_on accepts only a text name, so the empty name is not reached.
-                    match call.params["name"].as_str().unwrap_or_default() {
-                        view_calls::REQUEST_EVENT => {
-                            self.request_watches
-                                .insert((call.surface.clone(), call.generation));
+            Route::NativeOn => {
+                let kind = self.model.surface_kind(&call.surface);
+                view_calls::native_on(&call.params, kind)
+                    .map(|()| {
+                        // default: native_on accepts only a text name, so the empty name is not reached.
+                        match call.params["name"].as_str().unwrap_or_default() {
+                            // ui.on subscribes to the events of the plugin UI protocol, so their call registers nothing.
+                            name if view_calls::SPEC_EVENTS.contains(&name) => {}
+                            view_calls::REQUEST_EVENT => {
+                                self.request_watches
+                                    .insert((call.surface.clone(), call.generation));
+                            }
+                            crate::group_choices::CHOICE_EVENT => {
+                                self.choice_watches
+                                    .insert((call.surface.clone(), call.generation));
+                            }
+                            event => self.view_regions.subscribe(&call, event),
                         }
-                        crate::group_choices::CHOICE_EVENT => {
-                            self.choice_watches
-                                .insert((call.surface.clone(), call.generation));
-                        }
-                        event => self.view_regions.subscribe(&call, event),
-                    }
-                    Value::Null
-                })
-                .map_err(view_calls::failed),
+                        Value::Null
+                    })
+                    .map_err(view_calls::failed)
+            }
             Route::StatusWatch => match self.status_watch(&call) {
                 Ok(()) => {
                     self.send_view_reply(&call, &Ok(Value::Null), cx);
