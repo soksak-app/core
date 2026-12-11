@@ -228,6 +228,9 @@ pub struct FixtureFrontend {
     frames: Option<Arc<WindowFrames>>,
     /// The receiver of each event that the window delivers to its workbench, with its name and payload.
     events: Option<Sender<(String, serde_json::Value)>>,
+    /// Whether the events of the web views of the window reach only its web views, as on gpuikit, which delivers them to its
+    /// page web views and not to its workbench; otherwise they reach the workbench as on Tauri.
+    webview_events_apart: bool,
 }
 
 /// The error of a call that the window of the tests does not hold.
@@ -246,6 +249,7 @@ impl FixtureFrontend {
             presentation,
             native: Ok(WINDOW),
             page: false,
+            webview_events_apart: false,
             name: "fixture".to_string(),
             main: None,
             scaled: false,
@@ -324,6 +328,15 @@ impl FixtureFrontend {
             events: Some(events),
             page: true,
             ..Self::named(name)
+        }
+    }
+
+    /// The window named name whose workbench receives the events of the window and sends each to events, and whose web view events
+    /// reach only its web views, none here, as the page web views of a gpuikit window; it has no native window.
+    pub fn with_workbench_events(name: &str, events: Sender<(String, serde_json::Value)>) -> Self {
+        Self {
+            webview_events_apart: true,
+            ..Self::with_events(name, events)
         }
     }
 
@@ -471,6 +484,9 @@ impl Frontend for FixtureFrontend {
     }
 
     fn emit_webviews(&self, name: &str, payload: serde_json::Value) -> Result<()> {
+        if self.webview_events_apart {
+            return Ok(());
+        }
         self.emit(name, payload)
     }
 
@@ -601,6 +617,15 @@ pub fn application_without_main_page() -> AppHandle {
         without_main_page: true,
         ..Fixture::default()
     }))
+}
+
+/// The application of a framework without a main page that the test holds to add its windows.
+pub fn application_without_main_page_held() -> (AppHandle, Arc<Fixture>) {
+    let framework = Arc::new(Fixture {
+        without_main_page: true,
+        ..Fixture::default()
+    });
+    (AppHandle::new(framework.clone()), framework)
 }
 
 /// The application of a framework that the test holds to queue main-thread tasks.

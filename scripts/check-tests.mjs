@@ -7897,6 +7897,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2154",
+    implementation: [
+      { file: "packages/host/rust/src/windows.rs", symbol: "pub(crate) fn emit_window<S: Serialize + Clone>(" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/windows/quit_workbench_test.rs", id: "a_quit_asks_the_workbench_of_a_ready_window_without_a_main_page_to_close" },
+    ],
+    expected: "A quit asks the workbench of each ready window without a main page to close with project-close-request, as the window events of the host go to a main page (F2154).",
+    levels: ["unit"],
+  },
+  {
     id: "F915",
     implementation: [
       { file: "scripts/test-discovery.mjs", symbol: "args: ['-test.list', list], cwd: pkg.dir, env: selectedEnv } });" },

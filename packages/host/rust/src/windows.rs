@@ -2691,6 +2691,10 @@ mod page_end_test;
 mod removal_end_test;
 
 #[cfg(test)]
+#[path = "../tests/windows/quit_workbench_test.rs"]
+mod quit_workbench_test;
+
+#[cfg(test)]
 #[path = "windows_ends_test.rs"]
 mod ends_test;
 
