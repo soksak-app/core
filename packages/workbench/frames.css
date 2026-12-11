@@ -1,7 +1,8 @@
 /* The rules of the frames that the plugin kit draws in the document of a view (docs/spec/components/frames.json). */
 
 /* generated:begin modalHead by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
-.sok-modal__head{display:flex;align-items:center;gap:var(--u-4);min-height:var(--set-card-head-h);padding:var(--u-4) var(--set-input-pad) var(--u-4) var(--set-row-pad-x);border-radius:var(--set-box-r) var(--set-box-r) 0 0;border:var(--bw) solid var(--edge);background:var(--card);color:var(--fg);font-family:var(--font)}
+.sok-modal__head{display:flex;align-items:center;gap:var(--u-4);min-height:var(--set-card-head-h);padding:var(--u-4) var(--set-input-pad) var(--u-4) var(--set-row-pad-x);border-radius:var(--set-box-r) var(--set-box-r) 0 0;border:var(--bw) solid var(--edge);background:var(--card);color:var(--fg);word-break:keep-all;font-family:var(--font)}
+.sok-modal__head,.sok-modal__head *{box-sizing:border-box}
 /* generated:end modalHead */
 
 /* generated:begin modalTitle by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
@@ -21,7 +22,8 @@
 /* generated:end modalPlacesCaption */
 
 /* generated:begin layerHead by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
-.sok-layer__head{display:flex;align-items:center;gap:var(--u-3);position:fixed;top:0;left:var(--center);transform:translateX(calc(0% - var(--center)));height:var(--layer-head-h);padding:0 var(--u-4);width:var(--fill);border-bottom:var(--bw) solid var(--rule);background:var(--card);color:var(--fg);font-family:var(--font)}
+.sok-layer__head{position:fixed;display:flex;align-items:center;gap:var(--u-3);height:var(--layer-head-h);padding:0 var(--u-4);border-bottom:var(--bw) solid var(--rule);background:var(--card);color:var(--fg);word-break:keep-all;font-family:var(--font)}
+.sok-layer__head,.sok-layer__head *{box-sizing:border-box}
 /* generated:end layerHead */
 
 /* generated:begin layerChip by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */

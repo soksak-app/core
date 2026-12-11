@@ -21,7 +21,13 @@ export const FRAMES_STYLE = `/* generated:begin modalHead by scripts/generate-co
   border: var(--bw) solid var(--edge);
   background: var(--card);
   color: var(--fg);
+  word-break: keep-all;
   font-family: var(--font);
+}
+
+.sok-modal__head,
+.sok-modal__head * {
+  box-sizing: border-box;
 }
 /* generated:end modalHead */
 
@@ -94,28 +100,28 @@ export const FRAMES_STYLE = `/* generated:begin modalHead by scripts/generate-co
 
 /* generated:begin layerHead by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
 :where(.sok-layer__head) {
-  --center: 50%;
-  --fill: 100%;
   --layer-head-h: 30px;
   --u-3: 6px;
   --u-4: 8px;
 }
 
 .sok-layer__head {
+  position: fixed;
   display: flex;
   align-items: center;
   gap: var(--u-3);
-  position: fixed;
-  top: 0;
-  left: var(--center);
-  transform: translateX(calc(0% - var(--center)));
   height: var(--layer-head-h);
   padding: 0 var(--u-4);
-  width: var(--fill);
   border-bottom: var(--bw) solid var(--rule);
   background: var(--card);
   color: var(--fg);
+  word-break: keep-all;
   font-family: var(--font);
+}
+
+.sok-layer__head,
+.sok-layer__head * {
+  box-sizing: border-box;
 }
 /* generated:end layerHead */
 

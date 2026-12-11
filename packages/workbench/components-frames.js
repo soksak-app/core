@@ -67,6 +67,13 @@ export function layerHeadApply(root) {
   root.className = "sok-layer__head";
   return root;
 }
+/** Places el, an element of layerHead, at the lengths  in px, and returns el. */
+export function layerHeadPlace(el, {  } = {}) {
+  el.style.left = "0px";
+  el.style.top = "0px";
+  el.style.right = "0px";
+  return el;
+}
 // generated:end layerHead
 
 // generated:begin layerChip by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block

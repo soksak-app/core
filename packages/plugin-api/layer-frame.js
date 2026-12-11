@@ -9,7 +9,7 @@
 import { controlsActivityDotElement } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { createUi, designIcon } from "./ui.js";
-import { layerChipElement, layerChipIconElement, layerChipTitleElement, layerEdgeElement, layerEdgePlace, layerHeadElement, layerLineElement,
+import { layerChipElement, layerChipIconElement, layerChipTitleElement, layerEdgeElement, layerEdgePlace, layerHeadElement, layerHeadPlace, layerLineElement,
   layerMoveElement, layerSlotElement } from "./ui-frames.js";
 import { FRAMES_STYLE, LAYER_HEAD_HEIGHT } from "./ui-frames-style.js";
 
@@ -233,7 +233,7 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     own.textContent = `${HEAD_STYLE}\n${FRAMES_STYLE}`;
     shadow.append(own);
     const ui = createUi({ root: shadow, binder, report });
-    const head = layerHeadElement(doc);
+    const head = layerHeadPlace(layerHeadElement(doc));
     // The icon is the declared icon of the plugin of the view, markup of the plugin in its own document.
     const title = layerChipTitleElement(doc, { text: "" });
     const chip = layerChipElement(doc, { grip: designIcon("settings-grip"), children: [...(icon === null ? [] : [layerChipIconElement(doc, { markup: icon })]), title] });

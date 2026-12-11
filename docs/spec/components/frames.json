@@ -46,7 +46,8 @@
         ],
         "text": {
           "fontToken": "font"
-        }
+        },
+        "document": true
       },
       "states": [],
       "behaviors": [],
@@ -212,11 +213,6 @@
         "children": "children"
       },
       "look": {
-        "place": {
-          "anchor": "top",
-          "over": "window"
-        },
-        "width": "fill",
         "height": "layer-head-h",
         "align": "center",
         "gap": "u-3",
@@ -234,7 +230,8 @@
         },
         "text": {
           "fontToken": "font"
-        }
+        },
+        "document": true
       },
       "states": [],
       "behaviors": [],
@@ -242,6 +239,12 @@
         "page": {
           "class": "sok-layer__head"
         }
+      },
+      "place": {
+        "position": "fixed",
+        "top": "u-0",
+        "left": "u-0",
+        "right": "u-0"
       }
     },
     {
