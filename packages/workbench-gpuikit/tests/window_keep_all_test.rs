@@ -7,9 +7,10 @@ use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, div, px, size};
 use soksak_workbench_gpuikit::{
-    components::FrameLook,
+    components::{FontStack, FrameLook, StackFont},
     components_chrome::WindowRoot,
     components_sidebar::SidebarNoSet,
+    declarations::declarations,
     shell::{Applied, default_look},
 };
 
@@ -31,26 +32,21 @@ impl Render for TextRoot {
         let long_word = gpui_kit::StyledText::new(LONG_WORD);
         *self.long_word_layout.borrow_mut() = Some(long_word.layout().clone());
 
+        let font = FontStack::declared(declarations().font_stack(&self.applied.font));
+        let text = div()
+            .flex()
+            .flex_col()
+            .w(px(self.width))
+            .stack_font(&font)
+            .child(SidebarNoSet::new(SIDEBAR_TEXT, frame.clone()))
+            .child(div().min_w_0().child(long_word))
+            .child(div().min_w_0().child(sidebar_text));
         WindowRoot::new(
             (px(self.width), px(300.)),
-            frame.clone(),
+            frame,
             self.applied.font_stack(),
         )
-        .part(
-            div()
-                .w(px(self.width))
-                .child(SidebarNoSet::new(SIDEBAR_TEXT, frame)),
-        )
-        .part(
-            div()
-                .w(px(self.width))
-                .child(div().min_w_0().child(long_word)),
-        )
-        .part(
-            div()
-                .w(px(self.width))
-                .child(div().min_w_0().child(sidebar_text)),
-        )
+        .part(text)
     }
 }
 
@@ -96,7 +92,7 @@ fn splits_hangul_word(text: &str) -> bool {
 
 #[test]
 fn window_root_keeps_sidebar_no_set_words_whole_when_wrapping() {
-    let width = 240.;
+    let width = 120.;
     let (sidebar, long_word) = layouts(width);
     assert!(
         sidebar.contains('\n'),
