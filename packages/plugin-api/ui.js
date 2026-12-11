@@ -15,6 +15,7 @@ import {
 import { createBinder } from "./binder.js";
 import { CONTEXT_ICONS, DESIGN_ICONS, ICON_STROKES } from "./ui-icons.js";
 import { SELECT_METRICS, UI_STYLE } from "./ui-style.js";
+import { kitSheetElement } from "./ui-frames.js";
 
 export { BUTTON_SIZES, BUTTON_VARIANTS, TONES, UI_STYLE };
 
@@ -77,7 +78,7 @@ function installStyle(root) {
     sheet.replaceSync(UI_STYLE);
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
   } else {
-    const style = doc.createElement("style");
+    const style = kitSheetElement(doc);
     style.textContent = UI_STYLE;
     (root.nodeType === 9 ? root.head : root).append(style);
   }

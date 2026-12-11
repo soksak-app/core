@@ -154,8 +154,8 @@ test("the generator refuses a parameter named as each member of the base class o
   }
 });
 
-// A shadow root without adopted style sheets holds the rules of the kit in the generated style sheet controlsKitSheet (F1987-71.44).
-test("an element in a shadow root without adopted style sheets holds the rules of the kit in the style sheet controlsKitSheet", async () => {
+// A shadow root without adopted style sheets holds the rules of the kit in the generated style sheet kitSheet of docs/spec/components/frames.json (F1987-71.44).
+test("an element in a shadow root without adopted style sheets holds the rules of the kit in the style sheet kitSheet", async () => {
   const { JSDOM } = await import("jsdom");
   const { defineElements } = await import("../ui-elements.js");
   const { window } = new JSDOM("<!doctype html><body></body>");

@@ -33,7 +33,7 @@ test("createUi installs the stylesheet of the kit once in the document and once 
   const styles = () => [...window.document.head.querySelectorAll("style")];
   assert.equal(styles().length, 1);
   assert.equal(styles()[0].textContent, UI_STYLE);
-  // The style element is the generated style sheet controlsKitSheet of docs/spec/components/controls.json (F1987-71.44).
+  // The style element is the generated style sheet kitSheet of docs/spec/components/frames.json (F1987-71.44).
   assert.equal(styles()[0].className, "set-kit-sheet");
   createUi({ root: window.document, binder, report: () => {} });
   assert.equal(styles().length, 1, "a second kit of the same document installs the stylesheet again");

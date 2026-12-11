@@ -669,6 +669,32 @@
           "tag": "style"
         }
       }
+    },
+    {
+      "name": "kitSheet",
+      "family": "frames",
+      "summary": "the style sheet of the view component kit in a root without adopted style sheets, which holds the rules of the kit in the document of a view or in a shadow root",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-kit-sheet",
+          "tag": "style"
+        }
+      }
     }
   ]
 }

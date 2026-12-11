@@ -12802,6 +12802,21 @@
       ],
       "mygo": [],
       "gpuikit": []
+    },
+    {
+      "name": "kitSheet",
+      "family": "frames",
+      "summary": "the style sheet of the view component kit in a root without adopted style sheets, which holds the rules of the kit in the document of a view or in a shadow root",
+      "spec": "kitSheet",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "kitSheetElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
     }
   ]
 }

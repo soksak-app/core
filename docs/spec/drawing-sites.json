@@ -384,7 +384,6 @@
     "modal-frame.js <file> sok-modal-frame css-in-js",
     "modal-frame.js installModalFrame createElement",
     "modal-frame.js placeCard style.setProperty",
-    "ui-elements.js constructor createElement",
     "ui-elements.js defineElements element",
     "ui-shapes.js fit style-assignment",
     "ui-shapes.js fit style-assignment #2",
@@ -400,7 +399,6 @@
     "ui-style.js <file> @container (width < 320px) .set-choice css-in-js",
     "ui-style.js <file> @container (width < 320px) .set-choice__body css-in-js",
     "ui-style.js <file> @container (width < 480px) .set-box > .set-choice css-in-js",
-    "ui.js installStyle createElement",
     "view.js createViewBridge style-assignment"
   ],
   "page": [

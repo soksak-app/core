@@ -193,3 +193,16 @@ export function frameSheetApply(root) {
   return root;
 }
 // generated:end frameSheet
+
+// generated:begin kitSheet by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the style of the style sheet of the view component kit in a root without adopted style sheets, which holds the rules of the kit in the document of a view or in a shadow root in the document doc and returns it. */
+export function kitSheetElement(doc) {
+  return kitSheetApply(doc.createElement("style"));
+}
+
+/** Sets the class and the attributes of kitSheet on root, an element that the caller holds, and returns root. */
+export function kitSheetApply(root) {
+  root.className = "set-kit-sheet";
+  return root;
+}
+// generated:end kitSheet
