@@ -1028,14 +1028,13 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.51",
     implementation: [
-      { file: "docs/spec/components/menu.json", symbol: '"name": "closedHint"' },
+      { file: "docs/spec/settings.md", symbol: "## Opening and closing" },
+      { file: "docs/spec/settings.ko.md", symbol: "## 열기와 닫기" },
     ],
     tests: [
-      { file: "scripts/test/closed-hint-spec.test.mjs", id: "the generated page CSS draws the closed hint box with the declared shadow" },
-      { file: "scripts/test/closed-hint-spec.test.mjs", id: "the generated mygo components draw the closed hint in a closedHint method" },
-      { file: "scripts/test/closed-hint-spec.test.mjs", id: "the generated gpuikit components draw the closed hint in a ClosedHint struct" },
+      { file: "scripts/test/closed-hint-spec.test.mjs", id: "workbench files contain no closed-settings hint renderer" },
     ],
-    expected: "The closed settings hint is a component of the menu spec that the page, mygo and gpuikit draw, with its shadow from the chrome metrics.",
+    expected: "After settings closes, none of the workbenches draws a closed-settings hint or its reopen button.",
     levels: ["unit"],
   },
 
@@ -7927,6 +7926,36 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/top_view_test.rs", id: "an_observed_view_of_the_class_of_the_layer_keeps_its_hit_test" },
     ],
     expected: "The hit test of the top layer of macOS takes only the adopted view, so another view of its runtime class, such as the tauri main web view that key-value observing put into the class of the layer web view, keeps its own hit test (F2158).",
+    levels: ["unit"],
+  },
+  {
+    id: "F2156",
+    implementation: [
+      { file: "packages/host/gpuikit/src/workbench.rs", symbol: "pub trait Workbench: 'static {" },
+      { file: "packages/host/gpuikit/src/host.rs", symbol: "application(workbench.assets())" },
+      { file: "packages/host/gpuikit/src/platform/darwin/darwin.rs", symbol: "gpui::application().with_assets(assets)" },
+      { file: "packages/host/gpuikit/src/platform/linux/linux.rs", symbol: "gpui::platform::linux(gpui::WindowingModes::X11).with_assets(assets)" },
+      { file: "packages/host/gpuikit/src/platform/windows/windows.rs", symbol: "gpui::Application::with_platform(Rc::new(platform)).with_assets(assets)" },
+    ],
+    tests: [
+      { file: "packages/host/gpuikit/tests/workbench/workbench_test.rs", id: "the_workbench_asset_source_serves_a_declared_icon" },
+    ],
+    expected: "The host installs the workbench asset source on GPUI, which can then load a declared SVG icon (F2156).",
+    levels: ["unit"],
+  },
+  {
+    id: "F2157",
+    implementation: [
+      { file: "packages/workbench/settings-chip.js", symbol: "export function createSettingsChip(root, container, { mount, front, open }) {" },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "type settingsTab struct {" },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "pub struct SettingsTab {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-chip.test.mjs", id: "after opening and closing the settings tab, no closed-settings hint is drawn" },
+      { file: "packages/workbench-mygo/tests/closed_settings_hint_test.go", id: "TestClosingSettingsTabLeavesNoClosedHint" },
+      { file: "packages/workbench-gpuikit/tests/settings_tab_commands_test.rs", id: "closing_the_settings_tab_leaves_no_closed_hint" },
+    ],
+    expected: "After closing the settings tab, none of the three workbenches draws the closed-settings text or its reopen button (F2157).",
     levels: ["unit"],
   },
   {

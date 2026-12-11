@@ -2,12 +2,42 @@
 //! delivers the events and calls of the host to (docs/spec/hosts.md#gpuikit-host), as the `Workbench` interface of the mygo framework
 //! adapter does (`packages/host/mygo/src/workbench.go`).
 
+use std::borrow::Cow;
+
 use gpui_kit as gpui;
 use soksak_host::framework as port;
+
+/// The asset source installed on the GPUI application by the platform adapter.
+pub struct WorkbenchAssets(Box<dyn gpui::AssetSource>);
+
+impl Default for WorkbenchAssets {
+    fn default() -> Self {
+        Self(Box::new(()))
+    }
+}
+
+impl WorkbenchAssets {
+    /// Wraps the asset source the workbench wants GPUI to serve.
+    pub fn new(source: Box<dyn gpui::AssetSource>) -> Self {
+        Self(source)
+    }
+}
+
+impl gpui::AssetSource for WorkbenchAssets {
+    fn load(&self, path: &str) -> gpui::Result<Option<Cow<'static, [u8]>>> {
+        self.0.load(path)
+    }
+
+    fn list(&self, path: &str) -> gpui::Result<Vec<gpui::SharedString>> {
+        self.0.list(path)
+    }
+}
 
 /// The workbench of the gpuikit host, which draws in native UI and has no page. The adapter holds one Workbench and calls each
 /// method on the main thread with the GPUI window of the window.
 pub trait Workbench: 'static {
+    /// Returns the SVG assets that the GPUI application serves, such as declared icons, logos and image icons.
+    fn assets(&self) -> WorkbenchAssets;
     /// Builds the workbench of window and returns the view that draws it below the menu bar of the window, or the error that keeps
     /// the window from showing a workbench. It runs when the window is created and again after `close` when the workbench of the
     /// window starts again.

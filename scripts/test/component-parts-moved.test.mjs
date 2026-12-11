@@ -50,10 +50,6 @@ test("a button of the debug view is the workbench button of the spec, its width 
   fromSpec("debugButton", "cardButton");
 });
 
-test("the hint of a closed settings tab, its text and its place, is written from the spec", () => {
-  fromSpec("closedHint");
-});
-
 test("a tab of a set of the tab layout, selected or missing, is written from the spec", () => {
   fromSpec("sidebarTab");
 });

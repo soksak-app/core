@@ -27,8 +27,11 @@ pub(crate) type View = *mut c_void;
 /// The operations of one operating system. A window is the native window that `native_window` read from a GPUI window; each
 /// operation runs on the main thread.
 pub(crate) trait Platform: Send + Sync {
-    /// The GPUI application of the system, with the toolkit of the native library prepared for its windows.
-    fn application(&self) -> Result<gpui::Application, String>;
+    /// The GPUI application of the system, with the toolkit of the native library prepared for its windows and the workbench assets installed.
+    fn application(
+        &self,
+        assets: crate::workbench::WorkbenchAssets,
+    ) -> Result<gpui::Application, String>;
     /// Runs the main loop of the toolkit of the native library inside the event loop of GPUI, where the toolkit has its own loop.
     fn start_main_context(&self, cx: &mut gpui::App) -> Result<(), String>;
     /// Tells the main loop of the toolkit that the main thread ran host work outside it, which may have added sources to it.

@@ -35,7 +35,7 @@ pub use menu::{Modifier, menu_key};
 use soksak_host::assets::Assets;
 use soksak_host::framework::{AppHandle, BlockingBody, BlockingTask};
 use soksak_host::{RunEvent, Setup};
-pub use workbench::Workbench;
+pub use workbench::{Workbench, WorkbenchAssets};
 
 /// The application of the adapter.
 pub(crate) fn app() -> AppHandle {
@@ -174,7 +174,7 @@ pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
         ));
     }
     let startup_app = app.clone();
-    let application = match platform::current().application() {
+    let application = match platform::current().application(workbench.assets()) {
         Ok(application) => application,
         Err(error) => {
             soksak_host::application_log::log_error("application", &error);

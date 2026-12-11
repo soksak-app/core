@@ -563,7 +563,7 @@ function drawBars() {
 // The settings module draws the content and holds the state of the settings tab (docs/spec/settings.md#opening-and-closing). Its tab is
 // open while it is in front: the module keeps no other open state.
 const settingsChip = createSettingsChip(document.getElementById("settingsChip"), document.getElementById("settingsTab"),
-  { mount: mountSettingsTab, front: settingsTabFront, open: settingsTabOpen, hint: document.getElementById("closedHint") });
+  { mount: mountSettingsTab, front: settingsTabFront, open: settingsTabOpen });
 // The tab in front hides the native surfaces of the window, the way a hidden tab hides its surface (plane.js).
 onSettingsTabFront((front) => { setSurfacesHidden(front); drawBars(); });
 bind(document.querySelector(".brand"), "core.projects.browse", {});

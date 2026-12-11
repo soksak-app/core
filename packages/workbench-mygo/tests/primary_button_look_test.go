@@ -56,37 +56,3 @@ func TestThePrimaryConfirmButtonFillsWithTheAccent(t *testing.T) {
 	f.run("core.home.confirm", map[string]string{"project": alpha, "answer": "ask"})
 	checkPrimaryButton(t, f, "빼기")
 }
-
-// The open button of the closed hint is the primary button with the gear of the design, the settings icon of the title bar
-// (docs/design/settings-projects-plugins.html, UI.button('Open settings',{variant:'primary', icon:'gear'})).
-func TestTheClosedHintOpenButtonIsPrimaryWithTheGear(t *testing.T) {
-	f := projectWithPlugins(t)
-	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
-	f.click("core.chrome.settings", "")
-	f.run("core.settings.close", nil)
-	f.settle()
-	button := exposedNodeOf(f, "core.settings-tab.reopen", "").Bounds
-	rail := themeToken(t, "midnight", "dark", "rail")
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	accent := declared.AccentForeground(ui.Color{R: rail.R, G: rail.G, B: rail.B, A: rail.A})
-	accentForeground := color.RGBA{R: accent.R, G: accent.G, B: accent.B, A: accent.A}
-	if fill := f.pixelOf(button.X+2, button.Y+button.H/2); !closeTo(fill, rail, 2) {
-		t.Errorf("the fill of the closed hint open button is %v, want the accent rail %v in full", fill, rail)
-	}
-	text, ok := f.tester.Find("설정 열기")
-	if !ok {
-		t.Fatalf("the open button label is not drawn; texts %q", f.tester.Texts())
-	}
-	f.tester.SetScale(tokenScale)
-	if tokenPixels(f, text, accentForeground) == 0 {
-		t.Errorf("the open button label draws no glyph in the accent foreground %v", accentForeground)
-	}
-	// The gear is the first ink run of the button, before the label's ink runs: it starts inside the button and is as wide as the icon.
-	runs := buttonInkRuns(f, exposedNodeOf(f, "core.settings-tab.reopen", ""))
-	if len(runs) < 2 || runs[0][0] <= 0 || runs[0][1]-runs[0][0] < 10 || runs[0][1] > runs[1][0] {
-		t.Errorf("the open button draws no gear before its label; ink runs %v", runs)
-	}
-}
