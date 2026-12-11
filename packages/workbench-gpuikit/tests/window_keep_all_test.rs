@@ -1,13 +1,15 @@
 //! The workbench window keeps Hangul words whole throughout its text.
 
+#[path = "support/fonts.rs"]
+mod fonts;
+
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, TestAppContext, div, px, size};
+use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, div, px, size};
 use soksak_workbench_gpuikit::{
     components::FrameLook,
     components_chrome::WindowRoot,
     components_sidebar::SidebarNoSet,
-    declarations::declarations,
     shell::{Applied, default_look},
 };
 
@@ -53,8 +55,7 @@ impl Render for TextRoot {
 }
 
 fn layouts(width: f32) -> (String, String) {
-    let mut app = TestAppContext::single();
-    app.update(gpui_kit::init);
+    let (mut app, fonts) = fonts::app(&[]);
     let sidebar_layout = Rc::new(RefCell::new(None));
     let long_word_layout = Rc::new(RefCell::new(None));
     let root_sidebar_layout = sidebar_layout.clone();
@@ -95,7 +96,7 @@ fn splits_hangul_word(text: &str) -> bool {
 
 #[test]
 fn window_root_keeps_sidebar_no_set_words_whole_when_wrapping() {
-    let width = 120.;
+    let width = 240.;
     let (sidebar, long_word) = layouts(width);
     assert!(
         sidebar.contains('\n'),
