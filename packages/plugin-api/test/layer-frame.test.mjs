@@ -279,3 +279,13 @@ test("the shown overlay of the tab of a layer draws the head of the layer in its
   assert.equal(headOf(view), null);
   await view.close();
 });
+
+// The head is layer-head-h high and as wide as the window with its padding inside, so the head and its parts are border boxes, as the
+// head of a modal is at least set-card-head-h high with its padding inside (layerHead and modalHead of docs/spec/components/frames.json).
+test("the heads of a layer and of a modal are border boxes, so their padding stays inside their size", async () => {
+  const { FRAMES_STYLE } = await import("../ui-frames-style.js");
+  for (const head of [".sok-layer__head", ".sok-modal__head"]) {
+    const rules = [...FRAMES_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)].filter((match) => match[1].split(",\n").includes(head));
+    assert.ok(rules.some((match) => /box-sizing: border-box;/.test(match[2])), `${head} is no border box`);
+  }
+});
