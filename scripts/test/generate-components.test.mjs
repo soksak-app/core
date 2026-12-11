@@ -2568,3 +2568,4 @@ test("the document root keeps every word whole on the page, in mygo and in gpuik
   const go = readdirSync(join(REPOSITORY, "packages/workbench-mygo/src")).filter((f) => f.endsWith(".go")).map((f) => read(`packages/workbench-mygo/src/${f}`)).join("\n");
   assert.match(go, /func \(s \*Shell\) documentRoot\([^)]*\) ui\.Element \{\n\treturn ui\.Column\(c\)[^\n]*\.KeepAll\(\)/);
 });
+
