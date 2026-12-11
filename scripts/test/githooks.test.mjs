@@ -156,7 +156,7 @@ test("the pre-commit hook runs the document check of the repository and refuses 
   execFileSync("cp", [join(ROOT, ".githooks", "pre-commit"), join(repository, ".githooks", "pre-commit")]);
   mkdirSync(join(repository, "scripts"));
   // The checks that the hook runs before the document check pass here, so the hook stops at the document check.
-  for (const name of ["check-text-limits.mjs", "check-doc-wording.mjs", "check-tests.mjs"]) writeFileSync(join(repository, "scripts", name), "");
+  for (const name of ["check-text-limits.mjs", "check-doc-wording.mjs", "check-tests.mjs", "check-module-names.mjs"]) writeFileSync(join(repository, "scripts", name), "");
   writeFileSync(join(repository, "scripts", "check-docs.mjs"), 'console.error("docs/a.md:1: figurative verb reaches; state the literal action");\nprocess.exit(1);\n');
   const done = spawnSync("sh", [join(repository, ".githooks", "pre-commit")], { cwd: repository, encoding: "utf8" });
   assert.equal(done.status, 1, `the hook passed: ${done.stdout}${done.stderr}`);
