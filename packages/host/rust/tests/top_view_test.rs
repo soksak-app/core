@@ -108,15 +108,22 @@ mod darwin {
         send!(content, c"addSubview:", other => Id; ());
         let layer = new_view(rect(0.0, 0.0, 10.0, 10.0));
         let observer = send!(send!(class(c"NSObject"), c"alloc"; Id), c"init"; Id);
-        let key = send!(class(c"NSString"), c"stringWithUTF8String:", c"hidden".as_ptr() => *const c_char; Id);
+        let key = send!(class(c"NSString"), c"stringWithUTF8String:", c"identifier".as_ptr() => *const c_char; Id);
         for view in [other, layer] {
             send!(view, c"addObserver:forKeyPath:options:context:",
                 observer => Id, key => Id, 0_u64 => u64, std::ptr::null_mut::<c_void>() => *mut c_void; ());
         }
         let checked = (|| -> Result<(), String> {
             // SAFETY: both are live views.
-            if unsafe { object_getClass(other) != object_getClass(layer) } {
-                return Err("two observed views of one class do not share the runtime class of key-value observing".into());
+            if unsafe {
+                object_getClass(other) != object_getClass(layer)
+                    || object_getClass(layer) == class(c"NSView")
+            } {
+                return Err(format!(
+                    "two observed views of one class do not share the runtime class of key-value observing: {:?} and {:?}",
+                    unsafe { object_getClass(other) },
+                    unsafe { object_getClass(layer) }
+                ));
             }
             if hit(other, 50.0, 50.0) != other {
                 return Err(
