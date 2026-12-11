@@ -47,3 +47,17 @@ test("a row of the look contents draws no box of its own, so its items stand in 
   assert.match(css({ contents: true }), /^\.probe-row\{display:contents\}/);
   assert.throws(() => read(row({ contents: true, gap: "u-2" })), /a row of the look contents draws no box and takes no gap/);
 });
+
+// A placed row of a choice gives each value its place and its gesture, as each edge of a layer stands at its side and shows the cursor of
+// the resize that it drags (F1987-71.42).
+test("a modifier of a row gives its value the cursor of its gesture on every host", () => {
+  const edge = { ...row({}), params: [{ name: "children", kind: "children" }, { name: "edge", kind: "choice", values: ["n", "e"], default: "n" }],
+    modifiers: [{ modifier: "edge", value: "n", look: { gesture: "ns-resize" } }, { modifier: "edge", value: "e", look: { gesture: "ew-resize" } }] };
+  const component = read(edge);
+  const page = write("page", "css")(component);
+  assert.match(page, /\.probe-row\[data-edge="n"\]\{cursor:ns-resize\}/);
+  assert.match(page, /\.probe-row\[data-edge="e"\]\{cursor:ew-resize\}/);
+  assert.match(write("mygo", "go")(component), /if edge == "n" \{\s*row\.Cursor\(ui\.CursorResizeNS\)/);
+  assert.match(write("gpuikit", "rust")(component), /\.when\(&\*self\.edge == "e", \|el\| el\.cursor_ew_resize\(\)\)/);
+  assert.throws(() => read({ ...edge, modifiers: [{ modifier: "edge", value: "n", look: { gesture: "wait" } }] }), /the look gesture wait is not one of/);
+});
