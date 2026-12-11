@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { javascriptRawFacts } from "../parity/facts-js.mjs";
-import { rawFacts, runTool } from "../parity/facts.mjs";
+import { generatedBlocks, rawFacts, runTool } from "../parity/facts.mjs";
 
 const JS = `function run(command) {
   switch (command) {
@@ -129,15 +129,16 @@ test("the Go reader gives the facts of the shared sources", { timeout: 300000 },
   const [result] = rawFacts("Go", [{ file: "packages/bench/src/view_calls.go", text: GO, router: true, test: false }]);
   assert.equal(result.error, undefined);
   assert.deepEqual(facts(result), expected);
-  assert.deepEqual(result.drawing.map(({ where, call }) => `${where} ${call}`), ["Shell.card ui.Box"]);
+  // ui.Box() sets nothing of its look, so it places and draws nothing (docs/spec/host-parity.md rule 3).
+  assert.deepEqual(result.drawing, []);
 });
 
 test("the native readers count builders, not utilities that only compute values", { timeout: 600000 }, () => {
-  const go = `package bench\nfunc parse() { _ = ui.Hex(\"#fff\"); ui.Box() }`;
+  const go = `package bench\nfunc parse() { _ = ui.Hex(\"#fff\"); ui.Box(c).Radius(4) }`;
   const [goFacts] = rawFacts("Go", [{ file: "packages/bench/src/components_card.go", text: go, router: false, test: false }]);
   assert.deepEqual(goFacts.drawing.map(({ where, call }) => `${where} ${call}`), ["parse ui.Box"]);
 
-  const rust = `fn list() -> Result<Vec<String>, String> { Ok(Vec::new()) }\nfn draw() { let _ = list(); gpui_kit::list("menu", anchor, rows); div(); }`;
+  const rust = `fn list() -> Result<Vec<String>, String> { Ok(Vec::new()) }\nfn draw() { let _ = list(); gpui_kit::list("menu", anchor, rows).bg(look.card); div().rounded_md(); }`;
   const [rustFacts] = rawFacts("Rust", [{ file: "packages/bench/src/components_card.rs", text: rust, router: false, test: false }]);
   assert.deepEqual(rustFacts.drawing.map(({ where, call }) => `${where} ${call}`), ["draw list", "draw div"]);
 });
@@ -147,7 +148,104 @@ test("the Rust reader gives the facts of the shared sources, and the listener of
   assert.equal(result.error, undefined);
   assert.deepEqual(facts(result), expected);
   assert.deepEqual(result.listeners.map(({ where }) => where), ["Card::render"]);
-  assert.deepEqual(result.drawing.map(({ where, call }) => `${where} ${call}`), ["Card::render div"]);
+  // div().on_click(...) only takes a pointer, so it draws nothing (docs/spec/host-parity.md rule 3).
+  assert.deepEqual(result.drawing, []);
+});
+
+// A drawing site of a native workbench is one element-builder chain: the root call (ui.<Name> of mygo, an element builder of GPUI) with
+// the methods chained on it, on a variable that holds it, and on the parameter of a closure of when, when_some or map of it. The chain
+// draws when one of its methods is a drawing setter of scripts/parity/drawing-setters.json; a chain of placement methods only (size,
+// gap, padding, children, handlers, ...) draws nothing. The site stands at the line of the root call. The Go and the Rust fixture have
+// the same meaning, function by function.
+const GO_CHAINS = `package bench
+
+func placed(c *ui.Context) ui.Element {
+	return ui.Row(c).Gap(4).Padding(1, 2, 3, 4).Size(10, 10).OnClick(func() {}).Children(func() {})
+}
+
+func filled(c *ui.Context) ui.Element {
+	return ui.Box(c).
+		Size(4, 4).
+		Background(look.Card)
+}
+
+func nested(c *ui.Context) ui.Element {
+	return ui.Row(c).Background(look.Card).Gap(2).Children(func() {
+		ui.Text(c, "x").
+			TextColor(look.Muted)
+	})
+}
+
+func held(c *ui.Context) ui.Element {
+	row := ui.Row(c)
+	row.Gap(2)
+	row.Radius(4)
+	plain := ui.Column(c)
+	plain.Gap(2).Grow(1)
+	return row
+}
+
+// generated:begin chip by scripts/generate-components.mjs
+func chip(c *ui.Context) ui.Element {
+	return ui.Box(c).Radius(4)
+}
+// generated:end chip
+`;
+
+const RUST_CHAINS = `fn placed() -> Div {
+    div().gap(px(4.)).p(px(1.)).size(px(10.)).on_click(|_, _, _| {}).child("x")
+}
+
+fn filled() -> Div {
+    div()
+        .size(px(4.))
+        .bg(look.card)
+}
+
+fn nested() -> Div {
+    div().bg(look.card).gap(px(2.)).child(
+        div()
+            .text_color(look.muted)
+            .child("x"),
+    )
+}
+
+fn held(on: bool) -> Div {
+    let mut row = div();
+    row = row.gap(px(2.));
+    let row = row.when(on, |this| this.rounded(px(4.)));
+    let plain = div().gap(px(2.));
+    let _ = plain.flex_grow();
+    row
+}
+
+// generated:begin chip by scripts/generate-components.mjs
+fn chip() -> Div {
+    div().rounded(px(4.))
+}
+// generated:end chip
+`;
+
+/** The drawing sites of raw facts as `<where> <call> <line> <generated block or ->`. */
+const sites = (text, result) => {
+  const generated = generatedBlocks(text);
+  return result.drawing.map(({ where, call, line }) => `${where} ${call} ${line} ${generated(line) ?? "-"}`);
+};
+
+test("a Go drawing site is a ui builder chain that sets a look, at the line of its root", { timeout: 300000 }, () => {
+  const [result] = rawFacts("Go", [{ file: "packages/bench/src/components_chain.go", text: GO_CHAINS, router: false, test: false }]);
+  assert.equal(result.error, undefined);
+  assert.deepEqual(sites(GO_CHAINS, result), [
+    "filled ui.Box 8 -", "nested ui.Row 14 -", "nested ui.Text 15 -", "held ui.Row 21 -", "chip ui.Box 31 chip",
+  ]);
+});
+
+test("a Rust drawing site is a GPUI builder chain that sets a look, at the line of its root", { timeout: 600000 }, () => {
+  const [result] = rawFacts("Rust", [{ file: "packages/bench/src/components_chain.rs", text: RUST_CHAINS, router: false, test: false }]);
+  assert.equal(result.error, undefined);
+  assert.deepEqual(sites(RUST_CHAINS, result), [
+    "filled div 6 -", "nested div 12 -", "nested div 13 -", "held div 20 -", "chip div 30 chip",
+  ]);
 });
 
 // A tool reads its input from a file, not from a pipe that node writes during spawnSync: on macOS that write can stall in kqueue
