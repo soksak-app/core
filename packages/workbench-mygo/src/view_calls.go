@@ -139,6 +139,11 @@ type viewAnswer func(result any, err error)
 var viewEvents = map[string]bool{"document-capture": true, "document-stream": true, "document-state": true, "document-message": true, "image-event": true, "exposure-request": true,
 	"group-choice": true}
 
+// specEvents are the view events of the plugin UI protocol that core sends to a service that subscribed with ui.on (SPEC_EVENTS of
+// view-answer.js, docs/spec/plugin-ui.md#messages). runtime.native.on of one of them is answered for a service with no subscription of
+// its own, because ui.on is the subscription, and refused to another view.
+var specEvents = map[string]bool{"ui.mounted": true, "ui.unmounted": true, "ui.rows": true, "ui.scrolled": true}
+
 // regionCalls are the host calls of the composition and the regions (REGION_HOST_CALLS of view-answer.js).
 var regionCalls = map[string]bool{"compositionDeclare": true, "compositionPlace": true, "documentAttach": true, "documentLoad": true,
 	"documentZoom": true, "documentGo": true, "documentDetach": true, "documentSubscribe": true, "documentUnsubscribe": true,
@@ -630,6 +635,13 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}](call)
 		if err != nil {
 			return err
+		}
+		if specEvents[fields.Name] {
+			if !service {
+				return fmt.Errorf("native event %s is served only to a service", fields.Name)
+			}
+			done()
+			return nil
 		}
 		if !viewEvents[fields.Name] {
 			return fmt.Errorf("native event %s is not served: the view bridge is internal", fields.Name)

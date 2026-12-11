@@ -182,6 +182,11 @@ export const REGION_EVENTS = new Set(["document-stream", "document-state", "docu
 // event name is refused.
 export const PLUGIN_NATIVE_EVENTS = new Set([...REGION_EVENTS, "document-capture", "exposure-request", "group-choice"]);
 
+// The view events of the plugin UI protocol that core sends to a service that subscribed with ui.on (docs/spec/plugin-ui.md#messages).
+// The SDK of a service hands each to the listeners of runtime.native.on of its name, so the call runtime.native.on of one of them is
+// answered null for a service and registers no subscription, because ui.on is the subscription; another view is refused them.
+export const SPEC_EVENTS = new Set(["ui.mounted", "ui.unmounted", "ui.rows", "ui.scrolled"]);
+
 /**
  * The plugin-facing native handle of a surface: the host calls and the native events that plugin code reaches through runtime.native.
  * call refuses the region calls and the view bridge calls, so a plugin reaches a region only through its composition. The refusal
@@ -406,6 +411,10 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
     case "runtime.native.on": {
       const fields = objectOf(command, params);
       if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
+      if (SPEC_EVENTS.has(fields.name)) {
+        if (!isServiceSurface(surface)) throw new Error(`native event ${fields.name} is served only to a service`);
+        return null;
+      }
       await runtime.subscribe.native(fields.name);
       return null;
     }
