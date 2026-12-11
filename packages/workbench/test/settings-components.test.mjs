@@ -393,7 +393,7 @@ test("the status of the tab reports the command of a control with its name and p
 // A control of the status says whether it is the primary button of its group (docs/spec/settings.md#status).
 test("the status of the tab reports the primary button of a group as primary and every other control as not primary", async () => {
   const group = document.createElement("div");
-  group.append(sc.button({ label: "모두 설치", variant: "primary", command: "core.settings.open", expose: "core.settings-tab.reopen" }),
+  group.append(sc.button({ label: "모두 설치", variant: "primary", command: "core.settings.open", expose: "core.settings-tab.button" }),
     sc.button({ label: "되돌리기", variant: "ghost", command: "core.settings.open", expose: "core.settings-tab.undo" }));
   place(group);
   const { controls } = await ctx.status("core.settings-tab");

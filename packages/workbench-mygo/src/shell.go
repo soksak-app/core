@@ -209,9 +209,7 @@ type metrics struct {
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// The declared shadow of a toast (toast-shadow-y and toast-shadow-blur; toast-shadow-opacity is a chrome number).
 	toastShadowY, toastShadowBlur float32
-	// The declared shadow of the closed settings hint (closed-hint-shadow-y and closed-hint-shadow-blur; closed-hint-shadow-opacity is a chrome number).
-	closedHintShadowY, closedHintShadowBlur float32
-	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
+	// noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, orderBadgeMin, noticeBadgeOffset float32
 	// The gap of the bar of the debug view, which the generated debugBar reads (dbg-bar-gap).
 	dbgBarGap float32
@@ -536,8 +534,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("toast-shadow-y", &m.toastShadowY)
 	read("toast-shadow-blur", &m.toastShadowBlur)
 	read("toast-more-pad-x", &m.toastMorePadX)
-	read("closed-hint-shadow-y", &m.closedHintShadowY)
-	read("closed-hint-shadow-blur", &m.closedHintShadowBlur)
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-glyph", &m.noticeGlyph)
@@ -1589,7 +1585,6 @@ func (s *Shell) View(c *ui.Context) {
 		default:
 			s.drawWorkArea(c, width, contentHeight)
 		}
-		s.drawClosedSettingsHint(c)
 		s.drawStatusBar(c, width)
 	})
 	s.withdrawPlaceholderErrors()

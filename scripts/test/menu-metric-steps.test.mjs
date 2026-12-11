@@ -20,10 +20,6 @@ const PICKER = ["picker-min-w", "picker-max-w", "picker-grouped-max-w", "picker-
   "picker-group-pad-top", "picker-group-pad-bottom", "picker-pad", "picker-indent", "picker-icon", "picker-icon-h", "picker-grouped-icon",
   "picker-item-pad-y", "picker-item-note-gap"];
 
-// The lengths of the hint of a closed settings tab: its paddings and its radius. Its shadow is the declared shadow closed-hint-shadow of
-// the spec, whose lengths are chrome metrics of workbench.json (F1987-8.51).
-const CLOSED_HINT = ["closed-hint-pad-y", "closed-hint-pad-end", "closed-hint-pad-start", "closed-hint-radius"];
-
 // The shares of the chip colors: a theme color over transparent, which is an alpha of the scale, or over bg, a mix.
 const CHIP = ["chip-mix", "chip-hover-mix", "chip-on-mix", "chip-sel-mix"];
 
@@ -90,16 +86,6 @@ test("no host reads a picker length as a metric of its own", () => {
 test("workbench.json declares no picker length of its own", () => {
   const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
   assert.deepEqual(PICKER.filter((name) => name in declared.chrome), []);
-});
-
-test("no host reads a length of the closed settings hint as a metric of its own", () => {
-  const hosts = [...sources("packages/workbench/", ".css"), ...sources("packages/workbench-mygo/src/", ".go"), ...sources("packages/workbench-gpuikit/src/", ".rs")];
-  assert.deepEqual(named(hosts, CLOSED_HINT), []);
-});
-
-test("workbench.json declares no length of the closed settings hint of its own", () => {
-  const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
-  assert.deepEqual(CLOSED_HINT.filter((name) => name in declared.chrome), []);
 });
 
 test("no host reads a chip share as a metric of its own", () => {

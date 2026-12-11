@@ -556,11 +556,7 @@ body[data-screen="home"] .workarea{display:none}
 :root[data-frame-text] .tabs{zoom:var(--frame-text)}
 body[data-screen="home"] .tabs{display:none}
 /* generated:end projectTabs */
-/* generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
-.closed-hint{display:flex;align-items:center;gap:var(--u-4);position:absolute;bottom:var(--u-8);right:var(--u-8);z-index:3;padding:var(--u-4) var(--u-6) var(--u-4) var(--u-8);border:var(--bw) solid var(--line2);border-radius:var(--r-1);background:var(--bg2);box-shadow:0 var(--closed-hint-shadow-y) var(--closed-hint-shadow-blur) rgb(0 0 0 / var(--closed-hint-shadow-opacity));font-size:var(--set-text-sm);color:var(--fg2)}
-.closed-hint[hidden]{display:none}
-.closed-hint__text{font-family:var(--ui-font);font-size:var(--set-text-sm);flex:none;white-space:nowrap;color:var(--fg2)}
-/* generated:end closedHint */
+
 
 /* Settings
    Controls do not use the default browser appearance. The default select and checkbox do not follow the theme colors,
