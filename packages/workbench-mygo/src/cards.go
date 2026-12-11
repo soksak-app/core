@@ -328,18 +328,19 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 		} else {
 			state := s.stripState(id, active, activeLeft, activeWidth, left-float64(m.cardTabsGap), float64(strip), fit.Fit)
 			s.cardTabStrip(c, func() {
-				if fit.Fit == "strip" {
-					for _, tab := range tabs {
-						s.cardTab(c, id, tab, active != nil && tab.ID == active.ID, size, min(m.tabMaxW, strip)-chrome)
-					}
-					return
-				}
-				// The head shows only the active tab. The tabs that it does not show take no room in a row without gap, so the
+				// A tab stands in the same row of the strip whether the head shows every tab or only the active one, so a change of the
+				// fit, as when the window narrows during a drag of the tab, keeps the element of the tab and its press (F1982-3).
+				// The head that shows only the active tab draws the tabs that it does not show without room in their place, so the
 				// elements of each name keep the order of the tabs in the tree, as the page keeps the hidden tabs in place.
-				ui.Row(c).Children(func() {
+				row := ui.Row(c)
+				// The tabs of a strip that shows every tab stand the strip gap apart, as in the row of the strip.
+				if fit.Fit == "strip" {
+					row.AlignItems(ui.Center).Gap(m.cardTabsGap).FillHeight()
+				}
+				row.Children(func() {
 					for _, tab := range tabs {
-						if active != nil && tab.ID == active.ID {
-							s.cardTab(c, id, tab, true, size, min(m.tabMaxW, strip)-chrome)
+						if fit.Fit == "strip" || active != nil && tab.ID == active.ID {
+							s.cardTab(c, id, tab, active != nil && tab.ID == active.ID, size, min(m.tabMaxW, strip)-chrome)
 						} else {
 							s.drawAbsentTabs(c, []layout.Tab{tab})
 						}
