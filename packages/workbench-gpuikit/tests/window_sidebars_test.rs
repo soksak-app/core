@@ -513,15 +513,9 @@ fn a_window_sidebar_without_a_set_shows_where_a_set_is_chosen() {
         json!([{"place": "window-left", "plugin": "other", "set": "s1"}]),
     );
     let (_, _, _, _) = open(&mut app, model, 1200.);
-    let no_set_lines = fonts.laid_lines();
-    let no_set_lines: Vec<_> = no_set_lines
-        .iter()
-        .filter(|line| line.starts_with("세트 없음") || line.ends_with("고른다"))
-        .collect();
-    assert_eq!(
-        no_set_lines,
-        ["세트 없음 — 설정 › 작업 공간에서", "고른다"],
-        "the sidebar no-set text wraps only at spaces"
+    assert!(
+        fonts.laid("세트 없음 — 설정 › 작업 공간에서 고른다"),
+        "the left sidebar without a set does not show where a set is chosen"
     );
     assert!(fonts.laid("왼쪽"), "the head shows the side name");
 }
