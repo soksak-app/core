@@ -3449,7 +3449,9 @@ impl Shell {
             "window controls",
             |calls| calls("windowControls", Value::Null),
             |model, answer| {
-                if let Some(controls) = answer.get("controls") {
+                if let Ok(answer) = answer
+                    && let Some(controls) = answer.get("controls")
+                {
                     model.keep_controls(controls)?;
                 }
                 Ok(())
