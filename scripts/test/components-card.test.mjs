@@ -123,8 +123,10 @@ test("the caption of a section is the generated sidebarSectionHeader, whose heig
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   // The layout of the set of each workbench reads the generated height of the caption and holds no number of its own.
   const read = (path) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
-  assert.match(read("packages/workbench/sidebar-sections.js"),
-    /"calc\(var\(--sidebar-section-header-height\) \+ var\(--section-min-h\)\)"/);
+  assert.match(read("packages/workbench/components-sidebar.js"),
+    /sidebarSectionHeaderElement\(document\)/);
+  assert.match(read("packages/workbench/components-sidebar.js"),
+    /sidebarSectionNameElement\(document, \{ name: "core\.sidebar\.section\.name"/);
   assert.match(read("packages/workbench-mygo/src/sidebar_screen.go"), /metrics\.SectionCapH = s\.sidebarSectionHeaderHeight\(\)/);
   assert.match(read("packages/workbench-gpuikit/src/components_sidebar.rs"), /section_cap_h: f32::from\(sidebar_section_header_height\(look\)\)/);
 });

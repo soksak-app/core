@@ -95,7 +95,7 @@ test("a modifier of a row draws the alignment, the growth and the scroll on y of
     modifiers: [{ modifier: "fill", look }], targets: { page: { class: "probe" } } }] });
   assert.throws(() => readSpec(probe({ shadow: "bg" }), declaration), /the modifier fill shadow bg is no shadow of steps or chrome lengths/);
   assert.throws(() => readSpec(probe({ scroll: "x" }), declaration), /the modifier fill scroll is not y/);
-  assert.throws(() => readSpec(probe({ flow: "x" }), declaration), /the modifier fill flow is not wrap/);
+  assert.throws(() => readSpec(probe({ flow: "x" }), declaration), /the modifier fill flow is not row or wrap/);
 });
 
 test("a TextArea is at least one row high and grows to its maxRows on every writer", () => {

@@ -533,7 +533,7 @@ test("the brand line of the launcher is the row homeBrand of the logo homeLogo a
 // .ln and .ln-in). Each host drew them by hand: homeScreen with the rules #home, .home and .home__panel, drawHomeFrame and home_frame.
 test("the screen of the launcher is the column homeScreen of the column homePad of the column homePanel", () => {
   const spec = repositorySpec();
-  assert.deepEqual(spec.find((component) => component.name === "homeScreen")?.look, { direction: "column", background: "bg1", scroll: true, grow: true });
+  assert.deepEqual(spec.find((component) => component.name === "homeScreen")?.look, { direction: "column", background: "bg1", scroll: true, grow: true, hidden: true });
   assert.deepEqual(spec.find((component) => component.name === "homePad")?.look,
     { direction: "column", align: "center", padding: ["home-pad-top", "home-pad-x", "home-pad-bottom", "home-pad-x"], width: "fill" });
   assert.deepEqual(spec.find((component) => component.name === "homePanel")?.look, { direction: "column", gap: "u-6", width: "fill", maxWidth: "home-w" });
