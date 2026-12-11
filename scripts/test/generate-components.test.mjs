@@ -50,7 +50,7 @@ test("each family of the inventory names the target files of the page, mygo and 
   const families = [...new Set(inventory.parts.map((part) => part.family))];
   for (const family of families) assert.ok(Object.hasOwn(generator.FAMILIES, family), `the family ${family} of the inventory has no files`);
   assert.deepEqual(Object.keys(generator.FAMILIES).sort(),
-    ["card", "controls", "debug", "generic", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
+    ["card", "controls", "debug", "frames", "generic", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
   for (const [family, files] of Object.entries(generator.FAMILIES)) {
     assert.deepEqual(Object.keys(files), ["page", "css", "mygo", "gpuikit"], family);
     for (const path of Object.values(files)) if (path !== null) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
@@ -63,6 +63,10 @@ test("each family of the inventory names the target files of the page, mygo and 
   assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css",
     "packages/workbench-mygo/src/components_room.go", "packages/workbench-gpuikit/src/components_room.rs", "packages/plugin-api/ui-elements.js",
     "packages/plugin-api/ui-elements.d.ts"]);
+  // The frames of a view, which only the kit draws, have page files only, which scripts/generate-view-ui.mjs copies into
+  // @soksak/plugin-api, and no element of the plugin binding (F1987-71.42).
+  assert.deepEqual(generator.FAMILIES.frames, { page: "packages/workbench/components-frames.js", css: "packages/workbench/frames.css", mygo: null, gpuikit: null });
+  assert.deepEqual(generator.TARGETS.map((target) => target.file("frames")), ["packages/workbench/components-frames.js", "packages/workbench/frames.css", null, null, null, null]);
   assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
   assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
   const [{ bars: _bars, ...bar }] = JSON.parse(read("docs/spec/components/status.json")).components;
