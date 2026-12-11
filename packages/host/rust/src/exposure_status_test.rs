@@ -526,3 +526,55 @@ fn a_request_to_a_window_without_a_main_page_goes_to_its_workbench() {
         ("answer".to_string(), json!({"result": r#"{"cards":[]}"#}))
     );
 }
+
+/// A window without a main page answers core.surfaces, element.rect, exposure.snapshot and core.layout.plan from its workbench, which
+/// states them in window points already, so the host sends the reply as received and reads no main web view of the window facts
+/// (F2153; the Go host does the same).
+// contract: exposure.request.no-main-page-replies-in-window-points
+#[test]
+fn a_window_without_a_main_page_answers_in_window_points_as_received() {
+    for (method, name, reply) in [
+        ("status.get", "core.surfaces", json!([{"surface": "tab-1", "kind": "tab", "frame": {"x": 10, "y": 20, "w": 30, "h": 40}}])),
+        ("element.rect", "core.grid.card", json!({"document": {"x": 5, "y": 6}, "w": 7, "h": 8})),
+        ("exposure.snapshot", "", json!({"groups": []})),
+        ("command.run", "core.layout.plan", json!({"cards": []})),
+    ] {
+        let app = crate::test_framework::application_without_main_page();
+        app.manage(Exposure::default());
+        let (events, received) = mpsc::channel();
+        let answers = events.clone();
+        let window = app.window_of(Arc::new(
+            crate::test_framework::FixtureFrontend::with_events("workbench-probe", events),
+        ));
+        let records = Arc::new(crate::windows::WindowData::default());
+        records.ready.store(true, Ordering::Relaxed);
+        let windows = crate::windows::Windows::default();
+        crate::windows::register_records(&windows, "workbench-probe", records);
+        app.manage(windows);
+        let (asking, host) = (window.clone(), app.clone());
+        std::thread::spawn(move || {
+            let params = if name.is_empty() {
+                Map::new()
+            } else {
+                Map::from_iter([("name".to_string(), json!(name))])
+            };
+            let answer = match Host(host).dispatch(&asking, method, params, None) {
+                Ok(text) => json!({"result": text.get()}),
+                Err(failure) => json!({"error": failure.message}),
+            };
+            answers.send(("answer".to_string(), answer)).unwrap();
+        });
+        let (event, request) = received.recv().unwrap();
+        assert_eq!(event, "exposure-request", "{method} {name}: {request}");
+        workbench_reply(
+            &window,
+            json!({"id": request["id"], "result": reply}).to_string(),
+        )
+        .unwrap();
+        assert_eq!(
+            received.recv().unwrap(),
+            ("answer".to_string(), json!({"result": reply.to_string()})),
+            "{method} {name} answers the reply of the workbench as received"
+        );
+    }
+}
