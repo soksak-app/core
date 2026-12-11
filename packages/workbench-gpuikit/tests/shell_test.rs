@@ -102,7 +102,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "projectShown" => decode::<windows::ProjectShown>("request", argument).map(drop),
         "projectRelease" | "projectRemoveAsk" => decode::<String>("id", argument).map(drop),
         "folderChoose" if argument.is_null() => Ok(()),
-        "appearance" | "appUpdateState" | "pluginsState" | "sidecarsOutdated"
+        "appearance" | "appUpdateState" | "pluginsState" | "sidecarsOutdated" | "windowControls"
             if argument.is_null() =>
         {
             Ok(())
@@ -3664,6 +3664,39 @@ fn the_sidebar_toggle_writes_the_negated_value_and_refuses_the_project_home() {
         switches(cx),
         [Some(false), Some(true), Some(false), Some(false)]
     );
+}
+
+// contract: status.values.chrome-controls-width-is-the-window-button-end
+#[test]
+fn the_chrome_status_tracks_the_window_controls_the_host_answers() {
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/spec/cases/status-values.json"
+    ))
+    .expect("the shared status values");
+    let file: Value = serde_json::from_str(&text).expect("status values are JSON");
+    let kase = file["cases"]
+        .as_array()
+        .expect("the status cases")
+        .iter()
+        .find(|kase| kase["status"] == "core.chrome" && kase["scenario"] == "one-card")
+        .expect("the case of core.chrome");
+    let expected: Value = serde_json::from_str(kase["value"].as_str().expect("the value"))
+        .expect("the value is JSON");
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer("windowControls", json!({"controls": {"x": 7, "y": 13, "w": 52, "h": 14}, "row": 40}));
+    host.answer("syncSurfaces", json!({"ticket": 4, "placements": [], "chrome": {"controls": {"x": 12, "y": 13, "w": 0, "h": 14}, "row": 40}}));
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let (changed, _) = receiver();
+    let got = request(&shell, cx, "status.get", json!({"name": "core.chrome"}), &changed)
+        .expect("the core.chrome status");
+    assert_eq!(
+        got["controlsWidth"].as_f64(),
+        expected["controlsWidth"].as_f64(),
+        "{kase}"
+    );
+    assert_eq!(got["projectTabs"], expected["projectTabs"], "{kase}");
 }
 
 /// `core.chrome` reports the width that the window controls keep at the start of the chrome and the applied place of the project tabs.
