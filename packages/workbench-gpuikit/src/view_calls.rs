@@ -247,9 +247,31 @@ const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 
 /// data_file reads the params of a data file call of the view of call and returns its host call with its argument: `dataFileAppend
 /// {surface, name, text}`, `dataFileRead {surface, name, from, to}`, whose from and to are non-negative integers, and `dataFileRemove
-/// {surface, name}`, as the page checks them; the host checks the name and the range and finds the plugin by the surface
-/// ([data files](../../../docs/spec/native-surfaces.md#data-files)).
-pub fn data_file(call: &Call) -> Result<(&'static str, Value), String> {
+/// {surface, name}`, as the page checks them, with `tab: true` for a tab file of the surface; keeps_tab_files tells whether the surface keeps
+/// a tab state, without which a call with `tab: true` is refused. The host checks the name and the range and finds the plugin by the
+/// surface ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+pub fn data_file(call: &Call, keeps_tab_files: bool) -> Result<(&'static str, Value), String> {
+    let (name, mut argument) = data_file_fields(call)?;
+    let command = &call.command;
+    let tab = match call.params.get("tab") {
+        None => false,
+        Some(Value::Bool(tab)) => *tab,
+        Some(_) => return Err(format!("view call {command} requires tab as a boolean")),
+    };
+    if tab && !keeps_tab_files {
+        return Err(format!(
+            "view call {command}: plugin {} declares no surface.unload, so its view keeps no tab files",
+            call.plugin
+        ));
+    }
+    if tab {
+        argument["tab"] = Value::Bool(true);
+    }
+    Ok((name, argument))
+}
+
+/// data_file_fields reads the members name, text, from and to of a data file call and returns its host call with its argument.
+fn data_file_fields(call: &Call) -> Result<(&'static str, Value), String> {
     let command = &call.command;
     if !call.params.is_object() {
         return Err(format!("view call {command} requires an object"));
@@ -346,7 +368,8 @@ pub fn not_served(kind: SurfaceKind, command: &str) -> Option<String> {
 }
 
 /// spec_tab_call returns the call of a service that names a spec surface of its plugin, `tab.state.read {surface}`,
-/// `tab.state.write {surface, state}` or `tab.params {surface, params}`, as the call of that surface with the params of a tab view,
+/// `tab.state.write {surface, state}`, `tab.params {surface, params}`, a project data call with `surface` or a data file call with
+/// `tab: true` and `surface`, as the call of that surface with the params of a tab view,
 /// and None for any other call; is_spec tells whether the window holds a surface as a spec surface of the plugin of the call. A spec
 /// surface has no view of its own to call them ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
 pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Option<Call>, String> {
@@ -357,6 +380,7 @@ pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Opti
         "tab.title" => &["title"],
         "tab.keep" => &["reason", "on"],
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" | "runtime.data.on" => &[],
+        "runtime.dataFile.append" | "runtime.dataFile.read" | "runtime.dataFile.remove" => &[],
         _ => return Ok(None),
     };
     let Some(fields) = call.params.as_object() else {
@@ -366,8 +390,18 @@ pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Opti
         return Ok(None);
     };
     let surface = named.as_str().unwrap_or_default(); // default: a surface member that is no text is the empty name, refused below
-    // A project data call that names a spec surface keeps its other members and reads the project of that surface.
-    if call.command.starts_with("runtime.data.") {
+    // A data file call that names a spec surface names a tab file of that surface, so it holds tab true; the files of the plugin belong
+    // to no surface.
+    let file = call.command.starts_with("runtime.dataFile.");
+    if file && fields.get("tab") != Some(&Value::Bool(true)) {
+        return Err(format!(
+            "view call {} takes surface only with tab true",
+            call.command
+        ));
+    }
+    // A project data call that names a spec surface keeps its other members and reads the project of that surface, and a data file call
+    // names the tab file of that surface.
+    if call.command.starts_with("runtime.data.") || file {
         if surface.is_empty() || !is_spec(surface) {
             return Err(format!(
                 "ui {surface}: not a mounted spec surface of {}",

@@ -38,3 +38,23 @@ test("a TextArea of rows fits its height to its whole hint while its draft is em
   field.dispatchEvent(new document.defaultView.Event("input"));
   assert.equal(field.style.minHeight, `${LINE}px`, "a draft takes the place of the hint");
 });
+
+// A Row of wrap breaks its children into lines, and a Select of shrink gives way to the room of its line, its chosen text ending with an
+// ellipsis, while a Badge and a Button keep their width (F2150.2): the head of the room keeps its stop button and its summary whole at
+// 168 points. The page draws the flags as the classes of the generated rules of app.css, which jsdom does not lay out.
+test("a Row of wrap and a Select of shrink draw the generated rules that wrap the row and let the select give way", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { generatedSpecKinds } = await import("../spec-kinds.js");
+  const { document } = new JSDOM("<main></main>").window;
+  const kinds = generatedSpecKinds();
+  const node = (kind, props) => ({ kind, props, expose: "", item: "", events: {}, children: [], context: [] });
+  const row = kinds.Row(document, node("Row", { wrap: true }), [], {});
+  const ctx = { report: () => {}, select: () => {} };
+  const select = kinds.Select(document, { ...node("Select", { options: [{ value: "a", label: "processing" }], now: "a", shrink: true }), expose: "room.group" }, [], ctx);
+  assert.ok(row.classList.contains("spec-row--wrap"), "the row of wrap draws its modifier");
+  assert.ok(select.classList.contains("spec-select-w--shrink"), "the select of shrink draws its modifier");
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  assert.match(css, /\.spec-row\.spec-row--wrap\{[^}]*flex-wrap:wrap/);
+  assert.match(css, /\.spec-select-w\.spec-select-w--shrink\{[^}]*min-width:0/);
+  assert.match(css, /\.spec-badge\{[^}]*flex:none/);
+});

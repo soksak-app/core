@@ -121,13 +121,13 @@ type metrics struct {
 	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side (design: .edge,
 	// docs/design/settings-projects-plugins.html). The share at each end is the percent of the generated sidebarEdge.
 	sidebarEdgeW, sidebarEdgeInset float32
-	barTabAtBase                                      float32
-	sidebarSectionAtBase                              float32
-	sidebarSectionLine                                float32
-	sidebarSectionMt                                  float32
-	sidebarSectionMb                                  float32
-	barTabFont                                        string
-	barTabRadius                                      float32
+	barTabAtBase                   float32
+	sidebarSectionAtBase           float32
+	sidebarSectionLine             float32
+	sidebarSectionMt               float32
+	sidebarSectionMb               float32
+	barTabFont                     string
+	barTabRadius                   float32
 
 	// The width of the project home column, at most home-w (docs/design/settings-projects-plugins.html, .ln-in).
 	homeW, homeConfirmMix float32
@@ -197,8 +197,6 @@ type metrics struct {
 	setKbdH, setTextKbd float32
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
-	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
-	previewHeadAtBase float32
 	// The focus mark at the corners of the focused card body (.focus-mark of packages/workbench/app.css).
 	focusMarkLen, focusMarkT float32
 
@@ -612,7 +610,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
 	read("text-small-at-base", &m.textSmallAtBase)
-	read("card-tab-at-base", &m.previewHeadAtBase)
 	read("text-base", &m.textBase)
 	mix := func(name string, into *float32) {
 		value, ok := declared.Share(name)
@@ -1596,6 +1593,8 @@ func (s *Shell) View(c *ui.Context) {
 	})
 	s.withdrawPlaceholderErrors()
 	s.drawLayerSeats(c)
+	// The drop target and the chip ghost of a chip drag stand above the cards and the layers and below a dialog (F1982-3).
+	s.drawLayerDrop(c)
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {

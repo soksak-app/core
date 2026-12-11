@@ -1617,8 +1617,7 @@ impl RenderOnce for DebugPane {
         div()
             .flex()
             .flex_col()
-            .flex_grow(1.)
-            .flex_basis(gpui_kit::px(0.))
+            .flex_auto()
             .min_w_0()
             .min_h_0()
             .when(!empty, |pane| {

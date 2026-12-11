@@ -42,11 +42,19 @@ void *sp_window_native_view(void *window);
 // false and changes nothing for any other view. Call it on the main thread.
 bool sp_window_native_view_lies_above(void *view);
 // Makes view, a native view that lies above the view of the framework (sp_window_native_view_lies_above), pass every drag to target,
-// the view of the framework below it: a drop forward view at the top of view registers the dragged types of target, returns no view
-// from hit testing and passes each dragging message unchanged to target. AppKit gives a drag to the topmost view under the pointer
-// that registered its types, so without it a web view of a surface host would take the drag. A second call keeps one forward view
-// and registers the current types of target. Returns false and changes nothing for any other view. Call it on the main thread.
+// the drag destination of the framework below it, an NSView or the NSWindow on which the framework registered its types: a drop
+// forward view at the top of view registers the dragged types of target, returns no view from hit testing and passes each dragging
+// message unchanged to target. AppKit gives a drag to the topmost view under the pointer that registered its types, and to the
+// window only when no view did, so without it a web view of a surface host would take the drag. A second call keeps one forward
+// view and registers the current types of target. Returns false and changes nothing for any other view or for a target that is
+// neither a view nor a window. Call it on the main thread.
 bool sp_window_native_view_forward_drops(void *view, void *target);
+// The view of the framework that draws the workbench of window, an NSWindow without a main web view: the first view in its content
+// view, the content view itself included, that takes the first responder, outside the container of the surface hosts. It is the
+// view of GPUI, which GPUI adds as a subview of the plain content view of AppKit. sp_window_focus_workbench gives the keyboard of the
+// workbench to it. Returns NULL for a window in which no such view exists and for a handle that is no window. Call it on the main
+// thread.
+void *sp_window_framework_key_view(void *window);
 // Blurs the drawing of the framework below the native view of window while its dialog state is open (enabled), and removes the
 // blur when it ends: a blur view at the bottom of a composition that lies above the view of the framework blurs what lies behind it
 // with a background filter CIGaussianBlur of radius points, scrim-blur that the workbench reported (setDialogBackground), so the

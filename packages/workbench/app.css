@@ -479,13 +479,13 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 :root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}
 /* generated:end planeDropPreview */
 /* generated:begin layerDropTarget by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
-.layer-drop{display:flex;align-items:center;justify-content:center;pointer-events:none;border:var(--drop-border) dashed var(--rail);border-radius:var(--r-1);background:var(--acc-soft)}
+.layer-drop{position:fixed;display:flex;align-items:center;justify-content:center;z-index:40;pointer-events:none;border:var(--drop-border) dashed var(--rail);border-radius:var(--r-1);background:var(--acc-soft)}
 /* generated:end layerDropTarget */
 /* generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .drop__label{font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:var(--u-2) var(--drop-label-pad-x);pointer-events:none;border-radius:var(--r-2);background:var(--bg);border:var(--bw) solid var(--rail);color:var(--rail)}
 /* generated:end planeDropLabel */
 /* generated:begin layerChipGhost by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
-.layer-ghost{display:flex;align-items:center;gap:var(--set-chip-gap);padding:var(--u-1) var(--u-4) var(--u-1) var(--u-3);pointer-events:none;border:var(--bw) solid var(--edge);border-radius:var(--set-r-chip);background:var(--bg);box-shadow:0 var(--ghost-shadow-y) var(--ghost-shadow-blur) rgb(0 0 0 / var(--ghost-shadow-opacity))}
+.layer-ghost{position:fixed;display:flex;align-items:center;gap:var(--set-chip-gap);z-index:40;padding:var(--u-1) var(--u-4) var(--u-1) var(--u-3);pointer-events:none;border:var(--bw) solid var(--edge);border-radius:var(--set-r-chip);background:var(--bg);box-shadow:0 var(--ghost-shadow-y) var(--ghost-shadow-blur) rgb(0 0 0 / var(--ghost-shadow-opacity))}
 .layer-ghost.layer-ghost--lifted{opacity:var(--ghost-opacity)}
 .layer-ghost > svg{width:var(--set-text-help);height:var(--set-text-help);flex:none;color:var(--muted)}
 .layer-ghost__title{font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--fg)}
@@ -610,7 +610,7 @@ body[data-screen="home"] .tabs{display:none}
 .dbg-card__progress-text{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end debugProgressText */
 /* generated:begin debugPane by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
-.dbg-card__pane{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;padding:var(--dbg-pane-pad-top) var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom) var(--dbg-pane-pad-x);overflow:auto}
+.dbg-card__pane{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0;padding:var(--dbg-pane-pad-top) var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom) var(--dbg-pane-pad-x);overflow:auto}
 /* generated:end debugPane */
 /* generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__choice{display:flex;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
@@ -994,6 +994,7 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 
 /* generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-row{display:flex;align-items:center;gap:var(--u-3)}
+.spec-row.spec-row--wrap{flex-wrap:wrap}
 /* generated:end genericRow */
 
 /* generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
@@ -1024,6 +1025,7 @@ button.spec-button:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 
 /* generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-select-w{position:relative;width:var(--fill)}
+.spec-select-w.spec-select-w--shrink{flex:0 1 auto;width:auto;min-width:0}
 .spec-select{display:flex;align-items:center;gap:var(--u-4);box-sizing:border-box;width:var(--fill);height:var(--field-h);padding-top:0;padding-right:var(--u-4);padding-bottom:0;padding-left:var(--set-input-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg);color:var(--fg);font-family:var(--ui-font);font-size:var(--set-text);text-align:left;cursor:pointer}
 .spec-select__v{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .spec-select > svg{flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--muted)}
@@ -1116,7 +1118,7 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .spec-list__row{display:flex;flex-direction:column;padding:0 var(--u-3) var(--u-3) 0}
 /* generated:end genericListRow */
 /* generated:begin genericListScroll by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
-.spec-list__scroll{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;overflow:auto}
+.spec-list__scroll{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0;overflow:auto}
 /* generated:end genericListScroll */
 /* generated:begin genericListSpace by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-list__space{display:flex;flex:0 0 auto}

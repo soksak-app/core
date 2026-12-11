@@ -555,7 +555,7 @@ func (s *Shell) homeRoom(c *ui.Context, width, height float32, items func()) {
 
 // homeScreen draws the screen of the project home on bg1, which scrolls the launcher: a row of no element name, and items draws its items.
 func (s *Shell) homeScreen(c *ui.Context, items func(), inbodyscreenworkspace bool) {
-	row := ui.Scroll(c).Grow(1).MinWidth(0).MinHeight(0).Background(s.palette.Bg1)
+	row := ui.Scroll(c).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).Background(s.palette.Bg1)
 	if inbodyscreenworkspace {
 		row.Hidden(true)
 	}

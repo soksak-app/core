@@ -835,12 +835,29 @@
         {
           "name": "children",
           "kind": "children"
+        },
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
         }
       ],
       "parts": {
         "kind": "row",
         "label": "label",
-        "children": "children"
+        "children": "children",
+        "placed": true
       },
       "look": {
         "align": "center",
@@ -859,7 +876,8 @@
         },
         "radius": "r-1",
         "pointerEvents": "none",
-        "topItem": true
+        "topItem": true,
+        "level": "drop"
       },
       "states": [],
       "behaviors": [],
@@ -867,6 +885,14 @@
         "page": {
           "class": "layer-drop"
         }
+      },
+      "place": {
+        "position": "fixed",
+        "left": "left",
+        "top": "top",
+        "width": "width",
+        "height": "height",
+        "over": "window"
       }
     },
     {
@@ -937,6 +963,14 @@
         {
           "name": "children",
           "kind": "children"
+        },
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
         }
       ],
       "parts": {
@@ -965,7 +999,8 @@
             "kind": "slot",
             "children": "children"
           }
-        ]
+        ],
+        "placed": true
       },
       "look": {
         "align": "center",
@@ -989,7 +1024,8 @@
         "radius": "set-r-chip",
         "shadow": "ghost-shadow",
         "pointerEvents": "none",
-        "topItem": true
+        "topItem": true,
+        "level": "drop"
       },
       "states": [],
       "behaviors": [],
@@ -1005,7 +1041,13 @@
             "opacity": "ghost-opacity"
           }
         }
-      ]
+      ],
+      "place": {
+        "position": "fixed",
+        "left": "left",
+        "top": "top",
+        "over": "window"
+      }
     },
     {
       "name": "planeDivider",

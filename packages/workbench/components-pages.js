@@ -6,14 +6,6 @@ import { setupSummaryElement } from "./components-home.js";
 import { controlsFolderElement, formPath } from "./components-form.js";
 import { theme } from "./settings-components.js";
 
-/** Creates an element with a class and a text. */
-function element(tag, className, text = null) {
-  const el = document.createElement(tag);
-  el.className = className;
-  if (text !== null) el.textContent = text;
-  return el;
-}
-
 /**
  * The swatch grid of the themes in one mode: the Theme of the component set (settings-components.js), the one drawing of a theme swatch;
  * the press of a swatch runs core.settings.theme with its name (docs/spec/settings.md#controls).
@@ -78,6 +70,31 @@ export function settingsPreviewHeadApply(root) {
 }
 // generated:end settingsPreviewHead
 
+// generated:begin settingsPreviewBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the body of a sample card of the look preview: its sample lines, which keep their line breaks and break no line, clipped by the card, padded by set-preview-pad-y and u-6, in the font of the font setting at the size setting with the line set-preview-line-height in fg2 in the document doc and returns it. */
+export function settingsPreviewBodyElement(doc) {
+  return settingsPreviewBodyApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsPreviewBody on root, an element that the caller holds, and returns root. */
+export function settingsPreviewBodyApply(root) {
+  root.className = "set-preview__body";
+  return root;
+}
+// generated:end settingsPreviewBody
+
+// generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at weight-strong, and accent in rail in the document doc, showing text. */
+export function settingsPreviewSpanElement(doc, { text, tone = "plain" } = {}) {
+  if (!["plain","bold","accent"].includes(tone)) throw new Error(`settingsPreviewSpan tone ${tone} is not one of plain, bold, accent`);
+  const el = doc.createElement("span");
+  el.className = "set-preview__span";
+  el.dataset.tone = tone;
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPreviewSpan
+
 /**
  * The preview of the look page: the cards with the applied values. The label of its group is its accessible name and no title shows it
  * (docs/spec/settings.md#look).
@@ -89,14 +106,14 @@ export function previewBox(label, children) {
 }
 
 /**
- * The body of a sample card: each part is plain text, or a [tag, text] pair for a span of the design (`b` is the name, `em` the dot).
- * The body keeps its line breaks (docs/spec/settings.md#pages).
+ * The body of a sample card, settingsPreviewBody: each part is plain text, or a [tone, text] pair for a span of the design,
+ * settingsPreviewSpan of the tone bold for the name and accent for the dot. The body keeps its line breaks (docs/spec/settings.md#pages).
  */
 function previewBody(parts) {
-  const body = element("div", "set-preview__body");
+  const body = settingsPreviewBodyElement(document);
   for (const part of parts) {
     if (typeof part === "string") body.append(part);
-    else body.append(element(part[0], "", part[1]));
+    else body.append(settingsPreviewSpanElement(document, { text: part[1], tone: part[0] }));
   }
   return body;
 }
@@ -107,8 +124,8 @@ function previewBody(parts) {
  */
 export function lookPreviewBox(label) {
   return previewBox(label, [
-    previewCard([previewHead("터미널"), previewBody([["b", "~/project1"], " $ sok status\n", ["em", "●"], " 3 cards · 2 agents"])]),
-    previewCard([previewHead("브라우저"), previewBody(["localhost:5173\n", ["b", "200"], " GET /settings"])]),
+    previewCard([previewHead("터미널"), previewBody([["bold", "~/project1"], " $ sok status\n", ["accent", "●"], " 3 cards · 2 agents"])]),
+    previewCard([previewHead("브라우저"), previewBody(["localhost:5173\n", ["bold", "200"], " GET /settings"])]),
   ]);
 }
 

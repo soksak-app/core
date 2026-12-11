@@ -566,6 +566,14 @@ export function layerDropTargetApply(root, { name, label = "" } = {}) {
   if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
+/** Places el, an element of layerDropTarget, at the lengths left, top, width, height in px, and returns el. */
+export function layerDropTargetPlace(el, { left, top, width, height } = {}) {
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
+  el.style.width = `${typeof width === "number" ? `${width}px` : width}`;
+  el.style.height = `${typeof height === "number" ? `${height}px` : height}`;
+  return el;
+}
 // generated:end layerDropTarget
 
 // generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
@@ -599,6 +607,12 @@ export function layerChipGhostApply(root, { title, grip = "settings-grip", child
   root.append(titleEl);
   root.append(...children);
   return root;
+}
+/** Places el, an element of layerChipGhost, at the lengths left, top in px, and returns el. */
+export function layerChipGhostPlace(el, { left, top } = {}) {
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
+  return el;
 }
 // generated:end layerChipGhost
 

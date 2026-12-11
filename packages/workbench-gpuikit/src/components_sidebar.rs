@@ -2404,6 +2404,7 @@ fn tabs_set(
         false,
         false,
         false,
+        false,
         look.frame,
     )
         .children([strip].into_iter().chain(sections))

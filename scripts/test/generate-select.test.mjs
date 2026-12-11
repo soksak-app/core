@@ -132,7 +132,8 @@ test("the reader refuses a select whose parts, looks or states are not those of 
     [state(2, { opacity: "alpha-5", cursor: "pointer" }), /the state disabled cursor pointer is not not-allowed/],
     [select({ states: [...select().states, { state: "checked", look: {} }] }), /a select has the state checked/],
     [select({ params: params.slice(0, 5) }), /the state disabled needs the flag parameter disabled/],
-    [select({ modifiers: [{ modifier: "disabled", look: { color: "fg" } }] }), /a select has no modifier/],
+    [select({ modifiers: [{ modifier: "disabled", look: { color: "fg" } }] }), /the modifier disabled of a select draws only shrink width/],
+    [select({ modifiers: [{ modifier: "label", look: { shrink: "width" } }] }), /the modifier label of a select names no flag/],
     [select({ targets: { page: { class: "sample-select", list: "sample-pop" } } }), /a select names the classes of its list and its option on the page, list and item/],
   ]) {
     assert.throws(() => read(component), refusal);
