@@ -1145,7 +1145,8 @@ test("a slot child holds a children parameter at the end, and a selected button 
   const rust = rustTokens(writerOf("gpuikit")(item));
   assert.match(rust, /\.group\("settingsMenuItem"\)/);
   assert.match(rust, /leticon_hover=\(!self\.selected\)\.then_some\(fg\);/);
-  assert.match(rust, /\.group_hover\("settingsMenuItem",icon_hover\)/);
+  // The block writes the hover color of the icon, as the Icon of components.rs draws no color of its own (F1987-70.10).
+  assert.match(rust, /\.when_some\(icon_hover,\|icon,hover\|\{icon\.group_hover\("settingsMenuItem",move\|style\|style\.text_color\(hover\)\)\}\)/);
   assert.match(rust, /\.when\(!self\.selected,\|button\|\{?button\.hover\(/);
   assert.match(rust, /\.child\(div\(\)\.ml_auto\(\)\.flex\(\)\.items_center\(\)\.children\(self\.end\)\)/);
   const { components } = JSON.parse(read("docs/spec/components/settings.json"));

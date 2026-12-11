@@ -1028,7 +1028,9 @@ impl RenderOnce for DebugClose {
             crate::components::transparent(),
         );
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()

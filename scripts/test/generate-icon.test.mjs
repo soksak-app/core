@@ -156,7 +156,9 @@ test("a button of an icon in gpuikit draws the declared icon at its stroke in a 
     "            .h(self.look.length(\"act-h\"))",
     "            .rounded(self.look.step(\"r-2\"))",
     "            .tipped(self.label.clone(), self.look.look())",
-    "        let icon = crate::components::Icon::new(self.icon, size, color).drawn(\"act\");",
+    "        let icon = crate::components::Icon::new(self.icon, size)",
+    "            .text_color(color)",
+    "            .drawn(\"act\");",
     "            .child(icon);",
     "            .checked(self.pressed)",
     "            .text(self.label)",
@@ -296,7 +298,7 @@ test("gpuikit draws the icon of the kind from the same table in the color of the
   assert.ok(rust.includes("pub fn new(look: FrameLook, kind: impl Into<SharedString>) -> Self {"), rust);
   assert.ok(rust.includes('"warning" => "notice-warning",'), rust);
   assert.ok(rust.includes('if &*self.kind == "error" {'), rust);
-  assert.ok(rust.includes("crate::components::Icon::new(icon, size, color)"), rust);
+  assert.ok(rust.includes("crate::components::Icon::new(icon, size).text_color(color)"), rust);
 });
 
 test("an icon of its look keeps its one icon and takes no parameter", () => {

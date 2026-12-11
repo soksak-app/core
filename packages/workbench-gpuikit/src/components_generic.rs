@@ -777,7 +777,7 @@ impl RenderOnce for GenericChoiceGroup {
                         }])
                 })
                 .when_some(option.icon, |radio, icon| {
-                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))
+                    radio.child(Icon::new(icon, d.length("set-menu-icon")).text_color(ink))
                 })
                 .child(
                     div()
@@ -1029,7 +1029,11 @@ impl RenderOnce for GenericSelect {
                 .item(self.item.clone())
                 .text(shown.clone()),
             )
-            .child(Icon::new("settings-down", d.length("set-menu-icon"), p.muted).drawn("design"));
+            .child(
+                Icon::new("settings-down", d.length("set-menu-icon"))
+                    .text_color(p.muted)
+                    .drawn("design"),
+            );
         let press: Press = Rc::new({
             let (set_open, focus) = (set_open.clone(), focus.clone());
             move |window, cx| {
@@ -1159,7 +1163,8 @@ impl RenderOnce for GenericSelect {
                             .w(d.length("set-menu-icon"))
                             .when(on, |mark| {
                                 mark.child(
-                                    Icon::new("settings-check", d.length("set-menu-icon"), p.rail)
+                                    Icon::new("settings-check", d.length("set-menu-icon"))
+                                        .text_color(p.rail)
                                         .drawn("design"),
                                 )
                             }),

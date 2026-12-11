@@ -832,12 +832,9 @@ impl HomeActionButton {
                 })
             })
             .child(
-                crate::components::Icon::new(
-                    self.icon.clone(),
-                    declarations().length("act-icon"),
-                    color,
-                )
-                .drawn("home"),
+                crate::components::Icon::new(self.icon.clone(), declarations().length("act-icon"))
+                    .text_color(color)
+                    .drawn("home"),
             )
             .child(
                 div()
@@ -2262,7 +2259,9 @@ impl RenderOnce for HomeRowPin {
             crate::components::transparent(),
         );
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("home");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("home");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
@@ -2390,7 +2389,9 @@ impl RenderOnce for HomeRowRemove {
             crate::components::transparent(),
         );
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("home");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("home");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -2783,7 +2784,7 @@ impl RenderOnce for HomeSearchIcon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let size = declarations().length("home-search-icon");
         let color = self.look.palette.muted;
-        let icon = crate::components::Icon::new("search", size, color);
+        let icon = crate::components::Icon::new("search", size).text_color(color);
         div().flex_none().size(size).child(icon.drawn("home"))
     }
 }

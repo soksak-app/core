@@ -163,12 +163,9 @@ test("gpuikit draws the icon of a child in the color of the states and the heigh
     "            .border(self.look.palette.bw)",
     "            .border_color(crate::components::transparent())",
     "            .child(",
-    "                crate::components::Icon::new(",
-    "                    self.icon.clone(),",
-    '                    self.look.length("act-icon"),',
-    "                    color,",
-    "                )",
-    '                .drawn("act"),',
+    '                crate::components::Icon::new(self.icon.clone(), self.look.length("act-icon"))',
+    "                    .text_color(color)",
+    '                    .drawn("act"),',
   ]) {
     assert.ok(drawn.includes(`${line}\n`), `${line}\n${drawn}`);
   }
