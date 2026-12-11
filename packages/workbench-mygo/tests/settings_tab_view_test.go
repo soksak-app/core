@@ -915,49 +915,54 @@ func TestAFocusedSwitchHasTheOutlineOfThePage(t *testing.T) {
 	t.Fatalf("Tab reached no switch with the outline %v: %v", focus, seen[:min(len(seen), 8)])
 }
 
-// A select box that the keyboard reached has the focus color on its border and no outline (.select-field select:focus-visible).
+// A select box that the keyboard reached draws the one focus of a part: a line of rail as wide as bw around its box, the first point
+// outside it, over the field color inside (docs/spec/cases/part-focus.json, docs/spec/host-parity.md#components-from-one-spec), as the page
+// draws .set-select:focus-visible with outline-offset 0. A box that holds no focus has no rail line there.
 func TestAFocusedSelectBoxHasTheBorderOfThePage(t *testing.T) {
 	f := opened(t)
-	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)
-	catalog, err := workbench.ReadSettingsCatalog()
-	if err != nil {
-		t.Fatal(err)
-	}
-	theme, err := catalog.Theme(values["theme"].(string))
-	if err != nil {
-		t.Fatal(err)
-	}
-	colors := theme.Dark
-	if values["mode"] == "light" {
-		colors = theme.Light
-	}
-	want := ui.Hex(colors["focus"])
-	focus := color.RGBA{want.R, want.G, want.B, 255}
-	surface := ui.Hex(colors["bg"])
-	inside := color.RGBA{surface.R, surface.G, surface.B, 255}
+	palette := f.palette()
+	rail, inside := opaque(palette.Rail), opaque(palette.Bg)
 	f.tester.Key(0, ui.KeyTab)
 	f.settle()
-	var seen []string
-	for index := range 12 {
+	focused, others := 0, 0
+	for index := range 3 {
 		f.run("core.focus.set", map[string]any{"name": "core.settings-tab.choice", "index": index})
 		f.settle()
+		pane, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
+		if !ok {
+			t.Fatal("the settings pane is not drawn")
+		}
 		for _, node := range selectBoxes(f.tester.ElementTree()) {
-			y := node.Bounds.Y + node.Bounds.H/2
-			edge, within := f.pixelOf(node.Bounds.X+.5, y), f.pixelOf(node.Bounds.X+1.5, y)
-			if edge == focus && within == inside {
-				return
+			// A box that the pane scrolls out of its view draws nothing to measure.
+			if node.Bounds.Y < pane.Bounds.Y || node.Bounds.Y+node.Bounds.H > pane.Bounds.Y+pane.Bounds.H {
+				continue
 			}
-			seen = append(seen, fmt.Sprint(edge, within))
+			y := node.Bounds.Y + node.Bounds.H/2
+			edge, within := f.pixelOf(node.Bounds.X-.5, y), f.pixelOf(node.Bounds.X+1.5, y)
+			if within != inside {
+				t.Fatalf("the select box at %+v holds %v inside its border, not the field %v", node.Bounds, within, inside)
+			}
+			if edge == rail {
+				focused++
+			} else {
+				others++
+			}
+		}
+		if focused != index+1 {
+			t.Fatalf("after the focus of the select %d, %d boxes draw the rail line %v, want %d", index, focused, rail, index+1)
 		}
 	}
-	t.Fatalf("no select box has the border %v around the field %v: %v", focus, inside, seen[:min(len(seen), 6)])
+	if others == 0 {
+		t.Fatal("no select box without the focus was measured")
+	}
 }
 
-// selectBoxes lists the elements of the select boxes of a tree.
+// selectBoxes lists the elements of the select boxes of a tree, the boxes of the role combobox, as mygo gives the trigger of
+// ui.SelectBase that role (docs/spec/host-parity.md#components-from-one-spec).
 func selectBoxes(nodes []ui.ElementNode) []ui.ElementNode {
 	var found []ui.ElementNode
 	for _, node := range nodes {
-		if node.Role == ui.RolePopUpButton {
+		if node.Role == ui.RoleComboBox {
 			found = append(found, node)
 		}
 		found = append(found, selectBoxes(node.Children)...)
@@ -1306,31 +1311,42 @@ func TestASelectWithALongChoiceKeepsTheWidthOfItsColumn(t *testing.T) {
 	if long.Bounds.X != short.Bounds.X || long.Bounds.W != short.Bounds.W {
 		t.Fatalf("the select of a long choice stands at %+v, the select of a short one at %+v", long.Bounds, short.Bounds)
 	}
-	// The text field of the long title (.text-field, width:100% and min-width:0) fills the control column. The layout of the edited set is
-	// a segment for its two values (docs/spec/settings.md#controls), so it is not measured against the column.
-	f.run("core.settings-tab.nav", map[string]string{"page": "sets"})
-	f.run("core.settings-tab.edit", map[string]any{"set": "set-1"})
-	f.settle()
-	title, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.set-title", "title:set-1")
-	_, found = exposedNode(f.tester.ElementTree(), "core.settings-tab.layout", "layout:set-1:list")
-	if !ok || !found {
-		t.Fatalf("the set editor is not drawn in %q", f.tester.Texts())
+	// The text field of the title (.text-field, width:100% and min-width:0) fills the value column of its line of the set editor, which
+	// takes the rest of the line (settingsSetEditorValue of docs/spec/components/settings.json, .set-edit__value): a long title keeps the
+	// box of a short one. The layout of the edited set is a segment for its two values (docs/spec/settings.md#controls), so it is not
+	// measured against the column.
+	titleOf := func(name string) ui.Rect {
+		t.Helper()
+		f.run("core.settings.sets.update", map[string]any{"id": "set-1", "title": name})
+		f.run("core.settings-tab.nav", map[string]string{"page": "sets"})
+		f.run("core.settings-tab.edit", map[string]any{"set": "set-1"})
+		f.settle()
+		title, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.set-title", "title:set-1")
+		_, found := exposedNode(f.tester.ElementTree(), "core.settings-tab.layout", "layout:set-1:list")
+		if !ok || !found {
+			t.Fatalf("the set editor is not drawn in %q", f.tester.Texts())
+		}
+		return ui.Rect{X: title.Bounds.X, Y: title.Bounds.Y, W: title.Bounds.W, H: title.Bounds.H}
+	}
+	longTitle, shortTitle := titleOf(strings.Repeat("세트이름", 10)), titleOf("세트")
+	if longTitle.X != shortTitle.X || longTitle.W != shortTitle.W {
+		t.Fatalf("the title field of a long title stands at %+v, of a short one at %+v", longTitle, shortTitle)
 	}
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
 	areaW, _ := declared.Metric("set-control-w")
-	// The set title is a setting row, so it stands in the control column of 260 points (docs/spec/settings.md#rows). The select of a
-	// side row is sized to its options as the web grid .set-side does, so the control of a standard row on the workspace page is measured.
+	// The select of a side row is sized to its options as the web grid .set-side does, so the control of a standard row on the workspace
+	// page is measured: it stands in the control column of set-control-w (docs/spec/settings.md#rows).
 	f.run("core.settings-tab.nav", map[string]string{"page": "workspace"})
 	f.settle()
 	choice, found := exposedNode(f.tester.ElementTree(), "core.settings-tab.choice", "projectTabs")
 	if !found {
 		t.Fatalf("the project tab choice is not drawn in %q", f.tester.Texts())
 	}
-	if title.Bounds.X != choice.Bounds.X || title.Bounds.W != float32(areaW) || choice.Bounds.W != float32(areaW) {
-		t.Fatalf("the title stands at %+v and the choice of a standard row at %+v, the control column of width %v", title.Bounds, choice.Bounds, areaW)
+	if choice.Bounds.W != float32(areaW) {
+		t.Fatalf("the choice of a standard row stands at %+v, not the control column of width %v", choice.Bounds, areaW)
 	}
 }
 
