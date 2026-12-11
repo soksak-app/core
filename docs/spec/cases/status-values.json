@@ -18,6 +18,12 @@
    "status": "core.sessions",
    "scenario": "session-open-unshown",
    "value": "[{\"input\":{\"steer\":\"\\r\"},\"owner\":\"tab-owner\",\"params\":{},\"plugin\":\"term\",\"program\":null,\"session\":\"s-1\",\"shownBy\":null}]"
+  },
+  {
+   "name": "core.chrome reports the window button width",
+   "status": "core.chrome",
+   "scenario": "one-card",
+   "value": "{\"controlsWidth\":59,\"projectTabs\":\"top\"}"
   }
  ]
 }

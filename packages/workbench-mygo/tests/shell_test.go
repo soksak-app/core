@@ -18,6 +18,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 	host "github.com/soksak-app/core/packages/host/go/src"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
@@ -174,6 +175,8 @@ type storedHost struct {
 	settings []map[string]any
 	// theme and language hold the last theme and menu language that the shell sent.
 	theme, language json.RawMessage
+	// controls is the area of the window buttons that windowControls answers; set it on cases of core.chrome.
+	controls layout.Rect
 	// titlebar is the title bar height of the window when the workbench starts, which windowControls answers. A test that does not
 	// set it has the title bar of a new window, 40.
 	titlebar float64
@@ -1544,6 +1547,9 @@ func (h *storedHost) syncAnswer(argument json.RawMessage) (any, error) {
 // chromeAnswer answers the window buttons of the host: a button of the height of its control, centered in the bar of the shell, which
 // the verification of the window buttons reads. Without a shell the answer names no buttons.
 func (h *storedHost) chromeAnswer() map[string]any {
+	if h.controls.W > 0 {
+		return map[string]any{"controls": h.controls, "row": 40.0}
+	}
 	if h.barHeight == nil {
 		return map[string]any{}
 	}
