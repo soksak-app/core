@@ -1045,6 +1045,9 @@ func (s *Shell) controlsHelpText(c *ui.Context, text string, warn bool) {
 	if warn {
 		color = s.palette.Warn
 	}
+	if warn {
+		color = s.palette.Warn
+	}
 	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).TextColor(color)
 }
 

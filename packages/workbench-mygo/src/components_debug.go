@@ -233,6 +233,9 @@ func (s *Shell) debugLine(c *ui.Context, name, item, text string, context, selec
 	if selected {
 		weight = s.weight("weight-strong")
 	}
+	if context {
+		color = s.palette.Muted
+	}
 	return ui.Text(s.binder.Name(c, name, item), text).Grow(1).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).FontWeight(weight).TextColor(color).Label(text)
 }
 

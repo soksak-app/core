@@ -39,6 +39,18 @@ func (s *Shell) genericText(c *ui.Context, name, text string, mono, accented boo
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
+	if tone == "muted" {
+		color = s.palette.Fg3
+	}
+	if tone == "warn" {
+		color = s.palette.Warn
+	}
+	if tone == "accent" {
+		color = s.palette.Rail
+	}
+	if accented {
+		color = s.palette.AccFg
+	}
 	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(font).FontSize(size).FontWeight(weight).TextColor(color)
 }
 
@@ -83,6 +95,18 @@ func (s *Shell) genericElapsedText(c *ui.Context, name, label string, accented b
 	at := c
 	if name != "" {
 		at = s.binder.Name(c, name, "")
+	}
+	if tone == "muted" {
+		color = s.palette.Fg3
+	}
+	if tone == "warn" {
+		color = s.palette.Warn
+	}
+	if tone == "accent" {
+		color = s.palette.Rail
+	}
+	if accented {
+		color = s.palette.AccFg
 	}
 	ui.Text(at, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.step("size-small")).TextColor(color)
 }

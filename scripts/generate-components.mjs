@@ -2646,6 +2646,7 @@ export function readSpec(spec, declaration) {
         if (value.direction === "column" || value.columns !== undefined) refuse(name, "the look scroll x is a flex row, not a column or a grid");
         if (value.wrap !== undefined) refuse(name, "the look scroll x does not wrap its children");
         if (paramsOf(component, "scroll").length > 1) refuse(name, "a row takes one scroll parameter");
+        if (paramsOf(component, "scroll").length === 0) refuse(name, "a row of scroll x needs one scroll parameter");
         if (paramsOf(component, "scroll").length === 1 && (!bare || component.parts.label !== undefined || (component.modifiers ?? []).length > 0
           || component.states.length > 0 || value.reveal !== undefined)) {
           refuse(name, "a row of scroll x with a scroll parameter has no element name, modifier, state or reveal");
@@ -11844,7 +11845,7 @@ function goRow(component) {
   if (look.fixed === true) chain += ".Shrink(0)";
   if (look.span === "all") chain += ".ColumnSpan(-1)";
   // A row that grows takes the room that its container leaves, from no least size or from its basis (flex:1 1 0 of the page).
-  // A column that scrolls grows from the height of its content, as the page does (flex:1 1 auto, F1987-66.17).
+  // Scroll containers grow from their content size, while other rows use a zero basis.
   const grown = look.grow !== true ? "" : look.basis !== undefined ? `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`
     : look.scroll === true ? ".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)" : ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)";
   if (scrollX) scroller += grown;
@@ -12407,7 +12408,7 @@ function goTextMethod(component) {
   const colorVariable = colorParam ? look.color : "color";
   const declared = [];
   const bases = [];
-  if (drawsOver(component, "color")) {
+  if (drawsOver(component, "color") || (childrenOf(component) === undefined && (component.modifiers ?? []).some((modifier) => modifier.look.color !== undefined))) {
     if (!colorParam) declared.push(colorVariable), bases.push(colorValue);
     colorValue = colorVariable;
   }
@@ -12696,7 +12697,14 @@ function goTextMethod(component) {
     // A followed text shows its end while its flag is set, which the framework resolves against the layout of this frame.
     const follow = component.follow === undefined ? [] : [`\tif ${component.follow} {`, "\t\tline.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})", "\t}"];
     if (!isBox(look) && aligned.length === 0 && wraps.length === 0 && follow.length > 0) lines.push(`\tline := ${textLine(at)}${tip}${goSelf(look)}${named}`, ...follow, "\treturn line");
-    else if (!isBox(look) && aligned.length === 0 && wraps.length === 0) lines.push(`\t${selectable ? "return " : ""}${textLine(at)}${tip}${goSelf(look)}${named}`);
+    else if (!isBox(look) && aligned.length === 0 && wraps.length === 0) {
+      const colorModifiers = (component.modifiers ?? []).filter((modifier) => modifier.look.color !== undefined);
+      for (const modifier of colorModifiers) {
+        const condition = modifier.modifier === "tone" && modifier.value !== undefined ? `${modifier.modifier} == ${JSON.stringify(modifier.value)}` : modifier.modifier;
+        lines.push(`\tif ${condition} {`, `\t\t${colorVariable} = ${goColor(component, modifier.look.color)}`, "\t}");
+      }
+      lines.push(`\t${selectable ? "return " : ""}${textLine(at)}${tip}${goSelf(look)}${named}`);
+    }
     else if (!isBox(look)) {
       lines.push(`\tline := ${textLine(at, wraps.length === 0 ? look : { ...look, wrap: undefined })}${tip}${goSelf(look)}${named}`, ...alignLines("line"), ...wrapLines("line"),
         ...follow, ...(selectable ? ["\treturn line"] : []));

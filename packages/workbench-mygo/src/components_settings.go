@@ -1558,6 +1558,12 @@ func (s *Shell) settingsPreviewSpan(c *ui.Context, text string, tone string) {
 	if tone == "accent" {
 		color = s.palette.Rail
 	}
+	if tone == "bold" {
+		color = s.palette.Fg
+	}
+	if tone == "accent" {
+		color = s.palette.Rail
+	}
 	ui.Text(c, text).SingleLine().FontWeight(weight).TextColor(color)
 }
 
@@ -2608,11 +2614,9 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, pane settingsPane) {
 // spec with its text and the primary sm reopen Button, in a holder of no size at the bottom right of the work screen above the status
 // bar, so the spec places the hint u-8 from the right and the bottom of the work screen.
 func (s *Shell) drawClosedHint(c *ui.Context) {
-	ui.Box(c).Absolute().Right(0).Bottom(s.statusBarHeight()).Size(0, 0).Children(func() {
-		s.closedHint(c, "설정이 닫혀 있다", func() {
-			s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
-				Command: &ControlCommand{Name: "core.settings.open"}})
-		})
+	s.closedHint(c, "설정이 닫혀 있다", func() {
+		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
+			Command: &ControlCommand{Name: "core.settings.open"}})
 	})
 }
 
