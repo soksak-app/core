@@ -1755,12 +1755,12 @@ export function readSpec(spec, declaration) {
     }
     // A pressed row is one press target of the role button, as an entry of the notice center (F1987-42.03).
     if (kind === "row" && component.behaviors.includes("press") && (bare || component.role !== "button")) refuse(name, "a pressed row has the role button and an element name");
+    if (component.role === "listbox" && params.get(component.element)?.optional) refuse(name, "the element of a listbox is not optional");
     if (kind === "row" && !bare && !params.get(component.element)?.optional && !component.behaviors.includes("press") && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
     if (kind === "row" && params.get(component.element)?.optional && (component.behaviors.includes("press") || component.role !== "group" || component.parts.label === undefined)) {
       refuse(name, "an optional row element has the role group and its accessible name in a label");
     }
     if (component.role === "listbox" && kind !== "row") refuse(name, "the role listbox needs a row part");
-    if (component.role === "listbox" && params.get(component.element)?.optional) refuse(name, "the element of a listbox is not optional");
     if (["listitem", "status", "row", "tablist"].includes(component.role) && (kind !== "row" || bare)) refuse(name, `the role ${component.role} needs a row of an element name`);
     if (component.role === "heading" && !(Number.isInteger(component.level) && component.level >= 1 && component.level <= 6)) {
       refuse(name, "a heading needs a level of one to six");
@@ -2646,6 +2646,7 @@ export function readSpec(spec, declaration) {
         if (value.direction === "column" || value.columns !== undefined) refuse(name, "the look scroll x is a flex row, not a column or a grid");
         if (value.wrap !== undefined) refuse(name, "the look scroll x does not wrap its children");
         if (paramsOf(component, "scroll").length > 1) refuse(name, "a row takes one scroll parameter");
+        if (paramsOf(component, "scroll").length === 0) refuse(name, "a row of scroll x needs one scroll parameter");
         if (paramsOf(component, "scroll").length === 1 && (!bare || component.parts.label !== undefined || (component.modifiers ?? []).length > 0
           || component.states.length > 0 || value.reveal !== undefined)) {
           refuse(name, "a row of scroll x with a scroll parameter has no element name, modifier, state or reveal");

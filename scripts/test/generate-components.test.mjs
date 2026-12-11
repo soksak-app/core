@@ -2075,7 +2075,7 @@ test("a row of scroll x scrolls its items along its line with no bar and keeps i
   const rust = rustTokens(writerOf("gpuikit")(row));
   assert.match(rust, /div\(\)\.id\("sampleTools"\)\.flex\(\)\.items_center\(\)\.flex_grow\(1\.\)[^;]*\.overflow_x_scroll\(\)\.track_scroll\(&self\.strip\)/);
   assert.throws(() => readSpec({ components: [{ ...strip, look: { ...strip.look, direction: "column" } }] }, DECLARATION), /the look scroll x is a flex row/);
-  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }] }] }, DECLARATION), /a row of scroll x is a bare row of one scroll parameter/);
+  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }] }] }, DECLARATION), /a row of scroll x needs one scroll parameter/);
 });
 
 test("a row takes the colors of its caller and a padding of its metric and the border of a card, none at the seam", () => {

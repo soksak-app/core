@@ -23,7 +23,8 @@ test("the page writes the heights of a section of a number, of fill and of a hor
     ".set__section:not([data-height=fill]) > .set__body{flex:0 1 var(--section-height);height:var(--section-height)}",
     ".set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}",
     ".set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))}",
-    ".set[data-orientation=horizontal][data-layout=list] > .set__section > .set__body{flex:1 1 auto;min-height:0}",
+    ".set--horizontal-list > .set__section{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}",
+    ".set--horizontal-list > .set__section > .set__body{flex:1 1 auto;min-height:0}",
   ]) assert.ok(css.includes(rule), rule);
 });
 
