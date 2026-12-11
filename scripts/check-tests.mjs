@@ -7908,6 +7908,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2155",
+    implementation: [
+      { file: "packages/host/rust/src/top_layer_page.rs", symbol: "pub(crate) fn ready(window: &Window) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/top_layer_page_test.rs", id: "a_window_without_a_main_page_gets_no_top_layer_ready" },
+    ],
+    expected: "The host states top-layer-ready only to a window with a main page; the workbench of a window without one draws its own top layer and gets no such event (F2155).",
+    levels: ["unit"],
+  },
+  {
     id: "F915",
     implementation: [
       { file: "scripts/test-discovery.mjs", symbol: "args: ['-test.list', list], cwd: pkg.dir, env: selectedEnv } });" },

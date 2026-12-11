@@ -36,3 +36,21 @@ fn the_parts_are_a_list() {
     });
     assert_eq!(got.parts, json!([]));
 }
+
+/// A window without a main page draws its own top layer, so the host states no `top-layer-ready` to its workbench, which has no
+/// page that reads it (F2155).
+// contract: top-layer.ready.page-hosts-only
+#[test]
+fn a_window_without_a_main_page_gets_no_top_layer_ready() {
+    let app = crate::test_framework::application_without_main_page();
+    let (events, received) = std::sync::mpsc::channel();
+    let window = app.window_of(std::sync::Arc::new(
+        crate::test_framework::FixtureFrontend::with_events("workbench-probe", events),
+    ));
+    ready(&window).expect("the ready of a window without a main page");
+    assert_eq!(
+        received.try_recv().map(|(name, _)| name),
+        Err(std::sync::mpsc::TryRecvError::Empty),
+        "the workbench gets no top-layer-ready"
+    );
+}
