@@ -379,6 +379,7 @@
     "modal-frame.js <file> :root --sok-modal-bottom css-property-in-js",
     "modal-frame.js <file> :root --sok-modal-head-top css-property-in-js",
     "modal-frame.js <file> :root --sok-modal-side css-property-in-js",
+    "modal-frame.js <file> :root --sok-scrim-alpha css-property-in-js",
     "modal-frame.js <file> :root css-in-js",
     "modal-frame.js <file> body css-in-js",
     "modal-frame.js <file> html css-in-js",
