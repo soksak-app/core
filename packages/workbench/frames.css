@@ -63,3 +63,7 @@
 .sok-layer__edge[data-edge="se"]{cursor:nwse-resize}
 .sok-layer__edge[data-edge="sw"]{cursor:nesw-resize}
 /* generated:end layerEdge */
+
+/* generated:begin frameSheet by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+
+/* generated:end frameSheet */

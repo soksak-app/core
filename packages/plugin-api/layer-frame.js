@@ -9,7 +9,7 @@
 import { controlsActivityDotElement } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { createUi, designIcon } from "./ui.js";
-import { layerChipElement, layerChipIconElement, layerChipTitleElement, layerEdgeElement, layerEdgePlace, layerHeadElement, layerHeadPlace, layerLineElement,
+import { frameSheetElement, layerChipElement, layerChipIconElement, layerChipTitleElement, layerEdgeElement, layerEdgePlace, layerHeadElement, layerHeadPlace, layerLineElement,
   layerMoveElement, layerSlotElement } from "./ui-frames.js";
 import { FRAMES_STYLE, LAYER_HEAD_HEIGHT } from "./ui-frames-style.js";
 
@@ -221,7 +221,7 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     parts = null;
   };
   const mount = () => {
-    style = doc.createElement("style");
+    style = frameSheetElement(doc);
     style.textContent = FRAME_STYLE;
     // default: a document without a head takes the style at the start of its root element.
     (doc.head ?? doc.documentElement).prepend(style);
@@ -229,7 +229,7 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     frame = doc.createElement("sok-layer-frame");
     doc.documentElement.append(frame);
     shadow = frame.attachShadow({ mode: "open" });
-    const own = doc.createElement("style");
+    const own = frameSheetElement(doc);
     own.textContent = `${HEAD_STYLE}\n${FRAMES_STYLE}`;
     shadow.append(own);
     const ui = createUi({ root: shadow, binder, report });

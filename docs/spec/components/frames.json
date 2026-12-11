@@ -643,6 +643,32 @@
           "class": "sok-layer__edge"
         }
       }
+    },
+    {
+      "name": "frameSheet",
+      "family": "frames",
+      "summary": "the style sheet of a frame of a view, which holds the rules of the frame in the document of the view or in the shadow root of its head",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-frame-sheet",
+          "tag": "style"
+        }
+      }
     }
   ]
 }

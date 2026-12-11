@@ -180,3 +180,16 @@ export function layerEdgePlace(el, { edge = "n" } = {}) {
   return el;
 }
 // generated:end layerEdge
+
+// generated:begin frameSheet by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the style of the style sheet of a frame of a view, which holds the rules of the frame in the document of the view or in the shadow root of its head in the document doc and returns it. */
+export function frameSheetElement(doc) {
+  return frameSheetApply(doc.createElement("style"));
+}
+
+/** Sets the class and the attributes of frameSheet on root, an element that the caller holds, and returns root. */
+export function frameSheetApply(root) {
+  root.className = "sok-frame-sheet";
+  return root;
+}
+// generated:end frameSheet

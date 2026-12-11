@@ -12787,6 +12787,21 @@
       ],
       "mygo": [],
       "gpuikit": []
+    },
+    {
+      "name": "frameSheet",
+      "family": "frames",
+      "summary": "the style sheet of a frame of a view, which holds the rules of the frame in the document of the view or in the shadow root of its head",
+      "spec": "frameSheet",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "frameSheetElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
     }
   ]
 }

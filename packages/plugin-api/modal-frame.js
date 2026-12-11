@@ -6,7 +6,7 @@
 // package, so the core root serves it to a view.
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
-import { modalHeadElement, modalPlacesCaptionElement, modalPlacesElement, modalTitleElement, modalWaitingElement } from "./ui-frames.js";
+import { frameSheetElement, modalHeadElement, modalPlacesCaptionElement, modalPlacesElement, modalTitleElement, modalWaitingElement } from "./ui-frames.js";
 import { FRAMES_STYLE, SCRIM_ALPHA } from "./ui-frames-style.js";
 
 /** The name of the start value dialog of a modal, which no declared dialog has. */
@@ -70,14 +70,14 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   if (!isModalStart(start)) throw new Error(`view ${start?.surface} is no modal`);
   const doc = win.document;
   const id = start.surface;
-  const style = doc.createElement("style");
+  const style = frameSheetElement(doc);
   style.textContent = FRAME_STYLE;
   // default: a document without a head takes the style at the start of its root element.
   (doc.head ?? doc.documentElement).prepend(style);
   const frame = doc.createElement("sok-modal-frame");
   doc.documentElement.append(frame);
   const shadow = frame.attachShadow({ mode: "open" });
-  const own = doc.createElement("style");
+  const own = frameSheetElement(doc);
   own.textContent = `${HEAD_STYLE}\n${FRAMES_STYLE}`;
   shadow.append(own);
   const head = modalHeadElement(doc);

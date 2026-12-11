@@ -294,8 +294,10 @@ test("the heads of a layer and of a modal are border boxes, so their padding sta
 // of docs/spec/components/frames.json, as topLayerSheet of the page is, so the kit creates no element of its own (F1987-71.44).
 test("every style element of the head of a layer is the style sheet frameSheet", { timeout: 5000 }, async () => {
   const { view } = await open();
-  const sheets = [...view.window.document.querySelectorAll("style"), ...headOf(view).querySelectorAll("style")];
-  assert.ok(sheets.length >= 2, `the head added ${sheets.length} style elements`);
-  for (const sheet of sheets) assert.equal(sheet.className, "sok-frame-sheet", `a style element of class ${sheet.className}`);
+  // The stylesheet of the kit, UI_STYLE, is the style element of createUi in a root without adopted style sheets, which ui.js adds.
+  const sheets = [...view.window.document.querySelectorAll("style"), ...headOf(view).querySelectorAll("style")].filter((sheet) => sheet.textContent !== UI_STYLE);
+  // The view bridge installs the head at its start and open() installs it once more, so the document holds a sheet of each.
+  assert.ok(sheets.length >= 2, `the head added ${sheets.length} style elements of its own`);
+  for (const sheet of sheets) assert.equal(sheet.className, "sok-frame-sheet", `a style element of class ${sheet.className}: ${sheet.textContent.slice(0, 80)}`);
   await view.close();
 });
