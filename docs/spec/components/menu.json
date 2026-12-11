@@ -1402,6 +1402,7 @@
             "look": {
               "wrap": "none",
               "size": "set-text-sm",
+              "font": "ui-font",
               "color": "fg2"
             }
           },

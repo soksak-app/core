@@ -76,5 +76,8 @@ test("sidebarEdgeButton is a pressed button of the plus icon and the side name",
   assert.deepEqual(button.params.map((param) => [param.name, param.kind]), [["name", "element"], ["label", "text"], ["icon", "icon"], ["item", "item"], ["side", "choice"]]);
   assert.deepEqual(button.behaviors, ["press"]);
   assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft", border: "rail", dashed: true });
+  const rust = writerOf("gpuikit")(button);
+  assert.ok(rust.includes(".when(hover, |button| button.border_dashed())"));
+  assert.doesNotMatch(rust, /\.hover\(move \|style\|\s*style[^]*?\.border_dashed\(\)/);
   assert.equal(button.look.color, "fg3");
 });

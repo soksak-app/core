@@ -50,14 +50,20 @@ func TestTheStatusReportsTheShownEntry(t *testing.T) {
 }
 
 // core.notices.show scrolls the center as little as shows its entry, so the entry stands in the rectangle of the center
-// (docs/spec/notifications.md#commands-and-statuses).
+// (docs/spec/notifications.md#commands-and-statuses). The fourteen titles differ in letters, as the key of a notice takes each run of
+// digits as one run and would merge "failure 00" to "failure 13" into one entry (docs/spec/notifications.md#notices).
 func TestShowScrollsTheCenterToTheEntry(t *testing.T) {
 	texts := make([]string, 0, 14)
 	for i := range 14 {
-		texts = append(texts, fmt.Sprintf("failure %02d", i))
+		texts = append(texts, fmt.Sprintf("failure %c", 'a'+i))
 	}
 	f := noticeShell(t, nil, texts...)
-	id := f.noticeFor("failure 00")
+	if got := len(status[struct {
+		Entries []any `json:"entries"`
+	}](t, f.shellFixture, "core.notices").Entries); got != len(texts) {
+		t.Fatalf("core.notices keeps %d entries, want %d", got, len(texts))
+	}
+	id := f.noticeFor("failure a")
 	if err := f.finish("core.notices.show", map[string]any{"id": id}); err != nil {
 		t.Fatalf("core.notices.show answered %v", err)
 	}

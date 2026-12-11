@@ -575,7 +575,7 @@ func (s *Shell) projectTabs(c *ui.Context, children func(), inbodyscreenhome boo
 // work screen: its text and its reopen button: a row of no element name, and each nested part draws its items.
 func (s *Shell) closedHint(c *ui.Context, text string, children func()) {
 	ui.Row(c).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-8")).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg2).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Line2).Radius(s.step("r-1")).Shadow(0, s.metrics.closedHintShadowY, s.metrics.closedHintShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-opacity", "")))).Absolute().Bottom(s.step("u-8")).Right(s.step("u-8")).ZIndex(3).Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2)
+		ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2)
 		children()
 	})
 }
