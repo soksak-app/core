@@ -796,6 +796,53 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     );
 }
 
+#[gpui_kit::test]
+fn a_focused_input_blinks_only_while_its_window_is_active(app: &mut TestAppContext) {
+    let (_, inputs, cx) = draw_fields(app, 1, |binder, inputs| {
+        vec![Text::new(binder, "core.settings-tab.text", &inputs[0], look()).into_any_element()]
+    });
+    let input = inputs[0].clone();
+    cx.update(|window, cx| {
+        window.activate_window();
+        input.update(cx, |input, cx| input.focus(window, cx));
+    });
+    cx.run_until_parked();
+
+    let notifications = Rc::new(std::cell::Cell::new(0usize));
+    let count = notifications.clone();
+    let _observer = cx.update(|_, cx| cx.observe(&input, move |_, _| count.set(count.get() + 1)));
+    cx.run_until_parked();
+
+    let interval = std::time::Duration::from_millis(500);
+    cx.executor().advance_clock(interval);
+    cx.run_until_parked();
+    assert!(
+        notifications.get() > 0,
+        "an active focused input must blink"
+    );
+
+    cx.deactivate_window();
+    cx.update(|window, cx| input.update(cx, |input, cx| input.focus(window, cx)));
+    cx.run_until_parked();
+    let inactive_notifications = notifications.get();
+    cx.executor().advance_clock(interval * 6);
+    cx.run_until_parked();
+    assert_eq!(
+        notifications.get(),
+        inactive_notifications,
+        "a focused input in an inactive window must not notify while blinking"
+    );
+
+    cx.update(|window, _| window.activate_window());
+    cx.run_until_parked();
+    cx.executor().advance_clock(interval);
+    cx.run_until_parked();
+    assert!(
+        notifications.get() > inactive_notifications,
+        "reactivating the focused input's window must restart blinking"
+    );
+}
+
 /// A Text with a change handler sends each typed change, as the identifier field of the row New account keeps its text in the settings
 /// tab ([accounts](../../../docs/spec/plugins.md#accounts)); a disabled one sends none.
 #[gpui_kit::test]
