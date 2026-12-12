@@ -1324,3 +1324,42 @@ test("runUI runs a command of a spec surface only on the service of its plugin, 
   await assert.rejects(made.runUI("probe.send", {}, "probe", "tab-a", { surface: "tab-a", revision: 1 }),
     { code: EXPOSURE_ERRORS.unregistered, message: "the service of probe has not registered command probe.send" });
 });
+
+// The page answers the element requests of a spec surface itself from the drawn tree, as mygo does, because no surface document registers
+// them (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface, #F2181).
+test("an element of a spec surface is answered from its drawn tree, by index, and an act on an inert surface is refused", async () => {
+  const made = coreRegistry(null);
+  const root = document.createElement("div");
+  root.innerHTML = '<button data-expose="probe.lines">a</button><button data-expose="probe.lines">b</button>';
+  document.body.append(root);
+  const [first, second] = root.querySelectorAll("button");
+  first.getBoundingClientRect = () => ({ left: 10, top: 20, width: 30, height: 40 });
+  second.getBoundingClientRect = () => ({ left: 10, top: 70, width: 30, height: 40 });
+  let inert = false;
+  const asked = [];
+  made.configure({
+    surfacePlugin: () => "probe",
+    specElements: (name, surface) => {
+      asked.push([name, surface]);
+      return surface === "tab-x" ? null : { surface: "tab-s", plugin: "probe", inert, elements: [...root.querySelectorAll(`[data-expose="${name}"]`)] };
+    },
+  });
+  try {
+    assert.deepEqual(await made.handle({ method: "element.rect", params: { name: "probe.lines", surface: "tab-s" } }),
+      { result: { x: 10, y: 20, width: 30, height: 40, zoom: 1, role: "button", document: { x: 0, y: 0 } } });
+    assert.deepEqual((await made.handle({ method: "element.rect", params: { name: "probe.lines", index: 1 } })).result.y, 70);
+    assert.match((await made.handle({ method: "element.rect", params: { name: "probe.lines", index: 2 } })).error.message, /^element probe\.lines has no element at index 2$/);
+    let clicked = 0;
+    second.addEventListener("click", () => clicked++);
+    assert.deepEqual(await made.handle({ method: "element.act", params: { name: "probe.lines", index: 1, action: "click" } }), { result: null });
+    assert.equal(clicked, 1);
+    inert = true;
+    assert.deepEqual((await made.handle({ method: "element.act", params: { name: "probe.lines", action: "click" } })).error,
+      { code: EXPOSURE_ERRORS.failed, message: "element probe.lines of tab-s is inert: the service of probe is not running" });
+    assert.equal((await made.handle({ method: "element.rect", params: { name: "probe.lines", surface: "tab-x" } })).error.code, EXPOSURE_ERRORS.unregistered,
+      "a surface that is no spec surface of the name takes the path of the surface documents");
+    assert.deepEqual(asked.slice(0, 2), [["probe.lines", "tab-s"], ["probe.lines", undefined]]);
+  } finally {
+    root.remove();
+  }
+});

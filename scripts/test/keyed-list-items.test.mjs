@@ -68,19 +68,20 @@ test("a picker item and a picker group key their named parts by their item on ev
   keyedIn(chrome, '"core.picker.item-icon"', "gpuikit pickerItem");
   keyedIn(chrome, '"core.picker.item-name"', "gpuikit pickerItem");
   keyedIn(chrome, "self.name", "gpuikit pickerItem");
-  const picker = gpuikit("components_chrome.rs");
-  keyedIn(picker, '"core.picker.group-icon"', "gpuikit PickerGroup");
-  keyedIn(picker, '"core.picker.group-name"', "gpuikit PickerGroup");
+  // The picker group is the generated pickerGroup, which keys its icon and its name by its group.
+  const picker = block(gpuikit("components_chrome.rs"), "pickerGroup");
+  keyedIn(picker, '"core.picker.group-icon"', "gpuikit pickerGroup");
+  keyedIn(picker, '"core.picker.group-name"', "gpuikit pickerGroup");
   for (const name of ["core.picker.item-icon", "core.picker.item-name"]) mygoKeyed(mygo("components_chrome.go"), name, "mygo pickerItem");
-  mygoKeyed(block(mygo("components_chrome.go"), "pickerGroup"), "core.picker.group-icon", "mygo PickerGroup");
-  mygoKeyed(block(mygo("components_chrome.go"), "pickerGroup"), "core.picker.group-name", "mygo PickerGroup");
+  for (const name of ["core.picker.group-icon", "core.picker.group-name"]) mygoKeyed(mygo("components_chrome.go"), name, "mygo pickerGroup");
   const shell = page("components-shell.js");
   const item = block(shell, "pickerItem");
   assert.match(item, /iconEl\.dataset\.key = key;/);
   assert.match(item, /labelEl\.dataset\.key = key;/);
+  // The page draws the generated pickerGroup, which keys its plane and its name by its group.
   const group = block(shell, "pickerGroup");
-  assert.match(group, /planeEl\.dataset\.key = group;/);
-  assert.match(group, /labelEl\.dataset\.key = group;/);
+  assert.match(group, /planeEl\.dataset\.expose = "core\.picker\.group-icon";\n\s*planeEl\.dataset\.key = group;/);
+  assert.match(group, /labelEl\.dataset\.expose = "core\.picker\.group-name";\n\s*labelEl\.dataset\.key = group;/);
 });
 
 test("a named section of a sidebar keys its name by its item on every host", () => {
@@ -98,24 +99,27 @@ test("the head, the status line and the notice line of a card and the error line
   keyedIn(block(gpuikit("components_cards.rs"), "cardStatus"), "self.name", "gpuikit cardStatus");
   assert.match(gpuikit("cards.rs"), /CardStatus::new\(\s*draw\.binder,\s*"core\.card\.status",\s*id\.to_string\(\),/);
   keyedIn(gpuikit("components_cards.rs"), '"core.card.header"', "gpuikit card head");
-  keyedIn(block(gpuikit("components_controls.rs"), "controlsHelpLine"), "self.name", "gpuikit ControlsHelpLine");
-  keyedIn(block(gpuikit("components_settings.rs"), "settingsSetCard"), "self.name", "gpuikit SettingsSetCard");
+  // The error line is the generated controlsHelpLine and the set card the generated settingsSetCard, which key their Bound by their
+  // item; field_error gives its item and set_card the set id.
+  keyedIn(block(gpuikit("components_controls.rs"), "controlsHelpLine"), "self.name", "gpuikit controlsHelpLine");
+  assert.match(gpuikit("components_settings.rs"), /ControlsHelpLine::new\(\s*binder,\s*"core\.settings-tab\.text-error",\s*item,/);
+  keyedIn(block(gpuikit("components_settings.rs"), "settingsSetCard"), "self.name", "gpuikit settingsSetCard");
+  assert.match(gpuikit("components_settings.rs"), /SettingsSetCard::new\(\s*binder,\s*"core\.settings-tab\.set-card",\s*id\.clone\(\),/);
   assert.match(block(mygo("components_notice.go"), "noticeCardLine"), /ui\.Row\(s\.binder\.Name\(c, name, item\)\)/);
   assert.match(mygo("notice_center_draw.go"), /s\.noticeCardLine\(c, "core\.card\.notice", item,/);
-  assert.match(block(mygo("components_cards.go"), "cardStatus"), /ui\.Row\(s\.binder\.Name\(c, name, item\)\)/);
-  assert.match(mygo("cards.go"), /s\.cardStatus\(c, "core\.card\.status", id,/);
-  assert.match(block(mygo("components_controls.go"), "controlsHelpLine"), /ui\.Row\(s\.binder\.Name\(c, name, item\)\)/);
-  assert.match(mygo("components_settings.go"), /s\.controlsHelpLine\(c, "core\.settings-tab\.text-error", row\.helpKey,/);
-  assert.match(block(mygo("components_settings.go"), "settingsSetCard"), /ui\.Row\(s\.binder\.Name\(c, name, item\)\)/);
-  assert.match(mygo("components_settings.go"), /s\.settingsSetCard\(c, "core\.settings-tab\.set-card", row\.key,/);
+  // mygo names the status line of a card by its id, and gives the generated controlsHelpLine and settingsSetCard their items.
+  assert.match(mygo("cards.go"), /s\.cardStatus\(c, "core\.card\.status", id, /);
+  const settings = mygo("components_settings.go");
+  const helpItems = [...settings.matchAll(/s\.controlsHelpLine\(c, "core\.settings-tab\.text-error", ([^,]+),/g)].map((match) => match[1].trim());
+  assert.ok(helpItems.length > 0, "mygo names core.settings-tab.text-error");
+  for (const item of helpItems) assert.notEqual(item, '""', "mygo text error has no item");
+  assert.match(settings, /s\.settingsSetCard\(c, "core\.settings-tab\.set-card", row\.key, /);
   // The page keys the head and the status line of a content card and its notice line by the card, as mygo does.
   const plane = page("plane.js");
   assert.match(plane, /setData\(chrome, "key", card\.id\);/);
   assert.match(plane, /setData\(status, "key", card\.id\);/);
   assert.match(plane, /noticeLine\.dataset\.key = card\.id;/);
-  assert.match(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
-  assert.match(page("settings-components.js"), /settingsSetCardElement\(document, \{ name: "core\.settings-tab\.set-card", item: set\.id,/);
-  assert.match(page("settings-components.js"), /row\.dataset\.key = set\.id;/);
+  assert.match(page("settings-components.js"), /settingsSetCardElement\(document, \{ name: "core\.settings-tab\.set-card", item: set\.id, /);
   assert.match(page("settings-components.js"), /line\.dataset\.expose = "core\.settings-tab\.text-error";\n\s*line\.dataset\.key = key;/);
 });
 
@@ -165,29 +169,18 @@ test("a generic choice group and a generic select key their radios, box, value a
   assert.match(surface, /shown\.dataset\.key = n\.item;/);
 });
 
-test("the sidebar notice line exposes core.card.notice keyed by its sidebar on every host", () => {
-  // A sidebar notice shows in the form of the card status line: mygo and gpuikit draw the notice line of a card, the generated
-  // noticeCardLine, with the sidebar as its item (F1987-33.23).
-  assert.match(mygo("notice_center_draw.go"), /s\.noticeCardLine\(c, "core\.card\.notice", item,/);
-  assert.match(mygo("sidebar_screen.go"), /s\.drawNoticeLine\(c, frame\.Sidebar, /);
-  assert.match(gpuikit("cards.rs"), /draw\.model\.sidebar_line\(&key\)[\s\S]*?notice_card\(\s*draw,\s*key\.clone\(\),/);
-  // The page keys the notice line of a sidebar by the sidebar, the item that mygo and gpuikit give it.
-  assert.match(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
-});
-
-test("gpuikit draws the notice line of a card sidebar from the notices that its model holds per sidebar", () => {
-  // The page paints sidebarLineOf(sidebar) into the footer and mygo draws sidebarNotice(frame.Sidebar); gpuikit holds the shown
-  // sidebar notices per sidebar and its side column draws sidebar_notice_line in its status line, keyed by `<card>:<side>`.
+test("no host draws a sidebar notice line, because no sidebar has a status line", () => {
+  // A sidebar notice shows on no status line: a card sidebar ends in its set (docs/spec/notifications.md#sidebar-notice).
+  assert.doesNotMatch(mygo("sidebar_screen.go"), /s\.drawNoticeLine\(c, frame\.Sidebar, /);
+  assert.doesNotMatch(gpuikit("cards.rs"), /sidebar_line\(/);
+  assert.doesNotMatch(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
+  assert.doesNotMatch(page("notices.js"), /sidebarLineOf/);
+  // Only a card notice takes a line on the page; gpuikit keeps the shown sidebar notices for their toasts and the center.
+  assert.match(page("notices.js"), /if \(source\.kind === "card"\) slotFor\(notice, "line", lineMs\(kind\)\);/);
   const notices = gpuikit("notices.rs");
   assert.match(notices, /pub sidebar_lines: Vec<SidebarLine>/);
   assert.match(notices, /pub fn give_sidebar_notice\(/);
-  assert.match(notices, /pub fn sidebar_line\(&self, sidebar: &str\)/);
-  const cards = gpuikit("cards.rs");
-  assert.match(cards, /\.sidebar_line\(&key\)/);
-  assert.match(cards, /notice_card\(\s*draw,\s*key\.clone\(\),/);
-  const column = gpuikit("components_cards.rs");
-  const line = column.slice(column.indexOf("fn status_line("), column.indexOf("\n    }\n", column.indexOf("fn status_line(")));
-  assert.match(line, /self\.notice/);
+  assert.doesNotMatch(gpuikit("components_cards.rs"), /fn status_line\(/);
 });
 
 test("the sidebar status row is a status and its notice line is a status on every host", () => {
@@ -215,14 +208,12 @@ test("gpuikit gives, times, toasts and holds sidebar notices as page and mygo do
   assert.match(missing, /플러그인이 꺼져 있어 섹션 \{count\}개를 못 보여 준다\./);
   assert.match(missing, /플러그인을 불러오지 못해 섹션 \{count\}개를 못 보여 준다\./);
   assert.match(gpuikit("shell.rs"), /self\.model\.show_missing_sidebar_notices\(self\.plane\)/);
-  // Timers: the sidebar lines run in the card line timers.
+  // Timers: the shown sidebar notices run in the card line timers.
   const toasts = gpuikit("toasts.rs");
   assert.match(toasts, /self\.notices\.sidebar_lines\.iter\(\)\.filter_map\(\|line\| \{/);
   assert.match(toasts, /self\.notices\.sidebar_lines\.retain\(\|shown\| shown\.id != id\)/);
   // Toast: a card sidebar's toast carries its card, which gives it Go to card (core.card.focus).
   assert.match(toasts, /card: line\.card\.clone\(\),\n\s*\};\n\s*\(line\.after, 1, self\.arrival\(&line\.id\), toast\)/);
-  // Hold: the sidebar notice line is held by the line hold of its notice, and the shell tracks the pointer and focus of each sidebar line.
-  assert.match(gpuikit("cards.rs"), /\.hold\(draw\.line_hold\(&entry\.id\)\)[\s\S]{0,200}\.part\(notice_card\(/);
-  assert.match(gpuikit("cards.rs"), /crate::components_sidebar::SidebarLineHold::new\(draw\.frame\)[\s\S]{0,200}\.part\(notice_card\(/);
-  assert.match(gpuikit("shell.rs"), /\.chain\(\s*self\.model\s*\.notices\s*\.sidebar_lines\s*\.iter\(\)\s*\.map\(\|line\| line\.id\.clone\(\)\),?\s*\)/);
+  // Hold: no sidebar draws a notice line, so the shell tracks the pointer and focus of the card lines only.
+  assert.doesNotMatch(gpuikit("shell.rs"), /\.chain\(\s*self\.model\s*\.notices\s*\.sidebar_lines\s*\.iter\(\)\s*\.map\(\|line\| line\.id\.clone\(\)\),?\s*\)/);
 });

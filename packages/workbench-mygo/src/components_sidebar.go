@@ -29,10 +29,6 @@ func hiddenSectionName(c *ui.Context, binder *Binder, item, name string) {
 	ui.Box(binder.Name(c, "core.sidebar.section.name", item)).Size(0, 0).Role(ui.RoleText).Label(name)
 }
 
-// hiddenStatus draws the status line of a folded card sidebar without a place.
-func hiddenStatus(c *ui.Context, binder *Binder, frame SidebarFrame) {
-	ui.Box(binder.Name(c, cardStatusName, frame.Sidebar)).Size(0, 0).Role(ui.RoleStatus).Label(frame.Status)
-}
 
 // absentSection is the element of a section that the window holds without a place, as the page holds a section under display:none.
 func absentSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection) ui.Element {
@@ -465,8 +461,9 @@ func (s *Shell) sidebarWindow(c *ui.Context, name, item, label string, children 
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarHead draws the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its
-// set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host as the element name
-// labelled by label of the item item: a row, and children draws its items.
+// set and the fold control in one line that is cut at its end, named by the label of the window sidebar of its side
+// (docs/spec/external-sidebars.md) in every host as the element name labelled by label of the item item: a row, and children draws its
+// items.
 func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children func()) {
 	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.headH).Shrink(0).Padding(0, s.metrics.cardHeadPad, 0, s.metrics.cardHeadPad).FillWidth().AlignItems(ui.Center).Gap(s.metrics.sidebarHeadGap).Clip().Role(ui.RoleStatus).Label(label).Children(children)
 }

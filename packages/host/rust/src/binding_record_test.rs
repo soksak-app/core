@@ -12,6 +12,7 @@ fn the_value_of_a_secret_setting_is_not_kept_in_the_call_event() {
 }
 
 // The transcript marks the value of an account key as a secret member (docs/spec/native-surfaces.md#account-runs).
+// contract: binding.record.account-key-value-is-not-kept
 #[test]
 fn the_value_of_an_account_key_is_not_kept_in_the_call_event() {
     assert!(!kept_argument("account_key_set", "value"));

@@ -145,12 +145,13 @@ func snakeName(name string) string {
 	return strings.ToLower(snakeUpper.ReplaceAllString(snakeLower.ReplaceAllString(name, "${1}_${2}"), "${1}_${2}"))
 }
 
-// keptArguments returns the arguments that the event of a call keeps. The value of a secret setting is never kept, so the
-// application log never holds it (docs/spec/settings.md#secret-settings): the value key of a secret_set request is removed,
-// and an argument that is not a JSON object is replaced by a text that names the omission. The Rust host keeps the same
-// arguments (kept_argument in packages/host/rust/src/binding_record.rs).
+// keptArguments returns the arguments that the event of a call keeps. The value of a secret setting and the key of an account
+// are never kept, so the application log never holds them (docs/spec/settings.md#secret-settings,
+// docs/spec/native-surfaces.md#account-runs): the value key of a secret_set or account_key_set request is removed, and an argument
+// that is not a JSON object is replaced by a text that names the omission. The Rust host keeps the same arguments (kept_argument
+// in packages/host/rust/src/binding_record.rs).
 func keptArguments(name string, args []json.RawMessage) []json.RawMessage {
-	if name != "secret_set" || len(args) == 0 {
+	if (name != "secret_set" && name != "account_key_set") || len(args) == 0 {
 		return args
 	}
 	kept := append([]json.RawMessage(nil), args...)

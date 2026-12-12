@@ -2,6 +2,7 @@ use super::{DrawRequest, PageLayer, Viewport};
 use serde_json::json;
 
 /// A drawing that carries no style sheets text keeps the last one, so a layer document that loads later receives the whole content.
+// contract: top-layer.page.content-keeps-the-style-sheets
 #[test]
 fn the_layer_keeps_the_style_sheets() {
     let mut layer = PageLayer::default();
@@ -25,6 +26,7 @@ fn the_layer_keeps_the_style_sheets() {
 }
 
 /// A drawing without parts is the empty list, never null, which the layer document refuses.
+// contract: top-layer.page.content-keeps-the-style-sheets
 #[test]
 fn the_parts_are_a_list() {
     let mut layer = PageLayer::default();

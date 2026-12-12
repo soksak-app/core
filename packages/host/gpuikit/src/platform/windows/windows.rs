@@ -3,7 +3,7 @@
 //! HWND of a GPUI window, which is the window of this implementation, and the wry web views, WebView2 controllers in container
 //! windows that wry creates as children of that HWND; the window that the host library reads is the container of the main web
 //! view. The main page of the web views is page.rs, whose calls the bindings of the main page route to the library (the
-//! bindings of the main page, `../darwin/bindings.rs`, which hold no macOS code). The application menu is the menu bar of
+//! bindings of the main page, `bindings.rs`). The application menu is the menu bar of
 //! each GPUI window (menu.rs), the folder and the save panels are the file dialogs of the system owned by the window
 //! (panels.rs), and the deep links of this start and of each later start arrive through deep_links.rs.
 
@@ -28,7 +28,7 @@ use wry::{Rect, WebView, WebViewBuilderExtWindows as _, WebViewExtWindows as _};
 
 use super::{MainPage, PanelAnswer, Platform, WindowListener};
 
-#[path = "../darwin/bindings.rs"]
+#[path = "bindings.rs"]
 mod bindings;
 #[path = "deep_links.rs"]
 pub mod deep_links;

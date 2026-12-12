@@ -84,7 +84,7 @@
     {
       "name": "sidebarHead",
       "family": "sidebar",
-      "summary": "the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host",
+      "summary": "the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by the label of the window sidebar of its side (docs/spec/external-sidebars.md) in every host",
       "element": "name",
       "role": "status",
       "params": [

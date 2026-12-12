@@ -19,15 +19,15 @@ export function loginBadge(account) {
   return { text: "-", tone: "neutral" };
 }
 
-/** The key badge of a provider account: 키 설정됨 (ok) for a stored key and 키 없음 (neutral) otherwise (docs/spec/plugins.md#accounts). */
+/** The key badge of a provider account: the key-set badge (ok) for a stored key and the no-key badge (neutral) otherwise (docs/spec/plugins.md#accounts). */
 export function keyBadge(account) {
   return account.key === "set" ? { text: "키 설정됨", tone: "ok" } : { text: "키 없음", tone: "neutral" };
 }
 
 /**
  * The key and the model rows of a provider account (docs/spec/plugins.md#accounts): the masked key field, whose Enter runs
- * core.accounts.key-set with the typed text as 설정 does, and 지우기; then one row per mapping row with its alias (a select of the claude
- * aliases, or a text field for codex), its model field, its remove button and its error line, and the button + 모델.
+ * core.accounts.key-set with the typed text as the Set button does, and the Clear button; then one row per mapping row with its alias (a select of the claude
+ * aliases, or a text field for codex), its model field, its remove button and its error line, and the add model button.
  */
 function providerParts({ account, provider, own }) {
   const keyField = textInput({ key: `account-key:${account.id}`, secret: true, label: `${account.id} API 키`, expose: "core.settings-tab.account-key" });

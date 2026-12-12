@@ -6016,7 +6016,7 @@
       },
       {
         "name": "core.tab.close",
-        "description": "Closes a tab; the last tab closes its card when the card can close. A modified tab is not closed: the workbench asks whether to save, discard or keep it, and the result is closed false.",
+        "description": "Closes a tab; the last tab closes its card when the card can close. A modified tab is not closed: the workbench asks whether to save, discard or keep it, and the result is closed false. A tab that the window closed answers closed true and changes nothing.",
         "params": {
           "type": "object",
           "properties": {
@@ -6278,6 +6278,25 @@
               ]
             }
           }
+        }
+      },
+      {
+        "name": "core.layers.waiting",
+        "description": "Opens under the button 대기 N of the status bar the menu of the idle layers of the room room of the shown space, the home card of the layers or null for the layers without a home, and closes it when it is open; a pick of an item runs core.layer.show of its layer. A room that holds no idle layer is refused.",
+        "inert": true,
+        "params": {
+          "type": "object",
+          "properties": {
+            "room": {
+              "type": ["string", "null"]
+            }
+          },
+          "required": [
+            "room"
+          ]
+        },
+        "result": {
+          "type": "null"
         }
       },
       {
@@ -7425,6 +7444,16 @@
         "many": true
       },
       {
+        "name": "core.statusbar.waiting",
+        "description": "The button 대기 N of the idle layers of one room in the status bar of the main window, keyed by the room, no key for the layers without a home; it runs core.layers.waiting with the room.",
+        "many": true
+      },
+      {
+        "name": "core.statusbar.waiting-item",
+        "description": "An item of the menu of the idle layers of a room, keyed by the tab of its layer; its pick runs core.layer.show of the layer.",
+        "many": true
+      },
+      {
         "name": "core.sidebar.fold",
         "description": "The × button of the sidebar head; it runs core.settings.change with value false and the scope of the side.",
         "many": true
@@ -7432,11 +7461,6 @@
       {
         "name": "core.card.sidebar.fold",
         "description": "The sidebar controls of the card headers in workbench order: one for each side a card shows, before the card tools in the order top, bottom, left, right; each runs core.card.sidebar.toggle for its side and is pressed while the side is open.",
-        "many": true
-      },
-      {
-        "name": "core.card.sidebar.status",
-        "description": "The status lines that end the open card sidebars in workbench order; each names its side and its set, or shows the warning of a missing plugin of its set.",
         "many": true
       },
       {

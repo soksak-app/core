@@ -52,6 +52,7 @@
     "app.mjs",
     "cargo.mjs",
     "design-rects.mjs",
+    "element-presence.mjs",
     "endpoint-wait.mjs",
     "folder-wait.mjs",
     "event-log.mjs",

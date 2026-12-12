@@ -36,14 +36,49 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 		s.drawHomeStatus(c, width, height, topLine)
 		return
 	}
+	layers, rooms := s.statusLayers()
 	s.workStatusBar(c, width, height, topLine, workStatusBarValues{
 		project:     s.opened().Title,
 		cards:       s.statusCards(),
 		theme:       fmt.Sprint(s.settings.Value("theme")),
 		mode:        fmt.Sprint(s.settings.Value("mode")),
 		settingsKey: s.hintKeys["core.settings.open"],
-		layers:      s.layersStatus().([]layerStatusEntry),
+		layers:      layers,
+		rooms:       rooms,
 	})
+}
+
+// statusLayers returns the layer buttons of the status bar, one of each layer of the shown space that keeps a button of its own in the
+// order of core.layers, with the declared icon of its plugin, which is empty for a plugin that declares none or is not loaded, and an empty
+// title and activity while the layer has none, and the 대기 button of each room of the idle layers (docs/spec/plugins.md#layers).
+func (s *Shell) statusLayers() ([]workStatusBarLayersItem, []workStatusBarRoomsItem) {
+	layers, folded := s.foldedStatus()
+	rooms := make([]workStatusBarRoomsItem, 0, len(folded))
+	for _, room := range folded {
+		item := workStatusBarRoomsItem{count: len(room.Layers)}
+		if room.Room != nil {
+			item.room = *room.Room
+		}
+		rooms = append(rooms, item)
+	}
+	list := make([]workStatusBarLayersItem, 0, len(layers))
+	for _, layer := range layers {
+		item := workStatusBarLayersItem{tab: layer.Tab, plugin: layer.Plugin, shown: layer.Shown}
+		if layer.Title != nil {
+			item.title = *layer.Title
+		}
+		if layer.Activity != nil {
+			item.activity = *layer.Activity
+		}
+		for _, plugin := range s.plugins {
+			if plugin.ID == layer.Plugin {
+				item.icon = plugin.Icon
+				break
+			}
+		}
+		list = append(list, item)
+	}
+	return list, rooms
 }
 
 // workStatusBarName and homeStatusBarName are the declared element names of the status bar of the work screen and of the status line of

@@ -172,7 +172,7 @@ type SettingsControl struct {
 	// draftValue says that a button sends the typed text of the field of its item as the value parameter, as the set button of a secret does.
 	draftValue bool
 	// draftKey says that a masked field only keeps its typed text in the drafts, which keyDraft of a button sends as the parameter key:
-	// the key field of the row 새 계정 runs no command of its own (docs/spec/plugins.md#accounts).
+	// the key field of the new account row runs no command of its own (docs/spec/plugins.md#accounts).
 	draftKey bool
 	keyDraft string
 	// blocked says that Enter in a draftKey field runs nothing, while the button that it stands for is disabled.
@@ -210,13 +210,13 @@ type accountRow struct {
 	usage    []string
 	controls []*SettingsControl
 	// key holds the masked key field of an account of a custom provider and its buttons Set and Clear, drawn in settingsAccountKey, and
-	// models its model rows and the button + 모델, drawn in settingsAccountModels; both are nil for an account of a kind
+	// models its model rows and the add model button, drawn in settingsAccountModels; both are nil for an account of a kind
 	// (docs/spec/plugins.md#accounts).
 	key    []*SettingsControl
 	models *accountModels
 }
 
-// accountModels is the model mapping of the row of an account of a custom provider: one line per row and the button + 모델.
+// accountModels is the model mapping of the row of an account of a custom provider: one line per row and the add model button.
 type accountModels struct {
 	rows []accountModelLine
 	add  *SettingsControl
@@ -1134,7 +1134,7 @@ func accountIDLine(id string, accounts []AccountView) string {
 	return ""
 }
 
-// keyBadge is the key badge of an account of a custom provider in place of its login: 키 설정됨 (ok) for a stored key and 키 없음
+// keyBadge is the key badge of an account of a custom provider in place of its login: the key-set badge (ok) for a stored key and the no-key badge
 // (neutral) otherwise (docs/spec/plugins.md#accounts).
 func keyBadge(account AccountView) *SettingsControl {
 	text, tone := "키 없음", "neutral"
@@ -1145,9 +1145,9 @@ func keyBadge(account AccountView) *SettingsControl {
 }
 
 // providerParts adds the key and the model rows of an account of a custom provider to content (docs/spec/plugins.md#accounts): the
-// masked key field labelled <id> API 키, whose Enter runs core.accounts.key-set with the typed text as 설정 does, and 지우기; one line per
+// masked key field labelled the API key label of the account, whose Enter runs core.accounts.key-set with the typed text as the Set button does, and the Clear button; one line per
 // row of the mapping with the alias select of the claude aliases or the alias field of another interface, the model field, the remove
-// button and the error line; and the button + 모델.
+// button and the error line; and the add model button.
 func providerParts(b *settingsBuilder, content *accountRow, account AccountView, provider accountProvider, params map[string]any) {
 	own := func(extra map[string]any) map[string]any {
 		merged := make(map[string]any, len(params)+len(extra))
@@ -1317,7 +1317,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		params := map[string]any{"plugin": plugin.ID, "id": account.ID}
 		switch {
 		case provider != nil:
-			// An account of a custom provider has no login: its key field and its model rows stand in place of 로그인 and 로그아웃.
+			// An account of a custom provider has no login: its key field and its model rows stand in place of the login and logout buttons.
 			providerParts(b, content, account, *provider, params)
 		case account.Running:
 			content.controls = append(content.controls, b.button("account-login-cancel:"+account.ID, "core.settings-tab.account-login-cancel", "취소", "core.accounts.login-cancel", params))
@@ -1377,7 +1377,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 	var newKeyField *SettingsControl
 	if slices.ContainsFunc(declared.Providers, func(item accountProvider) bool { return item.ID == newKind }) {
 		newKey := "account-new-key:" + plugin.ID
-		// Enter in the field runs the add as the button 추가 does, with the typed text as key.
+		// Enter in the field runs the add as the Add button does, with the typed text as key.
 		newKeyField = b.add(SettingsControl{Name: "core.settings-tab.account-new-key", Key: text(newKey), Label: "API 키", Value: text(""),
 			kind: controlText, masked: true, draftKey: true, keyDraft: newKey, Command: add.Command})
 		newControls = append(newControls, newKeyField)

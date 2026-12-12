@@ -480,7 +480,7 @@ func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
 	if control.draftValue {
 		params = func() map[string]any { return s.draftParams(control) }
 	}
-	// The button 추가 of a provider sends the typed text of the key field of its row as key, and no key while the field is empty; the
+	// The Add button of a provider sends the typed text of the key field of its row as key, and no key while the field is empty; the
 	// draft goes when the command runs, so the window keeps no key (docs/spec/plugins.md#accounts).
 	if control.keyDraft != "" {
 		params = func() map[string]any { return s.keyDraftParams(control) }
@@ -1325,8 +1325,8 @@ func (s *Shell) settingsAccountKey(c *ui.Context, children func()) {
 
 // generated:begin settingsAccountModels by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsAccountModels draws the model mapping of an account of a custom provider, one column of its rows and the button + 모델 u-2 apart,
-// at the start of the column: a row of no element name, and children draws its items.
+// settingsAccountModels draws the model mapping of an account of a custom provider, one column of its rows and the add model button u-2
+// apart, at the start of the column: a row of no element name, and children draws its items.
 func (s *Shell) settingsAccountModels(c *ui.Context, children func()) {
 	ui.Column(c).FillWidth().AlignItems(ui.Start).Gap(s.step("u-2")).Children(children)
 }
@@ -2544,7 +2544,7 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 				s.controlsHelpText(c, message, false)
 			}, message != "")
 		}
-		// The key field of the row 새 계정 keeps its text as the key that 추가 sends; Enter runs the add as the button does, and the draft goes
+		// The key field of the new account row keeps its text as the key that the Add button sends; Enter runs the add as the button does, and the draft goes
 		// with it (docs/spec/plugins.md#accounts).
 		if control.draftKey {
 			if field.Submitted() && !control.blocked {

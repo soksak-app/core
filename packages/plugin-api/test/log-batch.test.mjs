@@ -411,6 +411,26 @@ test("a fixture step event passes a gate that refuses every lifecycle info event
     [{ step: "settings.set", phase: "start" }]);
 });
 
+// contract: log.session-ends-pass-every-gate
+test("the open and the end of an owned session pass a gate that refuses every lifecycle info event", async () => {
+  const calls = [];
+  const sessionEvents = new Set(["workbench.session.open", "workbench.session.end", "workbench.session.program"]);
+  const batcher = createEventBatcher({ writer: { layer: "workbench", member: "start", identity: PAGE },
+    call: answering(async (request) => { calls.push(request); }),
+    report: assert.ifError,
+    classify: (event) => (sessionEvents.has(event) ? "lifecycle" : undefined),
+    gate: { enabled: () => false },
+  });
+  assert.equal(batcher.emit("info", "workbench.session.open", { session: "ses-a", plugin: "terminal", owner: "tab-aaaaa1" }), true);
+  assert.equal(batcher.emit("info", "workbench.session.end", { session: "ses-a", reason: "owner-absent" }), true);
+  // The program state of a session stays gated: it changes often, and the open and the end already bound the session.
+  assert.equal(batcher.emit("info", "workbench.session.program", { session: "ses-a", state: "idle" }), false);
+  await batcher.flush();
+  assert.deepEqual(calls.flatMap((request) => request.events).filter(({ event }) => sessionEvents.has(event)).map(({ event, fields }) => [event, fields]),
+    [["workbench.session.open", { session: "ses-a", plugin: "terminal", owner: "tab-aaaaa1" }],
+      ["workbench.session.end", { session: "ses-a", reason: "owner-absent" }]]);
+});
+
 test("counts held while a batch is in flight arm no timer until the batch ends", { timeout: 5000 }, async () => {
   const armed = [];
   // The recorder passes each request to the platform timer unchanged and records the delay that the batcher asks for.

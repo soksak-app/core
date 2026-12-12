@@ -85,7 +85,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
-    spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part},
+    spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part, spec_root},
     spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
@@ -502,6 +502,10 @@ pub struct Model {
     /// spec_surfaces holds each spec surface that the window mounts by its id: its plugin, and None once its spec mounted or the
     /// error that its mount ended with, which `core.surfaces` shows as the status of the surface ([spec_host](crate::spec_host)).
     pub spec_surfaces: BTreeMap<String, (String, Option<String>)>,
+    /// spec_elements holds the element names of each mounted spec surface by its id, which core registers from the drawn tree of the
+    /// surface, so the window answers their requests itself and forwards them to no view
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    pub spec_elements: BTreeMap<String, Vec<String>>,
     /// spec_load is the value of `core.ui.load`, read after the spec surfaces applied the messages of a frame, so it changes at most
     /// once per frame ([load](../../../docs/spec/plugin-ui.md#load)).
     pub spec_load: Value,
@@ -809,6 +813,7 @@ impl Model {
             packages: BTreeMap::new(),
             plugin_folders: BTreeMap::new(),
             spec_surfaces: BTreeMap::new(),
+            spec_elements: BTreeMap::new(),
             spec_load: json!({"plugins": []}),
             answers: HashMap::new(),
             settings_saving: 0,
@@ -2511,7 +2516,8 @@ fn press_key(draw: &Draw) -> impl Fn(&Keystroke, bool, &mut Window, &mut App) ->
             cx.notify();
             true
         });
-        ran.unwrap_or_else(|error| { // default: report a dropped shell and ignore the late event.
+        // default: shell_gone reports the gone shell, and the key is not taken.
+        ran.unwrap_or_else(|error| {
             shell_gone(format!("the shell of the drawn window is gone: {error}"));
             false
         })
@@ -7305,20 +7311,13 @@ impl Shell {
             focus.insert(id, handle);
         }
         self.toast_focus = focus;
-        // The sidebar status lines hold their notices as the card status lines do.
+        // The card status lines hold their notices; no sidebar draws a status line.
         let lines: Vec<String> = self
             .model
             .notices
             .lines
             .iter()
             .map(|line| line.id.clone())
-            .chain(
-                self.model
-                    .notices
-                    .sidebar_lines
-                    .iter()
-                    .map(|line| line.id.clone()),
-            )
             .collect();
         self.line_pointer.retain(|id| lines.contains(id));
         let mut focus = HashMap::with_capacity(lines.len());
@@ -9601,6 +9600,7 @@ impl Shell {
     fn strip_index(&self, x: f64) -> Option<usize> {
         let dragging = self.model.dragging.as_ref()?;
         let card = dragging.strip()?;
+        // silent: a plane without a layout tree has no tab strip, so the drag targets no strip index.
         let tree = self.model.plane_tree(self.plane).ok()?;
         let origin = cards::drawn_plane(&self.binder).map_or(0., |plane| f64::from(f32::from(plane.origin.x)));
         let data = crate::card_commands::card_data_of(&tree, card);
@@ -10644,6 +10644,12 @@ impl Shell {
                 // default: the declared schema requires a boolean keep, checked before dispatch.
                 params["keep"].as_bool().unwrap_or_default(),
             ),
+            // The menu of the idle layers of a room opens under its 대기 button, which the last frame drew
+            // ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+            ShellCommand::LayersWaiting => self
+                .model
+                .waiting_layers(params["room"].as_str(), &self.binder)
+                .map(|_| cx.notify()),
             ShellCommand::TabMenu => {
                 // default: the declared schema requires a text tab, checked before dispatch.
                 let tab = params["tab"].as_str().unwrap_or_default();
@@ -12023,7 +12029,7 @@ fn read_status(
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.rail" => Some(cards::rail(model, binder, plane)),
-        "core.sidebars" => Some(model.sidebars_status(binder, plane)),
+        "core.sidebars" => Some(model.sidebars_status(binder, plane, &model.spec_surfaces)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
         "core.plugin-categories" => Some(Ok(model.plugin_categories())),
         "core.plugin.open-calls" => Some(Ok(model.processes.open_calls())),
@@ -12210,9 +12216,11 @@ impl Shell {
             }
         }
         self.model.spec_surfaces = statuses;
-        // The generated kinds draw the element names of the spec trees, which the binder takes as the mounted surfaces declare them.
+        // The generated kinds draw the element names of the spec trees, which the binder takes as the mounted surfaces declare them,
+        // and the model answers their requests as core registers them.
+        self.model.spec_elements = self.spec.elements().groups();
         self.binder.set_spec_elements(
-            self.spec.elements().groups().into_values().flatten().collect(),
+            self.model.spec_elements.values().flatten().cloned().collect(),
         );
         self.push_spec(pushes, cx);
         let mut rows = Vec::new();
@@ -12306,7 +12314,7 @@ impl Shell {
         for id in ids {
             if let Some(tree) = self.spec.tree(&id) {
                 let nodes = dispatcher.draw(&id, &tree, window, cx);
-                drawn.insert(id, Drawn::of(fill(nodes)));
+                drawn.insert(id, Drawn::of(spec_root(nodes, look)));
             }
         }
         drawn
@@ -12715,8 +12723,10 @@ pub fn shell_gone(text: String) {
 /// stored settings give none.
 pub fn default_look() -> Applied {
     let d = declarations();
-    let text = |key: &str, fallback: &str| d.default(key).as_str().unwrap_or(fallback).to_string(); // default: use the supplied built-in text if absent or malformed.
-    let number = |key: &str, fallback: f64| d.default(key).as_f64().unwrap_or(fallback) as f32; // default: use the supplied built-in number if absent or malformed.
+    // default: a setting that workbench.json declares no default for takes the built-in default.
+    let text = |key: &str, fallback: &str| d.default(key).as_str().unwrap_or(fallback).to_string();
+    // default: a setting that workbench.json declares no default for takes the built-in default.
+    let number = |key: &str, fallback: f64| d.default(key).as_f64().unwrap_or(fallback) as f32;
     Applied {
         theme: text("theme", "midnight"),
         mode: "dark".to_string(),

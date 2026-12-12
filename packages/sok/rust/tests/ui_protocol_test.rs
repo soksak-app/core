@@ -63,6 +63,7 @@ fn spec_text(name: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"))
 }
 
+// contract: sok.ui-protocol.replays-the-cases
 #[test]
 fn the_reader_replays_the_plugin_ui_protocol_cases() {
     let table: Cases =
@@ -129,6 +130,7 @@ fn the_reader_replays_the_plugin_ui_protocol_cases() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+// contract: sok.ui-protocol.holds-the-values-of-the-spec
 #[test]
 fn the_default_caps_and_vocabulary_are_those_of_the_spec() {
     let spec: Value = serde_json::from_str(&spec_text("plugin-ui.json")).expect("plugin-ui.json");

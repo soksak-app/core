@@ -349,6 +349,7 @@ func (w *servedWindow) Emit(name string, data ...any) {
 // A forward of a status of a spec surface names the service with served, the spec surface that the service registered the status on,
 // and the host passes served on to the document of the service, which answers the status of that spec surface from it
 // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface, F2175). A forward without served sends none.
+// contract: view.exposure.forward-carries-served
 func TestAForwardOfAServedStatusCarriesServedToTheService(t *testing.T) {
 	h, s, _ := askFixture(t)
 	useStepFramework(t)

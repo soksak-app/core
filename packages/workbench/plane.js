@@ -39,6 +39,7 @@ import { drawActivity } from "./activity.js";
 import { screenRead } from "./background-read.js";
 import { bind, delegate, mark, run, runOn } from "./commands.js";
 import { fillPicker, pickerAnswer, pickerColumns, pickerGroups, pickerItems } from "./picker-layer.js";
+import { foldLayers } from "./layer-status.js";
 import { isOverlaySurface, overlaySurfaceId } from "./tab-overlays.js";
 import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceholder, surfaceForTab } from "./surface-modules.js";
 import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
@@ -1490,7 +1491,7 @@ function drawCardSidebars(el, card, rect) {
     }
     let body = existing;
     if (!body) {
-      // A sidebar ends with a status line that describes its own side and set (docs/spec/example-model.md).
+      // A card sidebar ends in its set, with no status line (docs/spec/example-model.md).
       body = parts.cardSidebarBody(side);
       // The grip is the generated sidebarGrip, keyed by the side <card>:<side> as mygo and gpuikit key it (F1987-42.15).
       const handle = sidebarGripElement(document, { name: "core.card.sidebar.grip", key: `${card.id}:${side}`, side });
@@ -1512,12 +1513,12 @@ function drawCardSidebars(el, card, rect) {
     const title = state.autoCollapsed ? `공간 부족으로 ${name} 사이드바 자동 접힘` : state.collapsed ? `눌러 ${name} 사이드바 펼치기` : `끌어 크기 바꾸기 · 눌러 ${name} 사이드바 접기`;
     sidebarGripDraw(handle, { side, folded: state.collapsed, title });
     el.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`] = state.collapsed ? "folded" : "open";
-    // A folded side hides its set and its status line by the holder rules of sidebarSet and sidebarStatus in the generated sidebarCard.
+    // A folded side hides its set by the holder rule of sidebarSet in the generated sidebarCard.
     sidebarCardApply(body, { side, folded: state.collapsed });
     el.style.setProperty(`--p${side[0]}`, state.collapsed ? "var(--divider)" : `${deviceGridSize(state.shownSize, gridScale())}px`);
     // default: a sidebar section of a card with no tabs has no surface context (null) — it is the same context as the left window sidebar.
     const surface = activeTab(card) === null || activeTab(card) === undefined ? null : activeTab(card).id;
-    drawSet(body.querySelector(".set"), `${card.id}:${side}`, set, { card: card.id, surface, space: heldSpace, orientation: side === "top" || side === "bottom" ? "horizontal" : "vertical", statusText: `${name} 사이드바 · ${set.title}` }, body.querySelector(".card-sidebar__status"));
+    drawSet(body.querySelector(".set"), `${card.id}:${side}`, set, { card: card.id, surface, space: heldSpace, orientation: side === "top" || side === "bottom" ? "horizontal" : "vertical" });
   }
   return spaceFoldText(presentation);
 }
@@ -1536,12 +1537,14 @@ function settle() {
   // A change of the layout ends the preview of a drag: the release runs its command from the layout that it finds then.
   previewed = null;
   closePicker("settled");
-  // The sides that have a choice hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
+  // The sides whose links give a set hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
   // A plane that has had no size, adopted while the settings tab or the project home is in front, has no room for a sidebar, so the
   // arrangement only removes the sidebars of sides without a choice, and the others wait until the view gives the grid the size of
   // the shown plane (onChange with the reason resize).
   unsized = !(grid.width > 0 && grid.height > 0);
-  arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
+  // A side holds its sidebar only while its links give a set for the focused card: a side of no set takes no room and draws nothing
+  // (docs/spec/external-sidebars.md#fixed-placement-and-persistence).
+  arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).filter(item => item.set !== null).map(item => item.id),
     windowSidebars, value("sidebarWidth"), value("sidebarMinWidth"), side => value(side));
   // The window sidebars change the tree through the layout library, so the heads follow its boxes again.
   tree.reframe();
@@ -3071,6 +3074,9 @@ function showLooseLayer(layer) {
 }
 
 export async function closeTabById(tabId) {
+  // A tab that this window closed answers closed true, as core.layout.close does: the close leaves the grid at once and the plane draws
+  // the strip after the preparation of the layout, so a second press on the × of the tab names a tab that is no longer in the plane.
+  if (tabClosed(tabId) && !grid?.cards.some((entry) => tabsOf(entry).some((t) => t.id === tabId))) return { closed: true };
   // The close of the tab of a layer is core.layer.off of it, because the question of a close stands at a card, which a layer has not.
   if (layerOf(tabId) !== null) return offLayer({ tab: tabId });
   const card = cardOfTab(tabId);
@@ -4627,6 +4633,25 @@ export function showLayer({ tab: id }, shown) {
   layer.tab.layer.shown = shown;
   settle();
   return { tab: id, shown };
+}
+
+/**
+ * core.layers.waiting: opens under the 대기 button of the room room of the status bar the menu of the idle layers of the room, the home
+ * card of the layers or null for the layers without a home, and closes it when it is open there; a pick shows the layer
+ * (docs/spec/plugins.md#layers, Status bar). A room without an idle layer is refused. Answers null.
+ */
+export function openWaitingLayers({ room }) {
+  const idle = foldLayers(layersState()).rooms.find((each) => each.room === room)?.layers;
+  if (idle === undefined) throw new Error(`room ${room ?? "null"} holds no idle layer of window ${nameOfWindow()}`);
+  // The button of the room is the 대기 button of the status bar, keyed by its room; the room null has no key.
+  const anchor = [...document.querySelectorAll('[data-expose="core.statusbar.waiting"]')].find((button) => (button.dataset.key ?? null) === room);
+  if (!anchor) throw new Error(`the status bar draws no 대기 button of room ${room ?? "null"}`);
+  if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
+  // Each item is the layer, named by its title or else its plugin, with the icon of its plugin, as the layer button draws it.
+  const items = idle.map((layer) => ({ key: layer.tab, expose: "core.statusbar.waiting-item", name: layer.title ?? layer.plugin, mark: "",
+    svg: hasPlugin(layer.plugin) ? plugin(layer.plugin).svg : "", active: false }));
+  openLayer(anchor, `대기 ${idle.length}`, items, (tab) => run("core.layer.show", { tab }), "left");
+  return null;
 }
 
 /** core.layer.off: ends the layer tab and its tab; a tab with changes that are not saved is kept and refused. */

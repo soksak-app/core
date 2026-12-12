@@ -383,9 +383,9 @@ func TestTheModelRowsOfAProviderAccountAreAddedSetAndRemoved(t *testing.T) {
 	}
 }
 
-// The row of a provider account shows the key badge, the masked key field with 설정 and 지우기, one line per model row with the alias
-// select of the claude aliases, the model field and its remove button, the error line under a row, and + 모델, in place of 로그인 and
-// 로그아웃; the row 새 계정 lists the kinds and then the providers and shows the masked key field while it names a provider
+// The row of a provider account shows the key badge, the masked key field with the Set and Clear buttons, one line per model row with the alias
+// select of the claude aliases, the model field and its remove button, the error line under a row, and the add model button, in place of the login and
+// logout buttons; the new account row lists the kinds and then the providers and shows the masked key field while it names a provider
 // (docs/spec/plugins.md#accounts).
 func TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows(t *testing.T) {
 	host := &providerHost{keys: map[string]string{"agents/account/mesh": fakeKey}}
@@ -494,7 +494,7 @@ func TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows(t *testing.T) {
 		t.Fatal("the frame has no new key field")
 	}
 	f.audit()
-	// The key typed in the row 새 계정 is the key of the add of 추가, and Enter in the key field of an account runs key-set with its text;
+	// The key typed in the new account row is the key of the add of the Add button, and Enter in the key field of an account runs key-set with its text;
 	// no status holds a typed key.
 	f.clickInPane("core.settings-tab.account-new-key", "account-new-key:agents")
 	f.tester.Type("fake-key-0002")

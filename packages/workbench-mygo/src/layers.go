@@ -923,6 +923,7 @@ func (s *Shell) registerLayers() {
 	})
 	command(s, "core.layer.show", func(value tabParam) (any, error) { return s.showLayer(value, true) })
 	command(s, "core.layer.hide", func(value tabParam) (any, error) { return s.showLayer(value, false) })
+	act(s, "core.layers.waiting", s.openWaitingLayers)
 	command(s, "core.layer.off", s.offLayer)
 	command(s, "core.layer.drag", func(value layerDragParam) (any, error) {
 		if err := s.requirePlane(); err != nil {

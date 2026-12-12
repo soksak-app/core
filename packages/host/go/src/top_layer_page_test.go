@@ -8,6 +8,7 @@ import (
 )
 
 // A drawing that carries no style sheets text keeps the last one, so a layer document that loads later receives the whole content.
+// contract: top-layer.page.content-keeps-the-style-sheets
 func TestTopLayerPageKeepsTheStyleSheets(t *testing.T) {
 	var layer pageTopLayer
 	css := "a{}"
@@ -19,6 +20,7 @@ func TestTopLayerPageKeepsTheStyleSheets(t *testing.T) {
 }
 
 // A drawing without parts is the empty list, never null, which the layer document refuses.
+// contract: top-layer.page.content-keeps-the-style-sheets
 func TestTopLayerPagePartsAreAList(t *testing.T) {
 	var layer pageTopLayer
 	if got := layer.take(TopLayerDrawRequest{Revision: 1}); string(got.Parts) != "[]" {

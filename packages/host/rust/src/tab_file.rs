@@ -122,7 +122,9 @@ pub fn list(config: &Path) -> Result<Value, String> {
         let surface = percent_decode_str(&name)
             .decode_utf8()
             .map(|id| id.into_owned())
-            .unwrap_or_default(); // default: invalid UTF-8 decodes to empty, which fails the following tab-state validation.
+            // default: a name that does not decode to UTF-8 is not the encoding of a surface id,
+            // and the listing refuses its folder.
+            .unwrap_or_default();
         if !directory || !keeps_tab_state(&surface) || folder_name(&surface) != name {
             return Err(format!(
                 "tab-files/{name} does not name a surface with a tab state"
@@ -173,12 +175,13 @@ pub fn move_folder(config: &Path, surface: &str, to: &str) -> Result<(), String>
     };
     let _first = first
         .lock()
-        // default: poisoned locks retain the last consistent folder state and still serialize file operations.
+        // default: the locks guard no value, so a holder that stopped left nothing inconsistent, and that stop was already
+        // reported as a panic report.
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let _second = (from != target).then(|| {
         second
             .lock()
-            // default: the poisoned second lock retains its last consistent folder state.
+            // default: the second lock guards no value either, as the first lock.
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     });
     if !from.exists() {

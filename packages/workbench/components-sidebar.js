@@ -361,7 +361,7 @@ export function sidebarWindowPlace(el, { left, top, width, height } = {}) {
 }
 // generated:end sidebarWindow
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Creates the header of the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host, a group labelled by label in the document doc and returns it. */
+/** Creates the header of the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by the label of the window sidebar of its side (docs/spec/external-sidebars.md) in every host, a group labelled by label in the document doc and returns it. */
 export function sidebarHeadElement(doc, { name, label = "" } = {}) {
   return sidebarHeadApply(doc.createElement("header"), { name, label });
 }

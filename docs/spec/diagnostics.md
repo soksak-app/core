@@ -111,6 +111,7 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | on Windows the Rust host cannot answer the hit test of a point of the title bar that the page set | `error host title bar: <error>` |
 | on Windows the Rust host cannot place the window buttons of a window after a resize, a change of the DPI or a new child window | `error host window buttons: <error>` |
 | the GPUI host cannot create the main web view of a window that it opens | `error host new window: <error>` |
+| the GPUI host cannot post the frame request of a window whose background without a main page changed to the main thread | `error host window background: <error>` |
 | the GPUI host cannot observe the resize, move, key and close notifications of a window | `error host frontend: window events: <error>` |
 | the GPUI host cannot start the GPUI application of the system: on Linux DISPLAY names no X11 display or GTK does not start on it | `error host application: <error>`, and the process ends with the status 1 |
 | on Linux the GPUI host cannot read the events of its X connection or run their listeners on the main thread | `error host window events: <error>` |

@@ -243,35 +243,68 @@ pub fn status_bar_height(_: &Draw) -> Pixels {
     declarations().length("statusbar-h")
 }
 
-/// status_layers returns the visible layer buttons and folded room counts in status-bar order.
-fn status_layers(model: &crate::shell::Model) -> (Vec<WorkStatusBarLayersItem>, Vec<WorkStatusBarRoomsItem>) {
+/// status_layers returns the layer buttons of the status bar, one of each layer of the shown space that keeps a button of its own in
+/// status order, with the declared icon of its plugin, which is empty for a plugin that declares none or is not loaded, and an empty
+/// title and activity while the layer has none, and the 대기 button of each room of the idle layers
+/// ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+fn status_layers(
+    model: &crate::shell::Model,
+) -> (Vec<WorkStatusBarLayersItem>, Vec<WorkStatusBarRoomsItem>) {
     let folded = model.folded_layers();
     let shown = model.shown_layers();
-    let layers = folded.layers.iter().filter_map(|kept| shown.iter().find(|layer| layer.id() == kept.tab))
+    let layers = folded
+        .layers
+        .iter()
+        .filter_map(|kept| shown.iter().find(|layer| layer.id() == kept.tab))
         .map(|layer| {
-            // default: layer records without a plugin have no plugin id, icon, or fallback title.
             let plugin = layer.tab["plugin"].as_str().unwrap_or_default();
-            let icon = model.plugins.iter().find(|loaded| loaded.id == plugin)
-                .and_then(|loaded| loaded.icon.as_deref()).map(crate::components::plugin_icon).unwrap_or_default(); // default: unloaded plugins and plugins without icons have an empty glyph.
+            let icon = model
+                .plugins
+                .iter()
+                .find(|each| each.id == plugin)
+                .and_then(|each| each.icon.as_deref())
+                .map(crate::components::plugin_icon)
+                .unwrap_or_default();
             WorkStatusBarLayersItem {
-                tab: layer.id().to_string().into(), plugin: plugin.to_string().into(),
-                title: model.labels.get(layer.id()).cloned().unwrap_or_default().into(), // default: a layer without a reported title shows no title text.
-                icon: icon.into(), activity: model.tab_activity_of(layer.id()).unwrap_or("").into(), shown: layer.shown, // default: no activity report means no activity mark.
+                tab: layer.id().to_string().into(),
+                plugin: plugin.to_string().into(),
+                title: model
+                    .labels
+                    .get(layer.id())
+                    .cloned()
+                    .unwrap_or_default()
+                    .into(),
+                icon: icon.into(),
+                activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
+                shown: layer.shown,
             }
-        }).collect();
-    let rooms = folded.rooms.iter().map(|room| WorkStatusBarRoomsItem {
-        room: room.room.clone().unwrap_or_default().into(), count: room.layers.len(), // default: a folded row without a room id has no room label.
-    }).collect();
+        })
+        .collect();
+    let rooms = folded
+        .rooms
+        .iter()
+        .map(|room| WorkStatusBarRoomsItem {
+            room: room.room.clone().unwrap_or_default().into(),
+            count: room.layers.len(),
+        })
+        .collect();
     (layers, rooms)
 }
 
-/// status_bar draws the work and home status rows from the generated status components.
+/// status_bar draws the status bar of the window, width by height, from the bars of statusBar in `docs/spec/components/status.json`
+/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)): on the project home the status line homeStatusBar with the counts
+/// of the projects and the plugins, the plugins once the window has read them; on the work screen the bar workStatusBar with the entry
+/// back to the project home, the project, the count of its cards, the theme and at the end the key hint of the settings, the key of
+/// `core.settings.open` in the key text of the platform, which is left out while that key is empty.
 pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let model = draw.model;
     let look = draw.frame;
     let line = look.palette.bw;
     let press = |command: &str| draw.press(command, json!({}));
-    let size = (crate::components_spec::SpecLength::Px(f32::from(width)), crate::components_spec::SpecLength::Px(f32::from(height)));
+    let size = (
+        crate::components_spec::SpecLength::Px(f32::from(width)),
+        crate::components_spec::SpecLength::Px(f32::from(height)),
+    );
     match model.opened().filter(|_| model.screen() != Screen::Home) {
         None => {
             let counts = model.plugin_counts().and_then(Result::ok);
@@ -284,9 +317,13 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
         Some(project) => {
             let (layers, rooms) = status_layers(model);
             let values = WorkStatusBarValues {
-                project: project.title.clone().into(), cards: crate::cards::card_count(project),
-                theme: draw.applied.theme.clone().into(), mode: draw.applied.mode.clone().into(),
-                settings_key: shortcut_hint("core.settings.open").into(), layers, rooms,
+                project: project.title.clone().into(),
+                cards: crate::cards::card_count(project),
+                theme: draw.applied.theme.clone().into(),
+                mode: draw.applied.mode.clone().into(),
+                settings_key: shortcut_hint("core.settings.open").into(),
+                layers,
+                rooms,
             };
             work_status_bar(draw.binder, size, line, look, values, press)
         }

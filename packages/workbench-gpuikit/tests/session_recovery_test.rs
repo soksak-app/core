@@ -169,6 +169,48 @@ fn a_listing_adopts_the_sessions_of_the_surfaces_of_the_window_and_ends_the_othe
     );
 }
 
+/// A tab in the box of a group card is a tab of the layout, as the cards of a room are: its session is adopted, nothing ends, and the
+/// retain snapshot lists it, so a reload or a restart keeps the sessions of the members of a room (F2003,
+/// [owned sessions](../../../docs/spec/persistent-services.md#owned-sessions)).
+// contract: service.keeps-its-sessions
+#[test]
+fn the_session_of_a_tab_inside_a_group_card_is_adopted() {
+    let mut model = model();
+    let card = |card: &str, tab: &str| json!({"card": card, "data": {"activeId": tab, "tabs": [{"id": tab, "plugin": "term", "title": tab}]}});
+    let root = json!({"cut": "x", "kids": [
+        {"share": 0.75, "node": {"box": "g", "data": {"name": "Room", "leader": "a"}, "inner": {"cut": "x", "kids": [
+            {"share": 0.5, "node": card("a", "a1")}, {"share": 0.5, "node": card("b", "b1")}]}}},
+        {"share": 0.25, "node": card("d", "d1")}]});
+    model.projects[0].record = json!({"activeSpaceId": "s1", "spaces": [
+        {"id": "s1", "title": "s1", "layout": {"state": {"root": root}, "leader": "g", "lastCard": 1}}]});
+    assert_eq!(
+        model.adopt_sessions(
+            SIDECAR,
+            &json!({"sessions": [entry("ses-room", "b1", "term")]})
+        ),
+        Ok(())
+    );
+    let adopted: Vec<(String, String)> = model
+        .sessions
+        .open
+        .iter()
+        .map(|open| (open.session.clone(), open.owner.clone()))
+        .collect();
+    assert_eq!(adopted, [("ses-room".to_string(), "b1".to_string())]);
+    assert!(
+        model.sessions.recovery.ends.is_empty(),
+        "the adoption ended a session of a tab inside a group card"
+    );
+    assert_eq!(
+        model.retained_surfaces(),
+        Ok(vec![
+            json!({"surface": "a1", "root": "/projects/p", "plugin": "term"}),
+            json!({"surface": "b1", "root": "/projects/p", "plugin": "term"}),
+            json!({"surface": "d1", "root": "/projects/p", "plugin": "term"}),
+        ])
+    );
+}
+
 /// An adopted session keeps the input that its entry lists, as it keeps its params, and an entry without input has the default input
 /// `{steer: "\r"}`, which the service lists for a session whose open declared none
 /// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
