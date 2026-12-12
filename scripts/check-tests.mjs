@@ -431,6 +431,44 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2067",
+    implementation: [
+      { file: "packages/workbench/notices.js", symbol: "  const originShows = new Map();" },
+      { file: "packages/workbench-gpuikit/src/tab_errors.rs", symbol: "    pub fn set_tab_error(&mut self, tab: &str, error: Option<TabError>) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/notices-store.test.mjs", id: "two origins merged into one notice redraw their own unchanged text without a log line, a count or a change" },
+      { file: "packages/workbench/test/notices-store.test.mjs", id: "a watcher that shows every origin again at each change ends after one pass" },
+      { file: "packages/workbench-gpuikit/tests/tab_errors_test.rs", id: "a_tab_error_writes_its_record_once_per_text" },
+    ],
+    expected: "A redraw of a tab error with the same kind, title and origin text changes nothing, logs no additional error, and returns each origin's own text; gpuikit writes each tab error record once per text.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2066",
+    implementation: [
+      { file: "packages/plugin-api/view.js", symbol: "function nonFinite(value, path) {" },
+      { file: "packages/native/src/platform/darwin/json_write.m", symbol: "NSData *sp_json_data(id value, NSJSONWritingOptions options, NSString **reason) {" },
+      { file: "packages/native/src/platform/linux/document_region.c", symbol: "static void viewMessaged(WebKitUserContentManager *manager, WebKitJavascriptResult *result, gpointer data) {" },
+      { file: "packages/host/go/src/platform/json_write.go", symbol: "func WriteJSON(value any) ([]byte, error) {" },
+      { file: "packages/host/rust/src/json_write.rs", symbol: "pub fn write_json<T: Serialize + ?Sized>(value: &T) -> Result<Vec<u8>, String> {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view.test.mjs", id: "the channel refuses a message with a number that JSON cannot carry before it posts it" },
+      { file: "packages/plugin-api/test/view.test.mjs", id: "a call whose params hold a number that JSON cannot carry fails without being posted" },
+      { file: "packages/plugin-api/test/view.test.mjs", id: "a command whose result holds a number that JSON cannot carry replies with the refusal as its error" },
+      { file: "packages/native/tests/platform/darwin/json_write_test.m", id: "an infinite number is refused with its path" },
+      { file: "packages/native/tests/platform/darwin/view_channel_test.m", id: "a view message with an infinite number is refused with its path" },
+      { file: "packages/native/tests/platform/linux/view_channel_test.c", id: "a message with Infinity is refused with its path and its view" },
+      { file: "packages/host/go/src/platform/json_write_test.go", id: "TestWriteJSONRefusesANumberJSONCannotCarryWithItsPath" },
+      { file: "packages/host/go/src/exposure_webviews_test.go", id: "TestSnapshotRefusesAnOriginThatJSONCannotCarry" },
+      { file: "packages/host/go/src/platform/windows/devtools_input_test.go", id: "TestCallRefusesParametersThatJSONCannotCarry" },
+      { file: "packages/host/rust/src/json_write_test.rs", id: "a_json_write_refuses_a_number_json_cannot_carry_with_its_path" },
+    ],
+    expected: "NaN, Infinity and -Infinity are refused with their JSON paths by every shipped host writer and view channel, never converted to null or raised as a process-ending exception, and any refused page call or reply receives its refusal.",
+    levels: ["unit", "application"],
+  },
+  {
     id: "F2042-5-4",
     implementation: [
       { file: "packages/host/gpuikit/src/platform/darwin/top_layer.rs", symbol: "fn next_step(view_present: bool, opening: bool, items_empty: bool) -> Step {" },
