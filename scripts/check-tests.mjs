@@ -431,6 +431,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2176-6",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "function checkAccountProviders(at, providers, kinds) {" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func checkAccountProviders(at string, raw any, kinds map[string]bool) error {" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_account_providers(at: &str, raw: &Value, kinds: &BTreeSet<String>) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "test(`manifest validation ${testCase.id}`" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "The plugin-api, Go and Rust manifest readers accept valid accounts.providers declarations and return the specified error for each invalid provider or model mapping form.",
+    levels: ["unit"],
+  },
+  {
     id: "F2174",
     implementation: [
       { file: "scripts/check-components.mjs", symbol: "export function auditRepository(root = ROOT) {" },
