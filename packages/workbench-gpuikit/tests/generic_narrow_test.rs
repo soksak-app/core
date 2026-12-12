@@ -107,15 +107,21 @@ fn a_generic_text_without_expose_draws_without_an_element_name(app: &mut TestApp
         read_font_families(cx);
     });
     let binder = Rc::new(Binder::default());
-    let (_, cx): (_, &mut VisualTestContext) = app.add_window_view({
-        let binder = binder.clone();
-        move |_, _| {
-            Root::new(binder.clone()).child(
+    struct UnnamedText {
+        binder: Rc<Binder>,
+    }
+    impl Render for UnnamedText {
+        fn render(&mut self, _: &mut Window, _: &mut gpui_kit::Context<Self>) -> impl IntoElement {
+            Root::new(self.binder.clone()).part(
                 soksak_workbench_gpuikit::components_generic::GenericText::new(
                     "room", false, false, "default", "default", "regular", look(),
-                ).named(&binder, ""),
+                ).named(&self.binder, ""),
             )
         }
+    }
+    let (_, cx): (_, &mut VisualTestContext) = app.add_window_view({
+        let binder = binder.clone();
+        move |_, _| UnnamedText { binder }
     });
     for _ in 0..3 {
         cx.run_until_parked();
