@@ -386,6 +386,9 @@ func TestTheUndoOfANewProjectOverrideResetsIt(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.settle()
 	f.run("core.settings.open", nil)
+	// The toast follows the values that the tab shows (docs/spec/settings.md#saving-and-undo), so the tab shows the project scope, whose
+	// value the change overrides.
+	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
 	overridden := func() []string {
 		return status[struct {
 			Overridden []string `json:"overridden"`

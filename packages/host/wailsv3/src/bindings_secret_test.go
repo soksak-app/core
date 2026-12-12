@@ -15,7 +15,7 @@ func TestTheSecretHostCallsAreMethodsOfTheBoundHost(t *testing.T) {
 	if _, err := NewBindings(&host.Host{}); err != nil {
 		t.Fatal(err)
 	}
-	for _, method := range []string{"SecretSet", "SecretGet", "SecretDelete"} {
+	for _, method := range []string{"SecretSet", "SecretGet", "SecretDelete", "AccountKeySet", "AccountKeyGet", "AccountKeyDelete"} {
 		if _, ok := reflect.TypeOf(&host.Host{}).MethodByName(method); !ok {
 			t.Fatalf("the host has no method %s for the secret host call", method)
 		}

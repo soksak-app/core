@@ -1952,6 +1952,107 @@
       }
     },
     {
+      "name": "settingsAccountKey",
+      "family": "settings",
+      "summary": "the key of an account of a custom provider: its masked field, which fills the line, and its buttons Set and Clear u-4 apart, centred on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account-key"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountModels",
+      "family": "settings",
+      "summary": "the model mapping of an account of a custom provider, one column of its rows and the button + 모델 u-2 apart, at the start of the column",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "align": "start",
+        "gap": "u-2",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account-models"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountModel",
+      "family": "settings",
+      "summary": "one row of the model mapping of an account (.set-account-model): its alias select or field in settingsAccountKindBox, its model field, which fills the line, and its remove button u-2 apart, centred on one line, named by its element and its row number",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account-model"
+        }
+      }
+    },
+    {
       "name": "settingsSetNew",
       "family": "settings",
       "summary": "the line of the button New set under the set cards, which keeps the button at its own width at the start of the line",

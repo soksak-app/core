@@ -728,7 +728,9 @@ export function installSettingsTab(sink) {
   registry.command("core.settings-tab.account-kind", ({ plugin, kind }) => {
     requireOpen();
     accountPlugin(plugin);
-    if (!pluginAccounts(plugin).accounts.kinds.some((item) => item.value === kind)) throw invalid(`account kind ${kind} is not declared`);
+    const { kinds, providers = [] } = pluginAccounts(plugin).accounts;
+    // The select lists the kinds and then the providers (docs/spec/plugins.md#accounts).
+    if (!kinds.some((item) => item.value === kind) && !providers.some((item) => item.id === kind)) throw invalid(`account kind ${kind} is not declared`);
     setDraft(plugin, { kind });
     draw();
   });

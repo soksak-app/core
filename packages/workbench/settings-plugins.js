@@ -687,7 +687,7 @@ function accountRows(plugin, listed, commands) {
     else hideTabError(where);
   }
   const { rows, fresh, error, help } = accountList({
-    plugin, accounts: listed, kinds: declared.kinds, commands, params: (account) => ({ plugin, id: account.id }), draft: { id: draft.id, kind: draft.kind },
+    plugin, accounts: listed, kinds: declared.kinds, providers: declared.providers ?? [], commands, params: (account) => ({ plugin, id: account.id }), draft: { id: draft.id, kind: draft.kind },
   });
   // The error of the identifier goes through the error display path, which records it once when it appears (docs/spec/settings.md#controls).
   if (error !== null) showTabError(`settings account-id:${plugin}`, error);

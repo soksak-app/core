@@ -43,7 +43,11 @@ fn main() {
         name: "cases",
         fields: &["caller", "started", "params", "error", "reads", "env"],
     }];
-    let trials = match load(PATH, &lists, &["settings", "keychain"]) {
+    let trials = match load(
+        PATH,
+        &lists,
+        &["settings", "keychain", "accounts", "accountKeys"],
+    ) {
         Ok(file) => {
             let file = Arc::new(file);
             let mut trials: Vec<Trial> = (0..file.cases.len())
@@ -71,18 +75,37 @@ fn main() {
     libtest_mimic::run(&arguments, trials).exit();
 }
 
-/// Host is the host of a test: each call of the window but `log` in order, the events that the window wrote through `log`, and the
-/// answers of the keychain of the case file by setting.
+/// Host is the host of a test: each call of the window but `log` in order, the events that the window wrote through `log`, the
+/// answers of the keychain of the case file by setting, the answers of `accountKeyGet` by item `<plugin>/account/<id>`, and the
+/// account records of the plugin keys.
 #[derive(Default)]
 struct Host {
     calls: Vec<(String, Value)>,
     events: Vec<Value>,
     keychain: Map<String, Value>,
+    account_keys: Map<String, Value>,
+    records: Vec<Value>,
 }
 
 type Shared = Arc<Mutex<Host>>;
 
-/// manifest returns the plugin keys, whose settings are the settings of the case file.
+/// records returns the account records of the plugin keys from the accounts of the case file: `{id, kind}` for an account of a kind
+/// and `{id, kind, models: []}` for an account of a custom provider ([custom providers](../../../docs/spec/plugins.md#custom-providers)).
+fn records(file: &CaseFile) -> Result<Vec<Value>, String> {
+    let accounts = file.shared["accounts"]
+        .as_array()
+        .ok_or("the accounts of the case file are not a list")?;
+    Ok(accounts
+        .iter()
+        .map(|account| match account["provider"].is_null() {
+            true => json!({"id": account["id"], "kind": account["kind"]}),
+            false => json!({"id": account["id"], "kind": account["kind"], "models": []}),
+        })
+        .collect())
+}
+
+/// manifest returns the plugin keys, whose settings are the settings of the case file and whose accounts declare the kind claude and
+/// the providers of the accounts of the case file.
 fn manifest(file: &CaseFile) -> Result<Value, String> {
     let settings = file.shared["settings"]
         .as_array()
@@ -101,9 +124,31 @@ fn manifest(file: &CaseFile) -> Result<Value, String> {
             }
         })
         .collect();
+    let accounts = file.shared["accounts"]
+        .as_array()
+        .ok_or("the accounts of the case file are not a list")?;
+    let providers: Vec<Value> = accounts
+        .iter()
+        .filter_map(|account| account["provider"].as_str())
+        .map(|provider| {
+            let interface = match provider.ends_with("codex") {
+                true => "codex",
+                false => "claude",
+            };
+            json!({"id": provider, "label": provider, "interface": interface, "base": "https://gateway.example"})
+        })
+        .collect();
+    let program = json!({"program": "plugin:bin/account", "args": [{"pattern": "[a-z-]+"}, {"pattern": ".+"}]});
     Ok(json!({
         "id": "keys",
         "name": "Keys",
+        "accounts": {
+            "kinds": [{"value": "claude", "label": "Claude"}, {"value": "codex", "label": "Codex"}],
+            "programs": {"status": "status", "login": "login", "logout": "logout"},
+            "providers": providers,
+        },
+        "programs": {"status": program, "login": program, "logout": program},
+        "data": {"accounts": {"scope": "plugin", "default": [], "schema": {"type": "array"}}},
         "settings": [{
             "id": "main",
             "label": "키",
@@ -137,9 +182,8 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     match name {
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
-        "workspace" if argument["kind"] == "snapshot" => {
-            Ok(json!({"projects": [], "common": {}, "pluginData": {}}))
-        }
+        "workspace" if argument["kind"] == "snapshot" => Ok(json!({"projects": [], "common": {},
+            "pluginData": {"keys": {"accounts": {"format": 1, "value": host.records}}}})),
         "viewSourceOrigins" => Ok(json!({"floor": 0, "views": {}})),
         "sidecarSend" | "viewSidecarSend" => match body["operation"].as_str() {
             Some("open") => {
@@ -151,6 +195,19 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
             }
             _ => Ok(json!({"session": body["session"]})),
         },
+        // The key of an account answers as the host answers accountKeyGet: the entry of the case file, or no stored key.
+        "accountKeyGet" => {
+            let item = format!(
+                "{}/account/{}",
+                argument["plugin"].as_str().unwrap_or_default(),
+                argument["id"].as_str().unwrap_or_default()
+            );
+            Ok(host
+                .account_keys
+                .get(&item)
+                .cloned()
+                .unwrap_or(json!({"found": false, "value": ""})))
+        }
         "secretGet" => {
             let setting = format!(
                 "{}.{}",
@@ -241,6 +298,24 @@ fn calls(host: &Shared, name: &str) -> Vec<Value> {
         .collect()
 }
 
+/// reads returns the keychain reads of the window in their order: a read of a secret setting as `<plugin>.<key>` and a read of the key
+/// of an account with `accountKeyGet` as `<plugin>/account/<id>`, as the case file names them.
+fn reads(host: &Shared) -> Vec<Value> {
+    host.lock()
+        .expect("the host")
+        .calls
+        .iter()
+        .filter_map(|(name, argument)| {
+            let text = |member: &str| argument[member].as_str().unwrap_or_default().to_string();
+            match name.as_str() {
+                "secretGet" => Some(json!(format!("{}.{}", text("plugin"), text("key")))),
+                "accountKeyGet" => Some(json!(format!("{}/account/{}", text("plugin"), text("id")))),
+                _ => None,
+            }
+        })
+        .collect()
+}
+
 /// opened returns a new host with the keychain of file, and opens the window and, from the owner, ses-plain, a session that starts at
 /// once, and ses-1, a deferred session with the env API_TOKEN of its open.
 fn opened<'a>(
@@ -252,7 +327,15 @@ fn opened<'a>(
         .as_object()
         .cloned()
         .ok_or("the keychain of the case file is not an object")?;
+    host.lock().expect("the host").account_keys = file.shared["accountKeys"]
+        .as_object()
+        .cloned()
+        .ok_or("the account keys of the case file are not an object")?;
+    host.lock().expect("the host").records = records(file)?;
     let (shell, cx) = open(app, file, host.clone())?;
+    // The window reads the plugin keys, which hold the account records of keys, from the snapshot.
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.read_workspace(cx)));
+    redraw(cx);
     let size = json!({"width": 640.0, "height": 384.0, "scale": 2.0});
     for params in [
         json!({"plugin": "term", "size": size}),
@@ -289,7 +372,7 @@ fn answered(file: &CaseFile, case: &Case) -> Result<(), String> {
         Some("consumer") => CONSUMER,
         other => return Err(format!("unknown caller {other:?}")),
     };
-    let reads_before = calls(&host, "secretGet").len();
+    let reads_before = reads(&host).len();
     let sent_before = calls(&host, "sidecarSend").len();
     let params = case.fields["params"].clone();
     let answer = call(&shell, cx, &host, caller, "core.session.secrets", params)?;
@@ -300,16 +383,7 @@ fn answered(file: &CaseFile, case: &Case) -> Result<(), String> {
     if answer != expected {
         return Err(format!("the answer is {answer:?}, not {expected:?}"));
     }
-    let reads: Vec<Value> = calls(&host, "secretGet")[reads_before..]
-        .iter()
-        .map(|argument| {
-            json!(format!(
-                "{}.{}",
-                argument["plugin"].as_str().unwrap_or_default(),
-                argument["key"].as_str().unwrap_or_default()
-            ))
-        })
-        .collect();
+    let reads: Vec<Value> = reads(&host)[reads_before..].to_vec();
     if json!(reads) != case.fields["reads"] {
         return Err(format!(
             "the window read {reads:?}, not {}",
@@ -373,7 +447,7 @@ fn refused_shapes(file: &CaseFile) -> Result<(), String> {
         ),
         (json!({"session": "ses-missing", "secrets": [null]}), shape),
         (
-            json!({"session": "ses-missing", "secrets": [{"name": "A", "plugin": "keys"}]}),
+            json!({"session": "ses-missing", "secrets": [{"name": "A", "key": "token"}]}),
             shape,
         ),
     ] {
@@ -389,7 +463,7 @@ fn refused_shapes(file: &CaseFile) -> Result<(), String> {
             return Err(format!("{params} answered {answer:?}, not {refusal}"));
         }
     }
-    if !calls(&host, "secretGet").is_empty() || calls(&host, "sidecarSend").len() != sent_before {
+    if !reads(&host).is_empty() || calls(&host, "sidecarSend").len() != sent_before {
         return Err("a refused shape read the keychain or sent a message".to_string());
     }
     Ok(())

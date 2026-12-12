@@ -115,6 +115,22 @@ test("the transcript writes the value of a secret host call as the secret mark",
   ]);
 });
 
+// The key of an account of a custom provider is a secret value too: accountKeySet carries it and accountKeyGet answers it
+// (docs/spec/native-surfaces.md#account-runs).
+test("the transcript writes the account key of accountKeySet and accountKeyGet as the secret mark", async () => {
+  const sent = [];
+  const transcript = createTranscript(async (line) => { sent.push(line); });
+  transcript.set(true);
+  transcript.record("accountKeySet", { plugin: "agents", id: "mesh", value: "fake-key-0000" }, Promise.resolve(null));
+  transcript.record("accountKeyGet", { plugin: "agents", id: "mesh" }, Promise.resolve({ found: true, value: "fake-key-0000" }));
+  await drained();
+  await transcript.idle();
+  assert.deepEqual(sent, [
+    'host accountKeySet {"plugin":"agents","id":"mesh","value":"<secret>"} -> null',
+    'host accountKeyGet {"plugin":"agents","id":"mesh"} -> {"found":true,"value":"<secret>"}',
+  ]);
+});
+
 test("the transcript writes the env of an owned session open body as the secret mark", async () => {
   const sent = [];
   const transcript = createTranscript(async (line) => { sent.push(line); });

@@ -128,14 +128,27 @@ func TestTheFocusShowsTheCloseButtonOfTheColumn(t *testing.T) {
 	f.settle()
 	f.tester.Move(600, 400)
 	f.tester.Frame()
-	mark := f.box("core.project-tab.close", first)
-	x, y := mark.X+mark.W/2, mark.Y+mark.H/2 // The middle of the mark, which the ring around the button does not reach.
-	before := f.pixelOf(x, y)
+	mark, tab := f.box("core.project-tab.close", first), f.box("core.project-tab", first)
+	// The points of the box of the button that differ from the chip, which the glyph ✕ draws; its middle point can fall between its strokes.
+	drawn := func() int {
+		chip, count := f.pixelOf(tab.X+2, tab.Y+tab.H/2), 0
+		for y := mark.Y; y < mark.Y+mark.H; y++ {
+			for x := mark.X; x < mark.X+mark.W; x++ {
+				if f.pixelOf(x, y) != chip {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	if hidden := drawn(); hidden != 0 {
+		t.Fatalf("the close button draws %d points while the pointer is off its tab and the tab has no focus", hidden)
+	}
 	f.run("core.focus.set", map[string]any{"name": "core.project-tab.close", "index": 0})
 	f.tester.Key(0, ui.KeyTab)
 	f.tester.Key(ui.Shift, ui.KeyTab)
 	f.settle()
-	if f.pixelOf(x, y) == before {
+	if drawn() == 0 {
 		t.Fatal("the focus did not show the close button")
 	}
 }
