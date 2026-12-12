@@ -136,6 +136,7 @@ named! {
         TabKeep = "core.tab.keep",
         TabMenu = "core.tab.menu",
         LayersWaiting = "core.layers.waiting",
+        LayersFolded = "core.layers.folded",
         TabRole = "core.tab.role",
         TabRoleConfirm = "core.tab.role.confirm",
         TabRead = "core.tab.read",

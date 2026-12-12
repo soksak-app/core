@@ -19,7 +19,7 @@ test("the status bar draws one plugin icon and activity for each layer", () => {
 
   // The layers are the list value layers of the work status bar, whose slot of each draws a layer button of each (F1983-2).
   createWorkStatusBar(root, {
-    values: () => ({ project: "", cards: 0, theme: "t", mode: "m", settingsKey: "", ...statusLayers(layers) }),
+    values: () => ({ project: "", cards: 0, theme: "t", mode: "m", settingsKey: "", folds: [], ...statusLayers(layers) }),
     bind: (element, command, params) => {
       element.dataset.command = command;
       element.dataset.params = JSON.stringify(params);

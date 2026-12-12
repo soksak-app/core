@@ -12,6 +12,7 @@ function tokensOf(kinds) {
   const names = new Set(["bw"]);
   const add = (look) => {
     for (const key of ["gap", "minHeight", "minWidth"]) if (typeof look[key] === "string") names.add(look[key]);
+    // default: a look of no padding names no padding token.
     for (const side of look.padding ?? []) names.add(side);
   };
   for (const kind of Object.values(kinds)) {
@@ -28,6 +29,7 @@ const tokens = new WeakMap();
 /** The engine of the page: the module layout.wasm beside this file, instantiated once. */
 let engine = null;
 export function specLayoutEngine(url = new URL("./layout.wasm", import.meta.url)) {
+  // default: the page fetches the engine once, so a later call takes the first one.
   engine ??= fetch(url).then((response) => {
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     return response.arrayBuffer();
@@ -105,6 +107,7 @@ function measureLeaves(leaves, widths) {
 /** The width of the left and top border of el, which an absolute child is placed inside. */
 function borderOf(el) {
   const style = el.ownerDocument.defaultView.getComputedStyle(el);
+  // default: a side of no border has the width 0.
   return [Number.parseFloat(style.borderLeftWidth) || 0, Number.parseFloat(style.borderTopWidth) || 0];
 }
 
@@ -124,6 +127,7 @@ export function specPlace(solver, root, nodes, placed) {
   let answer = solver.solve({ drawn, seat, lengths, measure });
   if (answer.error !== undefined) return answer;
   // A leaf whose height follows its width takes the height of its box at the width of its rect.
+  // default: a leaf that the engine gives no rect is measured again at no width.
   const widths = new Map(leaves.map(([path]) => [path, answer.rects[path]?.w ?? 0]));
   const again = measureLeaves(leaves, widths);
   if (leaves.some(([path]) => again[path][1] !== measure[path][1])) {
@@ -136,6 +140,7 @@ export function specPlace(solver, root, nodes, placed) {
     const rect = answer.rects[path];
     if (rect === undefined) continue;
     const holder = holderOf(el, root, holders);
+    // default: the root, path "", has no rect of the engine and stands at the origin of its own box.
     const at = answer.rects[holder.path] ?? { x: 0, y: 0 };
     const [left, top] = borderOf(holder.el);
     const width = `${rect.w}px`;

@@ -18,7 +18,7 @@ function build(values) {
   const root = document.getElementById("bar");
   const bar = createWorkStatusBar(root, {
     values: () => ({ project: values.project?.title ?? "", cards: values.cards, theme: values.theme, mode: values.mode,
-      settingsKey: shortcutText("core.settings.open") ?? "", layers: [], rooms: [] }),
+      settingsKey: shortcutText("core.settings.open") ?? "", layers: [], folds: [], rooms: [] }),
     bind: () => {},
   });
   const texts = () => [...root.querySelectorAll(".statusbar__item")].filter((item) => !item.hidden).map((item) => item.textContent);
@@ -83,7 +83,7 @@ function layerBar() {
   // The page folds core.layers into the buttons of the layers and the waiting buttons of the rooms (statusLayers, F1983-2).
   let layers = [];
   const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "",
-    ...statusLayers(layers) }), bind });
+    folds: [], ...statusLayers(layers) }), bind });
   bar.draw(true);
   return { root, bound, icons: { draw(next) { layers = next; bar.draw(true); } } };
 }

@@ -385,17 +385,31 @@ const goCursor = (value) => (value === "default" ? "ui.CursorDefault" : "ui.Curs
 const rustCursor = (value) => (value === "default" ? ".cursor(gpui_kit::CursorStyle::Arrow)" : ".cursor_not_allowed()");
 // The icon parameter of an icon child is optional, so the child draws its icon only while the icon has a value (F1987-7.102).
 const optionalIcon = (component, child) => component.params.find((param) => param.name === child.icon)?.optional === true;
+/** The modifier of a button that cuts the label text child at a width step (look.label), or undefined. */
+const labelCut = (component) => (component.modifiers ?? []).find((modifier) => modifier.look.label !== undefined);
+/** Whether child is the text child of the label of a button that a modifier cuts. */
+const cutsChild = (component, child) => child.kind === "text" && child.text === component.parts.text && labelCut(component) !== undefined;
 // The flag of the modifier that draws no text child: a modifier with textAs label hides the text of a button of children (F1987-7.104).
 const textAsFlag = (component) => (component.modifiers ?? []).find((modifier) => modifier.textAs !== undefined)?.modifier;
+// The condition of the modifier of textAs label in each language: its flag, or its choice at its value, as a status layer button draws
+// only its icon in the form icon (docs/spec/plugins.md#layers, Status bar overflow).
+const textAsWhen = (component) => {
+  const modifier = (component.modifiers ?? []).find((each) => each.textAs !== undefined);
+  if (modifier === undefined) return undefined;
+  if (modifier.value === undefined) return { js: modifier.modifier, go: modifier.modifier, rust: `self.${rustSnake(modifier.modifier)}` };
+  const value = JSON.stringify(modifier.value);
+  return { js: `${modifier.modifier} === ${value}`, go: `${modifier.modifier} == ${value}`, rust: `&*self.${rustSnake(modifier.modifier)} == ${value}` };
+};
 const hiddenText = (component, lines, indent) => {
-  const flag = textAsFlag(component);
-  if (flag === undefined) return lines;
-  return lines.flatMap((line) => (line.startsWith(`${indent}ui.Text(`) ? [`${indent}if !${flag} {`, `${indent}\t${line.slice(indent.length)}`, `${indent}}`] : [line]));
+  const when = textAsWhen(component);
+  if (when === undefined) return lines;
+  const not = /^\w+$/.test(when.go) ? `!${when.go}` : when.go.replace(" == ", " != ");
+  return lines.flatMap((line) => (line.startsWith(`${indent}ui.Text(`) ? [`${indent}if ${not} {`, `${indent}\t${line.slice(indent.length)}`, `${indent}}`] : [line]));
 };
 // The tooltip lines of a pressed element in mygo: an optional title while it is given, and the text of the part while the flag of a
 // modifier of textAs label hides that text, as the page sets the title of an icon-only button to its label (F1987-47.10).
 const goTitleLines = (component, title, local, indent) => {
-  const flag = textAsFlag(component);
+  const flag = textAsWhen(component)?.go;
   const label = component.parts?.text;
   if (flag !== undefined && label !== undefined) {
     const lines = [`${indent}if ${flag} {`, `${indent}\t${local}.Tooltip(${label})`];
@@ -3807,7 +3821,7 @@ export function readSpec(spec, declaration) {
       }
       for (const key of Object.keys(modifier.look)) {
         // A modifier of a field may color the ring of its focus, as the invalid field rings in no (F1987-6.38).
-        if (key === "slot" || key === "wrap" || (key === "ring" && kind === "field")) continue;
+        if (key === "slot" || key === "wrap" || key === "label" || (key === "ring" && kind === "field")) continue;
         // writing vertical stacks the label of a button of children one character per line and lays the children in a column, as the
         // edge of a hidden side stands on its left or right side (F1987-42.20).
         if (key === "writing") {
@@ -3826,7 +3840,16 @@ export function readSpec(spec, declaration) {
       // A modifier aligns the part itself, as the room ends the bubble of its owner (F1987-6.84); a row draws no modifier.
       selfAlign(where, modifier.look);
       // The width fill is the width of the container, which a modifier takes beside the width steps.
-      const { background, border, size, height, square, slot, ring, alignSelf, wrap, writing, ...placed } = modifier.look;
+      // label: the width step w- at which the label text child of a button of children is cut, as the status bar cuts the title of
+      // a layer button (docs/spec/plugins.md#layers, Status bar overflow).
+      if (modifier.look.label !== undefined) {
+        if (!(steps.has(modifier.look.label) && modifier.look.label.startsWith("w-"))) refuse(name, `${where} label ${modifier.look.label} is no width step w- of the scale`);
+        if (kind !== "button" || !(childrenOf(component) ?? []).some((child) => child.kind === "text" && child.text === component.parts.text && child.look.wrap === "ellipsis")) {
+          refuse(name, `${where} label needs a button whose text child of its label is cut at its end`);
+        }
+        if ((component.modifiers ?? []).filter((each) => each.look.label !== undefined).length > 1) refuse(name, `${where} label is the cut of one modifier only`);
+      }
+      const { background, border, size, height, square, slot, ring, alignSelf, wrap, writing, label: _label, ...placed } = modifier.look;
       // The place that a holder gives the part, fixed and a margin of one to four sides of steps u- or chrome metrics (F1987-45.39); the
       // loop above refuses both on any other modifier.
       const { fixed, margin, ...rest } = placed;
@@ -3979,7 +4002,7 @@ const BAR_VALUE_KINDS = Object.freeze(["text", "number", "flag", "list"]);
 /** The kinds of the fields of an item of a list value of a bar. */
 const BAR_FIELD_KINDS = Object.freeze(["text", "number", "flag"]);
 /** The parameter kinds of a part that a slot of each fills from the fields of an item. */
-const EACH_PARAM_KINDS = Object.freeze(["element", "text", "svg", "item", "flag"]);
+const EACH_PARAM_KINDS = Object.freeze(["element", "text", "svg", "item", "flag", "choice"]);
 /** The part kinds that a slot of a bar draws: a text, a button of a label and a space. */
 const SLOT_KINDS = Object.freeze(["text", "button", "space"]);
 /** The parameter kinds of a part that a slot fills: its element name, its texts and its colors. */
@@ -4326,11 +4349,16 @@ function pageEachSlot(slot, before) {
     const text = (childrenOf(of) ?? []).findIndex((child) => child.kind === "text" && child.text === of.parts.text);
     const label = `${of.parts.text}Text`;
     const activity = pageEachTemplate(slot.mark.activity);
+    // A part that hides its text by a modifier of textAs label names itself by its title, and its icon of the activity stands last.
+    const hidden = textAsFlag(of) !== undefined;
+    const name = hidden ? `(${label}?.textContent ?? part.title)` : `${label}.textContent`;
     lines.push(
-      `          const ${label} = part.children[${text}];`,
+      ...(hidden ? ["          // default: a part whose modifier hides its text has no text child, so its icon of the activity stands last."] : []),
+      `          const ${label} = part.children[${text}]${hidden ? " ?? null" : ""};`,
       "          // default: an item without an activity draws no activity icon.",
       `          drawActivity(part, ${label}, ${activity} || null, ${JSON.stringify(slot.mark.name)});`,
-      `          part.setAttribute("aria-label", ${activity} ? \`\${declaration.activities[${activity}]} \${${label}.textContent}\` : ${label}.textContent);`,
+      ...(hidden ? ["          // default: a part without its text child is named by its title, which the modifier sets to its label."] : []),
+      `          part.setAttribute("aria-label", ${activity} ? \`\${declaration.activities[${activity}]} \${${name}}\` : ${name});`,
     );
   }
   if (slot.command !== undefined) {
@@ -10474,7 +10502,7 @@ function pageTextFactory(component, kit = false) {
     // An svg child is an svg of the view box of its box, 0 0 16 16 when it names none, that holds the elements of its parameter; a named
     // child carries its element name.
     lines.push(...pageChildNodes(component, childrenOf(component), "el", false, kit));
-    if (textAsFlag(component) !== undefined) lines.push(`  if (${textAsFlag(component)}) {`, `    el.setAttribute("aria-label", ${component.parts.text});`, `    el.title = ${component.parts.text};`, "  }");
+    if (textAsFlag(component) !== undefined) lines.push(`  if (${textAsWhen(component).js}) {`, `    el.setAttribute("aria-label", ${component.parts.text});`, `    el.title = ${component.parts.text};`, "  }");
   } else if (component.look.breaks === "keep") {
     // A text that keeps its breaks is one paragraph, which holds no blank line: each line without the space at its ends and with one
     // space between words, and no empty line (F1987-7.29).
@@ -10549,9 +10577,15 @@ function pageChildNodes(component, list, holder, row, kit = false) {
     // A named part of an item is keyed by the item, as mygo keys it Exposed{Name, Item} and gpuikit records it in its Bound (F2117).
     if (child.name !== undefined && !kit) for (const param of paramsOf(component, "item")) lines.push(`  ${node(child)}.dataset.key = ${param.name};`);
     lines.push(child.kind === "svg" ? `  ${node(child)}.innerHTML = ${child.svg};` : `  ${node(child)}.textContent = ${child.text};`);
-    if (icons) lines.push(textAsFlag(component) !== undefined && child.kind === "text" ? `  if (!${textAsFlag(component)}) ${holder}.append(${node(child)});` : `  ${holder}.append(${node(child)});`);
+    if (icons) lines.push(textAsFlag(component) !== undefined && child.kind === "text" ? `  if (!${/^\w+$/.test(textAsWhen(component).js) ? textAsWhen(component).js : `(${textAsWhen(component).js})`}) ${holder}.append(${node(child)});` : `  ${holder}.append(${node(child)});`);
   }
-  if (!icons) lines.push(`  ${holder}.append(${list.map(node).join(", ")});`);
+  // A text child that a modifier of textAs label hides is appended only while the modifier is off, as the icon path appends it.
+  const hides = (child) => textAsFlag(component) !== undefined && child.kind === "text";
+  if (!icons && list.some(hides)) {
+    const when = /^\w+$/.test(textAsWhen(component).js) ? textAsWhen(component).js : `(${textAsWhen(component).js})`;
+    lines.push(`  ${holder}.append(${list.filter((child) => !hides(child)).map(node).join(", ")});`);
+    for (const child of list.filter(hides)) lines.push(`  if (!${when}) ${holder}.append(${node(child)});`);
+  } else if (!icons) lines.push(`  ${holder}.append(${list.map(node).join(", ")});`);
   return lines;
 }
 
@@ -11878,6 +11912,13 @@ function pageTextRules(component) {
   }
   // Each child draws its text in its own look, its color or that of the button, and a child placed at the end takes the free space before it.
   rules.push(...pageChildRules(component, children ?? [], selector, false));
+  // The modifier of a cut label caps the text child of the label at its width step.
+  const cut = labelCut(component);
+  if (cut !== undefined) {
+    const each = overLooks(component).find((item) => item.look === cut.look);
+    const child = children.find((item) => cutsChild(component, item));
+    rules.push(`${selector}${each.page} .${childClass(component, child)}{max-width:var(--${cut.look.label})}`);
+  }
   const over = (look) => pageOver(component, look);
   // The modifiers draw before the states, so a state draws over a modifier.
   // The sizes of a modifier: the text size, the height of a text step and a space step, the padding, the width and a square box.
@@ -13181,12 +13222,22 @@ function goChildLines(component, child, indent, context) {
     const branches = ranges.map((range) => `if width > 0 && width < s.step(${JSON.stringify(range.below)}) {\n${indent}\t${local} = ${made(range.look.items?.[child.key])}\n${indent}}`);
     return [`${indent}var ${local} ui.Element`, `${indent}${branches.join(" else ")} else {\n${indent}\t${local} = ${made(undefined)}\n${indent}}`, `${indent}${local}.Children(func() {`, ...inner, `${indent}})`];
   }
+  // The text child of the label of a button whose modifier cuts it is at most the width step of that modifier while it holds.
+  const cut = cutsChild(component, child) ? overLooks(component).find((each) => each.look === labelCut(component).look) : undefined;
   const textOf = (text) => `ui.Text(${goChildAt(child, item)}, ${text})`
     + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, childTypeLook(context.holder, child.look, heldTypeKeys(component), component.surfaceFont), child.look.weight === undefined ? weightValue : undefined, context.sized, undefined, framed)}`
     + `.TextColor(${tint(child.look.color)})`;
   // A text while vertical draws one character per line, as the label of a left or right edge does (F1987-42.20).
   if (context.vertical !== undefined) return [`${indent}if ${context.vertical} {`, `${indent}\tfor _, r := range ${child.text} {`, `${indent}\t\t${textOf("string(r)")}`, `${indent}\t}`,
     `${indent}} else {`, `${indent}\t${textOf(child.text)}`, `${indent}}`];
+  if (cut !== undefined) {
+    // The cut label is a statement, so a modifier of textAs label that hides it holds the whole of it; hiddenText sees no ui.Text line.
+    const hidden = textAsWhen(component);
+    const inner = hidden === undefined ? indent : `${indent}\t`;
+    const block = [`${inner}${child.text}Text := ${textOf(child.text)}`, `${inner}if ${cut.go} {`,
+      `${inner}\t${child.text}Text.MaxWidth(${goLength(labelCut(component).look.label, framed)})`, `${inner}}`];
+    return hidden === undefined ? block : [`${indent}if ${/^\w+$/.test(hidden.go) ? `!${hidden.go}` : hidden.go.replace(" == ", " != ")} {`, ...block, `${indent}}`];
+  }
   return [`${indent}${textOf(child.text)}`];
 }
 
@@ -15997,8 +16048,11 @@ const rustTextCalls = (component, child, fill, holder = {}) => {
   const text = writing.length === 0 ? [`.child(self.${child.text}.clone())`]
     : [...writing.map((each) => `.when(${each.rust}, |text| text.children(self.${child.text}.chars().map(|c| div().child(c.to_string()))))`),
       `.when(!(${writing.map((each) => each.rust).join(" || ")}), |text| text.child(self.${child.text}.clone()))`];
+  // The text child of the label of a button whose modifier cuts it is at most the width step of that modifier while it holds.
+  const cut = cutsChild(component, child) ? overLooks(component).find((each) => each.look === labelCut(component).look) : undefined;
+  const capped = cut === undefined ? [] : [`.when(${cut.rust}, |text| text.max_w(self.look.step(${JSON.stringify(labelCut(component).look.label)})))`];
   return [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, childTypeLook(holder, child.look, heldTypeKeys(component), component.surfaceFont), ""),
-    ...(fill !== undefined && child.look.color === undefined ? [`.text_color(${fill})`] : []), ...text];
+    ...(fill !== undefined && child.look.color === undefined ? [`.text_color(${fill})`] : []), ...capped, ...text];
 };
 
 /**
@@ -17077,7 +17131,10 @@ function rustNamedIcon(component) {
     `        let image = crate::components::accessible(div().id(id), "img", self.${label}.clone())`,
     `            .tipped(self.${label}, self.look)`,
     `            .child(Icon::new(icon, size).text_color(color).drawn(${JSON.stringify(stroke)}));`,
-    "        Bound::new(self.binder, self.name, image).role(\"img\")",
+    // The icon is keyed by its holder, as mygo keys it Exposed{Name, Item} and the page sets data-key (F2117).
+    "        Bound::new(self.binder, self.name, image)",
+    "            .item(self.key)",
+    "            .role(\"img\")",
     "    }",
     "}",
   ].join("\n");
@@ -17498,10 +17555,10 @@ function rustTextComponent(component) {
   // The text of the part is the title while the flag of a modifier of textAs label hides it, as the page writes it (F1987-47.10).
   const textAs = textAsFlag(component);
   if (textAs !== undefined && component.parts?.text !== undefined && press) {
-    const flag = rustSnake(textAs);
+    const flag = textAsWhen(component).rust;
     const text = rustSnake(component.parts.text);
-    const tip = title?.optional ? `if self.${flag} { self.${text}.clone() } else { self.${title.name}.clone() }` : `self.${text}.clone()`;
-    const when = title?.optional ? `self.${flag} || !self.${title.name}.is_empty()` : `self.${flag}`;
+    const tip = title?.optional ? `if ${flag} { self.${text}.clone() } else { self.${title.name}.clone() }` : `self.${text}.clone()`;
+    const when = title?.optional ? `${flag} || !self.${title.name}.is_empty()` : flag;
     lines.push(`            .when(${when}, |${local}| {`, `                ${local}.tipped(${tip}, self.look.look())`, "            })");
   } else if (title?.optional) {
     const set = `${local}.tipped(self.${title.name}.clone(), self.look.look())`;
@@ -17748,10 +17805,11 @@ function rustTextComponent(component) {
       const textAs = textAsFlag(component);
       if (textAs !== undefined && child.kind === "text" && child.name === undefined) {
         const inner = `div()${calls.join("")}`;
-        const oneWhen = `            .when(!self.${rustSnake(textAs)}, |button| button.child(${inner}))${end}`;
+        const not = /^self\.\w+$/.test(textAsWhen(component).rust) ? `!${textAsWhen(component).rust}` : `${textAsWhen(component).rust.replace(" == ", " != ")}`;
+        const oneWhen = `            .when(${not}, |button| button.child(${inner}))${end}`;
         if (oneWhen.length <= 100 && inner.length <= 60) lines.push(oneWhen);
-        else if (inner.length <= 60) lines.push(`            .when(!self.${rustSnake(textAs)}, |button| {`, "                button.child(", `                    ${inner},`, "                )", `            })${end}`);
-        else lines.push(`            .when(!self.${rustSnake(textAs)}, |button| {`, "                button.child(", "                    div()", ...calls.map((call, index) => `                        ${call}${index === calls.length - 1 ? "," : ""}`), "                )", `            })${end}`);
+        else if (inner.length <= 60) lines.push(`            .when(${not}, |button| {`, "                button.child(", `                    ${inner},`, "                )", `            })${end}`);
+        else lines.push(`            .when(${not}, |button| {`, "                button.child(", "                    div()", ...calls.map((call, index) => `                        ${call}${index === calls.length - 1 ? "," : ""}`), "                )", `            })${end}`);
         return;
       }
       if (child.name !== undefined) {

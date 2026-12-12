@@ -720,6 +720,8 @@ type Shell struct {
 	scaleSteps scaleSteps
 	// background holds the program states of the tabs that hold a background session (background_programs_shell.go).
 	background backgroundPrograms
+	// statusFolds are the fold buttons that the status bar drew last, with the tabs of each (docs/spec/plugins.md#layers).
+	statusFolds []drawnFold
 	// toastStackHovered states whether the pointer or the focus was on a toast of the last draw, which spreads the deck form.
 	toastStackHovered bool
 	// toastScroll keeps the offset of the toast stack that scrolls, which starts at the newest toast (toastStack).

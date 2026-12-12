@@ -24,6 +24,7 @@ type workStatusBarValues struct {
 	mode        string
 	settingsKey string
 	layers      []workStatusBarLayersItem
+	folds       []workStatusBarFoldsItem
 	rooms       []workStatusBarRoomsItem
 }
 
@@ -35,6 +36,14 @@ type workStatusBarLayersItem struct {
 	icon     string
 	activity string
 	shown    bool
+	form     string
+}
+
+// workStatusBarFoldsItem is an item of the list folds of workStatusBarValues.
+type workStatusBarFoldsItem struct {
+	kind      string
+	label     string
+	attention bool
 }
 
 // workStatusBarRoomsItem is an item of the list rooms of workStatusBarValues.
@@ -65,11 +74,18 @@ func (s *Shell) workStatusBar(c *ui.Context, width, height, topLine float32, val
 			if activity == "" {
 				activity = "idle"
 			}
+			form := entry.form
+			if form == "" {
+				form = "title"
+			}
 			command := "core.layer.show"
 			if entry.shown {
 				command = "core.layer.hide"
 			}
-			s.statusLayerIcon(c, "core.statusbar.layer", command, label, entry.icon, "0 0 16 16", entry.tab, activity, map[string]string{"tab": entry.tab}, entry.shown)
+			s.statusLayerIcon(c, "core.statusbar.layer", command, label, entry.icon, "0 0 16 16", entry.tab, activity, map[string]string{"tab": entry.tab}, entry.shown, form)
+		}
+		for _, entry := range values.folds {
+			s.anchored("core.statusbar.fold/"+entry.kind, s.statusFold(c, "core.statusbar.fold", "core.layers.folded", entry.label, entry.kind, map[string]string{"kind": entry.kind}, entry.attention))
 		}
 		for _, entry := range values.rooms {
 			s.anchored("core.statusbar.waiting/"+entry.room, s.statusWaiting(c, "core.statusbar.waiting", "core.layers.waiting", "대기 "+strconv.Itoa(entry.count), entry.room, map[string]any{"room": optionalText(entry.room)}))
@@ -178,8 +194,9 @@ func (s *Shell) statusDot(c *ui.Context, state string) ui.Element {
 
 // statusLayerIcon draws the button for one layer in the status bar, with its plugin icon, title and declared activity, showing label in the
 // color muted. It presses the command command with params under the element name name.
-func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bounds, item, activity string, params any, pressed bool) ui.Element {
-	color, background := s.palette.Muted, ui.Color{}
+func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bounds, item, activity string, params any, pressed bool, form string) ui.Element {
+	form = s.choiceOr("statusLayerIcon", "form", form, "title", "title", "short", "icon")
+	color, background, pad := s.palette.Muted, ui.Color{}, [4]float32{0, 0, 0, 0}
 	if activity == "attention" {
 		color = s.palette.Focus
 	}
@@ -189,10 +206,16 @@ func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bound
 	if activity == "failed" {
 		color = s.palette.Fail
 	}
+	if form == "icon" {
+		pad = [4]float32{0, 0, 0, 0}
+	}
 	if pressed {
 		background = s.palette.Bg4
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Checked(pressed).AlignItems(ui.Center).Gap(s.step("u-2")).Padding(0, 0, 0, 0).Radius(s.step("r-2"))
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Checked(pressed).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-2")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.step("r-2"))
+	if form == "icon" {
+		button.Tooltip(label)
+	}
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
 	button.Height(s.metrics.buttonSmH)
 	// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html, status bar layer icon under the pointer).
@@ -207,7 +230,12 @@ func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bound
 				ui.Icon(c, svg).Size(s.metrics.statusbarText, s.metrics.statusbarText).TextColor(color)
 			}
 		})
-		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.statusbarText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
+		if form != "icon" {
+			labelText := ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.statusbarText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
+			if form == "short" {
+				labelText.MaxWidth(s.step("w-layer-short"))
+			}
+		}
 	})
 	return button
 }
@@ -237,3 +265,30 @@ func (s *Shell) statusWaiting(c *ui.Context, name, command, label, item string, 
 }
 
 // generated:end statusWaiting
+
+// generated:begin statusFold by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusFold draws the button of the folded layer buttons in the status bar, the running fold or the attention and running lump keyed by
+// its kind, whose press opens the list of them, with an outline in warn while it holds a layer that needs the person, showing label in the
+// color fg2. It presses the command command with params under the element name name.
+func (s *Shell) statusFold(c *ui.Context, name, command, label, item string, params any, attention bool) ui.Element {
+	color, background, edge := s.palette.Fg2, s.palette.Bg2, s.palette.Rule
+	if attention {
+		edge = s.palette.Warn
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Shrink(0).AlignItems(ui.Center).Padding(0, s.step("u-4"), 0, s.step("u-4")).Radius(s.step("r-2"))
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Height(s.metrics.buttonSmH)
+	// The hover draws the label in the token fg (docs/design/settings-projects-plugins.html, .sbar button:hover).
+	hovered := button.Hovered()
+	if hovered {
+		color = s.palette.Fg
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.statusbarText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
+	})
+	return button
+}
+
+// generated:end statusFold
