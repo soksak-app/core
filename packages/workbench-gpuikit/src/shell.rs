@@ -12448,8 +12448,11 @@ impl Render for Shell {
         let root = match !self.behind_read.is_empty() && model.settings.open && screen != Screen::Settings {
             true => root.part(Behind::new(
                 self.binder.clone(),
-                gpui_kit::point(px(0.), top),
-                gpui_kit::size(width, content),
+                Point::new(px(0.), top),
+                Size {
+                    width,
+                    height: content,
+                },
                 settings_tab_host(width, content, settings_tab_view::settings_tab(&page)),
             )),
             false => root,
