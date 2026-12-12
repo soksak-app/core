@@ -2,23 +2,25 @@
 // case with the generated factories into the generated root of a spec surface, as spec-host.js mounts it, seated in the slot of a content
 // card of the case size, and each named node must stand at the rect of its case within the tolerance. JSDOM has no layout, so the modules
 // of the page run in Google Chrome in headless mode, served from the repository on a loopback port with app.css, the chrome metrics, the
-// scale and the default theme tokens on the root, and the page writes the rect of each named element into the document it dumps. mygo
-// and gpuikit replay the same file. This test spawns Chrome.
+// scale and the default theme tokens on the root; the layout engine places the drawn tree as the spec host places it (spec-place.js), and
+// the page writes the rect of each named element into the document it dumps. mygo and gpuikit replay the same file. This test spawns
+// Chrome and cargo.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
+import { layoutWasm } from "../../../scripts/layout-wasm.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
 const CASES = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/spec-layout.json"), "utf8"));
 const BROWSER = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 // The profile of the browser lives in the build folder of the repository, which git ignores.
 const PROFILE = join(REPOSITORY, "build/spec-layout/profile");
-const TYPES = { ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html" };
+const TYPES = { ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html", ".wasm": "application/wasm" };
 
 // The document of the cases: it draws each case as the page draws a spec surface and writes the rects of its named elements. Its modules
 // resolve as in the page, with a runtime of no native host (test/fixtures/spec-layout-runtime).
@@ -30,6 +32,7 @@ addEventListener("error", (e) => { document.documentElement.dataset.failed = Str
 import { installChromeMetrics } from "/packages/workbench/chrome-metrics.js";
 import { cardBodyElement, cardFrameElement, cardHeadElement, cardSpecSurfaceElement, cardStatusElement } from "/packages/workbench/components-card.js";
 import { SpecDispatcher, SpecSurface } from "/packages/workbench/spec-surface.js";
+import { specLayoutEngine, specPlace } from "/packages/workbench/spec-place.js";
 import { generatedSpecKinds } from "/packages/workbench/spec-kinds.js";
 import { defaultTokens } from "/packages/workbench/theme-tokens.js";
 import cases from "/docs/spec/cases/spec-layout.json" with { type: "json" };
@@ -37,8 +40,10 @@ const root = document.documentElement;
 installChromeMetrics(root);
 for (const [name, value] of Object.entries(defaultTokens())) root.style.setProperty(name, value);
 const dispatcher = new SpecDispatcher("page", () => {}, generatedSpecKinds());
-const ctx = { report: () => {}, press: () => {}, select: () => {}, draft: () => {}, commit: () => {}, key: () => false };
+const solver = await specLayoutEngine("/build/spec-layout/layout.wasm");
+const placing = [];
 const cards = cases.cases.map((each, i) => {
+  const ctx = { report: () => {}, press: () => {}, select: () => {}, draft: () => {}, commit: () => {}, key: () => false, boxes: new Map() };
   const surface = new SpecSurface("probe", "tab-1", each.spec);
   surface.offer("ui.state", { surface: "tab-1", revision: 1, state: {}, lists: {} }, () => {});
   surface.frame();
@@ -52,18 +57,28 @@ const cards = cases.cases.map((each, i) => {
   slot.append(surfaceRoot);
   card.append(cardHeadElement(document), slot, cardStatusElement(document));
   document.body.append(card);
+  // The engine places the drawn tree as the spec host places it (spec-host.js), once the fields fit their text.
+  placing.push(() => {
+    const answer = specPlace(solver, surfaceRoot, surface.tree(), ctx.boxes);
+    if (answer.error !== undefined) throw new Error(each.name + ": " + answer.error);
+  });
   return card;
 });
 // The fields fit their height to their text once they are laid out, as an input of the person fits them.
 // A headless page draws no frame while it is hidden, so two layouts stand in for the two frames.
 for (const field of document.querySelectorAll("textarea")) field.dispatchEvent(new Event("input"));
 document.body.getBoundingClientRect();
+for (const run of placing) run();
 const out = cards.map((card) => {
   const slot = card.querySelector(".slot").getBoundingClientRect();
   const rects = {};
   for (const el of card.querySelectorAll("[data-expose]")) {
     const r = el.getBoundingClientRect();
     rects[el.dataset.expose] ??= { x: r.x - slot.x, y: r.y - slot.y, w: r.width, h: r.height };
+  }
+  // Every drawn node of the surface stands in an absolute box of the engine; a box that the engine did not place is a finding.
+  for (const el of card.querySelectorAll("[data-layout-kind]")) {
+    if (el.style.position !== "absolute") rects["!unplaced " + el.dataset.layoutKind] = { x: 0, y: 0, w: 0, h: 0 };
   }
   return rects;
 });
@@ -97,6 +112,8 @@ async function serve() {
 async function laidOut() {
   assert.ok(existsSync(BROWSER), `the page cases lay out in ${BROWSER}, which is not installed`);
   mkdirSync(PROFILE, { recursive: true });
+  // The page serves the module of the engine that cargo builds (scripts/layout-wasm.mjs), as an app stages it beside spec-place.js.
+  copyFileSync(layoutWasm(), join(REPOSITORY, "build/spec-layout/layout.wasm"));
   const server = await serve();
   try {
     const address = `http://127.0.0.1:${server.address().port}/`;
@@ -119,6 +136,7 @@ test("page: the spec layout cases place each named node", async () => {
   const failures = [];
   CASES.cases.forEach((each, i) => {
     const rects = all[i];
+    for (const name of Object.keys(rects).filter((name) => name.startsWith("!unplaced "))) failures.push(`${each.name}: a ${name.slice(10)} box is not placed by the engine`);
     for (const [name, want] of Object.entries(each.rects)) {
       const rect = rects[name];
       if (rect === undefined) {

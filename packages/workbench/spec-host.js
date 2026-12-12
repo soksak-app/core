@@ -6,6 +6,7 @@
 import { SpecDispatcher, SpecSurface, specElapsedLabel, specLoadOf } from "./spec-surface.js";
 import { generatedSpecKinds } from "./spec-kinds.js";
 import { cardSpecSurfaceElement } from "./components-card.js";
+import { specLayoutEngine, specPlace } from "./spec-place.js";
 
 /** The view calls of the protocol that a service makes. */
 export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply", "ui.scroll"]);
@@ -17,7 +18,7 @@ export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.rep
  * clock of the frame in milliseconds, and after(ms, run) runs run once after ms and returns what cancels it: the one timer of the host,
  * which an ElapsedText needs (docs/spec/spec-renderer.md#generic-kinds).
  */
-export function createSpecHost({ requestFrame, emit, report, showError, runUI, loaded = () => {}, now = () => Date.now(), after = defaultAfter }) {
+export function createSpecHost({ requestFrame, emit, report, showError, runUI, loaded = () => {}, now = () => Date.now(), after = defaultAfter, layout = specLayoutEngine }) {
   const surfaces = new Map();
   // The entries of core.ui.load, read once per frame (docs/spec/plugin-ui.md#load).
   let lastLoad = [];
@@ -31,6 +32,19 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
   // of an elapsed text that a surface drew, none while no surface drew an elapsed text of a start.
   let frameNow = now();
   let ticking = null;
+  // The layout engine of the spec surfaces (spec-place.js), loaded once; a surface drawn before it is ready is placed when it is.
+  let solver = null;
+  layout().then((engine) => {
+    solver = engine;
+    for (const entry of surfaces.values()) place(entry);
+  }, (error) => report(`the layout engine of spec surfaces: ${error?.message ?? error}`));
+
+  /** Places the drawn nodes of entry at the rects of the engine, and places them again when the size of its root changes. */
+  function place(entry) {
+    if (solver === null || entry.boxes === undefined) return;
+    const answer = specPlace(solver, entry.root, entry.surface.tree(), entry.boxes);
+    if (answer.error !== undefined) report(`ui ${entry.id}: ${answer.error}`);
+  }
 
   const schedule = () => {
     if (asked) return;
@@ -53,6 +67,9 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     // An Enter of no modifier commits the draft, unless a composition or the open suggestion list takes it.
     key: (node, key, composing) => committing(entry, node, entry.surface.commitKey(node.expose, node.item, key, composing, false)),
     // The label of an elapsed text at the clock of the frame; the entry keeps the earliest next change of its labels.
+    // The box of each drawn node by its path, which the layout engine places (spec-place.js), and the work that places them again.
+    boxes: entry.boxes,
+    place: () => place(entry),
     clock: (node) => {
       const { text, next } = specElapsedLabel(node, frameNow);
       if (next !== null && (entry.next === null || next < entry.next)) entry.next = next;
@@ -66,7 +83,8 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     suggestKey: (node, key, caret) => suggesting(entry, node, entry.surface.suggestKey(node.expose, node.item, key, caret)),
     suggestPick: (node, key, caret) => suggesting(entry, node, entry.surface.suggestPick(node.expose, node.item, key, caret)),
     suggestMark: (node, key, caret) => entry.surface.suggestMark(node.expose, node.item, key, caret),
-    drawRows: (nodes) => dispatcher.draw(entry.root.ownerDocument, entry.id, nodes, contextOf(entry)),
+    // The rows of a suggestion list stand in the list over the surface, out of its tree, so the engine does not place them.
+    drawRows: (nodes) => dispatcher.draw(entry.root.ownerDocument, entry.id, nodes, { ...contextOf(entry), boxes: undefined }),
     // A drawn List (docs/spec/spec-renderer.md#windowed-lists): its kept scroll, the report of its view, the work that waits for the tree
     // to be placed, and the ui.scroll of the service that it takes.
     // The kept list holds the measured height of each row by its key and the key of each drawn index (docs/spec/spec-renderer.md#windowed-lists).
@@ -154,7 +172,9 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     const kept = entry.root.contains(focused) ? { expose: focused.dataset.expose, key: focused.dataset.key } : null;
     entry.next = null;
     entry.placed = new Map();
+    entry.boxes = new Map();
     entry.root.replaceChildren(...dispatcher.draw(doc, entry.id, entry.surface.tree(), contextOf(entry)));
+    place(entry);
     // Each drawn list scrolls and reports its view once the tree is placed; a list that this draw left out forgets its view.
     const placed = entry.placed;
     entry.placed = null;
@@ -218,7 +238,11 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       root.dataset.surface = surfaceId;
       slot.append(root);
       // next is the earliest next change of its elapsed labels; lists holds the kept scroll of each drawn list {row, top, atEnd}, and placed the work of each list of the draw under way.
-      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, lists: new Map(), placed: null, next: null };
+      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, lists: new Map(), placed: null, next: null, boxes: undefined };
+      // A root of a new size, as a card that resizes, places its tree again; a leaf of a new size, as a field that grows with its text,
+      // too.
+      entry.resize = new root.ownerDocument.defaultView.ResizeObserver(() => place(entry));
+      entry.resize.observe(root);
       surfaces.set(surfaceId, entry);
       // silent: a plugin that did not subscribe takes no ui.mounted event.
       subscribed.get(pluginId)?.("ui.mounted", mountedData(entry));
@@ -231,6 +255,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       if (entry === undefined) return;
       surfaces.delete(id);
       drawn.delete(id);
+      entry.resize.disconnect();
       entry.root.remove();
       tick();
       // silent: a plugin that did not subscribe takes no ui.unmounted event.
