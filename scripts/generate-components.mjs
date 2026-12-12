@@ -11776,6 +11776,15 @@ function goField(component) {
   if (bare) chain += ".FocusRing(false)";
   chain += flagStates(component).map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
+  // The rows of a field of lines are lines of the line height of the scale with the padding of its lines above and below them, as the
+  // page writes textarea.<class> and gpuikit pads its rows (#F2181); a field of no rows keeps the padding of its look.
+  if (several?.padding !== undefined) {
+    const [, right, , left] = paddingSides(look.padding ?? ["u-0"]);
+    const pad = goLength(several.padding);
+    lines.push(`\tif ${several.rows} >= 1 {`,
+      `\t\tfield.Padding(${pad}, ${right === "u-0" ? "0" : goLength(right)}, ${pad}, ${left === "u-0" ? "0" : goLength(left)}).FixedLineHeight(lineBox(${sized ? "size" : goLength(look.size)}, s.metrics.lineHeight))`,
+      "\t}");
+  }
   // An empty field of lines is as many lines high as its whole placeholder wraps into at the width of its content, up to its most rows,
   // as the page fits it (the Fit of the field, F2150.1): mygo wraps the placeholder of a text area but sizes the area by its value only.
   if (several !== undefined && placeholder !== undefined) {
