@@ -502,7 +502,8 @@ const OVERLAY_ANCHORS = Object.freeze(["top-start", "top", "top-end", "bottom-st
 const BREAKPOINT_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "justify", "padding", "minHeight", "items"]);
 // The fields of the look of a nested row below a breakpoint (F1987-31.09): its growth or fixed size, its width and its bounds, and the
 // justification of its items, as a narrow row of the settings gives its label a share of the row and its control the rest.
-const BREAKPOINT_ITEM_KEYS = Object.freeze(["grow", "fixed", "width", "maxWidth", "minHeight", "justify"]);
+// An item may name a keyed slot of the row too, as a Choice names its body (F1987-71.49), and stand across the row or at a side of it.
+const BREAKPOINT_ITEM_KEYS = Object.freeze(["grow", "fixed", "width", "maxWidth", "minHeight", "justify", "alignSelf"]);
 // The justifications of a row and of a nested row in each host.
 const JUSTIFIES = Object.freeze({ start: { page: "flex-start", mygo: "ui.Start", gpuikit: "justify_start" }, center: { page: "center", mygo: "ui.Center", gpuikit: "justify_center" },
   end: { page: "flex-end", mygo: "ui.End", gpuikit: "justify_end" } });
@@ -2301,13 +2302,20 @@ export function readSpec(spec, declaration) {
         // (.c-nav-i .end of the design, F1987-7.38).
         if (child.kind === "slot") {
           // The slot of a row is no box: the parts of the caller are items of the row itself, so it has no look and no lead.
-          onlyKeys(name, `the slot child ${child.children}`, child, holder === "row" ? ["kind", "children"] : ["kind", "children", "look", "lead"]);
+          // A slot of a row may have a key, which a breakpoint item names: mygo and gpuikit draw its parts in a holder of the key, and the
+          // page names the part that the caller sets in it by the class <class>__<key> (F1987-71.49).
+          onlyKeys(name, `the slot child ${child.children}`, child, holder === "row" ? ["kind", "key", "children", ...(child.key === undefined ? [] : ["look"])] : ["kind", "children", "look", "lead"]);
+          if (holder === "row" && child.key !== undefined) {
+            if (typeof child.key !== "string" || !/^[a-z][A-Za-z]*$/.test(child.key)) refuse(name, `the slot child ${child.children} key ${child.key} is no name`);
+            onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["grow"]);
+            if (child.look?.grow !== undefined && child.look.grow !== true) refuse(name, "the slot child grow is not true");
+          }
           if (params.get(child.children)?.kind !== "children") refuse(name, `its slot child holds ${child.children}, which is no children parameter`);
           // A button that stacks its children in a column may hold its slot before its text, as a swatch holds its preview over its name.
-          if (child !== list.at(-1) && !(holder === "button" && component.look.direction === "column")) refuse(name, "the slot child is the last child");
+          if (child !== list.at(-1) && !(holder === "button" && component.look.direction === "column") && !(holder === "row" && child.key !== undefined)) refuse(name, "the slot child is the last child");
           // A slot may lay its parts a gap apart and not shrink, and lead with a text that it hides while a flag state is set or while
           // the text is empty, as the summary of a folded section (F1987-8.84).
-          onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["gap", "fixed"]);
+          if (child.key === undefined) onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["gap", "fixed"]);
           if (child.look?.gap !== undefined && !(steps.has(child.look.gap) && child.look.gap.startsWith("u-"))) refuse(name, `the slot child gap ${child.look.gap} is no step u- of the scale`);
           if (child.look?.fixed !== undefined && child.look.fixed !== true) refuse(name, "the slot child fixed is not true");
           if (child.lead !== undefined) {
@@ -2615,8 +2623,9 @@ export function readSpec(spec, declaration) {
           }
           if (breakpoint.look.minHeight !== undefined) lengthOf(breakpoint.look.minHeight, "minHeight");
           for (const [key, item] of Object.entries(breakpoint.look.items ?? {})) {
-            const nestedRow = eachChild(rowChildren(component) ?? []).find((child) => child.kind === "row" && child.key === key);
-            if (nestedRow === undefined) refuse(name, `${where} item ${key} is no nested row`);
+            const nestedRow = eachChild(rowChildren(component) ?? []).find((child) => (child.kind === "row" || child.kind === "slot") && child.key === key);
+            if (nestedRow === undefined) refuse(name, `${where} item ${key} is no nested row and no slot`);
+            if (item.alignSelf !== undefined && !Object.hasOwn(SELF_ALIGNS, item.alignSelf)) refuse(name, `${where} item ${key} alignSelf ${item.alignSelf} is not start, center, end or stretch`);
             onlyKeys(name, `${where} item ${key}`, item, BREAKPOINT_ITEM_KEYS);
             for (const flag of ["grow", "fixed"]) if (item[flag] !== undefined && item[flag] !== true) refuse(name, `${where} item ${key} ${flag} is not true`);
             if (item.grow === true && item.fixed === true) refuse(name, `${where} item ${key} both grows and is fixed`);
@@ -4215,7 +4224,8 @@ function pageBreakpointDeclarations(look) {
     ...(look.grow === true ? ["flex:1 1 0", "min-width:0"] : []), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
     ...(look.width === undefined ? [] : [`width:${look.width === "fill" ? "var(--fill)" : length(look.width)}`]),
     ...(look.maxWidth === undefined ? [] : [`max-width:${look.maxWidth === "none" ? "none" : length(look.maxWidth)}`]),
-    ...(look.minHeight === undefined ? [] : [`min-height:${length(look.minHeight)}`])];
+    ...(look.minHeight === undefined ? [] : [`min-height:${length(look.minHeight)}`]),
+    ...(look.alignSelf === undefined ? [] : [`align-self:${SELF_ALIGNS[look.alignSelf].page}`])];
 }
 
 /** The mygo calls of the look of a range of breakpoints or of an item in it (F1987-31.09). */
@@ -4230,7 +4240,8 @@ function goBreakpointCalls(look, frame = false) {
     ...(look.width === undefined ? [] : [look.width === "fill" ? ".FillWidth()" : `.Width(${length(look.width)})`]),
     ...(look.maxWidth === undefined ? [] : [shareMetric(look.maxWidth) ? `.MaxWidthPercent(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.maxWidth)}, "%")))`
       : `.MaxWidth(${length(look.maxWidth)})`]),
-    ...(look.minHeight === undefined ? [] : [`.MinHeight(${length(look.minHeight)})`])];
+    ...(look.minHeight === undefined ? [] : [`.MinHeight(${length(look.minHeight)})`]),
+    ...(look.alignSelf === undefined ? [] : [`.AlignSelf(ui.${SELF_ALIGNS[look.alignSelf].mygo})`])];
 }
 
 /** The gpuikit calls of the look of a range of breakpoints or of an item in it, one call each (F1987-31.09). */
@@ -4245,7 +4256,8 @@ function rustBreakpointCalls(look, rowLength) {
     ...(look.width === undefined ? [] : [look.width === "fill" ? "w_full()" : `w(${length(look.width)})`]),
     ...(look.maxWidth === undefined ? [] : [shareMetric(look.maxWidth) ? `max_w(gpui_kit::relative(declarations().share(${JSON.stringify(look.maxWidth)})))`
       : `max_w(${length(look.maxWidth)})`]),
-    ...(look.minHeight === undefined ? [] : [`min_h(${length(look.minHeight)})`])];
+    ...(look.minHeight === undefined ? [] : [`min_h(${length(look.minHeight)})`]),
+    ...(look.alignSelf === undefined ? [] : [`${SELF_ALIGNS[look.alignSelf].gpuikit}()`])];
 }
 
 /** The gpuikit calls that draw each range of the breakpoints of look on a row, or on its nested row of key: below holds the count of
@@ -12423,6 +12435,23 @@ function goChildLines(component, child, indent, context) {
     if (turn === undefined) return [`${indent}${drawn}`];
     return [`${indent}${child.icon}Icon := ${drawn}\n${indent}if ${flagOf(component, turn.state).name} {\n${indent}\t${child.icon}Icon.Rotate(${turn.angle})\n${indent}}`];
   }
+  // A slot of a key draws the parts of the caller in a holder of the key, made in the look of the range that the width of the row is
+  // in, as a nested row is (F1987-71.49).
+  if (child.kind === "slot" && child.key !== undefined) {
+    const base = { ...(child.look ?? {}) };
+    const local = `${child.key}Row`;
+    const made = (item) => {
+      const look = { ...base };
+      if (item?.fixed === true) delete look.grow;
+      if (item?.grow === true) look.grow = true;
+      return `ui.Row(c)${look.grow === true ? ".Grow(1).Basis(0).MinWidth(0)" : ""}${item === undefined ? "" : goBreakpointCalls({ ...item, grow: undefined, justify: undefined }, framed).join("")}`
+        + `${item?.justify === undefined ? "" : `.Justify(${JUSTIFIES[item.justify].mygo})`}`;
+    };
+    const ranges = breakpointRanges(component.look ?? {}).filter((range) => range.look.items?.[child.key] !== undefined);
+    if (ranges.length === 0) return [`${indent}${made(undefined)}.Children(${child.children})`];
+    const branches = ranges.map((range) => `if width > 0 && width < s.step(${JSON.stringify(range.below)}) {\n${indent}\t${local} = ${made(range.look.items[child.key])}\n${indent}}`);
+    return [`${indent}var ${local} ui.Element`, `${indent}${branches.join(" else ")} else {\n${indent}\t${local} = ${made(undefined)}\n${indent}}`, `${indent}${local}.Children(${child.children})`];
+  }
   if (child.kind === "slot") return [`${indent}${child.children}()`];
   if (child.kind === "row") {
     const role = child.role === undefined ? "" : `.Role(ui.Role${{ group: "Group", list: "List", listitem: "ListItem", status: "Status" }[child.role]}).Label(${child.label ?? JSON.stringify(child.name)})`;
@@ -15334,6 +15363,16 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
 
 /** The call that adds a nested part to its row in gpuikit: .children of the parts of a slot, else .child of its expression. */
 function rustRowChildCall(component, child, indent, rowLength, ids = []) {
+  // A slot of a key draws the parts of the caller in a holder of the key, which each range of the breakpoints changes (F1987-71.49); an
+  // item that is fixed drops the growth of the slot in its range, basis and all, as the page sets flex 0 0 auto.
+  if (child.kind === "slot" && child.key !== undefined) {
+    const ranges = breakpointRanges(component.look ?? {});
+    const fixedAt = ranges.flatMap((range, at) => (range.look.items?.[child.key]?.fixed === true ? [ranges.length - at] : []));
+    const grow = child.look?.grow !== true ? [] : fixedAt.length === 0 ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()"]
+      : [`.when(![${fixedAt.join(", ")}].contains(&below), |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0())`];
+    const calls = [".flex()", ...grow, ...rustBreakpointWhens(component.look ?? {}, rowLength, child.key), `.children(self.${rustSnake(child.children)})`];
+    return [".child(", "    div()", ...calls.map((call) => `        ${call}`), ")"];
+  }
   if (child.kind === "slot") return [`.children(self.${rustSnake(child.children)})`];
   const expr = rustRowChild(component, child, indent + 4, rowLength, [], ids);
   if (expr.length === 1 && indent + `.child(${expr[0]})`.length <= 100) return [`.child(${expr[0]})`];

@@ -33,13 +33,13 @@ test("the reader takes a breakpoint item that names a slot of the row, and refus
 test("the page draws the item of a slot on the child that the caller sets in it", () => {
   const css = write("page", "css")(one(choice()));
   assert.ok(css.includes("@container (width < 320px){.sample-choice{flex-direction:column;align-items:flex-start;gap:var(--u-4)}"
-    + ".sample-choice > .sample-choice__body{flex:0 0 auto;align-self:stretch}}"), css);
+    + ".sample-choice__body{flex:0 0 auto;align-self:stretch}}"), css);
 });
 
 test("mygo draws the slot of a key in a holder in the look of its range", () => {
   const go = write("mygo", "go")(one(choice()));
-  assert.ok(go.includes("body func()"), go);
-  assert.ok(go.includes('if width > 0 && width < s.step("bp-row-stack") {\n\t\t\tbodyRow = ui.Row(c).Shrink(0).AlignSelf(ui.Stretch)\n'), go);
+  assert.ok(go.includes("c *ui.Context, body, children func())"), go);
+  assert.ok(go.includes('if width > 0 && width < s.step("bp-row-stack") {\n\t\t\tbodyRow = ui.Row(c).Grow(0).Shrink(0).AlignSelf(ui.Stretch)\n'), go);
   assert.ok(go.includes("} else {\n\t\t\tbodyRow = ui.Row(c).Grow(1).Basis(0).MinWidth(0)\n\t\t}\n\t\tbodyRow.Children(body)"), go);
 });
 
