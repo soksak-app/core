@@ -4,6 +4,8 @@
 
 ### Active execution inventory (2026-11-08 snapshot)
 
+- [~] F2042-5-4 — P1: Release the empty gpuikit macOS top-layer GPUI window and its drawables, reopen it when items arrive, and retain the top-layer facts. Evidence: r9-gpuikit has three full-window drawables on the top layer and three on the main window, each 2400 × 1520 BGRA at 14.2 MB; r10-gpuikit, with no top layer, has three. Red and Green: pending. Remains: add and run the pure Darwin decision test, implement the release and reopen steps, then run the focused tests and compile check. See [top layer](spec/native-surfaces.md#top-layer).
+
 - [~] F2042-5-3 — P1: Compare the native gpuikit and mygo app-process footprint on macOS. Intended baseline: same build d4c15b3c42, one idle terminal tab, measured with `footprint -p`, `vmmap --summary` and `tools/mem-hosts.py r9 gpuikit mygo`. The live snapshot caveat below means its state is not a confirmed match for that baseline. Remains: attribute live drawables and GPU-private memory, then identify malloc and vt owners; fixes need tracked Red tests and matched measurements.
 
   | Category | gpuikit | mygo |

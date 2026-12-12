@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-12
+- F2042-5-4: The top-layer specification states that gpuikit macOS releases the GPUI window and its full-window drawables while the layer is empty, reopens it for the next item, and retains its facts. Other hosts keep their existing layer lifetime.
 - Retired checklist entry `F1987-71.47`: the parity chain line gave this identifier to its item of the notice entry text, and the view theme of the plugin kit is tracked as F1987-71.48.
 
 ## 2026-12-09

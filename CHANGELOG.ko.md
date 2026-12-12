@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-12
+- F2042-5-4: 최상위 층 명세는 층이 비어 있는 동안 gpuikit macOS가 GPUI window와 전체 window drawable을 해제하고, 다음 item에 다시 열며, facts를 유지한다고 정한다. 다른 host의 기존 층 수명은 바뀌지 않는다.
 - 체크리스트 항목 `F1987-71.47` 폐기: parity chain line이 이 식별자를 notice entry text 항목에 주었으므로, plugin kit의 view theme은 F1987-71.48로 추적한다.
 
 ## 2026-12-09
