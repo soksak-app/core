@@ -625,6 +625,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2175-2",
+    implementation: [
+      { file: "packages/workbench/compositor.js", symbol: "export function shownSpecSurfaces() {" },
+      { file: "packages/workbench/surface-listing.js", symbol: "export function memoryShownTabs(surfaces, hiddenLayer, shownSpecs = []) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/spec-memory-shown.test.mjs", id: "a shown spec tab is a shown tab of the memory saver, though the compositor record holds no seat for it" },
+      { file: "packages/workbench/test/section-spec-slot.test.mjs", id: "the body of a spec section of a manifest is no native surface seat" },
+    ],
+    expected: "The memory saver sees a shown spec tab as shown, so it does not unload it after ui.mounted, and the body of a spec section of a manifest is no host seat.",
+    levels: ["unit"],
+  },
+  {
     id: "F2172",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function specParts(components) {" },
