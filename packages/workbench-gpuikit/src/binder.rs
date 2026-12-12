@@ -179,6 +179,9 @@ pub struct Binder {
     failures: RefCell<Vec<(String, String)>>,
     failed: RefCell<HashSet<String>>,
     running: RefCell<Option<Running>>,
+    /// spec_elements holds the element names that the mounted spec surfaces of the window declare, which the generated kinds draw
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    spec_elements: RefCell<HashSet<String>>,
 }
 
 /// Running makes the press that runs a declared command with params on the window of the binder.
@@ -190,6 +193,17 @@ fn address(press: &Press) -> usize {
 }
 
 impl Binder {
+    /// set_spec_elements sets the element names that the mounted spec surfaces of the window declare; the window sets them in each
+    /// frame after its spec surfaces mounted and before it draws their trees.
+    pub fn set_spec_elements(&self, names: HashSet<String>) {
+        *self.spec_elements.borrow_mut() = names;
+    }
+
+    /// spec_element returns whether a mounted spec surface of the window declares the element name name.
+    pub fn spec_element(&self, name: &str) -> bool {
+        self.spec_elements.borrow().contains(name)
+    }
+
     /// begin starts the tree of a frame. The root element calls it when its prepaint begins, so the elements of a frame that GPUI
     /// prepainted and did not paint stay out of the next tree.
     pub fn begin(&self) {

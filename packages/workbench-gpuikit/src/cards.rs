@@ -140,7 +140,7 @@ fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
                 draw.frame,
             )
             .on(model.shown.as_deref() == Some(project.id.as_str()))
-            .tint(crate::chrome::project_tint(project))
+            .tint(crate::components::project_tint(&project.record))
             .activity(
                 "core.activity.project",
                 model.project_activity(&project.id).map(str::to_string),
@@ -550,7 +550,8 @@ fn window_sidebar(
     let key = side.to_string();
     // The head is drawn with the hover of the card: the × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card or
     // the focus of the hold shows, and a fold that does not show keeps its element without an area, as the page keeps its button.
-    let head = move |hovered: bool| -> gpui_kit::AnyElement {
+    // The head is SidebarHead of the spec, or CardStatusText of its error; each arm erases its component by into_any_element.
+    let head = move |hovered: bool| {
         match shown {
             // The head row is SidebarHead of the spec, keyed by its side as mygo keys it.
             (Ok(head), Ok(name)) => {

@@ -396,8 +396,9 @@ export function drawActivity(holder, before, activity, expose) {
     holder.insertBefore(drawn, before);
     return;
   }
-  // A held icon takes the attributes and the glyph of the drawn one, so its holder keeps the one element.
+  // A held icon takes the attributes and the glyph of the drawn one, so its holder keeps the one element; the glyph moves over from the
+  // component, so the page writes no markup of its own.
   for (const { name, value } of drawn.attributes) icon.setAttribute(name, value);
-  icon.innerHTML = drawn.innerHTML;
+  icon.replaceChildren(...drawn.childNodes);
   if (icon.nextElementSibling !== before) holder.insertBefore(icon, before);
 }

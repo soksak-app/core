@@ -333,12 +333,8 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 				// fit, as when the window narrows during a drag of the tab, keeps the element of the tab and its press (F1982-3).
 				// The head that shows only the active tab draws the tabs that it does not show without room in their place, so the
 				// elements of each name keep the order of the tabs in the tree, as the page keeps the hidden tabs in place.
-				row := ui.Row(c)
 				// The tabs of a strip that shows every tab stand the strip gap apart, as in the row of the strip.
-				if fit.Fit == "strip" {
-					row.AlignItems(ui.Center).Gap(m.cardTabsGap).FillHeight()
-				}
-				row.Children(func() {
+				s.cardTabRow(c, fit.Fit == "strip", func() {
 					for _, tab := range tabs {
 						if fit.Fit == "strip" || active != nil && tab.ID == active.ID {
 							s.cardTab(c, id, tab, active != nil && tab.ID == active.ID, size, min(m.tabMaxW, strip)-chrome)

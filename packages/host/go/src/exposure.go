@@ -578,10 +578,13 @@ func (h *Host) ExposureChanged(ctx context.Context, changeJSON json.RawMessage) 
 type ExposureForwardRequest struct {
 	// Origin is the id of the exposure-request that the main page handles when it forwards, absent for a forward that the main
 	// page starts itself. A forward with origin lives only while its origin request waits on the host.
-	Origin  *uint64         `json:"origin"`
-	Surface string          `json:"surface"`
-	Method  string          `json:"method"`
-	Params  json.RawMessage `json:"params,omitempty"`
+	Origin  *uint64 `json:"origin"`
+	Surface string  `json:"surface"`
+	// Served is the spec surface whose status the service Surface registered, which the service reads to answer for that surface
+	// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface); empty for a forward of an entry of the surface itself.
+	Served string          `json:"served,omitempty"`
+	Method string          `json:"method"`
+	Params json.RawMessage `json:"params,omitempty"`
 }
 
 // ExposureForward forwards a request to a surface page and returns its reply {result} or {error}. The request has no time limit:
@@ -609,9 +612,11 @@ func (h *Host) ExposureForward(ctx context.Context, reqJSON json.RawMessage) (Ex
 		mainThreadStep(func() {
 			if s.views[req.Surface] != nil {
 				EmitHost(LevelDebug, "host.trace.exposure.request", map[string]any{"id": id, "surface": req.Surface, "method": req.Method})
-				s.window.Emit("exposure-request", map[string]any{
-					"id": id, "surface": req.Surface, "method": req.Method, "params": req.Params,
-				})
+				event := map[string]any{"id": id, "surface": req.Surface, "method": req.Method, "params": req.Params}
+				if req.Served != "" {
+					event["served"] = req.Served
+				}
+				s.window.Emit("exposure-request", event)
 				sent = true
 			}
 		})

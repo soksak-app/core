@@ -1060,6 +1060,7 @@
       "look": {
         "align": "center",
         "justify": "center",
+        "hidden": true,
         "reveal": {
           "flags": [],
           "on": "hover",

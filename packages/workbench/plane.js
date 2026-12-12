@@ -4565,14 +4565,19 @@ function drawLayerDrop(rect, ghost) {
   if (layerDropEl === null && (rect !== null || ghost !== null)) {
     layerDropEl = parts.layerDropTargetElement(document, { name: "core.layer.drop", label: LAYER_DROP_LABEL });
     layerDropEl.append(parts.planeDropLabelElement(document, { text: LAYER_DROP_LABEL }));
-    layerGhostEl = document.createElement("div");
-    document.body.append(layerDropEl, layerGhostEl);
+    document.body.append(layerDropEl);
   }
   if (layerDropEl === null) return;
   layerDropEl.hidden = rect === null;
   if (rect !== null) {
     const host = plane.getBoundingClientRect();
     parts.layerDropTargetPlace(layerDropEl, { left: host.left + rect.x, top: host.top + rect.y, width: rect.w, height: rect.h });
+  }
+  // The chip ghost is the generated layerChipGhost, made at the first ghost of a drag and placed after the drop target.
+  if (layerGhostEl === null) {
+    if (ghost === null) return;
+    layerGhostEl = parts.layerChipGhostElement(document, { name: "core.layer.ghost", label: ghost.title, title: ghost.title, lifted: true });
+    layerDropEl.after(layerGhostEl);
   }
   layerGhostEl.hidden = ghost === null;
   if (ghost !== null) {

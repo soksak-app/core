@@ -431,6 +431,33 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2174",
+    implementation: [
+      { file: "scripts/check-components.mjs", symbol: "export function auditRepository(root = ROOT) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-components.test.mjs", id: "the web modules bar-tabs, group-cards and plane draw their objects through components, with no finding of the repository audit" },
+      { file: "scripts/test/check-components.test.mjs", id: "the gpuikit and mygo workbenches draw every element through a component of the component set (F2174-2)" },
+    ],
+    expected: "The repository audit of the component set finds no element of the page, gpuikit or mygo drawn outside a component.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2174-1",
+    implementation: [
+      { file: "packages/workbench/sidebar-edges.js", symbol: "export function createSidebarEdges(stage, { appliedPatch, links, value }) {" },
+      { file: "packages/workbench/group-cards.js", symbol: "function createGroupCard(id) {" },
+      { file: "scripts/check-components.mjs", symbol: "export function auditRepository(root = ROOT) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/sidebar-edges.test.mjs", id: "an edge shows only for a hidden side that has a choice, and never on the project home or in the settings tab" },
+      { file: "packages/workbench/test/sidebar-edges.test.mjs", id: "the generated edge keeps its hidden attribute over its flex box" },
+      { file: "scripts/test/components-card-b.test.mjs", id: "the frame and the body of a group card are the generated groupCard with its focus mark in the three workbenches" },
+    ],
+    expected: "The page creates no element and writes no look outside a component of the component set, and one object has one component.",
+    levels: ["unit"],
+  },
+  {
     id: "F2067",
     implementation: [
       { file: "packages/workbench/notices.js", symbol: "  const originShows = new Map();" },
@@ -542,6 +569,47 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-gpuikit/tests/components_controls_test.rs", id: "a_focused_input_blinks_only_while_its_window_is_active" },
     ],
     expected: "A focused input of a gpuikit window blinks its caret only while the window is active, so an inactive or covered window draws no frame for it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2174-2",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/chrome.rs", symbol: "    let mut tabs = ProjectTabs::new(screen == Screen::Home, look);" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn project_tint(record: &Value) -> Option<Rgba> {" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) cardTabRow(c *ui.Context, spaced bool, children func()) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-components.test.mjs", id: "the gpuikit and mygo workbenches draw every element through a component of the component set (F2174-2)" },
+    ],
+    expected: "node scripts/check-components.mjs reports no finding in packages/workbench-gpuikit and packages/workbench-mygo: each page names only the items of its page allowlist and composes components.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2175",
+    implementation: [
+      { file: "packages/workbench/surface-modules.js", symbol: "function specMountStatus() {" },
+      { file: "packages/workbench/host.js", symbol: "export function dataFileCall(name, payload) {" },
+      { file: "packages/workbench/components-sidebar.js", symbol: "export function setBody({ surfaceId, plugin, name, composition }) {" },
+      { file: "packages/workbench-gpuikit/src/status_watches.rs", symbol: "pub fn named_surface(" },
+      { file: "packages/workbench-gpuikit/src/binder.rs", symbol: "pub fn set_spec_elements(&self, names: HashSet<String>) {" },
+      { file: "packages/workbench-gpuikit/src/project_data.rs", symbol: "pub fn data_value(" },
+      { file: "packages/host/go/src/exposure.go", symbol: "type ExposureForwardRequest struct {" },
+      { file: "packages/host/rust/src/exposure.rs", symbol: "pub fn forward_event(request: &Forward, id: u64) -> Value {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/spec-surface-mount.test.mjs", id: "a mounted spec surface is listed by liveMounts with its status until it is disposed" },
+      { file: "packages/workbench/test/spec-surface-mount.test.mjs", id: "a spec surface whose spec does not load reports the error of its mount and is not listed" },
+      { file: "packages/workbench/test/spec-surface-mount.test.mjs", id: "a spec surface leaves the spec host when its dispose starts, and a mount that follows keeps its own tree" },
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "a service names the tab files of its spec tab, which the host command carries as its surface" },
+      { file: "packages/workbench/test/section-spec-slot.test.mjs", id: "the body of a spec section is no native surface seat, and the body of a view section is one" },
+      { file: "packages/workbench-gpuikit/tests/view_host_calls_test.rs", id: "a_status_watch_of_a_spec_tab_is_accepted_before_its_placement" },
+      { file: "packages/workbench-gpuikit/tests/registry_test.rs", id: "an_element_name_that_a_spec_surface_declares_is_a_name_of_the_binder" },
+      { file: "packages/workbench-gpuikit/tests/project_data_test.rs", id: "a_plugin_key_is_read_from_the_plugin_data_in_every_project" },
+      { file: "packages/workbench-gpuikit/tests/project_data_test.rs", id: "a_write_of_a_plugin_key_stores_the_plugin_data" },
+      { file: "packages/host/go/src/exposure_request_ends_test.go", id: "TestAForwardOfAServedStatusCarriesServedToTheService" },
+      { file: "packages/host/rust/tests/exposure_test.rs", id: "a_forward_of_a_served_status_carries_served_to_the_service" },
+    ],
+    expected: "A spec mount reports its status, the tab files of a spec tab go to the host with that tab, a spec section is no host seat, gpuikit watches a held spec tab and accepts the names of its tree, plugin keys live in the plugin data on gpuikit, and both hosts pass served on in a forward.",
     levels: ["unit"],
   },
   {

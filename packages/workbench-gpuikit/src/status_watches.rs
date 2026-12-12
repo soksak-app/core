@@ -315,9 +315,9 @@ pub fn named_surface(
     let placed = named.as_str().filter(|named| {
         held.surfaces.iter().any(|placed| {
             placed["id"].as_str() == Some(*named) && placed["plugin"].as_str() == Some(expected)
-        }) || (expected == plugin
-            && held.starts.contains_key(*named)
-            && is_spec_surface(plugin, named))
+        // A spec tab of the plugin of the view is a surface of the window from the frame that mounts it: the service hears ui.mounted
+        // then, before a placement answered with the start values that held keeps, so the tab that the window holds decides.
+        }) || (expected == plugin && is_spec_surface(plugin, named))
     });
     match placed {
         Some(named) => Ok(Some(named.to_string())),

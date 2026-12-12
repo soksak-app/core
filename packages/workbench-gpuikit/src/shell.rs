@@ -2683,7 +2683,9 @@ fn top_parts(
     if Part::LayerDrop.lies_in_the_layer(covered)
         && let Some(drop) = model.layer_drop_drawing()
     {
-        parts.extend(layer_drop_parts(draw, surfaces, drop));
+        let (target, ghost) = layer_drop_parts(draw, surfaces, drop);
+        parts.extend(target.map(IntoElement::into_any_element));
+        parts.push(ghost.into_any_element());
     }
     if Part::Picker.lies_in_the_layer(covered)
         && let Some(layer) = picker_part(draw, anchor, Some(surfaces))
@@ -2711,49 +2713,42 @@ fn top_parts(
 /// LAYER_DROP_LABEL is the label of the drop target of a chip drag, which canvas 9 of Main.dc.html writes.
 const LAYER_DROP_LABEL: &str = "여기에 놓으면 이 카드의 탭";
 
-/// layer_drop_parts returns the drop target of the drag of the chip of a layer over the card under the point, with its label, and the
-/// chip ghost at the point, as canvas 9 of Main.dc.html draws them: objects of the top layer of the slots surfaces that take no input,
-/// so the drag goes on over them ([layers](../../../docs/spec/plugins.md#layers), F1982-3).
+/// layer_drop_parts returns the drop target of the drag of the chip of a layer over the card under the point, with its label, or None
+/// while no card is under it, and the chip ghost at the point, as canvas 9 of Main.dc.html draws them: objects of the top layer of the
+/// slots surfaces that take no input, so the drag goes on over them ([layers](../../../docs/spec/plugins.md#layers), F1982-3).
 fn layer_drop_parts(
     draw: &Draw,
     surfaces: &Rc<SurfaceSlots>,
     drop: crate::layers::LayerDropDrawing,
-) -> Vec<gpui_kit::AnyElement> {
-    let mut parts = Vec::new();
-    if let Some(target) = drop.target {
-        parts.push(
-            crate::components_cards::LayerDropTarget::new(
-                draw.binder,
-                "core.layer.drop",
-                LAYER_DROP_LABEL,
-                px(target.x as f32),
-                px(target.y as f32),
-                px(target.w as f32),
-                px(target.h as f32),
-                draw.frame,
-            )
-            .part(crate::components_cards::PlaneDropLabel::new(LAYER_DROP_LABEL, draw.frame))
-            .top(Some(surfaces), "layer drop")
-            .into_any_element(),
-        );
-    }
-    let (x, y) = drop.point;
-    parts.push(
-        crate::components_cards::LayerChipGhost::new(
+) -> (Option<impl IntoElement + use<>>, impl IntoElement + use<>) {
+    let target = drop.target.map(|target| {
+        crate::components_cards::LayerDropTarget::new(
             draw.binder,
-            "core.layer.ghost",
-            drop.title.clone(),
-            drop.title,
-            "settings-grip",
-            px(x as f32),
-            px(y as f32),
-            true,
+            "core.layer.drop",
+            LAYER_DROP_LABEL,
+            px(target.x as f32),
+            px(target.y as f32),
+            px(target.w as f32),
+            px(target.h as f32),
             draw.frame,
         )
-        .top(Some(surfaces), "layer ghost")
-        .into_any_element(),
-    );
-    parts
+        .part(crate::components_cards::PlaneDropLabel::new(LAYER_DROP_LABEL, draw.frame))
+        .top(Some(surfaces), "layer drop")
+    });
+    let (x, y) = drop.point;
+    let ghost = crate::components_cards::LayerChipGhost::new(
+        draw.binder,
+        "core.layer.ghost",
+        drop.title.clone(),
+        drop.title,
+        "settings-grip",
+        px(x as f32),
+        px(y as f32),
+        true,
+        draw.frame,
+    )
+    .top(Some(surfaces), "layer ghost");
+    (target, ghost)
 }
 
 /// picker_part returns the open selection layer of the work screen of draw under anchor, or None; its panel
@@ -8003,7 +7998,8 @@ impl Shell {
             .iter()
             .filter_map(|(surface, generation, followed)| {
                 let start = self.held.starts.get(surface)?;
-                if start["project"]["id"].as_str() != Some(project) {
+                // A plugin key, written with no project, changes for the views of every project.
+                if !project.is_empty() && start["project"]["id"].as_str() != Some(project) {
                     return None;
                 }
                 let event = match followed {
@@ -8021,7 +8017,7 @@ impl Shell {
             .iter()
             .filter_map(|(service, generation, spec, followed)| {
                 let start = self.held.starts.get(spec)?;
-                if start["project"]["id"].as_str() != Some(project) {
+                if !project.is_empty() && start["project"]["id"].as_str() != Some(project) {
                     return None;
                 }
                 let event = match followed {
@@ -12041,6 +12037,10 @@ impl Shell {
             }
         }
         self.model.spec_surfaces = statuses;
+        // The generated kinds draw the element names of the spec trees, which the binder takes as the mounted surfaces declare them.
+        self.binder.set_spec_elements(
+            self.spec.elements().groups().into_values().flatten().collect(),
+        );
         self.push_spec(pushes, cx);
         let mut rows = Vec::new();
         let framed = self.spec.frame();
@@ -12448,8 +12448,11 @@ impl Render for Shell {
         let root = match !self.behind_read.is_empty() && model.settings.open && screen != Screen::Settings {
             true => root.part(Behind::new(
                 self.binder.clone(),
-                gpui_kit::point(px(0.), top),
-                gpui_kit::size(width, content),
+                Point::new(px(0.), top),
+                Size {
+                    width,
+                    height: content,
+                },
                 settings_tab_host(width, content, settings_tab_view::settings_tab(&page)),
             )),
             false => root,

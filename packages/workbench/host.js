@@ -573,6 +573,15 @@ export function recordPageReload(cause) {
  * event page-reload (docs/spec/native-host.md#page-reload).
  */
 export const requestPageReload = (cause) => bridge.call("pageReload", { cause });
+// The data file commands of a surface that a view names other than its own: a service names a tab file of a spec surface of its plugin, and
+// the host keeps the tab files by the surface of the command, so the command carries that spec surface and not the service
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface). The payload holds that surface; a scoped call would replace it.
+const DATA_FILE_CALLS = new Set(["dataFileAppend", "dataFileRead", "dataFileRemove"]);
+export function dataFileCall(name, payload) {
+  if (!DATA_FILE_CALLS.has(name)) return Promise.reject(new Error(`host call ${name} is not a data file command`));
+  if (typeof payload?.surface !== "string" || payload.surface === "") return Promise.reject(new TypeError(`host call ${name} names no surface`));
+  return bridge.call(name, payload);
+}
 // The host calls of the secret settings (docs/spec/settings.md#secret-settings); the workbench page is the only view that the host serves them to.
 export const secretCall = (name, argument) => bridge.call(name, argument);
 
