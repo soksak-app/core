@@ -1,0 +1,157 @@
+//! The gpuikit replay of the shared placement cases of a spec surface (docs/spec/cases/spec-layout.json, F2183): each case is seated as
+//! the window seats the active tab of a card, the drawn tree of `fill` in the card body of a column card of the case size, and each
+//! named node must stand at the rect of its case within the tolerance. The page and mygo replay the same file.
+
+#[path = "support/fonts.rs"]
+mod fonts;
+
+use std::{collections::BTreeMap, rc::Rc};
+
+use gpui_kit::{
+    Context, IntoElement, ParentElement, Render, Styled, TestAppContext, VisualTestContext, Window,
+    div, px,
+};
+use serde_json::{Value, json};
+use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    components::{FrameLook, Palette, fill, read_font_families},
+    components_binder::Root,
+    components_cards::CardBody,
+    components_spec::{SpecDispatcher, SpecPress},
+    components_spec_kinds::generated_spec_kinds,
+    spec_surface::SpecSurface,
+};
+
+const CASES: &str = include_str!("../../../docs/spec/cases/spec-layout.json");
+
+fn look() -> FrameLook {
+    FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+        frame: 1.,
+    }
+}
+
+/// SpecSeat draws a spec surface as the card body of a column card of w by h at the origin of the window.
+struct SpecSeat {
+    binder: Rc<Binder>,
+    surface: SpecSurface,
+    dispatcher: SpecDispatcher,
+    w: f32,
+    h: f32,
+}
+
+impl Render for SpecSeat {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let tree = self.surface.tree();
+        let drawn = self.dispatcher.draw("tab-1", &tree, window, cx);
+        Root::new(self.binder.clone()).child(
+            div()
+                .w(px(self.w))
+                .h(px(self.h))
+                .flex()
+                .flex_col()
+                .child(CardBody::new().child(fill(drawn))),
+        )
+    }
+}
+
+/// key is the key of a rect [x, y, w, h]: x, y, w, h, right, bottom or centerX.
+fn key(rect: [f32; 4], key: &str) -> f32 {
+    match key {
+        "x" => rect[0],
+        "y" => rect[1],
+        "w" => rect[2],
+        "h" => rect[3],
+        "right" => rect[0] + rect[2],
+        "bottom" => rect[1] + rect[3],
+        "centerX" => rect[0] + rect[2] / 2.,
+        other => panic!("no rect key {other}"),
+    }
+}
+
+/// rects draws spec in a seat of size and returns the rect of each named element, the first of each name.
+fn rects(app: &mut TestAppContext, spec: &Value, w: f32, h: f32) -> BTreeMap<String, [f32; 4]> {
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
+    let binder = Rc::new(Binder::default());
+    let mut surface = SpecSurface::new("probe", "tab-1", &spec.to_string(), DEFAULT_UI_CAPS).unwrap();
+    surface.offer(
+        "ui.state",
+        json!({"surface": "tab-1", "revision": 1, "state": {}, "lists": {}}),
+        Box::new(|_| {}),
+    );
+    surface.frame();
+    let press = SpecPress::new(|_, _, _, _, _, _| {});
+    let dispatcher = SpecDispatcher::new(
+        "gpuikit",
+        Rc::new(|_| {}),
+        vec![generated_spec_kinds(binder.clone(), look(), press)],
+    );
+    let (_, cx): (_, &mut VisualTestContext) = app.add_window_view({
+        let binder = binder.clone();
+        move |_, _| SpecSeat { binder, surface, dispatcher, w, h }
+    });
+    for _ in 0..3 {
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx)
+        });
+    }
+    let mut out = BTreeMap::new();
+    for element in binder.tree() {
+        if let Some(bounds) = element.bounds {
+            out.entry(element.name.to_string()).or_insert([
+                f32::from(bounds.origin.x),
+                f32::from(bounds.origin.y),
+                f32::from(bounds.size.width),
+                f32::from(bounds.size.height),
+            ]);
+        }
+    }
+    out
+}
+
+#[gpui_kit::test]
+fn the_spec_layout_cases_place_each_named_node(app: &mut TestAppContext) {
+    let file: Value = serde_json::from_str(CASES).unwrap();
+    let tolerance = file["tolerance"].as_f64().unwrap() as f32;
+    let mut failures = Vec::new();
+    for case in file["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let (w, h) = (
+            case["size"]["w"].as_f64().unwrap() as f32,
+            case["size"]["h"].as_f64().unwrap() as f32,
+        );
+        let drawn = rects(app, &case["spec"], w, h);
+        for (node, want) in case["rects"].as_object().unwrap() {
+            let Some(rect) = drawn.get(node) else {
+                failures.push(format!("{name}: {node} is not drawn"));
+                continue;
+            };
+            for (k, value) in want.as_object().unwrap() {
+                let expected = match value {
+                    Value::Number(n) => n.as_f64().unwrap() as f32,
+                    reference => {
+                        let other = reference["node"].as_str().unwrap();
+                        let Some(base) = drawn.get(other) else {
+                            failures.push(format!("{name}: {node} {k}: {other} is not drawn"));
+                            continue;
+                        };
+                        key(*base, reference["key"].as_str().unwrap())
+                            + reference["plus"].as_f64().unwrap_or_default() as f32 // default: a reference of no plus adds nothing
+                    }
+                };
+                let got = key(*rect, k);
+                if (got - expected).abs() > tolerance {
+                    failures.push(format!("{name}: {node} {k} = {got}, want {expected} (rect {rect:?})"));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
