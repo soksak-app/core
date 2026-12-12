@@ -92,7 +92,6 @@ fn bounds(app: &mut TestAppContext, spec: Value, draft: &str, width: f32, name: 
         .find(|element| element.name == name)
         .and_then(|element| element.bounds)
 }
-}
 
 /// height draws the TextArea of 2 to 8 rows with the hint HINT and the draft draft and returns the height of the element room.input.
 fn height(app: &mut TestAppContext, draft: &str) -> Pixels {
