@@ -13194,12 +13194,14 @@ function rustLook(component, look, indent) {
   // The line of a scale multiplies the text of the frame look at that scale.
   // The size setting is the text size of the body, the size of the look (F1987-73).
   const size = look.scale !== undefined ? `self.look.text(${JSON.stringify(look.scale)})`
-    : isSizeSetting(look.size) ? (look.frame === true ? "px(self.look.size * self.look.frame)" : "px(self.look.size)") : rustLength(look.size, metric);
+    : isSizeSetting(look.size) ? (look.frame === true ? "gpui_kit::px(self.look.size * self.look.frame)" : "gpui_kit::px(self.look.size)") : rustLength(look.size, metric);
+  // The tracking and the line are shares of the size, so a look whose size a modifier holds leaves them to its text.
+  const sized = look.size !== undefined || look.scale !== undefined;
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(${size})`);
   // The tracking is its em share of the text size; Styled::letter_spacing is of the gpui-pre fork of F2115.
   // rustfmt keeps the call on its line within 100 columns, else puts the product on a line of its own, else breaks it before the *.
-  if (look.tracking !== undefined) {
+  if (look.tracking !== undefined && sized) {
     const share = `declarations().unit(${JSON.stringify(look.tracking)}, "em")`;
     const one = `.letter_spacing(${size} * ${share})`;
     const inner = `    ${size} * ${share},`;
@@ -13207,7 +13209,7 @@ function rustLook(component, look, indent) {
       : indent.length + inner.length <= 100 ? `.letter_spacing(\n${inner}\n)` : `.letter_spacing(\n    ${size}\n        * ${share},\n)`);
   }
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
-  else if (look.line !== undefined) {
+  else if (look.line !== undefined && sized) {
     // A chrome number of the line is that number times the size (line_of); the line-height of the page is line(), the tight line its number.
     // A chrome line at a scale step is the loose line of that step, rounded up to whole points as the caption of a section takes it
     // (docs/spec/host-parity.md#the-scale); a line at a fixed size is the line box of the page, its whole points rounded down

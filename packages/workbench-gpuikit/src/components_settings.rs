@@ -2537,9 +2537,11 @@ impl SettingsThemeSwatch {
             .flex_col()
             .items_center()
             .gap(self.look.length("theme-swatch-gap"))
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .pt(declarations().length("theme-swatch-pad"))
@@ -4760,9 +4762,11 @@ impl SettingsPluginName {
             .cursor_pointer()
             .flex()
             .items_center()
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
@@ -5560,9 +5564,11 @@ impl SettingsPreviewSpan {
         div()
             .flex_none()
             .whitespace_nowrap()
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .when(&*self.tone == "bold", |text| {
@@ -8660,9 +8666,11 @@ impl SettingsBackLink {
             .flex()
             .items_center()
             .gap(self.look.step("u-4"))
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.rail)
@@ -8910,9 +8918,11 @@ impl SettingsMenuItem {
             .flex_none()
             .gap(self.look.step("u-4"))
             .group("settingsMenuItem")
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .pr(self.look.step("u-4"))
@@ -10014,9 +10024,11 @@ impl SettingsFold {
             .flex()
             .items_center()
             .gap(self.look.step("u-2"))
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)

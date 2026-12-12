@@ -2608,9 +2608,11 @@ impl CardButton {
             })
             .flex()
             .items_center()
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
@@ -3567,9 +3569,11 @@ impl PlaneDropLabel {
         div()
             .flex_none()
             .whitespace_nowrap()
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-strong"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.rail)
@@ -4696,9 +4700,11 @@ impl CardTabClose {
             .tipped(self.title.clone(), self.look.look())
             .flex()
             .items_center()
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.color)

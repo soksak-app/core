@@ -1466,9 +1466,11 @@ impl ControlsLink {
             .tipped(self.url.clone(), self.look.look())
             .min_w_0()
             .underline()
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.rail)
@@ -1588,9 +1590,11 @@ impl ControlsOverlayToggle {
             )
             .flex()
             .items_center()
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
@@ -3952,9 +3956,6 @@ impl ControlsBadge {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-2"))
-            .letter_spacing(
-                declarations().length(undefined) * declarations().unit("letter-spacing", "em"),
-            )
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(color)
@@ -4093,9 +4094,11 @@ impl ControlsAppliedMark {
             .flex()
             .items_center()
             .flex_none()
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.warn)
@@ -5524,10 +5527,6 @@ impl ControlsButton {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-3"))
-            .letter_spacing(
-                declarations().length(undefined) * declarations().unit("letter-spacing", "em"),
-            )
-            .line_height(self.look.line(declarations().length(undefined)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
@@ -5997,9 +5996,11 @@ impl ControlsHelpText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .min_w_0()
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.no)

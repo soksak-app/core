@@ -808,9 +808,11 @@ impl HomeActionButton {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-3"))
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
@@ -1754,9 +1756,11 @@ impl HomeRowName {
             .flex()
             .items_center()
             .gap(self.look.length("home-name-gap"))
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)

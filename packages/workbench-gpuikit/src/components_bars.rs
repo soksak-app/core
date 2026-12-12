@@ -10,7 +10,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::FrameLook,
+    components::{FontStack, FrameLook},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -552,9 +552,11 @@ impl StatusLayerIcon {
             .flex()
             .items_center()
             .gap(self.look.step("u-2"))
-            .text_size(px(self.look.size))
-            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .text_size(gpui_kit::px(self.look.size))
+            .letter_spacing(
+                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(gpui_kit::px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
