@@ -375,15 +375,14 @@ impl Element for SpecPlaced {
                 window.request_animation_frame();
             }
         }
+        // The box is an absolute node of the size of its rect; prepaint moves it to the place of its rect in the window, relative to the
+        // root of the surface, whatever wrapper of a component stands between it and its holder.
+        let _ = holder;
         let mut style = Style {
             position: Position::Absolute,
             ..Style::default()
         };
         if let Some(rect) = rect {
-            // The box stands relative to the box of its holder, inside the border of the holder, which the engine gives as its inset.
-            let at = holder.unwrap_or_default(); // default: a root stands in the surface root, which has no border, at the origin
-            style.inset.left = px(rect.x - at.x - at.inset[0]).into();
-            style.inset.top = px(rect.y - at.y - at.inset[1]).into();
             style.size.width = px(rect.w).into();
             style.size.height = px(rect.h).into();
         }
@@ -403,20 +402,30 @@ impl Element for SpecPlaced {
         window: &mut Window,
         cx: &mut App,
     ) {
-        {
-            let placement = &mut *self.rects.0.borrow_mut();
-            let (x, y) = placement.origin;
-            placement.drawn.insert(
-                self.path.clone(),
-                [
-                    f32::from(bounds.origin.x) - x,
-                    f32::from(bounds.origin.y) - y,
-                    f32::from(bounds.size.width),
-                    f32::from(bounds.size.height),
-                ],
-            );
-        }
-        element.prepaint(window, cx);
+        // The box stands at its rect relative to the root of the surface: it moves by the difference between that place and where the
+        // layout of the wrappers put it, and the element in it, laid out at the size of the rect, moves with it.
+        let (origin, rect) = {
+            let placement = self.rects.0.borrow();
+            (placement.origin, placement.rects.get(&self.path).copied())
+        };
+        let shift = match rect {
+            Some(rect) => gpui_kit::point(
+                px(origin.0 + rect.x) - bounds.origin.x,
+                px(origin.1 + rect.y) - bounds.origin.y,
+            ),
+            None => gpui_kit::point(px(0.), px(0.)),
+        };
+        let at = bounds.origin + shift;
+        self.rects.0.borrow_mut().drawn.insert(
+            self.path.clone(),
+            [
+                f32::from(at.x) - origin.0,
+                f32::from(at.y) - origin.1,
+                f32::from(bounds.size.width),
+                f32::from(bounds.size.height),
+            ],
+        );
+        window.with_element_offset(shift, |window| element.prepaint(window, cx));
     }
 
     fn paint(
