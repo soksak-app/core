@@ -303,7 +303,7 @@ const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line", "tools"]);
 const GROUP_LOOK_KEYS = Object.freeze(["head", "line", "body", "frame", "owned", "focus", "focusFade"]);
 // A tab is one tab of a card head: its activity icon, its name cut with an ellipsis and its close mark, its fill in front, and the focus
 // ring of the active tab of the focused card (F1987-32.30).
-const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "focus", "padY", "padX", "gap", "radius", "maxWidth", "text", "dragging"]);
+const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "padY", "padX", "gap", "radius", "maxWidth", "text", "dragging"]);
 // A frame is the box of a content card: its fill, its border of the theme width in its edge color and its radius, clipped, with its rows
 // head, body and foot; the focus ring colors its border in the focus color, and at the seam, where the card has no border of its own,
 // the ring paints the line of the plane around it (F1987-32.28).
@@ -699,7 +699,9 @@ function overLooks(component) {
     id: rustSnake(modifier.modifier) + (modifier.value === undefined ? "" : `_${rustField(modifier.value)}`),
     ...(modifier.value === undefined
       ? { page: `.${page}--${modifier.modifier}`, go: modifier.modifier, rust: `self.${rustSnake(modifier.modifier)}` }
-      : { page: `[data-${modifier.modifier}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
+      // dataset writes the camelCase name of a choice as its kebab-case attribute (el.dataset.textSize writes data-text-size), so the
+      // rule names that attribute (#F2181).
+      : { page: `[data-${kebab(modifier.modifier)}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
         rust: `&*self.${rustSnake(modifier.modifier)} == ${JSON.stringify(modifier.value)}` }) }));
   const states = flagStates(component).map((state) => ({ look: state.look, page: flagState(component, state.state).selector, go: flagOf(component, state.state).name,
     rust: `self.${rustSnake(flagOf(component, state.state).name)}`, state }));
@@ -3062,9 +3064,11 @@ export function readSpec(spec, declaration) {
     } else if (kind === "tab") {
       const value = component.look;
       onlyKeys(name, "the look", value, TAB_LOOK_KEYS);
-      onlyKeys(name, "the look on", value.on ?? {}, ["color", "fill"]);
-      for (const key of ["color", "hover", "focus"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
+      onlyKeys(name, "the look on", value.on ?? {}, ["color", "fill", "border"]);
+      for (const key of ["color", "hover"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
       if (!tokens.has(value.on?.color)) refuse(name, "the look on of a tab names its color");
+      // Only the card shows the focus, so the tab in front draws its border in a theme token on every card (F2177-1).
+      if (!tokens.has(value.on?.border)) refuse(name, "the look on of a tab names the theme token of its border");
       if (value.radius !== "r-2") refuse(name, "the look radius of a tab is r-2, the radius of a control of a card");
       for (const key of ["padY", "padX", "gap", "maxWidth", "dragging"]) if (!Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
       const page = component.targets?.page ?? {};
@@ -7880,7 +7884,7 @@ function pageTabFactory(component) {
   ].join("\n");
 }
 
-/** The rules of a card tab on the page: its box, its colors at rest, under the pointer and in front, the focus ring, the drag and the name. */
+/** The rules of a card tab on the page: its box, its colors at rest, under the pointer and in front with its border, the drag and the name. */
 function pageTabRules(component) {
   const { page } = component.targets;
   const { look } = component;
@@ -7889,8 +7893,7 @@ function pageTabRules(component) {
   return [
     `${tab}{display:flex;align-items:center;gap:var(--${look.gap});padding:var(--${look.padY}) var(--${look.padX});border-radius:var(--${look.radius});font-family:var(--${font}-font-stack);font-size:var(--${font}-font-size);color:${cssColor(look.color)};cursor:grab;user-select:none;white-space:nowrap;flex:0 0 auto;max-width:var(--${look.maxWidth})}`,
     `${tab}:hover{color:${cssColor(look.hover)}}`,
-    `${tab}[data-active=true]{color:${cssColor(look.on.color)};background:${cssColor(look.on.fill)}}`,
-    `.${page.card}[data-focused=true] ${tab}[data-active=true]{box-shadow:inset 0 0 0 var(--bw) ${cssColor(look.focus)}}`,
+    `${tab}[data-active=true]{color:${cssColor(look.on.color)};background:${cssColor(look.on.fill)};box-shadow:inset 0 0 0 var(--bw) ${cssColor(look.on.border)}}`,
     `${tab}[data-dragging=true]{opacity:var(--${look.dragging})}`,
     `.${page.name}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}`,
   ].join("\n");
@@ -7904,20 +7907,21 @@ function goTab(component) {
   const length = (token) => goLength(token);
   const fill = look.on.fill;
   return [
-    ...commentLines("//", `${name}PillStyle is the look of the button of ${component.summary}: its corner radius, and its fill, ${colorWords(fill)}, when the tab is on. An off tab has no fill.`),
+    ...commentLines("//", `${name}PillStyle is the look of the button of ${component.summary}: its corner radius, and its fill, ${colorWords(fill)}, and its border, ${look.on.border}, when the tab is on. An off tab has no fill and no border.`),
     `type ${name}PillStyle struct {`,
     "\tfill   ui.Color",
+    "\tborder ui.Color",
     "\tfilled bool",
     "\tradius float32",
     "}",
     "",
-    ...commentLines("//", `${name}PillLook returns the look of the button of a card tab that is on or off, with the fill ${colorWords(fill)} and the radius ${look.radius}.`),
+    ...commentLines("//", `${name}PillLook returns the look of the button of a card tab that is on or off, with the fill ${colorWords(fill)}, the border ${look.on.border} and the radius ${look.radius}.`),
     `func (s *Shell) ${name}PillLook(on bool) ${name}PillStyle {`,
     "\tradius := s.radiusSmall()",
     "\tif !on {",
     `\t\treturn ${name}PillStyle{radius: radius}`,
     "\t}",
-    `\treturn ${name}PillStyle{fill: ${color(fill)}, filled: true, radius: radius}`,
+    `\treturn ${name}PillStyle{fill: ${color(fill)}, border: ${color(look.on.border)}, filled: true, radius: radius}`,
     "}",
     "",
     ...commentLines("//", `${name}Color is the text color of a card tab: ${look.on.color} while the tab is on, ${look.hover} while the pointer stands on it, and otherwise ${look.color}.`),
@@ -7931,7 +7935,7 @@ function goTab(component) {
     `\treturn ${color(look.color)}`,
     "}",
     "",
-    ...commentLines("//", `${name} draws ${component.summary} of the card card: the whole tab is the button core.card.tab, which shows it and keeps the keyboard focus where it is, with the icon of its activity before its name, its name cut with an ellipsis at width, and the close mark ${close} over the room that it keeps after the name. The active tab of the focused card draws its border in ${look.focus} over the tab, so it takes no room from the name; a dragged tab stands at ${look.dragging}.`),
+    ...commentLines("//", `${name} draws ${component.summary} of the card card: the whole tab is the button core.card.tab, which shows it and keeps the keyboard focus where it is, with the icon of its activity before its name, its name cut with an ellipsis at width, and the close mark ${close} over the room that it keeps after the name. The tab in front draws its border in ${look.on.border} over the tab, so it takes no room from the name, on every card: only the card shows the focus; a dragged tab stands at ${look.dragging}.`),
     `func (s *Shell) ${name}(c *ui.Context, card string, tab layout.Tab, on bool, size, width float32) {`,
     "\tm := s.metrics",
     "\tname := s.tabName(tab)",
@@ -7967,8 +7971,8 @@ function goTab(component) {
     "\t\t\tstart += icon + iconGap",
     "\t\t}",
     "\t\tpill.Children(func() {",
-    "\t\t\tif on && card == s.focused {",
-    `\t\t\t\tui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(look.radius).Border(s.palette.BorderWidth, ${color(look.focus)}).PassThrough()`,
+    "\t\t\tif look.filled {",
+    "\t\t\t\tui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(look.radius).Border(s.palette.BorderWidth, look.border).PassThrough()",
     "\t\t\t}",
     "\t\t\tui.Row(c).Padding(0, gap+mark+2*xPad+padX, 0, start).Children(func() {",
     "\t\t\t\tdrawCutText(c, name, size, m.lineHeight, family, color, width)",
@@ -8011,7 +8015,7 @@ function rustTab(component) {
     "    }",
     "}",
     "",
-    ...rustDoc("", `${type} is ${component.summary}: the whole tab is the button \`core.card.tab\`, which shows the tab, with its name in ${look.text} inside the padding ${look.padY} and ${look.padX}, cut at ${look.maxWidth}, and the close control ${closeType} after the name; it shows its whole name or its tip as its tooltip. The tab in front takes ${colorWords(look.on.fill)} as its fill and ${look.on.color} as its text; a tab behind has ${look.color}, and ${look.hover} while the pointer stands on it. The icon of its activity stands before the name. The active tab of the focused card draws its border, the border width of the theme in ${look.focus}, over the tab, so it takes no room from the name, and reports it in \`ring\`. A press and drag of the tab carries its drag command as a TabDrag, which its hold starts, and the release completes the command with the target of the drop; a dragged tab stands at ${look.dragging}. A tab that its head does not show is recorded out of the layout with its close control, and the active tab of a head that shows one tab shrinks to the room of the head.`),
+    ...rustDoc("", `${type} is ${component.summary}: the whole tab is the button \`core.card.tab\`, which shows the tab, with its name in ${look.text} inside the padding ${look.padY} and ${look.padX}, cut at ${look.maxWidth}, and the close control ${closeType} after the name; it shows its whole name or its tip as its tooltip. The tab in front takes ${colorWords(look.on.fill)} as its fill and ${look.on.color} as its text; a tab behind has ${look.color}, and ${look.hover} while the pointer stands on it. The icon of its activity stands before the name. The tab in front draws its border, the border width of the theme in ${look.on.border}, over the tab, so it takes no room from the name, on every card: only the card shows the focus. A press and drag of the tab carries its drag command as a TabDrag, which its hold starts, and the release completes the command with the target of the drop; a dragged tab stands at ${look.dragging}. A tab that its head does not show is recorded out of the layout with its close control, and the active tab of a head that shows one tab shrinks to the room of the head.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     "    binder: Rc<Binder>,",
@@ -8020,7 +8024,6 @@ function rustTab(component) {
     "    tip: Option<SharedString>,",
     "    activity: Option<SharedString>,",
     "    on: bool,",
-    "    focused: bool,",
     "    look: Look,",
     "    press: Option<Press>,",
     "    commands: crate::settings_controls::Gestures,",
@@ -8047,7 +8050,6 @@ function rustTab(component) {
     "            tip: None,",
     "            activity: None,",
     "            on: false,",
-    "            focused: false,",
     "            look,",
     "            press: None,",
     "            commands: crate::settings_controls::Gestures::default(),",
@@ -8099,12 +8101,6 @@ function rustTab(component) {
     "    /// on marks the active tab of its card.",
     "    pub fn on(mut self, on: bool) -> Self {",
     "        self.on = on;",
-    "        self",
-    "    }",
-    "",
-    "    /// focused marks the tab of the focused card.",
-    "    pub fn focused(mut self, focused: bool) -> Self {",
-    "        self.focused = focused;",
     "        self",
     "    }",
     "",
@@ -8217,7 +8213,6 @@ function rustTab(component) {
     "            .on_press(close)",
     "        });",
     "        let press = self.press.clone();",
-    "        let ring = self.on && self.focused;",
     "        let drag = self",
     "            .commands",
     "            .get(crate::settings_controls::Gesture::Drag)",
@@ -8309,7 +8304,7 @@ function rustTab(component) {
     // The close stands the gap of the look after the title, as the page lays out the parts of a tab with gap, and the width of the tab
     // that the fold reads counts it (F1987-58.14).
     `            .children(closing.map(|close| div().flex_none().ml(d.length(${q(look.gap)})).child(close)))`,
-    "            .when(ring, |tab| {",
+    "            .when(self.on, |tab| {",
     "                tab.child(",
     "                    div()",
     "                        .absolute()",
@@ -8318,14 +8313,13 @@ function rustTab(component) {
     "                        .size_full()",
     "                        .rounded(radius)",
     "                        .border(p.bw)",
-    `                        .border_color(${color(look.focus)}),`,
+    `                        .border_color(${color(look.on.border)}),`,
     "                )",
     "            });",
     "        let bound = Bound::new(self.binder, \"core.card.tab\", tab)",
     "            .role(\"button\")",
     "            .text(self.title)",
-    "            .disabled(self.press.is_none())",
-    "            .report(self.key, json!({ \"ring\": ring }));",
+    "            .disabled(self.press.is_none());",
     "        match self.press {",
     "            Some(press) => bound.on_press(press),",
     "            None => bound,",
@@ -10623,6 +10617,34 @@ function pageStructure(look) {
  * by name, so a field drawn on one host is drawn on every host. A row with outer is drawn by the caller on the outer element (goSelf and
  * rustSelf), not in the structure chain. The rows keep the order of the declarations of the page.
  */
+/**
+ * The layout of a modifier of a row, one row per key and value, and its emission in each framework (F2183): every emitter of a row
+ * modifier reads this table, so one layout key means one rule on the page, in mygo and in gpuikit. page is the declarations of the rule of
+ * the modifier and pageItems those of the items of the row under it; go and rust are the calls on the row. grow takes the room the
+ * holder leaves from basis 0 and may shrink below its content; scroll y scrolls the row on y, may shrink below its content, and keeps its
+ * items at their size (flex-shrink 0), as a scrolled column never squeezes its lines.
+ */
+export const LAYOUT = Object.freeze({
+  align: Object.freeze({
+    start: { page: ["align-items:flex-start"], go: [".AlignItems(ui.Start)"], rust: [".items_start()"] },
+    center: { page: ["align-items:center"], go: [".AlignItems(ui.Center)"], rust: [".items_center()"] },
+    end: { page: ["align-items:flex-end"], go: [".AlignItems(ui.End)"], rust: [".items_end()"] },
+  }),
+  grow: Object.freeze({ true: { page: ["flex:1 1 0", "min-width:0", "min-height:0"], go: [".Grow(1).Shrink(1).Basis(0).MinWidth(0).MinHeight(0)"], rust: [".flex_1()", ".min_w_0()", ".min_h_0()"] } }),
+  flex: Object.freeze({ auto: { page: ["flex:1 1 auto"], go: [".Grow(1).Shrink(1)"], rust: [".flex_auto()"] } }),
+  shrink: Object.freeze({
+    width: { page: ["min-width:0"], go: [".MinWidth(0)"], rust: [".min_w_0()"] },
+    height: { page: ["min-height:0"], go: [".MinHeight(0)"], rust: [".min_h_0()"] },
+    both: { page: ["min-width:0", "min-height:0"], go: [".MinWidth(0).MinHeight(0)"], rust: [".min_w_0()", ".min_h_0()"] },
+  }),
+  // mygo lays the items of a scroll out at an unbounded height, so they keep their size without a call; a GPUI item is an element of
+  // its caller, so it keeps its size in a box of flex-shrink 0 (rustItems) while the modifier holds.
+  scroll: Object.freeze({ y: { page: ["overflow-y:auto", "min-height:0"], pageItems: ["flex-shrink:0"], go: [".MinHeight(0)"], rust: [".overflow_y_scroll()", ".min_h_0()"], rustItems: [".flex_shrink_0()"] } }),
+});
+
+/** The layout row of the key and value of a modifier, or undefined for a key that is no layout key. */
+const layoutOf = (key, value) => LAYOUT[key]?.[String(value)];
+
 const LOOK_PROPERTIES = [
   {
     key: "padding",
@@ -11577,9 +11599,9 @@ function pagePartRulesOf(component) {
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
-    const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
-      flex: { auto: "flex:1 1 auto" }, shrink: { width: "min-width:0", height: "min-height:0", both: "min-width:0;min-height:0" },
-      scroll: { y: "overflow-y:auto;min-height:0" }, flow: look.direction === "column" ? { row: "flex-direction:row", wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } : { wrap: "flex-wrap:wrap" } };
+    // The layout keys of a modifier are the rows of LAYOUT; flow turns the direction of the row by the direction of its look.
+    const rowCss = { ...Object.fromEntries(Object.entries(LAYOUT).map(([key, values]) => [key, Object.fromEntries(Object.entries(values).map(([value, row]) => [value, row.page.join(";")]))])),
+      flow: look.direction === "column" ? { row: "flex-direction:row", wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } : { wrap: "flex-wrap:wrap" } };
     // Its colors draw the background and the color and the style of the border of the look (F1987-6.98).
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`,
       radius: () => `border-radius:${value === "u-0" ? "0" : `var(--${value})`}`, shadow: () => pageShadow(value), border: () => `border-color:${cssColor(value)}`,
@@ -11589,8 +11611,7 @@ function pagePartRulesOf(component) {
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
       padding: () => `padding:${value.map(pageSide).join(" ")}`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}`,
-      margin: () => `margin:${value.map(pageSide).join(" ")}`, flex: () => "flex:1 1 auto",
-      shrink: () => `${value === "width" || value === "both" ? "min-width:0" : ""}${value === "both" ? ";" : ""}${value === "height" || value === "both" ? "min-height:0" : ""}`,
+      margin: () => `margin:${value.map(pageSide).join(" ")}`,
       hidden: () => "display:none", push: () => "margin-left:auto",
       // mygo and gpuikit draw a row of a level in the popover layer of the window, which stands over the holder already.
       level: () => `position:absolute;z-index:${LAYERS[value]}`,
@@ -11598,7 +11619,10 @@ function pagePartRulesOf(component) {
       gridRow: () => `grid-row:${value}`, gridColumn: () => `grid-column:${value}`,
       // The cursor of the gesture of the value (F1987-71.42).
       gesture: () => `cursor:${GESTURE_CURSORS[value].page}` })[key]?.() ?? rowCss[key][String(value)];
-    const modified = rowModifiers(component).map((each) => `${each.root === undefined ? "" : `${each.root} `}${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
+    const modifierSelector = (each) => `${each.root === undefined ? "" : `${each.root} `}${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}`;
+    const modified = rowModifiers(component).flatMap((each) => [`${modifierSelector(each)}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`,
+      // The items of the row under a layout key of items, as the items of a scrolled column (LAYOUT).
+      ...Object.entries(each.look).flatMap(([key, value]) => (layoutOf(key, value)?.pageItems === undefined ? [] : [`${modifierSelector(each)}>*{${layoutOf(key, value).pageItems.join(";")}}`]))]);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
     const between = look.between === undefined ? [] : [`${selector}>*+*{border-top:var(--bw) solid ${cssColor(look.between)}}`];
     // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
@@ -12222,6 +12246,15 @@ function goField(component) {
   if (bare) chain += ".FocusRing(false)";
   chain += flagStates(component).map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
+  // The rows of a field of lines are lines of the line height of the scale with the padding of its lines above and below them, as the
+  // page writes textarea.<class> and gpuikit pads its rows (#F2181); a field of no rows keeps the padding of its look.
+  if (several?.padding !== undefined) {
+    const [, right, , left] = paddingSides(look.padding ?? ["u-0"]);
+    const pad = goLength(several.padding);
+    lines.push(`\tif ${several.rows} >= 1 {`,
+      `\t\tfield.Padding(${pad}, ${right === "u-0" ? "0" : goLength(right)}, ${pad}, ${left === "u-0" ? "0" : goLength(left)}).FixedLineHeight(lineBox(${sized ? "size" : goLength(look.size)}, s.metrics.lineHeight))`,
+      "\t}");
+  }
   // An empty field of lines is as many lines high as its whole placeholder wraps into at the width of its content, up to its most rows,
   // as the page fits it (the Fit of the field, F2150.1): mygo wraps the placeholder of a text area but sizes the area by its value only.
   if (several !== undefined && placeholder !== undefined) {
@@ -12791,8 +12824,9 @@ function goRow(component) {
   }
   if (look.align === "start") chain += ".AlignItems(ui.Start)";
   if (look.align === "end") chain += ".AlignItems(ui.End)";
-  // A ui.Row centers its items unless it is told otherwise; a div of gpuikit stretches them as the page does.
-  if (look.align === "stretch") chain += ".AlignItems(ui.Stretch)";
+  // A ui.Row centers its items unless it is told otherwise; the page and a div of gpuikit stretch them (align-items stretch, the default
+  // of a flex box), so a row of no declared align stretches them in mygo too, and so does a row of align stretch (F2183).
+  if (look.align === "stretch" || (look.align === undefined && kindOf === "Row")) chain += ".AlignItems(ui.Stretch)";
   if (look.justify === "between") chain += ".Justify(ui.SpaceBetween)";
   if (look.justify === "center") chain += ".Justify(ui.Center)";
   if (look.gap !== undefined) chain += goGapChain(look, length);
@@ -12875,16 +12909,22 @@ function goRow(component) {
     const goAlign = { start: "ui.Start", center: "ui.Center", end: "ui.End" };
     // An overlay block declares row outside its callback, so it assigns the row once within it (F1987-36.11).
     const overlayRow = component.place?.over === "window";
-    let opened = scrolls.length === 0 ? (overlayRow ? chain : `row := ${chain}`)
-      : `row ${overlayRow ? "=" : ":="} ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
-    if (flows.length > 0 && look.direction === "column") {
-      const horizontal = look.scroll === true ? chain.replace(/^ui\.Scroll\(c\)/, "ui.Scroll(c).Row()") : chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)");
-      opened += `\n\tif ${flows.map((each) => each.go).join(" || ")} {\n\t\trow = ${horizontal}${flows.some((each) => each.look.flow === "wrap") ? ".Wrap()" : ""}\n\t}`;
-    }
+    // A row of a scroll modifier is created once, as a scroll or as its plain row: a ui element is a child of its holder from its
+    // creation, so a row created and then replaced would stand as an empty child of the holder, one gap and one item more (F2183).
+    // A row of a scroll or a flow modifier is created once, as its scroll, its row of the flow or its plain row: a ui element is a
+    // child of its holder from its creation, so a row created and then replaced would stand as an empty child of the holder, one item
+    // and one gap more (F2183). A flow modifier turns the direction of the row it creates with Row; the loop below draws its wrap.
+    const branches = [
+      ...(scrolls.length === 0 ? [] : [[scrolls.map((each) => each.go).join(" || "), chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)]]),
+      ...(flows.length === 0 || look.direction !== "column" || overlayRow ? []
+        : [[flows.map((each) => each.go).join(" || "), look.scroll === true ? chain.replace(/^ui\.Scroll\(c\)/, "ui.Scroll(c).Row()") : chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)")]]),
+    ];
+    let opened = branches.length === 0 ? (overlayRow ? chain : `row := ${chain}`)
+      : `${overlayRow ? "" : "var row ui.Element\n\t"}${branches.map(([test, made], at) => `${at === 0 ? "if" : " else if"} ${test} {\n\t\trow = ${made}\n\t}`).join("")} else {\n\t\trow = ${chain}\n\t}`;
     chain = opened;
     for (const each of modified) {
-      const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : []),
-        ...(each.look.flex === "auto" ? [".Grow(1).Shrink(1)"] : []), ...(each.look.shrink === "width" || each.look.shrink === "both" ? [".MinWidth(0)"] : []), ...(each.look.shrink === "height" || each.look.shrink === "both" ? [".MinHeight(0)"] : []),
+      // The layout keys are the rows of LAYOUT, in the order of the look of the modifier.
+      const calls = [...["align", "grow", "flex", "shrink", "scroll"].flatMap((key) => layoutOf(key, each.look[key])?.go ?? []),
         ...(each.look.flow === "row" ? [".Row()"] : []), ...(each.look.flow === "wrap" ? [look.direction === "column" ? ".Row().Wrap()" : ".Wrap()"] : []),
         // Its colors draw over the background and the border of the look (F1987-6.98).
         ...(each.look.background === undefined ? [] : [`.Background(${goColor(component, each.look.background)})`]),
@@ -14300,7 +14340,9 @@ function rustFieldComponent(component) {
       "                    }),",
       "            );",
     ] : multi ? [
-      ...(component.parts.lines.padding === undefined ? [] : [`            .pt(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`, `            .pb(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`]),
+      ...(component.parts.lines.padding === undefined ? [] : [`            .pt(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`, `            .pb(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`,
+        // Its lines stand at the line height of the chrome, as the page writes textarea line-height (F2183).
+        "            .line_height(gpui_kit::relative(declarations().number(\"line-height\")))"]),
       "            .child(",
       "                div()",
       "                    .grid()",
@@ -16173,12 +16215,10 @@ function rustRowText(component) {
   if (scrollX) calls.unshift(`.id(${JSON.stringify(component.name)})`), calls.push(".overflow_x_scroll()", `.track_scroll(&self.${scrolls[0]})`);
   else if (scrolls.length > 0) calls.unshift(`.id(${JSON.stringify(component.name)})`, ".size_full()", ".overflow_y_scroll()", `.track_scroll(&self.${scrolls[0]})`);
   // A modifier of a row draws over the look while its flag is set or its choice has its value.
-  const rustAlign = { start: "items_start", center: "items_center", end: "items_end" };
   for (const each of modified.filter((one) => one.look.align !== undefined || one.look.grow !== undefined || one.look.flex !== undefined || one.look.shrink !== undefined || one.look.scroll !== undefined
     || one.look.flow !== undefined)) {
-    const over = [...(each.look.align === undefined ? [] : [`.${rustAlign[each.look.align]}()`]), ...(each.look.grow === true ? [".flex_1()", ".min_w_0()", ".min_h_0()"] : []),
-      ...(each.look.flex === "auto" ? [".flex_auto()"] : []), ...(each.look.shrink === "width" || each.look.shrink === "both" ? [".min_w_0()"] : []), ...(each.look.shrink === "height" || each.look.shrink === "both" ? [".min_h_0()"] : []),
-      ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : []),
+    // The layout keys are the rows of LAYOUT, in the order of the look of the modifier.
+    const over = [...["align", "grow", "flex", "shrink", "scroll"].flatMap((key) => layoutOf(key, each.look[key])?.rust ?? []),
       ...((each.look.flow === "row" || each.look.flow === "wrap") && look.direction === "column" ? [".flex_row()"] : []), ...(each.look.flow === "wrap" ? [".flex_wrap()"] : [])];
     if (over.length > 0) calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
   }
@@ -16453,7 +16493,18 @@ function rustRowText(component) {
     if (look.branch !== undefined) {
       calls.push(".relative()", `.child(div().absolute().left(${rowLength(look.branch.x)}).top(-self.look.palette.bw).bottom(gpui_kit::relative(0.5)).w(${rowLength(look.branch.width)}).border_l(self.look.palette.bw).border_b(self.look.palette.bw).border_color(${rustColor(component, look.branch.color, "p")}).rounded_bl(${rowLength(look.branch.radius)}))`);
     }
-    calls.push(`.children(${source});`);
+    // The items of a row under a layout key of items stand in a box of that layout while its modifier holds (LAYOUT rustItems).
+    const itemed = modified.flatMap((each) => ["align", "grow", "flex", "shrink", "scroll"].flatMap((key) => {
+      const items = layoutOf(key, each.look[key])?.rustItems;
+      return items === undefined ? [] : [{ test: each.rust, items }];
+    }));
+    if (itemed.length === 0) calls.push(`.children(${source});`);
+    else {
+      calls.push(`.children({`, `    let held = ${itemed.length === 1 ? itemed[0].test : itemed.map((each) => `(${each.test})`).join(" || ")};`,
+        `    ${source}.into_iter().map(move |child| match held {`,
+        `        true => div().flex().flex_col()${[...new Set(itemed.flatMap((each) => each.items))].join("")}.child(child).into_any_element(),`,
+        "        false => child,", "    })", "});");
+    }
   }
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare && bareLabel === null) calls.push(calls.pop().replace(/;$/, ""));
@@ -18472,6 +18523,15 @@ function goSpecCall(component) {
   // A field commits its draft by the keys and the blur of its text widget through the surface (docs/spec/spec-renderer.md#generic-kinds).
   // A field of a suggestion list shows the suggestions of its surface in it.
   if (component.parts.kind !== "field") return call;
+  // The text widget of a field carries the element name of its node in the element tree, as a press of the binder does, so the window
+  // snapshot lists it and reads its place (F2183): the field is created in the context of its name and its row item.
+  const named = call.replace(/^s\.([A-Za-z]+)\(c, /, (_, name) => `s.${name}(s.binder.Name(c, n.Expose, n.Item), `);
+  if (named === call) throw new Error(`${component.name}: the drawer of a field takes no context c first`);
+  return fieldDrawer(component, named);
+}
+
+/** The drawer of the field component around call, the creation of its text widget, which commits through the surface. */
+function fieldDrawer(component, call) {
   // A spin button also returns the step of its keys, which a spec node runs no command of, so the surface keeps its element only (F1987-7.83).
   // gofmt breaks the closure into its lines inside the drawer of the kind.
   if (component.role === "spinbutton") return `s.specField(c, n, func() ui.Element {\n\t\t\t// silent: a spec node runs no command of the step of the keys, so only the field is kept.\n\t\t\tfield, _ := ${call}\n\t\t\treturn field\n\t\t}(), ${component.parts.suggest === undefined ? "nil" : `s.${component.parts.suggest}`})`;

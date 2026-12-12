@@ -23,7 +23,6 @@ use crate::{
     components_controls::{
         Badge, Choice, ControlsOverlayToggle, ControlsSegmented, Tone, choosing,
     },
-    components_sidebar::SidebarStatus,
     declarations::declarations,
     layout::head::{
         ChoicesFit, HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold, fold_with_choices,
@@ -1568,12 +1567,12 @@ impl TabMenu {
 
 /// CardTab is a tab of a card head: the whole tab is the button `core.card.tab`, which shows the tab, with its name in card-tab-at-base
 /// inside the padding tab-pad-y and tab-pad-x, cut at tab-max-w, and the close control CardTabClose after the name; it shows its whole name
-/// or its tip as its tooltip. The tab in front takes fg at alpha-2 as its fill and fg as its text; a tab behind has fg2, and fg while the
-/// pointer stands on it. The icon of its activity stands before the name. The active tab of the focused card draws its border, the border
-/// width of the theme in focus, over the tab, so it takes no room from the name, and reports it in `ring`. A press and drag of the tab
-/// carries its drag command as a TabDrag, which its hold starts, and the release completes the command with the target of the drop; a
-/// dragged tab stands at tab-dragging-opacity. A tab that its head does not show is recorded out of the layout with its close control, and
-/// the active tab of a head that shows one tab shrinks to the room of the head.
+/// or its tip as its tooltip. The tab in front takes bg as its fill and fg as its text; a tab behind has fg2, and fg while the pointer
+/// stands on it. The icon of its activity stands before the name. The tab in front draws its border, the border width of the theme in rule,
+/// over the tab, so it takes no room from the name, on every card: only the card shows the focus. A press and drag of the tab carries its
+/// drag command as a TabDrag, which its hold starts, and the release completes the command with the target of the drop; a dragged tab
+/// stands at tab-dragging-opacity. A tab that its head does not show is recorded out of the layout with its close control, and the active
+/// tab of a head that shows one tab shrinks to the room of the head.
 #[derive(IntoElement)]
 pub struct CardTab {
     binder: Rc<Binder>,
@@ -1582,7 +1581,6 @@ pub struct CardTab {
     tip: Option<SharedString>,
     activity: Option<SharedString>,
     on: bool,
-    focused: bool,
     look: Look,
     press: Option<Press>,
     commands: crate::settings_controls::Gestures,
@@ -1609,7 +1607,6 @@ impl CardTab {
             tip: None,
             activity: None,
             on: false,
-            focused: false,
             look,
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -1661,12 +1658,6 @@ impl CardTab {
     /// on marks the active tab of its card.
     pub fn on(mut self, on: bool) -> Self {
         self.on = on;
-        self
-    }
-
-    /// focused marks the tab of the focused card.
-    pub fn focused(mut self, focused: bool) -> Self {
-        self.focused = focused;
         self
     }
 
@@ -1784,7 +1775,6 @@ impl RenderOnce for CardTab {
             .on_press(close)
         });
         let press = self.press.clone();
-        let ring = self.on && self.focused;
         let drag = self
             .commands
             .get(crate::settings_controls::Gesture::Drag)
@@ -1816,9 +1806,7 @@ impl RenderOnce for CardTab {
             .py(d.length("tab-pad-y"))
             .px(d.length("tab-pad-x"))
             .rounded(radius)
-            .when(self.on, |tab| {
-                tab.bg(mix(p.fg, d.number("alpha-2"), transparent()))
-            })
+            .when(self.on, |tab| tab.bg(p.bg))
             .when(self.dragging, |tab| {
                 tab.opacity(d.number("tab-dragging-opacity"))
             })
@@ -1876,7 +1864,7 @@ impl RenderOnce for CardTab {
                     .child(self.title.clone()),
             )
             .children(closing.map(|close| div().flex_none().ml(d.length("tab-gap")).child(close)))
-            .when(ring, |tab| {
+            .when(self.on, |tab| {
                 tab.child(
                     div()
                         .absolute()
@@ -1885,14 +1873,13 @@ impl RenderOnce for CardTab {
                         .size_full()
                         .rounded(radius)
                         .border(p.bw)
-                        .border_color(p.focus),
+                        .border_color(p.rule),
                 )
             });
         let bound = Bound::new(self.binder, "core.card.tab", tab)
             .role("button")
             .text(self.title)
-            .disabled(self.press.is_none())
-            .report(self.key, json!({ "ring": ring }));
+            .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
             None => bound,
@@ -2749,13 +2736,13 @@ impl RenderOnce for CardButton {
 //
 // The room below the card header holds the left and the right sidebar, which run to the bottom edge of the card, and between them
 // the content column of the top sidebar, the content, the bottom sidebar and the content footer. An open side draws its set area
-// and its status line `core.card.sidebar.status`, and every side draws its grip `core.card.sidebar.grip` on its inner edge, which a
+// to the bottom edge of the card with no status line, and every side draws its grip `core.card.sidebar.grip` on its inner edge, which a
 // press folds or opens and a drag sizes; a folded side keeps only the divider width and draws three dots at its centre. The measures
-// and colours are the tokens of the page workbench (`.card-sidebar`, `.card-sidebar__grip` and `.card-sidebar__status` of
+// and colours are the tokens of the page workbench (`.card-sidebar` and `.card-sidebar__grip` of
 // packages/workbench/app.css).
 
 /// SideColumn is one side of a content card as it draws: the card and the side, whether it is folded and whether for lack of space,
-/// its extent in the card, the text of its status line, the press that folds or opens it, the handler that sizes it and the minimum
+/// its extent in the card, the press that folds or opens it, the handler that sizes it and the minimum
 /// and maximum size of a side, and the set of the sections that it shows.
 #[derive(IntoElement)]
 pub struct SideColumn {
@@ -2766,17 +2753,14 @@ pub struct SideColumn {
     folded: bool,
     auto: bool,
     extent: Pixels,
-    status: SharedString,
     toggle: Press,
     size: Amount,
     limits: (f64, f64),
     set: Option<AnyElement>,
-    notice: Option<(SharedString, AnyElement)>,
 }
 
 impl SideColumn {
-    /// new returns the side side of the card card, folded or open at the extent extent in points, whose status line shows status,
-    /// whose press runs toggle and whose drag runs size with a size within limits.
+    /// new returns the side side of the card card, folded or open at the extent extent in points, whose press runs toggle and whose drag runs size with a size within limits.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         binder: &Rc<Binder>,
@@ -2784,7 +2768,6 @@ impl SideColumn {
         (card, side): (impl Into<SharedString>, &'static str),
         (folded, auto): (bool, bool),
         extent: f64,
-        status: impl Into<SharedString>,
         (toggle, size): (Press, Amount),
         limits: (f64, f64),
     ) -> Self {
@@ -2796,20 +2779,11 @@ impl SideColumn {
             folded,
             auto,
             extent: px(extent as f32),
-            status: status.into(),
             toggle,
             size,
             limits,
             set: None,
-            notice: None,
         }
-    }
-
-    /// notice gives the notice line that the status line of the side shows in place of its status text, with the title of its notice,
-    /// which labels the status line as the page labels its footer ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
-    pub fn notice(mut self, notice: Option<(SharedString, AnyElement)>) -> Self {
-        self.notice = notice;
-        self
     }
 
     /// set gives the set of the sections that the side shows, which an open side draws in its set area and a folded side keeps
@@ -2832,32 +2806,6 @@ impl SideColumn {
             (false, true) => format!("눌러 {name} 사이드바 펼치기"),
             (false, false) => format!("끌어 크기 바꾸기 · 눌러 {name} 사이드바 접기"),
         }
-    }
-
-    /// status_line draws the status line that ends an open side, the generated sidebarStatus of the side `<card>:<side>` that holds the
-    /// text of its side and its set as the generated cardStatusText in the muted colour, or in place of it the notice line of the side.
-    fn status_line(&mut self) -> impl IntoElement {
-        let notice = self.notice.take();
-        let p = &self.look.palette;
-        let (label, part) = match notice {
-            Some((title, line)) => (title, line),
-            None => (
-                self.status.clone(),
-                CardStatusText::new(self.status.clone(), p.muted, self.look.unframed())
-                    .into_any_element(),
-            ),
-        };
-        SidebarStatus::new(
-            &self.binder,
-            "core.card.sidebar.status",
-            label,
-            format!("{}:{}", self.card, self.side),
-            p.bw,
-            // The status line is drawn for an open side; a folded side draws none (SideColumn), so the line passes no fold.
-            false,
-            self.look.unframed(),
-        )
-        .part(part)
     }
 
     /// grip draws the grip of the side on its inner edge, the generated sidebarGrip keyed by the side `<card>:<side>`: a press folds or
@@ -2919,7 +2867,6 @@ impl RenderOnce for SideColumn {
             .children(content)
             .into_any_element()
         });
-        let status = (!self.folded).then(|| self.status_line().into_any_element());
         let grip = self.grip().into_any_element();
         // The place of the side is the layout of the card; its look is the generated sidebarCard, which fills it (F1987-42.16).
         let column: Div = div().flex_shrink_0().flex().map(|column| match self.side {
@@ -2950,7 +2897,6 @@ impl RenderOnce for SideColumn {
             .child(
                 crate::components_sidebar::SidebarCard::new(self.folded, self.side, self.look.unframed())
                     .children(set)
-                    .children(status)
                     .children(hidden)
                     .child(grip),
             )
@@ -2958,8 +2904,8 @@ impl RenderOnce for SideColumn {
 }
 
 /// sided draws the room of a content card below its header with the sides of the card: the left and the right side run to the bottom
-/// edge of the card, and the content column between them holds the top side, the body, the bottom side and the content footer, so the
-/// status lines of the left and right sides and the content footer lie in one band at the bottom edge. The element tree holds the
+/// edge of the card, and the content column between them holds the top side, the body, the bottom side and the content footer, and no
+/// side draws a status line. The element tree holds the
 /// body, then the sides in the workbench order top, bottom, left, right whatever order they were shown in, then the footer, as the
 /// page holds them ([example model](../../../docs/spec/example-model.md#example-model)): each side and the footer stand in their
 /// places out of the flow, and the body keeps the room that they leave.

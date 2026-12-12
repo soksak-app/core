@@ -8503,6 +8503,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "soksak-layout"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "taffy",
+]
+
+[[package]]
 name = "soksak-rust-syntax"
 version = "0.0.77"
 dependencies = [

@@ -361,8 +361,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .tab{display:flex;align-items:center;gap:var(--tab-gap);padding:var(--tab-pad-y) var(--tab-pad-x);border-radius:var(--r-2);font-family:var(--card-tab-font-stack);font-size:var(--card-tab-font-size);color:var(--fg2);cursor:grab;user-select:none;white-space:nowrap;flex:0 0 auto;max-width:var(--tab-max-w)}
 .tab:hover{color:var(--fg)}
-.tab[data-active=true]{color:var(--fg);background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}
-.card[data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}
+.tab[data-active=true]{color:var(--fg);background:var(--bg);box-shadow:inset 0 0 0 var(--bw) var(--rule)}
 .tab[data-dragging=true]{opacity:var(--tab-dragging-opacity)}
 .tab__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* generated:end cardTab */
@@ -979,8 +978,8 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 
 /* generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-text{font-family:var(--ui-font);font-size:var(--size-small);line-height:var(--line-small);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
-.spec-text[data-textSize="caption"]{font-size:var(--size-caption)}
-.spec-text[data-textWeight="strong"]{font-weight:var(--weight-strong)}
+.spec-text[data-text-size="caption"]{font-size:var(--size-caption)}
+.spec-text[data-text-weight="strong"]{font-weight:var(--weight-strong)}
 .spec-text--mono{font-family:var(--ui-mono-font)}
 .spec-text[data-tone="muted"]{color:var(--fg3)}
 .spec-text[data-tone="warn"]{color:var(--warn)}
@@ -1018,6 +1017,7 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 .spec-column[data-align="center"]{align-items:center}
 .spec-column[data-align="end"]{align-items:flex-end}
 .spec-column[data-scroll="y"]{overflow-y:auto;min-height:0}
+.spec-column[data-scroll="y"]>*{flex-shrink:0}
 .spec-column.spec-column--fill{flex:1 1 0;min-width:0;min-height:0}
 .spec-column[data-band="head"]{padding:var(--u-4) var(--u-6);border-color:var(--rule);border-width:0 0 var(--bw) 0;border-style:solid}
 .spec-column[data-band="lines"]{padding:var(--u-6) var(--set-plugin-row-pad-x);background:var(--bg1)}

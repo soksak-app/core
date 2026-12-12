@@ -7,6 +7,7 @@ require (
 	github.com/go-text/typesetting v0.3.5
 	github.com/soksak-app/core/packages/host/go v0.0.0
 	github.com/soksak-app/core/packages/sok/go v0.0.0
+	github.com/tetratelabs/wazero v1.12.0
 	golang.org/x/text v0.43.0
 )
 

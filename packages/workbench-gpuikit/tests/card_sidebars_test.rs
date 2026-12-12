@@ -401,10 +401,11 @@ fn the_sides_of_a_card_keep_their_order_whatever_order_they_were_shown_in() {
 }
 
 /// A card draws each side that it shows: a sidebar control in its head for each side, in the order top, bottom, left, right,
-/// pressed while the side is open; a grip on the inner edge of each side; the status line (`<side>`, the sidebar label, `· <set>`) of each open
-/// side; and a folded side keeps only the divider width (docs/spec/example-model.md#example-model).
+/// pressed while the side is open; a grip on the inner edge of each side; no status line, as the members column of the room board
+/// (Main.dc.html `.members`) ends in its list, so the set of an open left side runs to the bottom edge of the card; and a folded side
+/// keeps only the divider width (docs/spec/example-model.md#example-model).
 #[test]
-fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
+fn a_card_draws_the_controls_and_grips_of_its_sides_and_no_status_line() {
     let mut app = TestAppContext::single();
     let (shell, cx, binder) = open_bound(&mut app);
     for side in ["left", "top"] {
@@ -444,14 +445,30 @@ fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
     );
     let grips = drawn(&binder, "core.card.sidebar.grip");
     assert_eq!(grips.len(), 2, "one grip for each side");
-    let statuses: Vec<Option<String>> = drawn(&binder, "core.card.sidebar.status")
-        .into_iter()
-        .map(|element| element.facts.text)
-        .collect();
+    assert!(
+        drawn(&binder, "core.card.sidebar.status").is_empty(),
+        "a side ends in a status line"
+    );
+    let bounds = |name: &str, key: Option<&str>| {
+        binder
+            .tree()
+            .into_iter()
+            .find(|element| element.name == name && key.is_none_or(|key| element.item.as_ref() == key))
+            .and_then(|element| element.bounds)
+            .unwrap_or_else(|| panic!("no {name}"))
+    };
+    let (set, card, head) = (
+        bounds("core.sidebar", Some("main:left")),
+        bounds("core.card", None),
+        bounds("core.card.header", None),
+    );
+    // The border of the card is the theme border width, the offset of the header in the card; the set ends inside it.
+    let border = head.origin.y - card.origin.y;
+    assert_eq!(set.origin.y, head.origin.y + head.size.height, "the set of the left side starts below the header");
     assert_eq!(
-        statuses,
-        [Some("왼쪽 사이드바 · Fixture".to_string())],
-        "only the open side ends in a status line"
+        set.origin.y + set.size.height,
+        card.origin.y + card.size.height - border,
+        "the set {set:?} of the left side does not reach the bottom edge of the card {card:?} below its header {head:?}"
     );
     let divider = 6.;
     let top = grips
@@ -478,9 +495,8 @@ fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
 }
 
 /// The set of each side keeps the divider free on the inner edge of its side, the holder margin of sidebarSet in sidebarCard
-/// (docs/spec/components/sidebar.json, F1987-54.01), as the page writes `.card-sidebar[data-side=…] > .set`: the set of a left or right
-/// side ends at the band of its grip, the set of a bottom side starts below it, and the set of a top side ends the divider above its
-/// status line, which stands between the set and the grip in the column of the side.
+/// (docs/spec/components/sidebar.json, F1987-54.01), as the page writes `.card-sidebar[data-side=…] > .set`: the set of a left, right
+/// or top side ends at the band of its grip and the set of a bottom side starts below it; no side draws a status line between them.
 #[test]
 fn the_set_of_each_side_stops_before_the_band_of_its_grip() {
     let mut app = TestAppContext::single();
@@ -505,13 +521,11 @@ fn the_set_of_each_side_stops_before_the_band_of_its_grip() {
         let key = format!("main:{side}");
         let set = bounds("core.sidebar", &key);
         let grip = bounds("core.card.sidebar.grip", &key);
-        let status = bounds("core.card.sidebar.status", &key);
-        // The inner edge of the set and the edge of what follows it on that side: the band of the grip, which is the divider wide and
-        // takes the margin of the set, or, on a top side, the status line, which the margin of the set keeps the divider below the set.
+        // The inner edge of the set and the edge of the band of the grip, which is the divider wide and takes the margin of the set.
         let (set_edge, next_edge) = match side {
             "left" => (set.origin.x + set.size.width, grip.origin.x),
             "right" => (set.origin.x, grip.origin.x + grip.size.width),
-            "top" => (set.origin.y + set.size.height + px(6.), status.origin.y),
+            "top" => (set.origin.y + set.size.height, grip.origin.y),
             _ => (set.origin.y, grip.origin.y + grip.size.height),
         };
         assert_eq!(set_edge, next_edge, "the set of the {side} side keeps the divider on its inner edge");
@@ -580,7 +594,7 @@ fn core_sidebars_reports_the_side_of_a_card_with_its_set_and_its_sections() {
     };
     let left = json!({
         "sidebar": "main:left", "set": "fixture-list", "layout": "list", "orientation": "vertical",
-        "status": "왼쪽 사이드바 · Fixture list", "notice": null, "tab": null, "card": "main", "surface": "tab-aaaaa1",
+        "tab": null, "card": "main", "surface": "tab-aaaaa1",
         "placement": "card", "plugin": null, "side": null,
         "sections": [section(MARKS, "표시", json!("fill")), section(NOTES, "메모", json!(80))],
     });

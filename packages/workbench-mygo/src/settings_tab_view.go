@@ -385,7 +385,7 @@ type settingsTab struct {
 	open bool
 	// front says that the tab stands in front of the work screen. A press on a project tab clears it while the tab stays open behind
 	// (docs/spec/settings.md#opening-and-closing).
-	front bool
+	front       bool
 	page, scope string
 	// find is the text of the menu search, filter the filter of Installed and back the page of the back link of the plugin page.
 	find, filter, back string
@@ -393,6 +393,8 @@ type settingsTab struct {
 	browse  settingsBrowse
 	confirm settingsConfirm
 	undo    *settingsUndo
+	// undoSerial gives each undo toast a distinct deadline id.
+	undoSerial int
 	// reverting says that the undo button runs its change, which shows no toast of its own.
 	reverting bool
 	// locale is the language of the frame that the model was built for.

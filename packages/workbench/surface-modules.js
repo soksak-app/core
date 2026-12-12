@@ -540,6 +540,14 @@ export function onSpecLoad(listener) {
   specLoadListeners.add(listener);
   return () => specLoadListeners.delete(listener);
 }
+/**
+ * The drawn elements of the element name on the spec surface surface of the window, or on the first that declares it: {surface, plugin,
+ * inert, elements}, or null (spec-host.js elementsOf). A window that mounted no spec surface has none.
+ */
+export function specElements(name, surface) {
+  return specs === null ? null : specs.elementsOf(name, surface);
+}
+
 /** Runs core.ui.field.set on the spec surfaces of the window: null, or the refusal {inert, message} (spec-host.js fieldSet). */
 export function specFieldSet({ surface, name, item = "", value }) {
   return specHost().fieldSet(surface, name, item, value);

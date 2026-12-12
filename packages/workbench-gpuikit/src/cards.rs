@@ -1841,7 +1841,6 @@ fn card(
         let chip = CardTab::new(draw.binder, key.clone(), name, draw.look)
             .tip(tip)
             .on(key == active_id)
-            .focused(focused == Some(id))
             .activity(activity)
             .command(Command::new("core.tab.select", json!({"tab": key})))
             // A drag of the tab moves it, and its release completes core.tab.move with the target of the drop
@@ -1937,14 +1936,10 @@ fn card(
             (SharedString::from(format!("{id}:{}", drawn.side)), tool)
         })
         .collect();
-    // The set area of a side is its column without its border, the band of its grip and its status line; a top or bottom side lies
+    // The set area of a side is its column without its border, and the band of its grip; a top or bottom side lies
     // between the left and the right side ([example model](../../../docs/spec/example-model.md#example-model)).
     let sidebar_look = SidebarLook::declared(&draw.frame);
-    let (bw, divider, foot) = (
-        f32::from(p.bw),
-        f32::from(d.length("divider")),
-        f32::from(d.length("foot-h")),
-    );
+    let (bw, divider) = (f32::from(p.bw), f32::from(d.length("divider")));
     let body_h =
         f32::from(rect.size.height) - 2. * f32::from(border) - f32::from(d.length("head-h"));
     let across = f32::from(inner)
@@ -1960,8 +1955,9 @@ fn card(
         .map(|drawn| {
             let extent = drawn.extent as f32;
             let area = match drawn.side {
-                "top" | "bottom" => (across, extent - bw - divider - foot),
-                _ => (extent - bw - divider, body_h - foot),
+                // A side draws no status line, so its set takes the room of the side to the bottom edge of the card.
+                "top" | "bottom" => (across, extent - bw - divider),
+                _ => (extent - bw - divider, body_h),
             };
             let key = format!("{id}:{}", drawn.side);
             let set = sidebars
@@ -1971,30 +1967,12 @@ fn card(
                     section_set(draw, &sidebar_look, sidebar, area)
                         .map(IntoElement::into_any_element)
                 });
-            // The status line of the side shows the newest notice of its sidebar `<card>:<side>` in place of its status text, keyed by
-            // that sidebar, as the page paints sidebarLineOf into its footer (F1987-15.12).
-            let notice = draw.model.sidebar_line(&key).map(|entry| {
-                // The line holds its notice while the pointer is on it or the keyboard focus is in it, as a card status line does.
-                (
-                    SharedString::from(entry.title.clone()),
-                    crate::components_sidebar::SidebarLineHold::new(draw.frame)
-                        .hold(draw.line_hold(&entry.id))
-                        .part(notice_card(
-                            draw,
-                            key.clone(),
-                            counted_title(&entry.title, entry.count),
-                            entry,
-                        ))
-                        .into_any_element(),
-                )
-            });
             SideColumn::new(
                 draw.binder,
                 draw.look,
                 (id.to_string(), drawn.side),
                 (drawn.folded, drawn.auto),
                 drawn.extent,
-                drawn.status.clone(),
                 (
                     draw.press("core.card.sidebar.toggle", side_params(drawn.side)),
                     draw.amount("core.card.sidebar.size", side_params(drawn.side), "size"),
@@ -2002,7 +1980,6 @@ fn card(
                 sides.limits,
             )
             .set(set)
-            .notice(notice)
         })
         .collect();
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.

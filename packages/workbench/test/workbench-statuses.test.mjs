@@ -70,6 +70,14 @@ test("core.window.workbench, core.toasts and core.workbench.audit describe the w
 
     await assert.rejects(registry.run("core.focus.set", { name: "core.fixture.absent", index: 0 }), /^Error: unknown element core\.fixture\.absent$/);
     await assert.rejects(registry.run("core.focus.set", { name: "core.chrome.projects", index: 9 }), /^Error: element core\.chrome\.projects has no element at index 9$/);
+    const plain = document.createElement("div");
+    plain.dataset.expose = "core.chrome.projects";
+    const plainIndex = document.querySelectorAll('[data-expose="core.chrome.projects"]').length;
+    document.body.append(plain);
+    const before = document.activeElement;
+    await assert.rejects(registry.run("core.focus.set", { name: "core.chrome.projects", index: plainIndex }),
+      new RegExp(`^Error: element core\\.chrome\\.projects at index ${plainIndex} takes no keyboard focus$`));
+    assert.equal(document.activeElement, before);
 
     // The host asks the last placement of the workbench before it waits for the presentation of the window; a workbench
     // that has not placed a layout answers at once.

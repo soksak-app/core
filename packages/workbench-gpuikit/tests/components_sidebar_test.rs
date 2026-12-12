@@ -25,7 +25,7 @@ use soksak_workbench_gpuikit::{
         SidebarEdge, SidebarEdgeButton, SidebarFold, SidebarFoldHold, SidebarHead, SidebarSet,
         SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSection,
         SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab, SidebarTabStrip,
-        hidden_section_header, hidden_set, hidden_status,
+        hidden_section_header, hidden_set,
     },
     components_spec::SpecLength,
     declarations::declarations,
@@ -265,7 +265,6 @@ fn a_folded_set_records_its_elements_without_bounds() {
             "left",
             [
                 hidden_section_header(binder, "left/files").into_any_element(),
-                hidden_status(binder).into_any_element(),
             ],
         )
         .into_any_element()
@@ -290,7 +289,6 @@ fn a_folded_set_records_its_elements_without_bounds() {
                 true,
                 Some("listitem")
             ),
-            ("core.card.sidebar.status".to_string(), true, Some("status")),
         ]
     );
 }

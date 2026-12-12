@@ -53,7 +53,7 @@ import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
-import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, onSpecLoad, specFieldSet, specLoadState, surfaceLeftOut } from "./surface-modules.js";
+import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, onSpecLoad, specElements, specFieldSet, specLoadState, surfaceLeftOut } from "./surface-modules.js";
 import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
@@ -587,6 +587,8 @@ function focusElement(name, index = 0) {
   const el = document.querySelectorAll(`[data-expose="${name}"]`)[index];
   if (!el) throw new Error(`element ${name} has no element at index ${index}`);
   el.focus();
+  // An element that cannot become the active element does not take keyboard focus (docs/spec/exposure.md#keyboard-focus).
+  if (el.getRootNode().activeElement !== el) throw new Error(`element ${name} at index ${index} takes no keyboard focus`);
 }
 
 /** Changes one setting to the input value. A control gives a string, which becomes the type that the setting declares. */
@@ -1359,7 +1361,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
       const record = seated()?.surfaces.find((entry) => entry.id === surface);
       return record ? shift(record.applied, planeOrigin()) : null;
     },
-    elementPlace: overlayElementRect, elementInert: behindDialog, dialogRefusal, unloaded: (surface) => memory.unloaded(surface), background: holdsBackgroundSession, leftOut: surfaceLeftOut,
+    elementPlace: overlayElementRect, elementInert: behindDialog, specElements, dialogRefusal, unloaded: (surface) => memory.unloaded(surface), background: holdsBackgroundSession, leftOut: surfaceLeftOut,
     // The store of the workspace refreshes the core watches of a surface, because a role change of any window notifies it.
     onStoredChange: projects.onStoredWorkspaceChange,
     snapshotParts: () => ({

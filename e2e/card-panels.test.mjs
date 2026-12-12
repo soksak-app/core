@@ -367,13 +367,15 @@ for (const app of Object.values(APPS)) {
     assert.ok(Math.abs(footer.x - content) <= 1 && Math.abs(footer.x + footer.width - (box.x + box.w - 1)) <= 1
       && Math.abs(footer.y + footer.height - (box.y + box.h - 1)) <= 1,
       `the content footer does not span only the content column: ${JSON.stringify({ footer, content, box })}`);
-    const status = await s.rect("core.card.sidebar.status", 0);
-    assert.ok(within(status) && Math.abs(status.y + status.height - (box.y + box.h - 1)) <= 1 && status.x + status.width <= content + 0.5,
-      `the left sidebar does not end in its status line at the bottom of the card: ${JSON.stringify({ status, box })}`);
-    assert.ok(Math.abs(status.y - footer.y) <= 0.5 && status.height === footer.height,
-      `the sidebar status line and the content footer are not one row: ${JSON.stringify({ status, footer })}`);
-    const text = (await s.get("core.sidebars")).find((item) => item.sidebar === `${own}:left`);
-    assert.ok(text, "the left card sidebar is not drawn");
+    // A card sidebar draws no status line: its set ends at the bottom edge of the card (docs/spec/example-model.md#example-model).
+    const sidebars = await s.get("core.sidebars");
+    const index = sidebars.findIndex((item) => item.sidebar === `${own}:left`);
+    assert.ok(index >= 0, "the left card sidebar is not drawn");
+    const area = await s.rect("core.sidebar", index);
+    assert.ok(within(area) && Math.abs(area.y + area.height - (box.y + box.h - 1)) <= 1 && area.x + area.width <= content + 0.5,
+      `the set of the left sidebar does not end at the bottom of the card: ${JSON.stringify({ area, box })}`);
+    assert.equal((await s.request("exposure.list")).element.some((entry) => entry.name === "core.card.sidebar.status"), false,
+      "the window declares a status line of a card sidebar");
   });
 }
 

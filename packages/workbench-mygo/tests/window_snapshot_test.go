@@ -313,8 +313,10 @@ func TestTheSnapshotOfAWindowHoldsItsLayoutItsPluginsAndItsSurfaces(t *testing.T
 		read := group.(map[string]any)
 		surfaces = append(surfaces, read["surface"].(string)+" "+read["plugin"].(string)+" "+read["state"].(string))
 	}
+	// The environment links set-install to the left and to the right side, so both window sidebars hold its section surfaces.
 	if want := []string{"spc-aaaaaa/left/fieldprobe.tree fieldprobe loaded", "spc-aaaaaa/left/fieldprobe.bookmarks fieldprobe loaded",
-		"t1 notes loaded", "t2 plain loaded"}; !reflect.DeepEqual(surfaces, want) {
+		"t1 notes loaded", "spc-aaaaaa/right/fieldprobe.tree fieldprobe loaded", "spc-aaaaaa/right/fieldprobe.bookmarks fieldprobe loaded",
+		"t2 plain loaded"}; !reflect.DeepEqual(surfaces, want) {
 		t.Fatalf("the snapshot holds the surface groups %v, want %v", surfaces, want)
 	}
 }

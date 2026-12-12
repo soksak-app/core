@@ -1556,11 +1556,12 @@ test("every named gpuikit text part lists the control of its name and its text",
 });
 
 // A part placed over its parent at an anchor of its box, with offsets of the scale or chrome metrics, means one placement on every host
-// (F1987-14.00); the model is in the comment of PLACE_ANCHORS of the generator.
+// (F1987-14.00); the model is in the comment of PLACE_ANCHORS of the generator. A mygo row of no align stretches its items as the page
+// does (F2183).
 test("a row of place stands over its parent at its anchor and offsets, and a row of stage anchors its placed items, on every host", () => {
   const [corner] = readSpec({ components: [bareRow({ place: { anchor: "top-right", x: "toast-right", y: "u-2" } })] }, DECLARATION);
   assert.match(writerOf("page", 1)(corner), /^\.sample-tools\{display:flex;position:absolute;top:var\(--u-2\);right:var\(--toast-right\)\}$/m);
-  assert.match(writerOf("mygo")(corner), /ui\.Row\(c\)\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.Right\(s\.metrics\.toastRight\)/);
+  assert.match(writerOf("mygo")(corner), /ui\.Row\(c\)\.AlignItems\(ui\.Stretch\)\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.Right\(s\.metrics\.toastRight\)/);
   assert.match(rustTokens(writerOf("gpuikit")(corner)), /div\(\)\.flex\(\)\.absolute\(\)\.top\(self\.look\.step\("u-2"\)\)\.right\(self\.look\.length\("toast-right"\)\)/);
   // Over the window, the page places the part fixed; mygo and gpuikit place it over the window root that the caller draws it in.
   const [fixed] = readSpec({ components: [bareRow({ place: { anchor: "bottom-left", over: "window" } })] }, DECLARATION);
@@ -1595,7 +1596,7 @@ test("a row of level stands in its named level over its siblings and the window,
   assert.equal(generator.LAYERS.rail, 3);
   assert.deepEqual(Object.keys(generator.LAYERS), ["base", "raised", "grip", "rail", "divider", "drop", "popup", "focus", "toast", "notice", "modal"]);
   assert.match(writerOf("page", 1)(rail), /^\.sample-tools\{display:flex;position:absolute;inset:0;z-index:3\}$/m);
-  assert.match(writerOf("mygo")(rail), /ui\.Row\(c\)\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)\.ZIndex\(3\)/);
+  assert.match(writerOf("mygo")(rail), /ui\.Row\(c\)\.AlignItems\(ui\.Stretch\)\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)\.ZIndex\(3\)/);
   // GPUI has no z-index: a level inside the parent stays there in the order its holder gives (F1987-14.10).
   assert.match(rustTokens(writerOf("gpuikit")(rail)), /div\(\)\.flex\(\)\.absolute\(\)\.inset_0\(\)\.children\(self\.children\)/);
   const [modal] = readSpec({ components: [bareRow({ place: { anchor: "center", over: "window" }, level: "modal" })] }, DECLARATION);
@@ -2382,19 +2383,30 @@ test("a frame boxes a content card in its border and rings its focus, by the out
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, rows: ["head-h"] } }] }, DECLARATION), /the look rows of a frame/);
 });
 
-test("a tab of a card head takes its colors in front, under the pointer and at rest, and rings the focus of its card", () => {
+test("a tab of a card head takes its colors in front, under the pointer and at rest, and draws no focus of its card", () => {
+  // Only the card shows the focus: the tab in front is the design .tab.on of Main.dc.html, the fill bg and a border of the theme width
+  // in rule inside the tab, on every card (F2177-1, which supersedes F1798-405).
   const spec = { name: "sampleTab", family: "card", summary: "a tab", element: null, role: null, params: [], parts: { kind: "tab", close: "cardTabClose" },
-    look: { color: "fg2", hover: "fg", on: { color: "fg", fill: { of: "fg", alpha: "alpha-2" } }, focus: "focus", padY: "tab-pad-y", padX: "tab-pad-x", gap: "tab-gap",
+    look: { color: "fg2", hover: "fg", on: { color: "fg", fill: "bg", border: "rule" }, padY: "tab-pad-y", padX: "tab-pad-x", gap: "tab-gap",
       radius: "r-2", maxWidth: "tab-max-w", text: "card-tab-at-base", dragging: "tab-dragging-opacity" },
     states: [], behaviors: [], targets: { page: { class: "sample-tab", name: "sample-tab__name", card: "sample-card" } } };
   const [tab] = readSpec({ components: [spec] }, DECLARATION);
-  assert.match(writerOf("page", 1)(tab), /^\.sample-card\[data-focused=true\] \.sample-tab\[data-active=true\]\{box-shadow:inset 0 0 0 var\(--bw\) var\(--focus\)\}$/m);
+  assert.match(writerOf("page", 1)(tab), /^\.sample-tab\[data-active=true\]\{color:var\(--fg\);background:var\(--bg\);box-shadow:inset 0 0 0 var\(--bw\) var\(--rule\)\}$/m);
+  assert.doesNotMatch(writerOf("page", 1)(tab), /data-focused|var\(--focus\)/);
+  assert.doesNotMatch(writerOf("mygo")(tab), /s\.focused|palette\.Focus/);
+  assert.match(writerOf("mygo")(tab), /if look\.filled \{\n\t+ui\.Box\(c\)\.Absolute\(\)\.Left\(0\)\.Top\(0\)\.Fill\(\)\.Radius\(look\.radius\)\.Border\(s\.palette\.BorderWidth, look\.border\)/);
+  assert.match(writerOf("mygo")(tab), /border: s\.palette\.Rule, filled: true/);
+  assert.doesNotMatch(rustTokens(writerOf("gpuikit")(tab)), /focused|\.focus\b|"ring"/);
+  // The border lies over the tab, as the inset shadow of the page, so it takes no room from the name.
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.when\(self\.on,\|tab\|tab\.bg\(p\.bg\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.when\(self\.on,\|tab\|\{tab\.child\(div\(\)\.absolute\(\)\.top_0\(\)\.left_0\(\)\.size_full\(\)\.rounded\(radius\)\.border\(p\.bw\)\.border_color\(p\.rule\),?\)\}\)/);
   assert.match(writerOf("mygo")(tab), /case hovered:\n\t\treturn s\.palette\.Fg\n\t\}\n\treturn s\.palette\.Fg2/);
   assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
   // The close stands the gap of the look after the title, as the page lays the tab out with gap (.tab gap:var(--tab-gap)) and the width
   // of the tab that the fold reads counts it (F1987-58.14).
   assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.children\(closing\.map\(\|close\|\{?div\(\)\.flex_none\(\)\.ml\(d\.length\("tab-gap"\)\)\.child\(close\)\}?\)\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, focus: "focus" } }] }, DECLARATION), /focus/);
 });
 
 test("frame, group and head components create their tagged page elements", () => {

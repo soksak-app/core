@@ -104,7 +104,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsPath(c, specText(n, "text"), specFlag(n, "elide"))
 	}
 	kinds["controlsTextInput"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(c, n, s.controlsTextInput(c, n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label"), specFlag(n, "secret"), specFlag(n, "mono"), func(string) bool { return specFlag(n, "invalid") }, specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxLength")), nil)
+		s.specField(c, n, s.controlsTextInput(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label"), specFlag(n, "secret"), specFlag(n, "mono"), func(string) bool { return specFlag(n, "invalid") }, specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxLength")), nil)
 	}
 	kinds["controlsNumber"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsNumber(c, n.Expose, n.Item, children, specText(n, "label"), specFlag(n, "disabled"))
@@ -118,7 +118,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsStepValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, func() ui.Element {
 			// silent: a spec node runs no command of the step of the keys, so only the field is kept.
-			field, _ := s.controlsStepValue(c, n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
+			field, _ := s.controlsStepValue(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
 			return field
 		}(), nil)
 	}
@@ -134,7 +134,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsSliderValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, func() ui.Element {
 			// silent: a spec node runs no command of the step of the keys, so only the field is kept.
-			field, _ := s.controlsSliderValue(c, n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
+			field, _ := s.controlsSliderValue(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
 			return field
 		}(), nil)
 	}
@@ -151,7 +151,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsIcon(c, specText(n, "icon"))
 	}
 	kinds["controlsSearchField"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(c, n, s.controlsSearchField(c, n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
+		s.specField(c, n, s.controlsSearchField(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
 	}
 	kinds["controlsSearchKey"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsSearchKey(c, children)
@@ -319,7 +319,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specFlag(n, "shrink"), specCommand(n, "press"), specSelect(n))
 	}
 	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(c, n, s.genericTextArea(c, n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")), s.genericSuggest)
+		s.specField(c, n, s.genericTextArea(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")), s.genericSuggest)
 	}
 	kinds["Card"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericCard(c, children, specTextOr(n, "tone", "default"), specTextOr(n, "color", "none"))
@@ -448,7 +448,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.homeSearchIcon(c)
 	}
 	kinds["homeSearchField"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(c, n, s.homeSearchField(c, n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
+		s.specField(c, n, s.homeSearchField(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
 	}
 	kinds["setupStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.setupStatus(c, children)

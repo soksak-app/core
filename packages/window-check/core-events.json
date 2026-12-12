@@ -3364,7 +3364,7 @@
         },
         "required": ["session", "reason"]
       },
-      "description": "An owned session ended with its reason: ended by its owner, owner-closed when its owner surface closed, owner-absent when its owner did not return after a restart, or plugin-absent when its opening plugin was not installed or declared no sessions of its sidecar after a restart (docs/spec/plugins.md#owned-sessions)."
+      "description": "An owned session ended with its reason: ended by its owner, owner-closed when its owner surface closed, owner-absent when its owner did not return after a restart, or plugin-absent when its opening plugin was not installed or declared no sessions of its sidecar after a restart (docs/spec/plugins.md#owned-sessions). It passes every gate (docs/spec/logging.md#policy)."
     },
     "workbench.session.open": {
       "layer": "workbench",
@@ -3400,7 +3400,7 @@
           "size"
         ]
       },
-      "description": "The workbench opened an owned session for its owner surface (docs/spec/plugins.md#owned-sessions)."
+      "description": "The workbench opened an owned session for its owner surface (docs/spec/plugins.md#owned-sessions). It passes every gate (docs/spec/logging.md#policy)."
     },
     "workbench.background.session": {
       "layer": "workbench",

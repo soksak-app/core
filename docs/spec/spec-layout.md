@@ -1,0 +1,65 @@
+# Spec surface layout
+
+[한국어](spec-layout.ko.md)
+
+This specification defines where each node of a spec surface stands (`spec-renderer.md`). The place of a node is a number computed by
+one solver from the layout of the tree, the size of its seat and the measured sizes of its texts. The page, mygo and gpuikit run the
+same solver and draw each node absolutely at its solved rectangle; no host lays out a spec surface with its own layout engine, so equal
+inputs give equal rectangles on every host. The only input that a host gives is the measure of a text; that equal fonts give equal
+measures is a check of its own (F2181).
+
+## Layout of a node
+
+Each node of the drawn tree has a layout, written by the generator from the look of its component (`components/*.json`) and the props
+of the node. Every field has a value; none is left to a host.
+
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `axis` | `row`, `column` | the axis along which the node stacks its children, its main axis; the other is its cross axis |
+| `padding` | `[top, right, bottom, left]` points | the room between the box of the node and its children |
+| `gap` | points | the room between two children that stand in the flow |
+| `cross` | `start`, `center`, `end`, `stretch` | the place of a child across the main axis that gives no cross size of its own |
+| `width`, `height` | `{px: n}`, `"content"`, `{fill: w}` | the size of the node on each axis in its holder: a fixed length, its content, or a share of weight w > 0 of the room that its holder leaves on its main axis |
+| `min` | `[width, height]` points | the least size of the node on each axis |
+| `scroll` | `none`, `y` | a node of scroll y lays its children out at an unbounded height and shows them at its own height |
+| `anchor` | none, or `{edge, offset}` with edge `top`, `bottom`, `left` or `right` | a node of an anchor stands out of the flow of its holder, at the offset from that edge inside the padding of the holder |
+
+A `fill` on the cross axis of the holder means the whole cross room of the holder, as `cross` `stretch` does for that child.
+
+## The solver
+
+`solve(tree, seat, measure)` returns the rectangle `{x, y, w, h}` of each node, relative to the seat, for the tree, the seat size
+`{w, h}` and `measure(node, width)`, which gives the size `{w, h}` of the content of a leaf node (a text, a field) laid out at most
+`width` wide. The root takes the seat: its rectangle is `{0, 0, seat.w, seat.h}`. Each holder of a known rectangle then places its
+children by these steps, and each child places its own children the same way.
+
+1. The room of the holder is its rectangle less its padding: `inner = w - left - right` across a row's cross axis and so on.
+   Let `main` be the length of the room on the main axis and `crossRoom` its length on the cross axis.
+2. The children of an anchor leave the flow; the others are the flow children, in their order.
+3. The cross size of each flow child: its `{px}` on the cross axis; `crossRoom` for a `fill` or for `cross` `stretch` of the holder; else
+   its content cross size (step 4). It is at least its `min` on that axis and at most `crossRoom`.
+4. The content size of a node on an axis: for a leaf, `measure(node, width)` with `width` its known width, or the room of its holder; for
+   a holder, the sum along its axis (or the largest across it) of the content sizes of its flow children, plus the gaps and the padding.
+5. The main size of each flow child of a `{px}` or `"content"` main size is that length, at least its `min`. Let `used` be their sum plus
+   the gaps between all flow children (`gap × (n - 1)`).
+6. The free room is `free = max(0, main - used)`, for a holder of scroll `y` too, whose main length is its own height. Each `fill` child
+   of weight `w` takes `free × w / W`, W the sum of the weights, from 0, at least its `min`, so a fill child inside a scroll takes the
+   height of the scroll and a taller content overflows it into the content of the scroll, as a page flex column of `overflow-y: auto`
+   gives it (measured in Chrome: a fill of 400 in a scroll of 400 for a content of 120 and of 520, whose scroll height is 520). A fill
+   child never takes room from a fixed or a content child.
+7. The flow children stand along the main axis from the start of the room, each after the previous one and the gap.
+8. Across, a child stands at the start of the room, at its center (`(crossRoom - size) / 2`), or at its end, by `cross` of the holder;
+   `stretch` and `fill` stand at the start at the whole room.
+9. A child of an anchor takes its content size on each axis (or its `{px}`, or the room for a `fill`) and stands at `offset` from its edge
+   inside the padding of the holder; on the other axis it stands as step 8 places it.
+10. A holder of scroll `y` keeps its own rectangle; its children stand in its content at the places of steps 7 and 8 less the scroll
+    offset, and the solver returns its content height beside its rectangle.
+
+All numbers are points of the window at the frame factor 1; the solver rounds nothing, and a host rounds to its device pixels only when
+it paints.
+
+## Cases
+
+`cases/spec-layout.json` holds each case as a spec tree, a seat size, the measured size of each text (`measure`) and the expected
+rectangle of each named node. The JavaScript, Go and Rust solvers give these rectangles exactly; each host, drawing the tree at the solved
+rectangles with its own measures, gives them within 0.5 points.

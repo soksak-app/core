@@ -497,7 +497,7 @@ test("pressing the button of a hidden busy layer shows it", { timeout: 5000 }, a
 // (docs/spec/plugins.md#layers, Status bar overflow drawing).
 test("core.layers.folded lists the layers of a fold button and a pick shows one", { timeout: 5000 }, async () => {
   const ids = await arrange();
-  // Each button is 100 wide and the running fold 10, so a room of 50 folds the running layer into 진행 +1 by the steps.
+  // Each button is 100 wide and the running fold 10, so a room of 50 folds the running layer into the running fold by the steps.
   const { bar, root } = await drawnBar({ layer: () => 100, fold: () => 10, gap: 0 }, 50);
   plane.setActivityReader(() => ({ tabs: { [ids.layered]: "running" }, groups: {} }));
   try {
