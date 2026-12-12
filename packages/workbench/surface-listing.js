@@ -8,10 +8,13 @@ import { stateCards } from "./layout-tree.js";
  * tab whose shown overlay holds its seat is shown, so the memory saver keeps it as the person sees its overlay
  * (docs/spec/plugins.md#tab-overlays).
  */
-export function memoryShownTabs(surfaces, hiddenLayer) {
-  return new Set(surfaces.filter((surface) => (surfaceKindOf(surface.surface).kind === "tab" && !hiddenLayer(surface.id)) || surface.visible)
+export function memoryShownTabs(surfaces, hiddenLayer, shownSpecs = []) {
+  const shown = new Set(surfaces.filter((surface) => (surfaceKindOf(surface.surface).kind === "tab" && !hiddenLayer(surface.id)) || surface.visible)
     // default: a surface without an overlay is shown as itself.
     .map((surface) => surface.surface.overlay?.tab ?? surface.id));
+  // A shown spec surface has no seat in the record, because the page draws it, and it is shown as a seated surface is.
+  for (const id of shownSpecs) if (!hiddenLayer(id)) shown.add(id);
+  return shown;
 }
 
 /**
