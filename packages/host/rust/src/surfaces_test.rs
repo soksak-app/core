@@ -106,7 +106,7 @@ fn a_view_without_start_keeps_the_values_that_the_host_holds() {
         Err(r#"surface "probe": view start is missing"#.to_string()),
         "a view without held start values is refused"
     );
-    let mut spec_surface: SyncRequest = serde_json::from_str(
+    let spec_surface: SyncRequest = serde_json::from_str(
         r#"{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[],"surfaces":[{"id":"spec","visible":true,"dim":false,"layer":10,"plugin":"probe","composition":{"kind":"spec","ui":"room"},"x":0,"y":0,"w":10,"h":10}]}"#,
     )
     .expect("spec surface request");
