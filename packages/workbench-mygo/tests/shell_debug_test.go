@@ -811,7 +811,7 @@ func TestAFocusCommandClosesTheOpenStateSelect(t *testing.T) {
 	offered := func() int { return strings.Count(strings.Join(f.tester.Texts(), "\n"), "비교 안 함") }
 	pressPositional(t, f.tester, "core.debug.state.with", 0)
 	f.settle()
-	// The box shows the empty choice 비교 안 함, and the open list offers it once more.
+	// The box shows the empty choice of no comparison, and the open list offers it once more.
 	if offered() != 2 {
 		t.Fatalf("the press did not open the list: %q", f.tester.Texts())
 	}

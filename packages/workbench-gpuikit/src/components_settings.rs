@@ -4538,8 +4538,8 @@ impl RenderOnce for SettingsAccountKey {
 
 // generated:begin settingsAccountModels by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsAccountModels is the model mapping of an account of a custom provider, one column of its rows and the button + 모델 u-2 apart, at
-/// the start of the column: a row of no element name. Its children are its items.
+/// SettingsAccountModels is the model mapping of an account of a custom provider, one column of its rows and the add model button u-2
+/// apart, at the start of the column: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsAccountModels {
     look: FrameLook,
@@ -4547,7 +4547,7 @@ pub struct SettingsAccountModels {
 }
 
 impl SettingsAccountModels {
-    /// new returns the model mapping of an account of a custom provider, one column of its rows and the button + 모델 u-2 apart, at the start of the column.
+    /// new returns the model mapping of an account of a custom provider, one column of its rows and the add model button u-2 apart, at the start of the column.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -8449,8 +8449,8 @@ pub struct Account {
 }
 
 /// Provided is what the row of an account of a custom provider draws in place of its login: whether the keychain holds its key (None
-/// before the first read), its masked key field with the handlers of Set and Clear, the rows of its model mapping and the handler of +
-/// 모델 ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
+/// before the first read), its masked key field with the handlers of Set and Clear, the rows of its model mapping and the handler of the add model
+/// button ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
 pub struct Provided {
     pub key: Option<bool>,
     pub field: AnyElement,
@@ -8538,10 +8538,10 @@ impl Account {
 }
 
 /// provider_parts draws the key and the model mapping of an account of a custom provider: the generated SettingsAccountKey with the
-/// masked field and the buttons 설정 (primary, sm, core.settings-tab.account-key-set) and 지우기 (sm, core.settings-tab.account-key-clear),
+/// masked field and the buttons Set (primary, sm, core.settings-tab.account-key-set) and Clear (sm, core.settings-tab.account-key-clear),
 /// then the generated SettingsAccountModels with one generated SettingsAccountModel per row (core.settings-tab.account-model, item the row
-/// number), whose alias stands in SettingsAccountKindBox, then its model field and its icon-only ghost close button titled `<n>번 줄 제거`
-/// (core.settings-tab.account-model-remove), each followed by its error line, and last the button + 모델 (sm, icon settings-plus,
+/// number), whose alias stands in SettingsAccountKindBox, then its model field and its icon-only ghost close button titled the remove label of row n
+/// (core.settings-tab.account-model-remove), each followed by its error line, and last the add model button (sm, icon settings-plus,
 /// core.settings-tab.account-model-add) ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
 fn provider_parts(
     binder: &Rc<Binder>,
@@ -8632,7 +8632,7 @@ fn provider_parts(
 fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
     let frame = look.unframed();
     let id = account.id;
-    // An account of a custom provider shows the key badge in place of the login: 키 설정됨 (ok) for a stored key and 키 없음 (neutral)
+    // An account of a custom provider shows the key badge in place of the login: the key-set badge (ok) for a stored key and the no-key badge (neutral)
     // otherwise ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
     let (state, tone) = match (&account.provided, account.running, account.login) {
         (Some(provided), _, _) => match provided.key {

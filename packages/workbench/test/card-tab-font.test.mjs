@@ -1,6 +1,6 @@
 // A tab of a card header draws its name in the system UI font at 11.5 points at the base text size: the room design v19 draws every card
-// tab `.tab` in the board font (-apple-system, Apple SD Gothic Neo), and the system mono stack has no Hangul, so a Korean title such as
-// `방 탭 1` came out spaced (F2177; it replaces the mono font of F1217-18-11-3).
+// tab `.tab` in the board font (-apple-system, Apple SD Gothic Neo), and the system mono stack has no Hangul, so a Korean title of a room
+// tab came out spaced (F2177; it replaces the mono font of F1217-18-11-3).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

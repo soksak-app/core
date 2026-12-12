@@ -39,6 +39,9 @@ mod system_test;
 #[path = "titled_window.rs"]
 mod titled_window;
 #[cfg(target_os = "macos")]
+#[path = "top_view_test.rs"]
+mod top_view_test;
+#[cfg(target_os = "macos")]
 #[path = "ui_queue_test.rs"]
 mod ui_queue_test;
 #[cfg(target_os = "macos")]
@@ -84,6 +87,10 @@ fn tests() -> Vec<MainTest> {
         (
             "enqueued_work_runs_on_the_main_thread_in_its_order",
             ui_queue_test::enqueued_work_runs_on_the_main_thread_in_its_order,
+        ),
+        (
+            "an_observed_view_of_the_class_of_the_layer_keeps_its_hit_test",
+            top_view_test::an_observed_view_of_the_class_of_the_layer_keeps_its_hit_test,
         ),
     ];
     #[cfg(feature = "diagnostics")]

@@ -21,7 +21,7 @@ func TestTheShortcutFocusesTheSettingsSearch(t *testing.T) {
 	f.settle()
 	f.tester.Key(ui.Cmd, ui.KeyF)
 	f.settle()
-	// The search field is labelled by its placeholder 설정 찾기, as the page labels it (controlsSearchField, F1987-7.87), so the focus is
+	// The search field is labelled by its placeholder, as the page labels it (controlsSearchField, F1987-7.87), so the focus is
 	// checked by that label.
 	if !f.tester.Focused("설정 찾기") {
 		t.Fatal("the settings search has no focus after Cmd+F")

@@ -710,7 +710,7 @@ const RUST_TEST = { path: "packages/rustbench/tests/a_test.rs", text: "// contra
 test("the sides of the workbench cases are the rows of the implementations table with the test folders of their language", () => {
   assert.deepEqual(SIDES.map(({ side, directories }) => [side, directories]), [
     ["web", ["packages/web/test/"]],
-    ["gobench", ["packages/gobench/tests/"]],
+    ["gobench", ["packages/gobench/src/", "packages/gobench/tests/"]],
     ["rustbench", ["packages/rustbench/src/", "packages/rustbench/tests/"]],
   ]);
 });

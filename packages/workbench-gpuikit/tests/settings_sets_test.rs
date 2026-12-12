@@ -821,7 +821,7 @@ fn a_stored_value_outside_its_range_draws_clamped_and_records_once() {
         .filter(|text| text.starts_with("the stepper") && text.contains("value 99"))
         .count();
     assert_eq!((slider, stepper), (1, 1), "the records {errors:?}");
-    // Each box shows the value clamped into the range of its item: 통로 0 to 32 and 글자 크기 10 to 20.
+    // Each box shows the value clamped into the range of its item: the gap 0 to 32 and the text size 10 to 20.
     let shown = |key: &str, cx: &mut VisualTestContext| {
         let field = cx.update(|_, cx| {
             shell

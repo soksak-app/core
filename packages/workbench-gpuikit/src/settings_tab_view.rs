@@ -51,6 +51,7 @@ use crate::{
 pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
+        // default: draw_error reports the refused theme once, and the pane draws the default look.
         .unwrap_or_else(|error| {
             crate::components::draw_error(format!("the settings pane: {error}"));
             let fallback = crate::shell::default_look();
@@ -715,6 +716,7 @@ fn page_section(
             &applied.font,
             applied.size,
         )
+        // default: draw_error reports the refused look once, and the preview draws the default look.
         .unwrap_or_else(|error| {
             crate::components::draw_error(format!("the look preview: {error}"));
             let d = crate::shell::default_look();
@@ -2434,11 +2436,11 @@ fn account_lists(
 }
 
 /// provided returns the key and the model mapping of the account id of plugin of a custom provider of the status row row
-/// ([plugin page](../../../docs/spec/plugins.md#model-mapping)): the masked key field `<id> API 키`, whose Enter runs core.accounts.key-set
-/// with the typed text as 설정 does and empties the field, 지우기, and one row per row of the mapping whose alias is a select of the four
+/// ([plugin page](../../../docs/spec/plugins.md#model-mapping)): the masked key field the API key label of the account, whose Enter runs core.accounts.key-set
+/// with the typed text as the Set button does and empties the field, the Clear button, and one row per row of the mapping whose alias is a select of the four
 /// aliases for interface claude and a text field otherwise, whose model is a text field, each running core.accounts.model-set with the
 /// row number and both values when it reports its text, whose remove button runs core.accounts.model-remove, and whose error line
-/// stands under it; + 모델 runs core.accounts.model-add.
+/// stands under it; the add model button runs core.accounts.model-add.
 fn provided<'a>(
     draw: &Draw,
     (plugin, id): (&str, &str),
@@ -2464,6 +2466,7 @@ fn provided<'a>(
         .label(format!("{id} API 키"))
         .on_submit(Rc::new(move |_, window, cx| submit(window, cx)))
         .into_any_element();
+    // default: a provider account without a model mapping has no model rows.
     let rows = row["models"].as_array().cloned().unwrap_or_default();
     let models = rows
         .iter()
@@ -2480,7 +2483,9 @@ fn provided<'a>(
                 let (kept_alias, kept_model) = (alias, model);
                 Rc::new(move |typed: SharedString, _: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
                     let mut params = own.clone();
+                    // default: the field of the alias reports its typed text, and the row keeps the model of the record.
                     params["alias"] = json!(kept_alias.clone().unwrap_or_else(|| typed.to_string()));
+                    // default: the field of the model reports its typed text, and the row keeps the alias of the record.
                     params["model"] = json!(kept_model.clone().unwrap_or_else(|| typed.to_string()));
                     let ran = shell.update(cx, |shell, cx| {
                         shell.perform("core.accounts.model-set", &params, cx);
