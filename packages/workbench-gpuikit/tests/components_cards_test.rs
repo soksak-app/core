@@ -1185,13 +1185,16 @@ fn the_active_tab_of_the_focused_card_draws_no_focus_border(app: &mut TestAppCon
         !quads.iter().any(|quad| quad.border_color == focus && quad.border_widths.left.0 > 0.),
         "a tab draws a border in the focus color"
     );
-    let ruled: Vec<_> = quads
+    // GPUI paints a rounded border as quads of one box, each clipped to a part of the line, so the boxes of the border are counted.
+    let mut ruled: Vec<_> = quads
         .iter()
         .filter(|quad| quad.border_color == rule && quad.border_widths.left.0 > 0.)
+        .map(|quad| quad.bounds)
         .collect();
+    ruled.dedup();
     assert_eq!(ruled.len(), 1, "the one active tab draws no border in rule: {ruled:?}");
     assert!(
-        quads.iter().any(|quad| quad.background.as_solid() == Some(bg) && quad.bounds == ruled[0].bounds),
+        quads.iter().any(|quad| quad.background.as_solid() == Some(bg) && quad.bounds == ruled[0]),
         "the active tab draws no fill bg under its rule border"
     );
 }
