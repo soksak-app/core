@@ -37,6 +37,7 @@ import { defaultRegistry, installEnvironment, showInstallErrors, starterPack } f
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { installExposure } from "./exposure.js";
 import { memoryShownTabs, storedSpaceTabs, surfaceKindOf } from "./surface-listing.js";
+import { dormantSurfaceLayer } from "./dormant-surface.js";
 import { endNotices } from "./tab-reports.js";
 /* The declaration files and the installed list are imported as a module graph so that the first screen is drawn before the first await (docs/spec/native-host.md#page-start). */
 import exposureFile from "./exposure.json" with { type: "json" };
@@ -217,7 +218,7 @@ function dormant(shown, holders = null) {
     holders?.set(tab.id, holder);
     const surface = surfaceForTab(tab);
     out.push({
-      id: tab.id, plugin: tab.plugin, layer: 0,
+      id: tab.id, plugin: tab.plugin, layer: dormantSurfaceLayer(tab),
       declared: NOWHERE, applied: NOWHERE, visible: false, dim: false,
       surface,
       ...(surface.composition?.kind === "view" ? {
@@ -238,7 +239,7 @@ function dormant(shown, holders = null) {
     if (seen.has(id)) continue;
     seen.add(id);
     holders?.set(id, "an unloaded section");
-    out.push({ id, plugin, layer: 0, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface });
+    out.push({ id, plugin, layer: 10, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface });
   }
   // Tabs of the current plane. Those that are not the active tab, and a shown tab whose overlay holds its seat, are collected here.
   const held = [];
@@ -259,12 +260,12 @@ function dormant(shown, holders = null) {
     add(tab, card, holder);
   }
   // The tab overlays open on these tabs that hold no seat: each stays with its tab (docs/spec/plugins.md#tab-overlays).
-  const cardOf = new Map(held.map(({ tab, card, holder }) => [tab.id, { card, holder }]));
+  const cardOf = new Map(held.map(({ tab, card, holder }) => [tab.id, { tab, card, holder }]));
   for (const { tab, surface } of unseatedOverlays(held.map(({ tab }) => tab), seen)) {
-    const { card, holder } = cardOf.get(tab);
+    const { tab: dormantTab, card, holder } = cardOf.get(tab);
     seen.add(surface.surfaceId);
     holders?.set(surface.surfaceId, `the overlays of tab ${tab} of ${holder}`);
-    out.push({ id: surface.surfaceId, plugin: surface.pluginId, layer: 0, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface,
+    out.push({ id: surface.surfaceId, plugin: surface.pluginId, layer: dormantSurfaceLayer(dormantTab), declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface,
       // default: a layer without a home has no card, whose factor it could take.
       retainedTextSize: () => value("textSize") * (card?.data?.textSize ?? 1) });
   }
