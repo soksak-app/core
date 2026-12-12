@@ -48,6 +48,9 @@ func TestTheIdentifierOfTheNewAccountRowAroundAnAddAsTheSharedCasesSay(t *testin
 		f.run("core.settings-tab.account-id", map[string]any{"plugin": "agents", "id": item.ID})
 		f.settle()
 		f.shownRecords()
+		// The button Add stands under the fold of the pane in the window of the fixture, so the pane is scrolled to it as a person
+		// scrolls to it before the press.
+		revealInPane(f, f.box("core.settings-tab.account-add", ""))
 		// The press takes no check of the recorded errors: a refused add records its error, and the frames of the add are read with
 		// their records.
 		f.clickQuiet("core.settings-tab.account-add", "")
