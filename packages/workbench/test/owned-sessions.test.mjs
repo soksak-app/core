@@ -91,7 +91,9 @@ test("the declaration of core.session.secrets types secrets, so the registry ref
     [{ session: "fixture-missing" }, "command core.session.secrets: parameter secrets is required"],
     [{ session: "fixture-missing", secrets: { name: "TOKEN" } }, "invalid params for core.session.secrets"],
     [{ session: "fixture-missing", secrets: [null] }, "invalid params for core.session.secrets"],
-    [{ session: "fixture-missing", secrets: [{ name: "TOKEN", plugin: "fixture-plain" }] }, "invalid params for core.session.secrets"],
+    // An item names a key or an account (docs/spec/plugins.md#owned-sessions), so the command refuses an item with neither.
+    [{ session: "fixture-missing", secrets: [{ name: "TOKEN", plugin: "fixture-plain" }] }, "core.session.secrets secrets[0] must name a key or an account"],
+    [{ session: "fixture-missing", secrets: [{ name: "TOKEN", plugin: "fixture-plain", account: 7 }] }, "invalid params for core.session.secrets"],
     [{ session: "fixture-missing", secrets: [{ name: 7, plugin: "fixture-plain", key: "token" }] }, "invalid params for core.session.secrets"],
     [{ session: "fixture-missing", secrets: [] }, "core.session.secrets secrets must be a non-empty array of {name, plugin, key}"],
   ]) {
