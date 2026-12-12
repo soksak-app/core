@@ -23,6 +23,9 @@ pub struct SpecPlaced {
     path: String,
     kind: String,
     element: Option<AnyElement>,
+    /// measure is, for a leaf, a second element of its drawer, which the box lays out alone to read the size of its content and never
+    /// paints: GPUI lays an element out once a frame, and the element of the box is laid out at its rect.
+    measure: Option<AnyElement>,
     rects: SpecRects,
 }
 
@@ -34,8 +37,20 @@ impl SpecPlaced {
             path,
             kind: kind.into(),
             element: Some(element),
+            measure: None,
             rects,
         }
+    }
+
+    /// measured returns the box of a leaf with measure, a second element of its drawer that the box lays out alone to read its size.
+    pub fn measured(mut self, measure: AnyElement) -> Self {
+        self.measure = Some(measure);
+        self
+    }
+
+    /// is_leaf tells whether the box of kind holds no child of the engine, so its drawer draws it a second time to measure it.
+    pub fn is_leaf(kind: &str) -> bool {
+        kinds().holder.get(kind) != Some(&true)
     }
 }
 
@@ -316,10 +331,10 @@ impl Element for SpecPlaced {
                 holder_path.and_then(|path| placement.rects.get(&path).copied()),
             )
         };
-        if kinds().holder.get(&self.kind) != Some(&true) {
+        if let Some(mut measure) = self.measure.take() {
             // A leaf measures its content in a layout of its own: at max-content, and its height at the width of its rect when that is
             // less, so the next placement solves with its size.
-            let natural = element.layout_as_root(
+            let natural = measure.layout_as_root(
                 size(AvailableSpace::MaxContent, AvailableSpace::MaxContent),
                 window,
                 cx,
@@ -328,7 +343,7 @@ impl Element for SpecPlaced {
             if let Some(rect) = rect
                 && rect.w < measured[0]
             {
-                let at = element.layout_as_root(
+                let at = measure.layout_as_root(
                     size(
                         AvailableSpace::Definite(px(rect.w)),
                         AvailableSpace::MaxContent,

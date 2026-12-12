@@ -120,15 +120,24 @@ impl SpecDispatcher {
                 let draw = self.drawer_of(surface, &node.kind)?;
                 let children = self.draw(surface, &node.children, window, cx);
                 let element = draw(node, children, window, cx);
-                // The box of the drawn node, which the layout engine places at its rect.
+                // The box of the drawn node, which the layout engine places at its rect; a leaf is drawn a second time, which its box
+                // lays out alone to read the size of its content.
                 Some(match &self.rects {
-                    Some(rects) => crate::components_spec_place::SpecPlaced::new(
-                        node.path.clone(),
-                        &node.kind,
-                        element,
-                        rects.clone(),
-                    )
-                    .into_any_element(),
+                    Some(rects) => {
+                        let placed = crate::components_spec_place::SpecPlaced::new(
+                            node.path.clone(),
+                            &node.kind,
+                            element,
+                            rects.clone(),
+                        );
+                        if crate::components_spec_place::SpecPlaced::is_leaf(&node.kind) {
+                            placed
+                                .measured(draw(node, Vec::new(), window, cx))
+                                .into_any_element()
+                        } else {
+                            placed.into_any_element()
+                        }
+                    }
                     None => element,
                 })
             })
