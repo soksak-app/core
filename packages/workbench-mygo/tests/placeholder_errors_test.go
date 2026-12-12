@@ -61,6 +61,7 @@ func TestAStoredTabWhoseParamsDoNotMatchItsPluginIsAnErrorPlaceholder(t *testing
 	stored := tab("tab-aaaaaa", "notes")
 	stored["params"] = map[string]any{"path": 5}
 	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(stored)}})
+	f.declared = []shownRecord{{"surface tab-aaaaaa placeholder", "notes 1.0.0 탭의 인자가 선언과 맞지 않습니다: params do not match notes surface.params"}}
 	f.open(t)
 	row := placeholderRow(t, f, "tab-aaaaaa")
 	if row == nil || row["plugin"] != "notes" || row["placeholder"] != "params" || row["kind"] != "tab" || row["visible"] != true {
