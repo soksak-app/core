@@ -74,7 +74,7 @@
 
 설정 하나가 행 하나다. 행은 굵은 라벨, 라벨 아래의 설명, 오른쪽 컨트롤 칸의 컨트롤을 보여 준다. 컨트롤 칸의 폭은 260pt다. 라벨이 없는 행도 빈 라벨 칸을 유지하므로 컨트롤은 컨트롤 칸에 남는다. 넓은 컨트롤(테마 견본, 계정 목록, 설치 상태)은 행 전체를 쓴다. 단위는 컨트롤의 일부다.
 
-행은 자신을 담은 상자의 폭으로 배치된다. group의 상자와 view 페이지의 surface는 자신의 폭을 묻는 query container다. `set-row-narrow-w`(480pt) 이상인 상자에서 행은 위와 같고, settings 탭은 상자를 그만큼 넓게 그린다. 더 좁은 상자에서는 라벨이 행의 `set-row-label-max`(45퍼센트)까지 자신의 폭을 지키고 폭 0으로 잘리지 않으며, 컨트롤은 라벨 12pt 뒤에서 시작해 행의 나머지를 쓰고, 그 안에서 경로와 긴 글은 생략된다. 행의 높이는 부분의 높이에 위아래 4pt를 더한 만큼이다. `set-row-stack-w`(320pt) 미만에서는 라벨이 컨트롤 위에 서고, 컨트롤은 행 전체를 쓴다. container query는 custom property를 읽지 못하므로 `chrome-metrics.js`가 세 chrome metric의 값으로 이 규칙을 쓰고, 페이지는 `settings.css` 뒤에 그것을 설치한다.
+행은 자신을 담은 상자의 폭으로 배치된다. group의 상자와 view 페이지의 surface는 자신의 폭을 묻는 query container다. scale의 breakpoint `row-narrow`(480pt) 이상인 상자에서 행은 위와 같고, settings 탭은 상자를 그만큼 넓게 그린다. 더 좁은 상자에서는 라벨이 행의 `set-row-label-max`(45퍼센트)까지 자신의 폭을 지키고 폭 0으로 잘리지 않으며, 컨트롤은 라벨 12pt 뒤에서 시작해 행의 나머지를 쓰고, 그 안에서 경로와 긴 글은 생략된다. 행의 높이는 부분의 높이에 위아래 4pt를 더한 만큼이다. breakpoint `row-stack`(320pt) 미만에서는 라벨이 컨트롤 위에 서고, 컨트롤은 행 전체를 쓴다. container query는 custom property를 읽지 못하므로 generator가 scale의 breakpoint 폭으로 이 규칙을 `settings.css`의 `settingsRow` breakpoint에 쓴다.
 
 모든 컨트롤은 키보드로 쓸 수 있고, 포커스가 보이고, 비활성 상태가 있다. 한국어 글은 띄어쓰기에서 줄을 바꾼다.
 
@@ -523,7 +523,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | ChipClose | 없음 | 아이콘 settings-close를 그리는 칩의 닫기 컨트롤, 이름은 설정 탭 닫기 | `core.settings.close` |
 | Caption | `text`, `className`? | 한 줄의 흐린 도움말 텍스트 | 없음 |
 | Value | `text`, `mono`? | 글 색 한 줄, 또는 mono 글꼴의 row 읽기 전용 값. 말줄임으로 끝난다 | 없음 |
-| Choice | `text`, `current`, `label`?(`선택`), `description`?, `command`, `params`?, `expose` | 상자의 행으로 놓이는 목록의 선택지 하나. 글은 row label의 굵기로 행의 나머지를 차지하며 낱말 사이와 긴 낱말 안에서 줄을 바꾸고 잘리지 않는다. 설명은 그 아래 도움말 caption이다. 행 끝의 작은 Button `label`은 현재 선택이면 primary, 아니면 secondary이고, 한 줄을 지키며 줄어들지 않는다. 상자 행의 여백과 구분선을 가지고 행처럼 상자의 폭으로 배치되며, `set-row-stack-w` 미만에서는 Button이 글 아래에 선다 | `params`와 `command` |
+| Choice | `text`, `current`, `label`?(`선택`), `description`?, `command`, `params`?, `expose` | 상자의 행으로 놓이는 목록의 선택지 하나. 글은 row label의 굵기로 행의 나머지를 차지하며 낱말 사이와 긴 낱말 안에서 줄을 바꾸고 잘리지 않는다. 설명은 그 아래 도움말 caption이다. 행 끝의 작은 Button `label`은 현재 선택이면 primary, 아니면 secondary이고, 한 줄을 지키며 줄어들지 않는다. 상자 행의 여백과 구분선을 가지고 행처럼 상자의 폭으로 배치되며, breakpoint `row-stack` 미만에서는 Button이 글 아래에 선다 | `params`와 `command` |
 | SearchHead | `query`, `countLine`, `scope` | “<query>” 찾기 제목, 개수 줄, 범위 세그먼트 또는 배지 | 없음 |
 | PluginList | `rows` | 검색 결과의 설치된 플러그인 행 | 행이 이름 붙인 명령 |
 | BrowseCard | `count`, `names`, `query` | 설치되지 않은 찾아보기 플러그인 개수, 이름, 찾아보기에서 보기 버튼(secondary, `sm`) | `core.settings-tab.browse {query}` |

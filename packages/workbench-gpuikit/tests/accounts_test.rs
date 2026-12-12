@@ -284,7 +284,7 @@ fn agents(shell: &Entity<Shell>, cx: &mut VisualTestContext) {
 
 /// read is the state that the status program of the test prints.
 fn read(id: &str, kind: &str) -> Value {
-    json!({"id": id, "kind": kind, "login": true, "source": null, "until": "2026-12-31T10:00Z",
+    json!({"id": id, "kind": kind, "provider": null, "key": null, "models": null, "login": true, "source": null, "until": "2026-12-31T10:00Z",
         "usage": [{"label": "5h", "used": 12, "resets": null}], "running": false, "error": null})
 }
 

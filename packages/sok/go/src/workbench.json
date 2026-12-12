@@ -1098,8 +1098,6 @@
   },
   "chrome": {
     "set-control-w": "260px",
-    "set-row-narrow-w": "480px",
-    "set-row-stack-w": "320px",
     "set-row-label-max": "45%",
     "set-plugin-row-gap": "16px",
     "set-plugin-row-pad-y": "10px",

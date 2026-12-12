@@ -54,13 +54,14 @@ test("background.js holds no literal blur length, so its blur is the chrome metr
 test("a narrow Choice is drawn by the breakpoints of controlsChoiceRow, and the page installs no rules of its own beside settings.css", () => {
   const css = read("settings.css");
   // The breakpoints of the spec take the widths of the scale bp-row-narrow and bp-row-stack, the widths of the chrome metrics.
-  const chrome = declared();
+  const { breakpoint } = JSON.parse(read("workbench.json")).scale;
+  const chrome = { "set-row-narrow-w": `${breakpoint["row-narrow"]}px`, "set-row-stack-w": `${breakpoint["row-stack"]}px` };
   assert.ok(css.includes(`@container (width < ${parseFloat(chrome["set-row-narrow-w"])}px){.set-choice{gap:var(--u-6);padding:var(--u-2) var(--u-6);min-height:0}}`), css);
   assert.ok(css.includes(`@container (width < ${parseFloat(chrome["set-row-stack-w"])}px){.set-choice{flex-direction:column;align-items:flex-start;gap:var(--u-4);padding:var(--u-4) var(--u-6)}`
     + ".set-choice__body{flex:0 0 auto;align-self:stretch}}"), css);
   // A narrow row is drawn by the breakpoints of settingsRow, which give its label set-row-label-max of the row.
   assert.ok(css.includes(".set-row__label{flex:0 0 auto;max-width:var(--set-row-label-max)}"));
-  assert.equal(chrome["set-row-label-max"], "45%");
+  assert.equal(declared()["set-row-label-max"], "45%");
   assert.doesNotMatch(read("index.html"), /installRowWidthRules/);
   assert.doesNotMatch(read("chrome-metrics.js"), /ROW_WIDTH_RULES|@container/);
 });
