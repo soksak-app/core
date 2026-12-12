@@ -1,0 +1,636 @@
+{
+  "summary": "The cases of the solver of the places of a spec surface (docs/spec/spec-layout.md#the-solver, F2183). Each case is a layout tree (each node an id, an axis, padding, gap, cross, width, height, min, scroll, anchor, leaf and children, every field the generator writes), a seat {w, h} and the measure {w, h} of each leaf by id, which the measure of the case gives whatever the width. The JavaScript, Go and Rust solvers give the rects of the case exactly; a key that a rect leaves out is not checked.",
+  "cases": [
+    {
+      "name": "room column: head and foot of their content, lines fill the rest",
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "head": {
+          "w": 30,
+          "h": 16
+        },
+        "line": {
+          "w": 40,
+          "h": 16
+        },
+        "foot": {
+          "w": 20,
+          "h": 16
+        }
+      },
+      "tree": {
+        "id": "root",
+        "axis": "column",
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gap": 6,
+        "cross": "stretch",
+        "width": {
+          "fill": 1
+        },
+        "height": {
+          "fill": 1
+        },
+        "children": [
+          {
+            "id": "headBand",
+            "axis": "row",
+            "padding": [
+              8,
+              12,
+              9,
+              12
+            ],
+            "gap": 6,
+            "cross": "center",
+            "width": {
+              "fill": 1
+            },
+            "height": "content",
+            "children": [
+              {
+                "id": "head",
+                "leaf": true,
+                "width": "content",
+                "height": "content"
+              }
+            ]
+          },
+          {
+            "id": "lines",
+            "axis": "column",
+            "padding": [
+              12,
+              14,
+              12,
+              14
+            ],
+            "gap": 6,
+            "cross": "stretch",
+            "width": {
+              "fill": 1
+            },
+            "height": {
+              "fill": 1
+            },
+            "scroll": "y",
+            "children": [
+              {
+                "id": "line",
+                "leaf": true,
+                "width": "content",
+                "height": "content"
+              }
+            ]
+          },
+          {
+            "id": "footBand",
+            "axis": "column",
+            "padding": [
+              9,
+              10,
+              8,
+              10
+            ],
+            "gap": 6,
+            "cross": "stretch",
+            "width": {
+              "fill": 1
+            },
+            "height": "content",
+            "children": [
+              {
+                "id": "foot",
+                "leaf": true,
+                "width": "content",
+                "height": "content"
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "root": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "headBand": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 33
+        },
+        "head": {
+          "x": 12,
+          "y": 8,
+          "w": 30,
+          "h": 16
+        },
+        "lines": {
+          "x": 0,
+          "y": 39,
+          "w": 400,
+          "h": 222,
+          "content": 40
+        },
+        "line": {
+          "x": 14,
+          "y": 51,
+          "w": 372,
+          "h": 16
+        },
+        "footBand": {
+          "x": 0,
+          "y": 267,
+          "w": 400,
+          "h": 33
+        },
+        "foot": {
+          "x": 10,
+          "y": 276,
+          "w": 380,
+          "h": 16
+        }
+      }
+    },
+    {
+      "name": "composer row: a fill field beside a fixed button",
+      "seat": {
+        "w": 400,
+        "h": 100
+      },
+      "measure": {
+        "input": {
+          "w": 60,
+          "h": 32.125
+        },
+        "send": {
+          "w": 55,
+          "h": 29
+        }
+      },
+      "tree": {
+        "id": "row",
+        "axis": "row",
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gap": 6,
+        "cross": "stretch",
+        "width": {
+          "fill": 1
+        },
+        "height": {
+          "fill": 1
+        },
+        "children": [
+          {
+            "id": "input",
+            "leaf": true,
+            "width": {
+              "fill": 1
+            },
+            "height": "content"
+          },
+          {
+            "id": "send",
+            "leaf": true,
+            "width": "content",
+            "height": "content"
+          }
+        ]
+      },
+      "rects": {
+        "input": {
+          "x": 0,
+          "y": 0,
+          "w": 339,
+          "h": 100
+        },
+        "send": {
+          "x": 345,
+          "y": 0,
+          "w": 55,
+          "h": 100
+        }
+      }
+    },
+    {
+      "name": "a row centers its items of their content",
+      "seat": {
+        "w": 400,
+        "h": 100
+      },
+      "measure": {
+        "input": {
+          "w": 60,
+          "h": 32
+        },
+        "send": {
+          "w": 55,
+          "h": 29
+        }
+      },
+      "tree": {
+        "id": "row",
+        "axis": "row",
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gap": 6,
+        "cross": "center",
+        "width": {
+          "fill": 1
+        },
+        "height": {
+          "fill": 1
+        },
+        "children": [
+          {
+            "id": "input",
+            "leaf": true,
+            "width": {
+              "fill": 1
+            },
+            "height": "content"
+          },
+          {
+            "id": "send",
+            "leaf": true,
+            "width": "content",
+            "height": "content"
+          }
+        ]
+      },
+      "rects": {
+        "input": {
+          "x": 0,
+          "y": 34,
+          "w": 339,
+          "h": 32
+        },
+        "send": {
+          "x": 345,
+          "y": 35.5,
+          "w": 55,
+          "h": 29
+        }
+      }
+    },
+    {
+      "name": "two fill columns share the room by weight from zero",
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "one": {
+          "w": 10,
+          "h": 16
+        },
+        "two": {
+          "w": 10,
+          "h": 80
+        }
+      },
+      "tree": {
+        "id": "root",
+        "axis": "column",
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gap": 6,
+        "cross": "stretch",
+        "width": {
+          "fill": 1
+        },
+        "height": {
+          "fill": 1
+        },
+        "children": [
+          {
+            "id": "a",
+            "axis": "column",
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap": 0,
+            "cross": "stretch",
+            "width": {
+              "fill": 1
+            },
+            "height": {
+              "fill": 1
+            },
+            "children": [
+              {
+                "id": "one",
+                "leaf": true,
+                "width": "content",
+                "height": "content"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "axis": "column",
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap": 0,
+            "cross": "stretch",
+            "width": {
+              "fill": 1
+            },
+            "height": {
+              "fill": 2
+            },
+            "children": [
+              {
+                "id": "two",
+                "leaf": true,
+                "width": "content",
+                "height": "content"
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "a": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 98
+        },
+        "b": {
+          "x": 0,
+          "y": 104,
+          "w": 400,
+          "h": 196
+        }
+      }
+    },
+    {
+      "name": "a fill inside a scroll takes the height of the scroll, and more for its content",
+      "seat": {
+        "w": 240,
+        "h": 400
+      },
+      "measure": {
+        "body": {
+          "w": 50,
+          "h": 120
+        }
+      },
+      "tree": {
+        "id": "set",
+        "axis": "column",
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gap": 0,
+        "cross": "stretch",
+        "width": {
+          "fill": 1
+        },
+        "height": {
+          "fill": 1
+        },
+        "scroll": "y",
+        "children": [
+          {
+            "id": "section",
+            "axis": "column",
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap": 0,
+            "cross": "stretch",
+            "width": {
+              "fill": 1
+            },
+            "height": {
+              "fill": 1
+            },
+            "min": [
+              0,
+              64
+            ],
+            "children": [
+              {
+                "id": "body",
+                "leaf": true,
+                "width": "content",
+                "height": "content"
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "set": {
+          "x": 0,
+          "y": 0,
+          "w": 240,
+          "h": 400,
+          "content": 400
+        },
+        "section": {
+          "x": 0,
+          "y": 0,
+          "w": 240,
+          "h": 400
+        }
+      }
+    },
+    {
+      "name": "an anchor stands at its offset from the bottom",
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "composer": {
+          "w": 380,
+          "h": 40
+        },
+        "pill": {
+          "w": 80,
+          "h": 24
+        }
+      },
+      "tree": {
+        "id": "root",
+        "axis": "column",
+        "padding": [
+          0,
+          10,
+          0,
+          10
+        ],
+        "gap": 6,
+        "cross": "center",
+        "width": {
+          "fill": 1
+        },
+        "height": {
+          "fill": 1
+        },
+        "children": [
+          {
+            "id": "composer",
+            "leaf": true,
+            "width": {
+              "fill": 1
+            },
+            "height": "content",
+            "anchor": {
+              "edge": "bottom",
+              "offset": 10
+            }
+          },
+          {
+            "id": "pill",
+            "leaf": true,
+            "width": "content",
+            "height": "content",
+            "anchor": {
+              "edge": "top",
+              "offset": 4
+            }
+          }
+        ]
+      },
+      "rects": {
+        "composer": {
+          "x": 10,
+          "y": 250,
+          "w": 380,
+          "h": 40
+        },
+        "pill": {
+          "x": 160,
+          "y": 4,
+          "w": 80,
+          "h": 24
+        }
+      }
+    },
+    {
+      "name": "a fill inside a scroll keeps the height of the scroll, its taller content overflows it",
+      "seat": {
+        "w": 240,
+        "h": 400
+      },
+      "measure": {
+        "body": {
+          "w": 50,
+          "h": 520
+        }
+      },
+      "tree": {
+        "id": "set",
+        "axis": "column",
+        "padding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gap": 0,
+        "cross": "stretch",
+        "width": {
+          "fill": 1
+        },
+        "height": {
+          "fill": 1
+        },
+        "scroll": "y",
+        "children": [
+          {
+            "id": "section",
+            "axis": "column",
+            "padding": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "gap": 0,
+            "cross": "stretch",
+            "width": {
+              "fill": 1
+            },
+            "height": {
+              "fill": 1
+            },
+            "min": [
+              0,
+              64
+            ],
+            "children": [
+              {
+                "id": "body",
+                "leaf": true,
+                "width": "content",
+                "height": "content"
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "set": {
+          "x": 0,
+          "y": 0,
+          "w": 240,
+          "h": 400,
+          "content": 520
+        },
+        "section": {
+          "x": 0,
+          "y": 0,
+          "w": 240,
+          "h": 400
+        },
+        "body": {
+          "x": 0,
+          "y": 0,
+          "w": 240,
+          "h": 520
+        }
+      }
+    }
+  ]
+}

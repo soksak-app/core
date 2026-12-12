@@ -1,0 +1,59 @@
+# Spec surface layout
+
+[English](spec-layout.md)
+
+이 명세는 spec surface(`spec-renderer.ko.md`)의 각 node가 서는 자리를 정한다. node의 자리는 tree의 layout, seat의 크기, text의 측정 크기로부터
+solver 하나가 계산한 숫자다. page, mygo, gpuikit은 같은 solver를 돌리고 각 node를 계산된 rectangle에 절대 배치한다. 어떤 host도 spec
+surface를 자기 layout engine으로 배치하지 않으므로, 같은 입력은 모든 host에서 같은 rectangle을 준다. host가 주는 입력은 text의 측정뿐이며,
+같은 font가 같은 측정을 주는지는 별도의 검사다(F2181).
+
+## Node의 layout
+
+drawn tree의 각 node는 generator가 component의 look(`components/*.json`)과 node의 props로 쓴 layout을 가진다. 모든 field는 값을 가지며
+host에 맡기는 값은 없다.
+
+| Field | 값 | 뜻 |
+| --- | --- | --- |
+| `axis` | `row`, `column` | node가 children을 쌓는 축(main axis), 다른 축은 cross axis |
+| `padding` | `[top, right, bottom, left]` points | node의 box와 children 사이의 공간 |
+| `gap` | points | flow에 선 두 child 사이의 공간 |
+| `cross` | `start`, `center`, `end`, `stretch` | 자기 cross 크기를 주지 않는 child의 main axis 가로 방향 자리 |
+| `width`, `height` | `{px: n}`, `"content"`, `{fill: w}` | holder 안에서 각 축의 크기: 고정 길이, 내용, 또는 holder가 main axis에 남긴 공간의 가중치 w > 0 몫 |
+| `min` | `[width, height]` points | 각 축의 최소 크기 |
+| `scroll` | `none`, `y` | scroll y node는 children을 무한 높이로 배치하고 자기 높이로 보여 준다 |
+| `anchor` | 없음, 또는 edge가 `top`, `bottom`, `left`, `right`인 `{edge, offset}` | anchor node는 holder의 flow 밖에서 holder padding 안쪽 그 edge로부터 offset에 선다 |
+
+holder의 cross axis에서 `fill`은 그 child에 대한 `cross` `stretch`처럼 holder의 cross 공간 전체를 뜻한다.
+
+## Solver
+
+`solve(tree, seat, measure)`는 tree, seat 크기 `{w, h}`, 그리고 leaf node(text, field)의 내용 크기 `{w, h}`를 최대 `width` 폭으로 주는
+`measure(node, width)`로부터 seat 기준 각 node의 rectangle `{x, y, w, h}`를 돌려준다. root는 seat를 차지한다: `{0, 0, seat.w, seat.h}`.
+rectangle이 정해진 각 holder는 다음 단계로 children을 배치하고, 각 child도 같은 방법으로 자기 children을 배치한다.
+
+1. holder의 공간은 rectangle에서 padding을 뺀 것이다. `main`은 main axis 길이, `crossRoom`은 cross axis 길이다.
+2. anchor child는 flow를 떠난다. 나머지가 순서대로 flow children이다.
+3. 각 flow child의 cross 크기: cross axis의 `{px}`, `fill`이거나 holder의 `cross`가 `stretch`이면 `crossRoom`, 아니면 내용 cross 크기(4단계).
+   그 축의 `min` 이상, `crossRoom` 이하.
+4. node의 한 축 내용 크기: leaf는 알려진 폭 또는 holder 공간을 `width`로 한 `measure(node, width)`, holder는 flow children 내용 크기를
+   축 방향으로 더한 값(가로 방향은 최댓값)에 gap과 padding을 더한 값.
+5. main 크기가 `{px}`나 `"content"`인 flow child는 그 길이(`min` 이상)를 갖는다. `used`는 그 합에 모든 flow children 사이 gap
+   (`gap × (n - 1)`)을 더한 값이다.
+6. 남는 공간은 `free = max(0, main - used)`이고, scroll `y` holder도 자기 높이를 main 길이로 같게 계산한다. 가중치 `w`인 각 `fill`
+   child는 0부터 `free × w / W`(W는 가중치 합)를 갖되 `min` 이상이다. 그래서 scroll 안의 fill child는 scroll 높이를 갖고, 더 큰 내용은
+   넘쳐서 scroll의 content가 된다. page의 `overflow-y: auto` flex column과 같다(Chrome 측정: 높이 400 scroll에서 내용 120과 520일 때 모두
+   fill 400, scroll 높이 520). fill child는 고정 child나 내용 child의 공간을 빼앗지 않는다.
+7. flow children은 공간의 시작부터 main axis를 따라 앞 child와 gap 다음에 선다.
+8. 가로 방향으로 child는 holder의 `cross`에 따라 공간의 시작, 가운데(`(crossRoom - size) / 2`), 끝에 선다. `stretch`와 `fill`은 시작에서
+   공간 전체로 선다.
+9. anchor child는 각 축에서 내용 크기(또는 `{px}`, `fill`이면 공간)를 갖고 holder padding 안쪽 자기 edge로부터 `offset`에 선다. 다른 축은
+   8단계대로 선다.
+10. scroll `y` holder는 자기 rectangle을 유지한다. children은 7, 8단계 자리에서 scroll offset을 뺀 곳에 서고, solver는 rectangle과 함께
+    content 높이를 돌려준다.
+
+모든 숫자는 frame factor 1의 window point다. solver는 반올림하지 않으며 host는 칠할 때만 device pixel로 반올림한다.
+
+## Cases
+
+`cases/spec-layout.json`은 각 case를 spec tree, seat 크기, 각 text의 측정 크기(`measure`), 이름 붙은 node의 기대 rectangle로 갖는다.
+JavaScript, Go, Rust solver는 이 rectangle을 정확히 내고, 각 host는 자기 측정으로 계산된 rectangle에 tree를 그려 0.5 point 안에서 낸다.

@@ -490,7 +490,6 @@ mod tests {
                 surface_id: "spc-1/main:right/clubhouse.members".into(),
             }],
             tab: None,
-            status: Some("Right sidebar · Room".into()),
             drawn: true,
             open: true,
         };

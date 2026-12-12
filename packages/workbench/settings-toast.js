@@ -1,13 +1,18 @@
 // The undo toast of the settings tab (docs/spec/settings.md#saving-and-undo). A change of a setting shows its text with the button Undo for
-// five seconds. The toast has no close control and it is not an error: it uses no error color and no error display path.
+// five seconds. The toast has no close control and it is not an error: it uses no error color and no error display path. Its timer follows the notice clock.
+import { holdWhile } from "./notice-view.js";
 import { toast } from "./settings-components.js";
+import { notificationStore } from "./tab-reports.js";
 
 /** The time that the toast stays, in milliseconds (docs/spec/settings.md#saving-and-undo). */
 export const UNDO_MS = 5000;
 
 /** The toast in front, {text, command, params}, or null. A new toast replaces the one that is shown. */
 let current = null;
-let timer = null;
+/** Drops the active notice-clock deadline and the drawn toast's hold. */
+let dropDeadline = () => {};
+let releaseHold = () => {};
+let serial = 0;
 /** Calls fn when the toast of the tab changes. */
 let changed = () => {};
 
@@ -22,18 +27,24 @@ export function onUndoChange(fn) {
  */
 export function showUndo(text, command, params, detail) {
   if (typeof text !== "string" || text === "") throw new Error("an undo toast needs its text");
-  clearTimeout(timer);
-  current = { text, command, params, detail };
-  // timer clock undo toast: the toast offers its undo for its span, so elapsed time ends it and the foot of the tab is drawn
-  // again.
-  timer = setTimeout(() => dismissUndo(), UNDO_MS);
+  dropDeadline();
+  releaseHold();
+  serial += 1;
+  const id = `settings-undo-${serial}`;
+  const shown = { id, text, command, params, detail };
+  current = shown;
+  dropDeadline = notificationStore().deadline(id, UNDO_MS, () => {
+    if (current === shown) dismissUndo();
+  });
   changed();
 }
 
 /** Removes the toast and its deadline. */
 export function dismissUndo() {
-  clearTimeout(timer);
-  timer = null;
+  dropDeadline();
+  dropDeadline = () => {};
+  releaseHold();
+  releaseHold = () => {};
   current = null;
   changed();
 }
@@ -43,7 +54,12 @@ export const undoText = () => (current === null ? null : current.text);
 
 /** The toast element of the foot, or null when no toast is shown. The button runs core.settings-tab.undo. */
 export function undoElement() {
-  return current === null ? null : toast({ text: current.text });
+  releaseHold();
+  releaseHold = () => {};
+  if (current === null) return null;
+  const element = toast({ text: current.text });
+  releaseHold = holdWhile(element, notificationStore(), current.id);
+  return element;
 }
 
 /** The command and parameters that the button Undo runs, or null. */

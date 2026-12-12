@@ -526,7 +526,7 @@ func (s *Shell) noticeMeta(c *ui.Context, children func()) {
 
 // noticeEntryActions draws row of the action buttons of an entry: a row of no element name, and children draws its items.
 func (s *Shell) noticeEntryActions(c *ui.Context, children func()) {
-	ui.Row(c).Margin(float32(s.options.Declared.ChromeNumber("notice-act-top", "px")), 0, 0, 0).Gap(float32(s.options.Declared.ChromeNumber("notice-act-gap", "px"))).Children(children)
+	ui.Row(c).Margin(float32(s.options.Declared.ChromeNumber("notice-act-top", "px")), 0, 0, 0).AlignItems(ui.Stretch).Gap(float32(s.options.Declared.ChromeNumber("notice-act-gap", "px"))).Children(children)
 }
 
 // generated:end noticeEntryActions

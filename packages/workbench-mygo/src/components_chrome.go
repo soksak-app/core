@@ -412,7 +412,7 @@ func (s *Shell) pickerLayer(c *ui.Context, name, label string, items func(), gro
 // every pointer under the dialog and blurs the window by scrim-blur: a row of no element name, and items draws its items. It returns the
 // row, which its caller places.
 func (s *Shell) dialogBackdrop(c *ui.Context, items func()) ui.Element {
-	return s.binder.Watched(ui.Row(c)).Absolute().Left(0).Top(0).Right(0).Bottom(0).KeepAll().Modal().Children(items)
+	return s.binder.Watched(ui.Row(c)).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Stretch).KeepAll().Modal().Children(items)
 }
 
 // dialogBackdropBlur is the blur of what lies under the backdrop of an open dialog over the whole window, the title bar included, under the
@@ -529,7 +529,7 @@ func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bound
 // workArea draws the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs: a row of
 // no element name, and children draws its items.
 func (s *Shell) workArea(c *ui.Context, children func(), inbodyscreenhome bool) {
-	row := ui.Row(c).Grow(1).Shrink(1).MinHeight(0)
+	row := ui.Row(c).Grow(1).Shrink(1).MinHeight(0).AlignItems(ui.Stretch)
 	if inbodyscreenhome {
 		row.Hidden(true)
 	}
@@ -560,7 +560,7 @@ func (s *Shell) workScreen(c *ui.Context, children func()) {
 // projectTabs draws the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it
 // has no room for: a row of no element name, and children draws its items.
 func (s *Shell) projectTabs(c *ui.Context, children func(), inbodyscreenhome bool) {
-	row := ui.Row(c).Height(s.frameLength(s.metrics.chromeRowH)).PaddingY(s.frameLength(s.metrics.tabsPad)).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Clip()
+	row := ui.Row(c).Height(s.frameLength(s.metrics.chromeRowH)).PaddingY(s.frameLength(s.metrics.tabsPad)).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).AlignItems(ui.Stretch).Gap(s.frameLength(s.metrics.tabsGap)).Clip()
 	if inbodyscreenhome {
 		row.Hidden(true)
 	}
@@ -576,7 +576,7 @@ func (s *Shell) projectTabs(c *ui.Context, children func(), inbodyscreenhome boo
 // topLayerCopy draws a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and
 // with its markup: a row of no element name, and children draws its items.
 func (s *Shell) topLayerCopy(c *ui.Context, left, top, width, height float32, markup, classes string, children func()) {
-	ui.Row(c).Absolute().Left(left).Top(top).Width(width).Height(height).Children(children)
+	ui.Row(c).AlignItems(ui.Stretch).Absolute().Left(left).Top(top).Width(width).Height(height).Children(children)
 }
 
 // generated:end topLayerCopy
@@ -586,7 +586,7 @@ func (s *Shell) topLayerCopy(c *ui.Context, left, top, width, height float32, ma
 // topLayerSheet draws the style sheet of the layer document of the top layer, which holds the rules of the main page: a row of no element
 // name, and children draws its items.
 func (s *Shell) topLayerSheet(c *ui.Context, children func()) {
-	ui.Row(c).Children(children)
+	ui.Row(c).AlignItems(ui.Stretch).Children(children)
 }
 
 // generated:end topLayerSheet
@@ -596,7 +596,7 @@ func (s *Shell) topLayerSheet(c *ui.Context, children func()) {
 // one line for each line of the text in fg at the small text size, inside the padding u-2 above and below and u-4 at the sides: a row of no
 // element name, and each nested part draws its items.
 func (s *Shell) tooltipFrame(c *ui.Context, text string, children func()) {
-	ui.Row(c).Padding(s.step("u-2"), s.step("u-4"), s.step("u-2"), s.step("u-4")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", "")))).Children(func() {
+	ui.Row(c).Padding(s.step("u-2"), s.step("u-4"), s.step("u-2"), s.step("u-4")).AlignItems(ui.Stretch).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", "")))).Children(func() {
 		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(s.lineUp(s.textSmall(), s.metrics.lineHeightTight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 		children()
 	})

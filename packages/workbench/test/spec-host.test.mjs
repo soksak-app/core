@@ -254,3 +254,17 @@ test("the drawn elements of a name are those of the requested spec surface, or o
   h.host.serviceEnded("probe");
   assert.equal(h.host.elementsOf("probe.go", "tab-1").inert, true, "the elements of a surface whose service ended are inert");
 });
+
+// A Select is one element of its name, the box, as mygo and gpuikit draw it: the wrap that holds the box and its list carries no name
+// (#F2181). The r15 room of tauriv2 and wailsv3 answered element rect of the group select at index 0 and 1 with the same box.
+test("a Select of a spec surface draws its name on the box alone", () => {
+  const h = harness();
+  const spec = { kind: "Select", expose: "probe.group", props: { options: [{ value: "a", label: "A" }], now: "a" },
+    select: { command: "probe.set", params: {} } };
+  h.host.mount(h.slot, { surfaceId: "tab-1", pluginId: "probe", ui: "room", spec });
+  h.host.call("ui.state", { surface: "tab-1", revision: 1, state: {} }, "probe", true, h.push);
+  h.flush();
+  const named = [...h.slot.querySelectorAll('[data-expose="probe.group"]')];
+  assert.deepEqual(named.map((el) => el.className), ["spec-select"], "the select draws its name on more than its box");
+  assert.equal(h.host.elementsOf("probe.group", "tab-1").elements.length, 1);
+});

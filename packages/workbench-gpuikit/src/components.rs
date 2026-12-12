@@ -1035,6 +1035,22 @@ pub trait StackFont: Styled + Sized {
 
 impl<E: Styled> StackFont for E {}
 
+/// stack_run returns a text run of len bytes in the text style of window with the family and the fallbacks of stack that stack_font
+/// gives an element, so a width measured with it is the width that an element of stack_font draws (#F2181).
+pub fn stack_run(stack: &FontStack, window: &Window, len: usize) -> gpui_kit::TextRun {
+    let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
+        Some(held) => stack.choose(held),
+        // invariant: the shell of a window reads the families on the thread of the window before a component draws, as for stack_font.
+        None => panic!(
+            "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+        ),
+    });
+    let mut style = window.text_style();
+    style.font_family = family;
+    style.font_fallbacks = Some(fallbacks);
+    style.to_run(len)
+}
+
 /// Step is the hook of a spin button that the keys Up and Down run with the direction of the step: a generated field of the role
 /// spinbutton runs it through the NumberInput of gpui-base, whose key context binds the two keys
 /// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).

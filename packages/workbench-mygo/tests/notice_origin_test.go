@@ -22,6 +22,20 @@ func TestAShowFromTheSameOriginRewritesTheNoticeWithoutACount(t *testing.T) {
 	}
 }
 
+// A show of the same kind, title and text from an origin is a redraw: it changes no notice (docs/spec/notifications.md#notices).
+func TestARedrawFromAnOriginChangesNoEntry(t *testing.T) {
+	store := workbench.NewShownErrors(func(string) {})
+	source := workbench.NoticeSource{Kind: "core"}
+	first := store.NotifyFrom("origin-a", workbench.NoticeFields{Kind: "warning", Title: "Outdated", Text: "v1"}, source)
+	store.ReadNotice(first)
+	before := store.EntryStatuses()[0]
+	redraw := store.NotifyFrom("origin-a", workbench.NoticeFields{Kind: "warning", Title: "Outdated", Text: "v1"}, source)
+	after := store.EntryStatuses()[0]
+	if redraw != first || after["id"] != before["id"] || after["at"] != before["at"] || after["count"] != before["count"] || after["read"] != before["read"] {
+		t.Fatalf("redraw changed the entry from %v to %v", before, after)
+	}
+}
+
 // A new content of an occurrence that the person closed is the next occurrence: it merges into the entry, counts and shows it again as
 // a toast under a new id, while a redraw of the same content leaves it closed (docs/spec/notifications.md#notices).
 func TestANewShowFromAClosedOriginCountsAndShowsTheEntryAgain(t *testing.T) {
