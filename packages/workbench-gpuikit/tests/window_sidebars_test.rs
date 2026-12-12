@@ -452,7 +452,8 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
         .find(|element| element.name == "fixture-parts.member");
     assert!(
         hidden_member.is_none_or(|element| element.bounds.is_none_or(|bounds| bounds.size.width == px(0.) || bounds.size.height == px(0.))),
-        "the hidden section spec is not drawn: {hidden_member:?}"
+        "the hidden section spec is not drawn: {:?}",
+        hidden_member.as_ref().map(|element| element.bounds)
     );
     assert_eq!(
         cx.update(|_, cx| shell.read(cx).model().spec_surfaces.get(surface).cloned()),
