@@ -63,7 +63,7 @@ test("a mygo page that calls a ui primitive is a finding, and a page that calls 
 test("the mygo settings pages draw every object through components, with no ui primitive in a page (F1290-7-1)", () => {
   const root = new URL("../../", import.meta.url);
   const dir = "packages/workbench-mygo/src";
-  const pages = readdirSync(new URL(`${dir}/`, root)).filter((file) => /^settings_.*\.go$/.test(file));
+  const pages = readdirSync(new URL(`${dir}/`, root)).filter((file) => /^settings_.*\.go$/.test(file) && !file.endsWith("_test.go"));
   const sources = pages.map((file) => ({ file: `${dir}/${file}`, text: readFileSync(new URL(`${dir}/${file}`, root), "utf8") }));
   const findings = readGo(sources).flatMap((facts) => auditGoFile(facts.file, facts));
   assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
@@ -180,6 +180,12 @@ test("the debug screen, the error screen, the debug view and their components dr
   const debugAndErrorFiles = ["packages/workbench-mygo/src/debug_screen.go", "packages/workbench-mygo/src/errors_screen.go", "packages/workbench/debug-ui.js",
     "packages/workbench-mygo/src/components_debug.go", "packages/workbench-mygo/src/components_errors.go", "packages/workbench/components-debug.js"];
   assert.deepEqual(findings.filter(({ file }) => debugAndErrorFiles.includes(file)).map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
+});
+
+test("the gpuikit and mygo workbenches draw every element through a component of the component set (F2174-2)", () => {
+  const { findings } = auditRepository();
+  const native = ["packages/workbench-gpuikit/", "packages/workbench-mygo/"];
+  assert.deepEqual(findings.filter(({ file }) => native.some((root) => file.startsWith(root))).map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
 
 test("a mygo component file, named components_<name>.go, draws its objects without a finding, and any other mygo file does not", () => {

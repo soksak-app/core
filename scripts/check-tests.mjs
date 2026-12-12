@@ -431,6 +431,18 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2174",
+    implementation: [
+      { file: "scripts/check-components.mjs", symbol: "export function auditRepository(root = ROOT) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-components.test.mjs", id: "the web modules bar-tabs, group-cards and plane draw their objects through components, with no finding of the repository audit" },
+      { file: "scripts/test/check-components.test.mjs", id: "the gpuikit and mygo workbenches draw every element through a component of the component set (F2174-2)" },
+    ],
+    expected: "The repository audit of the component set finds no element of the page, gpuikit or mygo drawn outside a component.",
+    levels: ["unit"],
+  },
+  {
     id: "F2174-1",
     implementation: [
       { file: "packages/workbench/sidebar-edges.js", symbol: "export function createSidebarEdges(stage, { appliedPatch, links, value }) {" },
@@ -557,6 +569,19 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-gpuikit/tests/components_controls_test.rs", id: "a_focused_input_blinks_only_while_its_window_is_active" },
     ],
     expected: "A focused input of a gpuikit window blinks its caret only while the window is active, so an inactive or covered window draws no frame for it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2174-2",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/chrome.rs", symbol: "    let mut tabs = ProjectTabs::new(screen == Screen::Home, look);" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn project_tint(record: &Value) -> Option<Rgba> {" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) cardTabRow(c *ui.Context, spaced bool, children func()) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-components.test.mjs", id: "the gpuikit and mygo workbenches draw every element through a component of the component set (F2174-2)" },
+    ],
+    expected: "node scripts/check-components.mjs reports no finding in packages/workbench-gpuikit and packages/workbench-mygo: each page names only the items of its page allowlist and composes components.",
     levels: ["unit"],
   },
   {
