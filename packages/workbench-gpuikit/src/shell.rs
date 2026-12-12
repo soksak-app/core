@@ -2683,7 +2683,9 @@ fn top_parts(
     if Part::LayerDrop.lies_in_the_layer(covered)
         && let Some(drop) = model.layer_drop_drawing()
     {
-        parts.extend(layer_drop_parts(draw, surfaces, drop));
+        let (target, ghost) = layer_drop_parts(draw, surfaces, drop);
+        parts.extend(target.map(IntoElement::into_any_element));
+        parts.push(ghost.into_any_element());
     }
     if Part::Picker.lies_in_the_layer(covered)
         && let Some(layer) = picker_part(draw, anchor, Some(surfaces))
@@ -2711,49 +2713,42 @@ fn top_parts(
 /// LAYER_DROP_LABEL is the label of the drop target of a chip drag, which canvas 9 of Main.dc.html writes.
 const LAYER_DROP_LABEL: &str = "여기에 놓으면 이 카드의 탭";
 
-/// layer_drop_parts returns the drop target of the drag of the chip of a layer over the card under the point, with its label, and the
-/// chip ghost at the point, as canvas 9 of Main.dc.html draws them: objects of the top layer of the slots surfaces that take no input,
-/// so the drag goes on over them ([layers](../../../docs/spec/plugins.md#layers), F1982-3).
+/// layer_drop_parts returns the drop target of the drag of the chip of a layer over the card under the point, with its label, or None
+/// while no card is under it, and the chip ghost at the point, as canvas 9 of Main.dc.html draws them: objects of the top layer of the
+/// slots surfaces that take no input, so the drag goes on over them ([layers](../../../docs/spec/plugins.md#layers), F1982-3).
 fn layer_drop_parts(
     draw: &Draw,
     surfaces: &Rc<SurfaceSlots>,
     drop: crate::layers::LayerDropDrawing,
-) -> Vec<gpui_kit::AnyElement> {
-    let mut parts = Vec::new();
-    if let Some(target) = drop.target {
-        parts.push(
-            crate::components_cards::LayerDropTarget::new(
-                draw.binder,
-                "core.layer.drop",
-                LAYER_DROP_LABEL,
-                px(target.x as f32),
-                px(target.y as f32),
-                px(target.w as f32),
-                px(target.h as f32),
-                draw.frame,
-            )
-            .part(crate::components_cards::PlaneDropLabel::new(LAYER_DROP_LABEL, draw.frame))
-            .top(Some(surfaces), "layer drop")
-            .into_any_element(),
-        );
-    }
-    let (x, y) = drop.point;
-    parts.push(
-        crate::components_cards::LayerChipGhost::new(
+) -> (Option<impl IntoElement + use<>>, impl IntoElement + use<>) {
+    let target = drop.target.map(|target| {
+        crate::components_cards::LayerDropTarget::new(
             draw.binder,
-            "core.layer.ghost",
-            drop.title.clone(),
-            drop.title,
-            "settings-grip",
-            px(x as f32),
-            px(y as f32),
-            true,
+            "core.layer.drop",
+            LAYER_DROP_LABEL,
+            px(target.x as f32),
+            px(target.y as f32),
+            px(target.w as f32),
+            px(target.h as f32),
             draw.frame,
         )
-        .top(Some(surfaces), "layer ghost")
-        .into_any_element(),
-    );
-    parts
+        .part(crate::components_cards::PlaneDropLabel::new(LAYER_DROP_LABEL, draw.frame))
+        .top(Some(surfaces), "layer drop")
+    });
+    let (x, y) = drop.point;
+    let ghost = crate::components_cards::LayerChipGhost::new(
+        draw.binder,
+        "core.layer.ghost",
+        drop.title.clone(),
+        drop.title,
+        "settings-grip",
+        px(x as f32),
+        px(y as f32),
+        true,
+        draw.frame,
+    )
+    .top(Some(surfaces), "layer ghost");
+    (target, ghost)
 }
 
 /// picker_part returns the open selection layer of the work screen of draw under anchor, or None; its panel
