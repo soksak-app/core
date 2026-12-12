@@ -33,6 +33,18 @@ func cardStatusColumn(c *ui.Context, left, top, width, height float32, children 
 	ui.Column(c).Absolute().Left(left).Top(top).Size(width, height).Children(children)
 }
 
+// cardTabRow draws the row of the tabs inside the strip of a card head. While spaced, the head shows every tab, and the row stands its
+// tabs centered the strip gap apart over the height of the strip, as the row of cardTabStrip does; otherwise the head shows only the
+// active tab, and the row adds no gap. Both fits draw the tabs in this one row, so a change of the fit keeps the element of a tab
+// under the same parent and its press (F1982-3).
+func (s *Shell) cardTabRow(c *ui.Context, spaced bool, children func()) {
+	row := ui.Row(c)
+	if spaced {
+		row.AlignItems(ui.Center).Gap(s.metrics.cardTabsGap).FillHeight()
+	}
+	row.Children(children)
+}
+
 // growRow draws a row that takes the room that its parent leaves.
 func growRow(c *ui.Context, children func()) {
 	ui.Row(c).Grow(1).Children(children)
