@@ -95,3 +95,42 @@ harness of each host reads the rect of a node by its drawn path.
 2. R10 fill basis, R9 scroll min height (one LAYOUT row each).
 3. R12/R14 row share of a fill field beside a fixed button.
 4. Bands and alignment (already same; cases keep them).
+
+## 5. Revision: one numeric placement model and one solver
+
+Status of sections 1 to 4 at 6a4baeb40c: the 7 cases of spec-layout.json
+pass on the page, mygo and gpuikit; the rules R1, R2, R9, R10 and the
+mygo cross default are fixed by LAYOUT and the generated root. That is
+still three flex engines (CSS flex, mygo ui, taffy) whose defaults
+(cross align, basis, scroll minimum) each host pins by a mapping. A new
+default of one engine can drift again. The revision removes the engines
+from spec surfaces.
+
+Model (all values explicit, no engine default):
+- A node is a stack: `axis` row or column, `padding` [t, r, b, l] px,
+  `gap` px, `cross` start, center, end or stretch.
+- Each child has a size per axis: a px token, `content` (its measured
+  size) or `fill` with a weight; and optionally an `anchor` (an edge
+  and an offset) that takes it out of the flow.
+- A scroll stack lays its children out at an unbounded main size and
+  shows its own size; the solver returns the content size beside it.
+
+Solver (docs/spec/spec-layout.md, step by step, pure function):
+`solve(tree, seat {w, h}, measure) -> rect per node`. Steps: resolve the
+main size of each fixed and content child, share the rest among the fill
+children by weight from 0, place along the main axis with the gaps,
+place across by `cross`, recurse, then place the anchored children.
+Text size is the only host input: `measure(node, maxWidth) -> {w, h}`.
+
+Hosts: the same solver in JS, Go and Rust (generated from one table of
+steps where it can be, else three short ports checked by the same
+cases). A host draws each node absolutely at its solved rect, with no
+flex of its engine for a spec surface.
+
+Cases: spec-layout.json grows a `measure` table (text sizes per node);
+the three solvers must give identical rects for it (exact), and the
+real apps stay within 0.5 pt by the F2181 tool.
+
+Order: write docs/spec/spec-layout.md and its cases, then the JS
+solver, then Go and Rust, then switch the room (clubhouse ui/room.json:
+the composer is anchor bottom of the root), then the components.

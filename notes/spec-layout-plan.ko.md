@@ -52,3 +52,14 @@ set-badge-h 20)로 계산하고 호스트는 0.5pt 안에서 비교한다.
 2. R10 fill basis, R9 scroll 최소 높이(각각 LAYOUT 한 줄).
 3. R12/R14 고정 버튼 옆 fill 입력의 행 나눔.
 4. 밴드와 정렬(이미 같음, 케이스로 지킨다).
+
+## 5. 개정: 숫자 배치 모델 하나와 solver 하나
+
+자세한 내용은 영문판 5절. 요약: 6a4baeb40c에서 7개 케이스가 세 호스트 모두
+통과하지만, 여전히 세 flex 엔진(CSS flex, mygo ui, taffy)의 기본값을
+호스트마다 매핑으로 고정하는 구조라 다시 어긋날 수 있다. spec surface에서는
+엔진을 쓰지 않고, 명시적인 숫자 규칙(stack 축, padding, gap, cross 정렬,
+자식 크기 px/content/fill 가중치, anchor)만으로 rect를 계산하는 순수 함수
+solver를 docs/spec/spec-layout.md에 단계별로 정의하고 JS, Go, Rust에 같게
+구현한다. 호스트 입력은 텍스트 측정뿐이고, 각 노드를 계산된 rect에 절대
+배치한다.
