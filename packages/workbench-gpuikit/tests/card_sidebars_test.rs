@@ -457,15 +457,17 @@ fn a_card_draws_the_controls_and_grips_of_its_sides_and_no_status_line() {
             .and_then(|element| element.bounds)
             .unwrap_or_else(|| panic!("no {name}"))
     };
-    let p = soksak_workbench_gpuikit::declarations::declarations();
     let (set, card, head) = (
         bounds("core.sidebar", Some("main:left")),
         bounds("core.card", None),
         bounds("core.card.header", None),
     );
+    // The border of the card is the theme border width, the offset of the header in the card; the set ends inside it.
+    let border = head.origin.y - card.origin.y;
+    assert_eq!(set.origin.y, head.origin.y + head.size.height, "the set of the left side starts below the header");
     assert_eq!(
         set.origin.y + set.size.height,
-        card.origin.y + card.size.height - p.length("bw"),
+        card.origin.y + card.size.height - border,
         "the set {set:?} of the left side does not reach the bottom edge of the card {card:?} below its header {head:?}"
     );
     let divider = 6.;
