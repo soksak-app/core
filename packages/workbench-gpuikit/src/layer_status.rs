@@ -63,5 +63,6 @@ pub fn fold_layers(layers: &[FoldableLayer]) -> Folded {
 
 /// room_name returns the text of a room in a refusal: its home, or `null` for the layers without a home.
 pub fn room_name(room: Option<&str>) -> &str {
+    // default: layers without a home share the null room in refusals.
     room.unwrap_or("null")
 }
