@@ -192,14 +192,6 @@ impl CardSpecPlaced {
     }
 }
 
-impl IntoElement for CardSpecPlaced {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for CardSpecPlaced {
     type RequestLayoutState = Vec<AnyElement>;
     type PrepaintState = ();
@@ -283,14 +275,6 @@ impl Element for CardSpecPlaced {
         for root in roots {
             root.paint(window, cx);
         }
-    }
-}
-
-impl IntoElement for SpecPlaced {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 
