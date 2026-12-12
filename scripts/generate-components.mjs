@@ -13214,9 +13214,9 @@ function rustLook(component, look, indent) {
   // A look of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step (F1987-6.23).
   const metric = (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`);
   // The line of a scale multiplies the text of the frame look at that scale.
-  // The size setting is the text size of the body, the size of the look (F1987-73).
+  // The size setting is the text size of the look (rustLength), at the frame factor on a part of the frame.
   const size = look.scale !== undefined ? `self.look.text(${JSON.stringify(look.scale)})`
-    : isSizeSetting(look.size) ? (look.frame === true ? "gpui_kit::px(self.look.size * self.look.frame)" : "gpui_kit::px(self.look.size)") : rustLength(look.size, metric);
+    : isSizeSetting(look.size) && look.frame === true ? "px(self.look.size * self.look.frame)" : rustLength(look.size, metric);
   // The tracking and the line are shares of the size, so a look whose size a modifier holds leaves them to its text.
   const sized = look.size !== undefined || look.scale !== undefined;
   if (look.size !== undefined) calls.push(`.text_size(${size})`);

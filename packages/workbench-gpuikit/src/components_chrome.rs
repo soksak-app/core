@@ -1061,15 +1061,11 @@ impl ChromeSettingsChipOpen {
             .flex()
             .items_center()
             .gap(self.look.step("u-3"))
-            .text_size(gpui_kit::px(self.look.size * self.look.frame))
+            .text_size(px(self.look.size * self.look.frame))
             .letter_spacing(
-                gpui_kit::px(self.look.size * self.look.frame)
-                    * declarations().unit("letter-spacing", "em"),
+                px(self.look.size * self.look.frame) * declarations().unit("letter-spacing", "em"),
             )
-            .line_height(
-                self.look
-                    .line(gpui_kit::px(self.look.size * self.look.frame)),
-            )
+            .line_height(self.look.line(px(self.look.size * self.look.frame)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
@@ -2017,15 +2013,11 @@ impl PickerItem {
             .flex()
             .items_center()
             .gap(self.look.step("u-4"))
-            .text_size(gpui_kit::px(self.look.size * self.look.frame))
+            .text_size(px(self.look.size * self.look.frame))
             .letter_spacing(
-                gpui_kit::px(self.look.size * self.look.frame)
-                    * declarations().unit("letter-spacing", "em"),
+                px(self.look.size * self.look.frame) * declarations().unit("letter-spacing", "em"),
             )
-            .line_height(
-                self.look
-                    .line(gpui_kit::px(self.look.size * self.look.frame)),
-            )
+            .line_height(self.look.line(px(self.look.size * self.look.frame)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)

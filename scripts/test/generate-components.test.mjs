@@ -1063,8 +1063,13 @@ test("settingsPluginOperation and settingsSetRowsCard are complete generated com
   assert.match(operationCss, /overflow-wrap:anywhere/);
   assert.match(operationCss, /color:var\(--muted\)/);
   assert.match(writerOf("page")(operation), /textContent = text/);
-  assert.match(writerOf("mygo")(operation), /FontSize\(s\.metrics\.setTextHelp\)\.TextColor\(s\.palette\.Muted\)/);
-  assert.match(rustTokens(writerOf("gpuikit")(operation)), /\.text_size\(declarations\(\)\.length\("set-text-help"\)\)\.text_color\(self\.look\.palette\.muted\)/);
+  // The text writes its line, weight and tracking after its size, its whole typography (F1987-73).
+  assert.match(writerOf("mygo")(operation), /FontSize\(s\.metrics\.setTextHelp\)\.FixedLineHeight\(lineBox\(s\.metrics\.setTextHelp, s\.metrics\.lineHeight\)\)\.FontWeight\(s\.weight\("weight-regular"\)\)\.LetterSpacing\(s\.metrics\.setTextHelp \* float32\(s\.options\.Declared\.ChromeNumber\("letter-spacing", "em"\)\)\)\.TextColor\(s\.palette\.Muted\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(operation)), new RegExp([
+    '.text_size(declarations().length("set-text-help"))', '.letter_spacing(declarations().length("set-text-help")*declarations().unit("letter-spacing","em"))',
+    '.line_height(self.look.line(declarations().length("set-text-help")))', '.font_weight(self.look.weight("weight-regular"))',
+    '.stack_font(&self.look.palette.font_token("font"))', ".text_color(self.look.palette.muted)",
+  ].join("").replace(/[.*()&]/g, "\\$&")));
 
   const rowsCard = repositorySpec().find((component) => component.name === "settingsSetRowsCard");
   const rowsCss = writerOf("page", 1)(rowsCard);

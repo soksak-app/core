@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use gpui_kit::{
     App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Rgba,
-    SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, svg,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px, svg,
 };
 
 use crate::{
@@ -552,11 +552,9 @@ impl StatusLayerIcon {
             .flex()
             .items_center()
             .gap(self.look.step("u-2"))
-            .text_size(gpui_kit::px(self.look.size))
-            .letter_spacing(
-                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
-            )
-            .line_height(self.look.line(gpui_kit::px(self.look.size)))
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)

@@ -518,11 +518,9 @@ impl GenericButton {
             .cursor_pointer()
             .flex()
             .items_center()
-            .text_size(gpui_kit::px(self.look.size))
-            .letter_spacing(
-                gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
-            )
-            .line_height(self.look.line(gpui_kit::px(self.look.size)))
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
             .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
@@ -2343,11 +2341,11 @@ impl RenderOnce for GenericCaretMirror {
             .top(self.top)
             .child(
                 div()
-                    .text_size(gpui_kit::px(self.look.size))
+                    .text_size(px(self.look.size))
                     .letter_spacing(
-                        gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+                        px(self.look.size) * declarations().unit("letter-spacing", "em"),
                     )
-                    .line_height(self.look.line(gpui_kit::px(self.look.size)))
+                    .line_height(self.look.line(px(self.look.size)))
                     .font_weight(self.look.weight("weight-regular"))
                     .stack_font(&self.look.palette.font_token("font"))
                     .text_color(self.look.palette.fg)
@@ -2356,11 +2354,11 @@ impl RenderOnce for GenericCaretMirror {
             )
             .child(
                 div()
-                    .text_size(gpui_kit::px(self.look.size))
+                    .text_size(px(self.look.size))
                     .letter_spacing(
-                        gpui_kit::px(self.look.size) * declarations().unit("letter-spacing", "em"),
+                        px(self.look.size) * declarations().unit("letter-spacing", "em"),
                     )
-                    .line_height(self.look.line(gpui_kit::px(self.look.size)))
+                    .line_height(self.look.line(px(self.look.size)))
                     .font_weight(self.look.weight("weight-regular"))
                     .stack_font(&self.look.palette.font_token("font"))
                     .text_color(self.look.palette.fg)
