@@ -302,6 +302,8 @@ sha2 = "0.10"
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The stall watch test runs the main run loop of its child process on the main thread (tests/stall_watch_test.rs).
 core-foundation = "0.10"
+# The top view test catches the Objective-C exception of the release of a window of the top layer (tests/top_view_test.rs).
+objc2 = { version = "0.6", features = ["exception"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # The unit tests include the system calls of the test support (tests/support/system/platform/linux/system.rs), which set the
