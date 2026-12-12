@@ -77,7 +77,12 @@ fn key(rect: [f32; 4], key: &str) -> f32 {
 }
 
 /// rects draws spec in a seat of size and returns the rect of each named element, the first of each name.
-fn rects(app: &mut TestAppContext, spec: &Value, w: f32, h: f32) -> BTreeMap<String, [f32; 4]> {
+fn rects(
+    app: &mut TestAppContext,
+    spec: &Value,
+    w: f32,
+    h: f32,
+) -> (BTreeMap<String, [f32; 4]>, SpecRects) {
     app.update(|cx| {
         gpui_kit::init(cx);
         read_font_families(cx);
@@ -129,7 +134,7 @@ fn rects(app: &mut TestAppContext, spec: &Value, w: f32, h: f32) -> BTreeMap<Str
             ]);
         }
     }
-    out
+    (out, rects)
 }
 
 #[gpui_kit::test]
@@ -143,7 +148,40 @@ fn the_spec_layout_cases_place_each_named_node(app: &mut TestAppContext) {
             case["size"]["w"].as_f64().unwrap() as f32,
             case["size"]["h"].as_f64().unwrap() as f32,
         );
-        let drawn = rects(app, &case["spec"], w, h);
+        let (drawn, placed) = rects(app, &case["spec"], w, h);
+        // Each box stands at the rect that the engine gave its path, exactly; the rects of each case go to
+        // build/spec-layout/gpuikit-<case>.txt beside the page and mygo.
+        let (engine, boxes) = (placed.rects(), placed.drawn());
+        if engine.is_empty() {
+            failures.push(format!("{name}: the engine placed no node"));
+        }
+        let mut lines = Vec::new();
+        for (path, r) in &engine {
+            let mut line = format!("{path:?} engine {} {} {} {}", r.x, r.y, r.w, r.h);
+            if let Some(b) = boxes.get(path) {
+                line += &format!(" gpuikit {} {} {} {}", b[0], b[1], b[2], b[3]);
+                if *b != [r.x, r.y, r.w, r.h] {
+                    failures.push(format!(
+                        "{name}: {path} stands at {b:?}, the engine gives {} {} {} {}",
+                        r.x, r.y, r.w, r.h
+                    ));
+                }
+            }
+            lines.push(line);
+        }
+        for path in boxes.keys().filter(|path| !engine.contains_key(*path)) {
+            failures.push(format!(
+                "{name}: {path} is drawn but not placed by the engine"
+            ));
+        }
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../build/spec-layout");
+        std::fs::create_dir_all(folder).unwrap();
+        let file = name.replace(' ', "-").replace([':', '/'], "");
+        std::fs::write(
+            format!("{folder}/gpuikit-{file}.txt"),
+            lines.join("\n") + "\n",
+        )
+        .unwrap();
         for (node, want) in case["rects"].as_object().unwrap() {
             let Some(rect) = drawn.get(node) else {
                 failures.push(format!("{name}: {node} is not drawn"));

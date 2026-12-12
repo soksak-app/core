@@ -70,12 +70,21 @@ struct SpecPlacement {
     rects: BTreeMap<String, Rect>,
     measured: BTreeMap<String, [f32; 2]>,
     seat: Option<(f32, f32)>,
+    /// origin is the window origin of the root at the last frame, and drawn the box that each path laid out there relative to it.
+    origin: (f32, f32),
+    drawn: BTreeMap<String, [f32; 4]>,
 }
 
 impl SpecRects {
     /// rects returns the rect of each path of the last placement, which a check reads.
     pub fn rects(&self) -> BTreeMap<String, Rect> {
         self.0.borrow().rects.clone()
+    }
+
+    /// drawn returns the box of each path that the last frame laid out, [x, y, w, h] relative to the seat, which a check compares with
+    /// the rects of the engine.
+    pub fn drawn(&self) -> BTreeMap<String, [f32; 4]> {
+        self.0.borrow().drawn.clone()
     }
 }
 
@@ -271,6 +280,8 @@ impl Element for CardSpecPlaced {
         let seat = (f32::from(bounds.size.width), f32::from(bounds.size.height));
         {
             let placement = &mut *self.rects.0.borrow_mut();
+            placement.origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
+            placement.drawn.clear();
             if placement.seat != Some(seat) {
                 placement.seat = Some(seat);
                 window.request_animation_frame();
@@ -387,11 +398,24 @@ impl Element for SpecPlaced {
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
+        bounds: Bounds<Pixels>,
         element: &mut AnyElement,
         window: &mut Window,
         cx: &mut App,
     ) {
+        {
+            let placement = &mut *self.rects.0.borrow_mut();
+            let (x, y) = placement.origin;
+            placement.drawn.insert(
+                self.path.clone(),
+                [
+                    f32::from(bounds.origin.x) - x,
+                    f32::from(bounds.origin.y) - y,
+                    f32::from(bounds.size.width),
+                    f32::from(bounds.size.height),
+                ],
+            );
+        }
         element.prepaint(window, cx);
     }
 
