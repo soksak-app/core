@@ -83,7 +83,7 @@ spec의 component는 아래 field를 가진다. reader는 다른 field, 모르�
 
 ### 줄 상자 안의 글자 기준선
 
-모든 text writer는 CSS half-leading 규칙으로 baseline을 놓고, ascent와 descent는 해당 font의 metric에서 읽는다: 줄 상자 위에서 `(line − (ascent + descent)) / 2 + ascent`. 줄 상자 자체는 선언된 line height를 쓴다. 계산한 절대 baseline을 WebKit처럼 가장 가까운 device pixel에 맞춘다. ascent, descent, half-leading을 각각 반올림하지 않는다. 이 규칙은 개별 component가 아니라 모든 host의 모든 text part에 적용한다.
+모든 text writer는 CSS half-leading 규칙으로 baseline을 놓고, ascent와 descent는 해당 font의 metric에서 읽는다: 줄 상자 위에서 `(line − (ascent + descent)) / 2 + ascent`. 줄 상자 자체는 선언된 line height를 쓴다. 이 식은 논리 layout 좌표의 baseline을 정의하며, renderer가 이를 device pixel로 바꾸는 과정은 별도다. 현재 있는 r9 ink capture는 비교에 쓸 수 없으므로, 이 spec은 아직 WebKit의 device-pixel 반올림 규칙을 정하지 않는다. 특정 snap을 요구하기 전에 유효한 WebKit 및 native host capture로 측정한다. 이 규칙은 개별 component가 아니라 모든 host의 모든 text part에 적용한다.
 
 생성된 block은 주석 줄 `generated:begin <name>`으로 시작해 `generated:end <name>` 줄로 끝나며, 주석 문법은 그 file의 것을 따른다. 그래서 block 밖의 글은 손으로 쓴 채 남는다. 새 component는 이 두 줄로 block의 자리를 한 번 표시하고, `node scripts/generate-components.mjs`가 모든 block을 쓴다. `make check-generated-copies`는 각 block을 지금 writer가 주는 것과 비교하고, 다른 block, 없는 block, spec의 component를 이름하지 않는 block에서 실패한다.
 

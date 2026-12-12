@@ -83,7 +83,7 @@ Each writer maps the spec to its workbench:
 
 ### Text baseline in a line box
 
-Every text writer places the baseline by the CSS half-leading rule, using ascent and descent from that font's metrics: `(line − (ascent + descent)) / 2 + ascent` from the top of the line box. The line box itself uses the declared line height. Snap the resulting absolute baseline to the nearest device pixel, with half-pixel ties upward, as WebKit does; do not round ascent, descent, or half-leading separately. This applies to every text part and host, not individual components.
+Every text writer places the baseline by the CSS half-leading rule, using ascent and descent from that font's metrics: `(line − (ascent + descent)) / 2 + ascent` from the top of the line box. The line box itself uses the declared line height. The formula defines the baseline in logical layout coordinates; each renderer's device-pixel conversion is a separate step. The available r9 ink captures are invalid for this comparison, so this spec does not yet choose WebKit's device-pixel rounding rule. Measure it from valid WebKit and native-host captures before requiring a particular snap. This applies to every text part and host, not individual components.
 
 A generated block starts with a comment line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file, so the text outside the blocks stays hand-written. A new component marks the place of its block by these two lines once; `node scripts/generate-components.mjs` writes every block. `make check-generated-copies` compares each block with what the writers give now and fails on a block that differs, a missing block and a block that names no component of the spec.
 
