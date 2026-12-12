@@ -7,7 +7,7 @@
 // Chrome and cargo.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import test from "node:test";
@@ -42,6 +42,7 @@ for (const [name, value] of Object.entries(defaultTokens())) root.style.setPrope
 const dispatcher = new SpecDispatcher("page", () => {}, generatedSpecKinds());
 const solver = await specLayoutEngine("/build/spec-layout/layout.wasm");
 const placing = [];
+const engines = [];
 const cards = cases.cases.map((each, i) => {
   const ctx = { report: () => {}, press: () => {}, select: () => {}, draft: () => {}, commit: () => {}, key: () => false, boxes: new Map() };
   const surface = new SpecSurface("probe", "tab-1", each.spec);
@@ -61,6 +62,7 @@ const cards = cases.cases.map((each, i) => {
   placing.push(() => {
     const answer = specPlace(solver, surfaceRoot, surface.tree(), ctx.boxes);
     if (answer.error !== undefined) throw new Error(each.name + ": " + answer.error);
+    engines[i] = { rects: answer.rects, boxes: ctx.boxes, root: surfaceRoot };
   });
   return card;
 });
@@ -83,6 +85,15 @@ const out = cards.map((card) => {
   return rects;
 });
 document.body.dataset.rects = JSON.stringify(out);
+// The rect of the engine and the laid-out box of each placed path of each case, relative to the root of the surface.
+document.body.dataset.placed = JSON.stringify(engines.map(({ rects, boxes, root }) => {
+  const at = root.getBoundingClientRect();
+  return Object.fromEntries(Object.entries(rects).map(([path, r]) => {
+    const el = boxes.get(path);
+    const b = el?.getBoundingClientRect();
+    return [path, { engine: [r.x, r.y, r.w, r.h], page: b === undefined ? null : [b.x - at.x, b.y - at.y, b.width, b.height], kind: el?.dataset.layoutKind ?? null }];
+  }));
+}));
 </script></body></html>`;
 
 /** Serves PAGE at / and the files of the repository below it on a loopback port, and returns the server once it listens. */
@@ -122,8 +133,9 @@ async function laidOut() {
     { encoding: "utf8", maxBuffer: 1 << 26 }, (error, stdout) => (error ? fail(error) : done(stdout))));
     const attribute = /data-rects="([^"]*)"/.exec(dumped);
     assert.ok(attribute, `the browser wrote no rects: ${/data-failed="([^"]*)"/.exec(dumped)?.[1] ?? "no error"}`);
-    const { window } = new JSDOM(`<p title="${attribute[1]}"></p>`);
-    return JSON.parse(window.document.querySelector("p").title);
+    const placed = /data-placed="([^"]*)"/.exec(dumped);
+    const { window } = new JSDOM(`<p title="${attribute[1]}"></p><i title="${placed?.[1] ?? "[]"}"></i>`);
+    return { rects: JSON.parse(window.document.querySelector("p").title), placed: JSON.parse(window.document.querySelector("i").title) };
   } finally {
     server.close();
   }
@@ -132,10 +144,21 @@ async function laidOut() {
 const KEYS = { x: (r) => r.x, y: (r) => r.y, w: (r) => r.w, h: (r) => r.h, right: (r) => r.x + r.w, bottom: (r) => r.y + r.h, centerX: (r) => r.x + r.w / 2 };
 
 test("page: the spec layout cases place each named node", async () => {
-  const all = await laidOut();
+  const { rects: all, placed } = await laidOut();
   const failures = [];
   CASES.cases.forEach((each, i) => {
     const rects = all[i];
+    // Each placed box stands at the rect of the engine, exactly; the rects of each case go to build/spec-layout/page-<case>.txt.
+    const lines = [];
+    for (const [path, { engine, page, kind }] of Object.entries(placed[i] ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      lines.push(`${JSON.stringify(path)} engine ${engine.join(" ")}${page === null ? "" : ` page ${page.join(" ")} ${kind}`}`);
+      // Chrome keeps a layout position and size in LayoutUnit, 1/64 of a CSS pixel, which it takes down from a finer one: the box of the
+      // page is the rect of the engine on that grid, exactly.
+      if (page !== null && page.some((value, at) => value !== Math.floor(engine[at] * 64) / 64)) {
+        failures.push(`${each.name}: ${path} (${kind}) stands at ${page.join(" ")}, the engine gives ${engine.join(" ")}`);
+      }
+    }
+    writeFileSync(join(REPOSITORY, "build/spec-layout", `page-${each.name.replaceAll(" ", "-").replaceAll(":", "").replaceAll("/", "-")}.txt`), `${lines.join("\n")}\n`);
     for (const name of Object.keys(rects).filter((name) => name.startsWith("!unplaced "))) failures.push(`${each.name}: a ${name.slice(10)} box is not placed by the engine`);
     for (const [name, want] of Object.entries(each.rects)) {
       const rect = rects[name];
