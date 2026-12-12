@@ -439,8 +439,8 @@ fn the_title_of_a_layer_is_the_title_that_its_view_reported(app: &mut TestAppCon
 fn pressing_a_status_layer_button_shows_and_hides_its_layer(app: &mut TestAppContext) {
     let (binder, shell, cx) = open_drawn(app);
     answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
-    assert_eq!(binder.tree().iter().filter(|element| element.name == "core.statusbar.layer").count(), 1,
-        "the status bar shows the layer button");
+    let layer_buttons: Vec<_> = binder.tree().iter().filter(|element| element.name.starts_with("core.statusbar.layer")).collect();
+    assert_eq!(layer_buttons.len(), 1, "the status bar shows the layer button: {:?}", binder.tree().iter().map(|element| &element.name).collect::<Vec<_>>());
     press(&shell, cx, "core.statusbar.layer");
     assert_eq!(layers(&shell, cx)[0]["shown"], false, "pressing a shown layer hides it");
     press(&shell, cx, "core.statusbar.layer");

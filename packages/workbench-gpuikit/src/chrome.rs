@@ -303,7 +303,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                         plugin: layer.tab["plugin"].as_str().unwrap_or_default().into(),
                         label: model.labels.get(layer.id()).cloned().unwrap_or_else(|| layer.tab["plugin"].as_str().unwrap_or_default().to_string()).into(),
                         activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
-                        icon: plugin.and_then(|plugin| plugin.icon.clone()).map(crate::components::plugin_icon).map(Into::into),
+                        icon: plugin.and_then(|plugin| plugin.icon.as_deref()).map(crate::components::plugin_icon).map(Into::into),
                         shown: layer.shown,
                     }
                 }).collect(),
