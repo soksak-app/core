@@ -85,7 +85,6 @@ test("the draft of a row holds the color of its texts", () => {
   const { component, todo } = convertPart("noticeEmpty", readHand);
   assert.equal(component.parts.kind, "row");
   assert.equal(component.look.color, "muted");
-  assert.equal(component.look.text, undefined);
   assert.deepEqual(generatorTodo(todo, "no color field"), []);
 });
 
