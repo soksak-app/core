@@ -369,7 +369,9 @@ test("the header of a group card is the generated groupHead in the three workben
   assert.deepEqual(component.look.padX, { metric: "card-head-pad", border: "card" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function drawGroupHead\(/);
-  assert.match(read("packages/workbench/components-cards.js"), /groupHeadApply\(document\.createElement\("header"\)\)/);
+  // The header is the element of the generated groupHead (F1987-71.03), a header tag that components-cards.js creates by its factory.
+  assert.match(read("packages/workbench/components-card.js"), /export function groupHeadElement\(doc[^)]*\) \{\n  return groupHeadApply\(doc\.createElement\("header"\)/);
+  assert.match(read("packages/workbench/components-cards.js"), /groupHeadElement\(document\)/);
   const css = read("packages/workbench/app.css");
   assert.equal(css.match(/^\.group__head\{/gm).length, 1, "the one rule of the header is the generated one");
   assert.doesNotMatch(css, /\.group__head\[data-(measure|fit=ham)\]/);
@@ -480,7 +482,9 @@ test("the frame and the body of a group card are the generated groupCard with it
   assert.equal(component.parts.kind, "group");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench-mygo/src/group_cards.go"), /^func \(s \*Shell\) drawGroupCard\(/m);
-  assert.match(read("packages/workbench/components-cards.js"), /groupCardApply\(document\.createElement\("section"\)\)/);
+  // The frame is the section of the generated groupCard (F1987-71.03), which components-cards.js creates by its factory.
+  assert.match(read("packages/workbench/components-card.js"), /export function groupCardElement\(doc\) \{\n  const root = doc\.createElement\("section"\);/);
+  assert.match(read("packages/workbench/components-cards.js"), /groupCardComponentElement\(document\)/);
 });
 
 test("the head row of a content card is the generated cardHead with its line and its fold stages in the three workbenches", async () => {
