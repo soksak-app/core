@@ -1054,7 +1054,11 @@ export function readSpec(spec, declaration) {
     if (seen.has(name)) refuse(name, "is declared twice");
     seen.add(name);
     // The reader keeps the holder rules of a border as the field shares of the component (F1987-62.02).
-    onlyKeys(name, "the component", component, [...COMPONENT_KEYS, ...(component.parts?.kind === "border" && component.holders !== undefined ? ["shares"] : [])]);
+    onlyKeys(name, "the component", component, [...COMPONENT_KEYS, "surfaceFont", ...(component.parts?.kind === "border" && component.holders !== undefined ? ["shares"] : [])]);
+    // The reader keeps the text font of the family as surfaceFont (F1987-73.03), so a component it read reads again with it.
+    if (component.surfaceFont !== undefined && !(typeof component.surfaceFont === "string" && Object.hasOwn(chrome, component.surfaceFont))) {
+      refuse(name, `the surface font ${component.surfaceFont} is no chrome metric of ${DECLARATION}`);
+    }
     // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds);
     // the suggestion list is a part of the TextArea and the row box and the scroll box parts of the List, which draw them, and no kinds of
     // their own.
