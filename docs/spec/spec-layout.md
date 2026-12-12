@@ -33,6 +33,10 @@ A `fill` on the cross axis of the holder means the whole cross room of the holde
 `width` wide. The root takes the seat: its rectangle is `{0, 0, seat.w, seat.h}`. Each holder of a known rectangle then places its
 children by these steps, and each child places its own children the same way.
 
+0. Each measured size of a leaf is taken up to the next 1/64 of a point, on each axis, before the solver reads it: the grid of the
+   LayoutUnit of Chrome, which lays a measured text width out at the next 1/64 up (`packages/workbench/test/layout-unit.test.mjs`
+   measures it). The engine rounds every measure so, for every host, so a text whose shaper gives 25.840332 on one host and 25.84375 on
+   another stands at 25.84375 on both.
 1. The room of the holder is its rectangle less its padding: `inner = w - left - right` across a row's cross axis and so on.
    Let `main` be the length of the room on the main axis and `crossRoom` its length on the cross axis.
 2. The children of an anchor leave the flow; the others are the flow children, in their order.

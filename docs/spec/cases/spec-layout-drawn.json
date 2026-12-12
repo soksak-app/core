@@ -83,6 +83,15 @@
       }
     },
     {
+      "name": "a measured leaf stands on the 1/64 grid up",
+      "seat": { "w": 400, "h": 100 },
+      "drawn": [ { "kind": "Column", "path": "0", "props": { "align": "start" }, "children": [
+        { "kind": "Text", "path": "0/0", "props": { "text": "head" } },
+        { "kind": "Text", "path": "0/1", "props": { "text": "head" } } ] } ],
+      "measure": { "0/0": [25.840332, 16], "0/1": [25.84375, 15.99] },
+      "rects": { "0/0": { "x": 0, "y": 0, "w": 25.84375, "h": 16 }, "0/1": { "x": 0, "y": 22, "w": 25.84375, "h": 16 } }
+    },
+    {
       "name": "column align centers and ends its items",
       "seat": { "w": 400, "h": 300 },
       "drawn": [ { "kind": "Column", "path": "0", "props": {}, "children": [

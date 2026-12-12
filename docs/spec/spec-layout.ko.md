@@ -31,6 +31,9 @@ holder의 cross axis에서 `fill`은 그 child에 대한 `cross` `stretch`처럼
 `measure(node, width)`로부터 seat 기준 각 node의 rectangle `{x, y, w, h}`를 돌려준다. root는 seat를 차지한다: `{0, 0, seat.w, seat.h}`.
 rectangle이 정해진 각 holder는 다음 단계로 children을 배치하고, 각 child도 같은 방법으로 자기 children을 배치한다.
 
+0. solver가 읽기 전에 leaf의 각 측정 크기를 축마다 다음 1/64 point로 올린다. Chrome LayoutUnit의 grid이며, Chrome은 측정한 text 폭을
+   다음 1/64로 올려 배치한다(`packages/workbench/test/layout-unit.test.mjs`가 잰다). engine이 모든 host의 측정을 이렇게 올리므로, 한
+   host의 shaper가 25.840332, 다른 host가 25.84375를 주는 text는 둘 다 25.84375에 선다.
 1. holder의 공간은 rectangle에서 padding을 뺀 것이다. `main`은 main axis 길이, `crossRoom`은 cross axis 길이다.
 2. anchor child는 flow를 떠난다. 나머지가 순서대로 flow children이다.
 3. 각 flow child의 cross 크기: cross axis의 `{px}`, `fill`이거나 holder의 `cross`가 `stretch`이면 `crossRoom`, 아니면 내용 cross 크기(4단계).
