@@ -117,8 +117,10 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                     published.lock().expect("the publications").push(argument);
                     Ok(Value::Null)
                 }
+                // The event writer of the workbench delivers its batches as `log {action: "batch", events}`
+                // ([writers](../../../docs/spec/logging.md#writers)).
                 "log" => {
-                    let events = argument["request"]["events"]
+                    let events = argument["events"]
                         .as_array()
                         .cloned()
                         .unwrap_or_default();
