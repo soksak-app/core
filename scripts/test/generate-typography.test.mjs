@@ -78,7 +78,7 @@ const familyName = (family) => (family.mono === true ? ["font-mono", "mono-syste
 test("every text part writes its resolved family, size, weight, line and tracking on the page, in mygo and in gpuikit", () => {
   const missing = [];
   for (const [component, path, look, held] of resolved) {
-    const record = generator.textTypography({ ...(held ?? {}), ...look });
+    const record = generator.textTypography({ ...(held ?? {}), ...look }, component.surfaceFont);
     const page = writersOf("page").map((write) => write(component)).join("\n");
     const mygo = writersOf("mygo").map((write) => write(component)).join("\n");
     const gpuikit = writersOf("gpuikit").map((write) => write(component)).join("\n");

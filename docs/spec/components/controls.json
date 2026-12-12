@@ -1,5 +1,8 @@
 {
   "family": "controls",
+  "text": {
+    "font": "ui-font"
+  },
   "components": [
     {
       "name": "controlsLink",

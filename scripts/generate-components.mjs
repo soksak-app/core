@@ -49,13 +49,15 @@ export const typeOf = (look) => Object.fromEntries(TYPE_KEYS.filter((key) => loo
 /**
  * The typography of a text of look (F1987-73, docs/spec/host-parity.md#components-from-one-spec): its font family, size, weight, line
  * and letter spacing, each from the look, else from the body of the page, so no target fills a gap with its own default. The family is
- * the chrome font font, the theme token fontToken or the mono font {mono: true}, else the font theme token font of the font setting;
+ * the chrome font font, the theme token fontToken or the mono font {mono: true}, else the chrome font surface that the root of the
+ * surface of the text declares (the text font of its family file, F1987-73.03), else the font theme token font of the font setting;
  * the size is the size or the scale of the look, else the size setting size; the weight is weight-regular; the line of a text step
  * size-<text> is the line step line-<text> of the scale, and of another size the chrome ratio line-height of the body; the tracking is
  * the chrome tracking letter-spacing of the body.
  */
-export function textTypography(look = {}) {
-  const family = look.mono === true ? { mono: true } : look.font !== undefined ? { font: look.font } : { fontToken: look.fontToken ?? "font" };
+export function textTypography(look = {}, surface = undefined) {
+  const family = look.mono === true ? { mono: true } : look.font !== undefined ? { font: look.font } : look.fontToken !== undefined
+    ? { fontToken: look.fontToken } : surface !== undefined ? { font: surface } : { fontToken: "font" };
   const size = look.size ?? look.scale ?? "size";
   const step = typeof size === "string" && /^size-/.test(size) && STEPS.has(`line-${size.slice("size-".length)}`) ? `line-${size.slice("size-".length)}` : undefined;
   return { family, size, weight: look.weight ?? "weight-regular", line: look.line ?? step ?? "line-height", tracking: look.tracking ?? "letter-spacing" };
@@ -64,13 +66,13 @@ export function textTypography(look = {}) {
 /**
  * The look of a text part with its whole typography (textTypography) written into it, which each writer draws, so no target falls back
  * to its own default. A key that a state or a modifier of the holder sets stays open, so the text takes it from the holder, and a box of a
- * height keeps its height as its line.
+ * height keeps its height as its line. surface is the font of the root of the surface of the text, the surfaceFont of its component.
  */
-function typedLook(look = {}, held = []) {
-  const resolved = textTypography(look);
+function typedLook(look = {}, held = [], surface = undefined) {
+  const resolved = textTypography(look, surface);
   const out = { ...look };
   const open = (...keys) => keys.every((key) => look[key] === undefined && !held.includes(key));
-  if (open("font", "fontToken", "mono")) out.fontToken = resolved.family.fontToken;
+  if (open("font", "fontToken", "mono")) Object.assign(out, resolved.family);
   if (open("size", "scale")) out.size = resolved.size;
   if (open("weight")) out.weight = resolved.weight;
   if (open("line") && !(isBox(look) && look.height !== undefined)) out.line = resolved.line;
@@ -84,7 +86,7 @@ const heldTypeKeys = (component) => [...(component.states ?? []), ...(component.
 /** The typography keys that a target inherits from the holder of a part: the font inherits the family keys. */
 const inheritedTypeKeys = (component, target) => ((component.targets?.[target]?.inherits ?? []).includes("font") ? ["font", "fontToken", "mono"] : []);
 /** The typography of a holder that a text child of look draws: the holder keys under its own, without the keys that the holder changes. */
-const childTypeLook = (holder, look, held) => typedLook({ ...Object.fromEntries(Object.entries(holder ?? {}).filter(([key]) => !held.includes(key))), ...look }, held);
+const childTypeLook = (holder, look, held, surface) => typedLook({ ...Object.fromEntries(Object.entries(holder ?? {}).filter(([key]) => !held.includes(key))), ...look }, held, surface);
 // The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values,
 // F1987-61.04): half-gap is half the gap setting, half the border width at the seam; gutter is the whole gap between two cards, twice the
 // half gap; and bw-back is the border width back, a negative margin by which a card stands over the line of the card before it. app.css
@@ -1041,6 +1043,11 @@ export function readSpec(spec, declaration) {
   // The row boxes that a List names, parts of it and no kinds of their own.
   const rowBoxes = new Set(spec.components.flatMap((component) => [component.parts?.rows, component.parts?.scroll].filter((part) => typeof part === "string")));
   const held = holdersOf(spec.components);
+  const surfaces = spec.surfaces ?? {};
+  for (const [family, font] of Object.entries(surfaces)) {
+    if (!Object.hasOwn(FAMILIES, family)) throw new Error(`${SPEC}: the text font of ${family}, which is no family of FAMILIES`);
+    if (!Object.hasOwn(chrome, font)) throw new Error(`${specFile(family)}: the text font ${font} is no chrome metric of ${DECLARATION}`);
+  }
   return readFrameSidebars(readReveals(readBars(held.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
@@ -3939,7 +3946,8 @@ export function readSpec(spec, declaration) {
     if (kind === "select" && ["list", "item"].some((key) => typeof component.targets.page[key] !== "string")) {
       refuse(name, "a select names the classes of its list and its option on the page, list and item");
     }
-    const out = placed === undefined ? component : { ...component, look: placed };
+    const surfaced = surfaces[component.family] === undefined ? component : { ...component, surfaceFont: surfaces[component.family] };
+    const out = placed === undefined ? surfaced : { ...surfaced, look: placed };
     // The percentages of the place are read here, at generation, for the Go and Rust setters (F1987-42.17).
     const percents = component.place === undefined ? {} : placePercentsOf(component.place, component.modifiers ?? [], chrome);
     return Object.keys(percents).length === 0 ? out : { ...out, placePercents: percents };
@@ -11222,7 +11230,7 @@ function pageChildRules(component, list, selector, row, holder = row ? typeOf(co
         + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round${tone === null ? "" : `;color:${tone}`}}`);
       continue;
     }
-    const childLook = child.kind === "text" ? childTypeLook(holder, child.look, held) : child.look;
+    const childLook = child.kind === "text" ? childTypeLook(holder, child.look, held, component.surfaceFont) : child.look;
     const own = [...pageDeclarations(component, childLook), ...(tint(child.look.color) === null ? [] : [`color:${tint(child.look.color)}`]),
       ...(child.place === "end" ? ["margin-inline-start:auto"] : [])];
     if (own.length > 0) rules.push(`.${childClass(component, child)}{${own.join(";")}}`);
@@ -11240,7 +11248,7 @@ function pageTextRules(component) {
     ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`]),
     ...(component.look.after === undefined ? [] : [`margin:0 0 ${pageLength(component.look.after)}`])];
   // A text or a button draws its whole typography (F1987-73), and so does each of its text children.
-  const declarations = [...row, ...pageDeclarations(component, typedLook(lookOf(component, "page"), heldTypeKeys(component))), ...pageBox(component, component.look)];
+  const declarations = [...row, ...pageDeclarations(component, typedLook(lookOf(component, "page"), heldTypeKeys(component), component.surfaceFont)), ...pageBox(component, component.look)];
   // The browser gives h<level> and p a margin, and mygo and gpuikit draw no space around a text, so a heading and a paragraph take none.
   if ((["heading", "paragraph"].includes(component.role) || component.targets.page.tag === "pre") && component.look.margin === undefined) declarations.push("margin:0");
   // A fixed text keeps its own size in its holder (F1987-70.13).
@@ -12573,7 +12581,7 @@ function goChildLines(component, child, indent, context) {
     return [`${indent}var ${local} ui.Element`, `${indent}${branches.join(" else ")} else {\n${indent}\t${local} = ${made(undefined)}\n${indent}}`, `${indent}${local}.Children(func() {`, ...inner, `${indent}})`];
   }
   const textOf = (text) => `ui.Text(${goChildAt(child, item)}, ${text})`
-    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, childTypeLook(context.holder, child.look, heldTypeKeys(component)), child.look.weight === undefined ? weightValue : undefined, context.sized, undefined, framed)}`
+    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, childTypeLook(context.holder, child.look, heldTypeKeys(component), component.surfaceFont), child.look.weight === undefined ? weightValue : undefined, context.sized, undefined, framed)}`
     + `.TextColor(${tint(child.look.color)})`;
   // A text while vertical draws one character per line, as the label of a left or right edge does (F1987-42.20).
   if (context.vertical !== undefined) return [`${indent}if ${context.vertical} {`, `${indent}\tfor _, r := range ${child.text} {`, `${indent}\t\t${textOf("string(r)")}`, `${indent}\t}`,
@@ -12911,7 +12919,7 @@ function goTextMethod(component) {
   const shown = look.breaks === "keep" ? `keptLines(${text.name})` : look.breaks === "path" ? `pathBreaks(${text.name})` : text.name;
   // A path drawn with its break marks is named by the path itself, so the element tree reads the text that was given (F1987-25.51).
   const pathLabel = look.breaks === "path" ? `.Label(${text.name})` : "";
-  const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${pathLabel}${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, typedLook(textLook, heldTypeKeys(component)), weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${pathLabel}${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, typedLook(textLook, heldTypeKeys(component), component.surfaceFont), weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
     // (F1987-6.26).
@@ -13143,7 +13151,7 @@ function goTextMethod(component) {
       // A text of children lays them in a row of the box at the center across, with the gap of the look, as a button of children does
       // (F1987-30.06).
       // The box of a text of children states the typography of the part, which its texts take where they name none (F1987-73).
-      const typed = goText(component, typeOf(typedLook(look, heldTypeKeys(component))), weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed);
+      const typed = goText(component, typeOf(typedLook(look, heldTypeKeys(component), component.surfaceFont)), weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed);
       if (childrenOf(component) !== undefined) lines.push(`\t${box}${typed}.Row().AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}.Children(func() {`, ...bodyLinesPlain(), "\t})");
       else if (aligned.length === 0) lines.push(`\t${box}.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
       else lines.push(`\tbox := ${box}`, ...alignLines("box"), "\tbox.Children(func() {", `\t\t${textLine("c")}`, "\t})");
@@ -15386,7 +15394,7 @@ const rustTextCalls = (component, child, fill, holder = {}) => {
   const text = writing.length === 0 ? [`.child(self.${child.text}.clone())`]
     : [...writing.map((each) => `.when(${each.rust}, |text| text.children(self.${child.text}.chars().map(|c| div().child(c.to_string()))))`),
       `.when(!(${writing.map((each) => each.rust).join(" || ")}), |text| text.child(self.${child.text}.clone()))`];
-  return [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, childTypeLook(holder, child.look, heldTypeKeys(component)), ""),
+  return [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, childTypeLook(holder, child.look, heldTypeKeys(component), component.surfaceFont), ""),
     ...(fill !== undefined && child.look.color === undefined ? [`.text_color(${fill})`] : []), ...text];
 };
 
@@ -16906,7 +16914,7 @@ function rustTextComponent(component) {
     if (hoverColor !== undefined && childrenOf(component).some((child) => child.kind === "icon")) lines.push(`            .group(${JSON.stringify(component.name)})`);
   }
   // A text or a button draws its whole typography (F1987-73); a key that the target inherits stays open, as a held key does.
-  lines.push(...rustLook(component, typedLook(look, [...heldTypeKeys(component), ...inheritedTypeKeys(component, "gpuikit")]), "            "));
+  lines.push(...rustLook(component, typedLook(look, [...heldTypeKeys(component), ...inheritedTypeKeys(component, "gpuikit")], component.surfaceFont), "            "));
   // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   // A part of a height, a width or a square box of a modifier centers its label in the box, as a button of the page does; a button of
   // children is already a flex row centered across.
@@ -17640,20 +17648,33 @@ export function blocksOf(text, path) {
 }
 
 /**
- * The spec of the family files: path → {family, components}. Refuses a file whose family is not its name and a component of another
- * family, and returns {components} in the order of the paths, which readSpec reads.
+ * The spec of the family files: path → {family, text, components}. Refuses a file whose family is not its name, a key of no family file
+ * and a component of another family, and returns {components, surfaces} in the order of the paths, which readSpec reads: surfaces maps a
+ * family to the font of the root of its surface, its text font.
  */
 export function readFamilies(files) {
   const components = [];
+  const surfaces = {};
   for (const [path, spec] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
     const family = /([^/]+)\.json$/.exec(path)?.[1];
     if (spec.family !== family) throw new Error(`${path}: the file names the family ${spec.family}; the file of a family is ${specFile("<family>")}`);
+    const stray = Object.keys(spec).filter((key) => !["family", "text", "components"].includes(key));
+    if (stray.length > 0) throw new Error(`${path}: the file has the keys ${stray.join(", ")}; a family file has family, text and components`);
+    // The text look of the root of the surface of the family (F1987-73.03): the font that the root declares, which a text of the family
+    // that names no family of its own draws.
+    if (spec.text !== undefined) {
+      const keys = Object.keys(spec.text ?? {});
+      if (spec.text === null || typeof spec.text !== "object" || keys.length !== 1 || keys[0] !== "font" || typeof spec.text.font !== "string") {
+        throw new Error(`${path}: the text of the family is {font}, the chrome font of the root of its surface`);
+      }
+      surfaces[family] = spec.text.font;
+    }
     for (const component of spec.components) {
       if (component.family !== family) throw new Error(`${path}: the component ${component.name} has the family ${component.family}`);
       components.push(component);
     }
   }
-  return { components };
+  return { components, surfaces };
 }
 
 /** The spec as the repository holds it under root. */
