@@ -377,9 +377,10 @@ static void checkLayerShadow(void) {
     CALayer *drawn = shadow.layer;
     CGFloat red = 0, green = 0, blue = 0, alpha = 0;
     [[NSColor colorWithCGColor:drawn.shadowColor] getRed:&red green:&green blue:&blue alpha:&alpha];
-    check(drawn.shadowPath != NULL && drawn.shadowOpacity == 0 && drawn.shadowRadius == 20 &&
+    check(drawn.shadowPath != NULL && fabs(drawn.shadowOpacity - 0.28) < 1e-6 && drawn.shadowRadius == 20 &&
             fabs(red * 255 - 20) < 0.5 && fabs(green * 255 - 24) < 0.5 && fabs(blue * 255 - 40) < 0.5,
-        [NSString stringWithFormat:@"the shadow host preserves its color and blur while hidden with opacity %f", drawn.shadowOpacity]);
+        [NSString stringWithFormat:@"the shadow host draws the shadow 0 14px 40px rgba(20, 24, 40, 0.28) (opacity %f radius %f)",
+            drawn.shadowOpacity, drawn.shadowRadius]);
     check(layer.layer.cornerRadius == 10 && layer.layer.masksToBounds,
         [NSString stringWithFormat:@"the host of layer 20 cuts its corners to 10 points (radius %f)", layer.layer.cornerRadius]);
     layer.frame = NSMakeRect(100, 80, 240, 160);
