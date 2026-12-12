@@ -1,7 +1,7 @@
 //! The shared cases of `core.grid.size` (`docs/spec/cases/grid-size.json`, [card tools](../../../docs/spec/example-model.md#card-tools)):
 //! the named card takes its size on the axis, the other cards of its row or column keep theirs, a card below two cards side by side
-//! takes it as any card, and an unknown card and a size below zero fail and change nothing. The page and the workbench of the mygo
-//! host run the same cases.
+//! takes it as any card, and an unknown card and a size below zero fail and change nothing. The page and the workbenches of the mygo
+//! and gpuikit hosts run the same cases.
 
 use std::{rc::Rc, sync::Arc};
 

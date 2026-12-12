@@ -3,8 +3,8 @@
 //! text of [browse](../../../docs/spec/settings.md#browse), `core.settings.link` stores the links of the scope and refuses with the
 //! texts of [sidebar choices](../../../docs/spec/settings.md#sidebar-choices), and a change shows the undo toast only while the tab is
 //! open in front ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)), and the commands of the tab need the open tab
-//! ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)). The page and the workbench of the mygo host run the
-//! same cases.
+//! ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)). The page, the workbench of the mygo host, and gpuikit
+//! run the same cases.
 
 #[path = "support/roles.rs"]
 mod roles;
