@@ -15,11 +15,11 @@ func TestSpecLayoutSolverCases(t *testing.T) {
 	}
 	var file struct {
 		Cases []struct {
-			Name    string                           `json:"name"`
-			Seat    struct{ W, H float64 }           `json:"seat"`
+			Name    string                            `json:"name"`
+			Seat    struct{ W, H float64 }            `json:"seat"`
 			Measure map[string]struct{ W, H float64 } `json:"measure"`
-			Tree    SpecLayoutNode                       `json:"tree"`
-			Rects   map[string]map[string]float64    `json:"rects"`
+			Tree    SpecLayoutNode                    `json:"tree"`
+			Rects   map[string]map[string]float64     `json:"rects"`
 		} `json:"cases"`
 	}
 	if err := json.Unmarshal(data, &file); err != nil {

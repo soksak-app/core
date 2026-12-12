@@ -50,17 +50,17 @@ type SpecLayoutAnchor struct {
 
 // SpecLayoutNode is the layout of one node: every field is written by the generator, none is left to a host.
 type SpecLayoutNode struct {
-	ID       string        `json:"id"`
-	Axis     string        `json:"axis"`
-	Padding  [4]float64    `json:"padding"`
-	Gap      float64       `json:"gap"`
-	Cross    string        `json:"cross"`
+	ID       string            `json:"id"`
+	Axis     string            `json:"axis"`
+	Padding  [4]float64        `json:"padding"`
+	Gap      float64           `json:"gap"`
+	Cross    string            `json:"cross"`
 	Width    SpecLayoutSize    `json:"width"`
 	Height   SpecLayoutSize    `json:"height"`
-	Min      [2]float64    `json:"min"`
-	Scroll   string        `json:"scroll"`
+	Min      [2]float64        `json:"min"`
+	Scroll   string            `json:"scroll"`
 	Anchor   *SpecLayoutAnchor `json:"anchor"`
-	Leaf     bool          `json:"leaf"`
+	Leaf     bool              `json:"leaf"`
 	Children []SpecLayoutNode  `json:"children"`
 }
 
