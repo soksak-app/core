@@ -99,3 +99,14 @@ test("a view frame writes its host over the window, the body inset below the hea
   assert.throws(() => read(viewFrame({ top: "fg", side: "u-0", bottom: "u-0", order: "top" })), /the look top fg is no step u- of the scale and no chrome length/);
   assert.throws(() => read(viewFrame({ top: "u-0", side: "u-0", bottom: "u-0", order: "front" })), /the look order front is not top or one of base, raised/);
 });
+
+// The frame of a dialog dims the window and leaves the body to the page of the dialog, which draws its own card (docs/spec/plugins.md#dialogs),
+// so a view frame of no top, sides and bottom writes the dim of the marked root and no rule of the body (F1987-71.46).
+test("a view frame of no body lengths writes only the dim of its root and its host", () => {
+  const css = write("page", "css")(read(viewFrame({ order: "top", dim: "scrim-alpha" })));
+  assert.match(css, /^:root\.sok-probe\{background:rgb\(0 0 0 \/ var\(--scrim-alpha\)\) !important\}$/m);
+  assert.doesNotMatch(css, / body\{/);
+  assert.throws(() => read(viewFrame({ top: "u-0", order: "top", dim: "scrim-alpha" })), /the look of a view frame needs top, side and bottom together/);
+  assert.throws(() => read(viewFrame({ order: "top", dim: "scrim-alpha", card: { fill: "bg", border: "edge", corners: ["u-0", "u-0", "u-0", "u-0"] } })),
+    /a view frame of no body has no card/);
+});
