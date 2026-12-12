@@ -36,3 +36,43 @@ export function statusLayers(layers) {
   const folded = foldLayers(layers);
   return { layers: folded.layers, rooms: folded.rooms.map(({ room, layers: idle }) => ({ room, count: idle.length })) };
 }
+
+/** The priority of a layer button by its activity: attention first, then running, then failed, then the others. */
+const PRIORITY = { attention: 0, running: 1, failed: 2 };
+const priority = (layer) => PRIORITY[layer.activity] ?? 3;
+
+/**
+ * The drawn items of the layer buttons of the status bar for its room (docs/spec/plugins.md#layers, Status bar overflow). layers are the
+ * layers that keep a button of their own in the order of core.layers, each {tab, activity, title, short, icon}, the widths of its button
+ * with its full title, its elided title and its icon only; room is the width that the other items leave, gap the gap between two items,
+ * and fold the width of the button 진행 +N; 확인 A · 진행 +B is the last step, drawn whatever its width. Returns the items in their order: {tab, form} of the form
+ * title, short or icon, {fold: tabs} and {lump: tabs, attention}. Each step is taken only while the step before does not fit.
+ */
+export function overflowLayers({ layers, room, gap, fold }) {
+  // The buttons stand in the order of their priority, and in the order of core.layers within one priority.
+  const sorted = layers.map((layer, index) => ({ layer, index })).sort((a, b) => priority(a.layer) - priority(b.layer) || a.index - b.index)
+    .map(({ layer }) => layer);
+  if (sorted.length === 0) return [];
+  const fits = (widths) => widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1) <= room;
+  const drawn = (forms) => sorted.map((layer, index) => ({ tab: layer.tab, form: forms[index] }));
+  for (const form of ["title", "short"]) {
+    if (fits(sorted.map((layer) => layer[form]))) return drawn(sorted.map(() => form));
+  }
+  // The buttons that need no person, from the lowest priority up, show their icons, then fold into 진행 +N; a button of attention keeps
+  // its elided title.
+  const rest = sorted.map((layer, index) => index).filter((index) => sorted[index].activity !== "attention");
+  for (let count = 1; count <= rest.length; count += 1) {
+    const icons = new Set(rest.slice(rest.length - count));
+    const forms = sorted.map((_, index) => (icons.has(index) ? "icon" : "short"));
+    if (fits(sorted.map((layer, index) => layer[forms[index]]))) return drawn(forms);
+  }
+  for (let count = 1; count <= rest.length; count += 1) {
+    const folded = new Set(rest.slice(rest.length - count));
+    const kept = sorted.filter((_, index) => !folded.has(index));
+    const form = (layer) => (layer.activity === "attention" ? "short" : "icon");
+    if (fits([...kept.map((layer) => layer[form(layer)]), fold])) {
+      return [...kept.map((layer) => ({ tab: layer.tab, form: form(layer) })), { fold: sorted.filter((_, index) => folded.has(index)).map((layer) => layer.tab) }];
+    }
+  }
+  return [{ lump: sorted.map((layer) => layer.tab), attention: sorted.filter((layer) => layer.activity === "attention").length }];
+}

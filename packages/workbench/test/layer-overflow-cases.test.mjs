@@ -10,7 +10,7 @@ const CASES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/layer-ov
 
 // contract: layer-overflow.every-case
 test("every case of layer-overflow.json folds the layer buttons by the room of the bar", () => {
-  for (const { name, room, gap, fold, lump, layers, returns } of CASES.cases) {
-    assert.deepEqual(overflowLayers({ layers, room, gap, fold, lump }), returns, name);
+  for (const { name, room, gap, fold, layers, returns } of CASES.cases) {
+    assert.deepEqual(overflowLayers({ layers, room, gap, fold }), returns, name);
   }
 });

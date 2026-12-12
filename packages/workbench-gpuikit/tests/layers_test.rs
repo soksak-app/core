@@ -921,7 +921,7 @@ fn every_case_of_layer_overflow_folds_the_layer_buttons_by_the_room_of_the_bar()
                 icon: number(&layer["icon"]),
             })
             .collect();
-        let items = overflow_layers(&layers, number(&case["room"]), number(&case["gap"]), number(&case["fold"]), number(&case["lump"]));
+        let items = overflow_layers(&layers, number(&case["room"]), number(&case["gap"]), number(&case["fold"]));
         let got: Vec<Value> = items
             .iter()
             .map(|item| match item {

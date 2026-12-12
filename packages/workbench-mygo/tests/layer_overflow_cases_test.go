@@ -26,7 +26,6 @@ func TestLayerOverflowCases(t *testing.T) {
 			Room    float64                      `json:"room"`
 			Gap     float64                      `json:"gap"`
 			Fold    float64                      `json:"fold"`
-			Lump    float64                      `json:"lump"`
 			Layers  []workbench.OverflowLayer    `json:"layers"`
 			Returns []map[string]json.RawMessage `json:"returns"`
 		} `json:"cases"`
@@ -38,7 +37,7 @@ func TestLayerOverflowCases(t *testing.T) {
 	}
 	for _, kase := range file.Cases {
 		t.Run(kase.Name, func(t *testing.T) {
-			items := workbench.OverflowLayers(kase.Layers, kase.Room, kase.Gap, kase.Fold, kase.Lump)
+			items := workbench.OverflowLayers(kase.Layers, kase.Room, kase.Gap, kase.Fold)
 			got := []map[string]any{}
 			for _, item := range items {
 				switch {

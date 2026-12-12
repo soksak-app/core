@@ -1,12 +1,11 @@
 {
-  "description": "The overflow of the layer buttons of the status bar (docs/spec/plugins.md#layers, Status bar overflow). A case gives room, the width that the other items of the bar leave, gap, the gap between two items, fold and lump, the widths of the buttons 진행 +N and 확인 A · 진행 +B, and layers, the layers that keep a button of their own in the order of core.layers, each {tab, activity, title, short, icon}: activity null for none, title the width of the button with its full title, short with its elided title, icon with its icon and dot only. The steps keep each button of attention at its elided title until the last. It returns the drawn items in their order: {tab, form}, form title, short or icon; {fold}, the button 진행 +N with the tabs that it lists; and {lump, attention}, the button 확인 A · 진행 +B with every tab and the count A of attention.",
+  "description": "The overflow of the layer buttons of the status bar (docs/spec/plugins.md#layers, Status bar overflow). A case gives room, the width that the other items of the bar leave, gap, the gap between two items, fold, the width of the button 진행 +N, and layers, the layers that keep a button of their own in the order of core.layers, each {tab, activity, title, short, icon}: activity null for none, title the width of the button with its full title, short with its elided title, icon with its icon and dot only. The steps keep each button of attention at its elided title until the last. The button 확인 A · 진행 +B is the last step, drawn whatever its width. It returns the drawn items in their order: {tab, form}, form title, short or icon; {fold}, the button 진행 +N with the tabs that it lists; and {lump, attention}, the button 확인 A · 진행 +B with every tab and the count A of attention.",
   "cases": [
     {
       "name": "no layer draws nothing",
       "room": 100,
       "gap": 4,
       "fold": 40,
-      "lump": 90,
       "layers": [],
       "returns": []
     },
@@ -15,7 +14,6 @@
       "room": 400,
       "gap": 4,
       "fold": 40,
-      "lump": 90,
       "layers": [
         {
           "tab": "d",
@@ -70,7 +68,6 @@
       "room": 300,
       "gap": 4,
       "fold": 40,
-      "lump": 90,
       "layers": [
         {
           "tab": "a",
@@ -125,7 +122,6 @@
       "room": 200,
       "gap": 4,
       "fold": 40,
-      "lump": 90,
       "layers": [
         {
           "tab": "a",
@@ -180,7 +176,6 @@
       "room": 140,
       "gap": 4,
       "fold": 40,
-      "lump": 90,
       "layers": [
         {
           "tab": "a",
@@ -235,7 +230,6 @@
       "room": 110,
       "gap": 4,
       "fold": 40,
-      "lump": 90,
       "layers": [
         {
           "tab": "a",
@@ -285,7 +279,6 @@
       "room": 64,
       "gap": 4,
       "fold": 40,
-      "lump": 90,
       "layers": [
         {
           "tab": "s",
@@ -327,7 +320,6 @@
       "room": 100,
       "gap": 4,
       "fold": 40,
-      "lump": 90,
       "layers": [
         {
           "tab": "a",
@@ -375,7 +367,6 @@
       "room": 30,
       "gap": 4,
       "fold": 40,
-      "lump": 90,
       "layers": [
         {
           "tab": "a",
