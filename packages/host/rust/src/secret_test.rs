@@ -90,6 +90,7 @@ fn the_default_configuration_directory_is_the_identifier_under_the_user_configur
 
 // The key of an account of a custom provider is the item `<plugin>/account/<id>` of the service of the secret settings, which no
 // secret setting names because a setting key holds no `/` (docs/spec/plugins.md#custom-providers).
+// contract: account.key.host-calls
 #[test]
 fn the_key_of_an_account_is_the_item_of_its_plugin_and_identifier() {
     assert_eq!(
@@ -100,6 +101,7 @@ fn the_key_of_an_account_is_the_item_of_its_plugin_and_identifier() {
 }
 
 // The host checks plugin and id as accountHomeCreate does, with its texts, before the keychain (docs/spec/native-surfaces.md#account-runs).
+// contract: account.key.host-calls
 #[test]
 fn an_account_key_refuses_a_plugin_and_an_id_with_the_texts_of_account_home_create() {
     let config = std::path::Path::new("/srv/soksak/config");
@@ -118,6 +120,7 @@ fn an_account_key_refuses_a_plugin_and_an_id_with_the_texts_of_account_home_crea
 }
 
 // A value that is not a non-empty text is refused before the keychain, and the refusal holds no value.
+// contract: account.key.host-calls
 #[test]
 fn an_account_key_set_refuses_a_value_that_is_not_a_non_empty_text() {
     use serde_json::json;
@@ -134,6 +137,7 @@ fn an_account_key_set_refuses_a_value_that_is_not_a_non_empty_text() {
     );
 }
 
+// contract: account.key.host-calls
 #[test]
 fn the_account_key_calls_are_served_only_to_the_main_webview() {
     for call in ["accountKeySet", "accountKeyGet", "accountKeyDelete"] {

@@ -291,3 +291,31 @@ func TestASecretSetCallIsRecordedWithoutItsValue(t *testing.T) {
 		}
 	}
 }
+
+// The event of an accountKeySet call keeps the plugin and the id of the request and never the key, as a secret setting
+// (docs/spec/native-surfaces.md#account-runs: the transcript marks value as a secret member).
+// contract: binding.record.account-key-value-is-not-kept
+func TestAnAccountKeySetCallIsRecordedWithoutItsValue(t *testing.T) {
+	log := support.UseEventLog(t)
+	request := json.RawMessage(`{"plugin":"p","id":"mesh","value":"fake-key-0000"}`)
+	notObject := json.RawMessage(`"fake-key-0000"`)
+	for _, arg := range []json.RawMessage{request, notObject} {
+		if _, err := host.RecordedCall(context.Background(), "AccountKeySet", []json.RawMessage{arg}, nil, func() (any, error) { return nil, nil }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	calls := bindingCalls(t, log)
+	if len(calls) != 2 {
+		t.Fatalf("%d events host.binding.call, want 2: %v", len(calls), calls)
+	}
+	want := []string{`[{"id":"mesh","plugin":"p"}]`, `["value omitted: the request is not a JSON object"]`}
+	for i, c := range calls {
+		fields := c["fields"].(map[string]any)
+		if fields["name"] != "account_key_set" {
+			t.Fatalf("event %d name %v, want account_key_set", i, fields["name"])
+		}
+		if args := fields["args"].(string); strings.Contains(args, "fake-key-0000") || args != want[i] {
+			t.Fatalf("event %d args %q, want %q", i, args, want[i])
+		}
+	}
+}

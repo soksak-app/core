@@ -127,6 +127,7 @@ func TestTheDefaultConfigurationDirectoryIsTheIdentifierUnderTheUserConfiguratio
 
 // The key of an account of a custom provider is the generic password of the service of the secret settings with the account
 // <plugin>/account/<id>, which no secret setting names (docs/spec/plugins.md#custom-providers).
+// contract: account.key.host-calls
 func TestTheAccountKeyIsTheItemOfThePluginAccountAndID(t *testing.T) {
 	account, err := accountKeyAccount("agents", "mesh")
 	if err != nil || account != "agents/account/mesh" {
@@ -140,6 +141,7 @@ func TestTheAccountKeyIsTheItemOfThePluginAccountAndID(t *testing.T) {
 // accountKeySet, accountKeyGet and accountKeyDelete refuse a plugin and an id with the texts of accountHomeCreate, and accountKeySet a
 // value that is not a non-empty text, before the keychain is called; no refusal holds the value
 // (docs/spec/native-surfaces.md#account-runs).
+// contract: account.key.host-calls
 func TestTheAccountKeyCallsRefuseAPluginAnIDAndAValueBeforeTheStore(t *testing.T) {
 	const service = "app.soksak.plugin-secret.000000000000"
 	cases := []struct {
@@ -176,6 +178,7 @@ func TestTheAccountKeyCallsRefuseAPluginAnIDAndAValueBeforeTheStore(t *testing.T
 // A set, a get and a delete write, read and remove the item <plugin>/account/<id> of the service of the configuration directory, and a
 // delete of a missing item succeeds. The plugin name is unique to the process and time, and the service is the hashed service of a
 // test configuration directory, so a run never reads or changes a stored key of the person.
+// contract: account.key.host-calls
 func TestTheAccountKeyCallsWriteReadAndRemoveTheItem(t *testing.T) {
 	previousFramework := framework
 	framework = mainThreadFramework{}
