@@ -7280,11 +7280,6 @@
         "many": true
       },
       {
-        "name": "core.card.sidebar.status",
-        "description": "The status lines that end the open card sidebars in workbench order; each names its side and its set, or shows the warning of a missing plugin of its set.",
-        "many": true
-      },
-      {
         "name": "core.sidebar.section",
         "description": "The section elements of drawn sidebars in workbench order; each holds the view of its section surface.",
         "many": true

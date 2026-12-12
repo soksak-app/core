@@ -23,7 +23,7 @@ const surface = (surfaceId, start) => ({ composition, surfaceId, pluginId: "prob
 registerSection({ actions: [], id: "probe.bare", name: "Bare", composition, height: "fill", plugin: "probe", surface });
 registerSection({ actions: [], id: "probe.named", name: "Named", composition, height: 100, plugin: "probe", caption: true, surface });
 
-const context = { space: "spc-cccccc", orientation: "vertical", window: true, statusText: "왼쪽 창 사이드바" };
+const context = { space: "spc-cccccc", orientation: "vertical", window: true };
 
 test("a list section draws its caption row only when it declares caption", () => {
   const container = document.createElement("div");

@@ -25,7 +25,7 @@ registerSection({ actions: [], id: "probe.tree", name: "Tree", composition, heig
   surface: (surfaceId, start) => ({ composition, surfaceId, pluginId: "probe", declarations: {}, sidecars: [], diagnostics: null,
     unload: false, params: null, section: start }) });
 
-const windowContext = { space: "spc-mmmmmm", orientation: "horizontal", window: true, statusText: "왼쪽 창 사이드바" };
+const windowContext = { space: "spc-mmmmmm", orientation: "horizontal", window: true };
 
 function sidebar() {
   const container = document.createElement("div");

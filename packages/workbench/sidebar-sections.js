@@ -7,21 +7,17 @@ import { bind } from "./commands.js";
 import { clearSlotSurface, setSlotSurface } from "./compositor.js";
 import { icon } from "./icons.js";
 import { missingGroups, missingText, pluginRowsNow } from "./missing-plugins.js";
-import { cardNoticeLine } from "./notice-view.js";
 import { hideError, showError } from "./shown-errors.js";
 import { hasSection, section } from "./registry.js";
 import { hideSectionSurface, showSectionSurface, sectionSurfaceId } from "./section-surfaces.js";
 import { mountSurface } from "./surface-modules.js";
-import { notificationStore, onTabReports } from "./tab-reports.js";
+import { notificationStore } from "./tab-reports.js";
 import * as parts from "./components-sidebar.js";
-import * as cardParts from "./components-card.js";
 
 /* Selected tab, collapsed sections and dragged section heights for each sidebar id. */
 const choices = new Map();
 /* For each drawn set element, its sidebar, set and section items. */
 const drawn = new Map();
-// The status line of each sidebar container: its footer, its sidebar and its shown text, which core.sidebars reports.
-const statuses = new WeakMap();
 const listeners = new Set();
 
 const notify = () => { for (const fn of listeners) fn(); };
@@ -209,14 +205,13 @@ const NO_SET = "세트 없음 — 설정 › 작업 공간에서 고른다";
  * Draws the set set of sidebar sidebar in container. context is {card, surface, orientation, window, plugin, side} of the sidebar.
  * If the set, layout, section list and context are the same, the elements and mounts are kept.
  */
-export function drawSet(container, sidebar, set, context, footer = null) {
+export function drawSet(container, sidebar, set, context) {
   if (context.orientation !== "horizontal" && context.orientation !== "vertical") throw new Error("section orientation must be horizontal or vertical");
   const { space } = context;
   if (typeof space !== "string" || !space) throw new Error(`sidebar ${sidebar} draws sections without the space of its layout`);
   // A fixed sidebar place without a set draws no sections, and core.sidebars reports it with a null set and its rectangle
   // (docs/spec/external-sidebars.md#override-context-and-rail-border). Its container names no element, as it holds none.
   if (!context.hidden) reconcileMissing(sidebar, context, set === null ? [] : missingGroups(set.sections, pluginRowsNow()));
-  if (footer !== null) paintStatus(container, footer, sidebar, context.statusText);
   if (set === null) {
     const record = drawn.get(container);
     if (record?.set === null && record.sidebar === sidebar) {
@@ -405,51 +400,6 @@ function reconcileMissing(sidebar, context, groups) {
   missingErrors.set(sidebar, errors);
 }
 
-/** Shows the newest notice of the sidebar in its footer, or its text when it has none (docs/spec/notifications.md#sidebar-notice). */
-function paintStatus(container, footer, sidebar, text) {
-  if (typeof text !== "string" || !text) throw new Error("a sidebar status line needs its text");
-  statuses.set(container, { footer, sidebar, text });
-  paintFooter(footer, sidebar, text);
-}
-
-function paintFooter(footer, sidebar, text) {
-  const notice = notificationStore().sidebarLineOf(sidebar);
-  // The line stands in sidebarLineHold of the spec, as in mygo and gpuikit (docs/spec/components/sidebar.json).
-  const line = footer.querySelector(":scope > .sidebar__line-hold > .notice-line");
-  // The line of the same notice stays, so the pointer over it and the focus in it keep holding its timers.
-  if (notice !== null && line?.dataset.notice === notice.id) return;
-  line?.release();
-  footer.replaceChildren();
-  // The status line is labelled by what it shows: the status text, or the title of the notice in place of it.
-  if (notice === null) {
-    footer.title = text;
-    footer.setAttribute("aria-label", text);
-    footer.append(cardParts.cardStatusTextElement(document, { text }));
-    return;
-  }
-  footer.removeAttribute("title");
-  footer.setAttribute("aria-label", notice.base);
-  const shown = cardNoticeLine(document, notificationStore(), notice);
-  // The notice line of a sidebar is keyed by its sidebar (F2117).
-  shown.dataset.key = sidebar;
-  footer.append(parts.sidebarLineHoldElement(document));
-  footer.lastElementChild.append(shown);
-}
-
-// Each store change repaints the footers, so a notice that is shown, merged or withdrawn shows at once.
-onTabReports(() => {
-  for (const container of document.querySelectorAll(".set[data-sidebar]")) {
-    const status = statuses.get(container);
-    if (status && status.footer.isConnected) paintFooter(status.footer, status.sidebar, status.text);
-  }
-});
-
-/** The status fields of a drawn sidebar for core.sidebars: the text, or null while a notice shows, and the notice (id, kind and title). */
-function reportedStatus(record) {
-  const notice = notificationStore().sidebarLineOf(record.sidebar);
-  if (notice !== null) return { status: null, notice: { id: notice.id, kind: notice.kind, title: notice.base } };
-  return { status: statuses.get(record.container)?.text ?? null, notice: null }; // default: null when no status text is shown, as docs/spec/external-sidebars.md states: "the shown status text (`status`, null while a notice shows)".
-}
 
 /* Whether the window hides its surfaces: while the settings tab is in front, the window draws no sidebar, so core.sidebars reports
    none (docs/spec/plugins.md#sections, docs/spec/settings.md#opening-and-closing). */
@@ -469,8 +419,6 @@ export function sidebarsState() {
       const choice = record.set === null ? null : choiceOf(record.sidebar);
       return {
         sidebar: record.sidebar, set: record.set, layout: record.layout, orientation: record.context.orientation,
-        // A card sidebar reports the shown status text, or null while a notice shows, and the notice of its status line; a window sidebar has no status and notice fields.
-        ...(record.context.window ? {} : reportedStatus(record)),
         tab: record.layout === "tabs" ? choice.tab : null,
         card: record.context.card, surface: record.context.surface,
         placement: record.context.window ? "window" : "card",

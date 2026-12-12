@@ -35,7 +35,7 @@ error notice는 두 workbench 모두 error line에서 title과 text를 얻는다
 
 | 자리 | Notice | 위치 | 유지 시간 |
 | --- | --- | --- | --- |
-| 카드 status line | 그 카드의 notice, 그리고 card sidebar의 notice는 그 card sidebar의 상태줄에 | 그 카드의 content footer, 또는 card sidebar의 상태줄 | `success`와 `info`는 6초. `warning`과 `error`는 사용자가 닫을 때까지. `progress`는 끝날 때까지 |
+| 카드 status line | 그 카드의 notice | 그 카드의 content footer | `success`와 `info`는 6초. `warning`과 `error`는 사용자가 닫을 때까지. `progress`는 끝날 때까지 |
 | Toast | card가 아닌 source의 notice, focus가 없는 card의 `warning`과 `error` notice, card [sidebar notice](#sidebar-notice)의 `warning` | 창 아래, 상태줄 위 | `success`와 `info`는 4초. `warning`과 `error`는 사용자가 닫을 때까지, 또는 오류·경고 자동 닫힘의 지연 뒤. `progress`는 끝날 때까지 |
 | 알림 센터 | 모든 notice | 종을 눌러 연다 | `error`는 사용자가 지울 때까지. 나머지 kind는 `at` 뒤 7일 |
 
@@ -51,7 +51,7 @@ Card의 content footer([탭 알림](plugins.ko.md#탭-알림))는 그 card의 �
 
 ## Sidebar notice
 
-Sidebar notice(source `sidebar`)는 card sidebar의 상태줄에 card 상태줄과 같은 형태로 보이며, 닫기 컨트롤은 `core.notices.close`를 실행한다. 같은 sidebar의 항목하고만 합쳐진다([알림 기록](#알림-기록)). `card`는 card sidebar의 카드이고, 창 사이드바에서는 null이다. 창 사이드바에는 상태줄이 없고, 그 notice는 토스트가 되지 않으며 알림 센터에만 보인다. card sidebar의 notice는 그 카드에 focus가 없는 동안만 토스트로 보이며, `card`가 null이 아니면 그 토스트는 `카드로 가기`를 가진다. 철회되면 상태줄과 토스트에서 빠지고 알림 센터는 항목을 유지한다. 빠진 플러그인의 경고도 이 형태의 sidebar notice다([없는 플러그인](plugins.ko.md#없는-플러그인)).
+Sidebar notice(source `sidebar`)는 상태줄에 보이지 않는다. 어떤 사이드바도 상태줄을 갖지 않기 때문이다. 카드 사이드바는 방 보드(`Main.dc.html` `.members`)의 멤버 열처럼 세트로 끝난다. 같은 sidebar의 항목하고만 합쳐진다([알림 기록](#알림-기록)). `card`는 card sidebar의 카드이고, 창 사이드바에서는 null이다. 창 사이드바의 notice는 토스트가 되지 않으며 알림 센터에만 보인다. card sidebar의 notice는 그 카드에 focus가 없는 동안만 토스트로 보이며, `card`가 null이 아니면 그 토스트는 `카드로 가기`를 가진다. 철회되면 토스트에서 빠지고 알림 센터는 항목을 유지한다. 빠진 플러그인의 경고도 이 형태의 sidebar notice다([없는 플러그인](plugins.ko.md#없는-플러그인)).
 
 ## 토스트
 

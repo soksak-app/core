@@ -102,7 +102,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   const wantsToast = (kind, source) => {
     if (open) return false;
     if (settings("quietToasts") && kind !== "error") return false;
-    // A window sidebar has no focus, and its notice shows on its status line only (docs/spec/notifications.md#sidebar-notice).
+    // A window sidebar has no focus, and its notice shows in the notice center only (docs/spec/notifications.md#sidebar-notice).
     if (source.kind === "sidebar") return source.card !== null && source.card !== focusedCard && (kind === "warning" || kind === "error");
     if (source.kind !== "card") return true;
     // A card notice shows as a toast only while its card does not have the focus, and only for a warning or an error.
@@ -222,7 +222,8 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
       } else {
         // An entry that no longer shows shows again as a new notice would.
         if (wantsToast(kind, source)) slotFor(entry, "toast", toastMs(kind));
-        if (source.kind === "card" || source.kind === "sidebar") slotFor(entry, "line", lineMs(kind));
+        // A sidebar has no status line, so only a card notice takes a line (docs/spec/notifications.md#sidebar-notice).
+        if (source.kind === "card") slotFor(entry, "line", lineMs(kind));
       }
       // default: an error without log text is logged with its text (docs/spec/notifications.md, error: where: text).
       logOccurrence(entry, detail, logPlace, logText ?? text);
@@ -237,7 +238,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     if (origin !== null) own(origin, notice);
     notices.push(notice);
     if (wantsToast(kind, source)) slotFor(notice, "toast", toastMs(kind));
-    if (source.kind === "card" || source.kind === "sidebar") slotFor(notice, "line", lineMs(kind));
+    if (source.kind === "card") slotFor(notice, "line", lineMs(kind));
     // default: an error without log text is logged with its text (docs/spec/notifications.md, error: where: text).
     logOccurrence(notice, detail, logPlace, logText ?? text);
     changed();
@@ -489,14 +490,6 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
       return found;
     },
 
-    /** The notice of the status line of a sidebar: the newest shown notice whose source is the sidebar, or null. */
-    sidebarLineOf(sidebar) {
-      let found = null;
-      for (const notice of notices) {
-        if (notice.line !== null && notice.source.kind === "sidebar" && notice.source.sidebar === sidebar && (found === null || notice.seq > found.seq)) found = notice;
-      }
-      return found;
-    },
 
     /** Ends the store with its view: clears every running slot timer, and no later timer starts or changes the state. */
     end() {

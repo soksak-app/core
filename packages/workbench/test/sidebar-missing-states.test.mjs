@@ -28,12 +28,11 @@ test("a refused plugin of a sidebar is an error notice with its error text, and 
   const container = document.createElement("div");
   container.className = "set";
   document.getElementById("plane").append(container);
-  const footer = document.createElement("footer");
-  const context = { space: "spc-mmmmmm", orientation: "horizontal", window: true, statusText: "왼쪽 창 사이드바" };
+  const context = { space: "spc-mmmmmm", orientation: "horizontal", window: true };
   const set = { id: "list", title: "List", layout: "list", sections: ["refused.a", "probe.tree"] };
   // The state of a plugin comes from the plugin rows of the window, which the test declares as refused.
   setPluginRows(() => [{ id: "refused", name: "refused", state: "refused", latest: null }]);
-  drawSet(container, "win-refused", set, context, footer);
+  drawSet(container, "win-refused", set, context);
   const entries = notificationStore().entries().filter((e) => e.title === "refused(refused)");
   assert.equal(entries.length, 0, "a refused plugin is no warning entry");
   // The error notice shows its text as its title (shown-errors.js); the section count of the set is the one refused section.

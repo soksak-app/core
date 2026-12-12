@@ -2668,12 +2668,12 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1987-6.52",
-    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const status = sidebarStatusElement(document);" }],
+    implementation: [{ file: "packages/workbench/components-card.js", symbol: "body.append(cardSet());" }],
     tests: [
-      { file: "scripts/test/components-card.test.mjs", id: "the status line of a card sidebar is the generated sidebarStatus in the three workbenches" },
+      { file: "scripts/test/components-card.test.mjs", id: "sidebarStatus stays a part of the component set, and no card sidebar draws it in the three workbenches" },
       { file: "packages/workbench-gpuikit/tests/components_sidebar_test.rs", id: "the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_its_controls" },
     ],
-    expected: "The status line of a card sidebar is the generated sidebarStatus in the page, mygo and gpuikit: a status of its sidebar labelled by what it shows, foot-h high under its top line, holding the generated cardStatusText or the sidebar notice.",
+    expected: "sidebarStatus stays a generated part of the component set, and no card sidebar draws it in the page, mygo or gpuikit (F2177-1).",
     levels: ["unit"],
   },
   {
@@ -3615,9 +3615,9 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a window sidebar draws no line for its missing plugin and draws its sections from its top" },
-      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin shows on its status line and as a toast while its card does not have the focus" },
-      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin shows on its status line and is no toast while its card has the focus" },
-      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a redraw of the same missing plugin keeps one notice, and a set that stops drawing its sections withdraws it from the status line" },
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin is a toast while its card does not have the focus and draws no line" },
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin is no toast while its card has the focus and stays in the center" },
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a redraw of the same missing plugin keeps one notice, and a set that stops drawing its sections withdraws it" },
       { file: "packages/workbench/test/missing-set-line.test.mjs", id: "a set line with a section of a plugin that is not loaded shows a dashed chip and no warning line" },
       { file: "packages/workbench-mygo/tests/sidebar_missing_notice_test.go", id: "TestTheMissingPluginOfAWindowSidebarIsANoticeAndNoLine" },
       { file: "packages/workbench-mygo/src/sidebar_missing_error_test.go", id: "TestTheMissingPluginOfACardSidebarShowsOnItsStatusLineAndAsAToast" },
@@ -26803,7 +26803,6 @@ const FEATURE_LINKS = [
     id: "F1231",
     implementation: [
       { file: "packages/workbench/sidebar-sections.js", symbol: "function reconcileMissing(sidebar, context, groups) {" },
-      { file: "packages/workbench/notices.js", symbol: "sidebarLineOf(sidebar) {" },
       { file: "packages/workbench-mygo/src/sidebar_missing.go", symbol: "func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {" },
       { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "func (e *ShownErrors) quietFor(kind string, source NoticeSource) bool {" },
     ],

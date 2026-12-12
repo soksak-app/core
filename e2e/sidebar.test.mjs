@@ -255,14 +255,13 @@ for (const app of Object.values(APPS)) {
     assert.ok(over.length > 0, `${inset}: no card header stands above the inset sidebar`);
     const cardHeader = over.reduce((a, b) => (b.y > a.y ? b : a));
     assert.ok(near(box.y, cardHeader.y + cardHeader.height), `${inset}: the inset sections start at ${box.y}, the card header ends at ${cardHeader.y + cardHeader.height}`);
-    // The sidebar inside the card ends with its own status line, not the status line of the window sidebar, and that line is placed on the same line as the footer of the card content
-    // (docs/spec/example-model.md).
+    // The sidebar inside the card has no head row and no status line: its sections end at the bottom edge of the card, where the
+    // footer of the card content ends (docs/spec/example-model.md).
     const inside = (rect) => rect.x + rect.width / 2 > box.x && rect.x + rect.width / 2 < box.x + box.width;
     assert.deepEqual((await rects(s, "core.sidebar.head")).filter(inside), [], "the inset sidebar has a window sidebar head row");
-    const insetLine = (await rects(s, "core.card.sidebar.status")).find(inside);
-    assert.ok(insetLine && near(box.y + box.height, insetLine.y), `${inset}: the inset sections end at ${box.y + box.height}, its status line starts at ${insetLine?.y}`);
-    const footer = (await rects(s, "core.card.status")).find((rect) => rect.x >= box.x + box.width - 0.5 && rect.y >= box.y && near(rect.y, insetLine.y));
-    assert.ok(footer, `${inset}: the inset status line at ${insetLine.y} is not in one row with the content footer`);
+    const footer = (await rects(s, "core.card.status")).find((rect) => rect.x >= box.x + box.width - 0.5 && rect.y >= box.y);
+    assert.ok(footer && near(box.y + box.height, footer.y + footer.height),
+      `${inset}: the inset sections end at ${box.y + box.height}, the content footer at ${footer && footer.y + footer.height}`);
   });
 }
 

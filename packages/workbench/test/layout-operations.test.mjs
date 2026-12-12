@@ -1592,8 +1592,8 @@ test("core.sidebars reports the side of a card with its set and its sections", {
   await run("core.card.sidebar.set", { card: "main", side: "left", set: "fixture-list" });
   const section = (id, name, height) => ({ id, name, surfaceId: `spc-aaaaaa/main:left/${id}`, surface: "tab-aaaaa1", height });
   const left = {
-    sidebar: "main:left", set: "fixture-list", layout: "list", orientation: "vertical", status: "왼쪽 사이드바 · Fixture list",
-    notice: null, tab: null, card: "main", surface: "tab-aaaaa1", placement: "card", plugin: null, side: null,
+    sidebar: "main:left", set: "fixture-list", layout: "list", orientation: "vertical",
+    tab: null, card: "main", surface: "tab-aaaaa1", placement: "card", plugin: null, side: null,
     sections: [section(SECTIONS[0], "표시", "fill"), section(SECTIONS[1], "메모", 80)],
   };
   assert.deepEqual((await drawnSidebars()).map(reportedSidebar), [left]);

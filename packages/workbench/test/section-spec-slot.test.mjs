@@ -28,7 +28,7 @@ const surface = (composition) => (surfaceId, start) => ({ composition, surfaceId
 registerSection({ actions: [], id: "probe.tree", name: "Tree", composition: view, height: 100, plugin: "probe", surface: surface(view) });
 registerSection({ actions: [], id: "probe.members", name: "Members", composition: spec, height: "fill", plugin: "probe", surface: surface(spec) });
 
-const context = { space: "spc-dddddd", orientation: "vertical", window: true, statusText: "왼쪽 창 사이드바" };
+const context = { space: "spc-dddddd", orientation: "vertical", window: true };
 
 test("the body of a spec section is no native surface seat, and the body of a view section is one", () => {
   const container = document.createElement("div");
