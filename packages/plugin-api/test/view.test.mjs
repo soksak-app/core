@@ -1266,10 +1266,10 @@ test("runtime.program.run with a signal sends the cancel of its view call when t
 });
 
 
-// The dim of the frames is the chrome alpha scrim-alpha of the scrim of core, which the kit carries beside the stylesheet of the frames
-// (F1987-71.43).
+// The dim of the frames is the chrome alpha scrim-alpha of the scrim of core, which the stylesheet of the frames declares on the root of a
+// frame from the declaration (F1987-71.43, F1987-71.46).
 test("the alpha of the backdrop of the frames is the chrome alpha scrim-alpha", async () => {
-  const { SCRIM_ALPHA } = await import("../ui-frames-style.js");
+  const { FRAMES_STYLE } = await import("../ui-frames-style.js");
   const declared = JSON.parse(readFileSync(new URL("../workbench-declaration.json", import.meta.url), "utf8")).chrome["scrim-alpha"];
-  assert.equal(SCRIM_ALPHA, Number(declared));
+  assert.ok(FRAMES_STYLE.includes(`--scrim-alpha: ${declared};`), "the stylesheet of the frames does not declare scrim-alpha");
 });

@@ -84,3 +84,9 @@
 :root.sok-modal{background:rgb(0 0 0 / var(--scrim-alpha)) !important}
 :root.sok-modal body{position:fixed !important;box-sizing:border-box !important;margin:0 !important;width:auto !important;height:auto !important;top:var(--sok-modal-top, var(--set-card-top)) !important;left:var(--u-8) !important;right:var(--u-8) !important;bottom:var(--u-8) !important;overflow:hidden !important;background:var(--bg) !important;border:var(--bw) solid var(--edge) !important;border-top:0 !important;border-radius:0 0 var(--set-box-r) var(--set-box-r) !important;transform:translateZ(0) !important}
 /* generated:end modalFrame */
+
+/* generated:begin dialogFrame by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.sok-dialog__host{position:fixed;display:block;z-index:2147483647;top:0;left:0;right:0}
+:host(.sok-dialog__host){all:initial;display:block}
+:root.sok-dialog{background:rgb(0 0 0 / var(--scrim-alpha)) !important}
+/* generated:end dialogFrame */

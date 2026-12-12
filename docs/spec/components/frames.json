@@ -762,6 +762,29 @@
           "class": "sok-modal"
         }
       }
+    },
+    {
+      "name": "dialogFrame",
+      "family": "frames",
+      "summary": "the backdrop of a dialog in the document of its view: the window dimmed under the card that the page of the dialog draws",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "viewFrame",
+        "host": "sok-dialog-frame"
+      },
+      "look": {
+        "order": "top",
+        "dim": "scrim-alpha"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-dialog"
+        }
+      }
     }
   ]
 }

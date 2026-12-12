@@ -12812,6 +12812,21 @@
       ],
       "mygo": [],
       "gpuikit": []
+    },
+    {
+      "name": "dialogFrame",
+      "family": "frames",
+      "summary": "the backdrop of a dialog in the document of its view: the window dimmed under the card that the page of the dialog draws",
+      "spec": "dialogFrame",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "dialogFrameElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
     }
   ]
 }

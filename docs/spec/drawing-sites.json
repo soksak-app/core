@@ -381,8 +381,7 @@
     "ui-style.js <file> @container (width < 320px) .set-box > .set-choice css-in-js",
     "ui-style.js <file> @container (width < 320px) .set-choice css-in-js",
     "ui-style.js <file> @container (width < 320px) .set-choice__body css-in-js",
-    "ui-style.js <file> @container (width < 480px) .set-box > .set-choice css-in-js",
-    "view.js createViewBridge style-assignment"
+    "ui-style.js <file> @container (width < 480px) .set-box > .set-choice css-in-js"
   ],
   "page": [
     "packages/workbench/app.css .act css",

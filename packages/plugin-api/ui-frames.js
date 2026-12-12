@@ -243,3 +243,18 @@ export function modalFramePlace(root, { top = null } = {}) {
   return root;
 }
 // generated:end modalFrame
+
+// generated:begin dialogFrame by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the host of the backdrop of a dialog in the document of its view: the window dimmed under the card that the page of the dialog draws, the element sok-dialog-frame over the window, in the document doc and returns it. */
+export function dialogFrameElement(doc) {
+  const el = doc.createElement("sok-dialog-frame");
+  el.className = "sok-dialog__host";
+  return el;
+}
+
+/** Marks root, the root element of the document of a view, as the document of the backdrop of a dialog in the document of its view: the window dimmed under the card that the page of the dialog draws, or unmarks it while on is false, and returns root. */
+export function dialogFrameApply(root, on = true) {
+  root.classList.toggle("sok-dialog", on);
+  return root;
+}
+// generated:end dialogFrame

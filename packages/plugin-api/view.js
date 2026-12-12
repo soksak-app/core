@@ -17,7 +17,8 @@ import { createSurfaceCompositionController } from "./surface-composition.js";
 import { applyTheme, createExpose } from "./index.js";
 import { observeSurfaceDocument, surfaceDocumentEntry } from "./surface-document.js";
 import { focusedExposure } from "./focus.js";
-import { SCRIM_ALPHA } from "./ui-frames-style.js";
+import { FRAMES_STYLE } from "./ui-frames-style.js";
+import { dialogFrameApply, frameSheetElement } from "./ui-frames.js";
 
 const PLUGIN = /^[a-z][a-z0-9-]*$/;
 /** A binary id of the binary store of a document: 32 lowercase hexadecimal characters (docs/spec/plugin-processes.md#binary-path). */
@@ -174,9 +175,17 @@ export function createViewBridge({ handler, report }) {
   // view document before any page script draws, and each later theme message in dispatch (docs/spec/native-surfaces.md#view-surfaces).
   if (window.sokTheme === undefined) throw new Error(`view ${plugin} has no start theme`);
   applyTheme(window.document.documentElement, window.sokTheme);
-  // The document of a dialog is transparent over the window, so the bridge sets the backdrop on its root before any page script
-  // draws, and the page draws its own card on it (docs/spec/plugins.md#dialogs).
-  if (window.sokSurface?.dialog != null) window.document.documentElement.style.backgroundColor = `rgba(0, 0, 0, ${SCRIM_ALPHA})`;
+  // The document of a dialog is transparent over the window, so the bridge marks its root as the document of the dialog frame and adds
+  // the stylesheet of the frames before any page script draws, and the page draws its own card on it (docs/spec/plugins.md#dialogs,
+  // dialogFrame of docs/spec/components/frames.json). A modal is a dialog whose frame draws the dim itself (installModalFrame).
+  if (window.sokSurface?.dialog != null && !isModalStart(window.sokSurface)) {
+    const doc = window.document;
+    const sheet = frameSheetElement(doc);
+    sheet.textContent = FRAMES_STYLE;
+    // default: a document without a head takes the style at the start of its root element.
+    (doc.head ?? doc.documentElement).prepend(sheet);
+    dialogFrameApply(doc.documentElement);
+  }
   const channel = createViewChannel({ handler });
   let onCall = null;
   let onCoreExposure = null;

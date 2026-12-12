@@ -338,10 +338,31 @@ export const FRAMES_STYLE = `/* generated:begin modalHead by scripts/generate-co
   transform: translateZ(0) !important;
 }
 /* generated:end modalFrame */
+
+/* generated:begin dialogFrame by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+:where(.sok-dialog__host, .sok-dialog) {
+  --scrim-alpha: .5;
+}
+
+.sok-dialog__host {
+  position: fixed;
+  display: block;
+  z-index: 2147483647;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+:host(.sok-dialog__host) {
+  all: initial;
+  display: block;
+}
+
+:root.sok-dialog {
+  background: rgb(0 0 0 / var(--scrim-alpha)) !important;
+}
+/* generated:end dialogFrame */
 `;
 
 /** The height in points of the head of a layer, below which the body of the page of the view starts. */
 export const LAYER_HEAD_HEIGHT = 30;
-
-/** The alpha of the black backdrop of a dialog and of a modal, the chrome alpha scrim-alpha of the scrim of core. */
-export const SCRIM_ALPHA = 0.5;
