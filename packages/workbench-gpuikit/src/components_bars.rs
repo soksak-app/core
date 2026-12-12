@@ -10,7 +10,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook},
+    components::{FontStack, FrameLook, Tipped},
     components_binder::Bound,
     declarations::declarations,
 };
