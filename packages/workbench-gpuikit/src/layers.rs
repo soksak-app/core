@@ -490,11 +490,12 @@ impl Model {
         let id = layer.id().to_string();
         // A layer without a home is a tab of the list of the layers without a home.
         let tabs = match layer.home.is_empty() {
-            true => &mut self.shown_layout_mut()?["layers"],
-            false => &mut self.home_data_mut(layer)?["tabs"],
+            // A member is taken with get_mut: an index of a mutable value would store a missing member null.
+            true => self.shown_layout_mut()?.get_mut("layers"),
+            false => self.home_data_mut(layer)?.get_mut("tabs"),
         };
         let tab = tabs
-            .as_array_mut()
+            .and_then(Value::as_array_mut)
             .and_then(|tabs| tabs.iter_mut().find(|held| held["id"] == id.as_str()))
             .ok_or_else(|| format!("card {} holds no tab {id}", layer.home))?;
         match mark {
@@ -837,8 +838,12 @@ impl Model {
             close_layers(&mut space["layout"]["state"]["root"], &layered);
             // A layer without a home has no card to join, so it keeps its mark also while its plugin is not loaded or does not
             // declare the presentation layer, and it stays closed.
-            for tab in space["layout"]["layers"]
-                .as_array_mut()
+            // get_mut reads the layers without a home: an index of a mutable value would store a missing member layers null,
+            // which checkStoredLayers refuses.
+            for tab in space
+                .get_mut("layout")
+                .and_then(|layout| layout.get_mut("layers"))
+                .and_then(Value::as_array_mut)
                 .into_iter()
                 .flatten()
             {
@@ -905,7 +910,7 @@ fn space_layers(project: &str, space: &Value) -> Vec<Layer> {
 
 /// close_layers hides every layer tab under the stored node and takes the mark from a layer tab whose plugin is not one of layered.
 fn close_layers(node: &mut Value, layered: &[String]) {
-    // A member is reached with get_mut: an index of a mutable value would write the member null into a card or a box, which the
+    // A member is taken with get_mut: an index of a mutable value would write the member null into a card or a box, which the
     // layout then refuses as no node.
     if let Some(kids) = node.get_mut("kids").and_then(Value::as_array_mut) {
         for kid in kids {
