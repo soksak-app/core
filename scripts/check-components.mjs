@@ -109,6 +109,10 @@ const STYLE_ALLOWANCE = Object.freeze({
   "frame-text.js": { props: [], tokens: ["--frame-text"] },
   "card.js": { props: ["cursor", "userSelect"], tokens: [] },
   "debug-ui.js": { props: ["visibility"], tokens: [] },
+  // The one writer of the geometry of a spec node (F2183, docs/spec/spec-layout.md#placement): the rect of the layout engine is the only
+  // geometry a spec node gets, so spec-place.js puts each node in an absolute box at its rect and frees a leaf to measure its box; no other
+  // file writes the position or the size of a spec node.
+  "spec-place.js": { props: ["position", "left", "top", "width", "height"], tokens: [] },
 });
 const tokenAllowed = (token, entries) => entries.some((entry) => entry === "*" || entry === token || (entry.endsWith("*") && token.startsWith(entry.slice(0, -1))));
 
