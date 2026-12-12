@@ -431,6 +431,37 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2176-2",
+    implementation: [
+      { file: "packages/workbench/accounts.js", symbol: "  async function keySet({ plugin, id, value }) {" },
+      { file: "packages/workbench/accounts.js", symbol: "export function modelErrors(models, cli) {" },
+      { file: "packages/workbench/settings-account-list.js", symbol: "function providerParts({ account, provider, own }) {" },
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings, accountKeys) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/accounts.test.mjs", id: "an add of a provider account stores the models of the provider and its key in the keychain, and a remove deletes the key" },
+      { file: "packages/workbench/test/accounts.test.mjs", id: "the key of a provider account is set and cleared, and a kind account has no key" },
+      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "a provider account shows 키 없음 and a masked key field with 설정 and 지우기, and no login button" },
+      { file: "packages/workbench/test/owned-sessions-secrets.test.mjs", id: "no call of the page other than the env message holds the value" },
+    ],
+    expected: "The page adds a provider account with the models of its provider and its key through accountKeySet, keeps no key in a record or status, runs no account program for it, draws the key field from the generated components and adds the key to a deferred session only in the env message.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2176-7",
+    implementation: [
+      { file: "packages/workbench/accounts.js", symbol: "  const modelAdd = ({ plugin, id }) => changeModels(plugin, id, (models) => [...models, { alias: \"\", model: \"\" }]);" },
+      { file: "packages/workbench/settings-account-list.js", symbol: "function providerParts({ account, provider, own }) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/accounts.test.mjs", id: "the + button appends a row, a row is set and removed, and an empty or repeated alias is an error line of its row" },
+      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "the model rows of a provider account draw the alias select, the model field, the remove button and the error line, and + adds a row" },
+      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "a codex provider row takes its alias in a text field, and the new account row shows a key field only for a provider" },
+    ],
+    expected: "The + button appends an empty row, a row is set and removed by its number, an empty, repeated or non-claude alias shows its error line under the row, and the record keeps the rows and no key.",
+    levels: ["unit"],
+  },
+  {
     id: "F2176-6",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "function checkAccountProviders(at, providers, kinds) {" },
