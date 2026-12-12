@@ -2960,7 +2960,7 @@ export async function replyPayload(work) {
  * and do not inherit the stylesheet of the main page, so each sets the theme that the host sent on its own root.
  */
 export function applyTheme(root, theme) {
-  // The theme is the generated viewTheme of docs/spec/components/frames.json (F1987-71.47).
+  // The theme is the generated viewTheme of docs/spec/components/frames.json (F1987-71.48).
   viewThemeApply(root, theme);
 }
 

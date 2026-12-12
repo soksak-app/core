@@ -240,7 +240,7 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
   "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document", "host", "viewFrame", "theme"]);
 // A theme is the scheme and the theme tokens that the host sends to a view, which the view sets on the root of its document because it does
-// not inherit the stylesheet of the main page (F1987-71.47). Only the kit draws it, so it is of the family frames; it has no rule.
+// not inherit the stylesheet of the main page (F1987-71.48). Only the kit draws it, so it is of the family frames; it has no rule.
 // A view frame is the document of a view that a frame of the plugin kit takes over, the head of a layer or of a modal (F1987-71.45): its
 // host element over the window at a level, the body of the page inset from the window below the head, and for a modal the dim of the
 // window and the card of the body. Only the kit draws it, so it is of the family frames, and no native workbench writes it.
@@ -6595,7 +6595,7 @@ function rustSeat(component) {
 // settings, which each host reads; the line height, the colors and the focus ring are the look.
 
 /** The factory of a document on the page: none, the document is the page itself; the comment names the rules it writes. */
-/** The page function of a theme part: Apply sets the scheme and each theme token of the theme {scheme, tokens} on root (F1987-71.47). */
+/** The page function of a theme part: Apply sets the scheme and each theme token of the theme {scheme, tokens} on root (F1987-71.48). */
 function pageThemeFactory(component) {
   return [
     `/** Sets ${component.summary}, the theme {scheme, tokens} that the host sends, on root, the root element of a document, and returns root. */`,
