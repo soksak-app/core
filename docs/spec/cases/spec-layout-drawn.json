@@ -34,15 +34,15 @@
       }
     },
     {
-      "name": "a card stretches in a section body of no align",
+      "name": "a card stretches across a section body of no align and keeps its content width along it",
       "seat": { "w": 240, "h": 400 },
       "drawn": [ { "kind": "Column", "path": "0", "props": { "fill": true }, "children": [
         { "kind": "sidebarSectionBody", "path": "0/0", "props": {}, "children": [ { "kind": "Card", "path": "0/0/0", "props": {}, "children": [ { "kind": "Text", "path": "0/0/0/0", "props": { "text": "top" } } ] } ] } ] } ],
       "measure": { "0/0/0/0": [17, 16] },
       "rects": {
         "0/0": { "x": 0, "y": 0, "w": 240, "h": 400 },
-        "0/0/0": { "x": 0, "y": 0, "w": 240, "h": 400 },
-        "0/0/0/0": { "x": 9, "y": 7, "w": 222, "h": 16 }
+        "0/0/0": { "x": 0, "y": 0, "w": 35, "h": 400 },
+        "0/0/0/0": { "x": 9, "y": 7, "w": 17, "h": 16 }
       }
     },
     {
