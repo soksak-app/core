@@ -2408,7 +2408,7 @@
     {
       "name": "cardTab",
       "family": "card",
-      "summary": "one tab of a card head: activity icon, name cut with ellipsis, close mark; active fill; focus border on the active tab of the focused card",
+      "summary": "one tab of a card head: activity icon, name cut with ellipsis, close mark; active fill bg with a rule border; no focus border, which only the card shows",
       "spec": "cardTab",
       "design": [
         {

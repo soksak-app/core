@@ -1568,12 +1568,12 @@ impl TabMenu {
 
 /// CardTab is a tab of a card head: the whole tab is the button `core.card.tab`, which shows the tab, with its name in card-tab-at-base
 /// inside the padding tab-pad-y and tab-pad-x, cut at tab-max-w, and the close control CardTabClose after the name; it shows its whole name
-/// or its tip as its tooltip. The tab in front takes fg at alpha-2 as its fill and fg as its text; a tab behind has fg2, and fg while the
-/// pointer stands on it. The icon of its activity stands before the name. The active tab of the focused card draws its border, the border
-/// width of the theme in focus, over the tab, so it takes no room from the name, and reports it in `ring`. A press and drag of the tab
-/// carries its drag command as a TabDrag, which its hold starts, and the release completes the command with the target of the drop; a
-/// dragged tab stands at tab-dragging-opacity. A tab that its head does not show is recorded out of the layout with its close control, and
-/// the active tab of a head that shows one tab shrinks to the room of the head.
+/// or its tip as its tooltip. The tab in front takes bg as its fill and fg as its text; a tab behind has fg2, and fg while the pointer
+/// stands on it. The icon of its activity stands before the name. The tab in front draws its border, the border width of the theme in rule,
+/// over the tab, so it takes no room from the name, on every card: only the card shows the focus. A press and drag of the tab carries its
+/// drag command as a TabDrag, which its hold starts, and the release completes the command with the target of the drop; a dragged tab
+/// stands at tab-dragging-opacity. A tab that its head does not show is recorded out of the layout with its close control, and the active
+/// tab of a head that shows one tab shrinks to the room of the head.
 #[derive(IntoElement)]
 pub struct CardTab {
     binder: Rc<Binder>,
@@ -1582,7 +1582,6 @@ pub struct CardTab {
     tip: Option<SharedString>,
     activity: Option<SharedString>,
     on: bool,
-    focused: bool,
     look: Look,
     press: Option<Press>,
     commands: crate::settings_controls::Gestures,
@@ -1609,7 +1608,6 @@ impl CardTab {
             tip: None,
             activity: None,
             on: false,
-            focused: false,
             look,
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -1661,12 +1659,6 @@ impl CardTab {
     /// on marks the active tab of its card.
     pub fn on(mut self, on: bool) -> Self {
         self.on = on;
-        self
-    }
-
-    /// focused marks the tab of the focused card.
-    pub fn focused(mut self, focused: bool) -> Self {
-        self.focused = focused;
         self
     }
 
@@ -1784,7 +1776,6 @@ impl RenderOnce for CardTab {
             .on_press(close)
         });
         let press = self.press.clone();
-        let ring = self.on && self.focused;
         let drag = self
             .commands
             .get(crate::settings_controls::Gesture::Drag)
@@ -1816,9 +1807,7 @@ impl RenderOnce for CardTab {
             .py(d.length("tab-pad-y"))
             .px(d.length("tab-pad-x"))
             .rounded(radius)
-            .when(self.on, |tab| {
-                tab.bg(mix(p.fg, d.number("alpha-2"), transparent()))
-            })
+            .when(self.on, |tab| tab.bg(p.bg))
             .when(self.dragging, |tab| {
                 tab.opacity(d.number("tab-dragging-opacity"))
             })
@@ -1876,7 +1865,7 @@ impl RenderOnce for CardTab {
                     .child(self.title.clone()),
             )
             .children(closing.map(|close| div().flex_none().ml(d.length("tab-gap")).child(close)))
-            .when(ring, |tab| {
+            .when(self.on, |tab| {
                 tab.child(
                     div()
                         .absolute()
@@ -1885,14 +1874,13 @@ impl RenderOnce for CardTab {
                         .size_full()
                         .rounded(radius)
                         .border(p.bw)
-                        .border_color(p.focus),
+                        .border_color(p.rule),
                 )
             });
         let bound = Bound::new(self.binder, "core.card.tab", tab)
             .role("button")
             .text(self.title)
-            .disabled(self.press.is_none())
-            .report(self.key, json!({ "ring": ring }));
+            .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
             None => bound,

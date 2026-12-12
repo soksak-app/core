@@ -17,7 +17,7 @@ test("the active tab of the focused card draws no focus border, and every active
     for (const [tab, which] of [[focused, "the focused card"], [other, "another card"]]) {
       assert.doesNotMatch(style(tab).boxShadow, /var\(--focus\)/, `the active tab of ${which} draws the focus border`);
       assert.equal(style(tab).boxShadow, "inset 0 0 0 var(--bw) var(--rule)", `the active tab of ${which} does not draw the rule border`);
-      assert.equal(style(tab).backgroundColor, "var(--bg)", `the active tab of ${which} does not fill bg`);
+      assert.equal(style(tab).getPropertyValue("background"), "var(--bg)", `the active tab of ${which} does not fill bg`);
     }
     assert.doesNotMatch(style(inactive).boxShadow, /var\(--(focus|rule)\)/, "an inactive tab draws a border");
     const rules = [...dom.window.document.querySelector("style").sheet.cssRules];

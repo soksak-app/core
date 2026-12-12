@@ -1841,7 +1841,6 @@ fn card(
         let chip = CardTab::new(draw.binder, key.clone(), name, draw.look)
             .tip(tip)
             .on(key == active_id)
-            .focused(focused == Some(id))
             .activity(activity)
             .command(Command::new("core.tab.select", json!({"tab": key})))
             // A drag of the tab moves it, and its release completes core.tab.move with the target of the drop

@@ -7990,14 +7990,14 @@ const FEATURE_LINKS = [
   {
     id: "F1039",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: ".card[data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}" },
-      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "if on && card == s.focused {" },
+      { file: "packages/workbench/app.css", symbol: ".tab[data-active=true]{color:var(--fg);background:var(--bg);box-shadow:inset 0 0 0 var(--bw) var(--rule)}" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "Border(s.palette.BorderWidth, look.border)" },
     ],
     tests: [
       { file: "packages/workbench/test/tab-focus-border.test.mjs", id: "the active tab of the focused card draws no focus border, and every active tab draws the rule border on bg" },
       { file: "packages/workbench-mygo/tests/tab_focus_border_test.go", id: "TestTheActiveTabOfTheFocusedCardDrawsNoFocusBorder" },
     ],
-    expected: "The active tab of the focused card draws its border in the focus color in both workbenches, and another card's active tab draws none.",
+    expected: "No tab draws the focus color in either workbench: the active tab of every card takes bg with a rule border, and only the card shows the focus (F2177-1).",
     levels: ["unit"],
   },
   {

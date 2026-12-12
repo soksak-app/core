@@ -303,7 +303,7 @@ const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line", "tools"]);
 const GROUP_LOOK_KEYS = Object.freeze(["head", "line", "body", "frame", "owned", "focus", "focusFade"]);
 // A tab is one tab of a card head: its activity icon, its name cut with an ellipsis and its close mark, its fill in front, and the focus
 // ring of the active tab of the focused card (F1987-32.30).
-const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "focus", "padY", "padX", "gap", "radius", "maxWidth", "text", "dragging"]);
+const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "padY", "padX", "gap", "radius", "maxWidth", "text", "dragging"]);
 // A frame is the box of a content card: its fill, its border of the theme width in its edge color and its radius, clipped, with its rows
 // head, body and foot; the focus ring colors its border in the focus color, and at the seam, where the card has no border of its own,
 // the ring paints the line of the plane around it (F1987-32.28).
@@ -3048,9 +3048,11 @@ export function readSpec(spec, declaration) {
     } else if (kind === "tab") {
       const value = component.look;
       onlyKeys(name, "the look", value, TAB_LOOK_KEYS);
-      onlyKeys(name, "the look on", value.on ?? {}, ["color", "fill"]);
-      for (const key of ["color", "hover", "focus"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
+      onlyKeys(name, "the look on", value.on ?? {}, ["color", "fill", "border"]);
+      for (const key of ["color", "hover"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
       if (!tokens.has(value.on?.color)) refuse(name, "the look on of a tab names its color");
+      // Only the card shows the focus, so the tab in front draws its border in a theme token on every card (F2177-1).
+      if (!tokens.has(value.on?.border)) refuse(name, "the look on of a tab names the theme token of its border");
       if (value.radius !== "r-2") refuse(name, "the look radius of a tab is r-2, the radius of a control of a card");
       for (const key of ["padY", "padX", "gap", "maxWidth", "dragging"]) if (!Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
       const page = component.targets?.page ?? {};
@@ -7445,7 +7447,7 @@ function pageTabFactory(component) {
   ].join("\n");
 }
 
-/** The rules of a card tab on the page: its box, its colors at rest, under the pointer and in front, the focus ring, the drag and the name. */
+/** The rules of a card tab on the page: its box, its colors at rest, under the pointer and in front with its border, the drag and the name. */
 function pageTabRules(component) {
   const { page } = component.targets;
   const { look } = component;
@@ -7454,8 +7456,7 @@ function pageTabRules(component) {
   return [
     `${tab}{display:flex;align-items:center;gap:var(--${look.gap});padding:var(--${look.padY}) var(--${look.padX});border-radius:var(--${look.radius});font-family:var(--${font}-font-stack);font-size:var(--${font}-font-size);color:${cssColor(look.color)};cursor:grab;user-select:none;white-space:nowrap;flex:0 0 auto;max-width:var(--${look.maxWidth})}`,
     `${tab}:hover{color:${cssColor(look.hover)}}`,
-    `${tab}[data-active=true]{color:${cssColor(look.on.color)};background:${cssColor(look.on.fill)}}`,
-    `.${page.card}[data-focused=true] ${tab}[data-active=true]{box-shadow:inset 0 0 0 var(--bw) ${cssColor(look.focus)}}`,
+    `${tab}[data-active=true]{color:${cssColor(look.on.color)};background:${cssColor(look.on.fill)};box-shadow:inset 0 0 0 var(--bw) ${cssColor(look.on.border)}}`,
     `${tab}[data-dragging=true]{opacity:var(--${look.dragging})}`,
     `.${page.name}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}`,
   ].join("\n");
@@ -7469,20 +7470,21 @@ function goTab(component) {
   const length = (token) => goLength(token);
   const fill = look.on.fill;
   return [
-    ...commentLines("//", `${name}PillStyle is the look of the button of ${component.summary}: its corner radius, and its fill, ${colorWords(fill)}, when the tab is on. An off tab has no fill.`),
+    ...commentLines("//", `${name}PillStyle is the look of the button of ${component.summary}: its corner radius, and its fill, ${colorWords(fill)}, and its border, ${look.on.border}, when the tab is on. An off tab has no fill and no border.`),
     `type ${name}PillStyle struct {`,
     "\tfill   ui.Color",
+    "\tborder ui.Color",
     "\tfilled bool",
     "\tradius float32",
     "}",
     "",
-    ...commentLines("//", `${name}PillLook returns the look of the button of a card tab that is on or off, with the fill ${colorWords(fill)} and the radius ${look.radius}.`),
+    ...commentLines("//", `${name}PillLook returns the look of the button of a card tab that is on or off, with the fill ${colorWords(fill)}, the border ${look.on.border} and the radius ${look.radius}.`),
     `func (s *Shell) ${name}PillLook(on bool) ${name}PillStyle {`,
     "\tradius := s.radiusSmall()",
     "\tif !on {",
     `\t\treturn ${name}PillStyle{radius: radius}`,
     "\t}",
-    `\treturn ${name}PillStyle{fill: ${color(fill)}, filled: true, radius: radius}`,
+    `\treturn ${name}PillStyle{fill: ${color(fill)}, border: ${color(look.on.border)}, filled: true, radius: radius}`,
     "}",
     "",
     ...commentLines("//", `${name}Color is the text color of a card tab: ${look.on.color} while the tab is on, ${look.hover} while the pointer stands on it, and otherwise ${look.color}.`),
@@ -7496,7 +7498,7 @@ function goTab(component) {
     `\treturn ${color(look.color)}`,
     "}",
     "",
-    ...commentLines("//", `${name} draws ${component.summary} of the card card: the whole tab is the button core.card.tab, which shows it and keeps the keyboard focus where it is, with the icon of its activity before its name, its name cut with an ellipsis at width, and the close mark ${close} over the room that it keeps after the name. The active tab of the focused card draws its border in ${look.focus} over the tab, so it takes no room from the name; a dragged tab stands at ${look.dragging}.`),
+    ...commentLines("//", `${name} draws ${component.summary} of the card card: the whole tab is the button core.card.tab, which shows it and keeps the keyboard focus where it is, with the icon of its activity before its name, its name cut with an ellipsis at width, and the close mark ${close} over the room that it keeps after the name. The tab in front draws its border in ${look.on.border} over the tab, so it takes no room from the name, on every card: only the card shows the focus; a dragged tab stands at ${look.dragging}.`),
     `func (s *Shell) ${name}(c *ui.Context, card string, tab layout.Tab, on bool, size, width float32) {`,
     "\tm := s.metrics",
     "\tname := s.tabName(tab)",
@@ -7532,8 +7534,8 @@ function goTab(component) {
     "\t\t\tstart += icon + iconGap",
     "\t\t}",
     "\t\tpill.Children(func() {",
-    "\t\t\tif on && card == s.focused {",
-    `\t\t\t\tui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(look.radius).Border(s.palette.BorderWidth, ${color(look.focus)}).PassThrough()`,
+    "\t\t\tif look.filled {",
+    "\t\t\t\tui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(look.radius).Border(s.palette.BorderWidth, look.border).PassThrough()",
     "\t\t\t}",
     "\t\t\tui.Row(c).Padding(0, gap+mark+2*xPad+padX, 0, start).Children(func() {",
     "\t\t\t\tdrawCutText(c, name, size, m.lineHeight, family, color, width)",
@@ -7576,7 +7578,7 @@ function rustTab(component) {
     "    }",
     "}",
     "",
-    ...rustDoc("", `${type} is ${component.summary}: the whole tab is the button \`core.card.tab\`, which shows the tab, with its name in ${look.text} inside the padding ${look.padY} and ${look.padX}, cut at ${look.maxWidth}, and the close control ${closeType} after the name; it shows its whole name or its tip as its tooltip. The tab in front takes ${colorWords(look.on.fill)} as its fill and ${look.on.color} as its text; a tab behind has ${look.color}, and ${look.hover} while the pointer stands on it. The icon of its activity stands before the name. The active tab of the focused card draws its border, the border width of the theme in ${look.focus}, over the tab, so it takes no room from the name, and reports it in \`ring\`. A press and drag of the tab carries its drag command as a TabDrag, which its hold starts, and the release completes the command with the target of the drop; a dragged tab stands at ${look.dragging}. A tab that its head does not show is recorded out of the layout with its close control, and the active tab of a head that shows one tab shrinks to the room of the head.`),
+    ...rustDoc("", `${type} is ${component.summary}: the whole tab is the button \`core.card.tab\`, which shows the tab, with its name in ${look.text} inside the padding ${look.padY} and ${look.padX}, cut at ${look.maxWidth}, and the close control ${closeType} after the name; it shows its whole name or its tip as its tooltip. The tab in front takes ${colorWords(look.on.fill)} as its fill and ${look.on.color} as its text; a tab behind has ${look.color}, and ${look.hover} while the pointer stands on it. The icon of its activity stands before the name. The tab in front draws its border, the border width of the theme in ${look.on.border}, over the tab, so it takes no room from the name, on every card: only the card shows the focus. A press and drag of the tab carries its drag command as a TabDrag, which its hold starts, and the release completes the command with the target of the drop; a dragged tab stands at ${look.dragging}. A tab that its head does not show is recorded out of the layout with its close control, and the active tab of a head that shows one tab shrinks to the room of the head.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     "    binder: Rc<Binder>,",
@@ -7585,7 +7587,6 @@ function rustTab(component) {
     "    tip: Option<SharedString>,",
     "    activity: Option<SharedString>,",
     "    on: bool,",
-    "    focused: bool,",
     "    look: Look,",
     "    press: Option<Press>,",
     "    commands: crate::settings_controls::Gestures,",
@@ -7612,7 +7613,6 @@ function rustTab(component) {
     "            tip: None,",
     "            activity: None,",
     "            on: false,",
-    "            focused: false,",
     "            look,",
     "            press: None,",
     "            commands: crate::settings_controls::Gestures::default(),",
@@ -7664,12 +7664,6 @@ function rustTab(component) {
     "    /// on marks the active tab of its card.",
     "    pub fn on(mut self, on: bool) -> Self {",
     "        self.on = on;",
-    "        self",
-    "    }",
-    "",
-    "    /// focused marks the tab of the focused card.",
-    "    pub fn focused(mut self, focused: bool) -> Self {",
-    "        self.focused = focused;",
     "        self",
     "    }",
     "",
@@ -7782,7 +7776,6 @@ function rustTab(component) {
     "            .on_press(close)",
     "        });",
     "        let press = self.press.clone();",
-    "        let ring = self.on && self.focused;",
     "        let drag = self",
     "            .commands",
     "            .get(crate::settings_controls::Gesture::Drag)",
@@ -7874,7 +7867,7 @@ function rustTab(component) {
     // The close stands the gap of the look after the title, as the page lays out the parts of a tab with gap, and the width of the tab
     // that the fold reads counts it (F1987-58.14).
     `            .children(closing.map(|close| div().flex_none().ml(d.length(${q(look.gap)})).child(close)))`,
-    "            .when(ring, |tab| {",
+    "            .when(self.on, |tab| {",
     "                tab.child(",
     "                    div()",
     "                        .absolute()",
@@ -7883,14 +7876,13 @@ function rustTab(component) {
     "                        .size_full()",
     "                        .rounded(radius)",
     "                        .border(p.bw)",
-    `                        .border_color(${color(look.focus)}),`,
+    `                        .border_color(${color(look.on.border)}),`,
     "                )",
     "            });",
     "        let bound = Bound::new(self.binder, \"core.card.tab\", tab)",
     "            .role(\"button\")",
     "            .text(self.title)",
-    "            .disabled(self.press.is_none())",
-    "            .report(self.key, json!({ \"ring\": ring }));",
+    "            .disabled(self.press.is_none());",
     "        match self.press {",
     "            Some(press) => bound.on_press(press),",
     "            None => bound,",

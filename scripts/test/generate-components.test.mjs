@@ -2392,10 +2392,13 @@ test("a tab of a card head takes its colors in front, under the pointer and at r
   const [tab] = readSpec({ components: [spec] }, DECLARATION);
   assert.match(writerOf("page", 1)(tab), /^\.sample-tab\[data-active=true\]\{color:var\(--fg\);background:var\(--bg\);box-shadow:inset 0 0 0 var\(--bw\) var\(--rule\)\}$/m);
   assert.doesNotMatch(writerOf("page", 1)(tab), /data-focused|var\(--focus\)/);
-  assert.doesNotMatch(writerOf("mygo")(tab), /s\.focused|Focus/);
-  assert.match(writerOf("mygo")(tab), /pill\.Border\(s\.palette\.BorderWidth, look\.border\)/);
+  assert.doesNotMatch(writerOf("mygo")(tab), /s\.focused|palette\.Focus/);
+  assert.match(writerOf("mygo")(tab), /if look\.filled \{\n\t+ui\.Box\(c\)\.Absolute\(\)\.Left\(0\)\.Top\(0\)\.Fill\(\)\.Radius\(look\.radius\)\.Border\(s\.palette\.BorderWidth, look\.border\)/);
+  assert.match(writerOf("mygo")(tab), /border: s\.palette\.Rule, filled: true/);
   assert.doesNotMatch(rustTokens(writerOf("gpuikit")(tab)), /focused|\.focus\b|"ring"/);
-  assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.when\(self\.on,\|tab\|tab\.bg\(p\.bg\)\.border\(p\.bw\)\.border_color\(p\.rule\)\)/);
+  // The border lies over the tab, as the inset shadow of the page, so it takes no room from the name.
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.when\(self\.on,\|tab\|tab\.bg\(p\.bg\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.when\(self\.on,\|tab\|\{tab\.child\(div\(\)\.absolute\(\)\.top_0\(\)\.left_0\(\)\.size_full\(\)\.rounded\(radius\)\.border\(p\.bw\)\.border_color\(p\.rule\),?\)\}\)/);
   assert.match(writerOf("mygo")(tab), /case hovered:\n\t\treturn s\.palette\.Fg\n\t\}\n\treturn s\.palette\.Fg2/);
   assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
   // The close stands the gap of the look after the title, as the page lays the tab out with gap (.tab gap:var(--tab-gap)) and the width

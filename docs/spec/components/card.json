@@ -1614,12 +1614,9 @@
         "hover": "fg",
         "on": {
           "color": "fg",
-          "fill": {
-            "of": "fg",
-            "alpha": "alpha-2"
-          }
+          "fill": "bg",
+          "border": "rule"
         },
-        "focus": "focus",
         "padY": "tab-pad-y",
         "padX": "tab-pad-x",
         "gap": "tab-gap",
