@@ -60,16 +60,17 @@ test("the drawing sites of JavaScript, CSS and HTML are each call, rule, custom 
   assert.deepEqual(html.drawing.map(({ where, call, line }) => `${where} ${call} ${line}`), ["<style> .a css 2", "<p> style-attribute 3"]);
 });
 
-// The helper element is a function of the source that builds an element; a name element bound to a variable or a parameter, as the
-// factory of each custom element of a list, builds none, so its call is no drawing site (F1987-71.46).
-test("a call of element is a drawing site only where the source declares the function element", () => {
+// The helper element builds an element, declared in the source or imported; a parameter or a loop variable named element, as the factory of
+// each custom element of a list, stands for no helper, so its call is no drawing site (F1987-71.46).
+test("a call of element is a drawing site unless a parameter or a loop variable named element stands for it", () => {
   const facts = raw([
-    "function element(tag) { return document.createElement(tag); }",
+    "import { element } from \"./dom.js\";",
     "function card() { return element(\"div\"); }",
     "function define(view, elements) { for (const [name, element] of elements) view.customElements.define(name, element(Base)); }",
     "const make = (element) => element(1);",
+    "function late(list) { return list.map(() => element(\"span\")); }",
   ].join("\n"));
-  assert.deepEqual(facts.drawing.map(({ where, call }) => `${where} ${call}`), ["card element"]);
+  assert.deepEqual(facts.drawing.map(({ where, call }) => `${where} ${call}`), ["card element", "late element"]);
 });
 
 test("a generated block holds the lines between its begin and its end", () => {
