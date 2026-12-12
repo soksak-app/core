@@ -172,6 +172,20 @@ func accountSource(text string) bool {
 	return count >= 1 && count <= accountSourceMax
 }
 
+// instantText writes instant, an ISO 8601 instant of an account row (the until of a login or the resets of a usage line), in zone:
+// YYYY. MM. DD. HH:mm with a 24-hour clock, every field of two digits but the year, and no seconds, as the design writes 2026. 12. 26.
+// 04:24 (docs/spec/plugins.md#accounts, docs/spec/cases/account-times.json). The status program printed an instant that isInstant took,
+// so one of its layouts reads it.
+func instantText(instant string, zone *time.Location) string {
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04Z07:00"} {
+		if moment, err := time.Parse(layout, instant); err == nil {
+			return moment.In(zone).Format("2006. 01. 02. 15:04")
+		}
+	}
+	// default: isInstant refused every other text before the state was kept, so no row reaches here; the text stays as it was printed.
+	return instant
+}
+
 // isInstant tells whether text is an ISO 8601 date and time.
 func isInstant(text string) bool {
 	if !accountInstant.MatchString(text) {

@@ -51,11 +51,11 @@ func TestAnAccountRowWritesItsUntilInTheLocalZoneAsTheSharedCasesDo(t *testing.T
 	}
 }
 
-// untilCaption is the caption of an until in the local zone of the process, for a test whose row label holds it.
-func untilCaption(until string) string {
-	moment, err := time.Parse(time.RFC3339Nano, until)
+// localInstant is the text of an instant in the local zone of the process, for a test whose row label holds an until or a resets.
+func localInstant(instant string) string {
+	moment, err := time.Parse(time.RFC3339Nano, instant)
 	if err != nil {
 		panic(err)
 	}
-	return moment.In(time.Local).Format("2006. 01. 02. 15:04") + "까지"
+	return moment.In(time.Local).Format("2006. 01. 02. 15:04")
 }

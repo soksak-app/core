@@ -17,13 +17,25 @@ export function loginBadge(account) {
   return { text: "-", tone: "neutral" };
 }
 
+/**
+ * The text of an ISO 8601 instant of an account row, the until of a login or the resets of a usage line, in the local time zone as the design
+ * writes it: `YYYY. MM. DD. HH:mm` with a 24-hour clock, every field of two digits but the year, and no seconds (docs/spec/plugins.md#accounts,
+ * docs/spec/cases/account-times.json). The text is composed from the fields of the date, since the form of Intl.DateTimeFormat changes with
+ * the ICU data of the runtime.
+ */
+export function instantText(instant) {
+  const date = new Date(instant);
+  const two = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}. ${two(date.getMonth() + 1)}. ${two(date.getDate())}. ${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
 /** One account row: its identifier and kind value with the login badge, its captions, its usage and its buttons (docs/spec/settings.md#plugin-page). */
 function accountRow({ kinds, account, role, params }) {
   // default: docs/spec/settings.md#plugins, an account whose kind the declaration no longer names shows its kind value.
   const kind = kinds.find((item) => item.value === account.kind)?.label ?? account.kind;
   const login = loginBadge(account);
   const children = [plugAccountHead([plugAccountName(account.id), plugAccountKind(account.kind, kind), badge({ text: login.text, tone: login.tone, expose: "core.settings-tab.account-state" })])];
-  if (account.login === true && account.until !== null) children.push(caption(`${account.until}까지`));
+  if (account.login === true && account.until !== null) children.push(caption(`${instantText(account.until)}까지`));
   if (account.source !== null) {
     const source = caption(account.source);
     source.dataset.expose = "core.settings-tab.account-source";
@@ -32,7 +44,7 @@ function accountRow({ kinds, account, role, params }) {
   // The inline error of a failed status run; the page records it once (docs/spec/plugins.md#accounts).
   if (account.error !== null) children.push(plugAccountError(account.error));
   for (const usage of account.usage) {
-    children.push(caption(usage.resets === null ? `${usage.label} ${usage.used}%` : `${usage.label} ${usage.used}% · ${usage.resets} 초기화`));
+    children.push(caption(usage.resets === null ? `${usage.label} ${usage.used}%` : `${usage.label} ${usage.used}% · ${instantText(usage.resets)} 초기화`));
   }
   const own = params(account);
   const buttons = [];
