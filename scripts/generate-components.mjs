@@ -16999,7 +16999,10 @@ function rustNamedIcon(component) {
     `        let image = crate::components::accessible(div().id(id), "img", self.${label}.clone())`,
     `            .tipped(self.${label}, self.look)`,
     `            .child(Icon::new(icon, size).text_color(color).drawn(${JSON.stringify(stroke)}));`,
-    "        Bound::new(self.binder, self.name, image).role(\"img\")",
+    // The icon is keyed by its holder, as mygo keys it Exposed{Name, Item} and the page sets data-key (F2117).
+    "        Bound::new(self.binder, self.name, image)",
+    "            .item(self.key)",
+    "            .role(\"img\")",
     "    }",
     "}",
   ].join("\n");
