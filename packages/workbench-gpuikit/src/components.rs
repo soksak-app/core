@@ -819,8 +819,10 @@ pub fn read_font_families(cx: &App) {
 /// fallbacks of DirectWrite). A stack therefore takes as its family the first of its families that the text system holds, and the
 /// held families after it as the fallbacks, which is the family that CSS takes for each character of the stack.
 ///
-/// GPUI resolves no CSS generic family. The generic families take the families of the default typography of gpui-base
-/// (`TypographyTokens`): `monospace` and `ui-monospace` its mono family, which it names for each platform (Menlo, Consolas or DejaVu
+/// GPUI resolves no CSS generic family. A generic family takes the family that `genericFonts` of `workbench.json` names for it on the
+/// platform of the build, the family that WebKit draws for it there (on macOS `ui-monospace` the system mono font
+/// `.AppleSystemUIFontMonospaced`, `monospace` Courier). Where the table names none, `monospace` and `ui-monospace` take the mono
+/// family of the default typography of gpui-base (`TypographyTokens`), which it names for each platform (Menlo, Consolas or DejaVu
 /// Sans Mono), and `sans-serif`, `ui-sans-serif`, `system-ui` and the names of the system font of WebKit and Blink (`-apple-system`,
 /// `BlinkMacSystemFont`) its sans family `.SystemUIFont`, which the text system of each platform resolves itself to the system UI
 /// font (`font_name_with_fallbacks` of `text_system.rs`, `.SystemUIFont` of `direct_write.rs`).
@@ -840,20 +842,25 @@ impl FontStack {
         let typography = TypographyTokens::default();
         let mut families: Vec<SharedString> = Vec::new();
         for family in parsed {
-            let name = match &family {
-                FontFamily::Monospace => typography.mono.clone(),
-                FontFamily::SansSerif => typography.sans.clone(),
+            let (generic, named) = match &family {
                 FontFamily::Named(name) => match name.as_str() {
-                    "ui-monospace" => typography.mono.clone(),
-                    "ui-sans-serif" | "system-ui" | "-apple-system" | "BlinkMacSystemFont" => {
-                        typography.sans.clone()
-                    }
-                    "ui-serif" | "ui-rounded" => return Err(unresolved(stack, name)),
-                    _ => SharedString::from(name.clone()),
+                    "ui-monospace" | "ui-sans-serif" | "system-ui" | "-apple-system"
+                    | "BlinkMacSystemFont" | "ui-serif" | "ui-rounded" => (Some(name.clone()), None),
+                    _ => (None, Some(name.clone())),
                 },
-                FontFamily::Serif | FontFamily::Cursive | FontFamily::Fantasy => {
-                    return Err(unresolved(stack, &family.to_string()));
-                }
+                generic => (Some(generic.to_string()), None),
+            };
+            let name = match generic {
+                None => SharedString::from(named.unwrap_or_default()),
+                Some(generic) => match declarations().generic_font(&generic) {
+                    Some(declared) => SharedString::from(declared.to_string()),
+                    None => match generic.as_str() {
+                        "monospace" | "ui-monospace" => typography.mono.clone(),
+                        "sans-serif" | "ui-sans-serif" | "system-ui" | "-apple-system"
+                        | "BlinkMacSystemFont" => typography.sans.clone(),
+                        _ => return Err(unresolved(stack, &generic)),
+                    },
+                },
             };
             if !families.contains(&name) {
                 families.push(name);
@@ -882,11 +889,16 @@ impl FontStack {
     }
 
     /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
-    /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
+    /// holds, with the sans family of gpui-base and the families that `genericFonts` names for the platform held always (the text
+    /// system lists no system family whose name starts with a dot), and the held families after it. A stack without a held family takes its
     /// first family, which GPUI replaces with its own fallback stack and logs.
     pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
         let sans = TypographyTokens::default().sans;
-        let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
+        let is_held = |family: &SharedString| {
+            *family == sans
+                || held.contains(family.as_ref())
+                || declarations().is_generic_font(family)
+        };
         let Some(at) = self.families.iter().position(is_held) else {
             return (self.families[0].clone(), FontFallbacks::default());
         };
@@ -914,7 +926,8 @@ pub fn mono_font() -> FontStack {
     FontStack::declared(declarations().token("ui-mono-font"))
 }
 
-/// unresolved returns the error of the stack stack that names the generic family generic, which GPUI does not resolve.
+/// unresolved returns the error of the stack stack that names the generic family generic, which neither `genericFonts` for the
+/// platform nor GPUI resolves.
 fn unresolved(stack: &str, generic: &str) -> String {
     format!(
         "the font stack {stack:?} names the generic family {generic}, which GPUI resolves on no platform"

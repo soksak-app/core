@@ -94,6 +94,9 @@ pub struct Declarations {
     /// activities holds the names of the activities (`activities`), which an activity icon carries as its label and its tooltip.
     activities: Map<String, Value>,
     fonts: HashMap<String, String>,
+    /// generic_fonts holds the family that `genericFonts` of `workbench.json` declares for each CSS generic family on the platform of
+    /// the build, the family that WebKit draws for it there ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+    generic_fonts: HashMap<String, String>,
     /// theme_tokens are the names of the theme tokens that core sends to every view, in their order (`themeTokens`,
     /// [theme tokens](../../../docs/spec/settings.md#theme-tokens)).
     theme_tokens: Vec<String>,
@@ -165,6 +168,35 @@ fn text(file: &str, where_: &str, entry: &Value, name: &str) -> Result<String, S
             "{file}: an entry of {where_} has no {name}: {entry}"
         )),
     }
+}
+
+/// PLATFORM is the name of the platform of the build in `genericFonts`, the operating system names of Go (`darwin`, `linux`,
+/// `windows`), which every host of the workbench shares.
+const PLATFORM: &str = match std::env::consts::OS.as_bytes() {
+    b"macos" => "darwin",
+    _ => std::env::consts::OS,
+};
+
+/// generic_fonts returns the table of the platform of the build from genericFonts, the table of `workbench.json` that names the
+/// family of each CSS generic family for each platform; a platform that it does not name has an empty table.
+fn generic_fonts(mut table: Map<String, Value>) -> Result<HashMap<String, String>, String> {
+    let Some(platform) = table.remove(PLATFORM) else {
+        return Ok(HashMap::new());
+    };
+    let Value::Object(families) = platform else {
+        return Err(format!(
+            "workbench.json: genericFonts.{PLATFORM} is {platform}, not an object"
+        ));
+    };
+    families
+        .into_iter()
+        .map(|(generic, family)| match family {
+            Value::String(family) => Ok((generic, family)),
+            other => Err(format!(
+                "workbench.json: genericFonts.{PLATFORM}.{generic} is {other}, not a text"
+            )),
+        })
+        .collect()
 }
 
 /// root returns the text of file as an object.
@@ -288,6 +320,7 @@ impl Declarations {
                 ))
             })
             .collect::<Result<_, String>>()?;
+        let generic_fonts = generic_fonts(object("workbench.json", &mut workbench, "genericFonts")?)?;
         let theme_tokens = list("workbench.json", &mut workbench, "themeTokens")?
             .into_iter()
             .map(|name| match name {
@@ -403,6 +436,7 @@ impl Declarations {
             card_tools,
             activities,
             fonts,
+            generic_fonts,
             theme_tokens,
             defaults,
             settings,
@@ -966,6 +1000,18 @@ impl Declarations {
             .get_key_value(id)
             .map(|(key, _)| key.as_str())
             .ok_or_else(|| format!("workbench.json declares no font {id}"))
+    }
+
+    /// generic_font returns the family that the declaration names for the CSS generic family generic on the platform of the build, or
+    /// None where it names none.
+    pub fn generic_font(&self, generic: &str) -> Option<&str> {
+        self.generic_fonts.get(generic).map(String::as_str)
+    }
+
+    /// is_generic_font reports whether family is a family that the declaration names for a generic family on the platform of the
+    /// build, which the platform holds, as WebKit draws it there.
+    pub fn is_generic_font(&self, family: &str) -> bool {
+        self.generic_fonts.values().any(|declared| declared == family)
     }
 
     /// font_stack returns the font stack of the declared font id.
