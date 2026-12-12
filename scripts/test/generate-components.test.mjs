@@ -2420,6 +2420,13 @@ test("a named icon declares its page inline layout", () => {
 
 
 
+test("sidebarCard selection none is emitted by shared page, mygo and gpuikit looks", () => {
+  const sidebar = repositorySpec().find((component) => component.name === "sidebarCard");
+  const component = { ...sidebar, look: { ...sidebar.look, shrink: "both", selection: "none" } };
+  assert.match(writerOf("page", 1)(component), /\.card-sidebar\{[^}]*user-select:none[^}]*min-width:0[^}]*min-height:0/);
+  assert.match(writerOf("mygo")(component), /\.Unselectable\(\)/);
+  assert.doesNotMatch(rustTokens(writerOf("gpuikit")(component)), /\.selectable\(/);
+});
 test("a group card fills its body by its level and fades the focus mark of its frame by the levels up to the focused card", () => {
   const spec = { name: "sampleGroup", family: "card", summary: "a group", element: null, role: null, params: [], parts: { kind: "group" },
     look: { head: "card", line: { gap: "edge", seam: "rule" }, body: { of: "bg", into: "card", fade: "group-fill-fade" }, frame: "edge", owned: "rail", focus: "focus", focusFade: "group-focus-fade" },
@@ -2430,6 +2437,7 @@ test("a group card fills its body by its level and fades the focus mark of its f
   assert.match(rustTokens(writerOf("gpuikit")(group)), /mix\(palette\.focus,fade\.powi\(depth\),palette\.edge\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, frame: "fg" } }] }, DECLARATION), /none of the group tokens/);
 });
+
 
 
 test("a head is the row of a content card with its line, its dot first and the stages of its fold", () => {

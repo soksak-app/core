@@ -964,6 +964,8 @@
         "direction": "column",
         "width": "fill",
         "fillHeight": true,
+        "shrink": "both",
+        "selection": "none",
         "background": "card",
         "border": {
           "sides": [

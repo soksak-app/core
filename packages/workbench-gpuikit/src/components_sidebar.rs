@@ -1324,6 +1324,8 @@ impl RenderOnce for SidebarCard {
             .relative()
             .overflow_hidden()
             .w_full()
+            .min_w_0()
+            .min_h_0()
             .bg(p.card)
             .border_r(p.bw)
             .border_color(p.edge)

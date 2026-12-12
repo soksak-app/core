@@ -242,7 +242,7 @@ func (s *Shell) sidebarGrip(c *ui.Context, side ui.Rect, name, command, key, edg
 // children draws its items. It returns the row, which its caller places.
 func (s *Shell) sidebarCard(c *ui.Context, children func(), folded bool, side string) ui.Element {
 	side = s.choiceOr("sidebarCard", "side", side, "left", "left", "right", "top", "bottom")
-	row := ui.Column(c).FillHeight().FillWidth().Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Edge).Clip()
+	row := ui.Column(c).FillHeight().FillWidth().Unselectable().MinWidth(0).MinHeight(0).Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Edge).Clip()
 	if side == "right" {
 		row.BorderWidth(0, 0, 0, s.palette.BorderWidth)
 	}

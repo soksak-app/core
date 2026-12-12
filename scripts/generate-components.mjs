@@ -165,7 +165,7 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "margin", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "margin", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "selection", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
 // The looks of a row of a frame of a view, the head of a layer and the frame of a modal (F1987-71.41): corners, the radius of each corner
 // (top-left, top-right, bottom-right, bottom-left, as the CSS shorthand and mygo Radius read them); gesture, the cursor of the gesture that the
 // caller binds on the row; drag, a row whose pointer its caller follows, which picks no text and does not scroll on touch; contents, a slot
@@ -2063,6 +2063,19 @@ export function readSpec(spec, declaration) {
       if (value.line !== undefined && value.size === undefined && value.scale === undefined) refuse(name, `${where} line needs a size or a scale`);
       if (value.line !== undefined && value.scale?.startsWith("text-") && steps.has(value.line)) refuse(name, `${where} line ${value.line} of a scale is a chrome number`);
       if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
+      // selection is text selection within a part: page styles user-select, mygo excludes or opts a subtree in/out, and gpuikit uses
+      // SelectableText only for an explicitly selectable text; a plain div is not selectable by default.
+      if (value.selection !== undefined) {
+        if (!['none', 'text'].includes(value.selection)) refuse(name, `${where} selection ${value.selection} is not none or text`);
+        if (value.selection === "text" && kind !== "text") refuse(name, `${where} selection text is only written by a text part`);
+      }
+      if (value.selection !== undefined && !["none", "text"].includes(value.selection)) {
+        refuse(name, `${where} selection ${value.selection} is not none or text`);
+      }
+      if (value.selection !== undefined) {
+        if (!['none', 'text'].includes(value.selection)) refuse(name, `${where} selection ${value.selection} is not none or text`);
+        if (kind !== "row") refuse(name, `${where} selection needs a row part`);
+      }
       if (value.selectable !== undefined && value.selectable !== true) refuse(name, `${where} selectable is not true`);
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
       if (value.fontToken !== undefined && !(FONT_TOKENS.includes(value.fontToken) && tokens.has(value.fontToken))) refuse(name, `${where} fontToken ${value.fontToken} is no font theme token of ${FONT_TOKENS.join(", ")}`);
@@ -10222,6 +10235,14 @@ const LOOK_PROPERTIES = [
     rust: (look) => (look.scrollbarWidth === "none" ? [".scrollbar_width(gpui_kit::px(0.))"] : []),
   },
   {
+    key: "selection",
+    fields: ["selection"],
+    page: (look) => (look.selection === "none" ? ["user-select:none"] : ["user-select:text"]),
+    go: (look) => (look.selection === "none" ? ".Unselectable()" : ".Selectable()"),
+    // A plain GPUI div is not selectable. SelectableText applies only to an explicit text part.
+    rust: () => [],
+  },
+  {
     // flex auto grows and shrinks a part from the size of its content: mygo Grow and Shrink over the auto basis of a node, gpuikit flex_auto.
     key: "flex",
     fields: ["flex"],
@@ -15597,6 +15618,8 @@ function rustRowText(component) {
   // A row that clips holds an absolute part in its box.
   if (look.clip === true) calls.push(...(component.place?.position === undefined ? [".relative()"] : []), ".overflow_hidden()");
   if (look.cursor === "pointer") calls.push(".cursor_pointer()");
+  if (look.selection === "text") calls.push(`.selectable(true)`);
+  // A plain GPUI div is not selectable by default. It has no container opt-out, so selection none is a no-op here.
   // A row of a group is the group of its name, whose hover shows the rows of reveal of that group inside it (F1987-34.21).
   if (look.group !== undefined) calls.push(`.group(${JSON.stringify(look.group)})`);
   if (look.wrap !== undefined) calls.push(".flex_wrap()");
