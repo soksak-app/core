@@ -569,6 +569,9 @@ function specHost() {
  */
 async function mountSpecSurface(slot, surface, onState, registered) {
   const id = surface.surfaceId;
+  // A spec tab that is mounted again while its dispose runs mounts a new surface after that dispose ends, as a view does.
+  const leaving = mounted.get(id)?.disposing;
+  if (leaving) await leaving;
   const held = mounted.get(id);
   if (held && !held.disposed) {
     if (held.host.parentNode !== slot) slot.append(held.host);
@@ -1517,12 +1520,16 @@ export async function disposeSurface(surfaceId, { mode, released = false } = {})
   // The host closes the document regions of a released surface, so a session write that starts during the disposal does
   // not ask them for their state.
   documentRegions.released(surfaceId);
+  // A spec surface leaves the spec host in the turn of its dispose, so its service hears ui.unmounted before the ui.mounted of a mount
+  // that follows, and the end of this dispose cannot remove the tree of that mount (docs/spec/plugin-ui.md#messages).
+  const spec = entry.descriptor?.composition?.kind === "spec";
+  if (spec) entry.state();
   entry.disposing = Promise.resolve().then(async () => {
     // It does not wait for approval here. A removed tab must not keep a layout commit alive only because
     // the view was never permitted to mount.
     if (entry.exposure) entry.exposure.dispose();
     await entry.context.exposure.dispose();
-    entry.state();
+    if (!spec) entry.state();
     entry.host.removeAttribute("data-surface-suspended");
     entry.host.remove();
     if (mode === "unload") unloadTab(surfaceId);
