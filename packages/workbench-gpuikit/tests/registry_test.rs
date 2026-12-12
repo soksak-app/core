@@ -421,6 +421,25 @@ fn an_undeclared_element_name_queues_its_error_when_the_element_is_built() {
     );
 }
 
+/// An element name that a mounted spec surface of the window declares is a name of the binder, as the binder of the mygo workbench takes
+/// it (specElement): the generated kinds draw the names of the spec tree, which no core declaration holds
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface), F2175). A core name stays strict, and a name that
+/// no spec surface declares still queues its error.
+#[test]
+fn an_element_name_that_a_spec_surface_declares_is_a_name_of_the_binder() {
+    soksak_workbench_gpuikit::components::take_draw_errors();
+    let binder = Rc::new(Binder::default());
+    binder.set_spec_elements(["room.input".to_string(), "core.absent".to_string()].into_iter().collect());
+    let _ = Bound::absent(binder.clone(), "room.input");
+    assert_eq!(soksak_workbench_gpuikit::components::take_draw_errors(), Vec::<String>::new());
+    let _ = Bound::absent(binder.clone(), "core.absent");
+    let _ = Bound::absent(binder, "room.other");
+    assert_eq!(
+        soksak_workbench_gpuikit::components::take_draw_errors(),
+        ["element name core.absent is not declared", "element name room.other is not declared"]
+    );
+}
+
 /// A command that the declaration does not hold leaves the element without a command and queues its error once.
 #[test]
 fn an_undeclared_command_queues_its_error_when_the_element_is_built() {

@@ -197,7 +197,7 @@ function apply(record) {
     const shown = !record.context.hidden && (record.layout === "tabs" ? choice.tab === id : true);
     if (!shown) continue;
     // A shown unloaded section takes its seat again, which gives the memory saver its show.
-    if (unloaded.has(entry.surface.surfaceId)) entry.body.dataset.nativeSurface = "view";
+    if (unloaded.has(entry.surface.surfaceId) && entry.surface.composition?.kind !== "spec") entry.body.dataset.nativeSurface = "view";
     mount(entry);
   }
 }
@@ -283,7 +283,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       const surfaceId = sectionSurfaceId(space, sidebar, section.id);
       // default: a window sidebar has no card (docs/spec/native-surfaces.md#view-surfaces).
       const start = { id: section.id, sidebar, card: context.card ?? null };
-      const body = parts.setBody({ surfaceId, plugin: section.plugin, name: section.name });
+      const body = parts.setBody({ surfaceId, plugin: section.plugin, name: section.name, composition: section.composition });
       const entry = { section, element, header: null, tab: null, body,
         surface: section.surface(surfaceId, start), mount: null, mounted: false, phase: null, error: null };
       // An unloaded section has no seat while it is hidden, also in the set that holds it next (unloadSections).

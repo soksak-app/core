@@ -176,9 +176,10 @@ impl Bound {
         mut child: impl IntoElement + Styled,
     ) -> Self {
         let style = child.style().clone();
+        let name = declared(&binder, name.into());
         Self {
             binder,
-            name: declared(name.into()),
+            name,
             item: SharedString::default(),
             role: None,
             command: None,
@@ -196,9 +197,10 @@ impl Bound {
 
     /// absent returns the binder element of an element of the name name that its component keeps out of the layout.
     pub fn absent(binder: Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        let name = declared(&binder, name.into());
         Self {
             binder,
-            name: declared(name.into()),
+            name,
             item: SharedString::default(),
             role: None,
             command: None,
@@ -488,9 +490,11 @@ impl Element for Bound {
     }
 }
 
-/// declared returns name when the declaration holds it as an element name and stops the build with the name otherwise.
-fn declared(name: SharedString) -> SharedString {
-    if !declarations().is_element(&name) {
+/// declared returns name when the declaration holds it as an element name, or a mounted spec surface of the window that binder records
+/// declares it and it is no core name, as the binder of the mygo workbench takes it (Binder.Name), and queues its error otherwise.
+fn declared(binder: &Binder, name: SharedString) -> SharedString {
+    let spec = !name.starts_with("core.") && binder.spec_element(&name);
+    if !spec && !declarations().is_element(&name) {
         // An undeclared name, as a spec of a plugin may give, keeps its name and queues its error.
         return crate::components::fell_back(format!("element name {name} is not declared"), name);
     }

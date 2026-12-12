@@ -329,6 +329,26 @@ fn a_forward_carries_its_origin_as_an_id() {
     );
 }
 
+/// A forward of a status of a spec surface names the service with `served`, and the `exposure-request` that the host sends to the
+/// service carries `served` on, so the service answers the status of that spec surface; a forward without `served` sends none
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface), F2175).
+#[test]
+fn a_forward_of_a_served_status_carries_served_to_the_service() {
+    let served: exposure::Forward = serde_json::from_value(json!({"id": 1, "surface": "service/main/probe", "served": "tab-spec1",
+        "method": "status.watch", "params": {"name": "probe.members"}}))
+    .expect("a forward with served is read");
+    assert_eq!(
+        exposure::forward_event(&served, 3),
+        json!({"id": 3, "surface": "service/main/probe", "served": "tab-spec1", "method": "status.watch", "params": {"name": "probe.members"}})
+    );
+    let own: exposure::Forward = serde_json::from_value(json!({"id": 2, "surface": "tab", "method": "probe.run", "params": {}}))
+        .expect("a forward without served is read");
+    assert_eq!(
+        exposure::forward_event(&own, 4),
+        json!({"id": 4, "surface": "tab", "method": "probe.run", "params": {}})
+    );
+}
+
 /// Receives the end of the forward and fails when it carries a result.
 fn expect_ended_without_result(outcome: &mpsc::Receiver<Outcome>, what: &str) {
     assert!(outcome.recv().unwrap().is_err(), "{what} answered a result");
