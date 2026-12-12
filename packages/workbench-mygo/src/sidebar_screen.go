@@ -411,8 +411,9 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 			absentSection(c, binder, frame, section)
 			continue
 		}
-		s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, sizeFill, func() {
-			s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(room - top)}, seat)
+		sectionHeight := max(float32(0), room-top)
+		s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, sectionHeight, func() {
+			s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(sectionHeight)}, seat)
 		})
 	}
 }
