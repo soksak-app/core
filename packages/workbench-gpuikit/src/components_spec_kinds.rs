@@ -358,7 +358,9 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("statusSpacer".into(), { SpecDrawer::new(move |_n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusSpacer.into_any_element()) });
     kinds.insert("statusDot".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusDot::new(spec_text_or(n, "state", "edge"), look).into_any_element()) });
     kinds.insert("workPlaceholder".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_work::WorkPlaceholder::new(look).children(children).into_any_element()) });
+    kinds.insert("workPlaceholderLine".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_work::WorkPlaceholderLine::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("workEmptyState".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_work::WorkEmptyState::new(look).children(children).into_any_element()) });
+    kinds.insert("workEmptyLine".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_work::WorkEmptyLine::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("toastBox".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastBox::new(look).children(children).into_any_element()) });
     kinds.insert("toastLine".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastLine::new(look).children(children).into_any_element()) });
     kinds.insert("toastBody".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastBody::new(look).children(children).into_any_element()) });
@@ -563,6 +565,8 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("statusText", vec![SpecProp { name: "color", kind: "color", required: true }]);
     props.insert("statusButton", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "color", kind: "color", required: false }]);
     props.insert("statusLayerIcon", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "svg", required: true }]);
+    props.insert("workPlaceholderLine", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("workEmptyLine", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("toastMark", vec![SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("toastTitle", vec![SpecProp { name: "text", kind: "text", required: true }, SpecProp { name: "color", kind: "color", required: true }]);
     props.insert("toastText", vec![SpecProp { name: "text", kind: "text", required: true }]);

@@ -4,13 +4,10 @@
 
 use gpui_kit::{
     AnyElement, App, IntoElement, ParentElement, Pixels, RenderOnce, SharedString, Styled, Window,
-    base::TestTextExt, div, prelude::FluentBuilder, px, relative,
+    div, prelude::FluentBuilder, px,
 };
 
-use crate::{
-    components::{FrameLook, Look, StackFont, ui_font},
-    declarations::declarations,
-};
+use crate::components::{FrameLook, Look, StackFont, ui_font};
 
 /// ProjectTabs is the place of the project tabs around the work: the width of the column at the left and at the right, and the height
 /// of the row at the bottom, each 0 where no project tabs stand.
@@ -172,6 +169,45 @@ impl RenderOnce for WorkPlaceholder {
 
 // generated:end workPlaceholder
 
+// generated:begin workPlaceholderLine by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// WorkPlaceholderLine is the reason line of the placeholder of a tab whose plugin is not loaded: a paragraph at the size setting in the
+/// muted color, its line line-height, with the margin of one line under it, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct WorkPlaceholderLine {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl WorkPlaceholderLine {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl WorkPlaceholderLine {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(px(self.look.size))
+            .line_height(self.look.line(px(self.look.size)))
+            .text_color(self.look.palette.muted)
+            .mb(px(self.look.size))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for WorkPlaceholderLine {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end workPlaceholderLine
+
 /// placeholder draws the placeholder of a tab whose plugin is not loaded, centered in its room: the line of its reason in the body
 /// text size, the line height `line-height` and the muted color, and under it the action button when there is one. The line is a
 /// paragraph of the page, whose margin of one line stands under it beside the gap `placeholder-gap`.
@@ -180,18 +216,11 @@ pub fn placeholder(
     line: impl Into<SharedString>,
     button: Option<AnyElement>,
 ) -> impl IntoElement {
-    let declared = declarations();
-    let line: SharedString = line.into();
-    // The row of the generated WorkPlaceholder is centered in the room by this wrapper; the line keeps the margin of one line under it,
-    // so placeholder-gap and that margin stand between the line and the button as the page does (F1987-26.02).
-    let mut row = WorkPlaceholder::new(look.unframed()).part(
-        div()
-            .text_size(px(look.size))
-            .line_height(relative(declared.number("line-height")))
-            .mb(px(look.size))
-            .child(line.clone())
-            .test_text(line),
-    );
+    // The row of the generated WorkPlaceholder is centered in the room by this wrapper; the line is WorkPlaceholderLine of the spec,
+    // whose margin of one line stands under it, so placeholder-gap and that margin stand between the line and the button as the page
+    // does (F1987-26.02, F1987-70.11).
+    let mut row =
+        WorkPlaceholder::new(look.unframed()).part(WorkPlaceholderLine::new(line, look.unframed()));
     if let Some(button) = button {
         row = row.part(button);
     }
@@ -270,6 +299,51 @@ impl RenderOnce for WorkEmptyState {
 
 // generated:end workEmptyState
 
+// generated:begin workEmptyLine by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// WorkEmptyLine is the line of the empty state of an empty card: a paragraph across the body that keeps its height, centered, u-6 in from
+/// both sides, at the size setting in the muted color, its line line-height, with the margin of one line under it, showing text in the
+/// color muted. It is no element.
+#[derive(IntoElement)]
+pub struct WorkEmptyLine {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl WorkEmptyLine {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl WorkEmptyLine {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(px(self.look.size))
+            .line_height(self.look.line(px(self.look.size)))
+            .text_color(self.look.palette.muted)
+            .pr(self.look.step("u-6"))
+            .pl(self.look.step("u-6"))
+            .mb(px(self.look.size))
+            .w_full()
+            .text_center()
+            .flex_none()
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for WorkEmptyLine {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end workEmptyLine
+
 /// empty_state draws the empty state over the body of an empty card ([empty card](../../../docs/spec/example-model.md#empty-card)):
 /// the line above the button, in the look of the placeholder: the line in the body text size, the line height `line-height` and
 /// the muted color, inside the side padding `u-6`, and the gap `placeholder-gap` and one line between them. The column stacks
@@ -281,10 +355,9 @@ pub fn empty_state(
     line: impl Into<SharedString>,
     button: impl IntoElement,
 ) -> impl IntoElement {
-    let declared = declarations();
-    let line: SharedString = line.into();
-    // The row of the generated WorkEmptyState fills the body through this wrapper and centers it; the line keeps the margin of one line
-    // above the button, so placeholder-gap and that margin stand between them as the page does (F1987-26.03).
+    // The row of the generated WorkEmptyState fills the body through this wrapper and centers it; the line is WorkEmptyLine of the
+    // spec, whose margin of one line stands above the button, so placeholder-gap and that margin stand between them as the page does
+    // (F1987-26.03, F1987-70.11).
     div()
         .absolute()
         .top_0()
@@ -303,17 +376,6 @@ pub fn empty_state(
                         .justify_center()
                         .child(button),
                 )
-                .part(
-                    div()
-                        .flex_none()
-                        .w_full()
-                        .px(declared.length("u-6"))
-                        .text_center()
-                        .text_size(px(look.size))
-                        .line_height(relative(declared.number("line-height")))
-                        .mb(px(look.size))
-                        .child(line.clone())
-                        .test_text(line),
-                ),
+                .part(WorkEmptyLine::new(line, look.unframed())),
         )
 }
