@@ -125,8 +125,6 @@ test("mygo miscellaneous set rows use their generated shared card", () => {
 test("mygo workbench has no loose native drawing calls", () => {
   const found = coverageModule.looseNativeDrawing().filter(({ file }) => file.startsWith("packages/workbench-mygo/src/"));
   assert.deepEqual(found.map(({ file, fn, call }) => `${file} ${fn} ${call}`), [
-    "packages/workbench-mygo/src/components.go surfaceStateText FontSize",
-    "packages/workbench-mygo/src/components.go surfaceStateText TextColor",
     "packages/workbench-mygo/src/components.go drawCutText FontSize",
     "packages/workbench-mygo/src/components.go drawCutText TextColor",
     "packages/workbench-mygo/src/components.go drawCutText FontSize",
