@@ -1,5 +1,6 @@
 # 기능 상태
 
+- [o] F2163 — P0: gpuikit이 activity 아이콘(`core.activity.tab`, `core.activity.space`, `core.activity.project`)을 그리지 않았는데 다른 host는 그렸고, 이를 잡는 검사가 없었다. generator coverage는 생성된 그리기 코드만 세고, `e2e/design-hosts.test.mjs`는 activity가 없는 상태에서 위치만 비교한다. 수정: `packages/window-check/element-presence.mjs`가 `exposure.list`의 모든 element가 그려졌는지 읽는다. plugin의 element는 그 plugin의 mount된 section 표면과 보이는 탭에서도 읽고, 0x0 사각형과 없는 element는 둘 다 absent로 본다. `e2e/element-presence-hosts.test.mjs`는 running인 layout probe 탭을 열고 모든 host가 같은 element를 그리는지 요구한다. Red: module이 없어 unit case가 실패했다. Green: unit case 4개 통과, 빌드한 네 앱에서의 실행은 남아 있다.
 - [o] F2160 — P0: page host에서 add menu 항목을 고르면 탭이 만들어져도 카드 화면은 계속 비어 있고, 그 뒤의 추가도 막힌다. 원인: active 카드 slot이 mount되기 전에 `index.html`이 새 탭의 dormant surface를 layer 0으로 추가해 Wails/Tauri host의 surface sync가 거부됐다. 수정: dormant view 후보에 실제 유지할 seat의 layer를 담는다. card/section 탭은 10, layer 탭은 20, unload된 section은 10이다. Red: `a mounted active tab held as dormant gets its slot layer before host placement`가 host request의 layer 0으로 실패했다. Green: helper 및 retained-placement 테스트 통과. Wails live 확인은 stale build 때문에 보류.
 
 ## 현재 개발 acceptance

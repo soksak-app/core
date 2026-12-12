@@ -431,6 +431,23 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2163",
+    implementation: [
+      { file: "packages/window-check/element-presence.mjs", symbol: "export async function presenceOf(s) {" },
+      { file: "packages/window-check/element-presence.mjs", symbol: "export function presenceDifferences(byApp) {" },
+      { file: "e2e/element-presence-hosts.test.mjs", symbol: "const differences = presenceDifferences(byApp);" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/element-presence.test.mjs", id: "an activity icon of a tab that one host does not draw is a difference" },
+      { file: "packages/window-check/test/element-presence.test.mjs", id: "an element without an area and an element that a host does not hold are both absent" },
+      { file: "packages/window-check/test/element-presence.test.mjs", id: "an element of a section that one host answers only for the section surface is drawn on both" },
+      { file: "packages/window-check/test/element-presence.test.mjs", id: "a read that fails for another reason than a missing element ends the reading" },
+      { file: "e2e/element-presence-hosts.test.mjs", id: "every host draws each declared element that another host draws beside a running tab" },
+    ],
+    expected: "Every host draws each declared element that another host draws in the same state, here a card with a running tab whose activity icons the spec requires; an element of a section is read on its section surface, and a 0x0 rectangle and a missing element are both absent.",
+    levels: ["unit", "application"],
+  },
+  {
     id: "F2160",
     implementation: [
       { file: "packages/workbench/dormant-surface.js", symbol: "return isLayerTab(tab) ? 20 : 10;" },
