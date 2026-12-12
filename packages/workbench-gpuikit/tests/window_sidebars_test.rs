@@ -340,7 +340,7 @@ fn section_model() -> (Model, PluginFolder) {
         json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
         json!({"id": "fixture-parts", "name": "Parts", "sections": [
             {"id": "fixture-parts.marks", "name": "표시", "composition": {"kind": "spec", "ui": "members"}, "height": "fill", "caption": true},
-        ], "ui": {"vocabulary": "1.0", "surfaces": {"members": {"spec": "ui/members.json"}}}}),
+        ], "ui": {"vocabulary": "1.0", "surfaces": {"members": {"spec": "ui/members.json"}}}, "service": {"page": "service.html"}}),
     ];
     let mut model = model();
     model.plugins = Model::declared("main", &environment, &manifests)
@@ -395,8 +395,36 @@ fn sidebars(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
 fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its_switch_hides_it() {
     let mut app = TestAppContext::single();
     let (model, _plugin_folder) = section_model();
-    let (binder, shell, cx, _) = open(&mut app, model, 1200.);
+    let (binder, shell, cx, made) = open(&mut app, model, 1200.);
     let surface = "s1/left/fixture-parts.marks";
+    let service = json!({
+        "surface": "service/main/fixture-parts",
+        "plugin": "fixture-parts",
+        "generation": 1,
+        "id": 1,
+        "command": "ui.on",
+        "params": {},
+    });
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&service, cx)));
+    redraw(cx);
+    let state_call = json!({
+        "surface": "service/main/fixture-parts",
+        "plugin": "fixture-parts",
+        "generation": 1,
+        "id": 2,
+        "command": "ui.state",
+        "params": {"surface": surface, "revision": 1, "state": {}, "lists": {}},
+    });
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&state_call, cx)));
+    redraw(cx);
+    assert!(
+        made.lock().unwrap().iter().any(|(name, argument)| {
+            name == "viewReply"
+                && argument["id"] == 2
+                && argument["result"]["outcome"] == "applied"
+        }),
+        "the service state mounted the spec tree"
+    );
     let mut reported = sidebars(&shell, cx);
     reported[0]
         .as_object_mut()
