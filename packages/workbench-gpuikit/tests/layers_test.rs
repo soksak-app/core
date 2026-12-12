@@ -951,7 +951,10 @@ fn the_fold_button_lists_its_layers_and_a_pick_shows_one(app: &mut TestAppContex
         .tree()
         .into_iter()
         .find(|element| element.name == "core.statusbar.fold" && element.item == "lump")
-        .expect("the narrow bar draws the lump");
+        .unwrap_or_else(|| {
+            let names: Vec<_> = binder.tree().iter().filter(|element| element.name.starts_with("core.statusbar")).map(|element| (element.name.to_string(), x(element))).collect();
+            panic!("the bar of {narrow} (bar {bar:?}, button at {left} of {width}, mark {mark}, next at {hint}) draws no lump: {names:?}")
+        });
     assert_eq!(lump.facts.text.as_deref(), Some("확인 0 · 진행 +1"), "the label of the lump");
     let press = lump.press.clone().expect("the lump has a press");
     cx.update(|window, cx| press(window, cx));
