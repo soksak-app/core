@@ -1,7 +1,8 @@
 # 기능 상태
 
-## 현재 개발 acceptance
+- [o] F2160 — P0: page host에서 add menu 항목을 고르면 탭이 만들어져도 카드 화면은 계속 비어 있고, 그 뒤의 추가도 막힌다. 원인: active 카드 slot이 mount되기 전에 `index.html`이 새 탭의 dormant surface를 layer 0으로 추가해 Wails/Tauri host의 surface sync가 거부됐다. 수정: dormant view 후보에 실제 유지할 seat의 layer를 담는다. card/section 탭은 10, layer 탭은 20, unload된 section은 10이다. Red: `a mounted active tab held as dormant gets its slot layer before host placement`가 host request의 layer 0으로 실패했다. Green: helper 및 retained-placement 테스트 통과. Wails live 확인은 stale build 때문에 보류.
 
+## 현재 개발 acceptance
 ### 실행 가능 작업 목록 (2026-11-08 snapshot)
 
 이 감사 snapshot의 core 정본 row 수는 **진행 18, 대기 4, 보류 86**이다. `scripts/check-tests.mjs`는 core `docs/features.md`만 읽는다. `scripts/checklist.mjs`의 `[ ]`는 waiting, `[~]`는 active, `[!]`는 held, `[-]`는 closed다. 부모·자식 row를 각각 세므로 독립적으로 실행 가능한 작업 22개라는 뜻이 아니다. 이 목록은 F698·F696-4-2-2·관찰 API의 한정된 완료를 반영하며 OCR·benchmark parent는 미완료다.
