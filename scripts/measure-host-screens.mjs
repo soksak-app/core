@@ -62,7 +62,7 @@ export function colorDelta(a, b) {
 export function causeOf(cell) {
   if (!cell.marked) return null;
   if (cell.missing || cell.unmatched) return "missing/extra";
-  if (cell.delta) return cell.kind === "text" && !cell.withHolder ? "font/metric" : "position/size";
+  if (cell.delta) return (cell.kind === "text" || cell.kind === "ink") && !cell.withHolder ? "font/metric" : "position/size";
   if (cell.colorDelta) return "color/token";
   return "rendering";
 }
@@ -177,7 +177,7 @@ export function compareScreens(measured, reference, tolerance = TOLERANCE_PT, co
   const rows = order.map((key) => {
     const kind = kinds.get(key);
     const base = byKey[reference].get(key);
-    const holder = kind === "text" && base ? holderOf(referenceRows, base.box) : null;
+    const holder = kind === "ink" ? (base?.of ?? null) : kind === "text" && base ? holderOf(referenceRows, base.box) : null;
     const cells = {};
     for (const host of hosts) {
       const own = byKey[host].get(key);
@@ -240,6 +240,19 @@ export function inkRows(lines, samples, scale) {
     const n = (seen.get(key) ?? 0) + 1;
     seen.set(key, n);
     return { key: n === 1 ? `text: ${key}` : `text: ${key} #${n}`, kind: "text", ...row };
+  });
+}
+
+/**
+ * The ink rows of the elements `rows` with their samples `samples` (pixels, one per row): for each element whose box holds ink, a row
+ * `ink: <key>` with the ink box in points of `scale` pixels per point and the ink color, so the place of the text or icon of an
+ * element is compared without the text recognition.
+ */
+export function elementInkRows(rows, samples, scale) {
+  return rows.flatMap((row, i) => {
+    const ink = samples[i]?.inkBox;
+    if (!ink) return [];
+    return [{ key: `ink: ${row.key}`, kind: "ink", of: row.key, box: { x: round(ink.x / scale), y: round(ink.y / scale), w: round(ink.w / scale), h: round(ink.h / scale) }, colors: { fill: null, border: null, ink: samples[i].ink } }];
   });
 }
 
@@ -386,8 +399,10 @@ export async function measureScreen({ host, config, app, window }, { folder }) {
   const boxesFile = join(folder, `${host}-boxes.json`);
   writeFileSync(boxesFile, JSON.stringify(boxes));
   const samples = await pixels("sample", png, boxesFile);
+  const elements = rows.length;
   rows.forEach((row, i) => { row.colors = { fill: samples[i].fill, border: samples[i].border, ink: null }; });
-  rows.push(...inkRows(lines, samples.slice(rows.length), scale));
+  rows.push(...elementInkRows(rows.slice(0, elements), samples, scale));
+  rows.push(...inkRows(lines, samples.slice(elements), scale));
   return { scale, png, rows, missing };
 }
 
