@@ -23,11 +23,11 @@ export function iconButton(name, title, { expose, command, params = {}, key = nu
  * The row of a setting: its label in bold, its description under the label and its control in the 260-point control column. A row
  * without a label keeps an empty label cell (docs/spec/settings.md#rows). wide rows take the whole row.
  */
-export function row({ label = "", description = null, meta = null, lead = null, control = null, key = null, wide = false, indent = false, extras = [], badges = [] }) {
+export function row({ label = "", description = null, lead = null, control = null, key = null, wide = false, indent = false, extras = [], badges = [] }) {
   // The badges stand after the name on its line, and a lead element, such as the letter icon of a plugin, stands before the name
   // (docs/spec/settings.md#plugin-page). A description is a text under the name, the .c-desc help caption of the design, or an element
-  // that the row draws in its place; meta is the line of a plugin row under its name (.pl-meta of the settings design).
-  const el = formRow(document, { label, description, meta, lead, control, wide, indent, extras, badges });
+  // that the row draws in its place.
+  const el = formRow(document, { label, description, lead, control, wide, indent, extras, badges });
   // The key names the row, which stands alone or inside its settingsRowBranch.
   if (key !== null) formRowOf(el).dataset.row = key;
   return el;

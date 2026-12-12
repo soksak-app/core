@@ -238,7 +238,12 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document", "host"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document", "host", "viewFrame", "theme"]);
+// A theme is the scheme and the theme tokens that the host sends to a view, which the view sets on the root of its document because it does
+// not inherit the stylesheet of the main page (F1987-71.48). Only the kit draws it, so it is of the family frames; it has no rule.
+// A view frame is the document of a view that a frame of the plugin kit takes over, the head of a layer or of a modal (F1987-71.45): its
+// host element over the window at a level, the body of the page inset from the window below the head, and for a modal the dim of the
+// window and the card of the body. Only the kit draws it, so it is of the family frames, and no native workbench writes it.
 // A host is the box of a native surface in its slot, which its host fills with the view of the surface id that its part names (F1987-62.01).
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
 // tools names the stage of the tools of a head (F1987-60.02): the classes of its tool row (row), of the menu button ⋯ that replaces it
@@ -260,6 +265,11 @@ const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows", "childre
 // color of the window (theme tokens), the line height of its text (a chrome number), and the focus ring of a control that the keyboard
 // focuses: its color (a theme token) and its width (a chrome length), drawn inside the edge of the control.
 const DOCUMENT_LOOK_KEYS = Object.freeze(["scheme", "fill", "color", "line", "focus", "ring"]);
+// The look of a view frame: the top, the sides and the bottom of the body (a step u- or a chrome length), the order of the host (a level of
+// LAYERS; level is the look key of a placed part, which a view frame is not), the dim of
+// the window (a chrome alpha) and the card of the body, its fill, its border and the radius of each corner (F1987-71.45).
+const VIEW_FRAME_LOOK_KEYS = Object.freeze(["top", "side", "bottom", "order", "dim", "card", "head"]);
+const VIEW_FRAME_CARD_KEYS = Object.freeze(["fill", "border", "corners"]);
 // A gutter is the room of the stage around the plane: the stage pads the plane by its gap, the gap less the line of the stage, and by the
 // insets that put the plane on the device pixel grid; at the seam the plane stands at the line. The plane is the element of the role
 // group under every card (F1987-32.26).
@@ -492,7 +502,8 @@ const OVERLAY_ANCHORS = Object.freeze(["top-start", "top", "top-end", "bottom-st
 const BREAKPOINT_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "justify", "padding", "minHeight", "items"]);
 // The fields of the look of a nested row below a breakpoint (F1987-31.09): its growth or fixed size, its width and its bounds, and the
 // justification of its items, as a narrow row of the settings gives its label a share of the row and its control the rest.
-const BREAKPOINT_ITEM_KEYS = Object.freeze(["grow", "fixed", "width", "maxWidth", "minHeight", "justify"]);
+// An item may name a keyed slot of the row too, as a Choice names its body (F1987-71.49), and stand across the row or at a side of it.
+const BREAKPOINT_ITEM_KEYS = Object.freeze(["grow", "fixed", "width", "maxWidth", "minHeight", "justify", "alignSelf"]);
 // The justifications of a row and of a nested row in each host.
 const JUSTIFIES = Object.freeze({ start: { page: "flex-start", mygo: "ui.Start", gpuikit: "justify_start" }, center: { page: "center", mygo: "ui.Center", gpuikit: "justify_center" },
   end: { page: "flex-end", mygo: "ui.End", gpuikit: "justify_end" } });
@@ -1198,12 +1209,14 @@ export function readSpec(spec, declaration) {
     if (kind === "host" && (component.element !== null || component.role !== null)) refuse(name, "a host has no element name and no role");
     // A document is no element: it is the root of the window that holds every other part (F1987-49.01).
     if (kind === "document" && (component.element !== null || component.role !== null)) refuse(name, "a document has no element name and no role");
+    if (kind === "viewFrame" && (component.element !== null || component.role !== null)) refuse(name, "a view frame has no element name and no role");
+    if (kind === "theme" && (component.element !== null || component.role !== null)) refuse(name, "a theme part has no element name and no role");
     // An outline is no element: it draws a line over other elements and takes no pointer (F1987-32.12).
     if (kind === "outline" && (component.element !== null || component.role !== null)) refuse(name, "an outline has no element name and no role");
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box" || kind === "document" || kind === "host");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box" || kind === "document" || kind === "host" || kind === "viewFrame" || kind === "theme");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1574,6 +1587,17 @@ export function readSpec(spec, declaration) {
     } else if (kind === "document") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.params.length > 0) refuse(name, "a document takes no parameter: it holds the window");
+    } else if (kind === "theme") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.family !== "frames") refuse(name, "a theme part is of the family frames, which only the plugin kit draws");
+      if (component.params.length > 0) refuse(name, "a theme part takes no parameter: Apply takes the theme that the host sends");
+      if (Object.keys(component.look).length > 0) refuse(name, "a theme part has no look: the host sends its values");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a theme part has no state and no modifier");
+    } else if (kind === "viewFrame") {
+      onlyKeys(name, "the part", component.parts, ["kind", "host"]);
+      if (component.family !== "frames") refuse(name, "a view frame is of the family frames, which only the plugin kit draws");
+      if (!/^sok-[a-z]+(-[a-z]+)+$/.test(component.parts.host ?? "")) refuse(name, `the host ${component.parts.host} is no name of a custom element sok-<name>`);
+      if (component.params.length > 0) refuse(name, "a view frame takes no parameter: it holds the document of the view");
     } else if (kind === "host") {
       onlyKeys(name, "the part", component.parts, ["kind", "surface"]);
       if (component.params.length !== 1 || component.params[0].kind !== "text" || component.parts.surface !== component.params[0].name) {
@@ -2289,13 +2313,20 @@ export function readSpec(spec, declaration) {
         // (.c-nav-i .end of the design, F1987-7.38).
         if (child.kind === "slot") {
           // The slot of a row is no box: the parts of the caller are items of the row itself, so it has no look and no lead.
-          onlyKeys(name, `the slot child ${child.children}`, child, holder === "row" ? ["kind", "children"] : ["kind", "children", "look", "lead"]);
+          // A slot of a row may have a key, which a breakpoint item names: mygo and gpuikit draw its parts in a holder of the key, and the
+          // page names the part that the caller sets in it by the class <class>__<key> (F1987-71.49).
+          onlyKeys(name, `the slot child ${child.children}`, child, holder === "row" ? ["kind", "key", "children", ...(child.key === undefined ? [] : ["look"])] : ["kind", "children", "look", "lead"]);
+          if (holder === "row" && child.key !== undefined) {
+            if (typeof child.key !== "string" || !/^[a-z][A-Za-z]*$/.test(child.key)) refuse(name, `the slot child ${child.children} key ${child.key} is no name`);
+            onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["grow"]);
+            if (child.look?.grow !== undefined && child.look.grow !== true) refuse(name, "the slot child grow is not true");
+          }
           if (params.get(child.children)?.kind !== "children") refuse(name, `its slot child holds ${child.children}, which is no children parameter`);
           // A button that stacks its children in a column may hold its slot before its text, as a swatch holds its preview over its name.
-          if (child !== list.at(-1) && !(holder === "button" && component.look.direction === "column")) refuse(name, "the slot child is the last child");
+          if (child !== list.at(-1) && !(holder === "button" && component.look.direction === "column") && !(holder === "row" && child.key !== undefined)) refuse(name, "the slot child is the last child");
           // A slot may lay its parts a gap apart and not shrink, and lead with a text that it hides while a flag state is set or while
           // the text is empty, as the summary of a folded section (F1987-8.84).
-          onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["gap", "fixed"]);
+          if (child.key === undefined) onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["gap", "fixed"]);
           if (child.look?.gap !== undefined && !(steps.has(child.look.gap) && child.look.gap.startsWith("u-"))) refuse(name, `the slot child gap ${child.look.gap} is no step u- of the scale`);
           if (child.look?.fixed !== undefined && child.look.fixed !== true) refuse(name, "the slot child fixed is not true");
           if (child.lead !== undefined) {
@@ -2603,8 +2634,9 @@ export function readSpec(spec, declaration) {
           }
           if (breakpoint.look.minHeight !== undefined) lengthOf(breakpoint.look.minHeight, "minHeight");
           for (const [key, item] of Object.entries(breakpoint.look.items ?? {})) {
-            const nestedRow = eachChild(rowChildren(component) ?? []).find((child) => child.kind === "row" && child.key === key);
-            if (nestedRow === undefined) refuse(name, `${where} item ${key} is no nested row`);
+            const nestedRow = eachChild(rowChildren(component) ?? []).find((child) => (child.kind === "row" || child.kind === "slot") && child.key === key);
+            if (nestedRow === undefined) refuse(name, `${where} item ${key} is no nested row and no slot`);
+            if (item.alignSelf !== undefined && !Object.hasOwn(SELF_ALIGNS, item.alignSelf)) refuse(name, `${where} item ${key} alignSelf ${item.alignSelf} is not start, center, end or stretch`);
             onlyKeys(name, `${where} item ${key}`, item, BREAKPOINT_ITEM_KEYS);
             for (const flag of ["grow", "fixed"]) if (item[flag] !== undefined && item[flag] !== true) refuse(name, `${where} item ${key} ${flag} is not true`);
             if (item.grow === true && item.fixed === true) refuse(name, `${where} item ${key} both grows and is fixed`);
@@ -2843,6 +2875,40 @@ export function readSpec(spec, declaration) {
       if (!Number.isFinite(Number(chrome[opacity]))) refuse(name, `the look opacity ${opacity} is no chrome number`);
       if (component.states.length > 0) refuse(name, "a countdown has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a countdown has no modifier");
+    } else if (kind === "viewFrame") {
+      onlyKeys(name, "the look", component.look, VIEW_FRAME_LOOK_KEYS);
+      const look = component.look;
+      const frameLength = (key, value) => {
+        if (!(value === "u-0" || (steps.has(value) && String(value).startsWith("u-")) || /^\d*\.?\d+px$/.test(chrome[value] ?? ""))) {
+          refuse(name, `the look ${key} ${value} is no step u- of the scale and no chrome length`);
+        }
+      };
+      // A view frame of no body lengths leaves the body to the page of the view, as a dialog draws its own card (F1987-71.46).
+      const lengths = ["top", "side", "bottom"].filter((key) => look[key] !== undefined);
+      if (lengths.length !== 0 && lengths.length !== 3) refuse(name, "the look of a view frame needs top, side and bottom together, or none of them");
+      if (lengths.length === 0 && look.card !== undefined) refuse(name, "a view frame of no body has no card");
+      for (const key of lengths) {
+        // A top of measured is the bottom of the head, which Place sets, and the chrome length before the first measure (F1987-71.45).
+        if (key === "top" && typeof look.top === "object" && look.top !== null) {
+          onlyKeys(name, "the look top", look.top, ["measured"]);
+          frameLength("top measured", look.top.measured);
+          continue;
+        }
+        frameLength(key, look[key]);
+      }
+      if (look.order !== "top" && !Object.hasOwn(LAYERS, look.order)) refuse(name, `the look order ${look.order} is not top or one of ${Object.keys(LAYERS).join(", ")}`);
+      if (look.head !== undefined) {
+        onlyKeys(name, "the look head", look.head, ["top", "side"]);
+        for (const key of ["top", "side"]) frameLength(`head ${key}`, look.head[key]);
+      }
+      if (look.dim !== undefined && !(/^\d*\.?\d+$/.test(chrome[look.dim] ?? "") && Number(chrome[look.dim]) <= 1)) refuse(name, `the look dim ${look.dim} is no chrome alpha`);
+      if (look.card !== undefined) {
+        onlyKeys(name, "the look card", look.card, VIEW_FRAME_CARD_KEYS);
+        for (const key of ["fill", "border"]) if (!tokens.has(look.card[key])) refuse(name, `the look card ${key} ${look.card[key]} is no theme token`);
+        if (!Array.isArray(look.card.corners) || look.card.corners.length !== 4) refuse(name, "the look card corners holds four corners");
+        for (const corner of look.card.corners) frameLength("card corners", corner);
+      }
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a view frame has no state and no modifier");
     } else if (kind === "document") {
       onlyKeys(name, "the look", component.look, DOCUMENT_LOOK_KEYS);
       const look = component.look;
@@ -4169,7 +4235,8 @@ function pageBreakpointDeclarations(look) {
     ...(look.grow === true ? ["flex:1 1 0", "min-width:0"] : []), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
     ...(look.width === undefined ? [] : [`width:${look.width === "fill" ? "var(--fill)" : length(look.width)}`]),
     ...(look.maxWidth === undefined ? [] : [`max-width:${look.maxWidth === "none" ? "none" : length(look.maxWidth)}`]),
-    ...(look.minHeight === undefined ? [] : [`min-height:${length(look.minHeight)}`])];
+    ...(look.minHeight === undefined ? [] : [`min-height:${length(look.minHeight)}`]),
+    ...(look.alignSelf === undefined ? [] : [`align-self:${SELF_ALIGNS[look.alignSelf].page}`])];
 }
 
 /** The mygo calls of the look of a range of breakpoints or of an item in it (F1987-31.09). */
@@ -4184,7 +4251,8 @@ function goBreakpointCalls(look, frame = false) {
     ...(look.width === undefined ? [] : [look.width === "fill" ? ".FillWidth()" : `.Width(${length(look.width)})`]),
     ...(look.maxWidth === undefined ? [] : [shareMetric(look.maxWidth) ? `.MaxWidthPercent(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.maxWidth)}, "%")))`
       : `.MaxWidth(${length(look.maxWidth)})`]),
-    ...(look.minHeight === undefined ? [] : [`.MinHeight(${length(look.minHeight)})`])];
+    ...(look.minHeight === undefined ? [] : [`.MinHeight(${length(look.minHeight)})`]),
+    ...(look.alignSelf === undefined ? [] : [`.AlignSelf(ui.${SELF_ALIGNS[look.alignSelf].mygo})`])];
 }
 
 /** The gpuikit calls of the look of a range of breakpoints or of an item in it, one call each (F1987-31.09). */
@@ -4199,7 +4267,8 @@ function rustBreakpointCalls(look, rowLength) {
     ...(look.width === undefined ? [] : [look.width === "fill" ? "w_full()" : `w(${length(look.width)})`]),
     ...(look.maxWidth === undefined ? [] : [shareMetric(look.maxWidth) ? `max_w(gpui_kit::relative(declarations().share(${JSON.stringify(look.maxWidth)})))`
       : `max_w(${length(look.maxWidth)})`]),
-    ...(look.minHeight === undefined ? [] : [`min_h(${length(look.minHeight)})`])];
+    ...(look.minHeight === undefined ? [] : [`min_h(${length(look.minHeight)})`]),
+    ...(look.alignSelf === undefined ? [] : [`${SELF_ALIGNS[look.alignSelf].gpuikit}()`])];
 }
 
 /** The gpuikit calls that draw each range of the breakpoints of look on a row, or on its nested row of key: below holds the count of
@@ -4301,6 +4370,8 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "seat") return pageSeatFactory(component);
   if (component.parts.kind === "host") return pageHostFactory(component);
   if (component.parts.kind === "document") return pageDocumentFactory(component);
+  if (component.parts.kind === "viewFrame") return pageViewFrameFactory(component);
+  if (component.parts.kind === "theme") return pageThemeFactory(component);
   if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipFactory(component);
   if (component.parts.kind === "gutter") return pageGutterFactory(component);
@@ -6550,6 +6621,81 @@ function rustSeat(component) {
 // settings, which each host reads; the line height, the colors and the focus ring are the look.
 
 /** The factory of a document on the page: none, the document is the page itself; the comment names the rules it writes. */
+/** The page function of a theme part: Apply sets the scheme and each theme token of the theme {scheme, tokens} on root (F1987-71.48). */
+function pageThemeFactory(component) {
+  return [
+    `/** Sets ${component.summary}, the theme {scheme, tokens} that the host sends, on root, the root element of a document, and returns root. */`,
+    `export function ${component.name}Apply(root, { scheme, tokens }) {`,
+    "  root.style.colorScheme = scheme;",
+    "  for (const [token, value] of Object.entries(tokens)) root.style.setProperty(token, value);",
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The z-index of the order of a view frame: top is the highest z-index of a page, over every layer of the page of the view. */
+const VIEW_FRAME_TOP = 2147483647;
+const viewFrameOrder = (order) => (order === "top" ? VIEW_FRAME_TOP : LAYERS[order]);
+/** The custom property of the measured top of a view frame, which its Place sets on the root. */
+const viewFrameTop = (component) => `--${component.targets.page.class}-top`;
+
+/**
+ * The page functions of a view frame: Element creates its host element, of the custom element name of its part and the class of its host,
+ * Apply marks the root of the document as the document of the frame, whose rules take over the body and the dim, and Place sets the top that
+ * the head measures on the root, for a top of measured (F1987-71.45).
+ */
+function pageViewFrameFactory(component) {
+  const cls = component.targets.page.class;
+  const measured = typeof component.look.top === "object";
+  return [
+    `/** Creates the host of ${component.summary}, the element ${component.parts.host} over the window, in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const el = doc.createElement(${JSON.stringify(component.parts.host)});`,
+    `  el.className = ${JSON.stringify(`${cls}__host`)};`,
+    "  return el;",
+    "}",
+    "",
+    `/** Marks root, the root element of the document of a view, as the document of ${component.summary}, or unmarks it while on is false, and returns root. */`,
+    `export function ${component.name}Apply(root, on = true) {`,
+    `  root.classList.toggle(${JSON.stringify(cls)}, on);`,
+    "  return root;",
+    "}",
+    ...(measured ? ["",
+      `/** Sets on root the top of the body of ${component.summary} in px, the bottom of its head that the caller measures, or clears it for null and returns root. */`,
+      `export function ${component.name}Place(root, { top = null } = {}) {`,
+      `  if (top === null) root.style.removeProperty(${JSON.stringify(viewFrameTop(component))});`,
+      `  else root.style.setProperty(${JSON.stringify(viewFrameTop(component))}, \`\${top}px\`);`,
+      "  return root;",
+      "}"] : []),
+  ].join("\n");
+}
+
+/**
+ * The rules of a view frame: its host over the window at its order, inset by the head look of a modal, the body of the marked document inset
+ * by its top, its sides and its bottom, the dim of the window behind it and the card of the body. The page of a plugin is no part of the spec
+ * and may style its body and its root, so the rules of the frame are important (F1987-71.45).
+ */
+function pageViewFrameRules(component) {
+  const { top, side, bottom, order, dim, card, head } = component.look;
+  const root = `:root.${component.targets.page.class}`;
+  const length = (value) => (value === "u-0" ? "0" : `var(--${value})`);
+  const topLength = typeof top === "object" ? `var(${viewFrameTop(component)}, ${length(top.measured)})` : length(top);
+  const body = ["position:fixed", "box-sizing:border-box", "margin:0", "width:auto", "height:auto", `top:${topLength}`, `left:${length(side)}`,
+    `right:${length(side)}`, `bottom:${length(bottom)}`, "overflow:hidden",
+    ...(card === undefined ? [] : [`background:${cssColor(card.fill)}`, `border:var(--bw) solid ${cssColor(card.border)}`, "border-top:0",
+      // The card is the containing block of a fixed element of the page of the view, which stays inside the card.
+      `border-radius:${card.corners.map(length).join(" ")}`, "transform:translateZ(0)"])];
+  const important = (list) => list.map((each) => `${each} !important`).join(";");
+  const at = head === undefined ? ["top:0", "left:0", "right:0"] : [`top:${length(head.top)}`, `left:${length(head.side)}`, `right:${length(head.side)}`];
+  return [
+    `.${component.targets.page.class}__host{${["position:fixed", "display:block", `z-index:${viewFrameOrder(order)}`, ...at].join(";")}}`,
+    // The host takes no style that it inherits from the page of the view, so the head draws only the rules of the kit inside it.
+    `:host(.${component.targets.page.class}__host){all:initial;display:block}`,
+    ...(dim === undefined ? [] : [`${root}{${important([`background:rgb(0 0 0 / var(--${dim}))`])}}`]),
+    ...(top === undefined ? [] : [`${root} body{${important(body)}}`]),
+  ].join("\n");
+}
+
 function pageDocumentFactory(component) {
   return `// ${component.name} is ${component.summary}: the document of the page itself, whose rules the stylesheet holds; it has no factory.`;
 }
@@ -10249,12 +10395,12 @@ function pageFieldFactory(component) {
   ];
   if (rows === undefined) lines.push(`  el.type = ${type};`);
   else {
-    // A field of lines shows at least one row and is never secret; it stays as high as its content (fitLines) up to its maxRows, past
+    // A field of lines shows at least one row and is never secret; it stays as high as its content (its Fit) up to its maxRows, past
     // which it scrolls (F1987-6.39).
     lines.push(`  if (${rows} !== null) {`, ...(secret === undefined ? [] : [`    if (${secret}) throw new Error(${JSON.stringify(`${component.name}: a secret field is one line`)});`]),
       `    if (!Number.isInteger(${rows}) || ${rows} < 1) throw new Error(\`${component.name}: a field of lines shows at least 1 row, not \${String(${rows})}\`);`,
       `    el.rows = ${rows};`, ...(most === undefined ? [] : [`    if (${most} !== null) el.style.setProperty("--rows-most", String(Math.max(${most}, ${rows})));`]),
-      "    fitLines(doc, el);", `  } else el.type = ${type};`);
+      `    ${component.name}Fit(doc, el);`, `  } else el.type = ${type};`);
   }
   lines.push(...pageMarks(component));
   if (kit === undefined) lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
@@ -10271,7 +10417,49 @@ function pageFieldFactory(component) {
     lines.push(placeholder.optional ? `  if (${placeholder.name} !== null) el.placeholder = ${placeholder.name};` : `  el.placeholder = ${placeholder.name};`);
   }
   lines.push(`  el.value = ${value};`, "  return el;", "}");
+  if (rows !== undefined) lines.push("", ...pageFieldFit(component));
   return lines.join("\n");
+}
+
+/**
+ * The fit of a field of lines on the page, <name>Fit: the field stays at least as high as its content, so it never scrolls and draws one
+ * resize handle (docs/spec/settings.md#controls). The least height follows the content at each input and after each change of the
+ * width, which changes the wrap of the lines; the handle makes the field taller and never shorter than its content. The fit after a
+ * change of the width runs in the next frame, so the change of the height that it makes is not a change inside the observation of the
+ * width. A maximum height caps the fit, past which the field scrolls. An empty field fits its placeholder, so a hint longer than its rows
+ * shows whole at any width (F2150.1). The fit is of the field part, so it stands in the block of its component (F1987-71.49).
+ */
+function pageFieldFit(component) {
+  return [
+    `/** Keeps input, a field of lines of ${component.name} in doc, at least as high as its content, up to its maximum height. */`,
+    `function ${component.name}Fit(doc, input) {`,
+    "  const view = doc.defaultView;",
+    "  const fit = () => {",
+    "    const kept = input.style.height;",
+    '    input.style.minHeight = "0px";',
+    '    input.style.height = "0px";',
+    "    // An empty field holds its whole placeholder, wrapped at its width as a textarea wraps it: it measures the placeholder as its value.",
+    '    const hint = input.value === "" && input.placeholder !== "";',
+    "    if (hint) input.value = input.placeholder;",
+    "    const content = input.scrollHeight;",
+    '    if (hint) input.value = "";',
+    "    input.style.height = kept;",
+    "    // A field of a maximum height (the maxRows of a TextArea) stops growing there and scrolls its content.",
+    "    const edges = input.offsetHeight - input.clientHeight;",
+    "    const most = Number.parseFloat(view.getComputedStyle(input).maxHeight);",
+    "    const fits = Number.isFinite(most) ? Math.min(content + edges, most) : content + edges;",
+    "    input.style.minHeight = `${fits}px`;",
+    '    input.style.overflowY = fits < content + edges ? "auto" : "";',
+    "  };",
+    '  input.addEventListener("input", fit);',
+    "  let width = null;",
+    "  new view.ResizeObserver(([entry]) => {",
+    "    if (entry.contentRect.width === width) return;",
+    "    width = entry.contentRect.width;",
+    "    view.requestAnimationFrame(fit);",
+    "  }).observe(input);",
+    "}",
+  ];
 }
 
 /**
@@ -10638,6 +10826,8 @@ function pagePartRulesOf(component) {
   if (component.parts.kind === "seat") return pageSeatRules(component);
   if (component.parts.kind === "host") return `.${component.targets.page.class}{position:absolute;inset:0;overflow:hidden}`;
   if (component.parts.kind === "document") return pageDocumentRules(component);
+  if (component.parts.kind === "viewFrame") return pageViewFrameRules(component);
+  if (component.parts.kind === "theme") return "";
   if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipRules(component);
   if (component.parts.kind === "gutter") return pageGutterRules(component);
@@ -11430,7 +11620,7 @@ function goField(component) {
   chain += flagStates(component).map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
   // An empty field of lines is as many lines high as its whole placeholder wraps into at the width of its content, up to its most rows,
-  // as the page fits it (fitLines, F2150.1): mygo wraps the placeholder of a text area but sizes the area by its value only.
+  // as the page fits it (the Fit of the field, F2150.1): mygo wraps the placeholder of a text area but sizes the area by its value only.
   if (several !== undefined && placeholder !== undefined) {
     // The edge of the field across it: its padding and its border on both sides.
     const [, right, , left] = paddingSides(look.padding ?? ["u-0"]);
@@ -12263,6 +12453,23 @@ function goChildLines(component, child, indent, context) {
     const { turn } = child.look;
     if (turn === undefined) return [`${indent}${drawn}`];
     return [`${indent}${child.icon}Icon := ${drawn}\n${indent}if ${flagOf(component, turn.state).name} {\n${indent}\t${child.icon}Icon.Rotate(${turn.angle})\n${indent}}`];
+  }
+  // A slot of a key draws the parts of the caller in a holder of the key, made in the look of the range that the width of the row is
+  // in, as a nested row is (F1987-71.49).
+  if (child.kind === "slot" && child.key !== undefined) {
+    const base = { ...(child.look ?? {}) };
+    const local = `${child.key}Row`;
+    const made = (item) => {
+      const look = { ...base };
+      if (item?.fixed === true) delete look.grow;
+      if (item?.grow === true) look.grow = true;
+      return `ui.Row(c)${look.grow === true ? ".Grow(1).Basis(0).MinWidth(0)" : ""}${item === undefined ? "" : goBreakpointCalls({ ...item, grow: undefined, justify: undefined }, framed).join("")}`
+        + `${item?.justify === undefined ? "" : `.Justify(${JUSTIFIES[item.justify].mygo})`}`;
+    };
+    const ranges = breakpointRanges(component.look ?? {}).filter((range) => range.look.items?.[child.key] !== undefined);
+    if (ranges.length === 0) return [`${indent}${made(undefined)}.Children(${child.children})`];
+    const branches = ranges.map((range) => `if width > 0 && width < s.step(${JSON.stringify(range.below)}) {\n${indent}\t${local} = ${made(range.look.items[child.key])}\n${indent}}`);
+    return [`${indent}var ${local} ui.Element`, `${indent}${branches.join(" else ")} else {\n${indent}\t${local} = ${made(undefined)}\n${indent}}`, `${indent}${local}.Children(${child.children})`];
   }
   if (child.kind === "slot") return [`${indent}${child.children}()`];
   if (child.kind === "row") {
@@ -15181,6 +15388,16 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
 
 /** The call that adds a nested part to its row in gpuikit: .children of the parts of a slot, else .child of its expression. */
 function rustRowChildCall(component, child, indent, rowLength, ids = []) {
+  // A slot of a key draws the parts of the caller in a holder of the key, which each range of the breakpoints changes (F1987-71.49); an
+  // item that is fixed drops the growth of the slot in its range, basis and all, as the page sets flex 0 0 auto.
+  if (child.kind === "slot" && child.key !== undefined) {
+    const ranges = breakpointRanges(component.look ?? {});
+    const fixedAt = ranges.flatMap((range, at) => (range.look.items?.[child.key]?.fixed === true ? [ranges.length - at] : []));
+    const grow = child.look?.grow !== true ? [] : fixedAt.length === 0 ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()"]
+      : [`.when(![${fixedAt.join(", ")}].contains(&below), |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0())`];
+    const calls = [".flex()", ...grow, ...rustBreakpointWhens(component.look ?? {}, rowLength, child.key), `.children(self.${rustSnake(child.children)})`];
+    return [".child(", "    div()", ...calls.map((call) => `        ${call}`), ")"];
+  }
   if (child.kind === "slot") return [`.children(self.${rustSnake(child.children)})`];
   const expr = rustRowChild(component, child, indent + 4, rowLength, [], ids);
   if (expr.length === 1 && indent + `.child(${expr[0]})`.length <= 100) return [`.child(${expr[0]})`];
@@ -17057,6 +17274,11 @@ function pluginDraw(component) {
   }
   // A range draws the page factory of its options, as a field does.
   if (component.parts.kind === "field" || component.parts.kind === "range") return pluginFieldDraw(component);
+  // A row of slots only draws no box of its own around a slot on the page, so the element holds every child in one slot, and the
+  // child that the caller sets in a keyed slot is named by its class (F1987-71.49).
+  if (component.parts.kind === "row" && (rowChildren(component) ?? []).length > 0 && rowChildren(component).every((child) => child.kind === "slot")) {
+    return [`    const root = ${factory}(doc);`, `    root.append(doc.createElement("slot"));`, "    return root;"];
+  }
   if (component.parts.kind === "row" && rowChildren(component) !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no row of nested parts yet`);
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot; its flags and its label are the options of the page factory, a row of a

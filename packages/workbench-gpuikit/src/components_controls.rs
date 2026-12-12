@@ -3634,15 +3634,19 @@ pub struct ControlsChoiceRow {
     top_line: Pixels,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    body: Vec<gpui_kit::AnyElement>,
+    place: SharedString,
 }
 
 impl ControlsChoiceRow {
     /// new returns one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice.
-    pub fn new(top_line: Pixels, look: FrameLook) -> Self {
+    pub fn new(place: impl Into<SharedString>, top_line: Pixels, look: FrameLook) -> Self {
         Self {
             top_line,
             look: look.unframed(),
             children: Vec::new(),
+            body: Vec::new(),
+            place: place.into(),
         }
     }
 
@@ -3650,6 +3654,12 @@ impl ControlsChoiceRow {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// body adds part as the next part of the body of the row.
+    pub fn body(mut self, part: impl IntoElement) -> Self {
+        self.body.push(part.into_any_element());
         self
     }
 
@@ -3676,7 +3686,17 @@ impl ParentElement for ControlsChoiceRow {
 }
 
 impl RenderOnce for ControlsChoiceRow {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let steps = [
+            self.look.step("bp-row-narrow"),
+            self.look.step("bp-row-stack"),
+        ];
+        let measured = window.use_keyed_state(
+            ElementId::Name(format!("controlsChoiceRow.below.{}", self.place).into()),
+            cx,
+            |_, _| 0,
+        );
+        let below = *measured.read(cx);
         let p = self.look.palette;
         div()
             .flex()
@@ -3690,6 +3710,51 @@ impl RenderOnce for ControlsChoiceRow {
             .w_full()
             .border_t(self.top_line)
             .border_color(p.rule)
+            .when(below == 2, |row| row.flex_col())
+            .when(below == 2, |row| row.items_start())
+            .when(below == 2, |row| row.gap(self.look.step("u-4")))
+            .when(below == 2, |row| row.pt(self.look.step("u-4")))
+            .when(below == 2, |row| row.pr(self.look.step("u-6")))
+            .when(below == 2, |row| row.pb(self.look.step("u-4")))
+            .when(below == 2, |row| row.pl(self.look.step("u-6")))
+            .when(below == 2, |row| row.min_h(gpui_kit::px(0.)))
+            .when(below == 1, |row| row.gap(self.look.step("u-6")))
+            .when(below == 1, |row| row.pt(self.look.step("u-2")))
+            .when(below == 1, |row| row.pr(self.look.step("u-6")))
+            .when(below == 1, |row| row.pb(self.look.step("u-2")))
+            .when(below == 1, |row| row.pl(self.look.step("u-6")))
+            .when(below == 1, |row| row.min_h(gpui_kit::px(0.)))
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, _, cx| {
+                        let width = bounds.size.width;
+                        let next = steps
+                            .iter()
+                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
+                            .count();
+                        measured.update(cx, |below, cx| {
+                            if *below != next {
+                                *below = next;
+                                cx.notify();
+                            }
+                        });
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
+            .child(
+                div()
+                    .flex()
+                    .when(![2].contains(&below), |row| {
+                        row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0()
+                    })
+                    .when(below == 2, |row| row.flex_none())
+                    .when(below == 2, |row| row.self_stretch())
+                    .children(self.body),
+            )
             .children(self.children)
     }
 }

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { modalStart, openView, turn } from "../testing.js";
+import { FRAMES_STYLE } from "../ui-frames-style.js";
 
 const SURFACE = "dialog/main/probe/@modal-1";
 const fixtures = (ran, extra = {}) => ({
@@ -57,7 +58,16 @@ test("a modal view draws the head of the modal from core.modals and core.grid ab
   }
   assert.ok(!options.some((option) => option.includes("카드: zsh")), "the places offer the card of the place as another card");
   assert.equal(options.filter((option) => option.startsWith("카드:")).length, 1, `the places offer a sidebar or an unnamed card: ${options.join(" | ")}`);
-  assert.equal(view.window.document.documentElement.style.backgroundColor, "rgba(0, 0, 0, 0.5)");
+  // The dim is the rule of the generated modalFrame below, and no inline color of the root; a modal is no plain dialog frame.
+  assert.equal(view.window.document.documentElement.style.backgroundColor, "");
+  assert.equal(view.window.document.documentElement.classList.contains("sok-dialog"), false);
+  // The root is the document of the modal frame (modalFrame of docs/spec/components/frames.json): the window dimmed at scrim-alpha and the
+  // body a card below the head, whose top Place sets from the bottom of the head.
+  const root = view.window.document.documentElement;
+  assert.ok(root.classList.contains("sok-modal"), "the root is not marked as the document of the modal frame");
+  assert.match(root.style.getPropertyValue("--sok-modal-top"), /^\d+px$/);
+  assert.match(FRAMES_STYLE, /:root\.sok-modal \{\n {2}background: rgb\(0 0 0 \/ var\(--scrim-alpha\)\) !important;/);
+  assert.match(FRAMES_STYLE, /:root\.sok-modal body \{[^}]*top: var\(--sok-modal-top, var\(--set-card-top\)\) !important;/);
   await view.close();
 });
 

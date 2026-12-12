@@ -1233,17 +1233,25 @@ test("runtime.dialog.close sends the close call with its result, and an absent r
   await bare;
 });
 
-test("the page of a dialog surface has the backdrop on its root", (t) => {
+// The backdrop of a dialog is the generated dialogFrame of docs/spec/components/frames.json: the bridge marks the root of the document of the
+// dialog and installs the stylesheet of the frames, whose rule dims the window at the chrome alpha scrim-alpha (F1987-71.46).
+test("the page of a dialog surface has the backdrop on its root", async (t) => {
+  const { FRAMES_STYLE } = await import("../ui-frames-style.js");
   setup(t);
   surfaceStart({ surface: "probe-dialog", params: null, declarations: {}, section: null, dialog: { name: "edit", opener: "probe-tab" } });
   createViewBridge({ handler: viewHandler(() => {}), report: () => {} });
-  assert.equal(globalThis.window.document.documentElement.style.backgroundColor, "rgba(0, 0, 0, 0.5)");
+  const doc = globalThis.window.document;
+  assert.ok(doc.documentElement.classList.contains("sok-dialog"), "the root is not marked as the document of the dialog frame");
+  assert.equal(doc.documentElement.style.backgroundColor, "", "the backdrop is set by hand on the root");
+  assert.ok([...doc.querySelectorAll("style.sok-frame-sheet")].some((sheet) => sheet.textContent === FRAMES_STYLE), "the frames stylesheet is not installed");
+  assert.match(FRAMES_STYLE, /:root\.sok-dialog \{\n {2}background: rgb\(0 0 0 \/ var\(--scrim-alpha\)\) !important;/);
 });
 
 test("the page of a tab surface has no backdrop on its root", (t) => {
   setup(t);
   surfaceStart({ surface: "probe-tab", params: null, declarations: {}, section: null, dialog: null });
   createViewBridge({ handler: viewHandler(() => {}), report: () => {} });
+  assert.equal(globalThis.window.document.documentElement.classList.contains("sok-dialog"), false);
   assert.equal(globalThis.window.document.documentElement.style.backgroundColor, "");
 });
 
@@ -1258,14 +1266,10 @@ test("runtime.program.run with a signal sends the cancel of its view call when t
 });
 
 
-// The backdrop of a dialog is black at the chrome alpha scrim-alpha, the alpha of the scrim of core, which the kit carries beside the
-// stylesheet of the frames, so no color of the backdrop is written by hand (F1987-71.43).
-test("the backdrop of a dialog surface is black at the chrome alpha scrim-alpha", async (t) => {
-  const { SCRIM_ALPHA } = await import("../ui-frames-style.js");
+// The dim of the frames is the chrome alpha scrim-alpha of the scrim of core, which the stylesheet of the frames declares on the root of a
+// frame from the declaration (F1987-71.43, F1987-71.46).
+test("the alpha of the backdrop of the frames is the chrome alpha scrim-alpha", async () => {
+  const { FRAMES_STYLE } = await import("../ui-frames-style.js");
   const declared = JSON.parse(readFileSync(new URL("../workbench-declaration.json", import.meta.url), "utf8")).chrome["scrim-alpha"];
-  assert.equal(SCRIM_ALPHA, Number(declared));
-  setup(t);
-  surfaceStart({ surface: "probe-dialog", params: null, declarations: {}, section: null, dialog: { name: "edit", opener: "probe-tab" } });
-  createViewBridge({ handler: viewHandler(() => {}), report: () => {} });
-  assert.equal(globalThis.window.document.documentElement.style.backgroundColor, `rgba(0, 0, 0, ${SCRIM_ALPHA})`);
+  assert.ok(FRAMES_STYLE.includes(`--scrim-alpha: ${declared};`), "the stylesheet of the frames does not declare scrim-alpha");
 });

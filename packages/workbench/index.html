@@ -121,7 +121,7 @@ import { mountPlacedSections, onChoicesChange, restoreSection, unloadedSections,
 import { createHome } from "./home.js";
 import { createSettingsChip, screenOfWindow } from "./settings-chip.js";
 import { createSidebarEdges } from "./sidebar-edges.js";
-import { gripMetrics, installChromeMetrics, installRowWidthRules } from "./chrome-metrics.js";
+import { gripMetrics, installChromeMetrics } from "./chrome-metrics.js";
 import { chromeActElement, chromeSwitchElement, chromeToolSeparatorElement } from "./components-shell.js";
 import { createHomeStatusBar, createLayerStatusIcons, createWorkStatusBar } from "./components-bars.js";
 import { shortcutText } from "./settings-components.js";
@@ -129,7 +129,6 @@ import { shortcutText } from "./settings-components.js";
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
    that stops the start read every length of the stylesheets (chrome-metrics.js). */
 installChromeMetrics(document.documentElement);
-installRowWidthRules(document);
 installTokens(document.documentElement);
 
 /* Install the toast command before a failed startup can show a close control. */
