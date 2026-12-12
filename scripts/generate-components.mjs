@@ -238,7 +238,10 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document", "host"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document", "host", "viewFrame"]);
+// A view frame is the document of a view that a frame of the plugin kit takes over, the head of a layer or of a modal (F1987-71.45): its
+// host element over the window at a level, the body of the page inset from the window below the head, and for a modal the dim of the
+// window and the card of the body. Only the kit draws it, so it is of the family frames, and no native workbench writes it.
 // A host is the box of a native surface in its slot, which its host fills with the view of the surface id that its part names (F1987-62.01).
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
 // tools names the stage of the tools of a head (F1987-60.02): the classes of its tool row (row), of the menu button ⋯ that replaces it
@@ -260,6 +263,11 @@ const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows", "childre
 // color of the window (theme tokens), the line height of its text (a chrome number), and the focus ring of a control that the keyboard
 // focuses: its color (a theme token) and its width (a chrome length), drawn inside the edge of the control.
 const DOCUMENT_LOOK_KEYS = Object.freeze(["scheme", "fill", "color", "line", "focus", "ring"]);
+// The look of a view frame: the top, the sides and the bottom of the body (a step u- or a chrome length), the order of the host (a level of
+// LAYERS; level is the look key of a placed part, which a view frame is not), the dim of
+// the window (a chrome alpha) and the card of the body, its fill, its border and the radius of each corner (F1987-71.45).
+const VIEW_FRAME_LOOK_KEYS = Object.freeze(["top", "side", "bottom", "order", "dim", "card"]);
+const VIEW_FRAME_CARD_KEYS = Object.freeze(["fill", "border", "corners"]);
 // A gutter is the room of the stage around the plane: the stage pads the plane by its gap, the gap less the line of the stage, and by the
 // insets that put the plane on the device pixel grid; at the seam the plane stands at the line. The plane is the element of the role
 // group under every card (F1987-32.26).
@@ -1198,12 +1206,13 @@ export function readSpec(spec, declaration) {
     if (kind === "host" && (component.element !== null || component.role !== null)) refuse(name, "a host has no element name and no role");
     // A document is no element: it is the root of the window that holds every other part (F1987-49.01).
     if (kind === "document" && (component.element !== null || component.role !== null)) refuse(name, "a document has no element name and no role");
+    if (kind === "viewFrame" && (component.element !== null || component.role !== null)) refuse(name, "a view frame has no element name and no role");
     // An outline is no element: it draws a line over other elements and takes no pointer (F1987-32.12).
     if (kind === "outline" && (component.element !== null || component.role !== null)) refuse(name, "an outline has no element name and no role");
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box" || kind === "document" || kind === "host");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box" || kind === "document" || kind === "host" || kind === "viewFrame");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1574,6 +1583,11 @@ export function readSpec(spec, declaration) {
     } else if (kind === "document") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.params.length > 0) refuse(name, "a document takes no parameter: it holds the window");
+    } else if (kind === "viewFrame") {
+      onlyKeys(name, "the part", component.parts, ["kind", "host"]);
+      if (component.family !== "frames") refuse(name, "a view frame is of the family frames, which only the plugin kit draws");
+      if (!/^sok-[a-z]+(-[a-z]+)+$/.test(component.parts.host ?? "")) refuse(name, `the host ${component.parts.host} is no name of a custom element sok-<name>`);
+      if (component.params.length > 0) refuse(name, "a view frame takes no parameter: it holds the document of the view");
     } else if (kind === "host") {
       onlyKeys(name, "the part", component.parts, ["kind", "surface"]);
       if (component.params.length !== 1 || component.params[0].kind !== "text" || component.parts.surface !== component.params[0].name) {
@@ -2832,6 +2846,27 @@ export function readSpec(spec, declaration) {
       if (!Number.isFinite(Number(chrome[opacity]))) refuse(name, `the look opacity ${opacity} is no chrome number`);
       if (component.states.length > 0) refuse(name, "a countdown has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a countdown has no modifier");
+    } else if (kind === "viewFrame") {
+      onlyKeys(name, "the look", component.look, VIEW_FRAME_LOOK_KEYS);
+      const look = component.look;
+      const frameLength = (key, value) => {
+        if (!(value === "u-0" || (steps.has(value) && String(value).startsWith("u-")) || /^\d*\.?\d+px$/.test(chrome[value] ?? ""))) {
+          refuse(name, `the look ${key} ${value} is no step u- of the scale and no chrome length`);
+        }
+      };
+      for (const key of ["top", "side", "bottom"]) {
+        if (look[key] === undefined) refuse(name, `the look of a view frame needs ${key}`);
+        frameLength(key, look[key]);
+      }
+      if (!Object.hasOwn(LAYERS, look.order)) refuse(name, `the look order ${look.order} is not one of ${Object.keys(LAYERS).join(", ")}`);
+      if (look.dim !== undefined && !(/^\d*\.?\d+$/.test(chrome[look.dim] ?? "") && Number(chrome[look.dim]) <= 1)) refuse(name, `the look dim ${look.dim} is no chrome alpha`);
+      if (look.card !== undefined) {
+        onlyKeys(name, "the look card", look.card, VIEW_FRAME_CARD_KEYS);
+        for (const key of ["fill", "border"]) if (!tokens.has(look.card[key])) refuse(name, `the look card ${key} ${look.card[key]} is no theme token`);
+        if (!Array.isArray(look.card.corners) || look.card.corners.length !== 4) refuse(name, "the look card corners holds four corners");
+        for (const corner of look.card.corners) frameLength("card corners", corner);
+      }
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a view frame has no state and no modifier");
     } else if (kind === "document") {
       onlyKeys(name, "the look", component.look, DOCUMENT_LOOK_KEYS);
       const look = component.look;
@@ -4287,6 +4322,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "seat") return pageSeatFactory(component);
   if (component.parts.kind === "host") return pageHostFactory(component);
   if (component.parts.kind === "document") return pageDocumentFactory(component);
+  if (component.parts.kind === "viewFrame") return pageViewFrameFactory(component);
   if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipFactory(component);
   if (component.parts.kind === "gutter") return pageGutterFactory(component);
@@ -6536,6 +6572,46 @@ function rustSeat(component) {
 // settings, which each host reads; the line height, the colors and the focus ring are the look.
 
 /** The factory of a document on the page: none, the document is the page itself; the comment names the rules it writes. */
+/**
+ * The page functions of a view frame: Element creates its host element, of the custom element name of its part, and Apply marks the root
+ * of the document as the document of the frame, whose rules take over the body and the dim (F1987-71.45).
+ */
+function pageViewFrameFactory(component) {
+  const cls = component.targets.page.class;
+  return [
+    `/** Creates the host of ${component.summary}, the element ${component.parts.host} over the window, in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  return doc.createElement(${JSON.stringify(component.parts.host)});`,
+    "}",
+    "",
+    `/** Marks root, the root element of the document of a view, as the document of ${component.summary}, or unmarks it while on is false, and returns root. */`,
+    `export function ${component.name}Apply(root, on = true) {`,
+    `  root.classList.toggle(${JSON.stringify(cls)}, on);`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a view frame: its host over the window at its order, the body of the marked document inset by its top, its sides and its
+ * bottom, the dim of the window behind it and the card of the body. The rules of the frame stand over any rule of the page of the view,
+ * which a plugin writes, so the body takes the specificity of the marked root and the class (F1987-71.45).
+ */
+function pageViewFrameRules(component) {
+  const { top, side, bottom, order, dim, card } = component.look;
+  const root = `:root.${component.targets.page.class}`;
+  const length = (value) => (value === "u-0" ? "0" : `var(--${value})`);
+  const body = ["position:fixed", "box-sizing:border-box", "margin:0", "width:auto", "height:auto", `top:${length(top)}`, `left:${length(side)}`,
+    `right:${length(side)}`, `bottom:${length(bottom)}`, "overflow:hidden",
+    ...(card === undefined ? [] : [`background:${cssColor(card.fill)}`, `border:var(--bw) solid ${cssColor(card.border)}`, "border-top:0",
+      `border-radius:${card.corners.map(length).join(" ")}`])];
+  return [
+    `${component.parts.host}{position:fixed;display:block;z-index:${LAYERS[order]};top:0;left:0;right:0}`,
+    ...(dim === undefined ? [] : [`${root}{background:rgb(0 0 0 / var(--${dim}))}`]),
+    `${root} body{${body.join(";")}}`,
+  ].join("\n");
+}
+
 function pageDocumentFactory(component) {
   return `// ${component.name} is ${component.summary}: the document of the page itself, whose rules the stylesheet holds; it has no factory.`;
 }
@@ -10603,6 +10679,7 @@ function pagePartRulesOf(component) {
   if (component.parts.kind === "seat") return pageSeatRules(component);
   if (component.parts.kind === "host") return `.${component.targets.page.class}{position:absolute;inset:0;overflow:hidden}`;
   if (component.parts.kind === "document") return pageDocumentRules(component);
+  if (component.parts.kind === "viewFrame") return pageViewFrameRules(component);
   if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipRules(component);
   if (component.parts.kind === "gutter") return pageGutterRules(component);

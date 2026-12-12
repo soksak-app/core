@@ -69,15 +69,18 @@ const viewFrame = (look) => ({ name: "probeFrame", family: "frames", summary: "a
   parts: { kind: "viewFrame", host: "sok-probe-frame" }, look, states: [], behaviors: [], targets: { page: { class: "sok-probe" } } });
 
 test("a view frame writes its host over the window, the body inset below the head and the dim of a modal", () => {
-  const css = write("page", "css")(read(viewFrame({ top: "layer-head-h", side: "u-0", bottom: "u-0", level: "modal" })));
+  const css = write("page", "css")(read(viewFrame({ top: "layer-head-h", side: "u-0", bottom: "u-0", order: "modal" })));
   assert.match(css, /^sok-probe-frame\{position:fixed;display:block;z-index:200;top:0;left:0;right:0\}$/m);
   assert.match(css, /^:root\.sok-probe body\{position:fixed;box-sizing:border-box;margin:0;width:auto;height:auto;top:var\(--layer-head-h\);left:0;right:0;bottom:0;overflow:hidden\}$/m);
   assert.doesNotMatch(css, /^:root\.sok-probe\{background/m);
-  const modal = write("page", "css")(read(viewFrame({ top: "set-card-top", side: "u-8", bottom: "u-8", level: "modal", dim: "scrim-alpha",
+  const modal = write("page", "css")(read(viewFrame({ top: "set-card-top", side: "u-8", bottom: "u-8", order: "modal", dim: "scrim-alpha",
     card: { fill: "bg", border: "edge", corners: ["u-0", "u-0", "set-box-r", "set-box-r"] } })));
   assert.match(modal, /^:root\.sok-probe\{background:rgb\(0 0 0 \/ var\(--scrim-alpha\)\)\}$/m);
   assert.match(modal, /left:var\(--u-8\);right:var\(--u-8\);bottom:var\(--u-8\);overflow:hidden;background:var\(--bg\);border:var\(--bw\) solid var\(--edge\);border-top:0;border-radius:0 0 var\(--set-box-r\) var\(--set-box-r\)\}$/m);
-  assert.equal(write("page", "js")(read(viewFrame({ top: "u-0", side: "u-0", bottom: "u-0", level: "modal" }))).includes("export function probeFrameApply(root)"), true);
-  assert.throws(() => read({ ...viewFrame({ top: "u-0", side: "u-0", bottom: "u-0", level: "modal" }), family: "menu" }), /a view frame is of the family frames/);
-  assert.throws(() => read(viewFrame({ top: "fg", side: "u-0", bottom: "u-0", level: "modal" })), /the look top fg is no step u- of the scale and no chrome length/);
+  // Apply marks the root of the document of the view, and unmarks it when the frame leaves, so the body of a tab is the body again.
+  const js = write("page", "js")(read(viewFrame({ top: "u-0", side: "u-0", bottom: "u-0", order: "modal" })));
+  assert.match(js, /export function probeFrameElement\(doc\) \{\n {2}return doc\.createElement\("sok-probe-frame"\);/);
+  assert.match(js, /export function probeFrameApply\(root, on = true\) \{\n {2}root\.classList\.toggle\("sok-probe", on\);/);
+  assert.throws(() => read({ ...viewFrame({ top: "u-0", side: "u-0", bottom: "u-0", order: "modal" }), family: "menu" }), /a view frame is of the family frames/);
+  assert.throws(() => read(viewFrame({ top: "fg", side: "u-0", bottom: "u-0", order: "modal" })), /the look top fg is no step u- of the scale and no chrome length/);
 });
