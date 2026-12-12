@@ -266,7 +266,7 @@ const DOCUMENT_LOOK_KEYS = Object.freeze(["scheme", "fill", "color", "line", "fo
 // The look of a view frame: the top, the sides and the bottom of the body (a step u- or a chrome length), the order of the host (a level of
 // LAYERS; level is the look key of a placed part, which a view frame is not), the dim of
 // the window (a chrome alpha) and the card of the body, its fill, its border and the radius of each corner (F1987-71.45).
-const VIEW_FRAME_LOOK_KEYS = Object.freeze(["top", "side", "bottom", "order", "dim", "card"]);
+const VIEW_FRAME_LOOK_KEYS = Object.freeze(["top", "side", "bottom", "order", "dim", "card", "head"]);
 const VIEW_FRAME_CARD_KEYS = Object.freeze(["fill", "border", "corners"]);
 // A gutter is the room of the stage around the plane: the stage pads the plane by its gap, the gap less the line of the stage, and by the
 // insets that put the plane on the device pixel grid; at the seam the plane stands at the line. The plane is the element of the role
@@ -2856,9 +2856,19 @@ export function readSpec(spec, declaration) {
       };
       for (const key of ["top", "side", "bottom"]) {
         if (look[key] === undefined) refuse(name, `the look of a view frame needs ${key}`);
+        // A top of measured is the bottom of the head, which Place sets, and the chrome length before the first measure (F1987-71.45).
+        if (key === "top" && typeof look.top === "object" && look.top !== null) {
+          onlyKeys(name, "the look top", look.top, ["measured"]);
+          frameLength("top measured", look.top.measured);
+          continue;
+        }
         frameLength(key, look[key]);
       }
-      if (!Object.hasOwn(LAYERS, look.order)) refuse(name, `the look order ${look.order} is not one of ${Object.keys(LAYERS).join(", ")}`);
+      if (look.order !== "top" && !Object.hasOwn(LAYERS, look.order)) refuse(name, `the look order ${look.order} is not top or one of ${Object.keys(LAYERS).join(", ")}`);
+      if (look.head !== undefined) {
+        onlyKeys(name, "the look head", look.head, ["top", "side"]);
+        for (const key of ["top", "side"]) frameLength(`head ${key}`, look.head[key]);
+      }
       if (look.dim !== undefined && !(/^\d*\.?\d+$/.test(chrome[look.dim] ?? "") && Number(chrome[look.dim]) <= 1)) refuse(name, `the look dim ${look.dim} is no chrome alpha`);
       if (look.card !== undefined) {
         onlyKeys(name, "the look card", look.card, VIEW_FRAME_CARD_KEYS);
@@ -6572,16 +6582,26 @@ function rustSeat(component) {
 // settings, which each host reads; the line height, the colors and the focus ring are the look.
 
 /** The factory of a document on the page: none, the document is the page itself; the comment names the rules it writes. */
+/** The z-index of the order of a view frame: top is the highest z-index of a page, over every layer of the page of the view. */
+const VIEW_FRAME_TOP = 2147483647;
+const viewFrameOrder = (order) => (order === "top" ? VIEW_FRAME_TOP : LAYERS[order]);
+/** The custom property of the measured top of a view frame, which its Place sets on the root. */
+const viewFrameTop = (component) => `--${component.targets.page.class}-top`;
+
 /**
- * The page functions of a view frame: Element creates its host element, of the custom element name of its part, and Apply marks the root
- * of the document as the document of the frame, whose rules take over the body and the dim (F1987-71.45).
+ * The page functions of a view frame: Element creates its host element, of the custom element name of its part and the class of its host,
+ * Apply marks the root of the document as the document of the frame, whose rules take over the body and the dim, and Place sets the top that
+ * the head measures on the root, for a top of measured (F1987-71.45).
  */
 function pageViewFrameFactory(component) {
   const cls = component.targets.page.class;
+  const measured = typeof component.look.top === "object";
   return [
     `/** Creates the host of ${component.summary}, the element ${component.parts.host} over the window, in the document doc and returns it. */`,
     `export function ${component.name}Element(doc) {`,
-    `  return doc.createElement(${JSON.stringify(component.parts.host)});`,
+    `  const el = doc.createElement(${JSON.stringify(component.parts.host)});`,
+    `  el.className = ${JSON.stringify(`${cls}__host`)};`,
+    "  return el;",
     "}",
     "",
     `/** Marks root, the root element of the document of a view, as the document of ${component.summary}, or unmarks it while on is false, and returns root. */`,
@@ -6589,27 +6609,37 @@ function pageViewFrameFactory(component) {
     `  root.classList.toggle(${JSON.stringify(cls)}, on);`,
     "  return root;",
     "}",
+    ...(measured ? ["",
+      `/** Sets on root the top of the body of ${component.summary} in px, the bottom of its head that the caller measures, or clears it for null and returns root. */`,
+      `export function ${component.name}Place(root, { top = null } = {}) {`,
+      `  if (top === null) root.style.removeProperty(${JSON.stringify(viewFrameTop(component))});`,
+      `  else root.style.setProperty(${JSON.stringify(viewFrameTop(component))}, \`\${top}px\`);`,
+      "  return root;",
+      "}"] : []),
   ].join("\n");
 }
 
 /**
- * The rules of a view frame: its host over the window at its order, the body of the marked document inset by its top, its sides and its
- * bottom, the dim of the window behind it and the card of the body. The rules of the frame stand over any rule of the page of the view,
- * which a plugin writes, so the body takes the specificity of the marked root and the class (F1987-71.45).
+ * The rules of a view frame: its host over the window at its order, inset by the head look of a modal, the body of the marked document inset
+ * by its top, its sides and its bottom, the dim of the window behind it and the card of the body. The page of a plugin is no part of the spec
+ * and may style its body and its root, so the rules of the frame are important (F1987-71.45).
  */
 function pageViewFrameRules(component) {
-  const { top, side, bottom, order, dim, card } = component.look;
+  const { top, side, bottom, order, dim, card, head } = component.look;
   const root = `:root.${component.targets.page.class}`;
   const length = (value) => (value === "u-0" ? "0" : `var(--${value})`);
-  const body = ["position:fixed", "box-sizing:border-box", "margin:0", "width:auto", "height:auto", `top:${length(top)}`, `left:${length(side)}`,
+  const topLength = typeof top === "object" ? `var(${viewFrameTop(component)}, ${length(top.measured)})` : length(top);
+  const body = ["position:fixed", "box-sizing:border-box", "margin:0", "width:auto", "height:auto", `top:${topLength}`, `left:${length(side)}`,
     `right:${length(side)}`, `bottom:${length(bottom)}`, "overflow:hidden",
     ...(card === undefined ? [] : [`background:${cssColor(card.fill)}`, `border:var(--bw) solid ${cssColor(card.border)}`, "border-top:0",
       // The card is the containing block of a fixed element of the page of the view, which stays inside the card.
       `border-radius:${card.corners.map(length).join(" ")}`, "transform:translateZ(0)"])];
+  const important = (list) => list.map((each) => `${each} !important`).join(";");
+  const at = head === undefined ? ["top:0", "left:0", "right:0"] : [`top:${length(head.top)}`, `left:${length(head.side)}`, `right:${length(head.side)}`];
   return [
-    `${component.parts.host}{position:fixed;display:block;z-index:${LAYERS[order]};top:0;left:0;right:0}`,
-    ...(dim === undefined ? [] : [`${root}{background:rgb(0 0 0 / var(--${dim}))}`]),
-    `${root} body{${body.join(";")}}`,
+    `.${component.targets.page.class}__host{${["position:fixed", "display:block", `z-index:${viewFrameOrder(order)}`, ...at].join(";")}}`,
+    ...(dim === undefined ? [] : [`${root}{${important([`background:rgb(0 0 0 / var(--${dim}))`])}}`]),
+    `${root} body{${important(body)}}`,
   ].join("\n");
 }
 
