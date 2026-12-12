@@ -95,7 +95,7 @@
         "modifiers": [{ "modifier": "tone", "value": "end", "look": { "background": "no-such-token" } }],
         "targets": { "page": { "class": "sample-tinted" } }
       },
-      "refusal": "the modifier tone background no-such-token is no theme token"
+      "refusal": "the modifier tone background color no-such-token is no color parameter and no theme token"
     }
   ]
 }
