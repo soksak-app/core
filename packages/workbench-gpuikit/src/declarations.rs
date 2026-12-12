@@ -170,12 +170,9 @@ fn text(file: &str, where_: &str, entry: &Value, name: &str) -> Result<String, S
     }
 }
 
-/// PLATFORM is the name of the platform of the build in `genericFonts`, the operating system names of Go (`darwin`, `linux`,
-/// `windows`), which every host of the workbench shares.
-const PLATFORM: &str = match std::env::consts::OS.as_bytes() {
-    b"macos" => "darwin",
-    _ => std::env::consts::OS,
-};
+// PLATFORM is the name of the platform of the build in `genericFonts`, the operating system names of Go (`darwin`, `linux`,
+// `windows`), which every host of the workbench shares; the platform module of each system states it.
+use crate::platform::PLATFORM;
 
 /// generic_fonts returns the table of the platform of the build from genericFonts, the table of `workbench.json` that names the
 /// family of each CSS generic family for each platform; a platform that it does not name has an empty table.

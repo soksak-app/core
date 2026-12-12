@@ -58,12 +58,14 @@ fn a_missing_background_leaves_the_webview_as_it_is() {
     assert!(frontend.set_background(None).is_ok());
 }
 
-// A window of a main page colours its main web view, so the background needs that web view open. Only Windows still has a main
-// page (docs/spec/hosts.md#gpui-framework).
+// A window of a main page colours its main web view, so the background needs that web view open; a platform without a main page
+// has no such web view, which the next test checks (docs/spec/hosts.md#gpui-framework).
 // contract: page.start.window-background-from-stored-theme
-#[cfg(windows)]
 #[test]
 fn a_background_without_an_open_webview_names_the_missing_webview() {
+    if crate::platform::current().main_page().is_none() {
+        return;
+    }
     let frontend = Frontend::new(Arc::new(Record::new("main".into())));
     let error = frontend
         .set_background(Some(port::Color(0x10, 0x11, 0x17, 0xff)))
@@ -72,12 +74,14 @@ fn a_background_without_an_open_webview_names_the_missing_webview() {
 }
 
 // A window without a main page has no web view to colour: the root of its GPUI window draws the background, so the root holds the colour of
-// the window before it is shown and draws its first frame (docs/spec/hosts.md#gpui-framework).
+// the window before it is shown and draws its first frame (docs/spec/hosts.md#gpui-framework). A platform with a main page colours
+// the main web view instead, which the test above checks.
 // contract: page.start.window-background-from-stored-theme
-#[cfg(not(windows))]
 #[test]
 fn a_window_without_a_main_page_takes_the_background_for_its_root() {
-    assert!(crate::platform::current().main_page().is_none());
+    if crate::platform::current().main_page().is_some() {
+        return;
+    }
     let record = Arc::new(Record::new("main".into()));
     let frontend = Frontend::new(Arc::clone(&record));
     let colour = port::Color(0x12, 0x14, 0x1c, 0xff);

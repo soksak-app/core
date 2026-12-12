@@ -225,5 +225,10 @@ path = "tests/settings_tab_commands_cases_test.rs"
 name = "grid_size_cases_test"
 path = "tests/grid_size_cases_test.rs"
 
+# The generic families of CSS that `genericFonts` declares for macOS; the target holds its test only on macOS.
+[[test]]
+name = "darwin_components_fonts_test"
+path = "tests/platform/darwin/components_fonts_test.rs"
+
 [lints]
 workspace = true

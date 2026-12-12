@@ -638,7 +638,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-gpuikit/src/declarations.rs", symbol: "fn generic_fonts(mut table: Map<String, Value>) -> Result<HashMap<String, String>, String> {" },
     ],
     tests: [
-      { file: "packages/workbench-gpuikit/tests/components_test.rs", id: "a_generic_family_takes_the_family_that_the_spec_declares_for_the_platform" },
+      { file: "packages/workbench-gpuikit/tests/platform/darwin/components_fonts_test.rs", id: "a_generic_family_takes_the_family_that_the_spec_declares_for_the_platform" },
       { file: "packages/workbench-gpuikit/tests/components_test.rs", id: "a_font_stack_takes_its_first_held_family_and_the_held_families_after_it" },
     ],
     expected: "A CSS generic family of a font stack takes the family that genericFonts of workbench.json names for the platform, so ui-monospace draws the system mono font on macOS as WebKit and mygo do, and a declared system font takes no fallbacks.",
@@ -8302,7 +8302,7 @@ const FEATURE_LINKS = [
       { file: "packages/native/src/platform/darwin/top_view.m", symbol: "if (!objc_getAssociatedObject(self, &layerKey)) return send(&parent, selector, point);" },
     ],
     tests: [
-      { file: "packages/host/rust/tests/top_view_test.rs", id: "an_observed_view_of_the_class_of_the_layer_keeps_its_hit_test" },
+      { file: "packages/host/rust/tests/platform/darwin/top_view_test.rs", id: "an_observed_view_of_the_class_of_the_layer_keeps_its_hit_test" },
     ],
     expected: "The hit test of the top layer of macOS takes only the adopted view, so another view of its runtime class, such as the tauri main web view that key-value observing put into the class of the layer web view, keeps its own hit test (F2158).",
     levels: ["unit"],
