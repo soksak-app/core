@@ -53,7 +53,7 @@ import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
-import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, onSpecLoad, specFieldSet, specLoadState, surfaceLeftOut } from "./surface-modules.js";
+import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, onSpecLoad, specElements, specFieldSet, specLoadState, surfaceLeftOut } from "./surface-modules.js";
 import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
@@ -1354,7 +1354,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
       const record = seated()?.surfaces.find((entry) => entry.id === surface);
       return record ? shift(record.applied, planeOrigin()) : null;
     },
-    elementPlace: overlayElementRect, elementInert: behindDialog, dialogRefusal, unloaded: (surface) => memory.unloaded(surface), background: holdsBackgroundSession, leftOut: surfaceLeftOut,
+    elementPlace: overlayElementRect, elementInert: behindDialog, specElements, dialogRefusal, unloaded: (surface) => memory.unloaded(surface), background: holdsBackgroundSession, leftOut: surfaceLeftOut,
     // The store of the workspace refreshes the core watches of a surface, because a role change of any window notifies it.
     onStoredChange: projects.onStoredWorkspaceChange,
     snapshotParts: () => ({
