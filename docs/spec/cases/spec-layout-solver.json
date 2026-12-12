@@ -548,7 +548,7 @@
       }
     },
     {
-      "name": "a fill inside a scroll grows past the scroll for a taller content",
+      "name": "a fill inside a scroll keeps the height of the scroll, its taller content overflows it",
       "seat": {
         "w": 240,
         "h": 400
@@ -619,6 +619,12 @@
           "content": 520
         },
         "section": {
+          "x": 0,
+          "y": 0,
+          "w": 240,
+          "h": 400
+        },
+        "body": {
           "x": 0,
           "y": 0,
           "w": 240,
