@@ -269,6 +269,15 @@ async function elementBoxes(s, name, window, surfaces) {
   return { boxes: [], reason: reason ?? "no surface" };
 }
 
+/** The surfaces whose elements a screen shows: the active tab of each card and each layer of core.grid (null on the project home) and each mounted section of core.sidebars. */
+export function surfacesOf(grid, sidebars) {
+  return [...new Set([
+    ...(grid?.cards ?? []).flatMap((card) => (card.tabs ?? []).filter((tab) => tab.active).map((tab) => tab.tab)),
+    ...(grid?.layers ?? []).map((layer) => layer.tab).filter(Boolean),
+    ...(sidebars ?? []).flatMap((bar) => bar.sections.filter((section) => section.mounted).map((section) => section.surfaceId)),
+  ])];
+}
+
 /** Measures the screen of one host: its capture, every element row and every text row, each with its colors. */
 export async function measureScreen({ host, config, app, window }, { folder }) {
   const { sok } = await applicationExecutables(app, host);
@@ -278,11 +287,7 @@ export async function measureScreen({ host, config, app, window }, { folder }) {
   const { scale } = await s.json("status", "host.window", "--window", window);
   const grid = await s.json("status", "core.grid", "--window", window);
   const sidebars = await s.json("status", "core.sidebars", "--window", window);
-  const surfaces = [...new Set([
-    ...grid.cards.flatMap((card) => (card.tabs ?? []).filter((tab) => tab.active).map((tab) => tab.tab)),
-    ...(grid.layers ?? []).map((layer) => layer.tab).filter(Boolean),
-    ...sidebars.flatMap((bar) => bar.sections.filter((section) => section.mounted).map((section) => section.surfaceId)),
-  ])];
+  const surfaces = surfacesOf(grid, sidebars);
   const exposures = await s.json("exposures", "--window", window);
   const names = [...new Set(exposures.element.map((e) => e.name))].sort();
   const rows = [];
