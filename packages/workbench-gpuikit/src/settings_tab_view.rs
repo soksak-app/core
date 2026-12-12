@@ -2466,6 +2466,7 @@ fn provided<'a>(
         .label(format!("{id} API 키"))
         .on_submit(Rc::new(move |_, window, cx| submit(window, cx)))
         .into_any_element();
+    // default: a provider account without a model mapping has no model rows.
     let rows = row["models"].as_array().cloned().unwrap_or_default();
     let models = rows
         .iter()
@@ -2482,7 +2483,9 @@ fn provided<'a>(
                 let (kept_alias, kept_model) = (alias, model);
                 Rc::new(move |typed: SharedString, _: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
                     let mut params = own.clone();
+                    // default: the field of the alias reports its typed text, and the row keeps the model of the record.
                     params["alias"] = json!(kept_alias.clone().unwrap_or_else(|| typed.to_string()));
+                    // default: the field of the model reports its typed text, and the row keeps the alias of the record.
                     params["model"] = json!(kept_model.clone().unwrap_or_else(|| typed.to_string()));
                     let ran = shell.update(cx, |shell, cx| {
                         shell.perform("core.accounts.model-set", &params, cx);

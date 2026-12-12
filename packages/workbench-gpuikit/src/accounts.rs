@@ -197,6 +197,7 @@ pub fn model_errors(models: &[Value], interface: &str) -> Vec<Option<&'static st
         .map(|row| {
             // default: rows passed the record check, which requires two texts.
             let alias = row["alias"].as_str().unwrap_or_default();
+            // default: as the alias, the record check requires the model as a text.
             let model = row["model"].as_str().unwrap_or_default();
             let error = if alias.is_empty() {
                 Some(MODEL_ALIAS_EMPTY)
@@ -426,11 +427,10 @@ impl Model {
 
     /// account_rows returns the entry of each account of plugin in the order of its records, as the status reports it.
     pub fn account_rows(&self, plugin: &str) -> Result<Vec<Value>, String> {
-        Ok(self
-            .account_records(plugin)?
+        self.account_records(plugin)?
             .iter()
             .map(|record| self.account_entry(plugin, record))
-            .collect())
+            .collect()
     }
 
     /// account_field runs `core.settings-tab.account-id {plugin, id}`, which keeps the typed identifier of the row New account of plugin, and
@@ -500,8 +500,8 @@ impl Model {
 
     /// account_entry returns the entry of the account record of plugin in the status: an account of a custom provider names its
     /// provider, its key state, null before its first read, and its mapping with the error of each row; an account of a kind holds null
-    /// for each.
-    fn account_entry(&self, plugin: &str, record: &Value) -> Value {
+    /// for each. A plugin that declares no accounts is refused with account_plugin's text.
+    fn account_entry(&self, plugin: &str, record: &Value) -> Result<Value, String> {
         // default: account records passed the record check, which requires a text id; the empty id is not reached.
         let id = record["id"].as_str().unwrap_or_default().to_string();
         let key = (plugin.to_string(), id.clone());
@@ -509,13 +509,12 @@ impl Model {
         let shown = self.accounts.shown.get(&key).cloned().unwrap_or_default();
         let state = shown
             .state
-            // default: | json!({"login": null|an account without a reported state reports no login, source, until or usage.
+            // default: an account without a reported state reports no login, source, until or usage.
             .unwrap_or_else(|| json!({"login": null, "source": null, "until": null, "usage": []}));
-        // default: a plugin whose records are read declares accounts; a record of a kind has no provider.
-        let provider = self
-            .account_plugin(plugin)
-            .ok()
-            .and_then(|declared| declared.provider(record["kind"].as_str().unwrap_or_default()).cloned());
+        // A record of a kind has no provider.
+        let declared = self.account_plugin(plugin)?;
+        // default: account records passed the record check, which requires a text kind.
+        let provider = declared.provider(record["kind"].as_str().unwrap_or_default()).cloned();
         let (key_state, models) = match &provider {
             None => (Value::Null, Value::Null),
             Some(provider) => {
@@ -535,7 +534,7 @@ impl Model {
                 (key, json!(models))
             }
         };
-        json!({
+        Ok(json!({
             "id": id,
             "kind": record["kind"],
             "provider": provider.map(|provider| provider.id),
@@ -547,7 +546,7 @@ impl Model {
             "usage": state["usage"],
             "running": self.accounts.logins.contains_key(&key),
             "error": shown.error,
-        })
+        }))
     }
 
     /// account_operation checks the command of an account list with params and returns the operation that it runs: the plugin
@@ -1096,9 +1095,9 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
 /// usage_line writes a usage entry `{label, used, resets}` of the state of an account as its line of the account row, `<label> <used>%`
 /// with `· <resets>` and the word of a reset when resets is not null, in zone ([accounts](../../../docs/spec/plugins.md#accounts)).
 pub fn usage_line(usage: &Value, zone: &jiff::tz::TimeZone) -> String {
-    // default: a usage entry passed read_status, whose label is a text.
     let mut line = format!(
         "{} {}%",
+        // default: a usage entry passed read_status, whose label is a text.
         usage["label"].as_str().unwrap_or_default(),
         usage["used"]
     );
@@ -1144,5 +1143,6 @@ fn instant(text: &str) -> Option<jiff::Timestamp> {
         Some((whole, fraction)) => format!("{whole}.{}", &fraction[..fraction.len().min(9)]),
         None => found[1].to_string(),
     };
+    // silent: a text of the form that jiff does not take, such as a day out of its month, is no instant, as is_instant tells.
     format!("{time}{}", &found[2]).parse::<jiff::Timestamp>().ok()
 }

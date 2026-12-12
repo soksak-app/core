@@ -1212,6 +1212,7 @@ fn check_provider_models(at: &str, interface_kind: &str, raw: &Value) -> Result<
         if let Some(reason) = reason {
             return Err(format!("{at} models row {}: {reason}", index + 1));
         }
+        // default: a row without an alias returned its reason above, so the alias is a text here.
         seen.insert(alias.unwrap_or_default().to_string());
     }
     Ok(())
@@ -1260,6 +1261,7 @@ fn check_account_providers(at: &str, raw: &Value, kinds: &BTreeSet<String>) -> R
             let Some(address) = base.strip_prefix("https://").or_else(|| base.strip_prefix("http://")) else {
                 return false;
             };
+            // default: an address without a slash is a host without a path.
             let (host, path) = address.split_once('/').unwrap_or((address, ""));
             !host.is_empty()
                 && !host.chars().any(char::is_whitespace)
@@ -1270,6 +1272,7 @@ fn check_account_providers(at: &str, raw: &Value, kinds: &BTreeSet<String>) -> R
             return Err(format!("{at} provider {id} base must be an http or https address without a trailing slash"));
         }
         if let Some(models) = provider.get("models") {
+            // default: a provider without an interface of a kind returned its error above, so the interface is a text here.
             check_provider_models(&format!("{at} provider {id}"), interface_kind.unwrap_or_default(), models)?;
         }
     }
