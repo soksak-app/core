@@ -73,8 +73,8 @@ test("the page appends the nested parts to the row in the order of the spec, and
   const css = writerOf("page", 1)(component);
   assert.match(css, /\.sample-rows__head\{display:flex;align-items:center;gap:var\(--u-2\);flex-wrap:wrap\}/);
   // A text of a row without a color of its own draws fg, as mygo and gpuikit draw it.
-  assert.match(css, /\.sample-rows__title\{font-family:var\(--ui-mono-font\);color:var\(--fg\)\}/);
-  assert.match(css, /\.sample-rows__kind\{color:var\(--muted\)\}/);
+  assert.match(css, /\.sample-rows__title\{font-family:var\(--ui-mono-font\);font-size:var\(--size\);font-weight:var\(--weight-regular\);line-height:var\(--line-height\);letter-spacing:var\(--letter-spacing\);color:var\(--fg\)\}/);
+  assert.match(css, /\.sample-rows__kind\{font-family:var\(--font\);font-size:var\(--size\);font-weight:var\(--weight-regular\);line-height:var\(--line-height\);letter-spacing:var\(--letter-spacing\);color:var\(--muted\)\}/);
 });
 
 test("mygo draws the nested parts in the row of the component, the slots of the caller in their rows", () => {
