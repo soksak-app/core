@@ -107,6 +107,7 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         "appearance" => return Ok(json!({"mode": "dark"})),
         "appUpdateState" => return Ok(json!({"version": "1.0.0", "available": null})),
         "syncSurfaces" => return Ok(json!({"ticket": 1, "placements": []})),
+        "workspace" if argument["kind"] == "tabFiles" => return Ok(json!([])),
         "workspace" => {}
         _ => return Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     }
