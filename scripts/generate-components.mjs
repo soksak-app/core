@@ -3999,7 +3999,9 @@ function readListFields(name, where, value) {
   if (!Array.isArray(value.fields) || value.fields.length === 0) refuse(name, `${where} is a list of no fields`);
   const seen = new Set();
   for (const field of value.fields) {
-    onlyKeys(name, `${where} field`, field, ["name", "kind"]);
+    // optional: a text that may be absent, which the caller gives as the empty text; a param of it alone is null while it is empty.
+    onlyKeys(name, `${where} field`, field, ["name", "kind", ...(field.kind === "text" ? ["optional"] : [])]);
+    if (field.optional !== undefined && field.optional !== true) refuse(name, `${where} field ${field.name} has optional ${field.optional}, not true`);
     if (typeof field.name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(field.name)) refuse(name, `${where} has the field ${field.name}`);
     if (!BAR_FIELD_KINDS.includes(field.kind)) refuse(name, `${where} field ${field.name} has the kind ${field.kind}`);
     if (seen.has(field.name)) refuse(name, `${where} field ${field.name} is declared twice`);
@@ -4049,8 +4051,12 @@ function readEachSlot(name, at, slot, of, list) {
   const press = of.behaviors.includes("press");
   const element = of.params.find((param) => param.kind === "element");
   const filled = of.params.filter((param) => param.kind !== "element");
+  // anchor: the part is the anchor of a menu that its command opens, which mygo records under its element name and its item, as
+  // s.anchored does for the buttons of a card head; the page and gpuikit find the anchor by its element and its key.
   onlyKeys(name, at, slot, ["part", "each", "mark", ...(element === undefined ? [] : ["name"]), ...filled.map((param) => param.name),
-    ...(press ? ["command", "params"] : [])]);
+    ...(press ? ["command", "params", "anchor"] : [])]);
+  if (slot.anchor !== undefined && slot.anchor !== true) refuse(name, `${at} has anchor ${slot.anchor}, not true`);
+  if (slot.anchor === true && filled.every((param) => param.kind !== "item")) refuse(name, `${at} is an anchor, which needs an item`);
   if (element !== undefined && element.optional !== true && typeof slot.name !== "string") refuse(name, `${at} needs the element name name`);
   const bindings = {};
   for (const param of filled) {
@@ -4086,7 +4092,7 @@ function readEachSlot(name, at, slot, of, list) {
     if (bindings.item === undefined) refuse(name, `${at} mark needs the item of the part, which keys its icon`);
     mark = { name: slot.mark.name, size: slot.mark.size, activity: eachTemplates(name, `${at} mark activity`, list, slot.mark.activity)[0] };
   }
-  return { part: slot.part, each: slot.each, name: slot.name, of, list, bindings, command, mark };
+  return { part: slot.part, each: slot.each, name: slot.name, of, list, bindings, command, mark, anchor: slot.anchor === true };
 }
 
 /**
@@ -4248,6 +4254,12 @@ function eachChain(slot, param) {
   return [...templates, ...tail];
 }
 
+/** The optional text field that the template pieces of a slot of each show alone, or undefined for any other template. */
+function eachOptional(slot, pieces) {
+  if (pieces.length !== 1 || pieces[0].value === undefined) return undefined;
+  return slot.list.fields.find((field) => field.name === pieces[0].value)?.optional === true ? pieces[0].value : undefined;
+}
+
 /** The fields of the list of a slot of each in the order of the list. */
 const eachFields = (slot) => slot.list.fields.map((field) => field.name);
 
@@ -4300,7 +4312,7 @@ function pageEachSlot(slot, before) {
   if (slot.command !== undefined) {
     const command = slot.command.when === undefined ? JSON.stringify(slot.command.then)
       : `entry.${slot.command.when} ? ${JSON.stringify(slot.command.then)} : ${JSON.stringify(slot.command.else)}`;
-    lines.push(`          bind(part, ${command}, { ${slot.command.params.map(([key, pieces]) => `${key}: ${pageEachTemplate(pieces)}`).join(", ")} });`);
+    lines.push(`          bind(part, ${command}, { ${slot.command.params.map(([key, pieces]) => `${key}: ${eachOptional(slot, pieces) === undefined ? pageEachTemplate(pieces) : `${pageEachTemplate(pieces)} || null`}`).join(", ")} });`);
   }
   lines.push(
     `          root.insertBefore(part, ${before});`,
@@ -4352,8 +4364,10 @@ function goEachSlot(slot) {
       body.push(`command := ${JSON.stringify(slot.command.else)}`, `if entry.${slot.command.when} {`, `\tcommand = ${JSON.stringify(slot.command.then)}`, "}");
       values.set("command", "command");
     }
+    // A param of an optional field is null while the field is empty, so the params are a map of any.
+    const optional = slot.command.params.some(([, pieces]) => eachOptional(slot, pieces) !== undefined);
     values.set("params", slot.command.params.length === 0 ? "nil"
-      : `map[string]string{${slot.command.params.map(([key, pieces]) => `${JSON.stringify(key)}: ${goEachTemplate(slot, pieces)}`).join(", ")}}`);
+      : `map[string]${optional ? "any" : "string"}{${slot.command.params.map(([key, pieces]) => `${JSON.stringify(key)}: ${eachOptional(slot, pieces) === undefined ? goEachTemplate(slot, pieces) : `optionalText(${goEachTemplate(slot, pieces)})`}`).join(", ")}}`);
   }
   const signature = new RegExp(`^func \\(s \\*Shell\\) ${of.name}\\((.*?)\\)(?: ui\\.Element)? \\{$`, "m").exec(goMethod(of));
   if (signature === null) throw new Error(`${of.name}: the mygo writer emits no draw method of its name`);
@@ -4372,7 +4386,11 @@ function goEachSlot(slot) {
     }
     waiting = [];
   }
-  body.push(`s.${of.name}(${args.join(", ")})`);
+  const call = `s.${of.name}(${args.join(", ")})`;
+  if (slot.anchor) {
+    const item = values.get(of.params.find((param) => param.kind === "item").name);
+    body.push(`s.anchored(${JSON.stringify(`${slot.name}/`)}+${item}, ${call})`);
+  } else body.push(call);
   return [`for _, entry := range values.${slot.each} {`, ...body.map((line) => `\t${line}`), "}"];
 }
 
@@ -4472,7 +4490,14 @@ function rustEachSlot(slot) {
       body.push(`${inner}let command = if entry.${rustSnake(slot.command.when)} {`, `${inner}    ${JSON.stringify(slot.command.then)}`,
         `${inner}} else {`, `${inner}    ${JSON.stringify(slot.command.else)}`, `${inner}};`);
     }
-    const params = slot.command.params.map(([key, pieces]) => `${JSON.stringify(key)}: ${rustEachTemplate(pieces)}`).join(", ");
+    // A param of an optional field is null while the field is empty.
+    const params = slot.command.params.map(([key, pieces]) => {
+      const field = eachOptional(slot, pieces);
+      if (field === undefined) return `${JSON.stringify(key)}: ${rustEachTemplate(pieces)}`;
+      const read = `entry.${rustSnake(field)}`;
+      body.push(`${inner}let ${rustSnake(key)} = (!${read}.is_empty()).then(|| ${read}.clone());`);
+      return `${JSON.stringify(key)}: ${rustSnake(key)}`;
+    }).join(", ");
     body.push(`${inner}let params = serde_json::json!({${params}});`);
     body.push(`${inner}let part = part.command(crate::settings_controls::Command::new(command, params));`);
   }

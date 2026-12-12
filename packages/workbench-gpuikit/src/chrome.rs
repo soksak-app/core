@@ -7,8 +7,8 @@ use serde_json::json;
 use crate::{
     components::project_tint,
     components_bars::{
-        HomeStatusBarValues, WorkStatusBarLayersItem, WorkStatusBarValues, home_status_bar,
-        work_status_bar,
+        HomeStatusBarValues, WorkStatusBarLayersItem, WorkStatusBarRoomsItem, WorkStatusBarValues,
+        home_status_bar, work_status_bar,
     },
     components_cards::TabRenameField,
     components_chrome::{
@@ -243,13 +243,19 @@ pub fn status_bar_height(_: &Draw) -> Pixels {
     declarations().length("statusbar-h")
 }
 
-/// status_layers returns the layer buttons of the status bar, one of each layer of the shown space in status order, with the declared
-/// icon of its plugin, which is empty for a plugin that declares none or is not loaded, and an empty title and activity while the layer
-/// has none (F1983).
-fn status_layers(model: &crate::shell::Model) -> Vec<WorkStatusBarLayersItem> {
-    model
-        .shown_layers()
-        .into_iter()
+/// status_layers returns the layer buttons of the status bar, one of each layer of the shown space that keeps a button of its own in
+/// status order, with the declared icon of its plugin, which is empty for a plugin that declares none or is not loaded, and an empty
+/// title and activity while the layer has none, and the 대기 button of each room of the idle layers
+/// ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+fn status_layers(
+    model: &crate::shell::Model,
+) -> (Vec<WorkStatusBarLayersItem>, Vec<WorkStatusBarRoomsItem>) {
+    let folded = model.folded_layers();
+    let shown = model.shown_layers();
+    let layers = folded
+        .layers
+        .iter()
+        .filter_map(|kept| shown.iter().find(|layer| layer.id() == kept.tab))
         .map(|layer| {
             let plugin = layer.tab["plugin"].as_str().unwrap_or_default();
             let icon = model
@@ -273,7 +279,16 @@ fn status_layers(model: &crate::shell::Model) -> Vec<WorkStatusBarLayersItem> {
                 shown: layer.shown,
             }
         })
-        .collect()
+        .collect();
+    let rooms = folded
+        .rooms
+        .iter()
+        .map(|room| WorkStatusBarRoomsItem {
+            room: room.room.clone().unwrap_or_default().into(),
+            count: room.layers.len(),
+        })
+        .collect();
+    (layers, rooms)
 }
 
 /// status_bar draws the status bar of the window, width by height, from the bars of statusBar in `docs/spec/components/status.json`
@@ -304,13 +319,15 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
             home_status_bar(draw.binder, size, line, look, values, press)
         }
         Some(project) => {
+            let (layers, rooms) = status_layers(model);
             let values = WorkStatusBarValues {
                 project: project.title.clone().into(),
                 cards: crate::cards::card_count(project),
                 theme: draw.applied.theme.clone().into(),
                 mode: draw.applied.mode.clone().into(),
                 settings_key: shortcut_hint("core.settings.open").into(),
-                layers: status_layers(model),
+                layers,
+                rooms,
             };
             work_status_bar(draw.binder, size, line, look, values, press)
         }

@@ -96,7 +96,8 @@ test("the status bar draws a layer button of each layer of the space before the 
   assert.equal(buttons()[0].nextElementSibling.className, "statusbar__spacer", "the layer buttons stand before the spacer of the key hint");
   assert.deepEqual(bound.at(-1), ["t-a", "core.layer.show", { tab: "t-a" }]);
   icons.draw([{ tab: "t-a", plugin: "alpha", title: "Alpha", icon: "<path d='M0 0'/>", activity: "running", shown: true },
-    { tab: "t-b", plugin: "beta", title: "Beta", icon: "", activity: null, shown: false }]);
+    // A hidden layer keeps a button of its own while it runs; an idle one folds into 대기 (docs/spec/plugins.md#layers, Status bar).
+    { tab: "t-b", plugin: "beta", title: "Beta", icon: "", activity: "running", shown: false }]);
   assert.deepEqual(buttons().map((button) => [button.dataset.key, button.getAttribute("aria-pressed")]), [["t-a", "true"], ["t-b", "false"]]);
   assert.deepEqual(bound.slice(-2), [["t-a", "core.layer.hide", { tab: "t-a" }], ["t-b", "core.layer.show", { tab: "t-b" }]]);
 });

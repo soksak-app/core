@@ -120,6 +120,7 @@ pub struct WorkStatusBarValues {
     pub mode: SharedString,
     pub settings_key: SharedString,
     pub layers: Vec<WorkStatusBarLayersItem>,
+    pub rooms: Vec<WorkStatusBarRoomsItem>,
 }
 
 /// WorkStatusBarLayersItem is an item of the list layers of WorkStatusBarValues.
@@ -131,6 +132,13 @@ pub struct WorkStatusBarLayersItem {
     pub icon: SharedString,
     pub activity: SharedString,
     pub shown: bool,
+}
+
+/// WorkStatusBarRoomsItem is an item of the list rooms of WorkStatusBarValues.
+#[derive(Clone, Debug, Default)]
+pub struct WorkStatusBarRoomsItem {
+    pub room: SharedString,
+    pub count: usize,
 }
 
 /// work_status_bar returns the status bar of the work screen as the element core.statusbar, its slots in the order of the spec: the status
@@ -212,6 +220,20 @@ pub fn work_status_bar(
             "core.layer.show"
         };
         let params = serde_json::json!({"tab": entry.tab.clone()});
+        let part = part.command(crate::settings_controls::Command::new(command, params));
+        bar = bar.part(part);
+    }
+    for entry in values.rooms {
+        let part = StatusWaiting::new(
+            binder,
+            "core.statusbar.waiting",
+            SharedString::from(format!("대기 {}", entry.count)),
+            entry.room.clone(),
+            look,
+        );
+        let command = "core.layers.waiting";
+        let room = (!entry.room.is_empty()).then(|| entry.room.clone());
+        let params = serde_json::json!({"room": room});
         let part = part.command(crate::settings_controls::Command::new(command, params));
         bar = bar.part(part);
     }
@@ -695,3 +717,118 @@ impl RenderOnce for StatusLayerIcon {
 }
 
 // generated:end statusLayerIcon
+
+// generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// StatusWaiting is the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them,
+/// showing label in the color fg3, which the hover draws in fg and underlines. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct StatusWaiting {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl StatusWaiting {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl StatusWaiting {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let fg = self.look.palette.fg;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("statusbar-text"))
+            .letter_spacing(
+                declarations().length("statusbar-text")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("statusbar-text")))
+            .font_weight(self.look.weight("weight-regular"))
+            .text_color(self.look.palette.fg3)
+            .hover(move |style| style.text_color(fg).underline())
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(self.label.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .held(self.commands.press())
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for StatusWaiting {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end statusWaiting

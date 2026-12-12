@@ -124,6 +124,7 @@ import { createSidebarEdges } from "./sidebar-edges.js";
 import { gripMetrics, installChromeMetrics } from "./chrome-metrics.js";
 import { chromeActElement, chromeSwitchElement, chromeToolSeparatorElement } from "./components-shell.js";
 import { createHomeStatusBar, createWorkStatusBar } from "./components-bars.js";
+import { statusLayers } from "./layer-status.js";
 import { shortcutText } from "./settings-components.js";
 
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
@@ -599,7 +600,8 @@ const statusBar = createWorkStatusBar(document.getElementById("statusBar"), {
     settingsKey: shortcutText("core.settings.open") ?? "",
     // The layer buttons, one of each layer of the shown space, core.layers, with the declared icon of its plugin (F1983); a plugin that
     // is not loaded draws an empty icon, as its tab does. The bar draws them again only when a layer changed.
-    layers: layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" })),
+    // The idle layers fold into the 대기 button of their room (statusLayers, docs/spec/plugins.md#layers).
+    ...statusLayers(layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" }))),
   }),
   bind,
 });

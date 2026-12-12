@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { createWorkStatusBar } from "../components-bars.js";
+import { statusLayers } from "../layer-status.js";
 
 globalThis.document = new JSDOM("<!doctype html>").window.document;
 
@@ -18,7 +19,7 @@ test("the status bar draws one plugin icon and activity for each layer", () => {
 
   // The layers are the list value layers of the work status bar, whose slot of each draws a layer button of each (F1983-2).
   createWorkStatusBar(root, {
-    values: () => ({ project: "", cards: 0, theme: "t", mode: "m", settingsKey: "", layers }),
+    values: () => ({ project: "", cards: 0, theme: "t", mode: "m", settingsKey: "", ...statusLayers(layers) }),
     bind: (element, command, params) => {
       element.dataset.command = command;
       element.dataset.params = JSON.stringify(params);

@@ -207,6 +207,13 @@ button.statusbar__layer:hover{background:var(--bg4)}
 button.statusbar__layer:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end statusLayerIcon */
 
+/* generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+button.statusbar__waiting{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}
+button.statusbar__waiting[hidden]{display:none}
+button.statusbar__waiting:hover{color:var(--fg);text-decoration:underline}
+button.statusbar__waiting:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end statusWaiting */
+
 /* generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
 .statusbar__item[hidden]{display:none}

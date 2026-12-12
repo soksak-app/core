@@ -27,7 +27,7 @@ export function statusBarApply(root, { size = null } = {}) {
 }
 
 /** Creates the status bar of the work screen as the element core.statusbar, its slots in the order of the spec, in root. values() gives its
- * values {project, cards, theme, mode, settingsKey, layers} when it draws, and bind(element, command, params) binds the command of a
+ * values {project, cards, theme, mode, settingsKey, layers, rooms} when it draws, and bind(element, command, params) binds the command of a
  * button. draw(visible) shows the bar and writes its texts, or hides it when visible is false.
  */
 export function createWorkStatusBar(root, { values, bind }) {
@@ -45,11 +45,13 @@ export function createWorkStatusBar(root, { values, bind }) {
   root.append(...slots);
   let layersDrawn = [];
   let layersKey = null;
+  let roomsDrawn = [];
+  let roomsKey = null;
   return {
     draw(visible) {
       root.hidden = !visible;
       if (!visible) return;
-      const { project, cards, theme, mode, settingsKey, layers } = values();
+      const { project, cards, theme, mode, settingsKey, layers, rooms } = values();
       slots[1].textContent = `${project}`;
       slots[1].hidden = !project;
       slots[2].textContent = `카드 ${cards}`;
@@ -64,6 +66,17 @@ export function createWorkStatusBar(root, { values, bind }) {
           drawActivity(part, labelText, entry.activity || null, "core.activity.layer");
           part.setAttribute("aria-label", entry.activity ? `${declaration.activities[entry.activity]} ${labelText.textContent}` : labelText.textContent);
           bind(part, entry.shown ? "core.layer.hide" : "core.layer.show", { tab: entry.tab });
+          root.insertBefore(part, slots[4]);
+          return part;
+        });
+      }
+      const roomsNext = JSON.stringify(rooms.map((entry) => [entry.room, entry.count]));
+      if (roomsNext !== roomsKey) {
+        roomsKey = roomsNext;
+        for (const part of roomsDrawn) part.remove();
+        roomsDrawn = rooms.map((entry) => {
+          const part = statusWaitingElement(doc, { name: "core.statusbar.waiting", label: `대기 ${entry.count}`, item: entry.room ?? "" });
+          bind(part, "core.layers.waiting", { room: entry.room || null });
           root.insertBefore(part, slots[4]);
           return part;
         });
@@ -173,6 +186,19 @@ export function statusLayerIconElement(doc, { name, label, icon, bounds = "0 0 1
   return el;
 }
 // generated:end statusLayerIcon
+
+// generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them in the document doc, showing label, exposed as the element name. */
+export function statusWaitingElement(doc, { name, label, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "statusbar__waiting";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.textContent = label;
+  return el;
+}
+// generated:end statusWaiting
 
 
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */

@@ -10471,6 +10471,13 @@ impl Shell {
                 // default: the declared schema requires a boolean keep, checked before dispatch.
                 params["keep"].as_bool().unwrap_or_default(),
             ),
+            // The menu of the idle layers of a room opens under its 대기 button, which the last frame drew
+            // ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+            ShellCommand::LayersWaiting => {
+                let value = self.model.waiting_layers(params["room"].as_str(), &self.binder)?;
+                cx.notify();
+                Ok(value)
+            }
             ShellCommand::TabMenu => {
                 // default: the declared schema requires a text tab, checked before dispatch.
                 let tab = params["tab"].as_str().unwrap_or_default();

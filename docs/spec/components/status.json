@@ -92,6 +92,14 @@
                 { "name": "activity", "kind": "text" },
                 { "name": "shown", "kind": "flag" }
               ]
+            },
+            {
+              "name": "rooms",
+              "kind": "list",
+              "fields": [
+                { "name": "room", "kind": "text", "optional": true },
+                { "name": "count", "kind": "number" }
+              ]
             }
           ],
           "slots": [
@@ -132,6 +140,16 @@
               "command": { "when": "shown", "then": "core.layer.hide", "else": "core.layer.show" },
               "params": { "tab": "{tab}" },
               "mark": { "name": "core.activity.layer", "activity": "{activity}", "size": "statusbar-text" }
+            },
+            {
+              "part": "statusWaiting",
+              "each": "rooms",
+              "name": "core.statusbar.waiting",
+              "label": "대기 {count}",
+              "item": "{room}",
+              "command": "core.layers.waiting",
+              "params": { "room": "{room}" },
+              "anchor": true
             },
             {
               "part": "statusSpacer"
@@ -350,6 +368,27 @@
       "behaviors": ["press"],
       "targets": {
         "page": { "class": "statusbar__layer" }
+      }
+    },
+    {
+      "name": "statusWaiting",
+      "family": "status",
+      "summary": "the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them",
+      "element": "name",
+      "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "label", "kind": "text" },
+        { "name": "item", "kind": "item" }
+      ],
+      "parts": { "kind": "button", "text": "label" },
+      "look": { "font": "ui-mono-font", "size": "statusbar-text", "line": "line-height", "wrap": "none", "color": "fg3", "hidden": true },
+      "states": [
+        { "state": "hover", "look": { "color": "fg", "underline": true }, "design": "docs/design/settings-projects-plugins.html, .sbar button:hover" }
+      ],
+      "behaviors": ["press"],
+      "targets": {
+        "page": { "class": "statusbar__waiting" }
       }
     },
     {

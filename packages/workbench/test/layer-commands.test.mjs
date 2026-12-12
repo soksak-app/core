@@ -420,9 +420,18 @@ test("a press on a shown layer below another shown layer gives it the next raise
 // core.layers.waiting opens the menu of the idle layers of a room under its 대기 button, a pick shows the layer, and a room without an
 // idle layer is refused (docs/spec/plugins.md#layers, Status bar).
 test("core.layers.waiting lists the idle layers of a room and a pick shows the layer", { timeout: 5000 }, async () => {
+  // The page draws the work status bar with the folded layers on each render, as index.html does, since JSDOM runs no module script.
+  const { createWorkStatusBar } = await import("../components-bars.js");
+  const { statusLayers } = await import("../layer-status.js");
+  const bar = createWorkStatusBar(document.getElementById("statusBar"), { values: () => ({ project: "", cards: 0, theme: "t", mode: "m",
+    settingsKey: "", ...statusLayers(plane.layersState().map((layer) => ({ ...layer, icon: "" }))) }), bind: (element, command, params) => {
+    element.addEventListener("click", () => run(command, params));
+  } });
+  plane.onRender(() => bar.draw(true));
   const ids = await arrange();
   await run("core.layer.place", { tab: ids.layered, shown: false });
   plane.settle();
+  bar.draw(true);
   assert.equal(await run("core.layers.waiting", { room: "main" }), null);
   const menu = plane.pickerState();
   assert.equal(menu.open, true);

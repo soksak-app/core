@@ -53,7 +53,9 @@ test("the status bar and the status line of the project home are bars of statusB
   assert.deepEqual(bars.map((bar) => [bar.name, bar.element]), [["workStatusBar", "core.statusbar"], ["homeStatusBar", "core.home.status"]]);
   const [work, home] = bars;
   assert.deepEqual(work.slots.map((slot) => slot.name ?? slot.part), ["core.statusbar.home", "core.statusbar.project", "core.statusbar.cards",
-    "core.statusbar.theme", "core.statusbar.layer", "statusSpacer", "statusText"]);
+    "core.statusbar.theme", "core.statusbar.layer", "core.statusbar.waiting", "statusSpacer", "statusText"]);
+  // The idle layers of a room fold into its 대기 button, a slot of each over the list value rooms (docs/spec/plugins.md#layers).
+  assert.equal(work.slots[5].each, "rooms");
   // The layer buttons repeat over the list value layers, one of each layer of the shown space (F1983-2).
   assert.equal(work.slots[4].each, "layers");
   assert.deepEqual(home.slots.map((slot) => slot.name ?? slot.part), ["core.home.status.projects", "statusText", "core.home.status.open",

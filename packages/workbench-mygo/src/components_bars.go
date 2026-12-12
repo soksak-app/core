@@ -24,6 +24,7 @@ type workStatusBarValues struct {
 	mode        string
 	settingsKey string
 	layers      []workStatusBarLayersItem
+	rooms       []workStatusBarRoomsItem
 }
 
 // workStatusBarLayersItem is an item of the list layers of workStatusBarValues.
@@ -34,6 +35,12 @@ type workStatusBarLayersItem struct {
 	icon     string
 	activity string
 	shown    bool
+}
+
+// workStatusBarRoomsItem is an item of the list rooms of workStatusBarValues.
+type workStatusBarRoomsItem struct {
+	room  string
+	count int
 }
 
 // workStatusBar draws the status bar of the work screen as the element core.statusbar, its slots in the order of the spec: the status bar
@@ -63,6 +70,9 @@ func (s *Shell) workStatusBar(c *ui.Context, width, height, topLine float32, val
 				command = "core.layer.hide"
 			}
 			s.statusLayerIcon(c, "core.statusbar.layer", command, label, entry.icon, "0 0 16 16", entry.tab, activity, map[string]string{"tab": entry.tab}, entry.shown)
+		}
+		for _, entry := range values.rooms {
+			s.anchored("core.statusbar.waiting/"+entry.room, s.statusWaiting(c, "core.statusbar.waiting", "core.layers.waiting", "대기 "+strconv.Itoa(entry.count), entry.room, map[string]any{"room": optionalText(entry.room)}))
 		}
 		statusSpacer(c)
 		if values.settingsKey != "" {
@@ -203,3 +213,27 @@ func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bound
 }
 
 // generated:end statusLayerIcon
+
+// generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusWaiting draws the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them,
+// showing label in the color fg3. It presses the command command with params under the element name name.
+func (s *Shell) statusWaiting(c *ui.Context, name, command, label, item string, params any) ui.Element {
+	color := s.palette.Fg3
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
+	s.partFocus(button, button.FocusVisible(), 0)
+	// The hover draws the label in the token fg and underlines it (docs/design/settings-projects-plugins.html, .sbar button:hover).
+	hovered := button.Hovered()
+	if hovered {
+		color = s.palette.Fg
+	}
+	button.Children(func() {
+		text := ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.statusbarText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
+		if hovered {
+			text = text.Underline()
+		}
+	})
+	return button
+}
+
+// generated:end statusWaiting
