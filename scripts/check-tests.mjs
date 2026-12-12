@@ -613,6 +613,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2180",
+    implementation: [
+      { file: "packages/plugin-api/view-answer.js", symbol: "function specTabCall(command, params, plugin, specTab) {" },
+      { file: "packages/workbench/surface-modules.js", symbol: "function specTabOf(plugin, id) {" },
+      { file: "packages/workbench-mygo/src/service_surface.go", symbol: "func (s *Shell) specTabCall(call viewCallEvent) (*viewCallEvent, error) {" },
+      { file: "packages/workbench-gpuikit/src/view_calls.rs", symbol: "pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Option<Call>, String> {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "the service tab report cases" },
+      { file: "packages/workbench-mygo/tests/service_tab_reports_cases_test.go", id: "TestTheServiceTabReportCases" },
+      { file: "packages/workbench-gpuikit/tests/shell_test.rs", id: "the_service_tab_report_cases" },
+    ],
+    expected: "tab.error {surface, text} and tab.notify {surface, ...} of a service for a mounted spec tab of its plugin set the tab error and give the card notice of that tab on the page, mygo and gpuikit, and another surface is refused with ui <surface>: not a mounted spec surface of <plugin>.",
+    levels: ["unit"],
+  },
+  {
     id: "F2175",
     implementation: [
       { file: "packages/workbench/surface-modules.js", symbol: "function specMountStatus() {" },

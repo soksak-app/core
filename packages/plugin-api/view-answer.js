@@ -228,7 +228,7 @@ const presents = (command) => command.startsWith("tab.") || command === "surface
 
 // The members of the tab calls that a service makes for a spec surface of its plugin, beside surface (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
 const SPEC_TAB_CALLS = new Map([["tab.state.read", []], ["tab.state.write", ["state"]], ["tab.params", ["params"]], ["tab.title", ["title"]],
-  ["tab.keep", ["reason", "on"]]]);
+  ["tab.keep", ["reason", "on"]], ["tab.error", ["text"]]]);
 // The project data calls, which a service sends for the project of a spec surface of its plugin when they name it (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
 const SPEC_DATA_CALLS = new Set(["runtime.data.get", "runtime.data.set", "runtime.data.replace", "runtime.data.on"]);
 // The data file calls, which a service sends with tab true for a tab file of a spec surface of its plugin when they name it
@@ -237,7 +237,8 @@ const SPEC_FILE_CALLS = new Set(["runtime.dataFile.append", "runtime.dataFile.re
 
 /**
  * The call of a service that names a spec surface of its plugin, `tab.state.read {surface}`, `tab.state.write {surface, state}`,
- * `tab.params {surface, params}`, `tab.title {surface, title}`, `tab.keep {surface, reason, on}`, a project data call with `surface` or a
+ * `tab.params {surface, params}`, `tab.title {surface, title}`, `tab.keep {surface, reason, on}`, `tab.error {surface, text}`,
+ * `tab.notify {surface, kind, title, text, action, system}`, a project data call with `surface` or a
  * data file call with `tab: true` and `surface`, as the call of that surface: its surface, its tab and its params, for a data call the start
  * project of the surface, and for a data file call files true, so the call names the tab files of that surface; null for any
  * other call. specTab(surface) returns the tab of a spec surface of the plugin that the window holds, and null for any other surface.
@@ -259,6 +260,13 @@ function specTabCall(command, params, plugin, specTab) {
     // default: a spec surface without a recorded start project started with no project.
     return { surface: named, tab, params: rest, project: () => (typeof tab.project === "function" ? tab.project() : null) ?? null };
   }
+  // A notice of a spec tab takes the notice fields beside surface, which the check of tab.notify checks as it checks those of a view.
+  if (command === "tab.notify" && named) {
+    const { surface: id, ...fields } = params;
+    const tab = typeof id === "string" && id !== "" && typeof specTab === "function" ? specTab(id) : null;
+    if (!tab) throw new Error(`ui ${id}: not a mounted spec surface of ${plugin}`);
+    return { surface: id, tab, params: fields, project: null };
+  }
   const members = SPEC_TAB_CALLS.get(command);
   if (!members || params === null || typeof params !== "object" || Array.isArray(params) || !Object.hasOwn(params, "surface")) return null;
   const keys = Object.keys(params);
@@ -268,7 +276,7 @@ function specTabCall(command, params, plugin, specTab) {
   }
   const tab = typeof specTab === "function" ? specTab(params.surface) : null;
   if (!tab) throw new Error(`ui ${params.surface}: not a mounted spec surface of ${plugin}`);
-  const own = { "tab.state.write": params.state, "tab.params": { params: params.params }, "tab.title": params.title,
+  const own = { "tab.state.write": params.state, "tab.params": { params: params.params }, "tab.title": params.title, "tab.error": params.text,
     // default: a command outside the table has no answer params, which the caller reads as null.
     "tab.keep": { reason: params.reason, on: params.on } }[command] ?? null;
   return { surface: params.surface, tab, params: own, project: null };
