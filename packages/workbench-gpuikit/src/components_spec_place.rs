@@ -213,18 +213,22 @@ impl Element for CardSpecPlaced {
     ) -> (LayoutId, Vec<AnyElement>) {
         // The tree is solved in the seat of the last frame with the sizes that the leaves measured then; the boxes then lay out at their
         // rects. The first frame has no seat and asks for the next.
-        let placement = &mut *self.rects.0.borrow_mut();
-        match placement.seat {
+        // The placement is borrowed only while the tree is solved: the boxes read it as they lay out below.
+        let (seat, measured) = {
+            let placement = self.rects.0.borrow();
+            (placement.seat, placement.measured.clone())
+        };
+        match seat {
             Some((w, h)) => {
                 let input = DrawnInput {
                     drawn: drawn_of(&self.tree, &|kind| kinds().holder.get(kind) == Some(&true)),
                     seat: Seat { w, h },
                     lengths: self.lengths.clone(),
-                    measure: placement.measured.clone(),
+                    measure: measured,
                 };
                 // silent: a tree that the engine refuses stands unplaced; the case tests of the engine refuse such a tree.
                 if let Ok(rects) = soksak_layout::solve_drawn(&input) {
-                    placement.rects = rects;
+                    self.rects.0.borrow_mut().rects = rects;
                 }
             }
             None => window.request_animation_frame(),
