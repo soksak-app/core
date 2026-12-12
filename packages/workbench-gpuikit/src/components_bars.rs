@@ -675,6 +675,7 @@ impl StatusLayerIcon {
             })
             .flex()
             .items_center()
+            .flex_none()
             .gap(self.look.step("u-2"))
             .text_size(px(self.look.size))
             .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))

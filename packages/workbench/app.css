@@ -195,7 +195,7 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* generated:end statusDot */
 
 /* generated:begin statusLayerIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
-button.statusbar__layer{display:flex;align-items:center;gap:var(--u-2);font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 0;border:0;background:none;border-radius:var(--r-2);height:var(--button-sm-h);box-sizing:border-box;color:var(--muted);cursor:pointer}
+button.statusbar__layer{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-2);font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 0;border:0;background:none;border-radius:var(--r-2);height:var(--button-sm-h);box-sizing:border-box;color:var(--muted);cursor:pointer}
 button.statusbar__layer > svg{width:var(--statusbar-text);height:var(--statusbar-text);flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .statusbar__layer__label{font-family:var(--font);font-size:var(--statusbar-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.statusbar__layer[data-form="short"] .statusbar__layer__label{max-width:var(--w-layer-short)}

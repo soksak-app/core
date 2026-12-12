@@ -6,10 +6,12 @@ import { statusButtonElement, statusFoldElement, statusLayerIconElement, statusT
 import { activityIconElement } from "./components-shell.js";
 import { designIcon } from "./icons.js";
 
-/** The width that element takes in the bar root, its box and its margins, laid out where the bar draws its items, removed again. */
+/**
+ * The width that element takes in the bar root, its box and its margins, laid out as an item of the bar and removed again in the same
+ * task, before the page paints, so it never shows; the generated rules give it every font, padding and margin, and the measure writes no
+ * style of its own.
+ */
 function laidOut(root, element) {
-  element.style.position = "absolute";
-  element.style.visibility = "hidden";
   root.append(element);
   const style = getComputedStyle(element);
   const width = element.getBoundingClientRect().width + (Number.parseFloat(style.marginLeft) || 0) + (Number.parseFloat(style.marginRight) || 0);

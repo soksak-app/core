@@ -378,7 +378,7 @@
           { "kind": "text", "text": "label", "look": { "size": "statusbar-text", "wrap": "ellipsis" } }
         ]
       },
-      "look": { "gap": "u-2", "padding": ["u-0", "u-0"], "height": "button-sm-h", "radius": "r-2", "color": "muted" },
+      "look": { "gap": "u-2", "padding": ["u-0", "u-0"], "height": "button-sm-h", "radius": "r-2", "color": "muted", "fixed": true },
       "modifiers": [
         { "modifier": "activity", "value": "attention", "look": { "color": "focus" } },
         { "modifier": "activity", "value": "running", "look": { "color": "rail" } },
