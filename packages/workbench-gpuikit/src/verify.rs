@@ -688,9 +688,10 @@ pub fn verify(input: &VerifyInput) -> Result<Vec<Row>, String> {
         );
     }
 
-    // V10: a native surface is not clipped by its card, so a surface larger than the card is drawn outside it.
+    // V10: a native surface is not clipped by its card, so a surface larger than the card is drawn outside it. It is measured where the
+    // host seated each surface: the latest record holds no applied rectangle until the answer of the host seats it.
     let (mut escape, mut standing) = (0f64, 0usize);
-    for surface in input.latest.iter().flat_map(|latest| &latest.surfaces) {
+    for surface in input.seated.iter().flat_map(|seated| &seated.surfaces) {
         let card = input
             .drawn
             .get(&surface.id)

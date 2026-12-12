@@ -228,6 +228,29 @@ fn the_applied_check_names_a_seat_of_another_scale_and_an_unseated_surface() {
 }
 
 #[test]
+fn the_card_check_measures_where_the_host_seated_each_surface() {
+    let tree = tree(false);
+    // The record of a placement carries no applied rectangle until the answer of the host seats it (`Verifying::placing`).
+    let mut placed = record(&tree, 3);
+    for surface in &mut placed.surfaces {
+        surface.applied = Rect::default();
+        surface.scale = 0.;
+    }
+    let seated = record(&tree, 3);
+    let rows =
+        verify::verify(&input(&tree, &one_tab, Some(&placed), Some(&seated))).expect("the rows");
+    let found = row(&rows, "V10 ");
+    assert!(found.ok && !found.skipped, "{found:?}");
+    // A surface that the host seated wider than its card escapes it by the difference.
+    let mut wide = seated.clone();
+    wide.surfaces[0].applied.w += 5.;
+    let rows =
+        verify::verify(&input(&tree, &one_tab, Some(&placed), Some(&wide))).expect("the rows");
+    let found = row(&rows, "V10 ");
+    assert!(!found.ok && found.note.contains("최대 5.00px"), "{found:?}");
+}
+
+#[test]
 fn the_window_buttons_stand_at_the_middle_of_the_first_row() {
     let tree = tree(false);
     let mut plane = input(&tree, &one_tab, None, None);
