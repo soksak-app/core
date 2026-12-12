@@ -418,7 +418,7 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
             .and_then(|element| element.bounds)
             .unwrap_or_else(|| panic!("no bounds for {name} item {item}"))
     };
-    let member = bounds("fixture-parts.member", "");
+    let member = bounds("fixture-parts.member", "s1/left/fixture-parts.marks");
     let head = bounds("core.sidebar.head", "left");
     let sidebar = bounds("core.card", "left");
     assert!(
