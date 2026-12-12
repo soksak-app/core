@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { presenceDifferences, presenceOf } from "../element-presence.mjs";
+import { presenceDifferences, presenceOf, sizeDifferences, sizesOf } from "../element-presence.mjs";
 
 const box = (x, y, width, height) => ({ x, y, width, height, document: { x: 0, y: 0 } });
 
@@ -65,4 +65,45 @@ test("an element of a section that one host answers only for the section surface
 test("a read that fails for another reason than a missing element ends the reading", async () => {
   const s = window({ elements: ["core.brand"], rects: {}, missing: () => "the main page ended" });
   await assert.rejects(presenceOf(s), /the main page ended/);
+});
+
+/** A snapshot whose core group holds `entries`, each `[name, [[text, width, height], ...]]` in element order. */
+function snapshot(entries) {
+  const element = entries.map(([name, items]) => ({ name, items: items.map(([text, width, height], index) => ({
+    index, role: null, text, rect: { x: 0, y: 0, width, height }, fontSize: 12, fontWeight: 400 })) }));
+  return { groups: [{ owner: "host", status: [], commands: [], element: [] }, { owner: "core", status: [], commands: [], element }] };
+}
+
+test("two hosts that draw the same text of an element in widths 32.6 and 36 differ in size", () => {
+  const byApp = {
+    tauriv2: sizesOf(snapshot([["core.status.item", [["카드 1", 32.6, 16]]]])),
+    gpuikit: sizesOf(snapshot([["core.status.item", [["카드 1", 36, 16]]]])),
+  };
+  assert.deepEqual(sizeDifferences(byApp),
+    ["core.status.item \"카드 1\": width tauriv2 32.6, gpuikit 36; height tauriv2 16, gpuikit 16"]);
+});
+
+test("widths 32.6 and 33.2 of the same text are within the tolerance", () => {
+  const byApp = {
+    tauriv2: sizesOf(snapshot([["core.status.item", [["카드 1", 32.6, 16]]]])),
+    gpuikit: sizesOf(snapshot([["core.status.item", [["카드 1", 33.2, 16.8]]]])),
+  };
+  assert.deepEqual(sizeDifferences(byApp), []);
+});
+
+test("an element whose text differs between hosts or that one host does not draw is not compared", () => {
+  const byApp = {
+    tauriv2: sizesOf(snapshot([["core.path", [["/r8-tauriv2/a", 90, 16]]], ["core.home", [["홈", 9.52, 16]]],
+      ["core.icon", [["", 12, 12]]]])),
+    gpuikit: sizesOf(snapshot([["core.path", [["/r8-gpuikit/a", 84, 16]]], ["core.icon", [["", 20, 20]]]])),
+  };
+  assert.deepEqual(sizeDifferences(byApp), []);
+});
+
+test("the second element of a name with the same text is compared with the second one of the other host", () => {
+  const byApp = {
+    wailsv3: sizesOf(snapshot([["core.tab", [["a", 40, 20], ["b", 30, 20], ["a", 40, 20]]]])),
+    gpuikit: sizesOf(snapshot([["core.tab", [["a", 40, 20], ["a", 44, 20]]]])),
+  };
+  assert.deepEqual(sizeDifferences(byApp), ["core.tab \"a\" #2: width wailsv3 40, gpuikit 44; height wailsv3 20, gpuikit 20"]);
 });
