@@ -388,9 +388,8 @@ fn sidebars(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     .expect("the status core.sidebars")
 }
 
-/// A window sidebar draws the sections of its set below its head with the same set component as a card sidebar: the caption and the
-/// body of each section. A spec section mounts from its plugin release spec without a native view seat. A switch that hides the sidebar
-/// keeps the spec section mounted but hides it ([sections](../../../docs/spec/plugins.md#sections),
+/// A window sidebar reports its spec section mounted when the spec loads; spec sections draw in the native renderer and do not use a
+/// view seat ([sections](../../../docs/spec/plugins.md#sections),
 /// [spec surfaces](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
 #[test]
 fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its_switch_hides_it() {
@@ -426,36 +425,10 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
     });
     redraw(cx);
     assert_eq!(sidebars(&shell, cx), json!([]));
-    let last = made
-        .lock()
-        .unwrap()
-        .iter()
-        .rev()
-        .find(|(name, _)| name == "syncSurfaces")
-        .map(|(_, request)| request.clone())
-        .expect("a placement");
-    let seat = last["surfaces"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|entry| entry["id"] == surface)
-        .cloned()
-        .unwrap_or_else(|| panic!("the placement holds no seat of {surface}: {last}"));
     assert_eq!(
-        [
-            &seat["visible"],
-            &seat["x"],
-            &seat["y"],
-            &seat["w"],
-            &seat["h"]
-        ],
-        [
-            &json!(false),
-            &json!(0.),
-            &json!(0.),
-            &json!(0.),
-            &json!(0.)
-        ]
+        cx.update(|_, cx| shell.read(cx).model().spec_surfaces.get(surface).cloned()),
+        Some(("fixture-parts".into(), None)),
+        "the hidden section spec remains mounted"
     );
     assert_eq!(failures(&shell, cx), []);
 }
