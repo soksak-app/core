@@ -68,18 +68,20 @@ test("a picker item and a picker group key their named parts by their item on ev
   keyedIn(chrome, '"core.picker.item-icon"', "gpuikit pickerItem");
   keyedIn(chrome, '"core.picker.item-name"', "gpuikit pickerItem");
   keyedIn(chrome, "self.name", "gpuikit pickerItem");
-  const picker = gpuikit("components_picker.rs");
-  keyedIn(picker, '"core.picker.group-icon"', "gpuikit picker_group");
-  keyedIn(picker, '"core.picker.group-name"', "gpuikit picker_group");
+  // The picker group is the generated pickerGroup, which keys its icon and its name by its group.
+  const picker = block(gpuikit("components_chrome.rs"), "pickerGroup");
+  keyedIn(picker, '"core.picker.group-icon"', "gpuikit pickerGroup");
+  keyedIn(picker, '"core.picker.group-name"', "gpuikit pickerGroup");
   for (const name of ["core.picker.item-icon", "core.picker.item-name"]) mygoKeyed(mygo("components_chrome.go"), name, "mygo pickerItem");
-  for (const name of ["core.picker.group-icon", "core.picker.group-name"]) mygoKeyed(mygo("components_picker.go"), name, "mygo pickerGroup");
+  for (const name of ["core.picker.group-icon", "core.picker.group-name"]) mygoKeyed(mygo("components_chrome.go"), name, "mygo pickerGroup");
   const shell = page("components-shell.js");
   const item = block(shell, "pickerItem");
   assert.match(item, /iconEl\.dataset\.key = key;/);
   assert.match(item, /labelEl\.dataset\.key = key;/);
-  const group = shell.slice(shell.indexOf("export function pickerGroup("), shell.indexOf("\n}\n", shell.indexOf("export function pickerGroup(")));
-  assert.match(group, /data-expose="core\.picker\.group-icon" data-key=/);
-  assert.match(group, /data-expose="core\.picker\.group-name" data-key=/);
+  // The page draws the generated pickerGroup, which keys its plane and its name by its group.
+  const group = block(shell, "pickerGroup");
+  assert.match(group, /planeEl\.dataset\.expose = "core\.picker\.group-icon";\n\s*planeEl\.dataset\.key = group;/);
+  assert.match(group, /labelEl\.dataset\.expose = "core\.picker\.group-name";\n\s*labelEl\.dataset\.key = group;/);
 });
 
 test("a named section of a sidebar keys its name by its item on every host", () => {
@@ -97,20 +99,27 @@ test("the head, the status line and the notice line of a card and the error line
   keyedIn(block(gpuikit("components_cards.rs"), "cardStatus"), "self.name", "gpuikit cardStatus");
   assert.match(gpuikit("cards.rs"), /CardStatus::new\(\s*draw\.binder,\s*"core\.card\.status",\s*id\.to_string\(\),/);
   keyedIn(gpuikit("components_cards.rs"), '"core.card.header"', "gpuikit card head");
-  keyedIn(gpuikit("components_settings.rs"), '"core.settings-tab.text-error"', "gpuikit field_error");
-  keyedIn(gpuikit("components_settings.rs"), '"core.settings-tab.set-card"', "gpuikit set_card");
+  // The error line is the generated controlsHelpLine and the set card the generated settingsSetCard, which key their Bound by their
+  // item; field_error gives its item and set_card the set id.
+  keyedIn(block(gpuikit("components_controls.rs"), "controlsHelpLine"), "self.name", "gpuikit controlsHelpLine");
+  assert.match(gpuikit("components_settings.rs"), /ControlsHelpLine::new\(\s*binder,\s*"core\.settings-tab\.text-error",\s*item,/);
+  keyedIn(block(gpuikit("components_settings.rs"), "settingsSetCard"), "self.name", "gpuikit settingsSetCard");
+  assert.match(gpuikit("components_settings.rs"), /SettingsSetCard::new\(\s*binder,\s*"core\.settings-tab\.set-card",\s*id\.clone\(\),/);
   assert.match(block(mygo("components_notice.go"), "noticeCardLine"), /ui\.Row\(s\.binder\.Name\(c, name, item\)\)/);
   assert.match(mygo("notice_center_draw.go"), /s\.noticeCardLine\(c, "core\.card\.notice", item,/);
-  mygoKeyed(mygo("components_cards.go"), "core.card.status", "mygo card status");
-  mygoKeyed(mygo("components_settings.go"), "core.settings-tab.text-error", "mygo text error");
-  mygoKeyed(mygo("components_settings.go"), "core.settings-tab.set-card", "mygo set card");
+  // mygo names the status line of a card by its id, and gives the generated controlsHelpLine and settingsSetCard their items.
+  assert.match(mygo("cards.go"), /s\.cardStatus\(c, "core\.card\.status", id, /);
+  const settings = mygo("components_settings.go");
+  const helpItems = [...settings.matchAll(/s\.controlsHelpLine\(c, "core\.settings-tab\.text-error", ([^,]+),/g)].map((match) => match[1].trim());
+  assert.ok(helpItems.length > 0, "mygo names core.settings-tab.text-error");
+  for (const item of helpItems) assert.notEqual(item, '""', "mygo text error has no item");
+  assert.match(settings, /s\.settingsSetCard\(c, "core\.settings-tab\.set-card", row\.key, /);
   // The page keys the head and the status line of a content card and its notice line by the card, as mygo does.
   const plane = page("plane.js");
   assert.match(plane, /setData\(chrome, "key", card\.id\);/);
   assert.match(plane, /setData\(status, "key", card\.id\);/);
   assert.match(plane, /noticeLine\.dataset\.key = card\.id;/);
-  assert.match(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
-  assert.match(page("settings-components.js"), /row\.dataset\.expose = "core\.settings-tab\.set-card";\n\s*row\.dataset\.key = set\.id;/);
+  assert.match(page("settings-components.js"), /settingsSetCardElement\(document, \{ name: "core\.settings-tab\.set-card", item: set\.id, /);
   assert.match(page("settings-components.js"), /line\.dataset\.expose = "core\.settings-tab\.text-error";\n\s*line\.dataset\.key = key;/);
 });
 
