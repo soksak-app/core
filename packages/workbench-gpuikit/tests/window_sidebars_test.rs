@@ -329,13 +329,15 @@ fn section_model() -> Model {
     let manifests = vec![
         json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
         json!({"id": "fixture-parts", "name": "Parts", "sections": [
-            {"id": "fixture-parts.marks", "name": "표시", "composition": {"kind": "view", "page": "ui/marks.html"}, "height": "fill", "caption": true},
-        ]}),
+            {"id": "fixture-parts.marks", "name": "표시", "composition": {"kind": "spec", "ui": "members"}, "height": "fill", "caption": true},
+        ], "ui": {"vocabulary": "1.0", "surfaces": {"members": {"spec": "ui/members.json"}}}}),
     ];
     let mut model = model();
     model.plugins = Model::declared("main", &environment, &manifests)
         .expect("the declared model")
         .plugins;
+    let id = "s1/left/fixture-parts.marks";
+    model.spec_surfaces.insert(id.into(), ("fixture-parts".into(), None));
     model.common.insert(
         "sets".into(),
         json!([{"id": "s2", "title": "Parts", "sections": ["fixture-parts.marks"], "layout": "list"}]),
@@ -379,7 +381,7 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
             "sidebar": "left", "set": "s2", "layout": "list", "orientation": "vertical", "tab": null, "card": null,
             "surface": null, "placement": "window", "plugin": null, "side": "left",
             "sections": [{"id": "fixture-parts.marks", "name": "표시", "surfaceId": surface, "surface": null,
-                "height": "fill", "mounted": false, "phase": null, "error": null, "clipped": false}],
+                "height": "fill", "mounted": true, "phase": "ready", "error": null, "clipped": false}],
         }])
     );
     assert_eq!(drawn(&binder, "core.sidebar.section.header"), 1);

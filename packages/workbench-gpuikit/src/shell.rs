@@ -11854,7 +11854,7 @@ fn read_status(
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.rail" => Some(cards::rail(model, binder, plane)),
-        "core.sidebars" => Some(model.sidebars_status(binder, plane)),
+        "core.sidebars" => Some(model.sidebars_status(binder, plane, &model.spec_surfaces)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
         "core.plugin-categories" => Some(Ok(model.plugin_categories())),
         "core.plugin.open-calls" => Some(Ok(model.processes.open_calls())),

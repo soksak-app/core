@@ -666,6 +666,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2175-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/shell_statuses.go", symbol: "func (s *Shell) sectionProgress(id string) SectionProgress {" },
+      { file: "packages/workbench-gpuikit/src/sidebar_sections.rs", symbol: "    pub fn status(" },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "        \"core.sidebars\" => Some(model.sidebars_status(binder, plane, &model.spec_surfaces))," },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/spec_section_progress_test.go", id: "TestSpecSectionProgressIsMountedAfterItsSpecMounts" },
+      { file: "packages/workbench-gpuikit/src/sidebar_sections.rs", id: "a_spec_section_is_mounted_when_its_surface_spec_mounted" },
+      { file: "packages/workbench-gpuikit/tests/window_sidebars_test.rs", id: "a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its_switch_hides_it" },
+    ],
+    expected: "A spec section reports mounted and ready once the window mounted its spec; a failed spec reports mounted false, phase error and its error text.",
+    levels: ["unit"],
+  },
+  {
     id: "F2172",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function specParts(components) {" },
