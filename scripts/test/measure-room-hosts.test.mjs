@@ -107,12 +107,16 @@ test("the markdown table puts the reference first and marks differences and miss
   ].join("\n"));
 });
 
-test("the command line takes the output folder and three arguments per host, and needs the reference host", () => {
-  assert.deepEqual(parseArguments(["--out", "o", "tauriv2", "c1", "a1", "mygo", "c2", "a2"]).hosts, [
+// A core tool names no plugin outside core and the fixtures (check-boundaries.mjs), so the plugin of the tab is an argument.
+test("the command line takes the output folder, the plugin and three arguments per host, and needs the reference host", () => {
+  const parsed = parseArguments(["--out", "o", "--plugin", "p", "tauriv2", "c1", "a1", "mygo", "c2", "a2"]);
+  assert.equal(parsed.plugin, "p");
+  assert.deepEqual(parsed.hosts, [
     { host: "tauriv2", config: "c1", app: "a1" }, { host: "mygo", config: "c2", app: "a2" },
   ]);
-  assert.throws(() => parseArguments(["tauriv2", "c", "a"]), /--out <folder> is required/);
-  assert.throws(() => parseArguments(["--out", "o", "tauriv2", "c"]), /three arguments/);
-  assert.throws(() => parseArguments(["--out", "o", "mygo", "c", "a"]), /reference host tauriv2 is not measured/);
-  assert.throws(() => parseArguments(["--out", "o", "electron", "c", "a"]), /unknown host electron/);
+  assert.throws(() => parseArguments(["--plugin", "p", "tauriv2", "c", "a"]), /--out <folder> is required/);
+  assert.throws(() => parseArguments(["--out", "o", "tauriv2", "c", "a"]), /--plugin <id> is required/);
+  assert.throws(() => parseArguments(["--out", "o", "--plugin", "p", "tauriv2", "c"]), /three arguments/);
+  assert.throws(() => parseArguments(["--out", "o", "--plugin", "p", "mygo", "c", "a"]), /reference host tauriv2 is not measured/);
+  assert.throws(() => parseArguments(["--out", "o", "--plugin", "p", "electron", "c", "a"]), /unknown host electron/);
 });
