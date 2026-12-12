@@ -72,3 +72,30 @@ test("a spec surface whose spec does not load reports the error of its mount and
     dom.window.close();
   }
 });
+
+// The dispose of a spec surface unmounts it from the spec host in the same turn, so the service hears ui.unmounted before the ui.mounted of a
+// mount that follows, and a mount during the dispose draws a tree of its own that the end of the dispose does not remove.
+test("a spec surface leaves the spec host when its dispose starts, and a mount that follows keeps its own tree", async () => {
+  const dom = openDocument(() => ({ ok: true, json: async () => SPEC }));
+  const { mountSurface, disposeSurface, specFieldSet } = await import("../surface-modules.js?spec-redispose");
+  const pluginId = "fixture-spec-again";
+  const surfaceId = "tab-speca1";
+  recordOrigin(surfaceId, null, "test fixture");
+  registerPlugin({ id: pluginId, surface: () => null });
+  const surface = specSurface(surfaceId, pluginId);
+  const slot = document.querySelector("#slot");
+  try {
+    await mountSurface(slot, surface);
+    const disposing = disposeSurface(surfaceId);
+    assert.deepEqual(specFieldSet({ surface: surfaceId, name: "spec-mount.title", value: "x" }),
+      { inert: false, message: `ui ${surfaceId}: not a mounted spec surface` }, "a disposing spec surface is still mounted in the spec host");
+    const again = mountSurface(slot, surface);
+    await Promise.all([disposing, again]);
+    assert.equal(slot.querySelectorAll(`[data-surface="${surfaceId}"]`).length, 1, "the mount after the dispose has no tree of its own");
+    assert.notDeepEqual(specFieldSet({ surface: surfaceId, name: "spec-mount.title", value: "x" }),
+      { inert: false, message: `ui ${surfaceId}: not a mounted spec surface` }, "the mount after the dispose is not in the spec host");
+    await disposeSurface(surfaceId);
+  } finally {
+    dom.window.close();
+  }
+});
