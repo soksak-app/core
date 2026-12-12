@@ -3,6 +3,7 @@
 // (systemCommand).
 // The paths of a macOS application are POSIX paths on every computer that builds the command.
 import { join } from 'node:path/posix';
+import { fileURLToPath } from 'node:url';
 
 /** Prints the password of the generic keychain item of the service `service` with security. */
 export function keychainSecret(service) {
@@ -37,4 +38,9 @@ export function applicationVersionRead(application) {
 /** Signs the application bundle `application` and its executables again with an ad hoc signature with codesign. */
 export function applicationSign(application) {
   return ['codesign', ['--force', '--deep', '--sign', '-', application]];
+}
+
+/** Prints one JSON line {text, x, y, w, h} for each text line that the Vision text recognition finds in the image `png`, in pixels. */
+export function textBoxes(png) {
+  return ['swift', [fileURLToPath(new URL('./text-boxes.swift', import.meta.url)), png]];
 }
