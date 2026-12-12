@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { causeOf, colorDelta, compareScreens, inkRows, markdownReport, parseArguments, regionRows } from "../measure-host-screens.mjs";
+import { causeOf, colorDelta, compareScreens, inkRows, markdownReport, parseArguments, regionRows, surfacesOf } from "../measure-host-screens.mjs";
 
 const box = (x, y, w, h) => ({ x, y, w, h });
 const colors = (fill, border = fill, ink = null) => ({ fill, border, ink });
@@ -122,4 +122,12 @@ test("a host may name its own window as host@window, and the others take --windo
   const options = parseArguments(["--out", "o", "--screen", "home", "--window", "main", "tauriv2@project-a", "c1", "a1", "mygo", "c2", "a2"]);
   assert.deepEqual(options.hosts.map((h) => [h.host, h.window]), [["tauriv2", "project-a"], ["mygo", "main"]]);
   assert.throws(() => parseArguments(["--out", "o", "--screen", "s", "tauriv2@", "c", "a"]), /window/);
+});
+
+test("the surfaces of a screen are the active tabs and layers of core.grid and the mounted sections, and a home screen without a grid has only its sections", () => {
+  const grid = { cards: [{ tabs: [{ tab: "tab-a", active: true }, { tab: "tab-b", active: false }] }], layers: [{ tab: "tab-l" }] };
+  const sidebars = [{ sections: [{ mounted: true, surfaceId: "s/one" }, { mounted: false, surfaceId: "s/two" }] }];
+  assert.deepEqual(surfacesOf(grid, sidebars), ["tab-a", "tab-l", "s/one"]);
+  assert.deepEqual(surfacesOf(null, sidebars), ["s/one"]);
+  assert.deepEqual(surfacesOf(null, null), []);
 });
