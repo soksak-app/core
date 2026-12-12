@@ -24639,7 +24639,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1865-10",
-    implementation: [{ file: "packages/workbench/components-form.js", symbol: "function fitLines(doc, input) {" }],
+    implementation: [{ file: "packages/workbench/components-form.js", symbol: "function controlsTextInputFit(doc, input) {" }],
     tests: [
       { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "a Text of several lines never scrolls: it hides its overflow and its height follows its content at each input" },
     ],

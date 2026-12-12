@@ -10372,12 +10372,12 @@ function pageFieldFactory(component) {
   ];
   if (rows === undefined) lines.push(`  el.type = ${type};`);
   else {
-    // A field of lines shows at least one row and is never secret; it stays as high as its content (fitLines) up to its maxRows, past
+    // A field of lines shows at least one row and is never secret; it stays as high as its content (its Fit) up to its maxRows, past
     // which it scrolls (F1987-6.39).
     lines.push(`  if (${rows} !== null) {`, ...(secret === undefined ? [] : [`    if (${secret}) throw new Error(${JSON.stringify(`${component.name}: a secret field is one line`)});`]),
       `    if (!Number.isInteger(${rows}) || ${rows} < 1) throw new Error(\`${component.name}: a field of lines shows at least 1 row, not \${String(${rows})}\`);`,
       `    el.rows = ${rows};`, ...(most === undefined ? [] : [`    if (${most} !== null) el.style.setProperty("--rows-most", String(Math.max(${most}, ${rows})));`]),
-      "    fitLines(doc, el);", `  } else el.type = ${type};`);
+      `    ${component.name}Fit(doc, el);`, `  } else el.type = ${type};`);
   }
   lines.push(...pageMarks(component));
   if (kit === undefined) lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
@@ -10394,7 +10394,49 @@ function pageFieldFactory(component) {
     lines.push(placeholder.optional ? `  if (${placeholder.name} !== null) el.placeholder = ${placeholder.name};` : `  el.placeholder = ${placeholder.name};`);
   }
   lines.push(`  el.value = ${value};`, "  return el;", "}");
+  if (rows !== undefined) lines.push("", ...pageFieldFit(component));
   return lines.join("\n");
+}
+
+/**
+ * The fit of a field of lines on the page, <name>Fit: the field stays at least as high as its content, so it never scrolls and draws one
+ * resize handle (docs/spec/settings.md#controls). The least height follows the content at each input and after each change of the
+ * width, which changes the wrap of the lines; the handle makes the field taller and never shorter than its content. The fit after a
+ * change of the width runs in the next frame, so the change of the height that it makes is not a change inside the observation of the
+ * width. A maximum height caps the fit, past which the field scrolls. An empty field fits its placeholder, so a hint longer than its rows
+ * shows whole at any width (F2150.1). The fit is of the field part, so it stands in the block of its component (F1987-71.49).
+ */
+function pageFieldFit(component) {
+  return [
+    `/** Keeps input, a field of lines of ${component.name} in doc, at least as high as its content, up to its maximum height. */`,
+    `function ${component.name}Fit(doc, input) {`,
+    "  const view = doc.defaultView;",
+    "  const fit = () => {",
+    "    const kept = input.style.height;",
+    '    input.style.minHeight = "0px";',
+    '    input.style.height = "0px";',
+    "    // An empty field holds its whole placeholder, wrapped at its width as a textarea wraps it: it measures the placeholder as its value.",
+    '    const hint = input.value === "" && input.placeholder !== "";',
+    "    if (hint) input.value = input.placeholder;",
+    "    const content = input.scrollHeight;",
+    '    if (hint) input.value = "";',
+    "    input.style.height = kept;",
+    "    // A field of a maximum height (the maxRows of a TextArea) stops growing there and scrolls its content.",
+    "    const edges = input.offsetHeight - input.clientHeight;",
+    "    const most = Number.parseFloat(view.getComputedStyle(input).maxHeight);",
+    "    const fits = Number.isFinite(most) ? Math.min(content + edges, most) : content + edges;",
+    "    input.style.minHeight = `${fits}px`;",
+    '    input.style.overflowY = fits < content + edges ? "auto" : "";',
+    "  };",
+    '  input.addEventListener("input", fit);',
+    "  let width = null;",
+    "  new view.ResizeObserver(([entry]) => {",
+    "    if (entry.contentRect.width === width) return;",
+    "    width = entry.contentRect.width;",
+    "    view.requestAnimationFrame(fit);",
+    "  }).observe(input);",
+    "}",
+  ];
 }
 
 /**
@@ -11547,7 +11589,7 @@ function goField(component) {
   chain += flagStates(component).map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
   // An empty field of lines is as many lines high as its whole placeholder wraps into at the width of its content, up to its most rows,
-  // as the page fits it (fitLines, F2150.1): mygo wraps the placeholder of a text area but sizes the area by its value only.
+  // as the page fits it (the Fit of the field, F2150.1): mygo wraps the placeholder of a text area but sizes the area by its value only.
   if (several !== undefined && placeholder !== undefined) {
     // The edge of the field across it: its padding and its border on both sides.
     const [, right, , left] = paddingSides(look.padding ?? ["u-0"]);

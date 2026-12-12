@@ -431,7 +431,7 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
     if (secret) throw new Error("controlsTextInput: a secret field is one line");
     if (!Number.isInteger(rows) || rows < 1) throw new Error(`controlsTextInput: a field of lines shows at least 1 row, not ${String(rows)}`);
     el.rows = rows;
-    fitLines(doc, el);
+    controlsTextInputFit(doc, el);
   } else el.type = secret ? "password" : "text";
   el.disabled = disabled;
   el.classList.toggle("set-input--mono", mono);
@@ -443,6 +443,35 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
   if (placeholder !== null) el.placeholder = placeholder;
   el.value = now;
   return el;
+}
+
+/** Keeps input, a field of lines of controlsTextInput in doc, at least as high as its content, up to its maximum height. */
+function controlsTextInputFit(doc, input) {
+  const view = doc.defaultView;
+  const fit = () => {
+    const kept = input.style.height;
+    input.style.minHeight = "0px";
+    input.style.height = "0px";
+    // An empty field holds its whole placeholder, wrapped at its width as a textarea wraps it: it measures the placeholder as its value.
+    const hint = input.value === "" && input.placeholder !== "";
+    if (hint) input.value = input.placeholder;
+    const content = input.scrollHeight;
+    if (hint) input.value = "";
+    input.style.height = kept;
+    // A field of a maximum height (the maxRows of a TextArea) stops growing there and scrolls its content.
+    const edges = input.offsetHeight - input.clientHeight;
+    const most = Number.parseFloat(view.getComputedStyle(input).maxHeight);
+    const fits = Number.isFinite(most) ? Math.min(content + edges, most) : content + edges;
+    input.style.minHeight = `${fits}px`;
+    input.style.overflowY = fits < content + edges ? "auto" : "";
+  };
+  input.addEventListener("input", fit);
+  let width = null;
+  new view.ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === width) return;
+    width = entry.contentRect.width;
+    view.requestAnimationFrame(fit);
+  }).observe(input);
 }
 // generated:end controlsTextInput
 
@@ -840,42 +869,6 @@ function cutAtLength(input, maxLength) {
   input.addEventListener("compositionstart", () => { composing = true; });
   input.addEventListener("compositionend", () => { composing = false; cut(); });
   input.addEventListener("input", (event) => { if (!composing && !event.isComposing) cut(); });
-}
-
-/**
- * Keeps a field of several lines at least as high as its content, so the field never scrolls and draws one resize handle
- * (docs/spec/settings.md#controls): the minimum height follows the content at each input and after each change of the width, which
- * changes the wrap of the lines; the handle makes the field taller and never shorter than its content. The fit after a change of the
- * width runs in the next frame, so the change of the height that it makes is not a change inside the observation of the width. A
- * maximum height caps the fit, past which the field scrolls. An empty field fits its placeholder, so a hint longer than its rows shows
- * whole at any width (F2150.1).
- */
-export function fitLines(doc, input) {
-  const view = doc.defaultView;
-  const fit = () => {
-    const kept = input.style.height;
-    input.style.minHeight = "0px";
-    input.style.height = "0px";
-    // An empty field holds its whole placeholder, wrapped at its width as a textarea wraps it: it measures the placeholder as its value.
-    const hint = input.value === "" && input.placeholder !== "";
-    if (hint) input.value = input.placeholder;
-    const content = input.scrollHeight;
-    if (hint) input.value = "";
-    input.style.height = kept;
-    // A field of a maximum height (the maxRows of a TextArea) stops growing there and scrolls its content.
-    const edges = input.offsetHeight - input.clientHeight;
-    const most = Number.parseFloat(view.getComputedStyle(input).maxHeight);
-    const fits = Number.isFinite(most) ? Math.min(content + edges, most) : content + edges;
-    input.style.minHeight = `${fits}px`;
-    input.style.overflowY = fits < content + edges ? "auto" : "";
-  };
-  input.addEventListener("input", fit);
-  let width = null;
-  new view.ResizeObserver(([entry]) => {
-    if (entry.contentRect.width === width) return;
-    width = entry.contentRect.width;
-    view.requestAnimationFrame(fit);
-  }).observe(input);
 }
 
 /** Text: the field and its error line under it, in the box of the field (controlsTextBox). */

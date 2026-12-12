@@ -1,6 +1,5 @@
 // The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): each factory draws one kind from its
 // component spec in docs/spec/components/generic.json.
-import { fitLines } from "./components-form.js";
 
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end in the document doc, showing text, exposed when name is a string. */
@@ -282,7 +281,7 @@ export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows 
     if (!Number.isInteger(rows) || rows < 1) throw new Error(`genericTextArea: a field of lines shows at least 1 row, not ${String(rows)}`);
     el.rows = rows;
     if (maxRows !== null) el.style.setProperty("--rows-most", String(Math.max(maxRows, rows)));
-    fitLines(doc, el);
+    genericTextAreaFit(doc, el);
   } else el.type = "text";
   el.disabled = disabled;
   el.dataset.expose = name;
@@ -291,6 +290,35 @@ export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows 
   el.placeholder = hint;
   el.value = draft;
   return el;
+}
+
+/** Keeps input, a field of lines of genericTextArea in doc, at least as high as its content, up to its maximum height. */
+function genericTextAreaFit(doc, input) {
+  const view = doc.defaultView;
+  const fit = () => {
+    const kept = input.style.height;
+    input.style.minHeight = "0px";
+    input.style.height = "0px";
+    // An empty field holds its whole placeholder, wrapped at its width as a textarea wraps it: it measures the placeholder as its value.
+    const hint = input.value === "" && input.placeholder !== "";
+    if (hint) input.value = input.placeholder;
+    const content = input.scrollHeight;
+    if (hint) input.value = "";
+    input.style.height = kept;
+    // A field of a maximum height (the maxRows of a TextArea) stops growing there and scrolls its content.
+    const edges = input.offsetHeight - input.clientHeight;
+    const most = Number.parseFloat(view.getComputedStyle(input).maxHeight);
+    const fits = Number.isFinite(most) ? Math.min(content + edges, most) : content + edges;
+    input.style.minHeight = `${fits}px`;
+    input.style.overflowY = fits < content + edges ? "auto" : "";
+  };
+  input.addEventListener("input", fit);
+  let width = null;
+  new view.ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === width) return;
+    width = entry.contentRect.width;
+    view.requestAnimationFrame(fit);
+  }).observe(input);
 }
 // generated:end genericTextArea
 
