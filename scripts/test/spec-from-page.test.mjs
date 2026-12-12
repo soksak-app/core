@@ -82,9 +82,10 @@ test("the title of a browse card is a nested text part, and a todo of an inner e
 const generatorTodo = (todo, why) => todo.filter((item) => item.kind === "generator" && item.why.includes(why));
 
 test("the draft of a row holds the color of its texts", () => {
-  const { component, todo } = convertPart("noticeEmpty");
+  const { component, todo } = convertPart("noticeEmpty", readHand);
   assert.equal(component.parts.kind, "row");
   assert.equal(component.look.color, "muted");
+  assert.equal(component.look.text, undefined);
   assert.deepEqual(generatorTodo(todo, "no color field"), []);
 });
 
@@ -101,13 +102,13 @@ test("the draft of a part of min-width 0 shrinks in width, and a row of grow tak
 // The converter reads the placement of a part into the look keys of the generator: place and stage from position and its offsets,
 // level from z-index by the level of that number, and the tracks of a grid (F1987-14.07).
 test("the draft places a part over its parent, stacks it by its named layer and lays its grid tracks", () => {
-  const look = (name) => convertPart(name).component.look;
+  const look = (name) => convertPart(name, readHand).component.look;
   // The todo of the part itself; an inner part keeps its own todo, as the edges of a sidebar placed by the side they stand on.
-  const missing = (name) => missingOf(convertPart(name).todo.filter((item) => item.part === undefined));
+  const missing = (name) => missingOf(convertPart(name, readHand).todo.filter((item) => item.part === undefined));
   const placement = /look field for (position|z-index|inset|top|right|bottom|left|grid-template-columns)$|a grid of named tracks/;
   assert.deepEqual([look("sidebarEdge").place, look("sidebarEdge").level], [{ anchor: "fill" }, "grip"]);
-  // A cover of the window at a chrome z-index is the dialog layer of the integration, no place and no level (F1987-8.64).
-  assert.deepEqual([look("debugScrim").place, look("debugScrim").level, look("debugScrim").layer], [undefined, undefined, "dialog-layer-z"]);
+  // The converter reads the class's hand rules, not the current component spec.
+  assert.deepEqual([look("debugScrim").place, look("debugScrim").level, look("debugScrim").layer], [{ anchor: "fill", over: "window" }, "modal", undefined]);
   assert.equal(look("cardBody").stage, true);
   assert.deepEqual(look("settingsSetEditor").columns, ["set-label-w", "fr"]);
   assert.deepEqual(look("debugFileActions").columns, ["dbg-act-w", "dbg-act-w", "dbg-act-w"]);
@@ -123,7 +124,7 @@ test("the draft places a part over its parent, stacks it by its named layer and 
 // A nested row is a row child named by its key, the last word of its class, that holds the parts the page code appends to it through a
 // slot of a children parameter of that key; the generator nests parts in a row, so neither is a todo (F1987-18.02).
 test("a nested row of an account is a row child of its key that holds the parts of its caller", () => {
-  const { component, todo } = convertPart("settingsAccountRow");
+  const { component, todo } = convertPart("settingsAccountRow", readHand);
   const head = component.parts.children.find((child) => child.kind === "row" && child.key === "head");
   assert.deepEqual(head, { kind: "row", key: "head", look: { wrap: true, align: "center", gap: "u-2" }, children: [{ kind: "slot", children: "head" }] });
   assert.ok(component.params.some((param) => param.name === "head" && param.kind === "children"));
