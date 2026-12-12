@@ -736,6 +736,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2182",
+    implementation: [
+      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "static void madeDealloc(id self, SEL selector) {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/platform/darwin/top_layer_window_test.rs", id: "the_window_of_the_layer_is_released_without_an_exception" },
+    ],
+    expected: "A window whose content view the macOS top layer adopted takes back its earlier class before its dealloc, so -[NSWindow dealloc] removes its observers without an exception, after the removal of the view, while it is adopted and with an observer after the adoption.",
+    levels: ["unit"],
+  },
+  {
     id: "F2175-1",
     implementation: [
       { file: "packages/workbench-gpuikit/src/placement.rs", symbol: "pub fn served_by(&self, surface: &str, name: &str) -> Option<String> {" },

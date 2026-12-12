@@ -50,11 +50,13 @@ static struct objc_super superOf(id object, SEL selector, IMP implementation) {
     return (struct objc_super){ object, class_getSuperclass(object_getClass(object)) };
 }
 
+static void madeDealloc(id self, SEL selector);
+
 // The class of object that answers by the overrides, and whether the object takes it as a new runtime class. A runtime class that
 // differs from the stated class was made by another runtime subclass, key-value observing above all: its setters read state of
 // that very class (object_getIndexedIvars), so a subclass of it breaks them, and the overrides go into it in place instead. They
 // answer as the parent while no view is adopted, so the other objects of that class keep their answers. Any other runtime class
-// gets a subclass named prefix_<class>, made once.
+// gets a subclass named prefix_<class>, made once, whose dealloc gives the object back that class first (madeDealloc).
 static Class overridingClassOf(id object, const char *prefix, const Override *overrides, size_t count, BOOL *fresh) {
     Class original = object_getClass(object);
     *fresh = NO;
@@ -76,6 +78,7 @@ static Class overridingClassOf(id object, const char *prefix, const Override *ov
             Method method = class_getInstanceMethod(original, overrides[index].selector);
             class_addMethod(target, overrides[index].selector, overrides[index].implementation, method_getTypeEncoding(method));
         }
+        class_addMethod(target, @selector(dealloc), (IMP)madeDealloc, "v@:");
         objc_registerClassPair(target);
     }
     *fresh = YES;
@@ -135,6 +138,22 @@ static Class topClassOf(NSView *view, BOOL *fresh) {
 // The key of the adopted view on the window of the layer, which holds it while it lies in another window, and the key of the window
 // of the layer on the adopted view.
 static char adoptedKey, ownKey;
+
+// The dealloc of a class that the adoption made: the object takes back the class it had before the adoption, the parent of the made
+// class, and deallocates as that class. -[NSWindow dealloc] removes the observers that AppKit registered on the window under the
+// class it had then (the forwarded observer of _windowLayerContext), and that removal raises NSRangeException under another class,
+// which aborts the GPUI window, whose dealloc is extern "C" (F2182). The release can come while the view is adopted, or after a
+// removal that kept the class because key-value observing subclassed the made class meanwhile (restoreClass); a window of the
+// layer that ends first leaves its view no window of the layer to restore.
+static void madeDealloc(id self, SEL selector) {
+    NSView *adopted = objc_getAssociatedObject(self, &adoptedKey);
+    if (adopted && objc_getAssociatedObject(adopted, &ownKey) == self) {
+        objc_setAssociatedObject(adopted, &ownKey, nil, OBJC_ASSOCIATION_ASSIGN);
+    }
+    struct objc_super parent = superOf(self, selector, (IMP)madeDealloc);
+    object_setClass(self, parent.super_class);
+    ((void (*)(id, SEL))objc_msgSend)(self, selector);
+}
 
 // The adopted view of own, the window of the layer, while the view lies in another window, else nil.
 static NSView *adoptedOf(NSWindow *own) {
