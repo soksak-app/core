@@ -863,7 +863,10 @@ export class SpecDispatcher {
  * and, for a text widget with a commit, its draft and its commit on Enter and on blur.
  */
 function specMarks(el, node, ctx) {
-  if (node.expose !== "" && el.dataset.expose === undefined) el.dataset.expose = node.expose;
+  // A factory that names a part inside el, as a Select names its box inside its wrap, draws the element of the node there, so el takes no
+  // name of its own and the name stays one element, as on mygo and gpuikit.
+  const namedInside = node.expose !== "" && el.querySelector?.(`[data-expose="${node.expose}"]`) != null;
+  if (node.expose !== "" && el.dataset.expose === undefined && !namedInside) el.dataset.expose = node.expose;
   if (node.item !== "" && el.dataset.key === undefined) el.dataset.key = node.item;
   if (node.inert) el.dataset.inert = "true";
   if (node.events.press !== undefined) el.addEventListener("click", () => ctx.press(node));

@@ -146,3 +146,50 @@ func TestGenericTextAreaOfRowsHasTheLinesAndThePaddingOfThePage(t *testing.T) {
 			field.H, want, line, s.step("u-3"))
 	}
 }
+
+// The head band, the lines band and the foot band of a room stand in a Column of fill one gap u-3 apart, as the page and gpuikit draw
+// them (#F2181): the measured room of mygo started its lines band 6 points lower than tauriv2 and gpuikit, with the same head, because the
+// scroll Column of the lines left an empty Column node before it, which took one more gap of its parent. The
+// lines band, the scroll region of the tree, starts below the stop button by the bottom padding u-4 and the border of the head and one
+// gap u-3.
+func TestTheBandsOfARoomStandOneGapApart(t *testing.T) {
+	s := narrowShell(t)
+	s.binder = NewBinder(NewRegistry(s.options.Declared), nil)
+	s.binder.Route(probeRoute{})
+	spec := `{"kind": "Column", "props": {"fill": true}, "children": [
+	  {"kind": "Row", "props": {"wrap": true, "band": "head"}, "children": [{"kind": "Button", "expose": "room.stop", "props": {"label": "멈추기"}}]},
+	  {"kind": "Column", "props": {"scroll": "y", "fill": true, "band": "lines"}, "children": [{"kind": "Text", "props": {"text": "첫 줄"}}]},
+	  {"kind": "Column", "props": {"band": "foot"}, "children": [{"kind": "Button", "expose": "room.send", "props": {"label": "전송"}}]}]}`
+	surface, err := NewSpecSurface("probe", "tab-1", json.RawMessage(spec), sok.DefaultUICaps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	surface.Offer("ui.state", json.RawMessage(`{"surface": "tab-1", "revision": 1, "state": {}, "lists": {}}`), func(SpecReply, error) {})
+	surface.Frame()
+	tree := surface.Tree()
+	dispatcher := NewSpecDispatcher("mygo", func(string) {}, generatedSpecKinds())
+	const seat float32 = 600
+	tester := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Width(seat).Height(seat).Children(func() {
+			s.cardSpecSurface(c, func() { dispatcher.Draw(s, c, "tab-1", tree) })
+		})
+	}, 800, 800)
+	tester.Frame()
+	tester.Frame()
+	var stop, lines ui.Rect
+	for _, node := range tester.ElementTree() {
+		if node.Role == ui.RoleButton && node.Label == "멈추기" {
+			stop = node.Bounds
+		}
+		if node.Role == ui.RoleScroll {
+			lines = node.Bounds
+		}
+	}
+	if stop.H == 0 || lines.H == 0 {
+		t.Fatalf("the stop button %v or the lines band %v is not drawn", stop, lines)
+	}
+	want := s.step("u-4") + s.palette.BorderWidth + s.step("u-3")
+	if got := lines.Y - (stop.Y + stop.H); got < want-0.5 || got > want+0.5 {
+		t.Fatalf("the lines band starts %v below the stop button, want %v: the padding u-4 and the border of the head and the gap u-3", got, want)
+	}
+}
