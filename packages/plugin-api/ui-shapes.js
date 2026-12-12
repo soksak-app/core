@@ -11,14 +11,6 @@ export const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "
 export const BUTTON_SIZES = Object.freeze(["md", "sm"]);
 export const TONES = Object.freeze(["ok", "warn", "err", "acc", "neutral"]);
 
-/** Creates an element of doc with a class and a text. */
-function part(doc, tag, className, text = null) {
-  const el = doc.createElement(tag);
-  if (className !== "") el.className = className;
-  if (text !== null) el.textContent = text;
-  return el;
-}
-
 /** The markup of a context icon: the elements body of a declared icon in box, the box of their coordinates, with no style of its own
  * (docs/spec/plugins.md#icons). */
 export function contextIconMarkup(body, box) {
@@ -46,7 +38,7 @@ export function formIcon(doc, markup) {
 
 /** The box of the rows of a Section, controlsBox of the spec: a group named label when the label is not empty. */
 export function formBox(doc, children, label = "") {
-  const box = controlsBoxApply(part(doc, "div", ""), { label });
+  const box = controlsBoxElement(doc, { label });
   box.append(...children);
   return box;
 }
@@ -316,12 +308,11 @@ export function formCaption(doc, { text, help = false, regular = false }) {
  * Row: the label with its description (a text or an element) under it, and the control in the control column; wide takes the whole row.
  * The badges stand after the label on its line, a lead element stands before the label, and the extras follow the control.
  */
-export function formRow(doc, { label = "", description = null, meta = null, lead = null, control = null, wide = false, indent = false, extras = [], badges = [] }) {
+export function formRow(doc, { label = "", description = null, lead = null, control = null, wide = false, indent = false, extras = [], badges = [] }) {
   // The name line is the text controlsRowName of the spec; a text description is the paragraph controlsRowDescription and an element
   // stands as it is.
   const head = [controlsRowNameElement(doc, { text: label }), ...badges];
   if (description) head.push(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
-  if (meta) head.push(part(doc, "p", "set-plugin-meta", meta));
   // A lead, such as the Mark of a plugin, stands before the name in settingsRowLead (.c-l).
   const labelParts = lead === null ? head : [settingsRowLeadElement(doc, { lead: [lead], label: head })];
   const controls = [...(control ? [control] : []), ...extras];

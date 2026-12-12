@@ -24678,7 +24678,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/components-form.js", symbol: "export function formButton(doc, { label, variant = \"secondary\", size = \"md\", icon = null, iconOnly = false, disabled = false, title = null }) {" },
       { file: "packages/workbench/settings-components.js", symbol: "const { el, head } = formSection(document, { label, titleName: \"core.settings-tab.section-title\", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });" },
-      { file: "packages/workbench/settings-controls.js", symbol: "const el = formRow(document, { label, description, meta, lead, control, wide, indent, extras, badges });" },
+      { file: "packages/workbench/settings-controls.js", symbol: "const el = formRow(document, { label, description, lead, control, wide, indent, extras, badges });" },
       { file: "packages/workbench/icons.js", symbol: "export const contextIcons = Object.freeze(Object.fromEntries(Object.entries(CONTEXT).map(([name, declared]) => [name, declaredIcon(declared)])));" },
     ],
     tests: [
