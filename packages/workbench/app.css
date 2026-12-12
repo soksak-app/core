@@ -1044,7 +1044,7 @@ button.spec-button:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end genericSelect */
 
 /* generated:begin genericTextArea by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
-.spec-textarea{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
+.spec-textarea{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);width:var(--fill);min-width:0;color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
 .spec-textarea::placeholder{color:var(--muted)}
 textarea.spec-textarea{display:block;height:auto;padding-top:var(--u-3);padding-bottom:var(--u-3);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}
 textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * var(--line-box) + var(--u-3) + var(--u-3) + var(--bw) + var(--bw))}

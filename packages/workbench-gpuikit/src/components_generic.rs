@@ -1432,6 +1432,8 @@ impl RenderOnce for GenericTextArea {
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
+            .w_full()
+            .min_w_0()
             .bg(self.look.palette.bg)
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)

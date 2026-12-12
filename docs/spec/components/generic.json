@@ -919,7 +919,8 @@
         "padding": [
           "u-0",
           "set-input-pad"
-        ]
+        ],
+        "width": "fill"
       },
       "states": [
         {
