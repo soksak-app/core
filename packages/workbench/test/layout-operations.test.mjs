@@ -434,6 +434,22 @@ test("core.layout.close closes the tab once, answers closed again, and no new ta
   await refuses(run("core.layout.close", { tab: "tab-zzzzzz" }), `tab tab-zzzzzz is not in the layout of window ${WINDOW}`);
 });
 
+// contract: tab.close.repeated-close-answers-closed
+test("core.tab.close sent again before the first one ends, as a second press on the × of a tab, answers closed and closes the tab once", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.5, node: { card: "a", tabs: [view("tab-aaaaaa", PLAIN)] } },
+    { share: 0.5, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN), view("tab-aaaaa3", PLAIN)] } },
+  ] }, "b");
+  // The close leaves the grid at once, and the plane draws the strip after the preparation of the layout, so a second press is on the
+  // × of the tab that the first press closed (F2004).
+  assert.deepEqual(await Promise.all([run("core.tab.close", { tab: "tab-aaaaa3" }), run("core.tab.close", { tab: "tab-aaaaa3" })]),
+    [{ closed: true }, { closed: true }]);
+  assert.deepEqual(cardNode(layout().root, "b").tabs.map(({ tab }) => tab), ["tab-aaaaa2"]);
+  assert.deepEqual(await twice("core.tab.close", { tab: "tab-aaaaa3" }), { closed: true });
+  assert.deepEqual(cardIds(layout().root), ["a", "b"]);
+  await refuses(run("core.tab.close", { tab: "tab-zzzzzz" }), "no tab tab-zzzzzz");
+});
+
 // contract: layout.close.keeps-other-cuts
 test("a closed card gives its share to its split, and the cards of other splits keep their frames", { timeout: 5000 }, async () => {
   arrange({ cut: "y", kids: [
@@ -1592,8 +1608,8 @@ test("core.sidebars reports the side of a card with its set and its sections", {
   await run("core.card.sidebar.set", { card: "main", side: "left", set: "fixture-list" });
   const section = (id, name, height) => ({ id, name, surfaceId: `spc-aaaaaa/main:left/${id}`, surface: "tab-aaaaa1", height });
   const left = {
-    sidebar: "main:left", set: "fixture-list", layout: "list", orientation: "vertical", status: "왼쪽 사이드바 · Fixture list",
-    notice: null, tab: null, card: "main", surface: "tab-aaaaa1", placement: "card", plugin: null, side: null,
+    sidebar: "main:left", set: "fixture-list", layout: "list", orientation: "vertical",
+    tab: null, card: "main", surface: "tab-aaaaa1", placement: "card", plugin: null, side: null,
     sections: [section(SECTIONS[0], "표시", "fill"), section(SECTIONS[1], "메모", 80)],
   };
   assert.deepEqual((await drawnSidebars()).map(reportedSidebar), [left]);

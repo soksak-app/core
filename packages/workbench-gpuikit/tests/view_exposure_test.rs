@@ -550,3 +550,42 @@ fn the_reply_and_the_changed_value_write_each_number_as_the_page_writes_it() {
         json!({"name": "core.grid", "value": r#"{"size":190,"share":0.5,"zero":0,"large":1e+21,"list":[240,1]}"#})
     );
 }
+
+/// An element of a mounted spec surface is registered by core from the drawn tree of the surface, so the window answers a request for
+/// it, whether the request names the spec surface or none, and forwards it to no view; a name that the spec surface does not draw is
+/// still refused for that surface, and a request that names another surface for a drawn spec name goes the way of a view entry
+/// ([elements of a spec surface](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+#[test]
+fn the_window_answers_an_element_of_a_mounted_spec_surface() {
+    let mut window = model(Some("a"), &[]);
+    window
+        .spec_elements
+        .insert("a1".to_string(), vec!["notes.editor".to_string()]);
+    let visible = ["a1".to_string()];
+    for params in [
+        json!({"name": "notes.editor", "surface": "a1"}),
+        json!({"name": "notes.editor"}),
+    ] {
+        for method in ["element.rect", "element.act"] {
+            assert_eq!(
+                window.forward_target(method, &params, &visible),
+                Ok(None),
+                "{method} {params} goes to a view"
+            );
+        }
+    }
+    assert_eq!(
+        window.forward_target(
+            "element.rect",
+            &json!({"name": "notes.editor", "surface": "b1"}),
+            &visible
+        ),
+        unregistered("surface b1 has not registered element notes.editor"),
+        "a request that names a surface that draws no spec tree is answered as a view entry"
+    );
+    assert_eq!(
+        window.forward_target("status.get", &json!({"name": "notes.state", "surface": "a1"}), &visible),
+        unregistered("surface a1 has not registered status notes.state"),
+        "a status of a spec surface is no element of its tree"
+    );
+}

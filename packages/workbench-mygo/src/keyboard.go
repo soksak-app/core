@@ -117,6 +117,9 @@ func (s *Shell) focusCard(card string) {
 		s.errors.CardFocused(card)
 	}
 	s.keyboard.owed = true
+	// The window sidebars of the sides follow the set that the focused card gives them, so the next frame arranges them again
+	// (docs/spec/external-sidebars.md#fixed-placement-and-persistence).
+	s.columnsChanged = true
 	s.options.Invalidate()
 }
 

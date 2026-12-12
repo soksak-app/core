@@ -1,0 +1,12 @@
+{
+  "description": "The parts of a workbench that lie above the native views of a window (docs/spec/native-surfaces.md#top-layer). Each case opens the parts of open on the work screen of a window whose card shows a native view, and above lists the kinds of the parts that then lie above the native views, as a set. The kinds: picker is the selection layer of an open card menu, toast an error toast, notices the open notice center panel, specLayer a shown layer of a spec tab and hiddenSpecLayer a layer of a spec tab that is not shown. A page host lifts a part by an item of the top layer or, for the picker, by its native modal; the gpuikit workbench by an item of the top layer; the mygo workbench by drawing it over the native view, which then does not take the pointer inside it. A hidden layer lies nowhere.",
+  "cases": [
+    { "name": "nothing open", "open": [], "above": [] },
+    { "name": "an open card menu", "open": ["picker"], "above": ["picker"] },
+    { "name": "an error toast", "open": ["toast"], "above": ["toast"] },
+    { "name": "the notice center", "open": ["notices"], "above": ["notices"] },
+    { "name": "a shown spec layer", "open": ["specLayer"], "above": ["specLayer"] },
+    { "name": "a hidden spec layer", "open": ["hiddenSpecLayer"], "above": [] },
+    { "name": "a toast over a shown spec layer", "open": ["specLayer", "toast"], "above": ["specLayer", "toast"] }
+  ]
+}

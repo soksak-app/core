@@ -30,7 +30,7 @@ registerSection({ actions: [], id: "probe.members", name: "Members", composition
 // environment.js registers a section of a manifest with its surface only: the composition is a member of the surface, not of the section.
 registerSection({ id: "probe.roster", name: "Roster", height: "fill", plugin: "probe", caption: false, surface: surface(spec) });
 
-const context = { space: "spc-dddddd", orientation: "vertical", window: true, statusText: "왼쪽 창 사이드바" };
+const context = { space: "spc-dddddd", orientation: "vertical", window: true };
 
 test("the body of a spec section is no native surface seat, and the body of a view section is one", () => {
   const container = document.createElement("div");

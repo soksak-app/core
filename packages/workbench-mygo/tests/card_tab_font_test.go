@@ -1,5 +1,5 @@
-// A tab of a card header draws its name in the font of card-tab-font at 11.5 points at the base text size: sans-system since F2177, as the
-// room design v19 draws .tab (it replaces the mono font of F1217-18-11-3, whose name this test keeps).
+// A tab of a card header draws its name in the system UI font at 11.5 points at the base text size, as the design .tab of the room board
+// (Main.dc.html) sets the UI font, so the Hangul of a tab name is not spaced as in a mono font.
 package workbench_test
 
 import (
@@ -8,7 +8,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-func TestTheCardTabDeclaresItsMonoFontAndSize(t *testing.T) {
+func TestTheCardTabDeclaresItsUIFontAndSize(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)

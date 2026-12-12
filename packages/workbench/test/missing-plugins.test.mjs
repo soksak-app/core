@@ -53,7 +53,7 @@ function sidebar() {
   document.getElementById("plane").append(container);
   return container;
 }
-const context = { space: "spc-mmmmmm", orientation: "horizontal", window: true, statusText: "왼쪽 창 사이드바" };
+const context = { space: "spc-mmmmmm", orientation: "horizontal", window: true };
 
 test("a tab layout keeps the missing section in its set order as a dimmed, struck tab with no surface", () => {
   const container = sidebar();
@@ -63,12 +63,12 @@ test("a tab layout keeps the missing section in its set order as a dimmed, struc
   assert.equal(container.querySelectorAll('[data-section="gone.a"]').length, 0, "no section element is drawn for the missing section");
 });
 
-test("the status line of a window sidebar without a warning shows its side and its plugin", () => {
+// No sidebar has a status line (docs/spec/plugins.md#sections), so a sidebar without a warning draws only its sections.
+test("a window sidebar without a warning draws only its sections and no status line", () => {
   const container = sidebar();
-  const footer = document.createElement("footer");
-  drawSet(container, "left", { id: "ok", title: "Ok", layout: "list", sections: ["probe.tree"] }, { ...context, side: "left", plugin: "probe", statusText: "왼쪽 창 사이드바 · probe" }, footer);
-  assert.equal(footer.querySelector(".notice-line"), null);
-  assert.equal(footer.textContent, "왼쪽 창 사이드바 · probe");
+  drawSet(container, "left", { id: "ok", title: "Ok", layout: "list", sections: ["probe.tree"] }, { ...context, side: "left", plugin: "probe" });
+  assert.equal(container.querySelector(".notice-line, footer, .card-sidebar__status"), null, "the sidebar draws a status line");
+  assert.deepEqual([...container.children].map((child) => child.dataset.section), ["probe.tree"]);
 });
 
 test("a chip of a missing section is dashed, struck through and titled with the plugin, and no node shows the word Not loaded", async () => {

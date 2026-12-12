@@ -47,8 +47,9 @@ function boundFields(fields) {
 // The events of a writer that pass every gate, by the part of their name after the layer: `<layer>.start` marks the start of a
 // document and is emitted by its first module, before the policy of the setting reaches the gate, and a reader finds the reload of
 // a document by it (docs/spec/logging.md#policy); `<layer>.fixture.step` marks each step of a window check's fixture at the level
-// that the diagnostic test marks use.
-const UNGATED = ["start", "fixture.step"];
+// that the diagnostic test marks use; `<layer>.session.open` and `<layer>.session.end` are the only record of when an owned session
+// began and why it ended, so a policy that stores no lifecycle info still says which reason ended a session.
+const UNGATED = ["start", "fixture.step", "session.open", "session.end"];
 
 /** Whether a value is a non-empty string. */
 const named = (value) => typeof value === "string" && value !== "";

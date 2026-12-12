@@ -156,18 +156,18 @@ test("the caption of a section reads its chrome metrics, which workbench.json an
   }
 });
 
-test("the status line of a card sidebar is the generated sidebarStatus in the three workbenches", async () => {
+test("sidebarStatus stays a part of the component set, and no card sidebar draws it in the three workbenches", async () => {
   const { component, hosts } = await generatedPart("sidebar", "sidebarStatus");
-  // The line is a status named by its sidebar <card>:<side> and labelled by what it shows: foot-h high, the width of its sidebar, under a
-  // top line of bw in edge, padded u-4 at its sides with the gap u-3 (6, the old sidebar-status-gap), and muted. It holds the generated
-  // cardStatusText or, in place of it, the sidebar notice (docs/spec/notifications.md#sidebar-notice).
+  // The part stays for a plugin spec that draws it: foot-h high, the width of its holder, under a top line of bw in edge, padded u-4 at
+  // its sides with the gap u-3, and muted, a status (docs/spec/plugin-ui.md).
   assert.deepEqual(component.look, { height: "foot-h", padX: "u-4", gap: "u-3", align: "center", fixed: true, width: "fill",
     borderTop: { width: "topLine", color: "edge" }, text: { color: "muted" } });
   assert.equal(component.role, "status");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  // A card sidebar ends in its set, as the members column of the room board ends in its list (docs/spec/example-model.md#example-model).
   const read = (path) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
-  assert.match(read("packages/workbench/components-card.js"), /sidebarStatusElement\(document\)/);
-  assert.match(read("packages/workbench/sidebar-sections.js"), /cardParts\.cardStatusTextElement\(document, \{ text \}\)/);
-  assert.match(read("packages/workbench-mygo/src/sidebar_screen.go"), /s\.sidebarStatus\(c, cardStatusName, label, frame\.Sidebar, metrics\.BorderWidth/);
-  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /SidebarStatus::new\(/);
+  assert.doesNotMatch(read("packages/workbench/components-card.js"), /sidebarStatusElement\(/);
+  assert.doesNotMatch(read("packages/workbench/sidebar-sections.js"), /cardStatusTextElement/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/sidebar_screen.go"), /s\.sidebarStatus\(c, cardStatusName/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /SidebarStatus::new\(/);
 });
