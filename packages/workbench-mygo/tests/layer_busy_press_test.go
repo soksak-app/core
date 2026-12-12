@@ -59,8 +59,9 @@ func TestPressingTheButtonOfAHiddenBusyLayerShowsIt(t *testing.T) {
 	if !ok || mark.Label != "응답 대기" || mark.Bounds.X+mark.Bounds.W > button.Bounds.X {
 		t.Fatalf("the activity icon of the layer is %+v, want the image 응답 대기 before the button at %v", mark, button.Bounds.X)
 	}
+	// The view of the layer reported no title, so the button is named by its plugin.
 	if !strings.Contains(button.Text, "textprobe") {
-		t.Fatalf("the layer button draws %q, want its title", button.Text)
+		t.Fatalf("the layer button draws %q, want its plugin while it has no title", button.Text)
 	}
 	r.f.click("core.statusbar.layer", surface)
 	if layers := status[[]map[string]any](t, r.f, "core.layers"); len(layers) != 1 || layers[0]["shown"] != true {

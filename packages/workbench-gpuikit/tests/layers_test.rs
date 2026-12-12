@@ -499,7 +499,8 @@ fn pressing_the_button_of_a_hidden_busy_layer_shows_it(app: &mut TestAppContext)
     assert!(images.contains(&Some("응답 대기".to_string())), "no image named 응답 대기 in {images:?}");
     let (mark_bounds, button_bounds) = (mark.bounds.expect("drawn"), drawn.bounds.expect("drawn"));
     assert!(mark_bounds.right() <= button_bounds.origin.x, "the activity icon stands before the button");
-    assert_eq!(drawn.facts.text.as_deref(), Some("a1"), "the layer button draws its title");
+    // The view of the layer reported no title, so the button is named by its plugin.
+    assert_eq!(drawn.facts.text.as_deref(), Some("board"), "the layer button draws its plugin while it has no title");
     for shown in [true, false] {
         let press = button(&binder).expect("the hidden layer of attention has a button of its own").press.expect("a press handler");
         cx.update(|window, cx| press(window, cx));
