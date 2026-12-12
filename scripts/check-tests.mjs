@@ -431,6 +431,22 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2179",
+    implementation: [
+      { file: "scripts/check-host-files.mjs", symbol: "export const PENDING_FINDINGS = [" },
+      { file: "packages/workbench-gpuikit/src/platform/darwin/keys.rs", symbol: "pub const PLATFORM: &str = \"darwin\";" },
+    ],
+    tests: [
+      { file: "scripts/test/platform/darwin/system/host-structure.test.mjs", id: "host structure audit reports a clean paired-host graph" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/event-sources.test.mjs", id: "the repository passes the event source check of its enabled rules and prints every pending rule with its item and count" },
+      { file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the Go test sources of the darwin target on any system" },
+      { file: "scripts/test/comment-language.test.mjs", id: "no tracked source file of the repository holds a Hangul comment" },
+    ],
+    expected: "The repository checks of core pass on integrate/round4: every module and one-sided host file is tested or stated, every default states its reason, every host test declares a case, and no OS condition stands outside platform/<os>/ (F2179).",
+    levels: ["unit"],
+  },
+  {
     id: "F2174",
     implementation: [
       { file: "scripts/check-components.mjs", symbol: "export function auditRepository(root = ROOT) {" },
