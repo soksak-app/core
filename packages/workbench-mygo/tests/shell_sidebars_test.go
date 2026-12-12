@@ -226,52 +226,46 @@ func TestTheRailGroupsHoldThePluginSetsOfTheFourWindowSides(t *testing.T) {
 	}
 }
 
-// A window sidebar that its side holds through a plugin window link while the focused card belongs to another plugin shows no set and
-// draws its status line; core.sidebars reports it with its rectangle and a null set (docs/spec/external-sidebars.md#override-context-and-rail-border).
-func TestCoreSidebarsReportsAWindowSidebarThatShowsNoSet(t *testing.T) {
+// A side whose links give no set for the focused card holds no window sidebar: while the focused card belongs to another plugin than
+// the one of a plugin window link, the side draws nothing, takes no room of the plane and core.sidebars reports no sidebar of it, as the
+// room design shows no window sidebar beside the room card (docs/spec/external-sidebars.md#fixed-placement-and-persistence). While the
+// focused card belongs to the plugin, the side holds its sidebar.
+func TestASideWithoutASetForTheFocusedCardHoldsNoWindowSidebar(t *testing.T) {
 	f := sidebarShell(t)
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"top": true}, "scope": "common"})
 	f.run("core.settings.link", map[string]any{"place": "window-top", "plugin": "boxprobe", "set": "set-page", "scope": "common"})
 	type sidebar struct {
-		Sidebar   string                 `json:"sidebar"`
-		Set       *string                `json:"set"`
-		Layout    *string                `json:"layout"`
-		Placement string                 `json:"placement"`
-		Plugin    *string                `json:"plugin"`
-		Card      *string                `json:"card"`
-		Rect      struct{ W, H float64 } `json:"rect"`
-		Sections  []any                  `json:"sections"`
+		Sidebar string  `json:"sidebar"`
+		Plugin  *string `json:"plugin"`
 	}
-	checked := 0
+	without, with := 0, 0
 	for _, card := range f.tabbedCards() {
 		f.run("core.card.focus", map[string]string{"card": card})
 		f.settle()
-		if status := element(t, f.tester, "core.sidebar.head", "top"); status.Label == "" {
-			t.Fatal("the top sidebar shows no status line")
-		}
 		var top *sidebar
 		for _, entry := range status[[]sidebar](t, f, "core.sidebars") {
 			if entry.Sidebar == "top" {
 				top = &entry
 			}
 		}
-		if top == nil {
-			t.Fatalf("core.sidebars omits the drawn top sidebar while %s has the focus: %s", card, f.status("core.sidebars"))
-		}
-		if top.Plugin != nil {
+		stored := slices.ContainsFunc(f.cardsOf(), func(stored map[string]any) bool { return stored["card"] == "top" })
+		if top != nil && top.Plugin != nil {
+			with++
+			if !stored {
+				t.Fatalf("with %s focused the plugin set of the top side stands on no card", card)
+			}
 			continue
 		}
-		checked++
-		if top.Set != nil || top.Layout != nil || top.Card != nil || top.Placement != "window" || len(top.Sections) != 0 || top.Rect.W <= 0 || top.Rect.H <= 0 {
-			t.Fatalf("the top sidebar without a set is reported as %+v", *top)
+		without++
+		if top != nil || stored || f.has("core.sidebar.head", "top") {
+			t.Fatalf("with %s focused the top side without a set holds a sidebar: %s", card, f.status("core.sidebars"))
 		}
-		// The set area shows where a set is chosen (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-		if !slices.Contains(f.tester.Texts(), "세트 없음 — 설정 › 작업 공간에서 고른다") {
-			t.Fatalf("the top sidebar without a set does not show where a set is chosen: %q", f.tester.Texts())
+		if slices.Contains(f.tester.Texts(), "세트 없음 — 설정 › 작업 공간에서 고른다") {
+			t.Fatalf("with %s focused the window shows where a set is chosen", card)
 		}
 	}
-	if checked == 0 {
-		t.Fatal("no focused card left the top sidebar without a set")
+	if without == 0 || with == 0 {
+		t.Fatalf("the focused cards left the top side without a set %d times and with one %d times", without, with)
 	}
 }
 

@@ -7,7 +7,7 @@ import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./key-text.js";
 import { statusSpacerElement } from "./components-bars.js";
-import { sidebarHeadElement, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarCardElement, sidebarHeadTitleElement, sidebarStatusElement, sidebarWindowElement, sidebarSetElement } from "./components-sidebar.js";
+import { sidebarHeadElement, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarCardElement, sidebarHeadTitleElement, sidebarWindowElement, sidebarSetElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -120,19 +120,13 @@ export function sidebarHeadParts() {
   ];
 }
 
-/** The body of a sidebar of a card: its section and its status line. */
+/** The body of a sidebar of a card: its set, which ends at the bottom edge of the card with no status line, as the members column of
+ * the room board (Main.dc.html .members) does (docs/spec/example-model.md#example-model). */
 export function cardSidebarBody(side) {
   // The body is the generated sidebarCard of the side (F1987-42.16).
   const body = sidebarCardElement(document, { side });
-  body.append(cardSet(), cardSidebarStatus());
+  body.append(cardSet());
   return body;
-}
-
-/** The status line of a card sidebar, the generated sidebarStatus. */
-function cardSidebarStatus() {
-  const status = sidebarStatusElement(document);
-  status.dataset.expose = "core.card.sidebar.status";
-  return status;
 }
 
 /* The fatal page of a version mismatch between the document and the soksak library: the title and the list of the missing members. */

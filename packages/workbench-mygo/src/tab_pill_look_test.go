@@ -4,10 +4,10 @@ import (
 	"testing"
 )
 
-// The pill of a card tab has the radius of a small control, and its fill is fg at the alpha step alpha-2 when the tab is on, with no fill
-// when it is off (the chip look of .tab in docs/design/settings-projects-plugins.html, docs/spec/example-model.md#example-model). The
-// look is the generated cardTabPillLook of the spec cardTab.
-func TestTheTabPillLookIsTheSelectionFadeWhenOnAndNoFillWhenOff(t *testing.T) {
+// The pill of a card tab has the radius of a small control, and when the tab is on its fill is bg with a border in rule, the design
+// .tab.on of the room board (Main.dc.html), with no fill and no border when it is off (docs/spec/example-model.md#card-tabs). The look
+// is the generated cardTabPillLook of the spec cardTab.
+func TestTheTabPillLookIsBgWithARuleBorderWhenOnAndNoFillWhenOff(t *testing.T) {
 	declared, err := ReadDeclarations()
 	if err != nil {
 		t.Fatal(err)
@@ -23,8 +23,8 @@ func TestTheTabPillLookIsTheSelectionFadeWhenOnAndNoFillWhenOff(t *testing.T) {
 	s := &Shell{settings: store, palette: palette, options: ShellOptions{Declared: declared}}
 	radius := s.radiusSmall()
 	on := s.cardTabPillLook(true)
-	if want := s.alpha(palette.Fg, "alpha-2"); !on.filled || on.fill != want {
-		t.Fatalf("the selected tab fill is %v (filled %v), want fg at alpha-2 %v", on.fill, on.filled, want)
+	if !on.filled || on.fill != palette.Bg || on.border != palette.Rule {
+		t.Fatalf("the selected tab fill is %v with the border %v (filled %v), want bg %v with rule %v", on.fill, on.border, on.filled, palette.Bg, palette.Rule)
 	}
 	if on.radius != radius {
 		t.Fatalf("the selected tab radius is %v, want %v", on.radius, radius)

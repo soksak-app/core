@@ -290,21 +290,22 @@ func (s *Shell) groupCardFrame(c *ui.Context, id string, rect layout.Rect, inset
 
 // generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-// cardTabPillStyle is the look of the button of a tab of a card head: its corner radius, and its fill, fg at alpha-2, when the tab is on.
-// An off tab has no fill.
+// cardTabPillStyle is the look of the button of a tab of a card head: its corner radius, and its fill, bg, and its border, rule, when the
+// tab is on. An off tab has no fill and no border.
 type cardTabPillStyle struct {
 	fill   ui.Color
+	border ui.Color
 	filled bool
 	radius float32
 }
 
-// cardTabPillLook returns the look of the button of a card tab that is on or off, with the fill fg at alpha-2 and the radius r-2.
+// cardTabPillLook returns the look of the button of a card tab that is on or off, with the fill bg, the border rule and the radius r-2.
 func (s *Shell) cardTabPillLook(on bool) cardTabPillStyle {
 	radius := s.radiusSmall()
 	if !on {
 		return cardTabPillStyle{radius: radius}
 	}
-	return cardTabPillStyle{fill: s.alpha(s.palette.Fg, "alpha-2"), filled: true, radius: radius}
+	return cardTabPillStyle{fill: s.palette.Bg, border: s.palette.Rule, filled: true, radius: radius}
 }
 
 // cardTabColor is the text color of a card tab: fg while the tab is on, fg while the pointer stands on it, and otherwise fg2.
@@ -320,8 +321,8 @@ func (s *Shell) cardTabColor(on, hovered bool) ui.Color {
 
 // cardTab draws a tab of a card head of the card card: the whole tab is the button core.card.tab, which shows it and keeps the keyboard
 // focus where it is, with the icon of its activity before its name, its name cut with an ellipsis at width, and the close mark cardTabClose
-// over the room that it keeps after the name. The active tab of the focused card draws its border in focus over the tab, so it takes no
-// room from the name; a dragged tab stands at tab-dragging-opacity.
+// over the room that it keeps after the name. The tab in front draws its border in rule over the tab, so it takes no room from the name, on
+// every card: only the card shows the focus; a dragged tab stands at tab-dragging-opacity.
 func (s *Shell) cardTab(c *ui.Context, card string, tab layout.Tab, on bool, size, width float32) {
 	m := s.metrics
 	name := s.tabName(tab)
@@ -357,8 +358,8 @@ func (s *Shell) cardTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 			start += icon + iconGap
 		}
 		pill.Children(func() {
-			if on && card == s.focused {
-				ui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(look.radius).Border(s.palette.BorderWidth, s.palette.Focus).PassThrough()
+			if look.filled {
+				ui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(look.radius).Border(s.palette.BorderWidth, look.border).PassThrough()
 			}
 			ui.Row(c).Padding(0, gap+mark+2*xPad+padX, 0, start).Children(func() {
 				drawCutText(c, name, size, m.lineHeight, family, color, width)

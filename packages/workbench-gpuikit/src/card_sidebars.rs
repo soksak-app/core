@@ -122,8 +122,7 @@ impl Model {
 
     /// drawn_sides returns the sides that the content card id of tree draws in a card of the size size, width by height in points
     /// ([example model](../../../docs/spec/example-model.md#example-model)): each presented side in the order top, bottom, left,
-    /// right with its extent in the card, the shown size of an open side or the divider of a folded one, and the text of its status
-    /// line, the side title (the side, its sidebar label and the set title); the text of the content footer that names the sides folded for lack of space, `<sides>
+    /// right with its extent in the card, the shown size of an open side or the divider of a folded one; the text of the content footer that names the sides folded for lack of space, `<sides>
     /// followed by the folded-sides label`, or None without such a side; and the bounds of the size of a side.
     pub fn drawn_sides(
         &self,
@@ -146,7 +145,8 @@ impl Model {
                 space_folded.push(name);
             }
             let set = shown["set"].as_str().and_then(|set| sets.get(set));
-            let title = set.and_then(|set| set["title"].as_str()).ok_or_else(|| {
+            // A presented side shows a set with a title, which its sections name.
+            set.and_then(|set| set["title"].as_str()).ok_or_else(|| {
                 format!("card {id}: the {side} sidebar shows no set with a title")
             })?;
             let folded = flag("collapsed");
@@ -162,7 +162,6 @@ impl Model {
                 folded,
                 auto: flag("autoCollapsed"),
                 extent,
-                status: format!("{name} 사이드바 · {title}"),
             });
         }
         let fold = (!space_folded.is_empty())
@@ -264,8 +263,8 @@ impl Model {
     }
 }
 
-/// DrawnSide is a side that a content card draws: its side and the name of the side, whether it is folded and whether for lack of space, its extent in the
-/// card in points, and the text of its status line.
+/// DrawnSide is a side that a content card draws: its side and the name of the side, whether it is folded and whether for lack of space, and
+/// its extent in the card in points; a side draws no status line.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawnSide {
     pub side: &'static str,
@@ -273,7 +272,6 @@ pub struct DrawnSide {
     pub folded: bool,
     pub auto: bool,
     pub extent: f64,
-    pub status: String,
 }
 
 /// DrawnSides are the sides that a content card draws ([Model::drawn_sides]): the sides, the text of the content footer of the sides

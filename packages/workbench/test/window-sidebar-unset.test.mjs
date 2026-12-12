@@ -1,6 +1,6 @@
-// A window sidebar that its side holds through a plugin window link while the focused card belongs to another plugin shows no set: it
-// draws no status line, and core.sidebars reports it with its rectangle, a null set and a null status
-// (docs/spec/external-sidebars.md#override-context-and-rail-border).
+// A side whose links give no set for the focused card holds no window sidebar: a plugin window link of another plugin than the one of
+// the focused card leaves the side without a set, so the plane draws no sidebar there, takes no room for it and core.sidebars reports
+// none, as the room design shows no window sidebar beside the room card (docs/spec/external-sidebars.md#fixed-placement-and-persistence).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -17,7 +17,7 @@ const wire = selectPageWire("window-sidebar-unset-session");
 // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
 ({ pageMarkup } = await import("./support/page-markup.mjs"));
 
-test("core.sidebars reports a window sidebar that shows no set with its rectangle and a null set", { timeout: 5000 }, async () => {
+test("a side whose links give no set for the focused card holds no window sidebar", { timeout: 5000 }, async () => {
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
@@ -73,22 +73,11 @@ test("core.sidebars reports a window sidebar that shows no set with its rectangl
     plane.onLayout((made, draw) => { held = draw; });
     plane.adopt(plane.fresh(), "spc-aaaaaa");
     held?.();
-    const top = planeEl.querySelector('[data-card-id="top"]');
-    assert.ok(top, "the top sidebar stands");
-    // Without a set the head shows the side name and no layout word (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-    assert.equal(top.querySelector(".sidebar-head__name").textContent, "위", "the head of the top sidebar does not show the side name");
-    assert.equal(top.querySelector(".sidebar-head__layout").textContent, "", "the head of a sidebar without a set shows a layout badge");
-    // The order badge stays, as the side keeps its place in sidebarOrder, and the set area shows where a set is chosen.
-    assert.notEqual(top.querySelector(".sidebar-head__order").textContent, "", "the head of a sidebar without a set shows no order badge");
-    assert.equal(top.querySelector(".set > .sidebar-none")?.textContent, "세트 없음 — 설정 › 작업 공간에서 고른다",
-      "the set area of a sidebar without a set does not show where a set is chosen");
-    const reported = sidebarsState().find((entry) => entry.sidebar === "top");
-    assert.ok(reported, `core.sidebars omits the drawn top sidebar: ${JSON.stringify(sidebarsState())}`);
-    // A window sidebar holds no status and notice field: its status line is gone (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-    assert.deepEqual(reported, {
-      sidebar: "top", set: null, layout: null, orientation: "horizontal", tab: null, card: null, surface: null, placement: "window",
-      plugin: null, side: "top", rect: { x: 10, y: 20, w: 120, h: 300 }, sections: [],
-    });
+    assert.equal(planeEl.querySelector('[data-card-id="top"]'), null, "the top side without a set holds a sidebar");
+    assert.equal(planeEl.querySelector(".sidebar-none"), null, "the plane shows where a set is chosen");
+    assert.deepEqual(sidebarsState().filter((entry) => entry.sidebar === "top"), [], "core.sidebars reports the top side without a set");
+    assert.deepEqual([...planeEl.querySelectorAll("[data-card-id]")].map((card) => card.dataset.cardId), ["main"],
+      "the plane holds a card beside the main card");
     const { sidebarChoices } = await import("../sidebar-sections.js");
     assert.equal(Object.hasOwn(sidebarChoices(), "top"), false, "the report of a sidebar without a set made a choice that the space stores");
     await drained();

@@ -551,6 +551,29 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2177-1",
+    implementation: [
+      { file: "packages/workbench/components-card.js", symbol: "body.append(cardSet());" },
+      { file: "packages/workbench-gpuikit/src/view_exposure.rs", symbol: "fn forward_target(" },
+      { file: "packages/workbench-gpuikit/src/sidebar_sections.rs", symbol: "pub fn window_set_sides(" },
+      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "func (s *Sidebars) SetSides(focused FocusedSurface) []string" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-focus-border.test.mjs", id: "the active tab of the focused card draws no focus border, and every active tab draws the rule border on bg" },
+      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "a side whose links give no set for the focused card holds no window sidebar" },
+      { file: "packages/workbench/test/card-sidebar-sides.test.mjs", id: "a card draws a sidebar on each side without a status line, and a folded side hides its set" },
+      { file: "packages/workbench-mygo/tests/tab_focus_border_test.go", id: "TestTheActiveTabOfTheFocusedCardDrawsNoFocusBorder" },
+      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestASideWithoutASetForTheFocusedCardHoldsNoWindowSidebar" },
+      { file: "packages/workbench-mygo/tests/card_sidebars_test.go", id: "TestACardSidebarDrawsNoStatusLine" },
+      { file: "packages/workbench-gpuikit/tests/components_cards_test.rs", id: "the_active_tab_of_the_focused_card_draws_no_focus_border" },
+      { file: "packages/workbench-gpuikit/tests/view_exposure_test.rs", id: "the_window_answers_an_element_of_a_mounted_spec_surface" },
+      { file: "packages/workbench-gpuikit/tests/window_sidebars_test.rs", id: "a_side_without_a_set_for_the_focused_card_holds_no_window_sidebar" },
+      { file: "packages/workbench-gpuikit/tests/card_sidebars_test.rs", id: "a_card_draws_the_controls_and_grips_of_its_sides_and_no_status_line" },
+    ],
+    expected: "The page, mygo and gpuikit draw the focus on the card only, draw no status line on a card sidebar, hold no window sidebar without a set for the focused card, and gpuikit answers the elements of a spec tab.",
+    levels: ["unit"],
+  },
+  {
     id: "F2174-1",
     implementation: [
       { file: "packages/workbench/sidebar-edges.js", symbol: "export function createSidebarEdges(stage, { appliedPatch, links, value }) {" },
@@ -2882,12 +2905,12 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1987-6.52",
-    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const status = sidebarStatusElement(document);" }],
+    implementation: [{ file: "packages/workbench/components-card.js", symbol: "body.append(cardSet());" }],
     tests: [
-      { file: "scripts/test/components-card.test.mjs", id: "the status line of a card sidebar is the generated sidebarStatus in the three workbenches" },
+      { file: "scripts/test/components-card.test.mjs", id: "sidebarStatus stays a part of the component set, and no card sidebar draws it in the three workbenches" },
       { file: "packages/workbench-gpuikit/tests/components_sidebar_test.rs", id: "the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_its_controls" },
     ],
-    expected: "The status line of a card sidebar is the generated sidebarStatus in the page, mygo and gpuikit: a status of its sidebar labelled by what it shows, foot-h high under its top line, holding the generated cardStatusText or the sidebar notice.",
+    expected: "sidebarStatus stays a generated part of the component set, and no card sidebar draws it in the page, mygo or gpuikit (F2177-1).",
     levels: ["unit"],
   },
   {
@@ -2974,11 +2997,11 @@ const FEATURE_LINKS = [
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarNoSet\"," }],
     tests: [
       { file: "scripts/test/components-card.test.mjs", id: "a window sidebar of no set shows the generated sidebarNoSet in the three workbenches" },
-      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "core.sidebars reports a window sidebar that shows no set with its rectangle and a null set" },
-      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestCoreSidebarsReportsAWindowSidebarThatShowsNoSet" },
-      { file: "packages/workbench-gpuikit/tests/window_sidebars_test.rs", id: "a_window_sidebar_without_a_set_shows_where_a_set_is_chosen" },
+      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "a side whose links give no set for the focused card holds no window sidebar" },
+      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestASideWithoutASetForTheFocusedCardHoldsNoWindowSidebar" },
+      { file: "packages/workbench-gpuikit/tests/window_sidebars_test.rs", id: "a_side_without_a_set_for_the_focused_card_holds_no_window_sidebar" },
     ],
-    expected: "A window sidebar of no set keeps the order badge and the side name in its head, shows no layout word, and shows in its set area the generated sidebarNoSet of docs/spec/components/sidebar.json, 세트 없음 — 설정 › 작업 공간에서 고른다 in size-small of the mono font in fg3 with the padding u-3 u-4, in the page, mygo and gpuikit.",
+    expected: "The generated sidebarNoSet of docs/spec/components/sidebar.json stays in the component set, and a side whose links give no set for the focused card draws no window sidebar in the page, mygo and gpuikit (F2177-1).",
     levels: ["unit"],
   },
   {
@@ -3933,17 +3956,17 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/notices.js", symbol: "    if (wantsToast(kind, source)) slotFor(notice, \"toast\", toastMs(kind));" },
       { file: "packages/workbench/sidebar-sections.js", symbol: "function reconcileMissing(sidebar, context, groups) {" },
-      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "toast.source.Kind == \"sidebar\" && toast.source.Sidebar == sidebar {" },
+      { file: "packages/workbench-mygo/src/sidebar_missing.go", symbol: "NoticeSource{Kind: \"sidebar\", Card: card, Sidebar: sidebar, Plugin: line.Plugin}" },
       { file: "packages/workbench-mygo/src/sidebar_missing.go", symbol: "func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {" },
     ],
     tests: [
       { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a window sidebar draws no line for its missing plugin and draws its sections from its top" },
-      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin shows on its status line and as a toast while its card does not have the focus" },
-      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin shows on its status line and is no toast while its card has the focus" },
-      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a redraw of the same missing plugin keeps one notice, and a set that stops drawing its sections withdraws it from the status line" },
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin is a toast while its card does not have the focus and draws no line" },
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin is no toast while its card has the focus and stays in the center" },
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a redraw of the same missing plugin keeps one notice, and a set that stops drawing its sections withdraws it" },
       { file: "packages/workbench/test/missing-set-line.test.mjs", id: "a set line with a section of a plugin that is not loaded shows a dashed chip and no warning line" },
       { file: "packages/workbench-mygo/tests/sidebar_missing_notice_test.go", id: "TestTheMissingPluginOfAWindowSidebarIsANoticeAndNoLine" },
-      { file: "packages/workbench-mygo/src/sidebar_missing_error_test.go", id: "TestTheMissingPluginOfACardSidebarShowsOnItsStatusLineAndAsAToast" },
+      { file: "packages/workbench-mygo/src/sidebar_missing_error_test.go", id: "TestTheMissingPluginOfACardSidebarIsAToastWhileItsCardHasNoFocus" },
     ],
     levels: ["unit"],
   },
@@ -8313,14 +8336,14 @@ const FEATURE_LINKS = [
   {
     id: "F1039",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: ".card[data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}" },
-      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "if on && card == s.focused {" },
+      { file: "packages/workbench/app.css", symbol: ".tab[data-active=true]{color:var(--fg);background:var(--bg);box-shadow:inset 0 0 0 var(--bw) var(--rule)}" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "Border(s.palette.BorderWidth, look.border)" },
     ],
     tests: [
-      { file: "packages/workbench/test/tab-focus-border.test.mjs", id: "the active tab of the focused card takes the focus border, and another card's active tab takes none" },
-      { file: "packages/workbench-mygo/tests/tab_focus_border_test.go", id: "TestTheActiveTabOfTheFocusedCardTakesTheFocusBorder" },
+      { file: "packages/workbench/test/tab-focus-border.test.mjs", id: "the active tab of the focused card draws no focus border, and every active tab draws the rule border on bg" },
+      { file: "packages/workbench-mygo/tests/tab_focus_border_test.go", id: "TestTheActiveTabOfTheFocusedCardDrawsNoFocusBorder" },
     ],
-    expected: "The active tab of the focused card draws its border in the focus color in both workbenches, and another card's active tab draws none.",
+    expected: "No tab draws the focus color in either workbench: the active tab of every card takes bg with a rule border, and only the card shows the focus (F2177-1).",
     levels: ["unit"],
   },
   {
@@ -9890,10 +9913,10 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/sidebar-sections.js", symbol: "drawn.set(container, { container, sidebar, key: null, set: null, layout: null, context, entries: [] });" },
     ],
     tests: [
-      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestCoreSidebarsReportsAWindowSidebarThatShowsNoSet" },
-      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "core.sidebars reports a window sidebar that shows no set with its rectangle and a null set" },
+      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestASideWithoutASetForTheFocusedCardHoldsNoWindowSidebar" },
+      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "a side whose links give no set for the focused card holds no window sidebar" },
     ],
-    expected: "core.sidebars reports a fixed window sidebar that shows no set with a null set and layout, no sections and its rectangle in both workbenches.",
+    expected: "A side whose links give no set for the focused card holds no window sidebar, so core.sidebars reports none of it in both workbenches (F2177-1 supersedes the report of a window sidebar of no set).",
     levels: ["unit"],
   },
   {
@@ -11141,7 +11164,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/plane.js", symbol: "el.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`] = state.collapsed ? \"folded\" : \"open\";" },
     ],
     tests: [
-      { file: "packages/workbench/test/card-sidebar-sides.test.mjs", id: "a card draws a sidebar on each side, and a folded side hides its set and its status line" },
+      { file: "packages/workbench/test/card-sidebar-sides.test.mjs", id: "a card draws a sidebar on each side without a status line, and a folded side hides its set" },
       { file: "packages/workbench-gpuikit/tests/card_sidebars_test.rs", id: "the_set_of_each_side_stops_before_the_band_of_its_grip" },
       { file: "packages/workbench-mygo/tests/card_sidebars_test.go", id: "TestACardShowsItsSetBesideItsContent" },
     ],
@@ -27126,7 +27149,6 @@ const FEATURE_LINKS = [
     id: "F1231",
     implementation: [
       { file: "packages/workbench/sidebar-sections.js", symbol: "function reconcileMissing(sidebar, context, groups) {" },
-      { file: "packages/workbench/notices.js", symbol: "sidebarLineOf(sidebar) {" },
       { file: "packages/workbench-mygo/src/sidebar_missing.go", symbol: "func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {" },
       { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "func (e *ShownErrors) quietFor(kind string, source NoticeSource) bool {" },
     ],

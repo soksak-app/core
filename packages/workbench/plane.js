@@ -1491,7 +1491,7 @@ function drawCardSidebars(el, card, rect) {
     }
     let body = existing;
     if (!body) {
-      // A sidebar ends with a status line that describes its own side and set (docs/spec/example-model.md).
+      // A card sidebar ends in its set, with no status line (docs/spec/example-model.md).
       body = parts.cardSidebarBody(side);
       // The grip is the generated sidebarGrip, keyed by the side <card>:<side> as mygo and gpuikit key it (F1987-42.15).
       const handle = sidebarGripElement(document, { name: "core.card.sidebar.grip", key: `${card.id}:${side}`, side });
@@ -1513,12 +1513,12 @@ function drawCardSidebars(el, card, rect) {
     const title = state.autoCollapsed ? `공간 부족으로 ${name} 사이드바 자동 접힘` : state.collapsed ? `눌러 ${name} 사이드바 펼치기` : `끌어 크기 바꾸기 · 눌러 ${name} 사이드바 접기`;
     sidebarGripDraw(handle, { side, folded: state.collapsed, title });
     el.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`] = state.collapsed ? "folded" : "open";
-    // A folded side hides its set and its status line by the holder rules of sidebarSet and sidebarStatus in the generated sidebarCard.
+    // A folded side hides its set by the holder rule of sidebarSet in the generated sidebarCard.
     sidebarCardApply(body, { side, folded: state.collapsed });
     el.style.setProperty(`--p${side[0]}`, state.collapsed ? "var(--divider)" : `${deviceGridSize(state.shownSize, gridScale())}px`);
     // default: a sidebar section of a card with no tabs has no surface context (null) — it is the same context as the left window sidebar.
     const surface = activeTab(card) === null || activeTab(card) === undefined ? null : activeTab(card).id;
-    drawSet(body.querySelector(".set"), `${card.id}:${side}`, set, { card: card.id, surface, space: heldSpace, orientation: side === "top" || side === "bottom" ? "horizontal" : "vertical", statusText: `${name} 사이드바 · ${set.title}` }, body.querySelector(".card-sidebar__status"));
+    drawSet(body.querySelector(".set"), `${card.id}:${side}`, set, { card: card.id, surface, space: heldSpace, orientation: side === "top" || side === "bottom" ? "horizontal" : "vertical" });
   }
   return spaceFoldText(presentation);
 }
@@ -1537,12 +1537,14 @@ function settle() {
   // A change of the layout ends the preview of a drag: the release runs its command from the layout that it finds then.
   previewed = null;
   closePicker("settled");
-  // The sides that have a choice hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
+  // The sides whose links give a set hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
   // A plane that has had no size, adopted while the settings tab or the project home is in front, has no room for a sidebar, so the
   // arrangement only removes the sidebars of sides without a choice, and the others wait until the view gives the grid the size of
   // the shown plane (onChange with the reason resize).
   unsized = !(grid.width > 0 && grid.height > 0);
-  arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
+  // A side holds its sidebar only while its links give a set for the focused card: a side of no set takes no room and draws nothing
+  // (docs/spec/external-sidebars.md#fixed-placement-and-persistence).
+  arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).filter(item => item.set !== null).map(item => item.id),
     windowSidebars, value("sidebarWidth"), value("sidebarMinWidth"), side => value(side));
   // The window sidebars change the tree through the layout library, so the heads follow its boxes again.
   tree.reframe();

@@ -89,10 +89,6 @@ func TestAWindowSidebarShowsTheLoadedSectionsOfItsSet(t *testing.T) {
 	if !frame.Sections[0].Fill || frame.Sections[1].Height != 160 || frame.Sections[1].Plugin != "fieldprobe" || frame.Sections[0].Name != "파일 트리" {
 		t.Fatalf("the sections are %+v", frame.Sections)
 	}
-	// A window sidebar draws no status line, so its frame reports no status.
-	if frame.Status != "" {
-		t.Fatalf("the status line says %q", frame.Status)
-	}
 	if page := string(frame.Sections[0].Composition); !strings.Contains(page, "ui/tree.html") {
 		t.Fatalf("the composition of the section is %s", page)
 	}
@@ -100,15 +96,15 @@ func TestAWindowSidebarShowsTheLoadedSectionsOfItsSet(t *testing.T) {
 
 func TestTheFocusedPluginChoosesItsWindowSidebar(t *testing.T) {
 	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
-	if frame := f.frame(t, "right", workbench.FocusedSurface{}); len(frame.Sections) != 0 || frame.Status != "" {
+	if frame := f.frame(t, "right", workbench.FocusedSurface{}); len(frame.Sections) != 0 {
 		t.Fatalf("without a focus the right sidebar shows %+v", frame)
 	}
 	frame := f.frame(t, "right", workbench.FocusedSurface{Card: "c1", Tab: "tab-1", Plugin: "boxprobe"})
-	if frame.Layout != "tabs" || frame.Tab != "boxprobe.tabs" || frame.Status != "" || frame.Label != "오른쪽 창 사이드바 · boxprobe" {
+	if frame.Layout != "tabs" || frame.Tab != "boxprobe.tabs" || frame.Label != "오른쪽 창 사이드바 · boxprobe" {
 		t.Fatalf("with the focus on the boxprobe the frame is %+v", frame)
 	}
 	missing := f.frame(t, "right", workbench.FocusedSurface{Card: "c1", Tab: "tab-1", Plugin: "gone"})
-	if len(missing.Sections) != 0 || missing.Status != "" || missing.Label != "오른쪽 창 사이드바" {
+	if len(missing.Sections) != 0 || missing.Label != "오른쪽 창 사이드바" {
 		t.Fatalf("a plugin that is not loaded chooses no content: %+v", missing)
 	}
 }
@@ -282,8 +278,8 @@ func TestTheTopAndBottomWindowSidebarsLieHorizontally(t *testing.T) {
 		if place == "left" {
 			orientation = "vertical"
 		}
-		if frame.Orientation != orientation || frame.Status != "" || frame.Side != place {
-			t.Fatalf("the frame of %s is %s %q %s", place, frame.Orientation, frame.Status, frame.Side)
+		if frame.Orientation != orientation || frame.Side != place {
+			t.Fatalf("the frame of %s is %s %s", place, frame.Orientation, frame.Side)
 		}
 	}
 }
