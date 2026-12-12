@@ -1256,7 +1256,7 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 
 /* generated:end topLayerSheet */
 /* generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
-.spec-surface{display:flex;flex-direction:column}
+.spec-surface{display:flex;flex-direction:column;width:var(--fill);height:var(--fill)}
 /* generated:end cardSpecSurface */
 /* generated:begin genericSuggestAnchor by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-suggest-anchor{position:fixed;display:flex}
