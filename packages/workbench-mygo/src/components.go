@@ -31,7 +31,7 @@ func (s *Shell) choiceOr(component, param, value, fallback string, values ...str
 
 // surfaceStateText draws the state of a native surface that shows no view, in the body text size and the muted color.
 func (s *Shell) surfaceStateText(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(s.textBody()).TextColor(s.palette.Muted)
+	s.genericText(c, "", text, false, false, "default", "muted", "default")
 }
 
 // surfaceSlot draws the slot of the native surface id, which fills the space of its card or section.

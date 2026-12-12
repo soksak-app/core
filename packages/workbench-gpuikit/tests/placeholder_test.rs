@@ -107,6 +107,9 @@ fn open_with(
             "projectOpen" => Ok(json!({"local": true, "staged": false})),
             "pluginsState" => read.clone(),
             "sidecarsOutdated" => Ok(json!([])),
+            // A window with no tab-files folder lists no surface with files
+            // ([workspace](../../../docs/spec/host-contract.md), workspace.tab-files.list-and-remove).
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
         // The host answers a layout preparation with its ticket and placements
         // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),

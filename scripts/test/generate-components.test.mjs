@@ -1026,6 +1026,33 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   assert.throws(() => readSpec({ components: [{ ...labelledBox(), look: { container: false } }] }, DECLARATION), /the look container is not true/);
 });
 
+test("controlsBox clips its children at the rounded edge in every generated target", () => {
+  const box = repositorySpec().find((component) => component.name === "controlsBox");
+  assert.equal(box.look.clip, true);
+  assert.match(writerOf("page", 1)(box), /overflow:hidden/);
+  assert.match(writerOf("mygo")(box), /\.Clip\(\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(box)), /\.overflow_hidden\(\)/);
+});
+
+test("settingsPluginOperation and settingsSetRowsCard are complete generated components on every host", () => {
+  const operation = repositorySpec().find((component) => component.name === "settingsPluginOperation");
+  const operationCss = writerOf("page", 1)(operation);
+  assert.match(operationCss, /font-size:var\(--set-text-help\)/);
+  assert.match(operationCss, /overflow-wrap:anywhere/);
+  assert.match(operationCss, /color:var\(--fg3\)/);
+  assert.match(writerOf("page")(operation), /textContent = text/);
+  assert.match(writerOf("mygo")(operation), /FontSize\(s\.metrics\.setTextHelp\)\.TextColor\(s\.palette\.Fg3\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(operation)), /\.text_size\(declarations\(\)\.length\("set-text-help"\)\)\.text_color\(self\.look\.palette\.fg3\)/);
+
+  const rowsCard = repositorySpec().find((component) => component.name === "settingsSetRowsCard");
+  const rowsCss = writerOf("page", 1)(rowsCard);
+  assert.match(rowsCss, /overflow:hidden/);
+  assert.match(rowsCss, /border-radius:var\(--r-sm-ratio\)/);
+  assert.match(rowsCss, /border-top:var\(--bw\) solid var\(--rule\)/);
+  assert.match(writerOf("mygo")(rowsCard), /\.Background\(s\.palette\.Card\).*\.Clip\(\).*\.Dividers\(s\.palette\.BorderWidth, s\.palette\.Rule\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(rowsCard)), /\.overflow_hidden\(\).*\.border_color\(p\.rail\).*\.rounded\(self\.look\.length\("r-sm-ratio"\)\)/);
+});
+
 /** A column of no element name that is a list named by its label, clipped to its corner, with a rule line between two items (F1987-8.83). */
 const labelledList = () => ({ ...labelledBox(), role: "list", look: { direction: "column", width: "fill", border: { sides: ["top", "right", "bottom", "left"], color: "rule" },
   radius: "set-status-r", clip: true, between: "rule" } });

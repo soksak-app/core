@@ -3,6 +3,8 @@
 
 // Each test crate uses a part of the shared window support.
 #[allow(dead_code)]
+#[path = "support/tooltip.rs"]
+mod tooltip_place;
 #[path = "support/window.rs"]
 mod window;
 
@@ -440,7 +442,7 @@ fn a_tooltip_shows_at_the_pointer_after_the_delay_and_hides_on_leave_press_and_k
     cx.executor().advance_clock(Duration::from_millis(1));
     assert_eq!(
         tooltip(cx, TIP),
-        [point(px(31.), px(11.))],
+        [tooltip_place::text_at(at, &look)],
         "the tooltip stands one point right of and below the pointer after the delay"
     );
     cx.simulate_mouse_move(point(px(200.), px(100.)), None, Modifiers::none());
@@ -473,7 +475,7 @@ fn a_tooltip_shows_at_the_pointer_after_the_delay_and_hides_on_leave_press_and_k
     rest(cx, point(px(33.), px(10.)));
     assert_eq!(
         tooltip(cx, TIP),
-        [point(px(34.), px(11.))],
+        [tooltip_place::text_at(point(px(33.), px(10.)), &look)],
         "the tooltip shows again after the pointer moved and the delay passed"
     );
 }

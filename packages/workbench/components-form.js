@@ -302,10 +302,11 @@ export function formChip(doc, { text, missing = null, remove = null }) {
 
 // generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates one line of muted help text that wraps anywhere in the document doc, showing text; the kit binds its element name and its command. */
-export function formCaption(doc, { text, help = false, regular = false }) {
+export function formCaption(doc, { text, help = false, strong = false, regular = false }) {
   const el = doc.createElement("p");
   el.className = "set-caption";
   el.classList.toggle("set-caption--help", help);
+  el.classList.toggle("set-caption--strong", strong);
   el.classList.toggle("set-caption--regular", regular);
   el.textContent = text;
   return el;

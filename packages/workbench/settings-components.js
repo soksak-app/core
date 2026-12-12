@@ -1545,6 +1545,18 @@ export function settingsSetNewApply(root) {
 }
 // generated:end settingsSetNew
 
+// generated:begin settingsSetRowsCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of a run of miscellaneous rows on the Sets page, clipped in the card color and rail border in the document doc and returns it. */
+export function settingsSetRowsCardElement(doc) {
+  return settingsSetRowsCardApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetRowsCard on root, an element that the caller holds, and returns root. */
+export function settingsSetRowsCardApply(root) {
+  root.className = "set-set-rows";
+  return root;
+}
+// generated:end settingsSetRowsCard
 // generated:begin settingsSetList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the list of the sidebar sets of a page, the set cards, the editor of the edited set and the line of the button New set, u-4 apart in one column that fills the width of the page in the document doc and returns it. */
 export function settingsSetListElement(doc) {
@@ -1896,6 +1908,15 @@ export function settingsPluginPreviewRowApply(root, { lead = [], children = [], 
 }
 // generated:end settingsPluginPreviewRow
 
+// generated:begin settingsPluginOperation by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the wrapped operation caption of a plugin row in muted help size in the document doc, showing text. */
+export function settingsPluginOperationElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-plugin-row__operation";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPluginOperation
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis in the document doc, showing text. */
 export function settingsPluginMetaElement(doc, { text } = {}) {
