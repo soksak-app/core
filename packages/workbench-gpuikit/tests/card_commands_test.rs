@@ -3074,7 +3074,7 @@ fn a_status_watch_holds_its_values_while_a_group_header_is_dragged() {
         .iter()
         .filter(|(name, _)| name == "log")
         .flat_map(|(_, argument)| {
-            argument["request"]["events"]
+            argument["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()

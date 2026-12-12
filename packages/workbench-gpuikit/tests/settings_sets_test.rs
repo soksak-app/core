@@ -720,7 +720,7 @@ fn recorded(host: &Shared, text: &str) -> usize {
         .logs
         .iter()
         .flat_map(|log| {
-            log["request"]["events"]
+            log["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()
@@ -802,7 +802,7 @@ fn a_stored_value_outside_its_range_draws_clamped_and_records_once() {
     let errors: Vec<String> = logs
         .iter()
         .flat_map(|log| {
-            log["request"]["events"]
+            log["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()

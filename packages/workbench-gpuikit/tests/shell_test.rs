@@ -208,7 +208,7 @@ impl Host {
             // The event writer of the workbench delivers its batches through log, which the host answers with null; events_test
             // checks them, so the calls of the host leave them out and keep the policies that the window sends.
             if name == "log" && argument["action"] != "policy" {
-                let events = argument["request"]["events"].as_array().cloned();
+                let events = argument["events"].as_array().cloned();
                 host.recorded.lock().expect("the recorded errors").extend(
                     events
                         .unwrap_or_default()

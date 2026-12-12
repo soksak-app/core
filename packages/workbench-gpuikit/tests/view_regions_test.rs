@@ -166,7 +166,7 @@ fn error_records(shell: &Entity<Shell>, cx: &mut VisualTestContext, record: &Rec
     let mut records: Vec<Value> = calls(record, "log")
         .into_iter()
         .flat_map(|argument| {
-            argument["request"]["events"]
+            argument["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()
