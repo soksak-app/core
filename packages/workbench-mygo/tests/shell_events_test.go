@@ -186,7 +186,8 @@ func TestTheDrawnSidebarsOfAnOpenedProjectAreStoredBeforeAFlush(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(spaces), `"sidebars":{"left":{"tab":null}}`) {
+	// The environment links a set to the left and to the right side, so both sidebars are drawn and stored.
+	if !strings.Contains(string(spaces), `"sidebars":{"left":{"tab":null},"right":{"tab":null}}`) {
 		t.Fatalf("the store holds the spaces %s", spaces)
 	}
 	stored.calls = nil

@@ -96,6 +96,11 @@
         "set": "set-install"
       },
       {
+        "place": "right",
+        "plugin": null,
+        "set": "set-install"
+      },
+      {
         "place": "window-right",
         "plugin": "boxprobe",
         "set": "set-boxprobe"
