@@ -126,6 +126,47 @@ impl TopLayerPlatform for DarwinTopLayer {
     }
 }
 
+/// The resource operation for a layer after an item update or an open completes.
+#[derive(Debug, Eq, PartialEq)]
+enum Step {
+    Open,
+    Release,
+    Keep,
+}
+
+/// Decides whether the platform resources need to open, release, or remain for the current layer state.
+fn next_step(view_present: bool, opening: bool, items_empty: bool) -> Step {
+    match (view_present, opening, items_empty) {
+        (false, false, false) => Step::Open,
+        _ => Step::Keep,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Step, next_step};
+
+    #[test]
+    fn empty_items_with_a_view_release_the_layer_window() {
+        assert_eq!(next_step(true, false, true), Step::Release);
+    }
+
+    #[test]
+    fn items_without_a_view_or_pending_open_open_the_layer_window() {
+        assert_eq!(next_step(false, false, false), Step::Open);
+    }
+
+    #[test]
+    fn items_during_an_open_keep_the_pending_window() {
+        assert_eq!(next_step(false, true, false), Step::Keep);
+    }
+
+    #[test]
+    fn empty_items_without_a_view_keep_the_layer_closed() {
+        assert_eq!(next_step(false, false, true), Step::Keep);
+    }
+}
+
 /// Opens the unshown GPUI window of the layer handle, unless the layer closed meanwhile, moves its view into the window of the
 /// layer and gives it the items given so far.
 fn open(handle: Handle, cx: &mut gpui::App) {
