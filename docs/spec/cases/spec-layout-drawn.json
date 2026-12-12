@@ -1,0 +1,67 @@
+{
+  "summary": "The cases of the layout engine on the drawn tree of a host (docs/spec/spec-layout.md, F2183): each case is the drawn roots of a spec surface (kind, path, props, children, as the renderer of every host resolves them), the seat, the length of each token of the default theme (text 13, radius 6) and the box [w, h] of each leaf by its path, as its generated component draws it. The engine places the roots in the generated root cardSpecSurface by the kinds table of packages/layout/kinds.json and gives the rect of each node by its path. Native and wasm give the rects exactly; each host draws each node at its rect.",
+  "lengths": { "u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "set-plugin-row-pad-x": 14, "set-input-pad": 10, "field-pad-y": 5, "divider": 6, "section-min-h": 32, "bw": 1 },
+  "cases": [
+    {
+      "name": "room column bands: the composer stands at the bottom",
+      "seat": { "w": 400, "h": 300 },
+      "drawn": [ { "kind": "Column", "path": "0", "props": { "fill": true }, "children": [
+        { "kind": "Row", "path": "0/0", "props": { "band": "head" }, "children": [ { "kind": "Text", "path": "0/0/0", "props": { "text": "head" } } ] },
+        { "kind": "Column", "path": "0/1", "props": { "fill": true, "scroll": "y", "band": "lines" }, "children": [ { "kind": "Text", "path": "0/1/0", "props": { "text": "line" } } ] },
+        { "kind": "Column", "path": "0/2", "props": { "band": "foot" }, "children": [ { "kind": "Text", "path": "0/2/0", "props": { "text": "foot" } } ] } ] } ],
+      "measure": { "0/0/0": [30, 16], "0/1/0": [40, 16], "0/2/0": [20, 16] },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 400, "h": 300 },
+        "0/0": { "x": 0, "y": 0, "w": 400, "h": 33 },
+        "0/0/0": { "x": 12, "y": 8, "w": 30, "h": 16 },
+        "0/1": { "x": 0, "y": 39, "w": 400, "h": 222 },
+        "0/1/0": { "x": 14, "y": 51, "w": 372, "h": 16 },
+        "0/2": { "x": 0, "y": 267, "w": 400, "h": 33 },
+        "0/2/0": { "x": 10, "y": 276, "w": 380, "h": 16 }
+      }
+    },
+    {
+      "name": "composer row: the field fills beside the fixed button, both centered",
+      "seat": { "w": 400, "h": 100 },
+      "drawn": [ { "kind": "Row", "path": "0", "props": {}, "children": [
+        { "kind": "TextArea", "path": "0/0", "props": { "hint": "message", "rows": 1 } },
+        { "kind": "Button", "path": "0/1", "props": { "label": "send" } } ] } ],
+      "measure": { "0/0": [60, 32.125], "0/1": [55.5, 29] },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 400, "h": 32.125 },
+        "0/0": { "x": 0, "y": 0, "w": 338.5, "h": 32.125 },
+        "0/1": { "x": 344.5, "y": 1.5625, "w": 55.5, "h": 29 }
+      }
+    },
+    {
+      "name": "a card stretches in a section body of no align",
+      "seat": { "w": 240, "h": 400 },
+      "drawn": [ { "kind": "Column", "path": "0", "props": { "fill": true }, "children": [
+        { "kind": "sidebarSectionBody", "path": "0/0", "props": {}, "children": [ { "kind": "Card", "path": "0/0/0", "props": {}, "children": [ { "kind": "Text", "path": "0/0/0/0", "props": { "text": "top" } } ] } ] } ] } ],
+      "measure": { "0/0/0/0": [17, 16] },
+      "rects": {
+        "0/0": { "x": 0, "y": 0, "w": 240, "h": 400 },
+        "0/0/0": { "x": 0, "y": 0, "w": 240, "h": 400 },
+        "0/0/0/0": { "x": 9, "y": 7, "w": 222, "h": 16 }
+      }
+    },
+    {
+      "name": "two fill columns share the room from zero",
+      "seat": { "w": 400, "h": 300 },
+      "drawn": [ { "kind": "Column", "path": "0", "props": { "fill": true }, "children": [
+        { "kind": "Column", "path": "0/0", "props": { "fill": true }, "children": [ { "kind": "Text", "path": "0/0/0", "props": { "text": "one" } } ] },
+        { "kind": "Column", "path": "0/1", "props": { "fill": true }, "children": [ { "kind": "Text", "path": "0/1/0", "props": { "text": "two" } }, { "kind": "Text", "path": "0/1/1", "props": { "text": "more" } } ] } ] } ],
+      "measure": { "0/0/0": [20, 16], "0/1/0": [20, 16], "0/1/1": [30, 16] },
+      "rects": { "0/0": { "x": 0, "y": 0, "w": 400, "h": 147 }, "0/1": { "x": 0, "y": 153, "w": 400, "h": 147 } }
+    },
+    {
+      "name": "column align centers and ends its items",
+      "seat": { "w": 400, "h": 300 },
+      "drawn": [ { "kind": "Column", "path": "0", "props": {}, "children": [
+        { "kind": "Column", "path": "0/0", "props": { "align": "center" }, "children": [ { "kind": "Text", "path": "0/0/0", "props": { "text": "center" } } ] },
+        { "kind": "Column", "path": "0/1", "props": { "align": "end" }, "children": [ { "kind": "Text", "path": "0/1/0", "props": { "text": "end" } } ] } ] } ],
+      "measure": { "0/0/0": [40, 16], "0/1/0": [20, 16] },
+      "rects": { "0/0/0": { "x": 180, "y": 0, "w": 40, "h": 16 }, "0/1/0": { "x": 380, "y": 22, "w": 20, "h": 16 } }
+    }
+  ]
+}
