@@ -108,7 +108,7 @@ test("the report has a table of rows and a table of regions per host and counts 
   assert.match(text, /^# home/);
   assert.match(text, /\| a \| element \| 0 0 10 10 \| ! 0 1 10 10 \(y\+1\) position\/size \|/);
   assert.match(text, /\| mygo \| 0 0 1 1 \| 3 \| 2 \| a \| rendering \|/);
-  assert.match(text, /\| mygo \| 1 \| 0 \| 0 \| 0 \| 0 \| 1 \|/);
+  assert.match(text, /\| mygo \| 1 \| 0 \| 0 \| 0 \| 1 \| 2 \|/);
 });
 
 test("the command line names the screen, the folder and three arguments per host", () => {
