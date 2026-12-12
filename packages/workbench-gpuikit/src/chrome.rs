@@ -245,7 +245,7 @@ pub fn status_bar_height(_: &Draw) -> Pixels {
 
 /// status_layers returns the layer buttons of the status bar, one of each layer of the shown space that keeps a button of its own in
 /// status order, with the declared icon of its plugin, which is empty for a plugin that declares none or is not loaded, and an empty
-/// title and activity while the layer has none, and the 대기 button of each room of the idle layers
+/// title and activity while the layer has none, and the waiting button of each room of the idle layers
 /// ([layers](../../../docs/spec/plugins.md#layers), Status bar).
 fn status_layers(
     model: &crate::shell::Model,
