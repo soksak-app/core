@@ -309,8 +309,12 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
         None => {
             let counts = model.plugin_counts().and_then(Result::ok);
             let values = HomeStatusBarValues {
-                projects: model.projects.len(), open: model.open.len(), enabled: counts.as_ref().map_or(0, |counts| counts.enabled),
-                installed: counts.as_ref().map_or(0, |counts| counts.installed), plugins_read: counts.is_some(), can_return: model.opened().is_some(),
+                projects: model.projects.len(),
+                open: model.open.len(),
+                enabled: counts.as_ref().map_or(0, |counts| counts.enabled),
+                installed: counts.as_ref().map_or(0, |counts| counts.installed),
+                plugins_read: counts.is_some(),
+                can_return: model.opened().is_some(),
             };
             home_status_bar(draw.binder, size, line, look, values, press)
         }

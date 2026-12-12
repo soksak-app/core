@@ -776,7 +776,7 @@ const FEATURE_LINKS = [
     id: "F2178",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function rustSpecArg(component, name, type) {" },
-      { file: "packages/workbench-gpuikit/src/layers.rs", symbol: "pub fn folded_layers(&self) -> crate::layer_status::Folded {" },
+      { file: "packages/workbench-gpuikit/src/card_commands.rs", symbol: "pub fn folded_layers(&self) -> crate::layer_status::Folded {" },
     ],
     tests: [
       { file: "scripts/test/check-ui-kinds.test.mjs", id: "every fixture of docs/spec/cases/ui-kinds passes" },
