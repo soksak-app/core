@@ -5,17 +5,30 @@ import (
 	"encoding/json"
 	"math"
 	"os"
+	"os/exec"
+	"strings"
 	"testing"
 )
 
-// The layout engine built for wasm32, run by wazero in mygo (packages/layout, docs/spec/spec-layout.md, F2183), against the shared solver
-// cases: each case gives the same f32 rects as the native crate and the page give them, exactly. The module is built by
-// make build-layout-wasm into build/layout; the test fails without it.
-func TestTheWasmLayoutEngineGivesTheRectsOfEachSolverCase(t *testing.T) {
-	wasm, err := os.ReadFile("../../../build/layout/soksak_layout.wasm")
+// layoutWasm builds the module of the layout engine with cargo (scripts/layout-wasm.mjs), which builds nothing when it is current, and
+// returns its bytes, so a clean checkout passes.
+func layoutWasm(t *testing.T) []byte {
+	t.Helper()
+	out, err := exec.Command("node", "../../../scripts/layout-wasm.mjs").Output()
 	if err != nil {
-		t.Fatalf("build/layout/soksak_layout.wasm is not built (make build-layout-wasm): %v", err)
+		t.Fatalf("scripts/layout-wasm.mjs: %v", err)
 	}
+	wasm, err := os.ReadFile(strings.TrimSpace(string(out)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return wasm
+}
+
+// The layout engine built for wasm32, run by wazero in mygo (packages/layout, docs/spec/spec-layout.md, F2183), against the shared solver
+// cases: each case gives the same f32 rects as the native crate and the page give them, exactly.
+func TestTheWasmLayoutEngineGivesTheRectsOfEachSolverCase(t *testing.T) {
+	wasm := layoutWasm(t)
 	ctx := context.Background()
 	engine, err := NewLayoutEngine(ctx, wasm)
 	if err != nil {
