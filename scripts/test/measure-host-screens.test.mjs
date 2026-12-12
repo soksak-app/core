@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { causeOf, colorDelta, compareScreens, inkRows, markdownReport, parseArguments, regionRows } from "../measure-host-screens.mjs";
+
+const box = (x, y, w, h) => ({ x, y, w, h });
+const colors = (fill, border = fill, ink = null) => ({ fill, border, ink });
+
+test("the color delta is the largest channel difference, and no color on either side is no delta", () => {
+  assert.equal(colorDelta([10, 20, 30], [12, 20, 25]), 5);
+  assert.equal(colorDelta([10, 20, 30], [10, 20, 30]), 0);
+  assert.equal(colorDelta(null, [1, 2, 3]), null);
+});
+
+test("an element whose fill differs by more than 2 of 255 is a color finding, and 2 is not", () => {
+  const comparison = compareScreens({
+    tauriv2: { rows: [{ key: "core.statusbar", kind: "element", box: box(0, 736, 1200, 24), colors: colors([23, 25, 35]) }] },
+    wailsv3: { rows: [{ key: "core.statusbar", kind: "element", box: box(0, 736, 1200, 24), colors: colors([25, 25, 35]) }] },
+    mygo: { rows: [{ key: "core.statusbar", kind: "element", box: box(0, 736, 1200, 24), colors: colors([26, 25, 35]) }] },
+  }, "tauriv2");
+  const [row] = comparison.rows;
+  assert.equal(row.cells.wailsv3.marked, false);
+  assert.equal(row.cells.mygo.marked, true);
+  assert.deepEqual(row.cells.mygo.colorDelta, { fill: 3, border: 3 });
+  assert.equal(row.cells.mygo.cause, "color/token");
+  assert.equal(comparison.findings, 1);
+});
+
+test("a moved or resized element is position/size, a missing one missing/extra, and a host-only one extra", () => {
+  const comparison = compareScreens({
+    tauriv2: { rows: [{ key: "a", kind: "element", box: box(0, 0, 10, 10) }, { key: "b", kind: "element", box: box(0, 20, 10, 10) }], missing: {} },
+    gpuikit: { rows: [{ key: "a", kind: "element", box: box(0, 0, 10, 11) }, { key: "c", kind: "element", box: box(5, 5, 5, 5) }], missing: { b: "not registered" } },
+  }, "tauriv2");
+  const cause = Object.fromEntries(comparison.rows.map((row) => [row.key, row.cells.gpuikit.cause]));
+  assert.deepEqual(cause, { a: "position/size", b: "missing/extra", c: "missing/extra" });
+  assert.equal(comparison.rows.find((row) => row.key === "c").cells.tauriv2.marked, true);
+});
+
+test("a text whose ink moves with the element that holds it is position/size, and one that moves inside it is font/metric", () => {
+  const measured = (holder, ink) => ({ rows: [
+    { key: "core.statusbar", kind: "element", box: holder },
+    { key: "text: 홈", kind: "text", text: "홈", box: ink },
+  ] });
+  const comparison = compareScreens({
+    tauriv2: measured(box(0, 736, 1200, 24), box(10, 742, 12, 11)),
+    wailsv3: measured(box(0, 738, 1200, 24), box(10, 744, 12, 11)),
+    mygo: measured(box(0, 736, 1200, 24), box(10, 743.5, 12, 11)),
+    gpuikit: measured(box(0, 736, 1200, 24), box(10, 742, 12.8, 11)),
+  }, "tauriv2");
+  const text = comparison.rows.find((row) => row.key === "text: 홈");
+  assert.equal(text.cells.wailsv3.cause, "position/size");
+  assert.equal(text.cells.wailsv3.holder, "core.statusbar");
+  assert.equal(text.cells.mygo.cause, "font/metric");
+  assert.equal(text.cells.gpuikit.cause, "font/metric");
+});
+
+test("causeOf names the class of a cell from its marks", () => {
+  assert.equal(causeOf({ marked: false }), null);
+  assert.equal(causeOf({ marked: true, missing: true }), "missing/extra");
+  assert.equal(causeOf({ marked: true, unmatched: true }), "missing/extra");
+  assert.equal(causeOf({ marked: true, delta: { y: 2 }, kind: "element" }), "position/size");
+  assert.equal(causeOf({ marked: true, delta: null, colorDelta: { ink: 9 }, kind: "text" }), "color/token");
+});
+
+test("the ink box of a recognized line becomes its text row in points, and a line without ink keeps its recognized box", () => {
+  const rows = inkRows([
+    { text: "멤버", x: 100, y: 200, w: 40, h: 24 },
+    { text: "·", x: 0, y: 0, w: 4, h: 4 },
+    { text: "빈칸", x: 300, y: 200, w: 40, h: 24 },
+  ], [
+    { fill: [0, 0, 0], border: [0, 0, 0], ink: [200, 200, 200], inkBox: { x: 102, y: 204, w: 35, h: 17 } },
+    { fill: [0, 0, 0], border: [0, 0, 0], ink: null, inkBox: null },
+    { fill: [0, 0, 0], border: [0, 0, 0], ink: null, inkBox: null },
+  ], 2);
+  assert.deepEqual(rows.map((row) => [row.key, row.box, row.ocr, row.ink]), [
+    ["text: 멤버", box(51, 102, 17.5, 8.5), box(50, 100, 20, 12), true],
+    ["text: 빈칸", box(150, 100, 20, 12), box(150, 100, 20, 12), false],
+  ]);
+  assert.deepEqual(rows[0].colors, { fill: [0, 0, 0], border: null, ink: [200, 200, 200] });
+});
+
+test("a differing region names the smallest reference element that holds its center and the marked row it overlaps, else rendering", () => {
+  const comparison = compareScreens({
+    tauriv2: { rows: [
+      { key: "core.plane", kind: "element", box: box(12, 81, 1176, 643) },
+      { key: "core.card #1", kind: "element", box: box(214, 81, 752, 643) },
+      { key: "core.statusbar", kind: "element", box: box(0, 736, 1200, 24), colors: colors([20, 20, 20]) },
+    ] },
+    mygo: { rows: [
+      { key: "core.plane", kind: "element", box: box(12, 81, 1176, 643) },
+      { key: "core.card #1", kind: "element", box: box(214, 81, 752, 643) },
+      { key: "core.statusbar", kind: "element", box: box(0, 736, 1200, 24), colors: colors([30, 20, 20]) },
+    ] },
+  }, "tauriv2");
+  const rows = regionRows("mygo", [{ x: 600, y: 300, w: 20, h: 10, max: 4, pixels: 30 }, { x: 0, y: 1480, w: 2400, h: 40, max: 10, pixels: 9000 }], 2, comparison);
+  assert.deepEqual(rows.map((row) => [row.box, row.max, row.within, row.cause]), [
+    [box(300, 150, 10, 5), 4, "core.card #1", "rendering"],
+    [box(0, 740, 1200, 20), 10, "core.statusbar", "color/token (core.statusbar)"],
+  ]);
+});
+
+test("the report has a table of rows and a table of regions per host and counts the marks of each class per host", () => {
+  const comparison = compareScreens({
+    tauriv2: { rows: [{ key: "a", kind: "element", box: box(0, 0, 10, 10) }] },
+    mygo: { rows: [{ key: "a", kind: "element", box: box(0, 1, 10, 10) }] },
+  }, "tauriv2");
+  const text = markdownReport("home", comparison, { mygo: [{ box: box(0, 0, 1, 1), max: 3, pixels: 2, within: "a", cause: "rendering" }] });
+  assert.match(text, /^# home/);
+  assert.match(text, /\| a \| element \| 0 0 10 10 \| ! 0 1 10 10 \(y\+1\) position\/size \|/);
+  assert.match(text, /\| mygo \| 0 0 1 1 \| 3 \| 2 \| a \| rendering \|/);
+  assert.match(text, /\| mygo \| 1 \| 0 \| 0 \| 0 \| 0 \| 1 \|/);
+});
+
+test("the command line names the screen, the folder and three arguments per host", () => {
+  const options = parseArguments(["--out", "o", "--screen", "home", "tauriv2", "c1", "a1", "mygo", "c2", "a2"]);
+  assert.equal(options.screen, "home");
+  assert.deepEqual(options.hosts.map((h) => h.host), ["tauriv2", "mygo"]);
+  assert.throws(() => parseArguments(["--out", "o", "tauriv2", "c", "a"]), /--screen/);
+});
