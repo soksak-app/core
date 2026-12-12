@@ -422,9 +422,11 @@ test("a press on a shown layer below another shown layer gives it the next raise
 test("core.layers.waiting lists the idle layers of a room and a pick shows the layer", { timeout: 5000 }, async () => {
   // The page draws the work status bar with the folded layers on each render, as index.html does, since JSDOM runs no module script.
   const { createWorkStatusBar } = await import("../components-bars.js");
-  const { statusLayers } = await import("../layer-status.js");
+  const { drawnLayers } = await import("../layer-status.js");
+  // A room wide enough for every full title folds no layer button, which JSDOM cannot lay out (layer-overflow-drawn.test.mjs).
+  const wide = { layer: () => 0, fold: () => 0, gap: 0 };
   const bar = createWorkStatusBar(document.getElementById("statusBar"), { values: () => ({ project: "", cards: 0, theme: "t", mode: "m",
-    settingsKey: "", ...statusLayers(plane.layersState().map((layer) => ({ ...layer, icon: "" }))) }), bind: (element, command, params) => {
+    settingsKey: "", ...drawnLayers(plane.layersState().map((layer) => ({ ...layer, icon: "" })), wide, 0) }), bind: (element, command, params) => {
     element.addEventListener("click", () => run(command, params));
   } });
   plane.onRender(() => bar.draw(true));

@@ -1012,6 +1012,19 @@ pub trait Parts: ParentElement + Sized {
 
 impl<T: ParentElement> Parts for T {}
 
+/// held_font returns the family and the fallbacks that stack takes over the font families of the text system of this thread, as
+/// [StackFont::stack_font] sets them, so a measure of a text lays it out in the font that the element draws.
+pub fn held_font(stack: &FontStack) -> (SharedString, FontFallbacks) {
+    FONT_FAMILIES.with(|held| match &*held.borrow() {
+        Some(held) => stack.choose(held),
+        // invariant: the shell of a window reads the families on the thread of the window before a component draws, as stack_font
+        // requires.
+        None => panic!(
+            "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+        ),
+    })
+}
+
 /// StackFont gives an element the family and the fallbacks of a font stack.
 pub trait StackFont: Styled + Sized {
     /// stack_font sets the family and the fallbacks that stack takes over the font families of the text system of this thread

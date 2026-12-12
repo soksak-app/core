@@ -160,6 +160,9 @@ pub enum Pick {
     /// The menu of the idle layers of a room, whose button is the waiting button of the status bar keyed by the room, the empty key for
     /// the layers without a home; a pick shows the layer ([layers](../../../docs/spec/plugins.md#layers), Status bar).
     Waiting(String),
+    /// The menu of the layers of a fold button of the status bar, keyed by its kind; a pick shows a hidden layer and hides a shown one
+    /// ([layers](../../../docs/spec/plugins.md#layers), Status bar overflow drawing).
+    Folded(String),
 }
 
 /// Unsaved is what the discard of the question of a modified tab runs: the close of the tab, the close of the card that asked it, or
@@ -390,6 +393,8 @@ impl Model {
             Pick::Surface(_) | Pick::TabMenu { .. } => Some(picker.opened_at),
             // The waiting button stands in the status bar, outside every card, so it is found by its element name and its room.
             Pick::Waiting(room) => waiting_anchor(binder, room),
+            // The fold button stands in the status bar as well, found by its element name and its kind.
+            Pick::Folded(kind) => fold_anchor(binder, kind),
             _ => self.anchor(binder, &tree, picker.anchor, &picker.card),
         }
     }
@@ -1313,6 +1318,12 @@ impl Model {
             Pick::Waiting(_) => {
                 self.layer_command("core.layer.show", &json!({"tab": key}), plane, None)
             }
+            // An item of a fold button shows its layer while it is hidden and hides it while it is shown, as its button does.
+            Pick::Folded(_) => {
+                let shown = self.shown_layers().iter().any(|layer| layer.id() == key && layer.shown);
+                let command = if shown { "core.layer.hide" } else { "core.layer.show" };
+                self.layer_command(command, &json!({"tab": key}), plane, None)
+            }
             // The keep item runs `core.tab.keep` with the mark that it toggles to.
             Pick::TabMenu { tab, actions } => match actions.iter().find(|(item, _)| item == key).map(|(_, action)| action.as_str()) {
                 Some("keep") => {
@@ -1755,6 +1766,7 @@ pub fn layer(
                     (Pick::TabMenu { .. }, "keep") => "core.tab.menu-keep",
                     (Pick::TabMenu { .. }, "layer") => "core.tab.menu-layer",
                     (Pick::Waiting(_), _) => "core.statusbar.waiting-item",
+                    (Pick::Folded(_), _) => "core.statusbar.fold-item",
                     _ => "core.picker.item",
                 }
                 .into(),
@@ -2128,6 +2140,16 @@ fn reported_group(tree: &GroupTree, id: &str, level: usize) -> Value {
     })
 }
 
+/// fold_anchor returns the bounds in the window of the fold button of kind that the status bar drew in the last frame, the element
+/// `core.statusbar.fold` keyed by its kind.
+fn fold_anchor(binder: &Binder, kind: &str) -> Option<Bounds<Pixels>> {
+    binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.statusbar.fold" && element.item == kind)
+        .and_then(|element| element.bounds)
+}
+
 /// waiting_anchor returns the bounds in the window of the waiting button of the room room that the status bar drew in the last frame, the
 /// element `core.statusbar.waiting` keyed by the room, the empty key for the layers without a home.
 fn waiting_anchor(binder: &Binder, room: &str) -> Option<Bounds<Pixels>> {
@@ -2229,6 +2251,71 @@ impl Model {
             start: true,
             opened_at: at,
             pick: Pick::Waiting(key),
+            focus: None,
+        });
+        Ok(())
+    }
+
+    /// folded_layers_menu runs `core.layers.folded {kind}`: it opens under the fold button of kind the menu of the layers of fold, the
+    /// fold button that the bar drew, in the order of the steps, and closes it when it is open there; a pick shows a hidden layer and
+    /// hides a shown one. A kind that the bar does not draw is refused ([layers](../../../docs/spec/plugins.md#layers), Status bar
+    /// overflow drawing).
+    pub fn folded_layers_menu(
+        &mut self,
+        kind: &str,
+        fold: Option<crate::layer_overflow_draw::DrawnFold>,
+        binder: &Binder,
+    ) -> Result<(), String> {
+        let refusal = || format!("the status bar draws no {kind} button of window {}", self.window);
+        let fold = fold.ok_or_else(refusal)?;
+        let at = fold_anchor(binder, kind).ok_or_else(refusal)?;
+        if self
+            .picker
+            .as_ref()
+            .is_some_and(|picker| picker.pick == Pick::Folded(kind.to_string()))
+        {
+            self.picker = None;
+            return Ok(());
+        }
+        let shown = self.shown_layers();
+        let items = fold
+            .tabs
+            .iter()
+            .filter_map(|tab| shown.iter().find(|layer| layer.id() == tab))
+            .map(|layer| {
+                // default: a tab without a text plugin names no plugin.
+                let plugin = layer.tab["plugin"].as_str().unwrap_or_default().to_string();
+                // Each item is the layer, named by its title or else its plugin, with the icon of its plugin, as the layer button
+                // draws it.
+                LayerItem {
+                    key: layer.id().to_string(),
+                    name: self
+                        .labels
+                        .get(layer.id())
+                        .cloned()
+                        // default: a layer whose view reported no title is named by its plugin, as the layer button is.
+                        .unwrap_or_else(|| plugin.clone()),
+                    icon: self
+                        .plugins
+                        .iter()
+                        .find(|loaded| loaded.id == plugin)
+                        .and_then(|loaded| loaded.icon.as_deref())
+                        .map(plugin_icon),
+                    mark: String::new(),
+                    active: false,
+                    group: None,
+                }
+            })
+            .collect::<Vec<_>>();
+        self.picker = Some(Picker {
+            title: fold.label.clone(),
+            items,
+            groups: Vec::new(),
+            card: String::new(),
+            anchor: "core.statusbar.fold",
+            start: true,
+            opened_at: at,
+            pick: Pick::Folded(kind.to_string()),
             focus: None,
         });
         Ok(())

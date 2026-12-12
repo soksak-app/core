@@ -1,7 +1,7 @@
 //! The chrome bar and the status bar of a window ([window tools](../../../docs/spec/external-sidebars.md#window-tools),
 //! [status bar](../../../docs/spec/external-sidebars.md#status-bar)): the page composes them from the title bar and bar components.
 
-use gpui_kit::{IntoElement, Pixels, px};
+use gpui_kit::{IntoElement, Pixels, SharedString, Window, px};
 use serde_json::json;
 
 use crate::{
@@ -281,6 +281,7 @@ fn status_layers(
                 // default: a layer whose tab reports no activity draws the empty activity, which the bar draws as idle.
                 activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
                 shown: layer.shown,
+                form: SharedString::default(),
             }
         })
         .collect();
@@ -301,7 +302,7 @@ fn status_layers(
 /// of the projects and the plugins, the plugins once the window has read them; on the work screen the bar workStatusBar with the entry
 /// back to the project home, the project, the count of its cards, the theme and at the end the key hint of the settings, the key of
 /// `core.settings.open` in the key text of the platform, which is left out while that key is empty.
-pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
+pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels, window: &Window) -> impl IntoElement {
     let model = draw.model;
     let look = draw.frame;
     let line = look.palette.bw;
@@ -325,15 +326,30 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
         }
         Some(project) => {
             let (layers, rooms) = status_layers(model);
-            let values = WorkStatusBarValues {
+            let mut values = WorkStatusBarValues {
                 project: project.title.clone().into(),
                 cards: crate::cards::card_count(project),
                 theme: draw.applied.theme.clone().into(),
                 mode: draw.applied.mode.clone().into(),
                 settings_key: shortcut_hint("core.settings.open").into(),
-                layers,
+                layers: Vec::new(),
+                folds: Vec::new(),
                 rooms,
             };
+            // The layer buttons take the room that the other items of the bar leave, in the steps of the overflow
+            // ([layers](../../../docs/spec/plugins.md#layers), Status bar overflow drawing).
+            let measure = crate::layer_overflow_draw::Measure { window, look };
+            let others = crate::layer_overflow_draw::others(&measure, &values);
+            let (drawn, folds) = crate::layer_overflow_draw::drawn_status(
+                &measure,
+                crate::layer_overflow_draw::width_of(width),
+                &others,
+                layers,
+                &values.rooms,
+            );
+            values.layers = drawn;
+            values.folds = crate::layer_overflow_draw::fold_items(&folds);
+            *draw.status_folds.borrow_mut() = folds;
             work_status_bar(draw.binder, size, line, look, values, press)
         }
     }

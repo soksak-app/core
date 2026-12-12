@@ -1,0 +1,60 @@
+// The measure of the work status bar (docs/spec/plugins.md#layers, Status bar overflow drawing): each layer button in its forms, the fold
+// button and the other items of the bar are measured as the bar lays them out, with the generated components in the bar itself, so the
+// fonts, the paddings and the gaps are those of the generated rules. mygo and gpuikit measure in their own fonts alike.
+
+import { statusButtonElement, statusFoldElement, statusLayerIconElement, statusTextElement, statusWaitingElement } from "./components-bars.js";
+import { activityIconElement } from "./components-shell.js";
+import { designIcon } from "./icons.js";
+
+/** The width that element takes in the bar root, its box and its margins, laid out where the bar draws its items, removed again. */
+function laidOut(root, element) {
+  element.style.position = "absolute";
+  element.style.visibility = "hidden";
+  root.append(element);
+  const style = getComputedStyle(element);
+  const width = element.getBoundingClientRect().width + (Number.parseFloat(style.marginLeft) || 0) + (Number.parseFloat(style.marginRight) || 0);
+  element.remove();
+  return width;
+}
+
+/**
+ * The measure of the bar root for drawnLayers: layer(entry, form) the width that the layer button of entry takes in form, with the icon
+ * of its activity and the bar gap before it while it has an activity; fold(count) the width of the running fold of count buttons; gap
+ * the bar gap.
+ */
+export function statusMeasure(root) {
+  const doc = root.ownerDocument;
+  const gap = Number.parseFloat(getComputedStyle(root).columnGap) || 0;
+  // The icon of an activity stands before its layer button as its own item of the bar, with the bar gap after it.
+  const mark = laidOut(root, activityIconElement(doc, { name: "core.activity.layer", activity: "running", label: "", iconOf: designIcon }));
+  return {
+    gap,
+    layer: (entry, form) => {
+      const button = statusLayerIconElement(doc, { name: "core.statusbar.layer", label: entry.title || entry.plugin, icon: entry.icon ?? "", activity: entry.activity || "idle", form });
+      return laidOut(root, button) + (entry.activity ? mark + gap : 0);
+    },
+    fold: (count) => laidOut(root, statusFoldElement(doc, { name: "core.statusbar.fold", label: `진행 +${count}` })),
+  };
+}
+
+/**
+ * The room that the items of the bar root other than its layer, fold and waiting buttons leave for those buttons, for values, the values
+ * of the bar as it draws them next: the width of the bar less its padding, the widths of the other shown items, the waiting buttons of
+ * rooms and the bar gap after each of them. The items are the generated parts of the bar, laid out in it.
+ */
+export function statusRoom(root, measure, values, rooms) {
+  const doc = root.ownerDocument;
+  const style = getComputedStyle(root);
+  const text = (content) => laidOut(root, statusTextElement(doc, { text: content }));
+  const items = [
+    laidOut(root, statusButtonElement(doc, { name: "core.statusbar.home", label: "홈" })),
+    ...(values.project ? [text(values.project)] : []),
+    text(`카드 ${values.cards}`),
+    text(`${values.theme} · ${values.mode}`),
+    0,
+    ...(values.settingsKey ? [text(`${values.settingsKey} 설정`)] : []),
+    ...rooms.map((room) => laidOut(root, statusWaitingElement(doc, { name: "core.statusbar.waiting", label: `대기 ${room.count}` }))),
+  ];
+  const width = root.getBoundingClientRect().width - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0);
+  return items.reduce((room, item) => room - item - measure.gap, width);
+}

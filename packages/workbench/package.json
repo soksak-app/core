@@ -102,6 +102,7 @@
     "components-pages.js",
     "components-bars.js",
     "layer-status.js",
+    "status-measure.js",
     "components-cards.js",
     "components-debug.js",
     "components-notice.js",

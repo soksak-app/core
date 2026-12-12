@@ -90,7 +90,17 @@
                 { "name": "title", "kind": "text" },
                 { "name": "icon", "kind": "text" },
                 { "name": "activity", "kind": "text" },
-                { "name": "shown", "kind": "flag" }
+                { "name": "shown", "kind": "flag" },
+                { "name": "form", "kind": "text" }
+              ]
+            },
+            {
+              "name": "folds",
+              "kind": "list",
+              "fields": [
+                { "name": "kind", "kind": "text" },
+                { "name": "label", "kind": "text" },
+                { "name": "attention", "kind": "flag" }
               ]
             },
             {
@@ -137,9 +147,21 @@
               "item": "{tab}",
               "activity": "{activity}",
               "pressed": "{shown}",
+              "form": "{form}",
               "command": { "when": "shown", "then": "core.layer.hide", "else": "core.layer.show" },
               "params": { "tab": "{tab}" },
               "mark": { "name": "core.activity.layer", "activity": "{activity}", "size": "statusbar-text" }
+            },
+            {
+              "part": "statusFold",
+              "each": "folds",
+              "name": "core.statusbar.fold",
+              "label": "{label}",
+              "item": "{kind}",
+              "attention": "{attention}",
+              "command": "core.layers.folded",
+              "params": { "kind": "{kind}" },
+              "anchor": true
             },
             {
               "part": "statusWaiting",
@@ -344,7 +366,8 @@
         { "name": "bounds", "kind": "text", "default": "0 0 16 16" },
         { "name": "item", "kind": "item" },
         { "name": "activity", "kind": "text", "default": "idle" },
-        { "name": "pressed", "kind": "flag" }
+        { "name": "pressed", "kind": "flag" },
+        { "name": "form", "kind": "choice", "values": ["title", "short", "icon"], "default": "title" }
       ],
       "parts": {
         "kind": "button",
@@ -359,7 +382,9 @@
       "modifiers": [
         { "modifier": "activity", "value": "attention", "look": { "color": "focus" } },
         { "modifier": "activity", "value": "running", "look": { "color": "rail" } },
-        { "modifier": "activity", "value": "failed", "look": { "color": "fail" } }
+        { "modifier": "activity", "value": "failed", "look": { "color": "fail" } },
+        { "modifier": "form", "value": "short", "look": { "label": "w-layer-short" }, "design": "Layers.dc.html, 상태줄이 좁을 때: the title cut at max-width 84px" },
+        { "modifier": "form", "value": "icon", "look": { "padding": ["u-0"] }, "textAs": "label", "design": "Layers.dc.html, 상태줄이 좁을 때: the icon and its dot only" }
       ],
       "states": [
         { "state": "pressed", "look": { "background": "bg4" }, "design": "docs/design/settings-projects-plugins.html, status bar layer icon of a shown layer" },
@@ -389,6 +414,37 @@
       "behaviors": ["press"],
       "targets": {
         "page": { "class": "statusbar__waiting" }
+      }
+    },
+    {
+      "name": "statusFold",
+      "family": "status",
+      "summary": "the button of the folded layer buttons in the status bar, the running fold or the attention and running lump keyed by its kind, whose press opens the list of them, with an outline in warn while it holds a layer that needs the person",
+      "element": "name",
+      "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "label", "kind": "text" },
+        { "name": "item", "kind": "item" },
+        { "name": "attention", "kind": "flag" }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          { "kind": "text", "text": "label", "look": { "font": "ui-mono-font", "size": "statusbar-text", "wrap": "none" } }
+        ]
+      },
+      "look": { "height": "button-sm-h", "padding": ["u-0", "u-4"], "radius": "r-2", "color": "fg2", "background": "bg2", "border": "rule", "edge": true, "fixed": true },
+      "modifiers": [
+        { "modifier": "attention", "look": { "border": "warn" }, "design": "Layers.dc.html, 상태줄이 좁을 때: the lump with border 1px solid var(--warn)" }
+      ],
+      "states": [
+        { "state": "hover", "look": { "color": "fg" }, "design": "docs/design/settings-projects-plugins.html, .sbar button:hover" }
+      ],
+      "behaviors": ["press"],
+      "targets": {
+        "page": { "class": "statusbar__fold" }
       }
     },
     {

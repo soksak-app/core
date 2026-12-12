@@ -27,8 +27,8 @@ export function statusBarApply(root, { size = null } = {}) {
 }
 
 /** Creates the status bar of the work screen as the element core.statusbar, its slots in the order of the spec, in root. values() gives its
- * values {project, cards, theme, mode, settingsKey, layers, rooms} when it draws, and bind(element, command, params) binds the command of a
- * button. draw(visible) shows the bar and writes its texts, or hides it when visible is false.
+ * values {project, cards, theme, mode, settingsKey, layers, folds, rooms} when it draws, and bind(element, command, params) binds the
+ * command of a button. draw(visible) shows the bar and writes its texts, or hides it when visible is false.
  */
 export function createWorkStatusBar(root, { values, bind }) {
   const doc = root.ownerDocument;
@@ -45,27 +45,40 @@ export function createWorkStatusBar(root, { values, bind }) {
   root.append(...slots);
   let layersDrawn = [];
   let layersKey = null;
+  let foldsDrawn = [];
+  let foldsKey = null;
   let roomsDrawn = [];
   let roomsKey = null;
   return {
     draw(visible) {
       root.hidden = !visible;
       if (!visible) return;
-      const { project, cards, theme, mode, settingsKey, layers, rooms } = values();
+      const { project, cards, theme, mode, settingsKey, layers, folds, rooms } = values();
       slots[1].textContent = `${project}`;
       slots[1].hidden = !project;
       slots[2].textContent = `카드 ${cards}`;
       slots[3].textContent = `${theme} · ${mode}`;
-      const layersNext = JSON.stringify(layers.map((entry) => [entry.tab, entry.plugin, entry.title, entry.icon, entry.activity, entry.shown]));
+      const layersNext = JSON.stringify(layers.map((entry) => [entry.tab, entry.plugin, entry.title, entry.icon, entry.activity, entry.shown, entry.form]));
       if (layersNext !== layersKey) {
         layersKey = layersNext;
         for (const part of layersDrawn) part.remove();
         layersDrawn = layers.map((entry) => {
-          const part = statusLayerIconElement(doc, { name: "core.statusbar.layer", label: entry.title || entry.plugin, icon: entry.icon ?? "", bounds: "0 0 16 16", item: entry.tab ?? "", activity: entry.activity || "idle", pressed: entry.shown });
-          const labelText = part.children[1];
+          const part = statusLayerIconElement(doc, { name: "core.statusbar.layer", label: entry.title || entry.plugin, icon: entry.icon ?? "", bounds: "0 0 16 16", item: entry.tab ?? "", activity: entry.activity || "idle", pressed: entry.shown, form: entry.form || "title" });
+          const labelText = part.children[1] ?? null;
           drawActivity(part, labelText, entry.activity || null, "core.activity.layer");
-          part.setAttribute("aria-label", entry.activity ? `${declaration.activities[entry.activity]} ${labelText.textContent}` : labelText.textContent);
+          part.setAttribute("aria-label", entry.activity ? `${declaration.activities[entry.activity]} ${(labelText?.textContent ?? part.title)}` : (labelText?.textContent ?? part.title));
           bind(part, entry.shown ? "core.layer.hide" : "core.layer.show", { tab: entry.tab });
+          root.insertBefore(part, slots[4]);
+          return part;
+        });
+      }
+      const foldsNext = JSON.stringify(folds.map((entry) => [entry.kind, entry.label, entry.attention]));
+      if (foldsNext !== foldsKey) {
+        foldsKey = foldsNext;
+        for (const part of foldsDrawn) part.remove();
+        foldsDrawn = folds.map((entry) => {
+          const part = statusFoldElement(doc, { name: "core.statusbar.fold", label: entry.label ?? "", item: entry.kind ?? "", attention: entry.attention });
+          bind(part, "core.layers.folded", { kind: entry.kind });
           root.insertBefore(part, slots[4]);
           return part;
         });
@@ -165,12 +178,14 @@ export function statusDotElement(doc, { state = null } = {}) {
 
 // generated:begin statusLayerIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates the button for one layer in the status bar, with its plugin icon, title and declared activity in the document doc, showing label, exposed as the element name. */
-export function statusLayerIconElement(doc, { name, label, icon, bounds = "0 0 16 16", item = "", activity = "idle", pressed = false } = {}) {
+export function statusLayerIconElement(doc, { name, label, icon, bounds = "0 0 16 16", item = "", activity = "idle", pressed = false, form = "title" } = {}) {
+  if (!["title","short","icon"].includes(form)) throw new Error(`statusLayerIcon form ${form} is not one of title, short, icon`);
   const el = doc.createElement("button");
   el.className = "statusbar__layer";
   el.type = "button";
   el.setAttribute("aria-pressed", String(pressed));
   el.dataset.activity = activity;
+  el.dataset.form = form;
   el.dataset.activity = activity;
   if (!["attention","running","failed","idle"].includes(activity)) throw new Error("statusLayerIcon activity must be attention, running, failed, or idle");
   el.dataset.expose = name;
@@ -182,7 +197,12 @@ export function statusLayerIconElement(doc, { name, label, icon, bounds = "0 0 1
   const labelEl = doc.createElement("span");
   labelEl.className = "statusbar__layer__label";
   labelEl.textContent = label;
-  el.append(iconEl, labelEl);
+  el.append(iconEl);
+  if (!(form === "icon")) el.append(labelEl);
+  if (form === "icon") {
+    el.setAttribute("aria-label", label);
+    el.title = label;
+  }
   return el;
 }
 // generated:end statusLayerIcon
@@ -199,6 +219,23 @@ export function statusWaitingElement(doc, { name, label, item = "" } = {}) {
   return el;
 }
 // generated:end statusWaiting
+
+// generated:begin statusFold by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the button of the folded layer buttons in the status bar, the running fold or the attention and running lump keyed by its kind, whose press opens the list of them, with an outline in warn while it holds a layer that needs the person in the document doc, showing label, exposed as the element name. */
+export function statusFoldElement(doc, { name, label, item = "", attention = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "statusbar__fold";
+  el.type = "button";
+  el.classList.toggle("statusbar__fold--attention", attention);
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "statusbar__fold__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end statusFold
 
 
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */

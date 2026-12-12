@@ -77,3 +77,29 @@ export function overflowLayers({ layers, room, gap, fold }) {
   }
   return [{ lump: sorted.map((layer) => layer.tab), attention: sorted.filter((layer) => layer.activity === "attention").length }];
 }
+
+/**
+ * The values layers, folds and rooms of the work status bar for its room (docs/spec/plugins.md#layers, Status bar overflow drawing).
+ * entries are the entries of core.layers with the icon of the plugin of each; measure gives the widths as the bar draws them:
+ * layer(entry, form) of a layer button in the form title, short or icon, fold(count) of the running fold of count buttons, and gap,
+ * the bar gap between two items. room is the width that the other items of the bar leave, or a function of the rooms of the waiting
+ * buttons that gives it. layers are the entries that keep a button
+ * of their own in the order of overflowLayers, each with its form, and folds the fold buttons, each {kind, label, attention, tabs}:
+ * the running fold of kind fold and the attention and running lump of kind lump, drawn in warn.
+ */
+export function drawnLayers(entries, measure, room) {
+  const { layers: own, rooms } = statusLayers(entries);
+  const space = typeof room === "function" ? room(rooms) : room;
+  const widths = own.map((entry) => ({ tab: entry.tab, activity: entry.activity, title: measure.layer(entry, "title"),
+    short: measure.layer(entry, "short"), icon: measure.layer(entry, "icon") }));
+  const byTab = new Map(own.map((entry) => [entry.tab, entry]));
+  const layers = [];
+  const folds = [];
+  for (const item of overflowLayers({ layers: widths, room: space, gap: measure.gap, fold: measure.fold(own.length) })) {
+    if (item.fold !== undefined) folds.push({ kind: "fold", label: `진행 +${item.fold.length}`, attention: false, tabs: item.fold });
+    else if (item.lump !== undefined) {
+      folds.push({ kind: "lump", label: `확인 ${item.attention} · 진행 +${item.lump.length - item.attention}`, attention: true, tabs: item.lump });
+    } else layers.push({ ...byTab.get(item.tab), form: item.form });
+  }
+  return { layers, folds, rooms };
+}

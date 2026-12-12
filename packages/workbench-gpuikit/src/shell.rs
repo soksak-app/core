@@ -2790,6 +2790,8 @@ pub struct Draw<'a> {
     pub spec: &'a RefCell<BTreeMap<String, Drawn>>,
     /// line_focus holds the focus handle of each shown status line by the id of its notice, which the element of the line tracks.
     pub line_focus: &'a HashMap<String, FocusHandle>,
+    /// status_folds holds the fold buttons that the status bar draws, which the bar writes as it measures its buttons.
+    pub status_folds: &'a RefCell<Vec<crate::layer_overflow_draw::DrawnFold>>,
     /// reduce_motion is the reduced motion of the window: the override of the window, else the platform value
     /// ([components::reduce_motion](crate::components::reduce_motion)).
     pub reduce_motion: bool,
@@ -3175,6 +3177,9 @@ pub struct Shell {
     /// shown status line by the id of its notice ([hold_toasts](Shell::hold_toasts)).
     line_pointer: Vec<String>,
     line_focus: HashMap<String, FocusHandle>,
+    /// status_folds holds the fold buttons that the status bar drew last, each with the tabs that it folds, which
+    /// `core.layers.folded` lists ([layers](../../../docs/spec/plugins.md#layers), Status bar overflow drawing).
+    status_folds: RefCell<Vec<crate::layer_overflow_draw::DrawnFold>>,
     /// logins holds the task of each running login of an account by its run, which runs beside the ordered calls until its program
     /// exits or a cancel ends it.
     logins: HashMap<u64, Task<()>>,
@@ -3362,6 +3367,7 @@ impl Shell {
             toast_focus: HashMap::new(),
             line_pointer: Vec::new(),
             line_focus: HashMap::new(),
+            status_folds: RefCell::new(Vec::new()),
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
             setup_shown: false,
@@ -4758,6 +4764,7 @@ impl Shell {
             shell: cx.entity().downgrade(),
             spec: &no_spec,
             line_focus: &self.line_focus,
+            status_folds: &self.status_folds,
             reduce_motion: crate::components::reduce_motion(window, cx),
         };
         let (_, viewport) = self.surfaces.drawn_size();
@@ -10652,6 +10659,14 @@ impl Shell {
                 .model
                 .waiting_layers(params["room"].as_str(), &self.binder)
                 .map(|_| cx.notify()),
+            // The menu of the layers of a fold button opens under it, which the last frame drew
+            // ([layers](../../../docs/spec/plugins.md#layers), Status bar overflow drawing).
+            ShellCommand::LayersFolded => {
+                // default: the declared schema requires a kind of fold or lump, checked before dispatch.
+                let kind = params["kind"].as_str().unwrap_or_default();
+                let fold = self.status_folds.borrow().iter().find(|fold| fold.kind == kind).cloned();
+                self.model.folded_layers_menu(kind, fold, &self.binder).map(|_| cx.notify())
+            }
             ShellCommand::TabMenu => {
                 // default: the declared schema requires a text tab, checked before dispatch.
                 let tab = params["tab"].as_str().unwrap_or_default();
@@ -12584,6 +12599,7 @@ impl Render for Shell {
             shell: cx.entity().downgrade(),
             spec: &spec_drawn,
             line_focus: &self.line_focus,
+            status_folds: &self.status_folds,
             reduce_motion: crate::components::reduce_motion(window, cx),
         };
         let viewport = window.viewport_size();
@@ -12630,7 +12646,7 @@ impl Render for Shell {
             }
             _ => root.part(home_page::home(&page, width, content)),
         };
-        let root = root.part(chrome::status_bar(&draw, width, bar));
+        let root = root.part(chrome::status_bar(&draw, width, bar, window));
         // A read of the status of the settings tab behind the shown screen lays out its page without drawing it, so the status lists
         // the elements of the page as the page shows them when the tab comes to the front ([status](../../../docs/spec/settings.md#status)).
         let root = match !self.behind_read.is_empty() && model.settings.open && screen != Screen::Settings {
