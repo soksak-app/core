@@ -811,7 +811,13 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 					s.toastBar(c, left, wait, toast.held(), s.palette.Fg)
 				})
 			}
-			box.Size(row.width, row.height).Shrink(0)
+			if row.form == "line" {
+				// The line is as wide as its parts, at most the width of the stack, which centers it, as the page lays the line out in a
+				// column of align-items center (docs/spec/notifications.md#toasts).
+				box.Height(row.height).MaxWidth(row.width).Shrink(0)
+			} else {
+				box.Size(row.width, row.height).Shrink(0)
+			}
 			// The deck form lifts and scales each toast behind the front one, the newest and lowest, until the pointer or the focus is on
 			// the stack: toastStackBehind of the spec.
 			if style == "deck" && i < len(rows)-1 {
