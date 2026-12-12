@@ -1073,7 +1073,6 @@ func TestAFocusedSearchHasTheRailBorderAndTheRing(t *testing.T) {
 	}
 	ring, _ := declared.Metric("set-focus-ring")
 	// A chosen chip is the rail at the alpha step alpha-3 of the scale.
-	share := declared.Scale.Steps(13, 10)["alpha-3"]
 	palette := f.palette()
 	x, top := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y
 	outside := top - float32(ring)/2
@@ -1083,12 +1082,10 @@ func TestAFocusedSearchHasTheRailBorderAndTheRing(t *testing.T) {
 	if got, want := f.pixelOf(x, top+palette.BorderWidth/2), (color.RGBA{palette.Rail.R, palette.Rail.G, palette.Rail.B, 255}); got != want {
 		t.Fatalf("the border of the focused search is %v, not the rail %v", got, want)
 	}
-	blend := func(a, b uint8) float64 { return float64(a)*share + float64(b)*(1-share) }
+	want := tinted(ui.Color{R: behind.R, G: behind.G, B: behind.B, A: 255}, palette.AccSoft)
 	got := f.pixelOf(x, outside)
-	for i, pair := range [][3]float64{{float64(got.R), blend(palette.Rail.R, behind.R)}, {float64(got.G), blend(palette.Rail.G, behind.G)}, {float64(got.B), blend(palette.Rail.B, behind.B)}} {
-		if math.Abs(pair[0]-pair[1]) > 2 {
-			t.Fatalf("the ring outside the focused search is %v, not the rail at %v over %v (channel %d)", got, share, behind, i)
-		}
+	if math.Abs(float64(got.R)-float64(want.R)) > 2 || math.Abs(float64(got.G)-float64(want.G)) > 2 || math.Abs(float64(got.B)-float64(want.B)) > 2 {
+		t.Fatalf("the focus ring outside the search is %v, not acc-soft over %v", got, behind)
 	}
 }
 
