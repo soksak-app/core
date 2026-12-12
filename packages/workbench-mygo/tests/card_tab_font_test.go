@@ -1,4 +1,4 @@
-// A tab of a card header draws its name in the mono font at 11.5 points at the base text size (docs/design/settings-projects-plugins.html, the card head text .card-h).
+// A tab of a card header draws its name in the UI font at 11.5 points at the base text size (F2177, docs/design/settings-projects-plugins.html, the card head text .card-h).
 package workbench_test
 
 import (
@@ -15,7 +15,7 @@ func TestTheCardTabDeclaresItsMonoFontAndSize(t *testing.T) {
 	if size, ok := declared.Metric("card-tab-at-base"); !ok || size != 11.5 {
 		t.Fatalf("the chrome metric card-tab-at-base is %v (declared %v), want 11.5", size, ok)
 	}
-	if font := declared.ChromeValue("card-tab-font"); font != "mono-system" {
-		t.Fatalf("the card tab font is %q, want the font id mono-system", font)
+	if font := declared.ChromeValue("card-tab-font"); font != "sans-system" {
+		t.Fatalf("the card tab font is %q, want the font id sans-system", font)
 	}
 }
