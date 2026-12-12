@@ -1,0 +1,21 @@
+[package]
+name = "soksak-layout"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "The one layout engine of spec surfaces: taffy at the version that gpui lays out with, native and as wasm32"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+# taffy is pinned to the version that gpui-pre and gpui-fast lay out with (Cargo.lock), so gpuikit's own engine and this crate are one
+# engine. Its default features add flexbox_balance, calc and detailed_layout_info, which gpui does not enable; the set here is that of
+# gpui-pre, less grid, block and float, which no spec layout names.
+[dependencies]
+taffy = { version = "=0.15.1", default-features = false, features = ["std", "taffy_tree", "flexbox", "content_size"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true

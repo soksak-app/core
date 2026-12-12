@@ -61,10 +61,8 @@ export function createWorkStatusBar(root, { values, bind }) {
         layersKey = layersNext;
         for (const part of layersDrawn) part.remove();
         layersDrawn = layers.map((entry) => {
-          // default: a missing title falls back to its plugin; missing icon or tab is empty and missing activity is idle.
           const part = statusLayerIconElement(doc, { name: "core.statusbar.layer", label: entry.title || entry.plugin, icon: entry.icon ?? "", bounds: "0 0 16 16", item: entry.tab ?? "", activity: entry.activity || "idle", pressed: entry.shown });
           const labelText = part.children[1];
-          // default: a missing activity draws no activity icon.
           drawActivity(part, labelText, entry.activity || null, "core.activity.layer");
           part.setAttribute("aria-label", entry.activity ? `${declaration.activities[entry.activity]} ${labelText.textContent}` : labelText.textContent);
           bind(part, entry.shown ? "core.layer.hide" : "core.layer.show", { tab: entry.tab });
@@ -77,9 +75,7 @@ export function createWorkStatusBar(root, { values, bind }) {
         roomsKey = roomsNext;
         for (const part of roomsDrawn) part.remove();
         roomsDrawn = rooms.map((entry) => {
-          // default: the room without a home has the empty item key.
           const part = statusWaitingElement(doc, { name: "core.statusbar.waiting", label: `대기 ${entry.count}`, item: entry.room ?? "" });
-          // default: the room without a home is sent as null.
           bind(part, "core.layers.waiting", { room: entry.room || null });
           root.insertBefore(part, slots[4]);
           return part;

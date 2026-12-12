@@ -41,7 +41,7 @@ func (s *Shell) toastBody(c *ui.Context, children func()) {
 
 // toastActionRow draws the row of the actions of a toast, below its text: a row of no element name, and children draws its items.
 func (s *Shell) toastActionRow(c *ui.Context, children func()) {
-	ui.Row(c).Padding(s.metrics.toastGap, 0, 0, 0).Gap(s.metrics.toastGap).Children(children)
+	ui.Row(c).Padding(s.metrics.toastGap, 0, 0, 0).AlignItems(ui.Stretch).Gap(s.metrics.toastGap).Children(children)
 }
 
 // generated:end toastActionRow

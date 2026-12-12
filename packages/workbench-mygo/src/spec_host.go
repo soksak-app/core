@@ -356,7 +356,9 @@ func (s *Shell) drawSpec(c *ui.Context, id string) bool {
 		return false
 	}
 	s.spec.drawn[id] = true
-	s.spec.dispatcher.Draw(s, c, id, surface.Tree())
+	// The tree stands in the generated root of a spec surface, which fills its seat, so a Column of fill in it takes the height that
+	// its siblings leave (docs/spec/spec-renderer.md#seats-without-a-view, F2183).
+	s.cardSpecSurface(c, func() { s.spec.dispatcher.Draw(s, c, id, surface.Tree()) })
 	return true
 }
 

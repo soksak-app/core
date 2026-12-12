@@ -290,8 +290,10 @@ check-host-contracts:
 	@node scripts/test-hosts.mjs --static
 
 # Checks that each settings module draws its visible elements through a component of the component set (F1290, docs/spec/settings.md#controls).
+# It also checks that the spec surface renderers lay out no node by hand outside the generated blocks (F2183).
 check-components:
 	@node scripts/check-components.mjs
+	@node scripts/check-spec-layout.mjs
 
 # Checks that each hand parent of gpuikit adds the siblings of a layered part in the order of their LAYER (F1987-14.16).
 check-layer-order:
@@ -640,6 +642,15 @@ export PKG_CONFIG_PATH := $(CURDIR)/packages/native/build
 export MACOSX_DEPLOYMENT_TARGET = $(MACOS_MINIMUM)
 
 
+# Builds the one layout engine of spec surfaces (packages/layout, docs/spec/spec-layout.md) for wasm32 and stages it as
+# build/layout/soksak_layout.wasm, which the page serves and mygo runs with wazero; gpuikit links the crate natively. The module is built,
+# never committed (F2183).
+.PHONY: build-layout-wasm
+build-layout-wasm: check-cargo
+	@$(CARGO) build --release --locked -p soksak-layout --lib --target wasm32-unknown-unknown
+	@mkdir -p build/layout
+	@target=$(cargo-target) && cp "$$target/wasm32-unknown-unknown/release/soksak_layout.wasm" build/layout/soksak_layout.wasm
+
 build-native:
 	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)
 
@@ -705,12 +716,13 @@ copy-sok-json:
 .PHONY: copy-sok-json
 
 # Copies the published contract case files of @soksak/plugin-api from docs/spec/cases with the same bytes: every file of the
-# sidecar and layout folders, the status value cases, and each published page-wire and view-wire file from its case file.
+# sidecar and layout folders, the status value and text-length cases, and each published page-wire and view-wire file from its case file.
 # published-cases names this target when a copy differs.
 create-published-cases:
 	@cp docs/spec/cases/sidecars/* packages/plugin-api/contract/sidecars/
 	@cp docs/spec/cases/layout/* packages/plugin-api/contract/layout/
 	@cp docs/spec/cases/status-values.json packages/plugin-api/contract/status-values.json
+	@cp docs/spec/cases/text-lengths.json packages/plugin-api/contract/text-lengths.json
 	@for file in packages/plugin-api/contract/page-wire/*.json; do cp docs/spec/cases/page-wire/$$(basename $$file) $$file; done
 	@for file in packages/plugin-api/contract/view-wire/*.json; do cp docs/spec/cases/view-wire/$$(basename $$file) $$file; done
 

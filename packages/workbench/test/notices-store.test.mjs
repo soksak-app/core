@@ -378,6 +378,32 @@ test("a card notice with an origin takes the new content of its origin and is wi
 
 // A source passes its failed operation as the first action of its error notice; core adds no retry to an error that it makes
 // (docs/spec/notifications.md#toasts).
+test("a deadline of a toast that is not a notice runs on the notice clock and pauses while held", () => {
+  let at = 0;
+  const timers = [];
+  const view = {
+    setTimeout: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length - 1; },
+    clearTimeout: (handle) => { if (timers[handle]) timers[handle].live = false; },
+  };
+  const store = createNotices({ settings: () => false, view, log: () => {}, now: () => at });
+  let ended = 0;
+  const drop = store.deadline("settings-undo-1", 5000, () => { ended += 1; });
+  assert.deepEqual(timers.map((timer) => timer.ms), [5000], "the deadline starts with its span");
+  at = 2000;
+  store.hold("settings-undo-1", true);
+  assert.equal(timers[0].live, false, "a hold stops the running timer");
+  store.hold("settings-undo-1", false);
+  assert.deepEqual(timers.map((timer) => timer.ms), [5000, 3000], "the release runs the time left");
+  assert.equal(store.toasts().length, 0, "the deadline is no toast of core.toasts");
+  timers[1].fn();
+  assert.equal(ended, 1, "the end of the span runs its end");
+  store.deadline("settings-undo-2", 5000, () => { ended += 1; });
+  const second = store.deadline("settings-undo-3", 5000, () => { ended += 1; });
+  second();
+  assert.equal(timers[3].live, false, "dropping a deadline stops its timer");
+  drop();
+});
+
 test("a source retry is the first action of its error toast, and an error without one has no retry", () => {
   const { store } = fixture();
   const sourced = store.show({ kind: "error", title: "sync failed", origin: "sync-2", actions: [{ label: "다시 시도", command: "core.notices.retry", params: {} }] });

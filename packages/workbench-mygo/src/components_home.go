@@ -83,7 +83,7 @@ func (s *Shell) drawHomeButtons(c *ui.Context) {
 // homeActions draws the row of the launcher buttons, which starts a new line when they do not fit: a row of no element name, and buttons
 // draws its items.
 func (s *Shell) homeActions(c *ui.Context, buttons func()) {
-	ui.Row(c).Wrap().AlignContent(ui.Stretch).Gap(s.metrics.homeActsGap).Children(buttons)
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Stretch).Gap(s.metrics.homeActsGap).Children(buttons)
 }
 
 // generated:end homeActions
@@ -388,7 +388,7 @@ func (s *Shell) homeRowQuestion(c *ui.Context, text string) {
 // homeRowConfirmButtons draws the answer buttons of the removal question of a project row, Cancel and Remove: a row of no element name, and
 // buttons draws its items.
 func (s *Shell) homeRowConfirmButtons(c *ui.Context, buttons func()) {
-	ui.Row(c).Shrink(0).Gap(s.step("u-3")).Children(buttons)
+	ui.Row(c).Shrink(0).AlignItems(ui.Stretch).Gap(s.step("u-3")).Children(buttons)
 }
 
 // generated:end homeRowConfirmButtons
@@ -429,7 +429,7 @@ func (s *Shell) homeRowMetaLine(c *ui.Context, text string) {
 // homeRowActions draws the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or
 // under the pointer: a row of no element name, and buttons draws its items.
 func (s *Shell) homeRowActions(c *ui.Context, buttons func(), selected, pinned, hovered bool) {
-	row := ui.Row(c).Shrink(0).Gap(s.metrics.homeRaGap)
+	row := ui.Row(c).Shrink(0).AlignItems(ui.Stretch).Gap(s.metrics.homeRaGap)
 	if !(selected || pinned || hovered) {
 		row.Opacity(0)
 	}

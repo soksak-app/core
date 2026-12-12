@@ -16,7 +16,6 @@ use serde_json::{Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 
 use crate::{
-    components::AnyElement,
     components_top::spec_layer_frame,
     events::Event,
     layers::Frame,
@@ -265,7 +264,10 @@ impl Model {
 /// spec_root returns the root of the drawn tree nodes of a spec surface in its seat: the generated component cardSpecSurface, a column
 /// that fills the seat, so a Column of fill in the tree takes the height that its siblings leave, as the page and mygo draw the root
 /// ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
-pub fn spec_root(nodes: Vec<AnyElement>, look: crate::components::FrameLook) -> impl IntoElement {
+pub fn spec_root(
+    nodes: impl IntoIterator<Item = impl IntoElement>,
+    look: crate::components::FrameLook,
+) -> impl IntoElement {
     crate::components_cards::CardSpecSurface::new(look).children(nodes)
 }
 
