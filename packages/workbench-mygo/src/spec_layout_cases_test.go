@@ -98,8 +98,26 @@ func TestSpecLayoutCases(t *testing.T) {
 			}
 			rects := map[string]ui.Rect{}
 			specLayoutRects(tester.ElementTree(), slot, rects)
-			// Each named node stands at the rect that the engine gave it, exactly: the engine is the only geometry of a spec node.
-			t.Logf("engine rects %v", specLayoutDump(s.spec.placed))
+			// Each drawn node stands at the rect that the engine gave it, exactly: the engine is the only geometry of a spec node. The
+			// root of the surface is the seat, at the slot.
+			if len(s.spec.placed) == 0 {
+				t.Fatal("the engine placed no node")
+			}
+			for path, box := range s.spec.lastBoxes["tab-1"].elements {
+				want, ok := s.spec.placed[path]
+				if !ok {
+					t.Errorf("%s (%s) is drawn but not placed by the engine", path, box.kind)
+					continue
+				}
+				got := box.element.LayoutBounds()
+				root := s.spec.placed[""]
+				if got.X-slot.X != want.X-root.X || got.Y-slot.Y != want.Y-root.Y || got.W != want.W || got.H != want.H {
+					t.Errorf("%s (%s) stands at %v %v %v %v, the engine gives %v %v %v %v", path, box.kind, got.X-slot.X, got.Y-slot.Y, got.W, got.H, want.X, want.Y, want.W, want.H)
+				}
+			}
+			if os.Getenv("SPEC_LAYOUT_DUMP") != "" || t.Failed() {
+				t.Logf("engine rects %v", specLayoutDump(s.spec.placed))
+			}
 			defer func() {
 				if t.Failed() {
 					t.Logf("slot %+v rects %+v", slot, rects)

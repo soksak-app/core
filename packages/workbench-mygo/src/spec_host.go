@@ -62,8 +62,10 @@ type specHost struct {
 	boxes          map[string]*specBoxes
 	spaceHeights   map[string]float32
 	layoutReported map[string]bool
-	// placed is the rects of the engine of the last placement, by path, which a check compares with the drawn boxes.
-	placed map[string]LayoutEngineRect
+	// placed is the rects of the engine of the last placement, by path, and lastBoxes the boxes of the last draw of each surface, which a
+	// check compares.
+	placed    map[string]LayoutEngineRect
+	lastBoxes map[string]*specBoxes
 }
 
 // specListKept is the scroll of a drawn list, which its scroll container keeps, and the geometry of its last frame: its drawn rows, its
@@ -143,7 +145,7 @@ func (s *Shell) specs() *specHost {
 				}
 			}}}
 		s.spec.dispatcher = NewSpecDispatcher("mygo", s.options.Report, generatedSpecKinds())
-		s.spec.boxes, s.spec.spaceHeights, s.spec.layoutReported = map[string]*specBoxes{}, map[string]float32{}, map[string]bool{}
+		s.spec.boxes, s.spec.lastBoxes, s.spec.spaceHeights, s.spec.layoutReported = map[string]*specBoxes{}, map[string]*specBoxes{}, map[string]float32{}, map[string]bool{}
 		s.spec.layout, s.spec.layoutKinds = s.newSpecLayout()
 	}
 	return s.spec
@@ -399,6 +401,7 @@ func (s *Shell) drawSpec(c *ui.Context, id string) bool {
 	s.cardSpecSurface(c, func() { s.spec.dispatcher.Draw(s, c, id, tree) })
 	root := c.Last()
 	delete(s.spec.boxes, id)
+	s.spec.lastBoxes[id] = boxes
 	seat := root.LayoutBounds()
 	if s.spec.layout == nil || seat.W == 0 && seat.H == 0 {
 		// The first frame has no seat yet: the next frame places the tree.
