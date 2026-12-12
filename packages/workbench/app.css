@@ -963,8 +963,8 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 
 /* generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-text{font-family:var(--ui-font);font-size:var(--size-small);line-height:var(--line-small);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
-.spec-text[data-textSize="caption"]{font-size:var(--size-caption)}
-.spec-text[data-textWeight="strong"]{font-weight:var(--weight-strong)}
+.spec-text[data-text-size="caption"]{font-size:var(--size-caption)}
+.spec-text[data-text-weight="strong"]{font-weight:var(--weight-strong)}
 .spec-text--mono{font-family:var(--ui-mono-font)}
 .spec-text[data-tone="muted"]{color:var(--fg3)}
 .spec-text[data-tone="warn"]{color:var(--warn)}
