@@ -20,6 +20,9 @@ func (b *Binder) Name(c *ui.Context, name, item string) *ui.Context {
 	if b.registry.declared.Elements[name] {
 		return c.Key(Exposed{Name: name, Item: item})
 	}
+	if len(name) >= len("core.") && name[:len("core.")] == "core." {
+		panic("element name " + name + " is not declared")
+	}
 	if b.specInvalidName(name) {
 		return c
 	}
