@@ -469,5 +469,22 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return () => { finishedListeners.delete(fn); };
   }
 
-  return { add, remove, login, loginCancel, logout, keySet, keyClear, modelAdd, modelSet, modelRemove, list, show, follow, status, records, onFinished };
+  /**
+   * The account keys of core.session.secrets (docs/spec/plugins.md#custom-providers): check(item, plugin of the caller) refuses a caller of
+   * another plugin, an account that is not defined and an account of a kind before any read; stored(item) reads the key with accountKeyGet
+   * and answers it, or null, for the env message of the session only.
+   */
+  const keysOfSessions = {
+    check({ plugin, account }, caller) {
+      if (caller !== plugin) throw new Error(`account ${plugin}/${account} is read by ${plugin} only`);
+      providedOf(plugin, account, NO_KEY);
+    },
+    async stored({ plugin, account }) {
+      const answer = await host.call("accountKeyGet", { plugin, id: account });
+      entries(keys, plugin).set(account, answer.found ? "set" : "unset");
+      return answer.found ? answer.value : null;
+    },
+  };
+
+  return { sessionKeys: keysOfSessions, add, remove, login, loginCancel, logout, keySet, keyClear, modelAdd, modelSet, modelRemove, list, show, follow, status, records, onFinished };
 }
