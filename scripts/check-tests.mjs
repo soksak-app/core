@@ -431,6 +431,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2165",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "Some(generic) => match declarations().generic_font(&generic) {" },
+      { file: "packages/workbench-gpuikit/src/declarations.rs", symbol: "fn generic_fonts(mut table: Map<String, Value>) -> Result<HashMap<String, String>, String> {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/components_test.rs", id: "a_generic_family_takes_the_family_that_the_spec_declares_for_the_platform" },
+      { file: "packages/workbench-gpuikit/tests/components_test.rs", id: "a_font_stack_takes_its_first_held_family_and_the_held_families_after_it" },
+    ],
+    expected: "A CSS generic family of a font stack takes the family that genericFonts of workbench.json names for the platform, so ui-monospace draws the system mono font on macOS as WebKit and mygo do, and a declared system font takes no fallbacks.",
+    levels: ["unit"],
+  },
+  {
     id: "F2164",
     implementation: [
       { file: "packages/workbench-gpuikit/src/verify.rs", symbol: "for surface in input.seated.iter().flat_map(|seated| &seated.surfaces) {" },

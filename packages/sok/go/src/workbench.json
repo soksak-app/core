@@ -741,6 +741,22 @@
       "label": "日本語"
     }
   ],
+  "genericFonts": {
+    "darwin": {
+      "ui-monospace": ".AppleSystemUIFontMonospaced",
+      "monospace": "Courier",
+      "system-ui": ".AppleSystemUIFont",
+      "ui-sans-serif": ".AppleSystemUIFont",
+      "-apple-system": ".AppleSystemUIFont",
+      "BlinkMacSystemFont": ".AppleSystemUIFont",
+      "sans-serif": "Helvetica",
+      "ui-serif": ".AppleSystemUIFontSerif",
+      "serif": "Times",
+      "ui-rounded": ".AppleSystemUIFontRounded",
+      "cursive": "Apple Chancery",
+      "fantasy": "Papyrus"
+    }
+  },
   "categoryLabels": {
     "agent": "에이전트",
     "terminal": "터미널",

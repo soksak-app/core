@@ -275,7 +275,12 @@ fn a_git_address_is_known_by_its_scheme_or_its_ending() {
 /// label of a key stay in the font of the window (`.ln-path`, `.ln-foot kbd` of the design).
 #[test]
 fn the_path_the_address_and_the_keys_take_the_mono_font() {
-    let look = look();
+    // The theme forest draws in sans-system: the mono-system font of midnight reads the system mono font as ui-mono-font does on
+    // macOS (genericFonts), so only a sans theme tells the font of the window from ui-mono-font.
+    let look = HomeLook::declared(&Look {
+        palette: Palette::declared("forest", "dark").unwrap(),
+        size: declarations().number("text-base"),
+    });
     let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
     let press = HomeRowPress {
         open: counted(&Rc::new(Cell::new(0)), 1),

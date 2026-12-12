@@ -2544,7 +2544,12 @@ use soksak_workbench_gpuikit::{
 fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
     let (mut app, fonts) = fonts::app(&["D2Coding", "JetBrains Mono", "Menlo"]);
     let binder = Rc::new(Binder::default());
-    let look = look();
+    // The theme forest draws in sans-system: the mono-system font of midnight reads the system mono font as ui-mono-font does on
+    // macOS (genericFonts), so only a sans theme tells the font of the tab from ui-mono-font.
+    let look = Look {
+        palette: Palette::declared("forest", "dark").expect("the declaration holds the theme"),
+        size: declarations().number("text-base"),
+    };
     let drawn_pane = pane();
     let (_, cx) = app.add_window_view(|_, _| Page {
         binder: binder.clone(),

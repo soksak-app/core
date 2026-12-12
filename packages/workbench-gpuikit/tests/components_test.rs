@@ -286,34 +286,78 @@ fn chosen(stack: &FontStack, families: &[&str]) -> (String, Vec<String>) {
     (family.to_string(), fallbacks.fallback_list().to_vec())
 }
 
+/// generic returns the family that a generic family of CSS reads on the platform of the test: the family that `genericFonts` of
+/// `workbench.json` names for it there, or the family of the default typography of gpui-base where it names none, or None.
+fn generic(name: &str) -> Option<String> {
+    let platform = match std::env::consts::OS {
+        "macos" => "darwin",
+        other => other,
+    };
+    if let Some(declared) = workbench()["genericFonts"][platform][name].as_str() {
+        return Some(declared.to_string());
+    }
+    let typography = TypographyTokens::default();
+    match name {
+        "monospace" | "ui-monospace" => Some(typography.mono.to_string()),
+        "sans-serif" | "ui-sans-serif" | "system-ui" | "-apple-system" | "BlinkMacSystemFont" => {
+            Some(typography.sans.to_string())
+        }
+        _ => None,
+    }
+}
+
+/// declared reports whether `genericFonts` names a family for the generic family name on the platform of the test.
+fn declared(name: &str) -> bool {
+    let platform = match std::env::consts::OS {
+        "macos" => "darwin",
+        other => other,
+    };
+    workbench()["genericFonts"][platform][name].is_string()
+}
+
 /// A declared font stack takes its first family that the text system holds as the family and the held families after it as the
-/// fallbacks, as a CSS font-family list takes its first available family for each character
+/// fallbacks, as a CSS font-family list takes its first available family for each character; a system font that `genericFonts`
+/// names takes no fallbacks, as its system cascade draws every character in WebKit
 /// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 #[test]
 fn a_font_stack_takes_its_first_held_family_and_the_held_families_after_it() {
+    // The families of the declared ui-mono-font after its generic family.
     let mono = declarations().token("ui-mono-font");
-    let stack = FontStack::read(mono).unwrap();
+    let named = mono.split_once(',').unwrap().1;
+    let stack = FontStack::read(named).unwrap();
+    let mut fallbacks = vec!["D2Coding".to_string(), "Consolas".to_string()];
+    if declared("monospace") {
+        fallbacks.push(generic("monospace").unwrap());
+    }
     assert_eq!(
         chosen(&stack, &["Consolas", "D2Coding", "JetBrains Mono"]),
-        (
-            "JetBrains Mono".to_string(),
-            vec!["D2Coding".to_string(), "Consolas".to_string()]
-        )
+        ("JetBrains Mono".to_string(), fallbacks)
     );
+    let ui_mono = FontStack::read(mono).unwrap();
+    if declared("ui-monospace") {
+        assert_eq!(
+            chosen(&ui_mono, &["Consolas", "D2Coding", "JetBrains Mono"]),
+            (generic("ui-monospace").unwrap(), Vec::new())
+        );
+    }
     let jet = FontStack::read("'JetBrains Mono','Fira Code',ui-monospace,monospace").unwrap();
-    let system_mono = TypographyTokens::default().mono.to_string();
+    let system_mono = generic("ui-monospace").unwrap();
+    let mut after = vec![system_mono.clone()];
+    if generic("monospace").unwrap() != system_mono {
+        after.push(generic("monospace").unwrap());
+    }
     assert_eq!(
         chosen(&jet, &["Fira Code", &system_mono]),
-        ("Fira Code".to_string(), vec![system_mono.clone()])
+        ("Fira Code".to_string(), after)
     );
 }
 
-/// The generic families of CSS take the families that GPUI resolves on each platform, which `gpui-base` declares as its default
-/// typography: ui-monospace and monospace its mono family, and system-ui, ui-sans-serif, sans-serif and the system font names of
-/// WebKit and Blink its sans family `.SystemUIFont`, which the text system of GPUI resolves itself. A family stands once in a stack.
+/// The generic families of CSS take the families that `genericFonts` names for the platform, and where it names none the families
+/// that GPUI resolves, which `gpui-base` declares as its default typography: ui-monospace and monospace its mono family, and
+/// system-ui, ui-sans-serif, sans-serif and the system font names of WebKit and Blink its sans family `.SystemUIFont`, which the text
+/// system of GPUI resolves itself. A family stands once in a stack.
 #[test]
 fn the_generic_families_take_the_families_that_gpui_resolves() {
-    let typography = TypographyTokens::default();
     let names = |stack: &str| -> Vec<String> {
         FontStack::read(stack)
             .unwrap()
@@ -322,29 +366,60 @@ fn the_generic_families_take_the_families_that_gpui_resolves() {
             .map(SharedString::to_string)
             .collect()
     };
-    // The mono family of gpui-base is Menlo on macOS, so the stack holds Menlo once there.
-    let mut mono = vec![typography.mono.to_string(), "SFMono-Regular".to_string()];
-    if !mono.contains(&"Menlo".to_string()) {
-        mono.push("Menlo".to_string());
+    let mut mono = Vec::new();
+    for family in [
+        generic("ui-monospace").unwrap(),
+        "SFMono-Regular".to_string(),
+        "Menlo".to_string(),
+        generic("monospace").unwrap(),
+    ] {
+        if !mono.contains(&family) {
+            mono.push(family);
+        }
     }
     assert_eq!(names("ui-monospace,SFMono-Regular,Menlo,monospace"), mono);
-    let ui = FontStack::read(declarations().token("ui-font")).unwrap();
+    let system = generic("-apple-system").unwrap();
+    let mut ui = vec![system.clone(), "Apple SD Gothic Neo".to_string()];
+    for family in [generic("system-ui").unwrap(), generic("sans-serif").unwrap()] {
+        if !ui.contains(&family) {
+            ui.push(family);
+        }
+    }
+    let ui_font = FontStack::read(declarations().token("ui-font")).unwrap();
+    assert_eq!(names(declarations().token("ui-font")), ui);
+    let fallbacks = if declared("-apple-system") {
+        Vec::new()
+    } else {
+        vec!["Apple SD Gothic Neo".to_string()]
+    };
     assert_eq!(
-        ui.families(),
-        [typography.sans.clone(), "Apple SD Gothic Neo".into()]
-    );
-    assert_eq!(
-        chosen(&ui, &["Apple SD Gothic Neo"]),
-        (
-            typography.sans.to_string(),
-            vec!["Apple SD Gothic Neo".to_string()]
-        )
+        chosen(&ui_font, &["Apple SD Gothic Neo"]),
+        (system.clone(), fallbacks)
     );
     let sans = FontStack::read("ui-sans-serif,-apple-system,'Segoe UI',sans-serif").unwrap();
+    assert_eq!(chosen(&sans, &[]).0, generic("ui-sans-serif").unwrap());
+}
+
+/// A generic family of CSS takes the family that `genericFonts` of `workbench.json` declares for the platform, the family that WebKit
+/// draws for it there, so `ui-monospace` draws the system mono font on macOS as the page workbench does, not the mono family of
+/// gpui-base (Menlo). The text system lists no family whose name starts with a dot, so a declared generic family counts as held
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set), F2165).
+#[cfg(target_os = "macos")]
+#[test]
+fn a_generic_family_takes_the_family_that_the_spec_declares_for_the_platform() {
+    let table = workbench()["genericFonts"]["darwin"].clone();
+    let declared = |generic: &str| table[generic].as_str().unwrap().to_string();
+    assert_eq!(declared("ui-monospace"), ".AppleSystemUIFontMonospaced");
+    let mono = FontStack::read(declarations().token("ui-mono-font")).unwrap();
+    assert_eq!(mono.families()[0].to_string(), declared("ui-monospace"));
     assert_eq!(
-        chosen(&sans, &[]),
-        (typography.sans.to_string(), Vec::new())
+        chosen(&mono, &["SF Mono", "Menlo"]).0,
+        declared("ui-monospace")
     );
+    for generic in ["monospace", "system-ui", "sans-serif", "ui-serif", "serif"] {
+        let stack = FontStack::read(generic).unwrap();
+        assert_eq!(stack.families()[0].to_string(), declared(generic), "{generic}");
+    }
 }
 
 /// A stack of which the text system holds no family takes its first family, which the text system of GPUI replaces with its own
@@ -355,13 +430,20 @@ fn a_font_stack_without_a_held_family_takes_its_first_family() {
     assert_eq!(chosen(&stack, &[]), ("D2Coding".to_string(), Vec::new()));
 }
 
-/// A generic family that GPUI does not resolve and a stack that is no CSS font-family list are refused with the stack.
+/// A generic family that neither `genericFonts` for the platform nor GPUI resolves and a stack that is no CSS font-family list are
+/// refused with the stack.
 #[test]
 fn a_font_stack_that_gpui_cannot_resolve_is_refused() {
-    assert_eq!(
-        FontStack::read("Georgia,serif").unwrap_err(),
-        "the font stack \"Georgia,serif\" names the generic family serif, which GPUI resolves on no platform"
-    );
+    match generic("serif") {
+        Some(serif) => assert_eq!(
+            FontStack::read("Georgia,serif").unwrap().families(),
+            [SharedString::from("Georgia"), SharedString::from(serif)]
+        ),
+        None => assert_eq!(
+            FontStack::read("Georgia,serif").unwrap_err(),
+            "the font stack \"Georgia,serif\" names the generic family serif, which neither genericFonts for this platform nor GPUI resolves"
+        ),
+    }
     assert_eq!(
         FontStack::read("'Fira Code").unwrap_err(),
         "the font stack \"'Fira Code\" is no CSS font-family list: unexpected end of stream"
@@ -498,23 +580,25 @@ fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppCon
                 .into_any_element(),
         ]
     });
-    rest(cx, point(px(30.), px(10.)));
-    let sizes = cx.update(|window, cx| {
+    let at = point(px(30.), px(10.));
+    rest(cx, at);
+    let boxes = cx.update(|window, cx| {
         test_support::begin_frame(window);
         window.refresh();
         window.draw(cx).clear(cx);
         test_support::texts(window)
             .into_iter()
             .filter(|snapshot| snapshot.text() == "first line\nsecond line")
-            .map(|snapshot| snapshot.bounds().size.height)
+            .map(|snapshot| (snapshot.bounds().origin, snapshot.bounds().size.height))
             .collect::<Vec<_>>()
     });
+    // The text is the child of TooltipFrame of menu.json (F1987-70.10): its box holds the two lines, and the border bw and the
+    // padding u-4 at the sides and u-2 above put it inside the frame.
     let d = declarations();
     let line = f32::from(look.text("text-small-at-base")) * d.number("line-height-tight");
-    let frame = 2. * f32::from(look.palette.bw) + 2. * f32::from(d.length("u-2"));
     assert_eq!(
-        sizes,
-        [px(frame + 2. * line)],
+        boxes,
+        [(tooltip_place::text_at(at, &look), px(2. * line))],
         "the tooltip holds two lines of text inside its padding and border"
     );
 }
