@@ -2896,6 +2896,20 @@ impl Draw<'_> {
         })
     }
 
+    /// tab_hold returns the handler that starts the drag of a tab with the drag command that the drag carries, from the point of the
+    /// press in the window ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+    pub fn tab_hold(&self) -> crate::plane_drag::TabHold {
+        let shell = self.shell.clone();
+        Rc::new(move |drag, at, _, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| shell.tab_hold(drag, at, cx));
+            if let Err(error) = ran {
+                shell_gone(format!(
+                    "core.drag: the shell of a drawn element is gone: {error}"
+                ));
+            }
+        })
+    }
+
     /// divider_hold returns the handler that starts the drag of a divider ([drawing](../../../docs/spec/groups.md#drawing)).
     pub fn divider_hold(&self) -> crate::plane_drag::DividerHold {
         let shell = self.shell.clone();
@@ -9390,7 +9404,42 @@ impl Shell {
         if let Err(error) = self.model.drag_to(x, y, self.plane) {
             self.model.fail("core.drag", error);
         }
+        if let Some(index) = self.strip_index(x) {
+            self.model.drag_strip_index(index);
+        }
         cx.notify();
+    }
+
+    /// tab_hold starts the drag of a tab from the window point at of its press, in points of the plane that the last frame drew
+    /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+    pub fn tab_hold(&mut self, drag: &crate::plane_drag::TabDrag, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let origin = cards::drawn_plane(&self.binder).map_or_else(Point::default, |plane| plane.origin);
+        let number = |pixels: Pixels| f64::from(f32::from(pixels));
+        let (x, y) = (number(at.x - origin.x), number(at.y - origin.y));
+        self.model.tab_drag_begin(drag.command.clone(), x, y);
+        cx.notify();
+    }
+
+    /// strip_index returns the tab index of the plane point x on the tab strip that the drag of a tab targets: the number of the drawn
+    /// tabs of that card whose middle lies before x, the dragged tab left out, as `stripIndex` of mygo counts them, or None while the
+    /// drag targets no tab strip ([target search](../../../docs/spec/groups.md#target-search)).
+    fn strip_index(&self, x: f64) -> Option<usize> {
+        let dragging = self.model.dragging.as_ref()?;
+        let card = dragging.strip()?;
+        let tree = self.model.plane_tree(self.plane).ok()?;
+        let origin = cards::drawn_plane(&self.binder).map_or(0., |plane| f64::from(f32::from(plane.origin.x)));
+        let data = crate::card_commands::card_data_of(&tree, card);
+        let index = crate::layout::card_data::drawn_tabs(&data)
+            .iter()
+            .filter_map(|held| held["id"].as_str())
+            .filter(|id| Some(*id) != dragging.tab.as_deref())
+            .filter_map(|id| self.binder.reported_bounds("core.card.tab", id))
+            .filter(|bounds| {
+                let middle = f64::from(f32::from(bounds.origin.x + bounds.size.width / 2.));
+                middle - origin < x
+            })
+            .count();
+        Some(index)
     }
 
     /// divider_hold starts the drag of a divider at the point from of the pointer along its axis in the stage, from where the line of
@@ -9430,8 +9479,9 @@ impl Shell {
         cx.notify();
     }
 
-    /// drag_release ends the drag of a group header: a release on the stage (dropped) with a target runs its drag command,
-    /// `core.card.move`, to that target, and a release with no target or outside the stage changes nothing and shows no error. It ends the drag of a divider
+    /// drag_release ends the drag of a group header or of a tab: a release on the stage (dropped) with a target runs its drag command,
+    /// `core.card.move` or `core.tab.move`, to that target, and a release with no target, outside the stage or of a press of a tab that
+    /// did not move cancels the drag, changes nothing and shows no error. It ends the drag of a divider
     /// too, wherever the pointer is: its drag command, `core.boundary.move`, runs once with the position where the drag left the
     /// line, which gives the result of every move of a boundary and its record ([minimum size](../../../docs/spec/groups.md#minimum-size)).
     pub fn drag_release(&mut self, dropped: bool, cx: &mut Context<Self>) {
@@ -9444,6 +9494,10 @@ impl Shell {
         let Some(dragging) = self.model.drag_end() else {
             return;
         };
+        if !dragging.moved() {
+            cx.notify();
+            return;
+        }
         self.run = Run::Ending { placed: false };
         if let Some(params) = dragging.move_params().filter(|_| dropped) {
             self.perform(&dragging.command.name, &params, cx);

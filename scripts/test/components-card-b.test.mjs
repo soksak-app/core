@@ -501,3 +501,16 @@ test("the text of a card status line is its own child, not the label of the surf
   assert.match(read("packages/workbench/plane.js"), /el\.querySelector\(":scope > \.status > \.status__text"\)/);
   assert.match(read("packages/workbench/core-exposure.js"), /el\.querySelector\(":scope > \.status > \.status__text"\)/);
 });
+
+test("the generated card tab of gpuikit carries its drag command as a TabDrag from the point of its press (F2168)", () => {
+  const parts = read("packages/workbench-gpuikit/src/components_cards.rs");
+  const tab = parts.slice(parts.indexOf("// generated:begin cardTab"), parts.indexOf("// generated:end cardTab"));
+  assert.match(tab, /pub fn drag_command\(mut self, command: crate::settings_controls::Command\) -> Self \{/);
+  assert.match(tab, /pub fn on_hold\(mut self, hold: TabHold\) -> Self \{/);
+  assert.match(tab, /tab\.on_drag\(TabDrag \{ command \}, move \|drag, _, window, cx\| \{\n\s+let at = pressed\.read\(cx\)\.get\(\);\n\s+hold\(drag, at, window, cx\);/);
+  // The release of a drag is no press of the tab, and a dragged tab stands at the dragging opacity of its look.
+  assert.match(tab, /if cx\.has_active_drag\(\) \{\n\s+return;\n\s+\}\n\s+press\(window, cx\)/);
+  assert.match(tab, /\.when\(self\.dragging, \|tab\| \{\n\s+tab\.opacity\(d\.number\("tab-dragging-opacity"\)\)\n\s+\}\)/);
+  assert.match(read("packages/workbench-gpuikit/src/plane_drag.rs"), /pub struct TabDrag \{\n    pub command: Command,\n\}/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /\.drag_command\(Command::new\("core\.tab\.move", json!\(\{"tab": key\}\)\)\)/);
+});

@@ -1843,6 +1843,13 @@ fn card(
             .focused(focused == Some(id))
             .activity(activity)
             .command(Command::new("core.tab.select", json!({"tab": key})))
+            // A drag of the tab moves it, and its release completes core.tab.move with the target of the drop
+            // ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+            .drag_command(Command::new("core.tab.move", json!({"tab": key})))
+            .on_hold(draw.tab_hold())
+            .dragging(draw.model.dragging.as_ref().is_some_and(|drag| {
+                drag.moved() && drag.tab.as_deref() == Some(key.as_str())
+            }))
             .on_menu(draw.tab_menu(&key));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),

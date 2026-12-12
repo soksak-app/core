@@ -473,6 +473,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2168",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/plane_drag.rs", symbol: "pub fn tab_drag_begin(&mut self, command: Command, x: f64, y: f64) {" },
+      { file: "packages/workbench-gpuikit/src/cards.rs", symbol: ".drag_command(Command::new(\"core.tab.move\", json!({\"tab\": key})))" },
+      { file: "scripts/generate-components.mjs", symbol: "tab.on_drag(TabDrag { command }, move |drag, _, window, cx| {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/card_commands_test.rs", id: "a_drag_of_a_tab_to_a_side_of_its_card_splits_the_card_at_the_release" },
+      { file: "packages/workbench-gpuikit/tests/card_commands_test.rs", id: "a_press_of_a_tab_without_a_move_selects_it_and_moves_nothing" },
+      { file: "packages/workbench-gpuikit/tests/card_commands_test.rs", id: "a_drag_of_a_tab_drops_on_a_tab_strip_at_its_index_and_a_release_outside_cancels_it" },
+      { file: "scripts/test/components-card-b.test.mjs", id: "the generated card tab of gpuikit carries its drag command as a TabDrag from the point of its press (F2168)" },
+    ],
+    expected: "A press and drag of a card tab in gpuikit past 4 points reports core.drag of the tab with its target and preview, and the release runs core.tab.move: a side of a card takes the tab into a new card there, a tab strip takes it at the index of the point, and a release with no target, outside the stage or without a move changes nothing.",
+    levels: ["unit"],
+  },
+  {
     id: "F2167",
     implementation: [
       { file: "packages/workbench-gpuikit/src/layers.rs", symbol: ".and_then(|layout| layout.get_mut(\"layers\"))" },
