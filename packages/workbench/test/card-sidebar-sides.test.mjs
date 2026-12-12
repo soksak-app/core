@@ -1,5 +1,6 @@
-// A content card draws a sidebar on each of its four sides: each side is a card sidebar of a set and a status line, the set stops before
-// the band of its grip, and a folded side hides its set and its status line (docs/spec/example-model.md#example-model). The case records
+// A content card draws a sidebar on each of its four sides: each side is a card sidebar of a set and no status line, as the members
+// column of the room board (Main.dc.html .members) ends in its list, the set stops before the band of its grip, and a folded side
+// hides its set (docs/spec/example-model.md#example-model). The case records
 // the elements of the sides for the oracle of the loose rules (scripts/loose-rules.mjs), which reads the page cases.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,7 +18,7 @@ const wire = selectPageWire("card-sidebar-sides-session");
 // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
 ({ pageMarkup } = await import("./support/page-markup.mjs"));
 
-test("a card draws a sidebar on each side, and a folded side hides its set and its status line", { timeout: 5000 }, async () => {
+test("a card draws a sidebar on each side without a status line, and a folded side hides its set", { timeout: 5000 }, async () => {
   const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;
@@ -65,16 +66,16 @@ test("a card draws a sidebar on each side, and a folded side hides its set and i
       const body = card.querySelector(`:scope > .card-sidebar[data-side="${side}"]`);
       assert.ok(body, `the ${side} side stands`);
       assert.ok(body.querySelector(":scope > .set"), `the ${side} side holds its set`);
-      assert.ok(body.querySelector(":scope > .card-sidebar__status"), `the ${side} side holds its status line`);
+      assert.equal(body.querySelector(":scope > .card-sidebar__status"), null, `the ${side} side draws a status line`);
       assert.equal(card.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`], "open", `the ${side} side is open`);
     }
-    // A fold of the top side marks it folded on the card, which the rules of the page read to hide its set and its status line.
+    // A fold of the top side marks it folded on the card, which the rules of the page read to hide its set.
     plane.foldSidebar("main", "top");
     drawHeld();
     assert.equal(card.dataset.sidebarTop, "folded", "the top side is folded");
     const top = card.querySelector(':scope > .card-sidebar[data-side="top"]');
-    assert.ok(top.querySelector(":scope > .card-sidebar__status"), "the folded side keeps its status line element");
-    // The body of the folded side is the generated sidebarCard folded, whose holder rules hide its set and its status line.
+    assert.equal(top.querySelector(":scope > .card-sidebar__status"), null, "the folded side keeps a status line element");
+    // The body of the folded side is the generated sidebarCard folded, whose holder rules hide its set.
     assert.ok(top.classList.contains("card-sidebar--folded"), "the body of the folded side is not marked folded");
     for (const side of ["bottom", "left", "right"]) {
       assert.equal(card.querySelector(`:scope > .card-sidebar[data-side="${side}"]`).classList.contains("card-sidebar--folded"), false, `the open ${side} side is marked folded`);

@@ -10818,7 +10818,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/plane.js", symbol: "el.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`] = state.collapsed ? \"folded\" : \"open\";" },
     ],
     tests: [
-      { file: "packages/workbench/test/card-sidebar-sides.test.mjs", id: "a card draws a sidebar on each side, and a folded side hides its set and its status line" },
+      { file: "packages/workbench/test/card-sidebar-sides.test.mjs", id: "a card draws a sidebar on each side without a status line, and a folded side hides its set" },
       { file: "packages/workbench-gpuikit/tests/card_sidebars_test.rs", id: "the_set_of_each_side_stops_before_the_band_of_its_grip" },
       { file: "packages/workbench-mygo/tests/card_sidebars_test.go", id: "TestACardShowsItsSetBesideItsContent" },
     ],

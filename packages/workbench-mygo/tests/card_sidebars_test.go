@@ -199,6 +199,24 @@ func TestTheToolMenuHoldsTheSidesAndTheHeadKeepsTheFullScreen(t *testing.T) {
 	}
 }
 
+// A card sidebar ends in its set and draws no status line, as the members column of the room board (Main.dc.html .members) ends in its
+// list: the set runs from below the header to the bottom edge of the card, and the card holds no element core.card.sidebar.status
+// (docs/spec/example-model.md#example-model).
+func TestACardSidebarDrawsNoStatusLine(t *testing.T) {
+	f, card := cardSidebar(t, "left")
+	item := card + ":left"
+	if f.has("core.card.sidebar.status", item) {
+		t.Fatalf("the left side draws a status line at %+v", f.box("core.card.sidebar.status", item))
+	}
+	if slices.Contains(f.tester.Texts(), "왼쪽 사이드바 · 탐색기") {
+		t.Fatal("the left side shows its status text")
+	}
+	head, box, side := f.box("core.card.header", card), f.box("core.card", card), f.box("core.sidebar", item)
+	if side.Y != head.Y+head.H || side.Y+side.H != box.Y+box.H-cardBorder {
+		t.Fatalf("the set %+v does not run from below the header %+v to the bottom edge of the card %+v", side, head, box)
+	}
+}
+
 func TestAFoldedSideOpensAgainFromTheHeader(t *testing.T) {
 	f, card := cardSidebar(t, "left")
 	item := card + ":left"

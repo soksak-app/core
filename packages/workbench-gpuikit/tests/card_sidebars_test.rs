@@ -401,10 +401,11 @@ fn the_sides_of_a_card_keep_their_order_whatever_order_they_were_shown_in() {
 }
 
 /// A card draws each side that it shows: a sidebar control in its head for each side, in the order top, bottom, left, right,
-/// pressed while the side is open; a grip on the inner edge of each side; the status line (`<side>`, the sidebar label, `· <set>`) of each open
-/// side; and a folded side keeps only the divider width (docs/spec/example-model.md#example-model).
+/// pressed while the side is open; a grip on the inner edge of each side; no status line, as the members column of the room board
+/// (Main.dc.html `.members`) ends in its list, so the set of an open left side runs to the bottom edge of the card; and a folded side
+/// keeps only the divider width (docs/spec/example-model.md#example-model).
 #[test]
-fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
+fn a_card_draws_the_controls_and_grips_of_its_sides_and_no_status_line() {
     let mut app = TestAppContext::single();
     let (shell, cx, binder) = open_bound(&mut app);
     for side in ["left", "top"] {
@@ -444,14 +445,24 @@ fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
     );
     let grips = drawn(&binder, "core.card.sidebar.grip");
     assert_eq!(grips.len(), 2, "one grip for each side");
-    let statuses: Vec<Option<String>> = drawn(&binder, "core.card.sidebar.status")
-        .into_iter()
-        .map(|element| element.facts.text)
-        .collect();
+    assert!(
+        drawn(&binder, "core.card.sidebar.status").is_empty(),
+        "a side ends in a status line"
+    );
+    let bottom = |name: &str, key: Option<&str>| {
+        binder
+            .tree()
+            .into_iter()
+            .find(|element| element.name == name && key.is_none_or(|key| element.item.as_ref() == key))
+            .and_then(|element| element.bounds)
+            .map(|bounds| bounds.origin.y + bounds.size.height)
+            .unwrap_or_else(|| panic!("no {name}"))
+    };
+    let p = soksak_workbench_gpuikit::declarations::declarations();
     assert_eq!(
-        statuses,
-        [Some("왼쪽 사이드바 · Fixture".to_string())],
-        "only the open side ends in a status line"
+        bottom("core.sidebar", Some("main:left")),
+        bottom("core.card", None) - p.length("bw"),
+        "the set of the left side does not reach the bottom edge of the card"
     );
     let divider = 6.;
     let top = grips
