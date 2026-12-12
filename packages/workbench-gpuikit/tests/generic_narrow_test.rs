@@ -55,7 +55,7 @@ impl Render for SpecPage {
 }
 
 /// bounds draws spec with the draft draft of its element room.input in a column width wide and returns the bounds of the element name.
-fn bounds(app: &mut TestAppContext, spec: Value, draft: &str, width: f32, name: &str) -> Bounds<Pixels> {
+fn bounds(app: &mut TestAppContext, spec: Value, draft: &str, width: f32, name: &str) -> Option<Bounds<Pixels>> {
     app.update(|cx| {
         gpui_kit::init(cx);
         read_font_families(cx);
@@ -90,20 +90,24 @@ fn bounds(app: &mut TestAppContext, spec: Value, draft: &str, width: f32, name: 
         .tree()
         .into_iter()
         .find(|element| element.name == name)
-        .unwrap_or_else(|| panic!("the element {name} is drawn"))
-        .bounds
-        .expect("the element has bounds")
+        .and_then(|element| element.bounds)
+}
 }
 
 /// height draws the TextArea of 2 to 8 rows with the hint HINT and the draft draft and returns the height of the element room.input.
 fn height(app: &mut TestAppContext, draft: &str) -> Pixels {
     let spec = json!({"kind": "TextArea", "expose": "room.input", "props": {"hint": HINT, "rows": 2, "maxRows": 8}});
-    bounds(app, spec, draft, WIDTH, "room.input").size.height
+    bounds(app, spec, draft, WIDTH, "room.input")
+        .expect("the element room.input is drawn")
+        .size.height
 }
 
 #[gpui_kit::test]
 fn a_generic_text_without_expose_draws_without_an_element_name(app: &mut TestAppContext) {
-    let _ = bounds(app, json!({"kind":"Text","props":{"text":"room"}}), "", 400., "room.missing");
+    assert!(
+        bounds(app, json!({"kind":"Text","props":{"text":"room"}}), "", 400., "room.missing").is_none(),
+        "an unnamed Text must not create an entry in the element tree"
+    );
 }
 
 /// A TextArea of rows whose draft is empty is as high as its whole hint wrapped at its width, as a draft of that text makes it
@@ -133,8 +137,8 @@ fn a_generic_row_of_wrap_keeps_its_button_whole_at_a_narrow_width(app: &mut Test
             {"kind": "Badge", "props": {"text": "4명 작업 · 12분", "tone": "acc"}},
             {"kind": "Button", "expose": "room.stop", "props": {"label": "대화 멈추기"}}]})
     };
-    let whole = bounds(app, head(false), "", 1000., "room.stop");
-    let narrow = bounds(app, head(true), "", COLUMN, "room.stop");
+    let whole = bounds(app, head(false), "", 1000., "room.stop").expect("the full-width button draws");
+    let narrow = bounds(app, head(true), "", COLUMN, "room.stop").expect("the narrow button draws");
     assert!(
         narrow.right() <= px(COLUMN) + px(0.5),
         "the stop button ends at {:?}, past the column of {COLUMN}",
