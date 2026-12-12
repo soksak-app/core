@@ -317,6 +317,22 @@ test("diagnostic methods are answered by their registered handlers", async () =>
   await wire.finish();
 });
 
+test("a tab surface cannot register core layer elements and the core layer frame owns their registration", () => {
+  const made = createRegistry();
+  const core = coreExposes();
+  core.element.push({ name: "core.layer.chip", description: "Layer chip." });
+  made.declare("core", core);
+  made.declare("probe", probeExposes());
+  made.configure({ surfacePlugin: () => "probe", surfaceKind: () => "tab" });
+
+  assert.throws(
+    () => made.registered({ surface: "tab-a", kind: "element", name: "core.layer.chip" }),
+    /core element core.layer.chip must be registered by core/,
+  );
+  made.registeredCore({ surface: "tab-a", kind: "element", name: "core.layer.chip" });
+  assert.deepEqual(made.registrants("element", "core.layer.chip"), ["tab-a"]);
+});
+
 test("surface registrations are checked against the declarations and the surface's plugin", async () => {
   const made = coreRegistry(open("exposure-none-surface-registrations-are-checked-against-the"));
   const plugins = { "tab-a": "probe", "tab-b": "probe", "tab-c": "other" };
