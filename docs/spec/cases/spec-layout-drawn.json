@@ -64,6 +64,25 @@
       "rects": { "0": { "x": 0, "y": 0, "w": 200, "h": 38 }, "0/0": { "x": 0, "y": 0, "w": 120, "h": 16 }, "0/1": { "x": 0, "y": 22, "w": 100, "h": 16 } }
     },
     {
+      "name": "a windowed list scrolls its rows between the spaces of the rows it does not draw",
+      "seat": { "w": 300, "h": 200 },
+      "drawn": [ { "kind": "Column", "path": "0", "props": { "fill": true }, "children": [
+        { "kind": "List", "path": "0/0", "props": {}, "windowed": true, "children": [
+          { "kind": "Text", "path": "0/0/5", "props": { "text": "five" } },
+          { "kind": "Text", "path": "0/0/6", "props": { "text": "six" } } ] } ] } ],
+      "measure": { "0/0/before": [0, 100], "0/0/after": [0, 60], "0/0/5": [30, 16], "0/0/6": [20, 16] },
+      "rects": {
+        "0/0/scroll": { "x": 0, "y": 0, "w": 300, "h": 200, "content": 204 },
+        "0/0/before": { "x": 0, "y": 0, "w": 300, "h": 100 },
+        "0/0": { "x": 0, "y": 100, "w": 300, "h": 44 },
+        "0/0/row/0": { "x": 0, "y": 100, "w": 300, "h": 22 },
+        "0/0/5": { "x": 0, "y": 100, "w": 294, "h": 16 },
+        "0/0/row/1": { "x": 0, "y": 122, "w": 300, "h": 22 },
+        "0/0/6": { "x": 0, "y": 122, "w": 294, "h": 16 },
+        "0/0/after": { "x": 0, "y": 144, "w": 300, "h": 60 }
+      }
+    },
+    {
       "name": "column align centers and ends its items",
       "seat": { "w": 400, "h": 300 },
       "drawn": [ { "kind": "Column", "path": "0", "props": {}, "children": [
