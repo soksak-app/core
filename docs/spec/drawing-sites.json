@@ -581,7 +581,6 @@
     "packages/workbench/components-card.js versionMismatch element #3",
     "packages/workbench/components-card.js versionMismatch style-attribute",
     "packages/workbench/components-cards.js drawGroupFocus style.setProperty",
-    "packages/workbench/components-cards.js groupCardElement createElement",
     "packages/workbench/components-notice.js noticeCenter createElement",
     "packages/workbench/components-notice.js noticeCenterBody createElement",
     "packages/workbench/components-notice.js noticeCenterEntry createElement",

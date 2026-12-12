@@ -2,17 +2,48 @@
 // border and radius on its drawn rectangle filled with the color of its level, and its header, the band of head-h at the top of the frame, with
 // the name of the group and the head buttons of the group in the style of the head of a content card.
 import { framePair, iconOf } from "./card-tools.js";
-import { bind } from "./commands.js";
-import { cardHeadButtonElement, groupHeadApply, groupHeadHeight, groupNameDraw } from "./components-card.js";
+import { bind, mark } from "./commands.js";
 import {
-  drawGroupFocus, groupCardElement, groupChoices, markOwnedGroup, placeGroupCard,
-} from "./components-cards.js";
+  cardHeadButtonElement, cardToolRowElement, groupCardElement, groupHeadApply, groupHeadElement, groupHeadHeight, groupNameDraw, groupNameElement,
+} from "./components-card.js";
+import { drawGroupFocus, groupChoices, markOwnedGroup, placeGroupCard } from "./components-cards.js";
 import { CHROME } from "./chrome-metrics.js";
 import { currentGroupLook } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
 
 /** The names of the card tools, declared in workbench.json for both workbenches (docs/spec/example-model.md#card-tools). */
 const names = declaration.cardTools;
+
+/** Whether the event e is a left press on no button, tool menu or field of the group card. */
+const pressOutsideControls = (e) => e.button === 0 && !e.target.closest("button, input, .chrome__acts, .chrome__more");
+
+/**
+ * Creates the element of the group card id: the frame with its header, the name, the button row and the tool menu button ⋯, which the
+ * header shows in place of its folded buttons (docs/spec/groups.md#headers).
+ */
+function createGroupCard(id) {
+  // The frame is groupCard of the spec, which the plane places and marks.
+  const el = groupCardElement(document);
+  el.dataset.expose = "core.group";
+  el.dataset.groupCard = id;
+  // A left press on the frame, the header or the name of a group card outside its buttons, its tool menu and its rename field clears the
+  // focus: a group card takes no ring, and the press lands on no content card (docs/spec/groups.md#focus).
+  bind(el, "core.card.focus", { card: null }, { event: "pointerdown", when: pressOutsideControls });
+  // The header, groupHead of the spec, whose height and colors its group sets (docs/spec/groups.md#drawing).
+  const head = groupHeadElement(document);
+  head.dataset.expose = "core.group.header";
+  // The name, groupName of the spec, fills the header outside its controls: a press clears the focus, a double press renames the group
+  // card and a drag moves it, which the plane takes (docs/spec/groups.md#moving-and-dropping).
+  const name = groupNameElement(document, { name: "core.group.name", text: "" });
+  mark(name, "core.card.focus", { card: null });
+  const acts = cardToolRowElement(document);
+  const more = cardHeadButtonElement(document, { name: "core.card.tools", label: "카드 도구", icon: "card-more" });
+  more.classList.add("chrome__more");
+  bind(more, "core.card.tools", { card: id });
+  head.append(name, acts, more);
+  el.append(head);
+  return el;
+}
 
 /** The refusal of a change of the layout of the card id while the card shown is fullscreen (docs/spec/example-model.md#card-fullscreen). */
 export const layoutHeld = (id, shown) => `card ${id}: the layout does not change while card ${shown} is fullscreen; restore the arrangement first`;
@@ -159,7 +190,7 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     const { id, node } = order[index];
     if (!node) continue;
     let el = elementOf(id, node);
-    if (!el) el = groupCardElement(id);
+    if (!el) el = createGroupCard(id);
     const next = elementOf(order[index + 1].id, order[index + 1].node);
     if (el.nextElementSibling !== next) planeEl.insertBefore(el, next);
   }
