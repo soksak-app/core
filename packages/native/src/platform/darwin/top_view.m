@@ -103,8 +103,17 @@ static void restoreClass(id object) {
     objc_setAssociatedObject(object, &madeKey, nil, OBJC_ASSOCIATION_ASSIGN);
 }
 
+// The key of the mark of an adopted view, which the adoption sets and the removal clears.
+static char layerKey;
+
 // The hit test of an adopted view: the view of the framework for a point of one of its items, and no view for any other point.
+// The override can lie in a runtime class that key-value observing shares with every observed view of the class of the layer, as
+// the main web view and the layer web view of a tauri window share the class of wry (F2158), so a view without the mark of the
+// adoption answers as the parent.
 static NSView *topHitTest(NSView *self, SEL selector, NSPoint point) {
+    struct objc_super parent = superOf(self, selector, (IMP)topHitTest);
+    NSView *(*send)(struct objc_super *, SEL, NSPoint) = (void *)objc_msgSendSuper;
+    if (!objc_getAssociatedObject(self, &layerKey)) return send(&parent, selector, point);
     NSView *superview = self.superview;
     NSPoint local = superview ? [self convertPoint:point fromView:superview] : point;
     double y = self.isFlipped ? local.y : self.bounds.size.height - local.y;
@@ -112,11 +121,7 @@ static NSView *topHitTest(NSView *self, SEL selector, NSPoint point) {
     const double *numbers = items.bytes;
     size_t count = items.length / (5 * sizeof(double));
     for (size_t index = 0; index < count; index++) {
-        if (holds(numbers + 5 * index, local.x, y)) {
-            struct objc_super parent = superOf(self, selector, (IMP)topHitTest);
-            NSView *(*send)(struct objc_super *, SEL, NSPoint) = (void *)objc_msgSendSuper;
-            return send(&parent, selector, point);
-        }
+        if (holds(numbers + 5 * index, local.x, y)) return send(&parent, selector, point);
     }
     return nil;
 }
@@ -209,6 +214,7 @@ int sp_top_view_adopt(void *window, void *view, char **error) {
         if (!ownMade) return refused(error, "the window of the top layer states no window of its view");
     }
     takeClass(top, made, fresh);
+    objc_setAssociatedObject(top, &layerKey, @YES, OBJC_ASSOCIATION_RETAIN);
     if (!objc_getAssociatedObject(top, &itemsKey)) objc_setAssociatedObject(top, &itemsKey, [NSData data], OBJC_ASSOCIATION_RETAIN);
     if (top.superview != content || content.subviews.lastObject != top) {
         [top retain];
@@ -245,5 +251,6 @@ void sp_top_view_remove(void *view) {
         restoreClass(own);
     }
     [top removeFromSuperview];
+    objc_setAssociatedObject(top, &layerKey, nil, OBJC_ASSOCIATION_RETAIN);
     restoreClass(top);
 }

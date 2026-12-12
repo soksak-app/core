@@ -170,7 +170,6 @@ button.light{cursor:pointer}
 .card-h i{width:7px;height:7px;border-radius:50%;background:var(--acc)}
 .card-b{flex:1;padding:10px 12px;font-family:var(--cfont);font-size:var(--cfs);line-height:1.65;color:var(--fg2);white-space:pre;overflow:hidden}
 .card-b b{color:var(--fg);font-weight:600}.card-b em{color:var(--acc);font-style:normal}
-.closed-hint{position:absolute;right:28px;bottom:48px;z-index:3;display:flex;gap:8px;align-items:center;padding:8px 10px 8px 14px;border-radius:8px;background:var(--bg2);border:1px solid var(--line2);font-size:12px;color:var(--fg2);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 
 /* ===== 컨트롤 컴포넌트 ===== */
 .c-btn{height:var(--ctl-h);padding:0 12px;border-radius:var(--r);border:1px solid var(--line2);background:var(--bg2);color:var(--fg);font-weight:500;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex:none}
@@ -1567,7 +1566,7 @@ function renderStage(){
   let mb;
   if(home) mb=h('div',{class:'mb'},S.view==='browse'?renderBrowse():S.homeStyle==='V'?renderVS():renderLauncher());
   else if(tabOpen&&S.mainTab==='settings') mb=h('div',{class:'mb'},h('div',{class:'surface'},renderSettings()));
-  else mb=h('div',{class:'mb'},workspace(),!S.open&&h('div',{class:'closed-hint'},'설정이 닫혀 있다',UI.button('설정 열기',{size:'sm',variant:'primary',icon:'gear',onClick:openSettings})));
+  else mb=h('div',{class:'mb'},workspace());
   const sbar=home?h('div',{class:'sbar'},h('span',null,`프로젝트 ${S.projects.length} · 열림 ${S.projects.filter(p=>p.open).length}`),h('span',null,`플러그인 ${S.catalog.filter(c=>c.inst&&c.on).length}/${S.catalog.filter(c=>c.inst).length}`),h('button',{type:'button',onClick:()=>setView('ws')},'← 작업 화면으로'),h('span',{style:{marginLeft:'auto'}},'+ 새 창'))
    :h('div',{class:'sbar'},h('button',{type:'button',onClick:()=>goHome('projects')},'홈'),h('span',null,'project1'),h('span',null,'카드 2'),h('span',null,eff('theme')+' · '+resolvedMode()),h('span',{style:{marginLeft:'auto'}},'⌘, 설정'));
   const main=h('div',{class:'win main'+(mainFront?' front':''),onMousedown:()=>{if(!inMain&&S.open&&S.front!=='main'){S.front='main';syncFront();}}},tb,mb,sbar);

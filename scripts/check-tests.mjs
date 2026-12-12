@@ -1028,14 +1028,13 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.51",
     implementation: [
-      { file: "docs/spec/components/menu.json", symbol: '"name": "closedHint"' },
+      { file: "docs/spec/settings.md", symbol: "## Opening and closing" },
+      { file: "docs/spec/settings.ko.md", symbol: "## 열기와 닫기" },
     ],
     tests: [
-      { file: "scripts/test/closed-hint-spec.test.mjs", id: "the generated page CSS draws the closed hint box with the declared shadow" },
-      { file: "scripts/test/closed-hint-spec.test.mjs", id: "the generated mygo components draw the closed hint in a closedHint method" },
-      { file: "scripts/test/closed-hint-spec.test.mjs", id: "the generated gpuikit components draw the closed hint in a ClosedHint struct" },
+      { file: "scripts/test/closed-hint-spec.test.mjs", id: "workbench files contain no closed-settings hint renderer" },
     ],
-    expected: "The closed settings hint is a component of the menu spec that the page, mygo and gpuikit draw, with its shadow from the chrome metrics.",
+    expected: "After settings closes, none of the workbenches draws a closed-settings hint or its reopen button.",
     levels: ["unit"],
   },
 
@@ -7919,6 +7918,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2158",
+    implementation: [
+      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "if (!objc_getAssociatedObject(self, &layerKey)) return send(&parent, selector, point);" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/top_view_test.rs", id: "an_observed_view_of_the_class_of_the_layer_keeps_its_hit_test" },
+    ],
+    expected: "The hit test of the top layer of macOS takes only the adopted view, so another view of its runtime class, such as the tauri main web view that key-value observing put into the class of the layer web view, keeps its own hit test (F2158).",
+    levels: ["unit"],
+  },
+  {
     id: "F2156",
     implementation: [
       { file: "packages/host/gpuikit/src/workbench.rs", symbol: "pub trait Workbench: 'static {" },
@@ -7931,6 +7941,37 @@ const FEATURE_LINKS = [
       { file: "packages/host/gpuikit/tests/workbench/workbench_test.rs", id: "the_workbench_asset_source_serves_a_declared_icon" },
     ],
     expected: "The host installs the workbench asset source on GPUI, which can then load a declared SVG icon (F2156).",
+    levels: ["unit"],
+  },
+  {
+    id: "F2157",
+    implementation: [
+      { file: "packages/workbench/settings-chip.js", symbol: "export function createSettingsChip(root, container, { mount, front, open }) {" },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "type settingsTab struct {" },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "pub struct SettingsTab {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-chip.test.mjs", id: "after opening and closing the settings tab, no closed-settings hint is drawn" },
+      { file: "packages/workbench-mygo/tests/closed_settings_hint_test.go", id: "TestClosingSettingsTabLeavesNoClosedHint" },
+      { file: "packages/workbench-gpuikit/tests/settings_tab_commands_test.rs", id: "closing_the_settings_tab_leaves_no_closed_hint" },
+    ],
+    expected: "After closing the settings tab, none of the three workbenches draws the closed-settings text or its reopen button (F2157).",
+    levels: ["unit"],
+  },
+  {
+    id: "F2159",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "controls_width: f32," },
+      { file: "packages/workbench-gpuikit/src/plane_verify.rs", symbol: "*controls_width = (controls.x + controls.w) as f32;" },
+      { file: "packages/workbench/index.html", symbol: "controlsWidth = at.x + at.w;" },
+      { file: "packages/workbench-mygo/src/chrome.go", symbol: "s.controlsWidth = float32(at.X + at.W)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/status-value-cases.test.mjs", id: "the page answers the recorded core.grid and core.chrome values of the one-card fixture" },
+      { file: "packages/workbench-mygo/tests/status_value_cases_test.go", id: "TestTheRecordedStatusValuesAreTheValuesCoreAnswers" },
+      { file: "packages/workbench-gpuikit/tests/shell_test.rs", id: "the_chrome_status_tracks_the_window_controls_the_host_answers" },
+    ],
+    expected: "The three workbenches report x + w of window buttons in core.chrome.controlsWidth from the start and preparations, keeping the last width when w is zero (F2159).",
     levels: ["unit"],
   },
   {

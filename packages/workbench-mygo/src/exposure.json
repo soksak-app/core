@@ -7189,15 +7189,6 @@
         "many": true
       },
       {
-        "name": "core.sidebar.head.layout",
-        "description": "The optional layout badge of a window sidebar head.",
-        "many": true
-      },
-      {
-        "name": "core.settings-tab.reopen",
-        "description": "The open button of the settings hint on the work screen; it runs core.settings.open."
-      },
-      {
         "name": "core.home.status",
         "description": "The status line of the project home, which holds the elements core.home.status.*."
       },

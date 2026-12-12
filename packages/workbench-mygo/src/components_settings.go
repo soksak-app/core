@@ -2610,16 +2610,6 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, pane settingsPane) {
 	})
 }
 
-// drawClosedHint places the hint of the closed settings tab (docs/spec/settings.md#opening-and-closing): the generated closedHint of the
-// spec with its text and the primary sm reopen Button, in a holder of no size at the bottom right of the work screen above the status
-// bar, so the spec places the hint u-8 from the right and the bottom of the work screen.
-func (s *Shell) drawClosedHint(c *ui.Context) {
-	s.closedHint(c, "설정이 닫혀 있다", func() {
-		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
-			Command: &ControlCommand{Name: "core.settings.open"}})
-	})
-}
-
 // drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and
 // set-status-r corner whose rows (.set-status__row) stand on the background with a rule line between two rows. A row is the badge in the
 // column set-status-badge-w wide, its label at set-text and weight 550 over its path, which ends with … when it does not fit, and the

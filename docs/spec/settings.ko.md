@@ -15,7 +15,6 @@
 - 설정 탭이 앞에 있는 동안 창의 표면은 그려지지 않는다. 표면은 숨겨진 탭이 세션을 유지하듯 세션을 유지한다.
 - 설정 탭이 열린 동안 프로젝트 탭을 누르면 작업 화면이 앞으로 오고 설정 탭은 열린 채 뒤에 남는다. `core.projects.browse`와 `core.home.show`도 같은 방식으로 project home을 앞으로 가져온다. 그때 칩은 디자인 `.tchip`의 비활성 모양을 보인다. 글자와 ⚙는 `fg2`, 테두리는 투명하다. 칩을 누르면(`core.settings.open`) 탭이 다시 앞으로 오고, 칩은 활성 모양을 보인다. 글자와 ⚙는 `fg`, 그룹 표면은 `bg4`, 테두리는 `line2`다.
 - 제목줄은 앞에 있는 화면의 도구만 보여 준다. 작업 화면은 사이드바 토글 네 개, 구분선, ⚙ 버튼을 보여 준다. 프로젝트 홈은 ⚙ 버튼을 보여 준다. 앞에 있는 설정 탭은 도구를 보여 주지 않는다. ⚙ 버튼은 `core.settings.open`을 실행하므로 화면마다 설정 입구가 하나다.
-- 설정 탭을 닫은 뒤에는 작업 화면의 오른쪽 아래에 안내가 보인다. 글자 `설정이 닫혀 있다`와 버튼 `설정 열기`(element `core.settings-tab.reopen`)이며, 버튼은 `core.settings.open`을 실행한다. 힌트는 디자인 `.closed-hint`의 상자로, 오른쪽에서 `u-8`, status bar 위에 선다. 위아래에 `u-4`, 글자 앞에 `u-8`, 버튼 뒤에 `u-6`을 두고, 테두리 `line2`, 반지름 `r-1`, 바탕 `bg2`, 그림자 `u-4`, `u-12`, `closed-hint-shadow-alpha`를 쓰며, 글자는 `fg2`의 `set-text-sm`으로 버튼과 `u-4` 떨어진다. 안내는 작업 화면이 앞에 있고 이 페이지가 설정 탭을 연 적이 있을 때만 보이므로, 한 번도 연 적 없는 창에는 보이지 않는다. 탭이 다시 열리면 안내가 숨는다.
 - 탭 내용의 명령은 탭이 있어야 한다. 창에 설정 탭이 없는 동안 `core.settings-tab.scope`, `core.settings-tab.plugin`, `core.settings-tab.back`, `core.settings-tab.browse`, `core.settings-tab.search`, `core.settings-tab.filter`, `core.settings-tab.find`, `core.settings-tab.edit`, `core.settings-tab.confirm`, `core.settings-tab.undo`, `core.settings-tab.account-id`, `core.settings-tab.account-kind`는 params 검사 뒤에 -32000 `the settings tab is not open`으로 거절되고 아무것도 바꾸지 않는다. 그래서 닫힌 탭은 아무도 보지 않는 상태를 갖지 않으며, 호출자는 먼저 `core.settings.open`으로 탭을 연다. `core.settings-tab.nav`는 탭을 열고([메뉴](#메뉴)), `core.settings-tab.find.focus`는 탭이 앞에 있어야 한다. 탭이 작업 화면이나 프로젝트 홈 뒤에 열려 있는 동안에는 명령이 앞에 있을 때처럼 돌고, status가 그 결과를 알린다([상태](#상태)). `docs/spec/cases/settings-tab-commands.json`의 `closed`와 `behind` case가 이 규칙을 담고, 페이지, mygo workbench, gpuikit workbench가 그 case를 돌린다.
 - 설정 탭은 자기 드래그와 자기 사각형이 없다. 내용은 메인 창의 내용이다.
 
@@ -522,7 +521,6 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Toast | `text` | 바닥의 상태 줄: 텍스트와 되돌리기 버튼(ghost, `sm`) | `core.settings-tab.undo` |
 | ChipOpen | 없음 | 프로젝트 탭 옆 칩: 기어 아이콘과 설정 레이블 | `core.settings.open` |
 | ChipClose | 없음 | 아이콘 settings-close를 그리는 칩의 닫기 컨트롤, 이름은 설정 탭 닫기 | `core.settings.close` |
-| ClosedHint | 없음 | 텍스트 설정이 닫혀 있다와 설정 열기 버튼(primary, `sm`, 기어 아이콘) | `core.settings.open` |
 | Caption | `text`, `className`? | 한 줄의 흐린 도움말 텍스트 | 없음 |
 | Value | `text`, `mono`? | 글 색 한 줄, 또는 mono 글꼴의 row 읽기 전용 값. 말줄임으로 끝난다 | 없음 |
 | Choice | `text`, `current`, `label`?(`선택`), `description`?, `command`, `params`?, `expose` | 상자의 행으로 놓이는 목록의 선택지 하나. 글은 row label의 굵기로 행의 나머지를 차지하며 낱말 사이와 긴 낱말 안에서 줄을 바꾸고 잘리지 않는다. 설명은 그 아래 도움말 caption이다. 행 끝의 작은 Button `label`은 현재 선택이면 primary, 아니면 secondary이고, 한 줄을 지키며 줄어들지 않는다. 상자 행의 여백과 구분선을 가지고 행처럼 상자의 폭으로 배치되며, `set-row-stack-w` 미만에서는 Button이 글 아래에 선다 | `params`와 `command` |

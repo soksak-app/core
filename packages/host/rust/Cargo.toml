@@ -81,6 +81,12 @@ required-features = ["host-test"]
 name = "memory_pressure_test"
 harness = false
 
+# The hit test of the top layer of a page host is AppKit state of the main thread, so this target runs its test on the main thread of
+# its process against the native library; it answers --list and --exact as the harness does.
+[[test]]
+name = "top_view_test"
+harness = false
+
 # The hold of a new window is native AppKit state, which belongs to the main thread, so this target runs its tests on the main
 # thread of its process against the real recorder of the platform; it answers --list and --exact as the harness does.
 [[test]]

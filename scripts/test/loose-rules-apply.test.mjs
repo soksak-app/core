@@ -197,51 +197,9 @@ test("the plan of the class override names a selector of a moved block that the 
   assert.deepEqual(plan.stays.map(({ why }) => why), [["the record holds no match of .card-sidebar[data-side=\"left\"] > .set__body"]]);
 });
 
-// A rule that hides a part while the caller sets its hidden attribute, .x[hidden]{display:none}, is the look hidden of a row or a button
-// (F1987-45.35), which the generator writes as that same rule.
-// The fixture is the repository component without its look hidden, so the rule reads as a move and not as one its block draws,
-// also after the apply wrote look hidden into the repository spec.
-const bareHint = () => {
-  const { hidden, ...look } = family("menu").components.find(({ name }) => name === "closedHint").look;
-  return { ...family("menu").components.find(({ name }) => name === "closedHint"), look };
-};
-
-test("the plan of the class override moves a rule of the hidden attribute into the look hidden of a row", () => {
-  const hint = bareHint();
-  const block = blockOf(hint);
-  const text = [block, ".closed-hint[hidden]{display:none}", ""].join("\n");
-  const plan = planOverride([override(hint, ".closed-hint[hidden]", block.split("\n").length + 1, "display:none")], {
-    record: recordOf(text),
-    sheets: [{ path: SHEET, text }],
-    spec: { "docs/spec/components/menu.json": JSON.stringify({ family: "menu", components: [hint] }) },
-    declaration: DECLARATION,
-  });
-  assert.deepEqual(plan.stays.map(({ why }) => why), []);
-  assert.deepEqual(plan.moved.map(({ into }) => into), [{ place: "look" }]);
-  assert.equal(JSON.parse(plan.spec.get("docs/spec/components/menu.json")).components[0].look.hidden, true);
-  // The generated block writes the rule, and the hand rule after the block is gone.
-  const [inBlock, after] = plan.sheets[0].text.split("/* generated:end closedHint */");
-  assert.ok(inBlock.includes(".closed-hint[hidden]{display:none}"), plan.sheets[0].text);
-  assert.ok(!after.includes(".closed-hint[hidden]"), plan.sheets[0].text);
-});
-
-// A move writes the spec file again with only the component it moves changed (F1987-45.35): every other byte of the file stays, the
-// compact one-line objects of the other components included, and the moved field is the one new line of the component.
-test("the plan of the class override keeps every byte of the spec file outside what it moves", () => {
-  const hint = bareHint();
-  const brand = family("menu").components.find(({ name }) => name === "chromeBrand");
-  const indent = (text) => text.split("\n").map((line) => `    ${line}`).join("\n");
-  const fileOf = (component) => `{\n  "family": "menu",\n  "components": [\n${indent(JSON.stringify(component, null, 2))},\n    ${JSON.stringify(brand)}\n  ]\n}\n`;
-  const block = blockOf(hint);
-  const text = [block, ".closed-hint[hidden]{display:none}", ""].join("\n");
-  const plan = planOverride([override(hint, ".closed-hint[hidden]", block.split("\n").length + 1, "display:none")], {
-    record: recordOf(text),
-    sheets: [{ path: SHEET, text }],
-    spec: { "docs/spec/components/menu.json": fileOf(hint) },
-    declaration: DECLARATION,
-  });
-  assert.deepEqual(plan.moved.map(({ into }) => into), [{ place: "look" }]);
-  assert.equal(plan.spec.get("docs/spec/components/menu.json"), fileOf({ ...hint, look: { ...hint.look, hidden: true } }));
+test("a removed menu component is no longer declared", () => {
+  const menu = family("menu");
+  assert.equal(menu.components.some(({ name }) => name === "closedHint"), false);
 });
 
 // A rule of a part directly after a shown sibling, .<sibling>:not([hidden]) + .<part>, is a holder entry after: true of the part
