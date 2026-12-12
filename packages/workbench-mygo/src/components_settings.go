@@ -1294,6 +1294,37 @@ func (s *Shell) settingsAccountKindBox(c *ui.Context, children func()) {
 
 // generated:end settingsAccountKindBox
 
+// generated:begin settingsAccountKey by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountKey draws the key of an account of a custom provider: its masked field, which fills the line, and its buttons Set and
+// Clear u-4 apart, centred on one line: a row of no element name, and children draws its items.
+func (s *Shell) settingsAccountKey(c *ui.Context, children func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(children)
+}
+
+// generated:end settingsAccountKey
+
+// generated:begin settingsAccountModels by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountModels draws the model mapping of an account of a custom provider, one column of its rows and the button + 모델 u-2 apart,
+// at the start of the column: a row of no element name, and children draws its items.
+func (s *Shell) settingsAccountModels(c *ui.Context, children func()) {
+	ui.Column(c).FillWidth().AlignItems(ui.Start).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsAccountModels
+
+// generated:begin settingsAccountModel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountModel draws one row of the model mapping of an account (.set-account-model): its alias select or field in
+// settingsAccountKindBox, its model field, which fills the line, and its remove button u-2 apart, centred on one line, named by its element
+// and its row number as the element name labelled by label of the item item: a row, and children draws its items.
+func (s *Shell) settingsAccountModel(c *ui.Context, name, item, label string, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).FillWidth().AlignItems(ui.Center).Gap(s.step("u-2")).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end settingsAccountModel
+
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsPluginActions draws the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the

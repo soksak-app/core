@@ -279,6 +279,9 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsAccountButtons".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountButtons::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountNew".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountNew::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountKindBox".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKindBox::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsAccountKey".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKey::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsAccountModels".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountModels::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsAccountModel".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountModel::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "label"), look).children(children).into_any_element()) });
     kinds.insert("settingsSetNew".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetNew::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPluginNeeds".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeeds::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPluginNeed".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeed::new(look).children(children).into_any_element()) });
@@ -550,6 +553,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsAccount", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsAccountName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsAccountKind", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsAccountModel", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsPluginNeedName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsThemeSwatch", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsThemePreview", vec![SpecProp { name: "fill", kind: "color", required: true }, SpecProp { name: "edge", kind: "color", required: true }]);
