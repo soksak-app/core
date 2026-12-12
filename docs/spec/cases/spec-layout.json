@@ -1,0 +1,617 @@
+{
+  "summary": "The placement of the nodes of a spec surface (docs/spec/spec-renderer.md#seats-without-a-view, docs/spec/components/generic.json, F2183). Each case seats spec as the tree of a surface of size {w, h} in points, at the default theme (text 13, radius 6, bw 1) and its scale (u-2 4, u-3 6, u-4 8, u-6 12; a Text line 16), and wants the rect of each named node (expose) in rects, relative to the surface: x, y, w and h, right (x + w), bottom (y + h) and centerX (x + w / 2). A key that a rect leaves out is not checked. A value is a number of points or {node, key, plus}, the key of the rect of another node plus a number. A host passes when each key is within 0.5 points. The page, mygo and gpuikit replay every case with the seat and the generated components that draw a spec surface.",
+  "tolerance": 0.5,
+  "cases": [
+    {
+      "name": "room column bands",
+      "rules": [
+        "R1",
+        "R5",
+        "R7",
+        "R10",
+        "R11"
+      ],
+      "why": "The root of room.json: a Column of fill holds a head Row, a lines Column of fill and a foot Column. The root fills the surface; head and foot take their content plus padding and rule; lines take the rest (300 - 33 - 33 - 2 gaps of u-3).",
+      "size": {
+        "w": 400,
+        "h": 300
+      },
+      "spec": {
+        "kind": "Column",
+        "props": {
+          "fill": true
+        },
+        "children": [
+          {
+            "kind": "Row",
+            "props": {
+              "band": "head"
+            },
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.head",
+                "props": {
+                  "text": "head"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "Column",
+            "props": {
+              "fill": true,
+              "band": "lines"
+            },
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.line",
+                "props": {
+                  "text": "line"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "Column",
+            "props": {
+              "band": "foot"
+            },
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.foot",
+                "props": {
+                  "text": "foot"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "probe.head": {
+          "x": 12,
+          "y": 8,
+          "h": 16
+        },
+        "probe.line": {
+          "x": 14,
+          "y": 51,
+          "w": 372,
+          "h": 16
+        },
+        "probe.foot": {
+          "x": 10,
+          "y": 276,
+          "w": 380,
+          "h": 16
+        }
+      }
+    },
+    {
+      "name": "composer row",
+      "rules": [
+        "R5",
+        "R10",
+        "R12",
+        "R14"
+      ],
+      "why": "The composer of room.json: a Row of a TextArea and a Button in a foot Column. The TextArea fills the row; the Button keeps its content width at the end; one gap u-3 lies between them.",
+      "size": {
+        "w": 400,
+        "h": 300
+      },
+      "spec": {
+        "kind": "Column",
+        "props": {
+          "fill": true
+        },
+        "children": [
+          {
+            "kind": "Column",
+            "props": {
+              "fill": true
+            },
+            "children": []
+          },
+          {
+            "kind": "Column",
+            "props": {
+              "band": "foot"
+            },
+            "children": [
+              {
+                "kind": "Row",
+                "children": [
+                  {
+                    "kind": "TextArea",
+                    "expose": "probe.input",
+                    "props": {
+                      "hint": "message",
+                      "rows": 1,
+                      "maxRows": 4
+                    }
+                  },
+                  {
+                    "kind": "Button",
+                    "expose": "probe.send",
+                    "props": {
+                      "label": "send"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "probe.input": {
+          "x": 10,
+          "right": {
+            "node": "probe.send",
+            "key": "x",
+            "plus": -6
+          },
+          "bottom": 291
+        },
+        "probe.send": {
+          "right": 390
+        }
+      }
+    },
+    {
+      "name": "sidebar section title",
+      "rules": [
+        "R7",
+        "R9",
+        "R15"
+      ],
+      "why": "members.json: a scroll Column of fill holds a caption Text title and a Card of a Text. The title spans the width; the card stands one gap u-3 below with its border bw and padding u-3/u-4.",
+      "size": {
+        "w": 240,
+        "h": 300
+      },
+      "spec": {
+        "kind": "Column",
+        "props": {
+          "scroll": "y",
+          "fill": true
+        },
+        "children": [
+          {
+            "kind": "Text",
+            "expose": "probe.title",
+            "props": {
+              "text": "Members",
+              "size": "caption",
+              "tone": "muted"
+            }
+          },
+          {
+            "kind": "Card",
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.member",
+                "props": {
+                  "text": "member"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "probe.title": {
+          "x": 0,
+          "y": 0,
+          "w": 240,
+          "h": 16
+        },
+        "probe.member": {
+          "x": 9,
+          "y": 29,
+          "w": 222,
+          "h": 16
+        }
+      }
+    },
+    {
+      "name": "tall lines scroll",
+      "rules": [
+        "R9",
+        "R10",
+        "R11"
+      ],
+      "why": "A lines Column of scroll y and fill whose 30 lines need 654 points stays inside the surface: it shrinks below its content and scrolls, so the foot keeps its place at the bottom.",
+      "size": {
+        "w": 400,
+        "h": 300
+      },
+      "spec": {
+        "kind": "Column",
+        "props": {
+          "fill": true
+        },
+        "children": [
+          {
+            "kind": "Column",
+            "props": {
+              "scroll": "y",
+              "fill": true,
+              "band": "lines"
+            },
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.first",
+                "props": {
+                  "text": "line 0"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 1"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 2"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 3"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 4"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 5"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 6"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 7"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 8"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 9"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 10"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 11"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 12"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 13"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 14"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 15"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 16"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 17"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 18"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 19"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 20"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 21"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 22"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 23"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 24"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 25"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 26"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 27"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 28"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "line 29"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "Column",
+            "props": {
+              "band": "foot"
+            },
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.foot",
+                "props": {
+                  "text": "foot"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "probe.first": {
+          "x": 14,
+          "y": 12,
+          "h": 16
+        },
+        "probe.foot": {
+          "x": 10,
+          "y": 276,
+          "h": 16
+        }
+      }
+    },
+    {
+      "name": "fill shares from zero",
+      "rules": [
+        "R10"
+      ],
+      "why": "Two Columns of fill share the room of their holder in equal parts, whatever their content (look grow: basis 0): (300 - u-3) / 2 = 147 each, so the second starts at 153.",
+      "size": {
+        "w": 400,
+        "h": 300
+      },
+      "spec": {
+        "kind": "Column",
+        "props": {
+          "fill": true
+        },
+        "children": [
+          {
+            "kind": "Column",
+            "props": {
+              "fill": true
+            },
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.one",
+                "props": {
+                  "text": "one"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "Column",
+            "props": {
+              "fill": true
+            },
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.two",
+                "props": {
+                  "text": "two"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "more"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "more"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "more"
+                }
+              },
+              {
+                "kind": "Text",
+                "props": {
+                  "text": "more"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "probe.one": {
+          "y": 0
+        },
+        "probe.two": {
+          "y": 153
+        }
+      }
+    },
+    {
+      "name": "column align",
+      "rules": [
+        "R7",
+        "R8"
+      ],
+      "why": "A Column of align center centers its items across it, and one of align end puts them at its end; a Column of no align stretches them.",
+      "size": {
+        "w": 400,
+        "h": 300
+      },
+      "spec": {
+        "kind": "Column",
+        "children": [
+          {
+            "kind": "Column",
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.stretch",
+                "props": {
+                  "text": "stretch"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "Column",
+            "props": {
+              "align": "center"
+            },
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.center",
+                "props": {
+                  "text": "center"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "Column",
+            "props": {
+              "align": "end"
+            },
+            "children": [
+              {
+                "kind": "Text",
+                "expose": "probe.end",
+                "props": {
+                  "text": "end"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "rects": {
+        "probe.stretch": {
+          "x": 0,
+          "y": 0,
+          "w": 400
+        },
+        "probe.center": {
+          "y": 22,
+          "centerX": 200
+        },
+        "probe.end": {
+          "y": 44,
+          "right": 400
+        }
+      }
+    }
+  ]
+}
