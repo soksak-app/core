@@ -22,6 +22,7 @@ require (
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/soksak-app/core/packages/sok/go v0.0.0 // indirect
 	github.com/soksak-app/core/packages/watch/go v0.0.0 // indirect
+	github.com/tetratelabs/wazero v1.12.0 // indirect
 	github.com/tidwall/gjson v1.20.5 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
 	github.com/tidwall/pretty v1.3.0 // indirect
@@ -48,7 +49,7 @@ require (
 // window, which the host needs to show and to place its views; on Windows it
 // draws the frames of a hidden window and sets the height of a hidden title
 // bar after the window was created.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.40
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.41
 
 replace github.com/soksak-app/core/packages/host/go => ../../packages/host/go
 
