@@ -1,5 +1,18 @@
 # 기능 상태
 
+- [~] F2042-5-3 — P1: macOS에서 gpuikit과 mygo native app process footprint를 비교한다. 기준 측정: 같은 build d4c15b3c42, idle terminal tab 하나, `footprint -p`, `vmmap --summary`, `tools/mem-hosts.py r9 gpuikit mygo`로 측정했다.
+
+  | 분류 | gpuikit | mygo |
+  | --- | ---: | ---: |
+  | App footprint | 273 MB | 97 MB |
+  | IOSurface dirty | 99 MB (135 regions) | 21 MB (121 regions) |
+  | Owned physical footprint (unmapped) (graphics) | 93 MB (44 regions) | 0.4 MB (7 regions) |
+  | IOAccelerator (graphics) | 14 MB (51 regions) | 1.9 MB (9 regions) |
+  | MALLOC_SMALL dirty | 52 MB (27 regions) | 22 MB (14 regions) |
+  | `sok-vt-alacritty` footprint | 45 MB | 33 MB |
+
+  아직 원인이 아닌 의심 지점: 고정된 GPUI Metal renderer는 GPUI window마다 `CAMetalLayer` 하나를 만들고 BGRA8 drawable을 최대 3개 허용한다. 2× backing scale인 1200 × 760 point window의 drawable 하나는 2400 × 1520 × 4 = 14.6 MB (13.9 MiB)이고, drawable 3개면 window 하나에 약 43.8 MB (41.7 MiB)다. Idle startup은 main window 하나를 열며 top-layer window는 item이 비어 있지 않을 때만 조건부로 생성되므로, 이번 측정에서 window 수와 실제 drawable 할당량은 아직 확인되지 않았다. Atlas texture도 장면에 따라 달라지는 추가 의심 지점이다. `MALLOC_SMALL`과 vt 차이는 아직 소유자를 찾지 못했다. GPUI/workbench allocation 소유와 vt engine/history/replay 경로를 조사한 뒤, 추적 가능한 시험으로 재현하고 수정 전후를 측정한다. Red: 아직 작성하지 않았다. 남은 것: 실행 중 window/layer/drawable 수와 atlas 크기를 확인하고 malloc 및 vt 소유자를 찾은 뒤, production fix 전에 재현 시험을 추가하고 `check.sh`로 build한 다음 같은 idle 조건을 다시 측정한다.
+
 - [o] F2167 — P0: gpuikit의 `sok status core.home`이 previewErrors `{"prj-b3podr": "layout member layers is invalid"}`를 보고하고(instance r9-gpuikit, round4 d4c15b3c42), Tauri는 보고하지 않는다. 저장된 projects.json에 `spaces[0].layout.layers = null`이 있고, `checkStoredLayers`(`packages/workbench/stored-layout.js`)와 `check_stored_layers`가 이를 거부한다. 원인: `open_layers`와 `mark_layer`(`packages/workbench-gpuikit/src/layers.rs`)가 serde_json의 가변 인덱스로 `layout.layers`를 읽었는데, 이 인덱스는 없는 멤버를 null로 쓴다. 그래서 홈 없는 레이어가 없는 space마다 프로젝트를 열 때 `layers: null`이 저장됐다. 변경: 두 곳 모두 `get_mut`로 멤버를 가져오고, 멤버가 없으면 아무것도 바꾸지 않는다. Red: `opening_a_project_without_loose_layers_stores_no_member_layers`(gpuikit `layers_test`).
 - [o] F2166 — P0: host 간 검사 F2163은 선언된 element가 각 host에서 그려지는지만 비교해서, gpuikit이 상태 막대 항목을 다른 글꼴로 그리는 것을 놓쳤다. `sok element rect`로 재면 "카드 1"의 너비가 Tauri·Wails·mygo에서 32.6 CSS px, gpuikit에서 36이고, "홈"은 9.52와 11이다. 변경: `packages/window-check/element-presence.mjs`가 `exposure.snapshot`의 item을 owner, 이름, text, 같은 text 안의 순번으로 읽고(`sizesOf`), `sizeDifferences`가 모든 host가 같은 text로 그리는 element 가운데 너비나 높이의 차가 `SIZE_TOLERANCE` 1 CSS px를 넘는 것을 보고한다. 2x 화면에서 subpixel 배치는 text 상자의 양 끝을 각각 device pixel 하나까지 반올림하기 때문이다. instance 이름이 든 경로처럼 host마다 text가 다른 element와 text가 없는 element는 비교하지 않는다. `e2e/element-presence-hosts.test.mjs`가 이 줄을 보고하고, `packages/window-check/element-size-hosts.mjs`는 실행 중인 앱을 읽기만 해서 잰다. r8 앱에서는 `core.statusbar.cards`, `core.statusbar.home`, `core.statusbar.theme`(gpuikit 100, 나머지 102), `core.project-tab.close`(gpuikit 10x17, Tauri·Wails 8.94x16, mygo 9.22x17)가 나온다. gpuikit 그리기 수정은 이 row에 들어 있지 않다.
 - [o] F2165 — P0: gpuikit의 status bar가 Tauri·Wails·mygo와 다른 font로 그린다(홈 11 대 9.52 CSS px, 카드 1 36 대 32.6, round4 e28bd7f272 build). `FontStack::read`가 `ui-monospace`를 gpui-base의 mono family, macOS에서 Menlo로 받았고, WebKit과 mygo는 system mono font로 그린다. 이제 platform별 CSS generic family의 뜻을 `workbench.json`의 `genericFonts`가 정하고(darwin: `ui-monospace` `.AppleSystemUIFontMonospaced`, `monospace` Courier, `sans-serif` Helvetica, `serif` Times, `WKWebView`에서 잼), `FontStack::read`가 이를 받으며 표가 적지 않은 곳에서만 gpui-base를 쓰고, 표가 적은 system font는 system cascade가 모든 문자를 그리므로 fallback을 받지 않는다([gpuikit component set](spec/hosts.md#gpuikit-component-set)). 표의 Linux·Windows 행이 남았다.
