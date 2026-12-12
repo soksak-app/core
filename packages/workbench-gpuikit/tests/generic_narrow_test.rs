@@ -16,6 +16,7 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     components::{FrameLook, Palette, read_font_families},
     components_binder::Root,
+    components_generic::GenericText,
     components_spec::{SpecDispatcher, SpecPress},
     components_spec_kinds::generated_spec_kinds,
     spec_surface::SpecSurface,
@@ -111,11 +112,10 @@ fn a_generic_text_without_expose_draws_without_an_element_name(app: &mut TestApp
         binder: Rc<Binder>,
     }
     impl Render for UnnamedText {
-        fn render(&mut self, _: &mut Window, _: &mut gpui_kit::Context<Self>) -> impl IntoElement {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
             Root::new(self.binder.clone()).part(
-                soksak_workbench_gpuikit::components_generic::GenericText::new(
-                    "room", false, false, "default", "default", "regular", look(),
-                ).named(&self.binder, ""),
+                GenericText::new("room", false, false, "default", "default", "regular", look())
+                    .named(&self.binder, ""),
             )
         }
     }

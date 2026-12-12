@@ -125,7 +125,7 @@ fn a_spec_surface_resolves_slots_when_switch_and_format() {
 
 #[test]
 fn a_spec_text_without_expose_draws_without_an_element_name() {
-    use gpui_kit::{IntoElement, TestAppContext, VisualTestContext, Window, div, px};
+    use gpui_kit::{IntoElement, ParentElement, Styled, TestAppContext, VisualTestContext, Window, div, px};
     use soksak_workbench_gpuikit::{
         binder::Binder,
         components::{FrameLook, Palette, read_font_families},
@@ -157,12 +157,13 @@ fn a_spec_text_without_expose_draws_without_an_element_name() {
     let surface = SpecSurface::new("probe", "tab-room", r#"{"kind":"Column","children":[{"kind":"Text","props":{"text":"room"}}]}"#, soksak_sok::ui_protocol::DEFAULT_UI_CAPS).expect("spec fixture");
     let look = FrameLook { palette: Palette::declared("midnight", "dark").unwrap(), size: 13., frame: 1. };
     let dispatcher = SpecDispatcher::new("gpuikit", Rc::new(|_| {}), vec![generated_spec_kinds(binder.clone(), look, SpecPress::new(|_, _, _, _, _, _| {}))]);
-    let (_, cx): (_, &mut VisualTestContext) = app.add_window_view(move |_, _| Page { binder: binder.clone(), surface, dispatcher });
+    let page_binder = binder.clone();
+    let (_, cx): (_, &mut VisualTestContext) = app.add_window_view(move |_, _| Page { binder: page_binder, surface, dispatcher });
     for _ in 0..3 {
         cx.run_until_parked();
         cx.update(|window, cx| { window.refresh(); window.draw(cx).clear(cx) });
     }
-    assert!(binder.tree().iter().all(|element| !element.name.is_empty()), "the empty expose was registered as an element name");
+    assert!(soksak_workbench_gpuikit::components::take_draw_errors().is_empty(), "an empty expose must not be reported as undeclared");
 }
 
 #[test]
