@@ -8,6 +8,7 @@
 // modules of this package, so the core root serves it to a view.
 import { controlsActivityDotElement } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
+import { LAYER_FRAME_ELEMENTS } from "./surface-document.js";
 import { createUi, designIcon } from "./ui.js";
 import { frameSheetElement, layerChipElement, layerChipIconElement, layerChipTitleElement, layerEdgeElement, layerEdgePlace, layerHeadElement, layerHeadPlace, layerLineElement,
   layerMoveElement, layerSlotElement } from "./ui-frames.js";
@@ -27,7 +28,6 @@ const ACTIVITY_BADGES = Object.freeze({
   failed: { text: "실패", tone: "err" },
 });
 
-const LAYER_ELEMENTS = ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide", "core.layer.off"];
 
 // The edges of the frame, each named by the sides of the frame that its drag moves.
 const EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
@@ -307,8 +307,9 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     }
   };
 
-  // Each control of the head of a layer is an element of the window; register its names as entries of this view document.
-  for (const name of LAYER_ELEMENTS) {
+  // Each control of the head of a layer is an element of the window; its names are entries of this view document, which core
+  // registers for the view (core.exposure.register).
+  for (const name of LAYER_FRAME_ELEMENTS) {
     // default: a view that shows no head has no element of the head.
     expose.element(name, () => (shadow === null ? [] : [...shadow.querySelectorAll(`[data-expose="${name}"]`)])).catch(report);
   }

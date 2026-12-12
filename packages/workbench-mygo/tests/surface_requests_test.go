@@ -904,3 +904,22 @@ func TestASnapshotAsksNoDocumentOfASpecSurfaceWithOnlyServedStatuses(t *testing.
 		}
 	}
 }
+
+// A tab surface does not register a core element of the layer frame itself: core registers it for the view under that surface
+// (core.exposure.register, docs/spec/exposure.md#surface-documents).
+func TestCoreRegistersTheLayerFrameElementsOfATabSurface(t *testing.T) {
+	f := newSurfaceRequests(t)
+	err := f.registry.Registered(workbench.SurfaceRegistered{Surface: "tab-a", Kind: "element", Name: "core.layer.chip"})
+	if err == nil || err.Error() != "core element core.layer.chip must be registered by core" {
+		t.Fatalf("the surface registration of core.layer.chip gave %v", err)
+	}
+	if err := f.registry.RegisteredCore("tab-a", "element", "core.layer.chip"); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.registry.EntriesOf("tab-a"); !reflect.DeepEqual(got, []string{"element core.layer.chip"}) {
+		t.Fatalf("tab-a holds %v, want element core.layer.chip", got)
+	}
+	if err := f.registry.RegisteredCore("tab-a", "element", "core.grid"); err == nil || err.Error() != "core does not register element core.grid for a surface" {
+		t.Fatalf("the core registration of core.grid gave %v", err)
+	}
+}

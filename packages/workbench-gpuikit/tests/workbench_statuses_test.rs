@@ -408,7 +408,7 @@ fn a_failed_verification_is_recorded_once() {
             logged
                 .lock()
                 .expect("the logs")
-                .push(argument["request"].clone());
+                .push(argument.clone());
             Ok(Value::Null)
         }
         _ => Ok(Value::Null),
@@ -481,7 +481,7 @@ fn the_same_verification_line_across_layout_runs_is_recorded_once() {
             logged
                 .lock()
                 .expect("the logs")
-                .push(argument["request"].clone());
+                .push(argument.clone());
             Ok(Value::Null)
         }
         _ => Ok(Value::Null),

@@ -321,6 +321,8 @@ fn open_model(
             "appearance" => return Ok(json!({"mode": "dark"})),
             // The tab state store that the window reads when it opens is empty.
             "workspace" if argument["kind"] == "tabState" => return Ok(Value::Null),
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => return Ok(json!([])),
             "pluginsState" => {
                 return Ok(
                     json!({"core": "1.0.0", "registry": null, "index": null, "folders": 1, "firstRun": false,
@@ -720,7 +722,7 @@ fn recorded(host: &Shared, text: &str) -> usize {
         .logs
         .iter()
         .flat_map(|log| {
-            log["request"]["events"]
+            log["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()
@@ -802,7 +804,7 @@ fn a_stored_value_outside_its_range_draws_clamped_and_records_once() {
     let errors: Vec<String> = logs
         .iter()
         .flat_map(|log| {
-            log["request"]["events"]
+            log["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()

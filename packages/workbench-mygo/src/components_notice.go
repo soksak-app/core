@@ -546,7 +546,7 @@ func (s *Shell) noticeCardClose(c *ui.Context, name, command, text string, param
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, text).Padding(0, 0, 0, 0).Font(s.fontToken("font")).FontSize(float32(s.settings.Value("size").(float64))).FixedLineHeight(lineBox(float32(s.settings.Value("size").(float64)), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+		ui.Text(c, text).Padding(0, 0, 0, 0).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 	})
 	return button
 }

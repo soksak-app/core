@@ -3210,6 +3210,9 @@ pub struct Shell {
     /// status_follows holds, by surface, the last forward of `status.watch` or `status.unwatch` that the window sent to the view of
     /// the surface for the status watches of the views, so the forwards to one view arrive in the order that the window sent them.
     status_follows: HashMap<String, Task<()>>,
+    /// activity_follows holds, as the tab and the status name, each status that declares activity and that the window follows on
+    /// the surface of a tab ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
+    activity_follows: std::collections::BTreeSet<(String, String)>,
     /// view_scales holds the text scale that each view read last and whether it follows its changes
     /// ([rendering](../../../docs/spec/text-size.md#rendering)).
     view_scales: text_size::ViewScales,
@@ -3366,6 +3369,7 @@ impl Shell {
             choice_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
+            activity_follows: std::collections::BTreeSet::new(),
             view_scales: text_size::ViewScales::default(),
             view_follows: view_runtime::Follows::default(),
             program_runs: HashSet::new(),
@@ -6370,6 +6374,18 @@ impl Shell {
                         code: registry::INVALID_PARAMS,
                         message,
                     })
+                } else if call.command == ShellCommand::ExposureRegister.name() {
+                    // Core records an element of the layer frame under the view that draws it, with the generation of its
+                    // document, so the end of that document ends it ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
+                    view_calls::core_registration(&call, self.model.surface_kind(&call.surface))
+                        .map(|registration| {
+                            if !self.model.registrations.contains(&registration) {
+                                self.model.registrations.push(registration);
+                            }
+                            cx.notify();
+                            Value::Null
+                        })
+                        .map_err(view_calls::failed)
                 } else {
                     let (command, params) = (call.command.clone(), call.params.clone());
                     let caller = Caller {
@@ -7268,7 +7284,15 @@ impl Shell {
                     |surface| self.model.is_spec_surface(&call.plugin, surface),
                 )?;
                 let taken = self.status_watches.take(&watched, &name, &value, version);
+                // A status that declares activity on the surface of a tab gives the activity of the tab
+                // ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
                 if taken.views {
+                    if self
+                        .activity_follows
+                        .contains(&(watched.clone(), name.clone()))
+                    {
+                        self.activity_status(&watched, &name, &value, cx);
+                    }
                     self.follow_statuses(cx);
                 }
                 if !taken.client {
@@ -8424,7 +8448,42 @@ impl Shell {
     /// differ, and each held value that a newer value replaces is recorded as `workbench.view.event.cancel`
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     fn follow_statuses(&mut self, cx: &mut Context<Self>) {
-        if self.status_watches.views.is_empty() && self.status_watches.followed.is_empty() {
+        // The window follows each status that declares activity on the surface of each tab that registered it, and a status that
+        // the surface no longer registers gives no activity ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
+        let activity = self.model.activity_follows();
+        let held: HashSet<String> = self
+            .model
+            .held_tabs()
+            .iter()
+            .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+            .collect();
+        // A tab that left the window ends its follow without a request to its surface, which closes and ends its watches.
+        let left: HashSet<(String, String)> = self
+            .activity_follows
+            .iter()
+            .filter(|(tab, _)| !held.contains(tab))
+            .cloned()
+            .collect();
+        let ended: Vec<(String, String)> = self
+            .activity_follows
+            .difference(&activity)
+            .filter(|key| !left.contains(*key))
+            .cloned()
+            .collect();
+        self.activity_follows = activity.clone();
+        if !ended.is_empty() {
+            for (tab, name) in &ended {
+                self.model.end_activity_follow(tab, name);
+            }
+            cx.notify();
+        }
+        for key in &left {
+            self.status_watches.followed.remove(key);
+        }
+        if self.status_watches.views.is_empty()
+            && self.status_watches.followed.is_empty()
+            && activity.is_empty()
+        {
             return;
         }
         let run = self.model.dragging.is_some() || self.run != Run::Idle;
@@ -8490,6 +8549,7 @@ impl Shell {
                 }
             }
         }
+        wanted.extend(activity);
         let started: Vec<(String, String)> = wanted
             .iter()
             .filter(|key| !self.status_watches.followed.contains_key(*key))
@@ -10326,6 +10386,9 @@ impl Shell {
                 self.write_role(command, tab, request, Some(role), None, cx);
                 Ok(())
             }
+            // A view runs core.exposure.register through its view call, which records the registration with the generation of
+            // its document; any other caller has no view document to register for.
+            ShellCommand::ExposureRegister => Err(format!("{command} requires the surface of its caller")),
             // default: the declared schema requires a text tab.
             ShellCommand::TabRead => self
                 .model

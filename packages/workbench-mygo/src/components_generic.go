@@ -725,8 +725,8 @@ func (s *Shell) genericListSpace(c *ui.Context, height float32, children func())
 // items.
 func (s *Shell) genericCaretMirror(c *ui.Context, left, top float32, text, mark string, children func()) {
 	ui.Row(c).Absolute().Left(left).Top(top).Children(func() {
-		ui.Text(c, text).Font(s.fontToken("font")).FontSize(float32(s.settings.Value("size").(float64))).FixedLineHeight(lineBox(float32(s.settings.Value("size").(float64)), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
-		ui.Text(c, mark).Font(s.fontToken("font")).FontSize(float32(s.settings.Value("size").(float64))).FixedLineHeight(lineBox(float32(s.settings.Value("size").(float64)), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+		ui.Text(c, text).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+		ui.Text(c, mark).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 		children()
 	})
 }

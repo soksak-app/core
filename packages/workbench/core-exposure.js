@@ -1229,6 +1229,13 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.layer.hide", (params) => showLayer(params, false));
   registry.command("core.layer.off", (params) => offLayer(params));
   registry.command("core.layer.drag", (params) => dragLayer(params));
+  // The view of a surface draws the layer frame in its document, and core registers its elements under that surface, because a
+  // surface does not register a core element itself (docs/spec/exposure.md#surface-documents).
+  registry.command("core.exposure.register", ({ kind, name }, { caller }) => {
+    if (caller?.kind !== "surface") throw new Error("core.exposure.register requires the surface of its caller");
+    registry.registeredCore({ surface: caller.surface, kind, name });
+    return null;
+  });
   status("core.layers", () => layersState());
   onDialogChange(coreChanged);
   registry.command("core.tab.overlay", ({ tab, overlay, shown }) => {

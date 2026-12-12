@@ -931,6 +931,25 @@ func (s *Shell) registerLayers() {
 		return s.dragLayer(value)
 	})
 	s.registry.Status("core.layers", s.layersStatus)
+	// The view of a surface draws the layer frame in its document, and core registers its elements under that surface, because a
+	// surface does not register a core element itself (docs/spec/exposure.md#surface-documents).
+	type registerParam struct {
+		Kind string `json:"kind"`
+		Name string `json:"name"`
+	}
+	s.registry.CommandLaterOnSurface("core.exposure.register", func(raw json.RawMessage, surface string, answer func(any, error)) {
+		value, err := params[registerParam](raw)
+		if err != nil {
+			answer(nil, fmt.Errorf("core.exposure.register: %w", err))
+			return
+		}
+		if err := s.registry.RegisteredCore(surface, value.Kind, value.Name); err != nil {
+			answer(nil, err)
+			return
+		}
+		s.pushStatuses()
+		answer(nil, nil)
+	})
 }
 
 // layerDropLabel is the label of the drop target of a chip drag, which canvas 9 of Main.dc.html writes.

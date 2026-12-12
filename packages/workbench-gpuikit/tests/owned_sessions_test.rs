@@ -46,7 +46,7 @@ type Shared = Arc<Mutex<Host>>;
 fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     let mut host = host.lock().expect("the host");
     if name == "log" {
-        let events = argument["request"]["events"]
+        let events = argument["events"]
             .as_array()
             .cloned()
             .unwrap_or_default();

@@ -188,6 +188,15 @@ export function workEmptyStateApply(root) {
   return root;
 }
 // generated:end workEmptyState
+// generated:begin workEmptyLine by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the line of the empty state of an empty card: a paragraph across the body that keeps its height, centered, u-6 in from both sides, at the size setting in the muted color, its line line-height, with the margin of one line under it in the document doc, showing text. */
+export function workEmptyLineElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "work-empty__line";
+  el.textContent = text;
+  return el;
+}
+// generated:end workEmptyLine
 
 /** The frame of the empty state, placed over the slot, with its line and its button. */
 export function emptyCardFrame(line, label) {
@@ -217,6 +226,15 @@ export function workPlaceholderApply(root) {
   return root;
 }
 // generated:end workPlaceholder
+// generated:begin workPlaceholderLine by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the reason line of the placeholder of a tab whose plugin is not loaded: a paragraph at the size setting in the muted color, its line line-height, with the margin of one line under it in the document doc, showing text. */
+export function workPlaceholderLineElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "work-placeholder__line";
+  el.textContent = text;
+  return el;
+}
+// generated:end workPlaceholderLine
 
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */
 export function placeholderAction(label) {

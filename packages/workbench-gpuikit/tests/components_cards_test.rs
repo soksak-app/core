@@ -5,6 +5,8 @@
 
 // Each test crate uses a part of the shared window support.
 #[allow(dead_code)]
+#[path = "support/tooltip.rs"]
+mod tooltip_place;
 #[path = "support/window.rs"]
 mod window;
 
@@ -1058,7 +1060,7 @@ fn hover_tooltips(
                     .filter(|snapshot| {
                         snapshot.visible()
                             && texts.contains(&snapshot.text())
-                            && snapshot.bounds().origin == at + point(px(1.), px(1.))
+                            && snapshot.bounds().origin == tooltip_place::text_at(at, &look())
                     })
                     .map(|snapshot| snapshot.text().to_string())
                     .collect(),

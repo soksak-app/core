@@ -9,6 +9,8 @@
 //! The page and the workbench of the mygo host run the same cases
 //! ([workbench cases](../../../docs/spec/host-contract.md#workbench-cases)).
 
+#[path = "support/tooltip.rs"]
+mod tooltip_place;
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
 #[path = "support/roles.rs"]
@@ -145,6 +147,8 @@ fn open(
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+        // The tab files that the window lists when it opens are none.
+        "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
         _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let (shell, cx) = app.add_window_view({
@@ -180,6 +184,8 @@ fn open_sent(
                     .push(argument.clone());
                 Ok(json!({"ticket": 1, "placements": []}))
             }
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
@@ -1316,6 +1322,12 @@ fn the_button_of_a_fullscreen_empty_card_is_disabled_with_the_reason_of_the_layo
             .and_then(|snapshot| snapshot.disabled())
     });
     assert_eq!(disabled, Some(true), "the button is disabled");
+    let look = cx
+        .update(|_, cx| shell.read(cx).model().look())
+        .expect("the look of the window")
+        .expect("the applied settings")
+        .content()
+        .expect("the look of the content");
     let at = button.center();
     cx.simulate_mouse_move(at, None, gpui_kit::Modifiers::none());
     cx.executor()
@@ -1328,7 +1340,7 @@ fn the_button_of_a_fullscreen_empty_card_is_disabled_with_the_reason_of_the_layo
         test_support::texts(window)
             .into_iter()
             .filter(|text| {
-                text.visible() && text.bounds().origin == at + gpui_kit::point(px(1.), px(1.))
+                text.visible() && text.bounds().origin == tooltip_place::text_at(at, &look)
             })
             .map(|text| text.text().to_string())
             .collect()
@@ -1758,6 +1770,8 @@ fn open_written(
                 Ok(json!(true))
             }
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
@@ -2978,6 +2992,8 @@ fn open_recorded(
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
@@ -3074,7 +3090,7 @@ fn a_status_watch_holds_its_values_while_a_group_header_is_dragged() {
         .iter()
         .filter(|(name, _)| name == "log")
         .flat_map(|(_, argument)| {
-            argument["request"]["events"]
+            argument["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()

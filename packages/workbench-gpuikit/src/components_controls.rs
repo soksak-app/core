@@ -342,6 +342,7 @@ pub struct Caption {
     text: SharedString,
     look: Look,
     help: bool,
+    strong: bool,
     bound: Option<(Rc<Binder>, SharedString)>,
 }
 
@@ -351,6 +352,7 @@ impl Caption {
             text: text.into(),
             look,
             help: false,
+            strong: false,
             bound: None,
         }
     }
@@ -358,6 +360,12 @@ impl Caption {
     /// help makes the caption the help caption.
     pub fn help(mut self) -> Self {
         self.help = true;
+        self
+    }
+
+    /// strong makes the caption use the strong weight.
+    pub fn strong(mut self) -> Self {
+        self.strong = true;
         self
     }
 
@@ -370,7 +378,7 @@ impl Caption {
 
 impl RenderOnce for Caption {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let line = ControlsCaption::new(self.text.clone(), self.help, false, self.look.unframed());
+        let line = ControlsCaption::new(self.text.clone(), self.help, self.strong, false, self.look.unframed());
         match self.bound {
             Some((binder, name)) => Bound::new(binder, name, div().child(line))
                 .text(self.text)
@@ -2712,6 +2720,8 @@ impl RenderOnce for ControlsBox {
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
             .flex_col()
+            .relative()
+            .overflow_hidden()
             .bg(p.card)
             .border_t(p.bw)
             .border_r(p.bw)
@@ -2872,15 +2882,23 @@ impl RenderOnce for ToastUndoText {
 pub struct ControlsCaption {
     text: SharedString,
     help: bool,
+    strong: bool,
     regular: bool,
     look: FrameLook,
 }
 
 impl ControlsCaption {
-    pub fn new(text: impl Into<SharedString>, help: bool, regular: bool, look: FrameLook) -> Self {
+    pub fn new(
+        text: impl Into<SharedString>,
+        help: bool,
+        strong: bool,
+        regular: bool,
+        look: FrameLook,
+    ) -> Self {
         Self {
             text: text.into(),
             help,
+            strong,
             regular,
             look: look.unframed(),
         }
@@ -2901,6 +2919,9 @@ impl ControlsCaption {
             .text_color(self.look.palette.muted)
             .when(self.help, |text| {
                 text.text_size(declarations().length("set-text-help"))
+            })
+            .when(self.strong, |text| {
+                text.font_weight(self.look.weight("weight-strong"))
             })
             .when(self.regular, |text| {
                 text.font_weight(self.look.weight("weight-regular"))

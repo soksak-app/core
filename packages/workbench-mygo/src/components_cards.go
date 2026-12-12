@@ -43,11 +43,6 @@ func (s *Shell) nameSlot(c *ui.Context, name, id string) {
 	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
 }
 
-// captionMuted draws a line of the caption size in the muted color, such as the label of a button.
-func (s *Shell) captionMuted(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
-}
-
 // generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardBody draws the body of a content card, which holds the surface of its active tab: a box of width by height whose children draw what
@@ -677,7 +672,7 @@ func (s *Shell) layerDropTarget(c *ui.Context, name, label string, children func
 func (s *Shell) planeDropLabel(c *ui.Context, text string) {
 	pad := [4]float32{s.step("u-2"), float32(s.options.Declared.ChromeNumber("drop-label-pad-x", "px")), s.step("u-2"), float32(s.options.Declared.ChromeNumber("drop-label-pad-x", "px"))}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.step("r-2")).Background(s.palette.Bg).Border(s.palette.BorderWidth, s.palette.Rail).Children(func() {
-		ui.Text(c, text).IgnoreInput(true).SingleLine().Font(s.fontToken("font")).FontSize(float32(s.settings.Value("size").(float64))).FixedLineHeight(lineBox(float32(s.settings.Value("size").(float64)), s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Rail)
+		ui.Text(c, text).IgnoreInput(true).SingleLine().Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Rail)
 	})
 }
 
