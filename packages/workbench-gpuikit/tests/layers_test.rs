@@ -896,3 +896,40 @@ fn the_waiting_button_of_a_room_lists_its_idle_layers_and_a_pick_shows_one(app: 
         Err("room null holds no idle layer of window main".to_string())
     );
 }
+
+/// The shared cases of the overflow of the layer buttons of the status bar (`docs/spec/cases/layer-overflow.json`,
+/// [layers](../../../docs/spec/plugins.md#layers), Status bar overflow): overflow_layers gives the drawn items for the room of the bar,
+/// as the page and mygo do.
+// contract: layer-overflow.every-case
+#[test]
+fn every_case_of_layer_overflow_folds_the_layer_buttons_by_the_room_of_the_bar() {
+    use soksak_workbench_gpuikit::layer_status::{Drawn, OverflowLayer, overflow_layers};
+    let path = format!("{}/../../docs/spec/cases/layer-overflow.json", env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let file: Value = serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let number = |value: &Value| value.as_f64().expect("a number");
+    for case in file["cases"].as_array().expect("the cases") {
+        let layers: Vec<OverflowLayer> = case["layers"]
+            .as_array()
+            .expect("the layers of a case")
+            .iter()
+            .map(|layer| OverflowLayer {
+                tab: layer["tab"].as_str().expect("a tab").to_string(),
+                activity: layer["activity"].as_str().map(str::to_string),
+                title: number(&layer["title"]),
+                short: number(&layer["short"]),
+                icon: number(&layer["icon"]),
+            })
+            .collect();
+        let items = overflow_layers(&layers, number(&case["room"]), number(&case["gap"]), number(&case["fold"]), number(&case["lump"]));
+        let got: Vec<Value> = items
+            .iter()
+            .map(|item| match item {
+                Drawn::Button { tab, form } => json!({"tab": tab, "form": form}),
+                Drawn::Fold(tabs) => json!({"fold": tabs}),
+                Drawn::Lump { tabs, attention } => json!({"lump": tabs, "attention": attention}),
+            })
+            .collect();
+        assert_eq!(Value::Array(got), case["returns"], "{}", case["name"]);
+    }
+}
