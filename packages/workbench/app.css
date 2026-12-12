@@ -1002,6 +1002,7 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 .spec-column[data-align="center"]{align-items:center}
 .spec-column[data-align="end"]{align-items:flex-end}
 .spec-column[data-scroll="y"]{overflow-y:auto;min-height:0}
+.spec-column[data-scroll="y"]>*{flex-shrink:0}
 .spec-column.spec-column--fill{flex:1 1 0;min-width:0;min-height:0}
 .spec-column[data-band="head"]{padding:var(--u-4) var(--u-6);border-color:var(--rule);border-width:0 0 var(--bw) 0;border-style:solid}
 .spec-column[data-band="lines"]{padding:var(--u-6) var(--set-plugin-row-pad-x);background:var(--bg1)}

@@ -10182,6 +10182,34 @@ function pageStructure(look) {
  * by name, so a field drawn on one host is drawn on every host. A row with outer is drawn by the caller on the outer element (goSelf and
  * rustSelf), not in the structure chain. The rows keep the order of the declarations of the page.
  */
+/**
+ * The layout of a modifier of a row, one row per key and value, and its emission in each framework (F2183): every emitter of a row
+ * modifier reads this table, so one layout key means one rule on the page, in mygo and in gpuikit. page is the declarations of the rule of
+ * the modifier and pageItems those of the items of the row under it; go and rust are the calls on the row. grow takes the room the
+ * holder leaves from basis 0 and may shrink below its content; scroll y scrolls the row on y, may shrink below its content, and keeps its
+ * items at their size (flex-shrink 0), as a scrolled column never squeezes its lines.
+ */
+export const LAYOUT = Object.freeze({
+  align: Object.freeze({
+    start: { page: ["align-items:flex-start"], go: [".AlignItems(ui.Start)"], rust: [".items_start()"] },
+    center: { page: ["align-items:center"], go: [".AlignItems(ui.Center)"], rust: [".items_center()"] },
+    end: { page: ["align-items:flex-end"], go: [".AlignItems(ui.End)"], rust: [".items_end()"] },
+  }),
+  grow: Object.freeze({ true: { page: ["flex:1 1 0", "min-width:0", "min-height:0"], go: [".Grow(1).Shrink(1).Basis(0).MinWidth(0).MinHeight(0)"], rust: [".flex_1()", ".min_w_0()", ".min_h_0()"] } }),
+  flex: Object.freeze({ auto: { page: ["flex:1 1 auto"], go: [".Grow(1).Shrink(1)"], rust: [".flex_auto()"] } }),
+  shrink: Object.freeze({
+    width: { page: ["min-width:0"], go: [".MinWidth(0)"], rust: [".min_w_0()"] },
+    height: { page: ["min-height:0"], go: [".MinHeight(0)"], rust: [".min_h_0()"] },
+    both: { page: ["min-width:0", "min-height:0"], go: [".MinWidth(0).MinHeight(0)"], rust: [".min_w_0()", ".min_h_0()"] },
+  }),
+  // mygo lays the items of a scroll out at an unbounded height, so they keep their size without a call; a GPUI item is an element of
+  // its caller, so it keeps its size in a box of flex-shrink 0 (rustItems) while the modifier holds.
+  scroll: Object.freeze({ y: { page: ["overflow-y:auto", "min-height:0"], pageItems: ["flex-shrink:0"], go: [".MinHeight(0)"], rust: [".overflow_y_scroll()", ".min_h_0()"], rustItems: [".flex_shrink_0()"] } }),
+});
+
+/** The layout row of the key and value of a modifier, or undefined for a key that is no layout key. */
+const layoutOf = (key, value) => LAYOUT[key]?.[String(value)];
+
 const LOOK_PROPERTIES = [
   {
     key: "padding",
@@ -11136,9 +11164,9 @@ function pagePartRulesOf(component) {
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
-    const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
-      flex: { auto: "flex:1 1 auto" }, shrink: { width: "min-width:0", height: "min-height:0", both: "min-width:0;min-height:0" },
-      scroll: { y: "overflow-y:auto;min-height:0" }, flow: look.direction === "column" ? { row: "flex-direction:row", wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } : { wrap: "flex-wrap:wrap" } };
+    // The layout keys of a modifier are the rows of LAYOUT; flow turns the direction of the row by the direction of its look.
+    const rowCss = { ...Object.fromEntries(Object.entries(LAYOUT).map(([key, values]) => [key, Object.fromEntries(Object.entries(values).map(([value, row]) => [value, row.page.join(";")]))])),
+      flow: look.direction === "column" ? { row: "flex-direction:row", wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } : { wrap: "flex-wrap:wrap" } };
     // Its colors draw the background and the color and the style of the border of the look (F1987-6.98).
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`,
       radius: () => `border-radius:${value === "u-0" ? "0" : `var(--${value})`}`, shadow: () => pageShadow(value), border: () => `border-color:${cssColor(value)}`,
@@ -11148,8 +11176,7 @@ function pagePartRulesOf(component) {
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
       padding: () => `padding:${value.map(pageSide).join(" ")}`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}`,
-      margin: () => `margin:${value.map(pageSide).join(" ")}`, flex: () => "flex:1 1 auto",
-      shrink: () => `${value === "width" || value === "both" ? "min-width:0" : ""}${value === "both" ? ";" : ""}${value === "height" || value === "both" ? "min-height:0" : ""}`,
+      margin: () => `margin:${value.map(pageSide).join(" ")}`,
       hidden: () => "display:none", push: () => "margin-left:auto",
       // mygo and gpuikit draw a row of a level in the popover layer of the window, which stands over the holder already.
       level: () => `position:absolute;z-index:${LAYERS[value]}`,
@@ -11157,7 +11184,10 @@ function pagePartRulesOf(component) {
       gridRow: () => `grid-row:${value}`, gridColumn: () => `grid-column:${value}`,
       // The cursor of the gesture of the value (F1987-71.42).
       gesture: () => `cursor:${GESTURE_CURSORS[value].page}` })[key]?.() ?? rowCss[key][String(value)];
-    const modified = rowModifiers(component).map((each) => `${each.root === undefined ? "" : `${each.root} `}${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
+    const modifierSelector = (each) => `${each.root === undefined ? "" : `${each.root} `}${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}`;
+    const modified = rowModifiers(component).flatMap((each) => [`${modifierSelector(each)}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`,
+      // The items of the row under a layout key of items, as the items of a scrolled column (LAYOUT).
+      ...Object.entries(each.look).flatMap(([key, value]) => (layoutOf(key, value)?.pageItems === undefined ? [] : [`${modifierSelector(each)}>*{${layoutOf(key, value).pageItems.join(";")}}`]))]);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
     const between = look.between === undefined ? [] : [`${selector}>*+*{border-top:var(--bw) solid ${cssColor(look.between)}}`];
     // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
@@ -12441,8 +12471,8 @@ function goRow(component) {
       : `${overlayRow ? "" : "var row ui.Element\n\t"}${branches.map(([test, made], at) => `${at === 0 ? "if" : " else if"} ${test} {\n\t\trow = ${made}\n\t}`).join("")} else {\n\t\trow = ${chain}\n\t}`;
     chain = opened;
     for (const each of modified) {
-      const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : []),
-        ...(each.look.flex === "auto" ? [".Grow(1).Shrink(1)"] : []), ...(each.look.shrink === "width" || each.look.shrink === "both" ? [".MinWidth(0)"] : []), ...(each.look.shrink === "height" || each.look.shrink === "both" ? [".MinHeight(0)"] : []),
+      // The layout keys are the rows of LAYOUT, in the order of the look of the modifier.
+      const calls = [...["align", "grow", "flex", "shrink", "scroll"].flatMap((key) => layoutOf(key, each.look[key])?.go ?? []),
         ...(each.look.flow === "row" ? [".Row()"] : []), ...(each.look.flow === "wrap" ? [look.direction === "column" ? ".Row().Wrap()" : ".Wrap()"] : []),
         // Its colors draw over the background and the border of the look (F1987-6.98).
         ...(each.look.background === undefined ? [] : [`.Background(${goColor(component, each.look.background)})`]),
@@ -15718,12 +15748,10 @@ function rustRowText(component) {
   if (scrollX) calls.unshift(`.id(${JSON.stringify(component.name)})`), calls.push(".overflow_x_scroll()", `.track_scroll(&self.${scrolls[0]})`);
   else if (scrolls.length > 0) calls.unshift(`.id(${JSON.stringify(component.name)})`, ".size_full()", ".overflow_y_scroll()", `.track_scroll(&self.${scrolls[0]})`);
   // A modifier of a row draws over the look while its flag is set or its choice has its value.
-  const rustAlign = { start: "items_start", center: "items_center", end: "items_end" };
   for (const each of modified.filter((one) => one.look.align !== undefined || one.look.grow !== undefined || one.look.flex !== undefined || one.look.shrink !== undefined || one.look.scroll !== undefined
     || one.look.flow !== undefined)) {
-    const over = [...(each.look.align === undefined ? [] : [`.${rustAlign[each.look.align]}()`]), ...(each.look.grow === true ? [".flex_1()", ".min_w_0()", ".min_h_0()"] : []),
-      ...(each.look.flex === "auto" ? [".flex_auto()"] : []), ...(each.look.shrink === "width" || each.look.shrink === "both" ? [".min_w_0()"] : []), ...(each.look.shrink === "height" || each.look.shrink === "both" ? [".min_h_0()"] : []),
-      ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : []),
+    // The layout keys are the rows of LAYOUT, in the order of the look of the modifier.
+    const over = [...["align", "grow", "flex", "shrink", "scroll"].flatMap((key) => layoutOf(key, each.look[key])?.rust ?? []),
       ...((each.look.flow === "row" || each.look.flow === "wrap") && look.direction === "column" ? [".flex_row()"] : []), ...(each.look.flow === "wrap" ? [".flex_wrap()"] : [])];
     if (over.length > 0) calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
   }
@@ -15998,7 +16026,18 @@ function rustRowText(component) {
     if (look.branch !== undefined) {
       calls.push(".relative()", `.child(div().absolute().left(${rowLength(look.branch.x)}).top(-self.look.palette.bw).bottom(gpui_kit::relative(0.5)).w(${rowLength(look.branch.width)}).border_l(self.look.palette.bw).border_b(self.look.palette.bw).border_color(${rustColor(component, look.branch.color, "p")}).rounded_bl(${rowLength(look.branch.radius)}))`);
     }
-    calls.push(`.children(${source});`);
+    // The items of a row under a layout key of items stand in a box of that layout while its modifier holds (LAYOUT rustItems).
+    const itemed = modified.flatMap((each) => ["align", "grow", "flex", "shrink", "scroll"].flatMap((key) => {
+      const items = layoutOf(key, each.look[key])?.rustItems;
+      return items === undefined ? [] : [{ test: each.rust, items }];
+    }));
+    if (itemed.length === 0) calls.push(`.children(${source});`);
+    else {
+      calls.push(`.children({`, `    let held = ${itemed.length === 1 ? itemed[0].test : itemed.map((each) => `(${each.test})`).join(" || ")};`,
+        `    ${source}.into_iter().map(move |child| match held {`,
+        `        true => div().flex().flex_col()${[...new Set(itemed.flatMap((each) => each.items))].join("")}.child(child).into_any_element(),`,
+        "        false => child,", "    })", "});");
+    }
   }
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare && bareLabel === null) calls.push(calls.pop().replace(/;$/, ""));

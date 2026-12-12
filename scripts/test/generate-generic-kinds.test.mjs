@@ -86,7 +86,12 @@ test("a modifier of a row draws the alignment, the growth and the scroll on y of
   assert.match(go, /\tif align == "end" \{\n\t\trow\.AlignItems\(ui\.End\)\n\t\}/);
   assert.match(go, /\tif fill \{\n\t\trow\.Grow\(1\)/);
   assert.match(rust, /\.when\(&\*self\.align == "end", \|row\| row\.items_end\(\)\)/);
-  assert.match(rust, /\.when\(&\*self\.scroll == "y", \|row\| row\.overflow_y_scroll\(\)\)/);
+  // A scroll on y may shrink below its content and keeps its items at their size on every host (LAYOUT of generate-components.mjs, F2183).
+  assert.match(rust, /\.when\(&\*self\.scroll == "y", \|row\| \{\n\s*row\.overflow_y_scroll\(\)\.min_h_0\(\)\n\s*\}\)/);
+  assert.match(rust, /let held = &\*self\.scroll == "y";[\s\S]*?true => div\(\)\s*\.flex\(\)\s*\.flex_col\(\)\s*\.flex_shrink_0\(\)/);
+  assert.match(go, /\tif scroll == "y" \{\n\t\trow\.MinHeight\(0\)\n\t\}/);
+  assert.match(go, /\tif fill \{\n\t\trow\.Grow\(1\)\.Shrink\(1\)\.Basis\(0\)/);
+  assert.match(css, /\.spec-column\[data-scroll="y"\]>\*\{flex-shrink:0\}/);
   assert.match(page, /root\.dataset\.align = align;/);
   assert.match(css, /\.spec-column\[data-align="end"\]\{align-items:flex-end\}/);
   assert.match(css, /\.spec-column\.spec-column--fill\{flex:1 1 0;min-width:0;min-height:0\}/);

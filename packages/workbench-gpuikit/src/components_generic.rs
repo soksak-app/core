@@ -473,7 +473,9 @@ impl RenderOnce for GenericColumn {
             .when(&*self.align == "start", |row| row.items_start())
             .when(&*self.align == "center", |row| row.items_center())
             .when(&*self.align == "end", |row| row.items_end())
-            .when(&*self.scroll == "y", |row| row.overflow_y_scroll())
+            .when(&*self.scroll == "y", |row| {
+                row.overflow_y_scroll().min_h_0()
+            })
             .when(self.fill, |row| row.flex_1().min_w_0().min_h_0())
             .gap(self.look.step("u-3"))
             .when(&*self.band == "head", |row| {
@@ -505,7 +507,18 @@ impl RenderOnce for GenericColumn {
                     .pb(self.look.step("u-4"))
                     .pl(self.look.length("set-input-pad"))
             })
-            .children(self.children)
+            .children({
+                let held = &*self.scroll == "y";
+                self.children.into_iter().map(move |child| match held {
+                    true => div()
+                        .flex()
+                        .flex_col()
+                        .flex_shrink_0()
+                        .child(child)
+                        .into_any_element(),
+                    false => child,
+                })
+            })
     }
 }
 

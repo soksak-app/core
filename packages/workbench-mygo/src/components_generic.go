@@ -162,8 +162,11 @@ func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, 
 	if align == "end" {
 		row.AlignItems(ui.End)
 	}
+	if scroll == "y" {
+		row.MinHeight(0)
+	}
 	if fill {
-		row.Grow(1).Shrink(1).MinWidth(0).MinHeight(0)
+		row.Grow(1).Shrink(1).Basis(0).MinWidth(0).MinHeight(0)
 	}
 	if band == "head" {
 		row.BorderColor(s.palette.Rule).BorderWidth(0, 0, s.palette.BorderWidth, 0).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6"))
