@@ -80,6 +80,31 @@ export function textRows(lines, region, scale) {
 }
 
 /**
+ * Whether two text keys are one text that the recognition read with one different character: the same length of at least 4 and one
+ * position that differs. A key of another length, such as `멤버0` and `멤버`, is another text.
+ */
+export function sameText(a, b) {
+  const x = [...a], y = [...b];
+  if (x.length !== y.length || x.length < 4) return false;
+  return x.filter((c, i) => c !== y[i]).length <= 1;
+}
+
+/**
+ * The rows of a host with each text key that is sameText of a key of `known` and not one of them renamed to that key, so a misread
+ * character does not split one text into two rows; the row keeps the text that the host showed.
+ */
+function pairTexts(rows, known) {
+  const own = new Set(rows.map((row) => row.key));
+  return rows.map((row) => {
+    if (row.kind !== "text" || known.has(row.key)) return row;
+    const [base, number] = row.key.slice("text: ".length).split(" #");
+    const match = [...known].find((key) => key.startsWith("text: ") && !own.has(key) && sameText(key.slice("text: ".length).split(" #")[0], base)
+      && (key.split(" #")[1] ?? null) === (number ?? null));
+    return match ? { ...row, key: match } : row;
+  });
+}
+
+/**
  * The comparison of the measured hosts: `measured` maps each host to {rows: [{key, kind, box}], missing: {key: reason}}. It returns
  * {rows: [{key, kind, cells: {host: {box, differs, missing, reason}}}], findings} with one row for every key of any host; a cell
  * differs when its box and the box of the reference differ by more than `tolerance` points in x, y, w or h, and a cell is missing
@@ -90,13 +115,15 @@ export function compareHosts(measured, reference, tolerance = TOLERANCE_PT) {
   const hosts = Object.keys(measured);
   const order = [];
   const kinds = new Map();
+  const paired = {};
   for (const host of [reference, ...hosts.filter((h) => h !== reference)]) {
-    for (const row of measured[host].rows) {
+    paired[host] = { ...measured[host], rows: pairTexts(measured[host].rows, new Set(order)) };
+    for (const row of paired[host].rows) {
       if (!kinds.has(row.key)) { kinds.set(row.key, row.kind); order.push(row.key); }
     }
   }
-  const boxes = Object.fromEntries(hosts.map((host) => [host, new Map(measured[host].rows.map((row) => [row.key, row.box]))]));
-  const texts = Object.fromEntries(hosts.map((host) => [host, new Map(measured[host].rows.filter((row) => row.text !== undefined).map((row) => [row.key, row.text]))]));
+  const boxes = Object.fromEntries(hosts.map((host) => [host, new Map(paired[host].rows.map((row) => [row.key, row.box]))]));
+  const texts = Object.fromEntries(hosts.map((host) => [host, new Map(paired[host].rows.filter((row) => row.text !== undefined).map((row) => [row.key, row.text]))]));
   let findings = 0;
   const rows = order.map((key) => {
     const base = boxes[reference].get(key);
@@ -113,6 +140,9 @@ export function compareHosts(measured, reference, tolerance = TOLERANCE_PT) {
       if (differs || unmatched) findings += 1;
       cells[host] = { box, differs: differs || unmatched, missing: false, delta: base && differs ? deltaOf(box, base) : null };
       if (texts[host].has(key)) cells[host].text = texts[host].get(key);
+      if (host !== reference && texts[host].has(key) && texts[reference].has(key) && textKey(texts[host].get(key)) !== textKey(texts[reference].get(key))) {
+        cells[host].read = texts[host].get(key);
+      }
     }
     return { key, kind: kinds.get(key), cells };
   });
@@ -126,9 +156,9 @@ function deltaOf(box, base) {
 /** The markdown table of a comparison: one row per key, one column per host, the reference first; findings are marked with `!`. */
 export function markdownTable(comparison, errors = {}) {
   const hosts = [comparison.reference, ...comparison.hosts.filter((h) => h !== comparison.reference)];
-  const cell = ({ box, differs, missing, reason, delta }) => {
+  const cell = ({ box, differs, missing, reason, delta, read }) => {
     if (missing) return `! missing (${reason.replaceAll("|", "/")})`;
-    const text = `${box.x} ${box.y} ${box.w} ${box.h}`;
+    const text = `${box.x} ${box.y} ${box.w} ${box.h}${read ? ` read "${read.replaceAll("|", "/")}"` : ""}`;
     if (!differs) return text;
     const d = delta ? Object.entries(delta).map(([side, value]) => `${side}${value > 0 ? "+" : ""}${value}`).join(" ") : "no reference";
     return `! ${text} (${d})`;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { compareHosts, markdownTable, parseArguments, rectBox, textKey, textRows } from "../measure-room-hosts.mjs";
+import { compareHosts, markdownTable, parseArguments, rectBox, sameText, textKey, textRows } from "../measure-room-hosts.mjs";
 
 const box = (x, y, w, h) => ({ x, y, w, h });
 
@@ -67,6 +67,20 @@ test("the key of a text is its letters and digits, so spaces and marks that the 
   assert.equal(textKey("멤버 0"), "멤버0");
   assert.notEqual(textKey("멤버 0"), textKey("멤버"));
   assert.equal(textKey("[]"), "");
+});
+
+test("a text that the recognition reads with one other character on a host is the same row, and a text of another length is another row", () => {
+  assert.equal(sameText("대화멈추기", "대화멈주기"), true);
+  assert.equal(sameText("멤버0", "멤버"), false);
+  assert.equal(sameText("전송", "전승"), false);
+  const comparison = compareHosts({
+    tauriv2: { rows: [{ key: "text: 대화멈추기", kind: "text", text: "대화 멈추기", box: box(582.5, 126.9, 62.9, 14.6) }, { key: "text: 멤버", kind: "text", text: "멤버", box: box(779.7, 113.3, 20.9, 10.7) }] },
+    mygo: { rows: [{ key: "text: 대화멈주기", kind: "text", text: "대화 멈주기", box: box(582.4, 126.3, 63.2, 15.9) }, { key: "text: 멤버0", kind: "text", text: "멤버 0", box: box(779.7, 113.3, 31.4, 10.7) }] },
+  }, "tauriv2");
+  assert.deepEqual(comparison.rows.map((row) => row.key), ["text: 대화멈추기", "text: 멤버", "text: 멤버0"]);
+  assert.equal(comparison.rows[0].cells.mygo.read, "대화 멈주기");
+  assert.equal(comparison.rows[0].cells.mygo.differs, true);
+  assert.match(markdownTable(comparison), /\| ! 582\.4 126\.3 63\.2 15\.9 read "대화 멈주기" \(x-0\.1 y-0\.6 w\+0\.3 h\+1\.3\) \|/);
 });
 
 test("a rect of sok element rect becomes a box rounded to 0.1 point", () => {
