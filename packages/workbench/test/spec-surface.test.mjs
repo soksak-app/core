@@ -149,6 +149,16 @@ test("a format of an object value is reported once and keeps its last text", () 
   assert.deepEqual(surface.problems(), ["ui tab-1: format at /children/3/props/text value n is not a text, number, boolean or null"]);
 });
 
+test("the elements of Select and ChoiceGroup include their parts", () => {
+  const { surface } = mounted({ kind: "Column", children: [
+    { kind: "Select", expose: "probe.select", props: { options: [] } },
+    { kind: "ChoiceGroup", expose: "probe.group", props: { options: [] } },
+  ] });
+  assert.deepEqual(surface.elements(), [
+    "probe.group", "probe.group.choice", "probe.select", "probe.select.current", "probe.select.option",
+  ]);
+});
+
 test("the elements of a spec and the load of its plugin", () => {
   const { surface } = mounted();
   assert.deepEqual(surface.elements(), ["probe.go", "probe.line", "probe.text", "probe.title"]);

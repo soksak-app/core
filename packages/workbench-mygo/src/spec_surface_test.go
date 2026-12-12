@@ -750,3 +750,83 @@ func TestSpecAxisReadsFillAsSizeFillAndNullAsContent(t *testing.T) {
 		t.Fatalf("px axis = %v, want 12", got)
 	}
 }
+
+func TestSpecElementsIncludeSelectAndChoiceParts(t *testing.T) {
+	spec := json.RawMessage(`{"kind":"Column","children":[{"kind":"Select","expose":"probe.select","props":{"options":[]}},{"kind":"ChoiceGroup","expose":"probe.group","props":{"options":[]}}]}`)
+	surface, err := NewSpecSurface("probe", "tab-1", spec, sok.DefaultUICaps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"probe.group", "probe.group.choice", "probe.select", "probe.select.current", "probe.select.option"}
+	if names := surface.Elements(); !reflect.DeepEqual(names, want) {
+		t.Fatalf("elements %v, want %v", names, want)
+	}
+}
+
+type declaredSpecRoute struct{ names map[string]bool }
+
+func (r declaredSpecRoute) specDeclares(name string) bool { return r.names[name] }
+func (r declaredSpecRoute) specInvalidName(string) bool { return false }
+func (r declaredSpecRoute) specPress(string, string, any) bool { return true }
+
+func TestSpecSelectDrawsThroughBinderWithSurfaceNames(t *testing.T) {
+	surface, err := NewSpecSurface("probe", "tab-1", json.RawMessage(`{"kind":"Select","expose":"probe.select","props":{"options":[{"value":"a","label":"A"}],"now":"a"}}`), sok.DefaultUICaps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answers []string
+	surface.Offer("ui.state", json.RawMessage(`{"surface":"tab-1","revision":1,"state":{},"lists":{}}`), func(reply SpecReply, err error) {
+		if err != nil {
+			answers = append(answers, err.Error())
+		} else {
+			answers = append(answers, reply.Outcome)
+		}
+	})
+	surface.Frame()
+	if !reflect.DeepEqual(answers, []string{"applied"}) {
+		t.Fatalf("answers %v", answers)
+	}
+	s := narrowShell(t)
+	s.binder = NewBinder(NewRegistry(s.options.Declared), nil)
+	names := make(map[string]bool)
+	for _, name := range surface.Elements() {
+		names[name] = true
+	}
+	s.binder.Route(declaredSpecRoute{names: names})
+	dispatcher := NewSpecDispatcher("mygo", func(string) {}, generatedSpecKinds())
+	tester := ui.NewTester(func(c *ui.Context) {
+		dispatcher.Draw(s, c, "tab-1", surface.Tree())
+	}, 400, 400)
+	tester.Frame()
+	tester.Frame()
+	if len(tester.ElementTree()) == 0 {
+		t.Fatal("Select was not drawn")
+	}
+}
+
+func TestBinderNameFallsBackForUndeclaredSpecNamesButKeepsCorePanic(t *testing.T) {
+	declared, err := ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	binder := NewBinder(NewRegistry(declared), nil)
+	route := declaredSpecRoute{names: map[string]bool{"probe.select": true}}
+	binder.Route(route)
+	var panicked any
+	tester := ui.NewTester(func(c *ui.Context) {
+		defer func() { panicked = recover() }()
+		ui.Box(binder.Name(c, "probe.select.missing", ""))
+	}, 100, 100)
+	tester.Frame()
+	if panicked != nil {
+		t.Fatalf("plugin part name panicked: %v", panicked)
+	}
+	tester = ui.NewTester(func(c *ui.Context) {
+		defer func() { panicked = recover() }()
+		binder.Name(c, "core.unknown", "")
+	}, 100, 100)
+	tester.Frame()
+	if panicked != "element name core.unknown is not declared" {
+		t.Fatalf("core name panic %v", panicked)
+	}
+}
