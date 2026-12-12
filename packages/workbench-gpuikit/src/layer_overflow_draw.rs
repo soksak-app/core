@@ -56,7 +56,8 @@ impl Measure<'_> {
             &[run],
             None,
         );
-        f64::from(f32::from(line.width))
+        // A text element lays out at the whole points above the width of its line.
+        f64::from(f32::from(line.width.ceil()))
     }
 
     /// mono returns the width of text in the mono font of the bar.
