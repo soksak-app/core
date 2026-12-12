@@ -290,8 +290,10 @@ check-host-contracts:
 	@node scripts/test-hosts.mjs --static
 
 # Checks that each settings module draws its visible elements through a component of the component set (F1290, docs/spec/settings.md#controls).
+# It also checks that the spec surface renderers lay out no node by hand outside the generated blocks (F2183).
 check-components:
 	@node scripts/check-components.mjs
+	@node scripts/check-spec-layout.mjs
 
 # Checks that each hand parent of gpuikit adds the siblings of a layered part in the order of their LAYER (F1987-14.16).
 check-layer-order:
@@ -639,6 +641,15 @@ export PKG_CONFIG_PATH := $(CURDIR)/packages/native/build
 # through cmd.exe (docs/operations/examples.md). A value of the caller's environment does not replace it.
 export MACOSX_DEPLOYMENT_TARGET = $(MACOS_MINIMUM)
 
+
+# Builds the one layout engine of spec surfaces (packages/layout, docs/spec/spec-layout.md) for wasm32 and stages it as
+# build/layout/soksak_layout.wasm, which the page serves and mygo runs with wazero; gpuikit links the crate natively. The module is built,
+# never committed (F2183).
+.PHONY: build-layout-wasm
+build-layout-wasm: check-cargo
+	@$(CARGO) build --release --locked -p soksak-layout --lib --target wasm32-unknown-unknown
+	@mkdir -p build/layout
+	@target=$(cargo-target) && cp "$$target/wasm32-unknown-unknown/release/soksak_layout.wasm" build/layout/soksak_layout.wasm
 
 build-native:
 	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)
