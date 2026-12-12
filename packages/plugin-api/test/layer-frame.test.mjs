@@ -8,6 +8,7 @@ import test from "node:test";
 import { installLayerFrame } from "../layer-frame.js";
 import { openView, turn } from "../testing.js";
 import { UI_STYLE, designIcon } from "../ui.js";
+import { FRAMES_STYLE } from "../ui-frames-style.js";
 
 const TAB = "tab-b";
 const ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
@@ -95,7 +96,9 @@ test("the view of a layer draws the head of the layer from core.layers and core.
     assert.ok(exposed.has(name), `${name} is not exposed`);
   }
   assert.equal(exposed.get("core.layer.resize")().length, 8);
-  assert.equal(view.window.document.documentElement.style.getPropertyValue("--sok-layer-top"), "30px");
+  // The root is marked as the document of the layer frame, whose generated rule starts the body at layer-head-h, below the head.
+  assert.ok(view.window.document.documentElement.classList.contains("sok-layer"), "the root is not marked as the document of the layer frame");
+  assert.match(FRAMES_STYLE, /:root\.sok-layer body \{[^}]*top: var\(--layer-head-h\) !important;/);
   assert.deepEqual(errors, []);
   await view.close();
 });
@@ -218,7 +221,7 @@ test("the head leaves the document when the layer becomes a tab, and a tab that 
   await view.change.status("core.layers", []);
   await view.settled();
   assert.equal(headOf(view), null);
-  assert.equal(view.window.document.documentElement.style.getPropertyValue("--sok-layer-top"), "");
+  assert.equal(view.window.document.documentElement.classList.contains("sok-layer"), false, "the tab keeps the mark of the layer frame");
   assert.equal(exposed.get("core.layer.hide")().length, 0);
   await view.close();
   const other = await open({ layers: [layer({ tab: "tab-z" })] });
@@ -283,7 +286,6 @@ test("the shown overlay of the tab of a layer draws the head of the layer in its
 // The head is layer-head-h high and as wide as the window with its padding inside, so the head and its parts are border boxes, as the
 // head of a modal is at least set-card-head-h high with its padding inside (layerHead and modalHead of docs/spec/components/frames.json).
 test("the heads of a layer and of a modal are border boxes, so their padding stays inside their size", async () => {
-  const { FRAMES_STYLE } = await import("../ui-frames-style.js");
   for (const head of [".sok-layer__head", ".sok-modal__head"]) {
     const rules = [...FRAMES_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)].filter((match) => match[1].split(",\n").includes(head));
     assert.ok(rules.some((match) => /box-sizing: border-box;/.test(match[2])), `${head} is no border box`);

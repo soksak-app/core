@@ -206,3 +206,40 @@ export function kitSheetApply(root) {
   return root;
 }
 // generated:end kitSheet
+
+// generated:begin layerFrame by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the host of the frame of a layer in the document of its view: the head over the top of the window and the body of the page below it, the element sok-layer-frame over the window, in the document doc and returns it. */
+export function layerFrameElement(doc) {
+  const el = doc.createElement("sok-layer-frame");
+  el.className = "sok-layer__host";
+  return el;
+}
+
+/** Marks root, the root element of the document of a view, as the document of the frame of a layer in the document of its view: the head over the top of the window and the body of the page below it, or unmarks it while on is false, and returns root. */
+export function layerFrameApply(root, on = true) {
+  root.classList.toggle("sok-layer", on);
+  return root;
+}
+// generated:end layerFrame
+
+// generated:begin modalFrame by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the host of the frame of a modal in the document of its view: the window dimmed, the head above the card and the body of the page as the card below it, the element sok-modal-frame over the window, in the document doc and returns it. */
+export function modalFrameElement(doc) {
+  const el = doc.createElement("sok-modal-frame");
+  el.className = "sok-modal__host";
+  return el;
+}
+
+/** Marks root, the root element of the document of a view, as the document of the frame of a modal in the document of its view: the window dimmed, the head above the card and the body of the page as the card below it, or unmarks it while on is false, and returns root. */
+export function modalFrameApply(root, on = true) {
+  root.classList.toggle("sok-modal", on);
+  return root;
+}
+
+/** Sets on root the top of the body of the frame of a modal in the document of its view: the window dimmed, the head above the card and the body of the page as the card below it in px, the bottom of its head that the caller measures, or clears it for null and returns root. */
+export function modalFramePlace(root, { top = null } = {}) {
+  if (top === null) root.style.removeProperty("--sok-modal-top");
+  else root.style.setProperty("--sok-modal-top", `${top}px`);
+  return root;
+}
+// generated:end modalFrame

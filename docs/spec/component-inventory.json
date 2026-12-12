@@ -12782,6 +12782,36 @@
       ],
       "mygo": [],
       "gpuikit": []
+    },
+    {
+      "name": "layerFrame",
+      "family": "frames",
+      "summary": "the frame of a layer in the document of its view: the head over the top of the window and the body of the page below it",
+      "spec": "layerFrame",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "layerFrameElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
+      "name": "modalFrame",
+      "family": "frames",
+      "summary": "the frame of a modal in the document of its view: the window dimmed, the head above the card and the body of the page as the card below it",
+      "spec": "modalFrame",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "modalFrameElement"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
     }
   ]
 }

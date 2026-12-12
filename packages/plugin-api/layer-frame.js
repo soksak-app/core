@@ -9,7 +9,7 @@
 import { controlsActivityDotElement } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { createUi, designIcon } from "./ui.js";
-import { frameSheetElement, layerChipElement, layerChipIconElement, layerChipTitleElement, layerEdgeElement, layerEdgePlace, layerHeadElement, layerHeadPlace, layerLineElement,
+import { frameSheetElement, layerChipElement, layerFrameApply, layerFrameElement, layerChipIconElement, layerChipTitleElement, layerEdgeElement, layerEdgePlace, layerHeadElement, layerHeadPlace, layerLineElement,
   layerMoveElement, layerSlotElement } from "./ui-frames.js";
 import { FRAMES_STYLE, LAYER_HEAD_HEIGHT } from "./ui-frames-style.js";
 
@@ -32,19 +32,7 @@ const LAYER_ELEMENTS = ["core.layer.chip", "core.layer.move", "core.layer.resize
 // The edges of the frame, each named by the sides of the frame that its drag moves.
 const EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 
-const FRAME_STYLE = `
-body {
-  position: fixed !important; box-sizing: border-box !important; margin: 0 !important; width: auto !important; height: auto !important;
-  top: var(--sok-layer-top) !important; left: 0 !important; right: 0 !important; bottom: 0 !important; overflow: hidden !important;
-}
-sok-layer-frame { position: fixed; display: block; z-index: 2147483647; top: 0; left: 0; right: 0; height: 0; }
-`;
 
-// The host of the head takes no inherited style of the page of the view; the parts of the head draw from the generated rules of frames.css
-// (docs/spec/components/frames.json), which the kit carries as FRAMES_STYLE.
-const HEAD_STYLE = `
-:host { all: initial; display: block; }
-`;
 
 
 /** The text of a card: the label or title of its active tab, or its id. */
@@ -214,7 +202,7 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
   const remove = () => {
     frame?.remove();
     style?.remove();
-    doc.documentElement.style.removeProperty("--sok-layer-top");
+    layerFrameApply(doc.documentElement, false);
     frame = null;
     shadow = null;
     style = null;
@@ -222,15 +210,15 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
   };
   const mount = () => {
     style = frameSheetElement(doc);
-    style.textContent = FRAME_STYLE;
+    style.textContent = FRAMES_STYLE;
     // default: a document without a head takes the style at the start of its root element.
     (doc.head ?? doc.documentElement).prepend(style);
-    doc.documentElement.style.setProperty("--sok-layer-top", `${LAYER_HEAD_HEIGHT}px`);
-    frame = doc.createElement("sok-layer-frame");
+    layerFrameApply(doc.documentElement);
+    frame = layerFrameElement(doc);
     doc.documentElement.append(frame);
     shadow = frame.attachShadow({ mode: "open" });
     const own = frameSheetElement(doc);
-    own.textContent = `${HEAD_STYLE}\n${FRAMES_STYLE}`;
+    own.textContent = FRAMES_STYLE;
     shadow.append(own);
     const ui = createUi({ root: shadow, binder, report });
     const head = layerHeadPlace(layerHeadElement(doc));
