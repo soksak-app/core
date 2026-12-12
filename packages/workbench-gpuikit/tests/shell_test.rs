@@ -1715,6 +1715,100 @@ fn a_watch_of_a_status_of_a_spec_tab_is_forwarded_to_its_service() {
     assert_eq!(status_errors, Vec::<Value>::new());
 }
 
+/// The shared cases of the tab error and the tab notices that a service gives a mounted spec surface of its plugin
+/// (docs/spec/cases/service-tab-reports.json): `tab.error {surface, text}` and `tab.notify {surface, ...}` of the service do for the
+/// spec tab what the calls of a view do for its own tab, and a surface that is not a mounted spec surface of the plugin is refused
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+// contract: service.serves-its-spec-surfaces
+#[test]
+fn the_service_tab_report_cases() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/spec/cases/service-tab-reports.json");
+    let file: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("the case file")).expect("the case JSON");
+    for key in file.as_object().expect("the case file").keys() {
+        assert!(["description", "cases"].contains(&key.as_str()), "unknown member {key}");
+    }
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "spec", "ui": "main"}},
+        "ui": {"surfaces": {"main": {"spec": "ui/main.json", "state": {}}}},
+        "service": {"page": "service.html"}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+        }
+    }
+    model.projects = vec![shown];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    let service = ("service/main/notes", "notes");
+    let spec = "a1";
+    let mut id = 0;
+    for case in file["cases"].as_array().expect("the cases") {
+        let name = case["name"].as_str().expect("the case name");
+        for key in case.as_object().expect("a case").keys() {
+            assert!(["name", "steps", "tabError", "notice"].contains(&key.as_str()), "{name}: unknown member {key}");
+        }
+        let mut last = None;
+        for step in case["steps"].as_array().expect("the steps") {
+            let command = step["call"].as_str().expect("the call");
+            let params: Value = serde_json::from_str(&step["params"].to_string().replace("\"$spec\"", &format!("\"{spec}\"")))
+                .expect("the params");
+            id += 1;
+            let reply = call_from(&shell, cx, &host, service, id, command, params);
+            if let Some(error) = step.get("error").and_then(Value::as_str) {
+                assert_eq!(reply, Err(error.replace("<plugin>", "notes")), "{name}: {command}");
+            } else if step.get("refused") == Some(&json!(true)) {
+                assert!(reply.is_err(), "{name}: {command} replied {reply:?}, want a refusal");
+            } else if step["result"] == json!("$id") {
+                let given = reply.unwrap_or_else(|error| panic!("{name}: {command} refused: {error}"));
+                assert!(given.as_str().is_some_and(|text| !text.is_empty()), "{name}: {command} replied {given}");
+                last = Some(given);
+            } else {
+                assert_eq!(reply, Ok(step["result"].clone()), "{name}: {command}");
+            }
+        }
+        let grid = grid(&shell, cx);
+        let error = grid["cards"]
+            .as_array()
+            .expect("the cards")
+            .iter()
+            .flat_map(|card| card["tabs"].as_array().expect("the tabs").iter())
+            .find(|tab| tab["tab"] == spec)
+            .map(|tab| tab["error"].clone())
+            .expect("the spec tab in core.grid");
+        assert_eq!(error, case["tabError"], "{name}: the error of the spec tab");
+        if case["notice"].is_null() {
+            continue;
+        }
+        let (changed, _) = receiver();
+        let notices = request(&shell, cx, "status.get", json!({"name": "core.notices"}), &changed)
+            .expect("the status core.notices");
+        let entry = notices["entries"]
+            .as_array()
+            .expect("the entries")
+            .iter()
+            .find(|entry| Some(&entry["id"]) == last.as_ref())
+            .unwrap_or_else(|| panic!("{name}: no notice {last:?} in {notices}"));
+        assert_eq!(
+            json!({"kind": entry["kind"], "title": entry["title"], "tab": entry["source"]["tab"]}),
+            json!({"kind": case["notice"]["kind"], "title": case["notice"]["title"], "tab": spec}),
+            "{name}: the notice of the spec tab"
+        );
+    }
+}
+
 /// A view reports through `tab.modified` whether its tab holds changes that are not saved, which `core.grid` reports for the tab, and
 /// a value that is not true or false is refused and changes nothing ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
 #[test]
