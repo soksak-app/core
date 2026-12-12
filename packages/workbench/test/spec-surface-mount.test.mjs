@@ -42,7 +42,7 @@ test("a mounted spec surface is listed by liveMounts with its status until it is
     await mountSurface(document.querySelector("#slot"), surface, { onState: (state) => states.push(state.phase) });
     assert.deepEqual(liveMounts(), [{ surface: surfaceId, plugin: pluginId, descriptor: surface, status: { phase: "ready", error: null } }],
       "the mounted spec surface is not listed with its plugin and phase");
-    assert.deepEqual(states, ["ready"], "the drawing of the spec surface did not receive its ready state");
+    assert.deepEqual(states, ["loading", "ready"], "the drawing of the spec surface did not receive its loading and ready states");
     const before = changes;
     await disposeSurface(surfaceId);
     assert.deepEqual(liveMounts(), [], "a disposed spec surface is still listed");
