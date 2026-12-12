@@ -11804,6 +11804,12 @@ function goField(component) {
   if (bare) chain += ".FocusRing(false)";
   chain += flagStates(component).map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
+  // A field of several lines pads its lines by the line padding on each side and sets them at the line height of the chrome, as the page
+  // writes textarea padding-top, padding-bottom and line-height (F2183); its sides keep the padding of the look.
+  if (several?.padding !== undefined) {
+    const sides = paddingSides(look.padding ?? ["u-0"]).map((step) => (step === "u-0" ? "0" : goLength(step)));
+    lines.push(`\tif ${several.rows} >= 1 {`, `\t\tfield.Padding(${goLength(several.padding)}, ${sides[1]}, ${goLength(several.padding)}, ${sides[3]}).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", "")))`, "\t}");
+  }
   // An empty field of lines is as many lines high as its whole placeholder wraps into at the width of its content, up to its most rows,
   // as the page fits it (the Fit of the field, F2150.1): mygo wraps the placeholder of a text area but sizes the area by its value only.
   if (several !== undefined && placeholder !== undefined) {
