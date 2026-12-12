@@ -1818,7 +1818,7 @@ func (s *Shell) drawSetEditor(c *ui.Context, rows []settingsRow, pane settingsPa
 					if row.name != "" {
 						s.settingsSetEditorName(c, row.name)
 					} else if row.description != "" {
-						s.controlsCaption(c, row.description, false, false)
+						s.controlsCaption(c, row.description, false, false, false)
 					}
 				})
 				s.settingsSetEditorValue(c, func() {
@@ -1835,7 +1835,7 @@ func (s *Shell) drawSetEditor(c *ui.Context, rows []settingsRow, pane settingsPa
 						if len(row.controls) > 0 {
 							s.settingsPluginSections(c, controls)
 						} else if row.description != "" {
-							s.controlsCaption(c, row.description, false, false)
+							s.controlsCaption(c, row.description, false, false, false)
 						}
 						if row.adder != nil {
 							s.drawControl(c, row.adder, pane)
@@ -2587,7 +2587,7 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 			s.drawControl(c, row.login, pane)
 		})
 		for _, line := range row.detail {
-			s.controlsCaption(c, line, false, false)
+			s.controlsCaption(c, line, false, false, false)
 		}
 		if row.source != nil {
 			s.drawControl(c, row.source, pane)
@@ -2599,7 +2599,7 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 			}, true)
 		}
 		for _, line := range row.usage {
-			s.controlsCaption(c, line, false, false)
+			s.controlsCaption(c, line, false, false, false)
 		}
 		s.settingsAccountButtons(c, func() {
 			for _, item := range row.controls {
