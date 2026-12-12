@@ -442,10 +442,19 @@ fn pressing_a_status_layer_button_shows_and_hides_its_layer(app: &mut TestAppCon
     let tree = binder.tree();
     let layer_buttons: Vec<_> = tree.iter().filter(|element| element.name.starts_with("core.statusbar.layer")).collect();
     assert_eq!(layer_buttons.len(), 1, "the status bar shows the layer button: {:?}", tree.iter().map(|element| &element.name).collect::<Vec<_>>());
-    press(&shell, cx, "core.statusbar.layer");
-    assert_eq!(layers(&shell, cx)[0]["shown"], false, "pressing a shown layer hides it");
-    press(&shell, cx, "core.statusbar.layer");
-    assert_eq!(layers(&shell, cx)[0]["shown"], true, "pressing a hidden layer shows it");
+    for _ in 0..2 {
+        let button = binder.tree().into_iter().find(|element| element.name.starts_with("core.statusbar.layer")).expect("the layer button");
+        let press = button.press.expect("the layer button has a press handler");
+        cx.update(|window, cx| press(window, cx));
+        redraw(cx);
+        assert_eq!(layers(&shell, cx)[0]["shown"], false, "pressing the shown layer hides it");
+        break;
+    }
+    let button = binder.tree().into_iter().find(|element| element.name.starts_with("core.statusbar.layer")).expect("the hidden layer button");
+    let press = button.press.expect("the layer button has a press handler");
+    cx.update(|window, cx| press(window, cx));
+    redraw(cx);
+    assert_eq!(layers(&shell, cx)[0]["shown"], true, "pressing the hidden layer shows it");
 }
 
 #[gpui_kit::test]
