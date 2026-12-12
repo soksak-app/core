@@ -6700,7 +6700,7 @@ const FEATURE_LINKS = [
   {
     id: "F1241",
     implementation: [
-      { file: "scripts/test/shortcut-table.test.mjs", symbol: "const codePattern = /\\.code\\s*[!=]==?\\s*[\"']Key([A-Za-z])[\"']/g;" },
+      { file: "scripts/test/shortcut-table.test.mjs", symbol: "const codePattern = /\\b(?:e|event|\\w*Event)\\.code\\s*[!=]==?\\s*[\"']Key([A-Za-z])[\"']/g;" },
     ],
     tests: [
       { file: "scripts/test/shortcut-table.test.mjs", id: "a code comparison of a letter key is the key of that letter" },
