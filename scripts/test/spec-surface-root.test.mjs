@@ -23,3 +23,14 @@ test("the root of a spec surface fills its slot on the page, mygo and gpuikit (F
   assert.match(block(read("packages/workbench-mygo/src/components_cards.go"), "cardSpecSurface"), /ui\.Column\(c\)\.FillHeight\(\)\.FillWidth\(\)\.Children\(children\)/);
   assert.match(block(read("packages/workbench-gpuikit/src/components_cards.rs"), "cardSpecSurface"), /\.flex_col\(\)\s*\.h_full\(\)\s*\.w_full\(\)/);
 });
+
+// The generic TextArea fills the width of its row on every host (F2177): the composer of the room design v19 draws its input `flex:1` beside
+// the send button (Main.dc.html `.composer textarea`, 373 of 447 points), and mygo drew it as wide as its hint (r12: 220 points, the hint
+// broken into two lines).
+test("the generic TextArea fills the width of its row on the page, mygo and gpuikit (F2177)", () => {
+  const spec = JSON.parse(read("docs/spec/components/generic.json")).components.find((each) => each.name === "genericTextArea");
+  assert.equal(spec.look.width, "fill");
+  assert.match(block(read("packages/workbench/app.css"), "genericTextArea"), /\.spec-textarea\{[^}]*width:var\(--fill\);min-width:0/);
+  assert.match(block(read("packages/workbench-mygo/src/components_generic.go"), "genericTextArea"), /\.FillWidth\(\)/);
+  assert.match(block(read("packages/workbench-gpuikit/src/components_generic.rs"), "genericTextArea"), /\.w_full\(\)\s*\.min_w_0\(\)/);
+});
