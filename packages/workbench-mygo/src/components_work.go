@@ -102,8 +102,7 @@ func (s *Shell) drawEmptyState(c *ui.Context, id string) {
 			button := s.cardButton(c, "core.card.empty-add", "core.card.empty-add", state.Action, id, title, "", cardParam{Card: id}, !state.Enabled, false, false).Shrink(0)
 			s.anchored("core.card.empty-add/"+id, button)
 		})
-		ui.Text(c, state.Line).FillWidth().Shrink(0).PaddingX(s.metrics.space3).TextAlign(ui.Center).LineHeight(s.metrics.lineHeight).
-			Margin(0, 0, s.textBody(), 0).FontSize(s.textBody()).TextColor(s.palette.Muted)
+		s.workEmptyLine(c, state.Line)
 	}).Fill()
 }
 
@@ -132,7 +131,7 @@ func (s *Shell) workPlaceholderLine(c *ui.Context, text string) {
 // when there is one (button is nil without an action). The line is a paragraph with the margin of one line under it, as the page has.
 func (s *Shell) drawPlaceholder(c *ui.Context, line string, button func()) {
 	s.workPlaceholder(c, func() {
-		ui.Text(c, line).Margin(0, 0, s.textBody(), 0).LineHeight(s.metrics.lineHeight).FontSize(s.textBody()).TextColor(s.palette.Muted)
+		s.workPlaceholderLine(c, line)
 		if button != nil {
 			button()
 		}

@@ -2291,8 +2291,9 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-text-size-setting.test.mjs", id: "mygo draws the size setting as the body text size, Shrink(0) and TextAlign(ui.Center)" },
       { file: "scripts/test/generate-text-size-setting.test.mjs", id: "gpuikit draws the size setting as the size of the look, flex_none and text_center" },
       { file: "scripts/test/coverage-native-loose.test.mjs", id: "the gpuikit work file draws no loose native drawing (F1987-70.13)" },
+      { file: "scripts/test/coverage-native-loose.test.mjs", id: "mygo workbench has no loose native drawing calls" },
     ],
-    expected: "A text part takes the size setting size as its text size and as a margin side, fixed and textAlign center: the page writes var(--size), flex:0 0 auto and text-align:center, mygo s.textBody(), Shrink(0) and TextAlign(ui.Center), gpuikit px(self.look.size), flex_none and text_center; the reason line of the work placeholder and the line of the empty state are the generated workPlaceholderLine and workEmptyLine, and components_work.rs of gpuikit holds no loose native drawing.",
+    expected: "A text part takes the size setting size as its text size and as a margin side, fixed and textAlign center: the page writes var(--size), flex:0 0 auto and text-align:center, mygo s.textBody(), Shrink(0) and TextAlign(ui.Center), gpuikit px(self.look.size), flex_none and text_center; the reason line of the work placeholder and the line of the empty state are the generated workPlaceholderLine and workEmptyLine, and components_work.rs of gpuikit holds no loose native drawing; drawPlaceholder and drawEmptyState of mygo call workPlaceholderLine and workEmptyLine.",
     levels: ["unit"],
   },
   {
