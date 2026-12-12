@@ -40,5 +40,5 @@ test("mygo and gpuikit draw the icon of the item at the metric of its look", () 
   assert.ok(go.includes("ui.Icon(c, s.designIcon(option.Icon)).Size(float32(s.options.Declared.ChromeNumber(\"set-menu-icon\", \"px\")), float32(s.options.Declared.ChromeNumber(\"set-menu-icon\", \"px\"))).Shrink(0)")
     || /ui\.Icon\(c, s\.designIcon\(option\.Icon\)\)\.Size\(s\.metrics\.setMenuIcon, s\.metrics\.setMenuIcon\)\.Shrink\(0\)/.test(go), go);
   const rust = write("gpuikit", "rust")(read(segmented("set-menu-icon")));
-  assert.ok(rust.includes('radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))'), rust);
+  assert.ok(rust.includes('radio.child(Icon::new(icon, d.length("set-menu-icon")).text_color(ink))'), rust);
 });

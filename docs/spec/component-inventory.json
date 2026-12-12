@@ -642,6 +642,64 @@
       ]
     },
     {
+      "name": "noticeGroups",
+      "family": "notice",
+      "summary": "column that holds groups of notice entries",
+      "spec": "noticeGroups",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".notice-center__groups"
+        },
+        {
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "noticeGroupsElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_notice.go",
+          "symbol": "noticeGroups"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_notice.rs",
+          "symbol": "NoticeGroups"
+        }
+      ]
+    },
+    {
+      "name": "noticeGroup",
+      "family": "notice",
+      "summary": "group frame of notice center entries",
+      "spec": "noticeGroup",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".notice-center__group"
+        },
+        {
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "noticeGroupElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_notice.go",
+          "symbol": "noticeGroup"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_notice.rs",
+          "symbol": "NoticeGroup"
+        }
+      ]
+    },
+    {
       "name": "noticeGroupName",
       "family": "notice",
       "summary": "name text of a group",
@@ -1991,6 +2049,10 @@
         {
           "file": "packages/workbench/components-card.js",
           "symbol": "cardFrameApply"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardFrameElement"
         }
       ],
       "mygo": [
@@ -2043,6 +2105,10 @@
         {
           "file": "packages/workbench/components-card.js",
           "symbol": "cardHeadApply"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardHeadElement"
         }
       ],
       "mygo": [
@@ -2529,6 +2595,10 @@
         {
           "file": "packages/workbench/components-card.js",
           "symbol": "groupCardApply"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "groupCardElement"
         },
         {
           "file": "packages/workbench/components-card.js",
@@ -3074,6 +3144,10 @@
         {
           "file": "packages/workbench/components-sidebar.js",
           "symbol": "sidebarWindowApply"
+        },
+        {
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarWindowElement"
         }
       ],
       "mygo": [
@@ -4455,6 +4529,46 @@
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "DialogBackdrop"
+        }
+      ]
+    },
+    {
+      "name": "tooltipFrame",
+      "family": "menu",
+      "summary": "The frame of the tooltip of an element, the floating surface of the design (.set-pop) around its text: gpuikit draws it in its Tooltip, and the page and mygo draw it as the spec kind tooltipFrame of a spec surface.",
+      "spec": "tooltipFrame",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 858,
+          "selector": ".set-pop"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 212,
+          "selector": ".c-pop"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".tooltip-frame"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "tooltipFrameElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "tooltipFrame"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "TooltipFrame"
         }
       ]
     },

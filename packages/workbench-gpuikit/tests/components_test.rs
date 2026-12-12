@@ -265,9 +265,8 @@ fn the_icon_source_serves_a_head_icon_with_its_half_and_the_filled_tool_menu_ico
             .to_string(),
         "icons/head/x/card-more.svg: workbench.json declares no icon stroke x"
     );
-    let color = gpui_kit::rgba(0x000000ff);
     assert_eq!(
-        Icon::new("card-split-x", px(14.), color)
+        Icon::new("card-split-x", px(14.))
             .head("icon")
             .path(),
         "icons/head/icon/card-split-x.svg"

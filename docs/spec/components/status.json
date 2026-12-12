@@ -444,7 +444,8 @@
         "stroke": "activity",
         "size": "activity-icon-em",
         "gap": "activity-gap-em",
-        "color": "muted"
+        "color": "muted",
+        "layout": "inline-grid"
       },
       "modifiers": [
         {

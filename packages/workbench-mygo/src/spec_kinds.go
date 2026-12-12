@@ -537,6 +537,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["topLayerSheet"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.topLayerSheet(c, children)
 	}
+	kinds["tooltipFrame"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.tooltipFrame(c, specText(n, "text"), children)
+	}
 	kinds["noticeHeading"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeHeading(c, n.Expose, specText(n, "text"))
 	}
@@ -623,6 +626,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["noticeSpacer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		noticeSpacer(c)
+	}
+	kinds["noticeGroups"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeGroups(c, children)
 	}
 	kinds["noticeGroup"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeGroup(c, children)
@@ -1193,6 +1199,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["pickerGroup"] = []SpecProp{{Name: "plane", Kind: "svg", Required: true}, {Name: "label", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}
 	props["pickerItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}, {Name: "mark", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}
 	props["topLayerCopy"] = []SpecProp{{Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}, {Name: "width", Kind: "length", Required: true}, {Name: "height", Kind: "length", Required: true}, {Name: "markup", Kind: "text", Required: true}, {Name: "classes", Kind: "text", Required: true}}
+	props["tooltipFrame"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeHeading"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticePanel"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "below", Kind: "length", Required: true}, {Name: "room", Kind: "length", Required: true}}
 	props["noticeGroupName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

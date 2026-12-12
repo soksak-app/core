@@ -1460,6 +1460,69 @@
           "tag": "style"
         }
       }
+    },
+    {
+      "name": "tooltipFrame",
+      "family": "menu",
+      "summary": "the frame of the tooltip of an element, the floating surface of the design (.set-pop) around the text of the tooltip: one line for each line of the text in fg at the small text size, inside the padding u-2 above and below and u-4 at the sides",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "text",
+            "text": "text",
+            "look": {
+              "scale": "text-small-at-base",
+              "line": "line-height-tight",
+              "wrap": "none",
+              "color": "fg"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "padding": [
+          "u-2",
+          "u-4",
+          "u-2",
+          "u-4"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-pop-r",
+        "shadow": "set-pop-shadow"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "tooltip-frame"
+        }
+      }
     }
   ]
 }

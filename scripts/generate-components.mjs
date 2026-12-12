@@ -120,7 +120,7 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "margin", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
 // The looks of a row of a frame of a view, the head of a layer and the frame of a modal (F1987-71.41): corners, the radius of each corner
 // (top-left, top-right, bottom-right, bottom-left, as the CSS shorthand and mygo Radius read them); gesture, the cursor of the gesture that the
 // caller binds on the row; drag, a row whose pointer its caller follows, which picks no text and does not scroll on touch; contents, a slot
@@ -298,7 +298,7 @@ const BODY_LOOK_KEYS = Object.freeze(["fill", "color", "text", "padding", "layer
 // chrome z-index, as the rail outline that joins the focused card with its window sidebars (F1987-32.12).
 const OUTLINE_LOOK_KEYS = Object.freeze(["color", "layer"]);
 // The look of an icon part: the declared icon, its named stroke, its size and its color.
-const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color"]);
+const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color", "layout"]);
 // A handle is the name of a holder, a button that fills the room of the holder outside its controls and carries its gestures: a press, a
 // double press and a drag, as the name of a group card in its header (F1987-8.36).
 // A border draws the edge of the box that holds it, which its caller places and sizes, as the line around the stage (F1987-8.35).
@@ -435,7 +435,7 @@ const headingTag = (component) => {
   const tag = component.targets?.page?.tag;
   return typeof tag === "string" && /^h[1-6]$/.test(tag) ? Number(tag.slice(1)) : undefined;
 };
-const PAGE_TAGS = Object.freeze(["span", "strong", "h1", "h2", "h3", "h4", "h5", "h6", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "aside", "style"]);
+const PAGE_TAGS = Object.freeze(["span", "strong", "h1", "h2", "h3", "h4", "h5", "h6", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "article", "aside", "style"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -3155,6 +3155,9 @@ export function readSpec(spec, declaration) {
         share("gap", component.look.gap);
       } else metric(name, "size", size, "the look");
       color("the look", component.look.color);
+      if (component.look.layout !== undefined && !["inline-flex", "inline-grid"].includes(component.look.layout)) {
+        refuse(name, `layout ${component.look.layout} is not inline-flex or inline-grid`);
+      }
       if (component.states.length > 0) refuse(name, "an icon has no state");
       // A modifier of the choice of a table colors the icon of a value, as the token of the kind of a notice (F1987-12.18).
       for (const modifier of component.modifiers ?? []) {
@@ -3810,7 +3813,7 @@ export function readSpec(spec, declaration) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
-      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
+      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" || kind === "frame" || kind === "head" || kind === "group" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
         ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow", "fill"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused", "identity"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : []), ...(kind === "icon" && component.element !== null ? ["holders"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
@@ -5519,7 +5522,7 @@ function rustMark(component) {
     lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
   }
   lines.push(`        let size = ${rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`)};`,
-    `        let icon = crate::components::Icon::new(self.${icon}.clone(), size, color).drawn(${JSON.stringify(stroke)});`);
+    `        let icon = crate::components::Icon::new(self.${icon}.clone(), size).text_color(color).drawn(${JSON.stringify(stroke)});`);
   if (element !== null) {
     // A named mark draws its icon, turning or still, and wraps it in the Bound of its name while it has one.
     lines.push(...(turn === undefined ? ["        let mark = div().flex_none().child(icon).into_any_element();"] : [
@@ -6916,6 +6919,14 @@ function rustBox(component) {
 
 function pageHeadFactory(component) {
   return [
+    `/** Creates the ${component.targets.page.tag ?? "div"} of ${component.summary} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const root = doc.createElement(${JSON.stringify(component.targets.page.tag ?? "div")});`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  root.append(${component.parts.dot}Element(doc));`,
+    "  return root;",
+    "}",
+    "",
     `/** Sets the class of root to ${component.summary}, puts the dot ${component.parts.dot} first in it, and returns root; its caller names it. */`,
     `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
@@ -7016,7 +7027,6 @@ function pageGroupFactory(component) {
   const { page } = component.targets;
   return [
     `/**`,
-    ` * The colors of ${component.summary} whose members stand on level, from the tokens of its theme and mode (colors), whether the cards share`,
     ` * one line (seam) and the chrome value ${look.body.fade} (fade): head is ${look.head}; line is ${look.line.gap} with a gap and ${look.line.seam} at the seam;`,
     ` * body is ${look.body.of} mixed into ${look.body.into} by fade to the power of level, each channel rounded; frame is ${look.owned} for a group`,
     ` * that a plugin owns (owned) and ${look.frame} otherwise (docs/spec/cases/group-look.json).`,
@@ -7031,6 +7041,13 @@ function pageGroupFactory(component) {
     "    body: `#${a.map((c, i) => Math.round(c * share + b[i] * (1 - share)).toString(16).padStart(2, \"0\")).join(\"\")}`,",
     `    frame: owned ? colors[${JSON.stringify(look.owned)}] : colors[${JSON.stringify(look.frame)}],`,
     "  };",
+    "}",
+    "",
+    `/** Creates the ${page.tag ?? "div"} of ${component.summary} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const root = doc.createElement(${JSON.stringify(page.tag ?? "div")});`,
+    `  root.className = ${JSON.stringify(page.class)};`,
+    "  return root;",
     "}",
     "",
     `/** Sets the class of root to ${component.summary}, and returns root; its caller binds it and adds its header. */`,
@@ -7729,6 +7746,13 @@ function rustTab(component) {
 /** Sets the class of root, a content card, and returns root; its caller binds the card and sets its focus flag. */
 function pageFrameFactory(component) {
   return [
+    `/** Creates the ${component.targets.page.tag ?? "div"} of ${component.summary} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const root = doc.createElement(${JSON.stringify(component.targets.page.tag ?? "div")});`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+    "",
     `/** Sets the class of root to ${component.summary}, and returns root; its caller sets data-${component.targets.page.focused} while the card has the focus. */`,
     `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
@@ -9745,7 +9769,7 @@ function pageIconPartRules(component) {
   // the gap of its look to the name after it (F1987-34.37).
   if (component.parts.text !== undefined) {
     const holders = Object.entries(component.targets.page.holders ?? {});
-    return [`${selector}{display:inline-flex;flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
+    return [`${selector}{display:${component.look.layout ?? "inline-flex"};flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
       `${selector} > svg{width:var(--fill);height:var(--fill)}`,
       ...holders.map(([holder, { text, gap }]) => `.${holder} ${selector}{--activity-text:var(--${text});--activity-holder-gap:var(--${gap})}`),
       ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`)].join("\n");
@@ -13963,7 +13987,7 @@ function rustRadios(component) {
   }
   lines.push(
     "                .when_some(option.icon, |radio, icon| {",
-    `                    radio.child(Icon::new(icon, d.length(${JSON.stringify(itemLook.icon ?? "set-menu-icon")}), ink))`,
+    `                    radio.child(Icon::new(icon, d.length(${JSON.stringify(itemLook.icon ?? "set-menu-icon")})).text_color(ink))`,
     "                })",
     "                .child(",
     "                    div()",
@@ -14030,7 +14054,7 @@ function rustSelect(component) {
   const sideCalls = (padding) => paddingSides(padding ?? ["u-0"]).flatMap((side, at) => (side === "u-0" ? [] : [`.${["pt", "pr", "pb", "pl"][at]}(${length(side)})`]));
   const listPadding = paddingSides(listLook.padding ?? ["u-0"]);
   const listSides = listPadding.every((side) => side === listPadding[0]) ? (listPadding[0] === "u-0" ? [] : [`.p(${length(listPadding[0])})`]) : sideCalls(listLook.padding);
-  const icon = (part, ink) => `Icon::new(${JSON.stringify(part.icon)}, ${length(part.size)}, ${ink}).drawn(${JSON.stringify(part.stroke)})`;
+  const icon = (part, ink) => `Icon::new(${JSON.stringify(part.icon)}, ${length(part.size)}).text_color(${ink}).drawn(${JSON.stringify(part.stroke)})`;
   const font = (value) => (value === undefined ? [] : [`.stack_font(&FontStack::declared(d.token(${JSON.stringify(value)})))`]);
   const { gap: hintGap, ...hintText } = item.hint ?? {};
   const shadow = listLook.shadow;
@@ -14353,7 +14377,7 @@ function rustSelect(component) {
     `                            .w(${length(item.check.size)})`,
     "                            .when(on, |mark| {",
     "                                mark.child(",
-    `                                    Icon::new(${JSON.stringify(item.check.icon)}, ${length(item.check.size)}, ${color(item.check.color)})`,
+    `                                    Icon::new(${JSON.stringify(item.check.icon)}, ${length(item.check.size)}).text_color(${color(item.check.color)})`,
     `                                        .drawn(${JSON.stringify(item.check.stroke)}),`,
     "                                )",
     "                            }),",
@@ -15069,7 +15093,7 @@ function rustIconComponent(component) {
     if (hover.look.background !== undefined) lines.push(...rustLetLines("background", rustColor(component, hover.look.background)));
   }
   if (!scaled) lines.push(`        let size = ${length(icon.size)};`,
-    `        let icon = crate::components::Icon::new(self.${component.parts.icon}, size, color).${icon.half === undefined ? "drawn" : "head"}(${JSON.stringify(icon.stroke)});`);
+    `        let icon = crate::components::Icon::new(self.${component.parts.icon}, size).text_color(color).${icon.half === undefined ? "drawn" : "head"}(${JSON.stringify(icon.stroke)});`);
   lines.push(
     // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
     ...rustAccessibleLines(component, "button", `self.${text.name}.clone()`, ["            .track_focus(&focus)", "            .cursor_pointer()",
@@ -15206,12 +15230,10 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
   if (child.kind === "icon") {
     const size = rustLength(child.look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
     const tint = child.look.color === undefined ? fill : rustColor(component, child.look.color);
-    const args = [`self.${child.icon}.clone()`, size, tint];
-    const icon = `crate::components::Icon::new(${args.join(", ")})`;
-    const calls = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...tail];
-    if (indent + `${icon}${calls.join("")}`.length <= 100 && (calls.length < 2 || `${icon}${calls.join("")}`.length <= 60)) return [`${icon}${calls.join("")}`];
-    if (indent + icon.length <= 100) return [icon, ...calls.map((call) => `    ${call}`)];
-    return ["crate::components::Icon::new(", ...args.map((arg) => `    ${arg},`), ")", ...calls];
+    // The icon takes the color of its look from the block, as the Icon of components.rs draws no color of its own (F1987-70.10).
+    const icon = `crate::components::Icon::new(self.${child.icon}.clone(), ${size})`;
+    const calls = [`.text_color(${tint})`, `.drawn(${JSON.stringify(child.look.stroke)})`, ...tail];
+    return [icon, ...calls.map((call) => `    ${call}`)];
   }
   if (child.kind === "svg") {
     const size = rustLength(child.look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
@@ -16240,7 +16262,7 @@ function rustNamedIcon(component) {
     "        let id = ElementId::Name(format!(\"{}/{}\", self.name, self.key).into());",
     `        let image = crate::components::accessible(div().id(id), "img", self.${label}.clone())`,
     `            .tipped(self.${label}, self.look)`,
-    `            .child(Icon::new(icon, size, color).drawn(${JSON.stringify(stroke)}));`,
+    `            .child(Icon::new(icon, size).text_color(color).drawn(${JSON.stringify(stroke)}));`,
     "        Bound::new(self.binder, self.name, image).role(\"img\")",
     "    }",
     "}",
@@ -16273,7 +16295,7 @@ function rustIconPart(component) {
       "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
       `        let size = ${length};`,
       `        let color = ${rustColor(component, color)};`,
-      "        let icon = crate::components::Icon::new(self.icon, size, color);",
+      "        let icon = crate::components::Icon::new(self.icon, size).text_color(color);",
       `        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`,
       "    }",
       "}",
@@ -16316,7 +16338,7 @@ function rustIconPart(component) {
       "        };",
       `        let ${overLooks(component).length > 0 ? "mut " : ""}color = ${rustColor(component, color)};`,
       ...overLooks(component).flatMap((each) => [`        if ${each.rust} {`, `            color = ${rustColor(component, each.look.color)};`, "        }"]),
-      "        let icon = crate::components::Icon::new(icon, size, color);",
+      "        let icon = crate::components::Icon::new(icon, size).text_color(color);",
       ...(turn === undefined ? [] : [
         `        if &*self.${field} == ${JSON.stringify(turn.value)} && !self.reduce_motion {`,
         "            use gpui_kit::AnimationExt as _;",
@@ -16347,7 +16369,7 @@ function rustIconPart(component) {
       "}",
     ].join("\n");
   }
-  const made = `crate::components::Icon::new(${JSON.stringify(icon)}, size, color)`;
+  const made = `crate::components::Icon::new(${JSON.stringify(icon)}, size).text_color(color)`;
   return [
     ...rustDoc("", `${type} is ${component.summary}.`),
     "#[derive(IntoElement)]",
@@ -16366,8 +16388,7 @@ function rustIconPart(component) {
     `        let size = ${length};`,
     `        let color = ${rustColor(component, color)};`,
     // rustfmt breaks the arguments of the Icon over their own lines while the call reaches the 100 columns of a line.
-    ...(`        let icon = ${made};`.length <= 100 ? [`        let icon = ${made};`]
-      : ["        let icon = crate::components::Icon::new(", `            ${JSON.stringify(icon)},`, "            size,", "            color,", "        );"]),
+    `        let icon = ${made};`,
     `        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`,
     "    }",
     "}",
@@ -16843,10 +16864,9 @@ function rustTextComponent(component) {
       const end = at === childrenOf(component).length - 1 ? ";" : "";
       if (child.kind === "icon" && optionalIcon(component, child)) {
         const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
-        const icon = `crate::components::Icon::new(${child.icon}, ${size}, color).drawn(${JSON.stringify(child.look.stroke)})`;
-        const one = `                button.child(${icon})`;
-        // The child is one line while it fits; else the chain breaks its Icon over the lines of its arguments, as the formatter does.
-        const drawn = one.length <= 100 ? [one] : ["                button.child(", "                    crate::components::Icon::new(", ...[child.icon, size, "color"].map((arg) => `                        ${arg},`), "                    )", `                    .drawn(${JSON.stringify(child.look.stroke)}),`, "                )"];
+        const icon = `crate::components::Icon::new(${child.icon}, ${size}).text_color(color).drawn(${JSON.stringify(child.look.stroke)})`;
+        // The formatter lays the child out over its lines.
+        const drawn = [`                button.child(${icon})`];
         lines.push(`            .when_some(self.${child.icon}.clone(), |button, ${child.icon}| {`, ...drawn, `            })${end}`);
         return;
       }
@@ -16856,21 +16876,14 @@ function rustTextComponent(component) {
         const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
         // An icon of a color of its own draws in it, and an icon that turns turns by its angle while its flag is set (F1987-8.84).
         const tint = child.look.color === undefined ? "color" : rustColor(component, child.look.color);
-        const icon = `crate::components::Icon::new(self.${child.icon}.clone(), ${size}, ${tint})`;
-        // The hover color of the part colors the icon by the hover of the group of the part (F1987-7.38).
-        const grouped = hoverColor === undefined ? [] : [`.group_hover(${JSON.stringify(component.name)}, icon_hover)`];
+        const icon = `crate::components::Icon::new(self.${child.icon}.clone(), ${size})`;
+        // The hover color of the part colors the icon by the hover of the group of the part (F1987-7.38); the block writes both colors,
+        // as the Icon of components.rs draws no color of its own (F1987-70.10).
+        const grouped = hoverColor === undefined ? [] : [`.when_some(icon_hover, |icon, hover| icon.group_hover(${JSON.stringify(component.name)}, move |style| style.text_color(hover)))`];
         const turned = child.look.turn === undefined ? [] : [`.turned(self.${flagOf(component, child.look.turn.state).name}, ${child.look.turn.angle}.)`];
-        const drawn = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped, ...turned].join("");
-        // rustfmt breaks the arguments of the Icon over their own lines while the call reaches the 100 columns of a line.
-        const args = [`self.${child.icon}.clone()`, size, tint];
-        if (`            .child(${icon}${drawn})${end}`.length <= 100) lines.push(`            .child(${icon}${drawn})${end}`);
-        else if (`                ${icon}${drawn},`.length <= 100) lines.push("            .child(", `                ${icon}${drawn},`, `            )${end}`);
-        else if (`                ${icon}`.length < 100) lines.push("            .child(", `                ${icon}`, `                    ${drawn},`, `            )${end}`);
-        else {
-          const calls = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped, ...turned];
-          lines.push("            .child(", "                crate::components::Icon::new(", ...args.map((arg) => `                    ${arg},`), "                )",
-            ...calls.map((call, index) => `                ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
-        }
+        const calls = [`.text_color(${tint})`, `.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped, ...turned];
+        // rustfmt lays the chain out over its lines.
+        lines.push("            .child(", `                ${icon}`, ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
         return;
       }
       if (child.kind === "svg") {

@@ -243,7 +243,13 @@
       "look": {
         "scale": "text-small-at-base",
         "wrap": "wrap",
-        "color": "fg2"
+        "color": "fg2",
+        "margin": [
+          "notice-meta-top",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
       },
       "states": [],
       "behaviors": [],
@@ -1173,6 +1179,34 @@
       }
     },
     {
+      "name": "noticeGroups",
+      "family": "notice",
+      "summary": "the column of groups of entries in the notice center",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__groups"
+        }
+      }
+    },
+    {
       "name": "noticeGroup",
       "family": "notice",
       "summary": "a group of the notice center: its label row above its entries",
@@ -1196,7 +1230,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__group"
+          "class": "notice-center__group",
+          "tag": "section"
         }
       }
     },

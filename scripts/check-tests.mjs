@@ -431,6 +431,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2160",
+    implementation: [
+      { file: "packages/workbench/dormant-surface.js", symbol: "return isLayerTab(tab) ? 20 : 10;" },
+      { file: "packages/workbench/index.html", symbol: "layer: dormantSurfaceLayer(tab)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/placement-retained-views.test.mjs", id: "a mounted active tab held as dormant gets its slot layer before host placement" },
+      { file: "packages/workbench/test/dormant-surface.test.mjs", id: "a dormant surface keeps the layer of its future card or layer seat" },
+    ],
+    expected: "A retained dormant view carries its future seat layer, 10 for a tab or section and 20 for a layer tab, so a page-host surface sync never receives invalid layer 0; when the active tab is slotted, its placement uses layer 10 and the card renders the selected tab.",
+    levels: ["unit"],
+  },
+  {
     id: "F2082",
     implementation: [
       { file: "packages/workbench-mygo/src/tab_notifications.go", symbol: "func (s *Shell) pageNotify(plugin string, raw json.RawMessage) (any, error) {" },
@@ -10413,6 +10426,8 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/host/go/src/view_join_test.go", id: "TestAReplacedRootOfATransactionThatInputEndedJoinsNothingAndDoesNotFailTheCommit" },
       { file: "packages/workbench/test/placement-retained-views.test.mjs", id: "a host placement retains mounted dormant views and excludes cold dormant views" },
+      { file: "packages/workbench/test/placement-retained-views.test.mjs", id: "a mounted active tab held as dormant gets its slot layer before host placement" },
+      { file: "packages/workbench/test/dormant-surface.test.mjs", id: "a dormant surface keeps the layer of its future card or layer seat" },
       { file: "packages/workbench/test/keyboard.test.mjs", id: "the page answers each placement and each responder move to the keyboard" },
       { file: "packages/workbench-mygo/tests/sidecar_sessions_test.go", id: "TestARemovalAnswersAfterTheRetainOfTheSessionsOfTheRemovedProject" },
       { file: "e2e/view-surfaces.test.mjs", id: "a split while the sidecar service is stopped waits for its raster and leaves the next fixture and splits usable" },

@@ -880,7 +880,9 @@ impl RenderOnce for CardSurfaceMark {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let color = self.look.palette.muted;
         let size = declarations().length("spinner");
-        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("spinner");
+        let icon = crate::components::Icon::new(self.icon.clone(), size)
+            .text_color(color)
+            .drawn("spinner");
         if !self.turning || crate::components::reduce_motion(window, cx) {
             return div().flex_none().child(icon).into_any_element();
         }
@@ -3685,8 +3687,8 @@ impl LayerChipGhost {
                 crate::components::Icon::new(
                     self.grip.clone(),
                     declarations().length("set-text-help"),
-                    self.look.palette.muted,
                 )
+                .text_color(self.look.palette.muted)
                 .drawn("design"),
             )
             .child(
@@ -4511,7 +4513,9 @@ impl RenderOnce for CardHeadButton {
             crate::components::transparent(),
         );
         let size = self.look.length("card-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).head("icon");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .head("icon");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .aria_toggled(crate::components::toggled(self.pressed))
             .aria_disabled(self.disabled)

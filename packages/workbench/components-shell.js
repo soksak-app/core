@@ -580,3 +580,20 @@ export function topLayerSheetApply(root) {
   return root;
 }
 // generated:end topLayerSheet
+// generated:begin tooltipFrame by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of the frame of the tooltip of an element, the floating surface of the design (.set-pop) around the text of the tooltip: one line for each line of the text in fg at the small text size, inside the padding u-2 above and below and u-4 at the sides in the document doc and returns it. */
+export function tooltipFrameElement(doc, { text, children = [] } = {}) {
+  return tooltipFrameApply(doc.createElement("div"), { text, children });
+}
+
+/** Sets the class and the attributes of tooltipFrame on root, an element that the caller holds, and returns root. */
+export function tooltipFrameApply(root, { text, children = [] } = {}) {
+  root.className = "tooltip-frame";
+  const doc = root.ownerDocument;
+  const textEl = doc.createElement("span");
+  textEl.className = "tooltip-frame__text";
+  textEl.textContent = text;
+  root.append(textEl, ...children);
+  return root;
+}
+// generated:end tooltipFrame

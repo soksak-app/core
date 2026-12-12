@@ -1933,7 +1933,7 @@ impl RenderOnce for ControlsSegmented {
                         }])
                 })
                 .when_some(option.icon, |radio, icon| {
-                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))
+                    radio.child(Icon::new(icon, d.length("set-menu-icon")).text_color(ink))
                 })
                 .child(
                     div()
@@ -2176,7 +2176,11 @@ impl RenderOnce for ControlsSelect {
                 .item(self.item.clone())
                 .text(shown.clone()),
             )
-            .child(Icon::new("settings-down", d.length("set-menu-icon"), p.muted).drawn("design"));
+            .child(
+                Icon::new("settings-down", d.length("set-menu-icon"))
+                    .text_color(p.muted)
+                    .drawn("design"),
+            );
         let press: Press = Rc::new({
             let (set_open, focus) = (set_open.clone(), focus.clone());
             move |window, cx| {
@@ -2306,7 +2310,8 @@ impl RenderOnce for ControlsSelect {
                             .w(d.length("set-menu-icon"))
                             .when(on, |mark| {
                                 mark.child(
-                                    Icon::new("settings-check", d.length("set-menu-icon"), p.rail)
+                                    Icon::new("settings-check", d.length("set-menu-icon"))
+                                        .text_color(p.rail)
                                         .drawn("design"),
                                 )
                             }),
@@ -3306,7 +3311,9 @@ impl RenderOnce for ControlsChipRemove {
         };
         let background = self.look.palette.edge;
         let size = self.look.length("set-menu-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("design");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -3884,12 +3891,9 @@ impl ControlsBadge {
             })
             .when_some(self.icon.clone(), |button, icon| {
                 button.child(
-                    crate::components::Icon::new(
-                        icon,
-                        declarations().length("set-menu-icon"),
-                        color,
-                    )
-                    .drawn("design"),
+                    crate::components::Icon::new(icon, declarations().length("set-menu-icon"))
+                        .text_color(color)
+                        .drawn("design"),
                 )
             })
             .child(
@@ -5008,7 +5012,7 @@ impl RenderOnce for ControlsSearchIcon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let size = declarations().length("set-menu-icon");
         let color = self.look.palette.muted;
-        let icon = crate::components::Icon::new("search", size, color);
+        let icon = crate::components::Icon::new("search", size).text_color(color);
         div().flex_none().size(size).child(icon.drawn("design"))
     }
 }
@@ -5038,7 +5042,7 @@ impl RenderOnce for ControlsIcon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let size = declarations().length("set-menu-icon");
         let color = self.look.palette.fg;
-        let icon = crate::components::Icon::new(self.icon, size, color);
+        let icon = crate::components::Icon::new(self.icon, size).text_color(color);
         div().flex_none().size(size).child(icon.drawn("icon"))
     }
 }
@@ -5478,12 +5482,9 @@ impl ControlsButton {
             )
             .when_some(self.icon.clone(), |button, icon| {
                 button.child(
-                    crate::components::Icon::new(
-                        icon,
-                        declarations().length("set-menu-icon"),
-                        color,
-                    )
-                    .drawn("design"),
+                    crate::components::Icon::new(icon, declarations().length("set-menu-icon"))
+                        .text_color(color)
+                        .drawn("design"),
                 )
             })
             .when(!self.icon_only, |button| {
@@ -5826,7 +5827,9 @@ impl RenderOnce for ControlsHelpIcon {
             _ => self.look.palette.no,
         };
         let size = declarations().length("set-menu-icon");
-        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("design");
+        let icon = crate::components::Icon::new(self.icon.clone(), size)
+            .text_color(color)
+            .drawn("design");
         div().flex_none().child(icon)
     }
 }

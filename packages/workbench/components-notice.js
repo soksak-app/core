@@ -190,19 +190,7 @@ export function noticeQuietLabelElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeQuietLabel
 
-/** The column of the groups of entries of the notice center. */
-export function noticeCenterGroups(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__groups";
-  return node;
-}
 
-/** One group of entries of the notice center: its label and its entries. */
-export function noticeCenterGroup(document) {
-  const node = document.createElement("section");
-  node.className = "notice-center__group";
-  return node;
-}
 
 // generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the name of a group of the notice center in one line in the document doc, showing text, exposed when name is a string. */
@@ -444,10 +432,23 @@ export function noticeSpacerElement(doc) {
 }
 // generated:end noticeSpacer
 
+// generated:begin noticeGroups by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of the column of groups of entries in the notice center in the document doc and returns it. */
+export function noticeGroupsElement(doc) {
+  return noticeGroupsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeGroups on root, an element that the caller holds, and returns root. */
+export function noticeGroupsApply(root) {
+  root.className = "notice-center__groups";
+  return root;
+}
+// generated:end noticeGroups
+
 // generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates the div of a group of the notice center: its label row above its entries in the document doc and returns it. */
+/** Creates the section of a group of the notice center: its label row above its entries in the document doc and returns it. */
 export function noticeGroupElement(doc) {
-  return noticeGroupApply(doc.createElement("div"));
+  return noticeGroupApply(doc.createElement("section"));
 }
 
 /** Sets the class and the attributes of noticeGroup on root, an element that the caller holds, and returns root. */

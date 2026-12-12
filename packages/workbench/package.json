@@ -68,6 +68,7 @@
     "page-start.js",
     "error-text.js",
     "surface-status.js",
+    "dormant-surface.js",
     "image-detach-waits.js",
     "surface-composition-kind.js",
     "modal-order.js",

@@ -782,7 +782,9 @@ impl RenderOnce for SidebarFold {
             crate::components::transparent(),
         );
         let size = self.look.length("card-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("icon");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("icon");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -1562,13 +1564,12 @@ impl SidebarEdgeButton {
                 })
             })
             .child(
-                crate::components::Icon::new(
-                    self.icon.clone(),
-                    declarations().length("card-icon"),
-                    color,
-                )
-                .drawn("design")
-                .group_hover("sidebarEdgeButton", icon_hover),
+                crate::components::Icon::new(self.icon.clone(), declarations().length("card-icon"))
+                    .text_color(color)
+                    .drawn("design")
+                    .when_some(icon_hover, |icon, hover| {
+                        icon.group_hover("sidebarEdgeButton", move |style| style.text_color(hover))
+                    }),
             )
             .child(
                 div()
