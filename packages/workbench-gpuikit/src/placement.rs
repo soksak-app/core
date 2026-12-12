@@ -136,6 +136,15 @@ impl Model {
             })
     }
 
+    /// served_by returns the service that registered the status name on the spec surface surface, None for a status that no service
+    /// registered there ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    pub fn served_by(&self, surface: &str, name: &str) -> Option<String> {
+        self.served
+            .iter()
+            .find(|(spec, _, served)| spec == surface && served == name)
+            .map(|(_, service, _)| service.clone())
+    }
+
     /// overlay_parts returns the tab id and the overlay name of the surface id of a tab overlay, None for a surface of another kind,
     /// a tab whose id has the form of an overlay id included.
     pub fn overlay_parts<'a>(&self, id: &'a str) -> Option<(&'a str, &'a str)> {

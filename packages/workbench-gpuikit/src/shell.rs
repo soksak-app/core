@@ -7348,13 +7348,7 @@ impl Shell {
             .starts_with("status.")
             .then(|| request.params["name"].as_str())
             .flatten()
-            .and_then(|name| {
-                self.model
-                    .served
-                    .iter()
-                    .find(|(spec, _, served)| spec == surface && served == name)
-            })
-            .map(|(_, service, _)| service.clone());
+            .and_then(|name| self.model.served_by(surface, name));
         let argument = match &service {
             Some(service) => view_exposure::forward_served(
                 service,
@@ -8655,9 +8649,11 @@ impl Shell {
 
     /// forward_status forwards the request method, `status.watch` or `status.unwatch`, of the status name to the view of surface
     /// through the host call `exposureForward` without an origin, because the window watches for its views and no request of the
-    /// exposure started it ([relay](../../../docs/spec/exposure.md#relay)). The forward runs outside the orders of the host calls,
-    /// because the view answers it through the host calls of the window, and after the last forward to the same view. A refusal of the
-    /// view shows at the place `status <name>`.
+    /// exposure started it ([relay](../../../docs/spec/exposure.md#relay)). A status of a spec surface goes to the service that
+    /// registered it there, with `served`, because a spec surface has no view of its own
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)). The forward runs outside the orders
+    /// of the host calls, because the view answers it through the host calls of the window, and after the last forward to the same
+    /// view. A refusal of the view shows at the place `status <name>`.
     fn forward_status(
         &mut self,
         surface: String,
@@ -8665,10 +8661,16 @@ impl Shell {
         name: String,
         cx: &mut Context<Self>,
     ) {
-        let argument =
-            view_exposure::start(&surface, method, &json!({"name": name, "surface": surface}));
+        let params = json!({"name": name, "surface": surface});
+        let (view, argument) = match self.model.served_by(&surface, &name) {
+            Some(service) => {
+                let argument = view_exposure::start_served(&service, &surface, method, &params);
+                (service, argument)
+            }
+            None => (surface.clone(), view_exposure::start(&surface, method, &params)),
+        };
         let calls = self.calls.clone();
-        let previous = self.status_follows.remove(&surface);
+        let previous = self.status_follows.remove(&view);
         let place = format!("status {name}");
         let forwarded = surface.clone();
         let task = cx.spawn(async move |shell, cx| {
@@ -8692,7 +8694,7 @@ impl Shell {
                 // default: an update fails only for a shell that ended, whose window closed with the view of the surface.
                 .unwrap_or_default();
         });
-        self.status_follows.insert(surface, task);
+        self.status_follows.insert(view, task);
     }
 
     /// client_status takes request, a status request of a client of the exposure that the window forwards to the view of surface,
