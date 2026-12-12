@@ -354,15 +354,27 @@ func TestAForwardOfAServedStatusCarriesServedToTheService(t *testing.T) {
 	useStepFramework(t)
 	window := &servedWindow{events: make(chan map[string]any, 2)}
 	s.window = window
+	h.windows[window.ID()] = s
 	s.views = map[string]*nativeWebview{"service/main/probe": {owner: s}}
 	page := WithFrontend(context.Background(), window)
-	forward(page, h, `{"id":1,"surface":"service/main/probe","served":"tab-spec1","method":"status.watch","params":{"name":"probe.members"}}`)
-	got := <-window.events
+	got := receiveForwarded(t, window, forward(page, h, `{"id":1,"surface":"service/main/probe","served":"tab-spec1","method":"status.watch","params":{"name":"probe.members"}}`))
 	if got["served"] != "tab-spec1" || got["surface"] != "service/main/probe" {
 		t.Fatalf("exposure-request %v, want the service surface with served tab-spec1", got)
 	}
-	forward(page, h, `{"id":2,"surface":"service/main/probe","method":"status.watch","params":{"name":"probe.state"}}`)
-	if got := <-window.events; got["served"] != nil {
+	if got := receiveForwarded(t, window, forward(page, h, `{"id":2,"surface":"service/main/probe","method":"status.watch","params":{"name":"probe.state"}}`)); got["served"] != nil {
 		t.Fatalf("exposure-request %v of a forward without served carries served", got)
+	}
+}
+
+// receiveForwarded returns the next exposure-request of window, or fails with the reply of the forward when the forward ends before
+// the host sent one: a forward that the host refuses answers without an event.
+func receiveForwarded(t *testing.T, window *servedWindow, reply <-chan ExposureResult) map[string]any {
+	t.Helper()
+	select {
+	case got := <-window.events:
+		return got
+	case ended := <-reply:
+		t.Fatalf("the forward ended with %+v and the host sent no exposure-request", ended)
+		return nil
 	}
 }
