@@ -158,15 +158,14 @@ type categoryControl struct {
 	Value   *string
 }
 
-// A setting of a category is a select box of the loaded plugins of the category. With two plugins and no stored value it has no value
-// and the error display asks for a choice; a change to a plugin of the category stores it (docs/spec/settings.md#controls).
+// A category select without a value includes its empty prompt before the loaded plugins (docs/spec/settings.md#plugins).
 func TestAPluginSettingChoosesFromThePluginsOfItsCategory(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("card", "term-a", "term-b"), settingsWithTerminal)
 	f.clickQuiet("core.chrome.settings", "")
 	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "installed"})
 	f.clickQuiet("core.settings-tab.plugin", "plugin:card")
 	control := controlOf(f, "card.terminal")
-	if !slices.Equal(control.Options, []string{"term-a", "term-b"}) || control.Value != nil {
+	if !slices.Equal(control.Options, []string{"", "term-a", "term-b"}) || control.Value != nil {
 		t.Fatalf("the select of card.terminal is %+v", control)
 	}
 	const choose = "card.terminal: choose a terminal plugin"

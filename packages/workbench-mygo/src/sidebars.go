@@ -382,6 +382,7 @@ func (s *Sidebars) Sides() []string {
 func (s *Sidebars) SetSides(focused FocusedSurface) []string {
 	sides := []string{}
 	for _, side := range s.Sides() {
+		// default: unavailable sides have no window set and are omitted.
 		if set, _ := s.windowSet(side, focused); set != nil {
 			sides = append(sides, side)
 		}

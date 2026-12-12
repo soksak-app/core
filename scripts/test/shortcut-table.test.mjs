@@ -35,11 +35,12 @@ function specRows(markdown, heading) {
  * The key names that the key comparisons of one source text test, lower-cased: `e.key === "Enter"` and
  * `event.key.toLowerCase() === "n"` test the key, and `event.code === "KeyB"` tests the physical key B, which is the key `b`.
  * A handler reads the physical key when the letter must not depend on the keyboard layout or the Option key
- * (packages/workbench/window-sidebars.js). A `typeof x.key` test compares a type name, not a key, so it is not a key comparison.
+ * (packages/workbench/window-sidebars.js). A `typeof x.key` test compares a type name, not a key, so it is not a key comparison, and
+ * the key field of an object that is no keyboard event (e, event or a name ending in Event), such as `account.key`, is none either.
  */
 function keyComparisons(source) {
-  const pattern = /(?<!typeof\s+[\w$.]*)\.key(?:\.toLowerCase\(\))?\s*[!=]==?\s*["']([^"']+)["']/g;
-  const codePattern = /\.code\s*[!=]==?\s*["']Key([A-Za-z])["']/g;
+  const pattern = /(?<!typeof\s+)\b(?:e|event|\w*Event)\.key(?:\.toLowerCase\(\))?\s*[!=]==?\s*["']([^"']+)["']/g;
+  const codePattern = /\b(?:e|event|\w*Event)\.code\s*[!=]==?\s*["']Key([A-Za-z])["']/g;
   return new Set([
     ...[...source.matchAll(pattern)].map((match) => match[1].toLowerCase()),
     ...[...source.matchAll(codePattern)].map((match) => match[1].toLowerCase()),
@@ -130,6 +131,11 @@ test("an arrow-key comparison without a workbench row is reported, and the table
 test("a typeof test of a key property is not a key comparison", () => {
   const source = 'if (typeof params.key !== "string" || params.key === "") throw new TypeError("requires a key");\nif (event.key === "Enter") run();';
   assert.deepEqual([...keyComparisons(source)], ["enter"]);
+});
+
+test("a key field of an object that is no keyboard event is not a key comparison", () => {
+  const source = 'return account.key === "set" ? ok : none;\nif (keyEvent.key === "Escape") close();\nif (e.key === "Tab") next();';
+  assert.deepEqual([...keyComparisons(source)].sort(), ["escape", "tab"]);
 });
 
 test("a code comparison of a letter key is the key of that letter", () => {

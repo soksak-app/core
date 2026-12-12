@@ -417,7 +417,7 @@ test("a press on a shown layer below another shown layer gives it the next raise
   await run("core.layer.off", { tab: second });
 });
 
-// core.layers.waiting opens the menu of the idle layers of a room under its 대기 button, a pick shows the layer, and a room without an
+// core.layers.waiting opens the menu of the idle layers of a room under its waiting button, a pick shows the layer, and a room without an
 // idle layer is refused (docs/spec/plugins.md#layers, Status bar).
 test("core.layers.waiting lists the idle layers of a room and a pick shows the layer", { timeout: 5000 }, async () => {
   // The page draws the work status bar with the folded layers on each render, as index.html does, since JSDOM runs no module script.

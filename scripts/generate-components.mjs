@@ -4292,6 +4292,7 @@ function pageEachTemplate(pieces) {
 function pageEachSlot(slot, before) {
   const { of, each } = slot;
   const options = [];
+  const defaulted = { lone: false, chain: false };
   if (slot.name !== undefined) options.push(`name: ${JSON.stringify(slot.name)}`);
   for (const param of of.params.filter((item) => item.kind !== "element")) {
     if (param.kind === "flag") {
@@ -4301,14 +4302,23 @@ function pageEachSlot(slot, before) {
     const chain = eachChain(slot, param);
     // A field alone is a text of the caller, which may give none (null or undefined) for an empty text.
     const lone = chain.length === 1 && chain[0].length === 1 && chain[0][0].value !== undefined;
-    if (chain.length > 0) options.push(`${param.name}: ${lone ? `${pageEachTemplate(chain[0])} ?? ""` : chain.map(pageEachTemplate).join(" || ")}`);
+    if (chain.length === 0) continue;
+    if (lone) defaulted.lone = true;
+    if (chain.length > 1) defaulted.chain = true;
+    options.push(`${param.name}: ${lone ? `${pageEachTemplate(chain[0])} ?? ""` : chain.map(pageEachTemplate).join(" || ")}`);
   }
+  // The reasons of the defaults of the options, which the fallback audit asks of product code (scripts/check-fallbacks.mjs).
+  const reasons = [
+    ...(defaulted.lone ? ["a field that an item lacks is the empty text"] : []),
+    ...(defaulted.chain ? ["an empty template gives way to the next one of its binding"] : []),
+  ];
   const lines = [
     `      const ${each}Next = JSON.stringify(${each}.map((entry) => [${eachFields(slot).map((field) => `entry.${field}`).join(", ")}]));`,
     `      if (${each}Next !== ${each}Key) {`,
     `        ${each}Key = ${each}Next;`,
     `        for (const part of ${each}Drawn) part.remove();`,
     `        ${each}Drawn = ${each}.map((entry) => {`,
+    ...(reasons.length === 0 ? [] : [`          // default: ${reasons.join("; ")}.`]),
     `          const part = ${of.name}Element(doc, { ${options.join(", ")} });`,
   ];
   if (slot.mark !== undefined) {
@@ -4318,6 +4328,7 @@ function pageEachSlot(slot, before) {
     const activity = pageEachTemplate(slot.mark.activity);
     lines.push(
       `          const ${label} = part.children[${text}];`,
+      "          // default: an item without an activity draws no activity icon.",
       `          drawActivity(part, ${label}, ${activity} || null, ${JSON.stringify(slot.mark.name)});`,
       `          part.setAttribute("aria-label", ${activity} ? \`\${declaration.activities[${activity}]} \${${label}.textContent}\` : ${label}.textContent);`,
     );
@@ -4325,6 +4336,8 @@ function pageEachSlot(slot, before) {
   if (slot.command !== undefined) {
     const command = slot.command.when === undefined ? JSON.stringify(slot.command.then)
       : `entry.${slot.command.when} ? ${JSON.stringify(slot.command.then)} : ${JSON.stringify(slot.command.else)}`;
+    const optional = slot.command.params.some(([, pieces]) => eachOptional(slot, pieces) !== undefined);
+    if (optional) lines.push("          // default: an optional field that an item lacks or leaves empty is sent as null.");
     lines.push(`          bind(part, ${command}, { ${slot.command.params.map(([key, pieces]) => `${key}: ${eachOptional(slot, pieces) === undefined ? pageEachTemplate(pieces) : `${pageEachTemplate(pieces)} || null`}`).join(", ")} });`);
   }
   lines.push(
@@ -18560,6 +18573,8 @@ export function rustSpecArg(component, name, type) {
   if (name === "id" && component.parts.kind === "rich") return "n.path.clone()";
   if (type === "impl Into<SharedString>" && component.parts.kind === "field" && rustCamel(name) === component.parts.value) return "n.draft.clone()";
   if (type === "impl Into<SharedString>") {
+    // An optional element name is absent as None, not an empty string; its caller decides whether to add the named builder.
+    if (rustCamel(name) === ownElement(component) && specParam(component, rustCamel(name))?.optional === true) return "spec_own(n).unwrap_or_default()";
     // An item is the key of the row of the node, whatever its parameter is named, as the page reads it (F1987-27.68).
     if (name === "item" || specParam(component, rustCamel(name))?.kind === "item") return "n.item.clone()";
     // An optional own name is the empty name when the node has none, which n.expose already is.
@@ -19020,6 +19035,9 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     const node = /\bn\b/.test(call) ? "n" : "_n";
     // A drawer of a field reads the window and the app, which keep the input state of the field.
     const [window, cx] = call.includes("window, cx") ? ["window", "cx"] : ["_window", "_cx"];
+    // The Rust drawer represents an absent optional element name by an empty string at the component constructor.
+    const optionalOwn = specParam(component, ownElement(component))?.optional === true;
+    if (optionalOwn) rustLines.push(`    // default: a component with no optional element name is constructed with an empty name.`);
     rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}SpecDrawer::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) });`);
   }
   rustLines.push("    kinds", "}", "", ...specPartsLines(drawn, "gpuikit"),

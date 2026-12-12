@@ -812,15 +812,13 @@ impl Workspace {
             // The folders of the tab files of the surfaces (docs/spec/projects.md#persistence).
             "tabFiles" => return crate::tab_file::list(&self.directory),
             "tabFilesRemove" => {
-                // default: a request without a tab is refused by remove_folder with its own error.
-                let tab = req.tab.as_deref().unwrap_or_default();
+                let tab = req.tab.as_deref().unwrap_or_default(); // default: empty reaches remove_folder, which returns the required-tab error.
                 return crate::tab_file::remove_folder(&self.directory, tab).map(|()| Value::Null);
             }
             "tabFilesMove" => {
-                // default: a request without a tab or a to is refused by move_folder with its own error.
                 let (tab, to) = (
-                    req.tab.as_deref().unwrap_or_default(),
-                    req.to.as_deref().unwrap_or_default(),
+                    req.tab.as_deref().unwrap_or_default(), // default: empty reaches move_folder, which returns the required-tab error.
+                    req.to.as_deref().unwrap_or_default(), // default: empty reaches move_folder, which returns the required-target error.
                 );
                 return crate::tab_file::move_folder(&self.directory, tab, to)
                     .map(|()| Value::Null);

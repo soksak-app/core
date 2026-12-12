@@ -82,13 +82,12 @@ func TestAnEnabledStepperButtonAtItsBoundDrawsAtTheDisabledStepOpacity(t *testin
 	}
 }
 
-// A bound step inside a disabled Stepper draws its own alpha-7 over the dimming of the box, as the design draws .c-step:disabled inside
-// .c-stepper.is-disabled.
+// A bound step inside a disabled Stepper draws its alpha-7 opacity over the box's alpha-5 opacity.
 func TestABoundStepInsideADisabledStepperDimsOverTheBox(t *testing.T) {
 	const item = "problemToastDismissSeconds:down"
-	enabled := stepShell(t, 2, "project")
+	enabled := stepShell(t, 2, "common")
 	bound := stepShell(t, 1, "project")
-	if got := effectiveAlpha(t, enabled, bound, item); math.Abs(got-0.35) > 0.05 {
-		t.Fatalf("the bound step %q of a disabled stepper shows %.3f of its ink, want 0.35 (alpha-7 over the box)", item, got)
+	if got := effectiveAlpha(t, enabled, bound, item); math.Abs(got-0.175) > 0.05 {
+		t.Fatalf("the bound step %q of a disabled stepper shows %.3f of its ink, want 0.175 (alpha-7 over alpha-5)", item, got)
 	}
 }

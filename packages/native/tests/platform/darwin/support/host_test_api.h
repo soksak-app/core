@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <CoreFoundation/CFRunLoop.h>
 
@@ -149,6 +150,12 @@ const char *sp_host_test_handle_event(void);
 // function, as a native assertion of the main thread throws an exception into a thread of the host. A Rust caller declares it
 // `extern "C-unwind"`.
 void sp_host_test_throw_unanswered_copy(void);
+
+// Sends dealloc to object as -[NSWindow dealloc], the dealloc that a subclass of NSWindow passes on to its parent, and catches an
+// Objective-C exception of it, so a test whose dealloc stands for the extern "C" dealloc of a GPUI window binds no Objective-C
+// (F2182). Writes the description of the exception into exception, cut to size bytes, and returns true when one was raised; a
+// missing object or buffer returns false and writes nothing. Runs on the main thread, as a window ends there.
+bool sp_host_test_window_dealloc(void *object, char *exception, size_t size);
 
 // Reads of the views of a window for the shape tests; each runs on the main thread, refuses another thread and a missing window,
 // view or result address, and returns NULL or an error message. A frame is {x, y, width, height} in the coordinates of AppKit,

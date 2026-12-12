@@ -67,6 +67,7 @@ type NativeFunctions struct {
 	SpHostTestAutoreleasePoolPush        func() unsafe.Pointer
 	SpHostTestAutoreleasePoolPop         func(unsafe.Pointer)
 	SpHostTestThrowUnansweredCopy        func()
+	SpHostTestWindowDealloc              func(unsafe.Pointer, *byte, uint64) bool
 	SpHostTestWindowAlignedFrame         func(unsafe.Pointer, float64, float64, float64, float64, *float64) *byte
 	SpHostTestViewFrame                  func(unsafe.Pointer, *float64) *byte
 	SpHostTestWindowContentViews         func(unsafe.Pointer, *uint64, *unsafe.Pointer) *byte
@@ -199,6 +200,9 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.SpHostTestThrowUnansweredCopy == nil {
 		return fmt.Errorf("native API function is missing: sp_host_test_throw_unanswered_copy")
+	}
+	if functions.SpHostTestWindowDealloc == nil {
+		return fmt.Errorf("native API function is missing: sp_host_test_window_dealloc")
 	}
 	if functions.SpHostTestWindowAlignedFrame == nil {
 		return fmt.Errorf("native API function is missing: sp_host_test_window_aligned_frame")

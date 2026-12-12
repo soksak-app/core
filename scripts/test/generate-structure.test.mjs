@@ -363,7 +363,8 @@ test("mygo gives a press part and a row of the look focusWithin the focus of the
   const button = go(read(flagged("active")));
   assert.ok(button.includes("\ts.partFocus(button, button.FocusVisible(), 0)\n"), button);
   const within = go(read(row({ focusWithin: true })));
-  assert.ok(within.includes('\trow := ui.Row(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(name)\n'), within);
+  // A row of no declared align stretches its items as the page does (F2183).
+  assert.ok(within.includes('\trow := ui.Row(s.binder.Name(c, name, "")).AlignItems(ui.Stretch).Role(ui.RoleGroup).Label(name)\n'), within);
   assert.ok(within.includes("\ts.partFocus(row, row.FocusWithin(), 0).Children(children)\n"), within);
   // The page draws the outline and the shadow around the corners of a rounded row, so mygo draws its lines at the radius of the row.
   const rounded = go(read(row({ focusWithin: true, radius: "r-0" })));

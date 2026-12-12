@@ -1,5 +1,5 @@
 // The shared cases of the folding of the layers of the status bar (docs/spec/cases/layer-status.json, docs/spec/plugins.md#layers):
-// FoldLayers gives the layers that keep a button of their own and the 대기 rooms of the idle layers, as the page and gpuikit do.
+// FoldLayers gives the layers that keep a button of their own and the waiting rooms of the idle layers, as the page and gpuikit do.
 package workbench_test
 
 import (

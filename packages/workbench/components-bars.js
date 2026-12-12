@@ -61,8 +61,10 @@ export function createWorkStatusBar(root, { values, bind }) {
         layersKey = layersNext;
         for (const part of layersDrawn) part.remove();
         layersDrawn = layers.map((entry) => {
+          // default: a field that an item lacks is the empty text; an empty template gives way to the next one of its binding.
           const part = statusLayerIconElement(doc, { name: "core.statusbar.layer", label: entry.title || entry.plugin, icon: entry.icon ?? "", bounds: "0 0 16 16", item: entry.tab ?? "", activity: entry.activity || "idle", pressed: entry.shown });
           const labelText = part.children[1];
+          // default: an item without an activity draws no activity icon.
           drawActivity(part, labelText, entry.activity || null, "core.activity.layer");
           part.setAttribute("aria-label", entry.activity ? `${declaration.activities[entry.activity]} ${labelText.textContent}` : labelText.textContent);
           bind(part, entry.shown ? "core.layer.hide" : "core.layer.show", { tab: entry.tab });
@@ -75,7 +77,9 @@ export function createWorkStatusBar(root, { values, bind }) {
         roomsKey = roomsNext;
         for (const part of roomsDrawn) part.remove();
         roomsDrawn = rooms.map((entry) => {
+          // default: a field that an item lacks is the empty text.
           const part = statusWaitingElement(doc, { name: "core.statusbar.waiting", label: `대기 ${entry.count}`, item: entry.room ?? "" });
+          // default: an optional field that an item lacks or leaves empty is sent as null.
           bind(part, "core.layers.waiting", { room: entry.room || null });
           root.insertBefore(part, slots[4]);
           return part;
@@ -188,7 +192,7 @@ export function statusLayerIconElement(doc, { name, label, icon, bounds = "0 0 1
 // generated:end statusLayerIcon
 
 // generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
-/** Creates the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them in the document doc, showing label, exposed as the element name. */
+/** Creates the button of the idle layers of one room in the status bar, the waiting label and their count, whose press opens the list of them in the document doc, showing label, exposed as the element name. */
 export function statusWaitingElement(doc, { name, label, item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "statusbar__waiting";

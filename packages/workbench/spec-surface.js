@@ -726,7 +726,7 @@ export class SpecSurface {
       if (!isObject(node)) return;
       if (typeof node.expose === "string" && node.expose !== "") {
         names.add(node.expose);
-        for (const suffix of generatedSpecParts[node.kind] ?? []) {
+        for (const suffix of generatedSpecParts[node.kind] ?? []) { // default: kinds without named generated parts add no derived names.
           if (suffix === "suggest" && node.suggest === undefined) continue;
           names.add(`${node.expose}.${suffix}`);
         }
@@ -868,7 +868,7 @@ export class SpecDispatcher {
 function specMarks(el, node, ctx) {
   // A factory that names a part inside el, as a Select names its box inside its wrap, draws the element of the node there, so el takes no
   // name of its own and the name stays one element, as on mygo and gpuikit.
-  const namedInside = node.expose !== "" && el.querySelector?.(`[data-expose="${node.expose}"]`) != null;
+  const namedInside = node.expose !== "" && el.querySelector(`[data-expose="${node.expose}"]`) != null;
   if (node.expose !== "" && el.dataset.expose === undefined && !namedInside) el.dataset.expose = node.expose;
   if (node.item !== "" && el.dataset.key === undefined) el.dataset.key = node.item;
   if (node.inert) el.dataset.inert = "true";

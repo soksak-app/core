@@ -21,6 +21,7 @@ test("a gesture other than press needs press, and an unknown gesture is refused"
 test("every gpuikit press part holds its commands as the list of its gestures", () => {
   const wrong = [];
   for (const component of repositorySpec()) {
+    if (!component.behaviors.includes("press")) continue;
     const rust = gpuikit(component);
     if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {")) continue;
     if (rust.includes("Option<crate::settings_controls::Command>")) wrong.push(`${component.name}: a single command`);

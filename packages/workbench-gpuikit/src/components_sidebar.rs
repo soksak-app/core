@@ -232,11 +232,6 @@ pub fn hidden_section_name(binder: &Rc<Binder>, item: impl Into<SharedString>) -
     Bound::absent(binder.clone(), "core.sidebar.section.name").item(item)
 }
 
-/// hidden_status is the status line of a folded card sidebar without a place (element `core.card.sidebar.status`).
-pub fn hidden_status(binder: &Rc<Binder>) -> impl IntoElement {
-    Bound::absent(binder.clone(), CARD_STATUS_NAME).role("status")
-}
-
 /// absent_section is a section that the window holds without a place (element `core.sidebar.section`).
 pub fn absent_section(binder: &Rc<Binder>) -> impl IntoElement {
     Bound::absent(binder.clone(), "core.sidebar.section")
@@ -447,10 +442,6 @@ impl RenderOnce for SidebarSectionBody {
 }
 
 // generated:end sidebarSectionBody
-
-/// CARD_STATUS_NAME is the element name of the status line of a card sidebar; a window sidebar has no status line
-/// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
-pub const CARD_STATUS_NAME: &str = "core.card.sidebar.status";
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 

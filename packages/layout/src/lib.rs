@@ -304,10 +304,13 @@ pub fn solve(input: &Input) -> Result<BTreeMap<String, Rect>, String> {
             let size = leaf.map_or([0., 0.], |leaf| leaf.size);
             let room = match input.available_space.width {
                 AvailableSpace::Definite(room) => room.max(0.),
+                // default: a holder of no definite room bounds no width of its leaf.
                 _ => f32::INFINITY,
             };
             LayoutOutput::from_outer_size(taffy::Size {
+                // default: an axis that the holder does not fix takes the measured width of the leaf, at most the room of its holder.
                 width: input.known_dimensions.width.unwrap_or(size[0].min(room)),
+                // default: an axis that the holder does not fix takes the measured height of the leaf.
                 height: input.known_dimensions.height.unwrap_or(size[1]),
             })
         })

@@ -81,8 +81,7 @@ func drawCutText(c *ui.Context, text string, size, lineHeight float32, family st
 			return
 		}
 	}
-	// The text is drawn in the family that it is measured in, so the cut and the drawn line agree (#F2181).
-	ui.Text(c, text).SingleLine().Ellipsis(tabEllipsis).Font(family).LineHeight(lineHeight).FontSize(size).MaxWidth(width).TextColor(color)
+		ui.Text(c, text).SingleLine().Ellipsis(tabEllipsis).Font(family).LineHeight(lineHeight).FontSize(size).MaxWidth(width).TextColor(color)
 }
 
 // drawDividers draws the grab area of each boundary over the cards and returns the grips to paint over the rail: each stretch of a

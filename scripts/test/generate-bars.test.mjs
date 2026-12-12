@@ -8,6 +8,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as generator from "../generate-components.mjs";
 import { coverage } from "../component-coverage.mjs";
+import { findFallbacks } from "../check-fallbacks.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
@@ -54,7 +55,7 @@ test("the status bar and the status line of the project home are bars of statusB
   const [work, home] = bars;
   assert.deepEqual(work.slots.map((slot) => slot.name ?? slot.part), ["core.statusbar.home", "core.statusbar.project", "core.statusbar.cards",
     "core.statusbar.theme", "core.statusbar.layer", "core.statusbar.waiting", "statusSpacer", "statusText"]);
-  // The idle layers of a room fold into its 대기 button, a slot of each over the list value rooms (docs/spec/plugins.md#layers).
+  // The idle layers of a room fold into its waiting button, a slot of each over the list value rooms (docs/spec/plugins.md#layers).
   assert.equal(work.slots[5].each, "rooms");
   // The layer buttons repeat over the list value layers, one of each layer of the shown space (F1983-2).
   assert.equal(work.slots[4].each, "layers");
@@ -171,4 +172,12 @@ test("the layer buttons of the status bar are a slot of each in the page, mygo a
     '        let params = serde_json::json!({"tab": entry.tab.clone()});',
   ].join("\n")), rust);
   assert.ok(rust.indexOf("for entry in values.layers") < rust.indexOf("bar.part(StatusSpacer)"), "the layer buttons stand before the spacer");
+});
+
+// A slot of each defaults the fields that an item may lack; the page writer states the reason of each default, as the fallback audit
+// (scripts/check-fallbacks.mjs) asks of product code.
+test("the page draw of a slot of each states the reason of each default it writes", () => {
+  const page = writer("page", "js")(statusBar());
+  const found = findFallbacks(["packages/workbench/components-bars.js"], () => page);
+  assert.deepEqual(found.map(({ line, pattern }) => `${line} ${pattern}`), []);
 });

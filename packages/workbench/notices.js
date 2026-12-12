@@ -387,6 +387,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
 
     /** Holds the timers of a notice while the pointer or the keyboard focus is on it. */
     hold(id, on) {
+      // default: an id that no listed notice has is a transient toast, held by its deadline.
       const notice = notices.find((n) => n.id === id) ?? deadlines.get(id);
       if (!notice) return;
       if (on) {

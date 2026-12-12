@@ -45,7 +45,7 @@ test("a button of mygo states the size and the weight of its look on the element
   const [button] = readSpec({ components: [textButton()] }, DECLARATION);
   const go = writerOf("mygo")(button);
   assert.ok(go.includes('button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.step("size-caption")).FontWeight(s.weight("weight-strong"))'), go);
-  assert.ok(go.includes('ui.Text(c, label).SingleLine().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)'), go);
+  assert.ok(go.includes('ui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-strong")).LetterSpacing(s.step("size-caption") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)'), go);
   const [plain] = readSpec({ components: [textButton({ look: { wrap: "none", color: "fg3" } })] }, DECLARATION);
   assert.ok(writerOf("mygo")(plain).includes('.Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)\n'), "a button without a size or a weight states none");
 });
@@ -57,7 +57,7 @@ test("a radio draws its checked state from its flag parameter on the page", asyn
   assert.ok(factory.includes('el.setAttribute("role", "radio");'), factory);
   assert.ok(factory.includes('el.setAttribute("aria-checked", String(checked));'), factory);
   const rules = writerOf("page", 1)(component).split("\n");
-  assert.equal(rules[0], "button.sample-radio{font-size:var(--size-caption);line-height:var(--line-caption);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--muted);cursor:pointer}");
+  assert.equal(rules[0], "button.sample-radio{font-family:var(--font);font-size:var(--size-caption);line-height:var(--line-caption);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--muted);cursor:pointer}");
   assert.equal(rules[1], 'button.sample-radio[aria-checked="true"]{color:var(--fg);font-weight:var(--weight-strong)}');
 });
 
@@ -70,7 +70,7 @@ test("a radio of mygo is a radio element checked by its flag, and its label take
     "\tif checked {",
     '\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")',
     '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleRadio).Label(label).Cursor(ui.CursorPointer).FontSize(s.step("size-caption")).FontWeight(weight).Checked(checked)',
-    '\t\tui.Text(c, label).SingleLine().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(weight).TextColor(color)',
+    '\t\tui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(weight).LetterSpacing(s.step("size-caption") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)',
   ]) {
     assert.ok(go.includes(line), `${JSON.stringify(line)} in\n${go}`);
   }
@@ -121,9 +121,9 @@ const elided = (look = {}) => ({
 test("a text that elides its end shrinks to no width and ends in an ellipsis in the three hosts", () => {
   const [component] = readSpec({ components: [elided()] }, DECLARATION);
   assert.equal(writerOf("page", 1)(component),
-    ".sample-text{font-size:var(--size-small);line-height:var(--line-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}");
+    ".sample-text{font-family:var(--font);font-size:var(--size-small);font-weight:var(--weight-regular);line-height:var(--line-small);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}");
   assert.ok(writerOf("mygo")(component).includes(
-    'ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).TextColor(s.palette.Muted)'));
+    'ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)'));
   const rust = writerOf("gpuikit")(component);
   const calls = rust.slice(rust.indexOf("let text = div()"), rust.indexOf(".child(self.text.clone())")).split("\n").map((line) => line.trim()).filter(Boolean);
   assert.deepEqual(calls.slice(1, 5), [".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()"], rust);
@@ -143,14 +143,14 @@ test("the reader takes the wrap ellipsis of a text and refuses it on a box", () 
 test("a text that elides its start shows the end of its text after an ellipsis in the three hosts", () => {
   const [component] = readSpec({ components: [elided({ wrap: "elide-start" })] }, DECLARATION);
   assert.equal(writerOf("page", 1)(component),
-    ".sample-text{font-size:var(--size-small);line-height:var(--line-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left;color:var(--muted)}");
+    ".sample-text{font-family:var(--font);font-size:var(--size-small);font-weight:var(--weight-regular);line-height:var(--line-small);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left;color:var(--muted)}");
   const factory = writerOf("page", 0)(component);
   for (const line of ['el.title = text;', 'const run = doc.createElement("bdi");', 'run.dir = "ltr";', "run.textContent = text;", "el.append(run);"]) {
     assert.ok(factory.includes(line), factory);
   }
   assert.ok(!factory.includes("el.textContent = text;"), factory);
   assert.ok(writerOf("mygo")(component).includes(
-    'ui.Text(at, text).SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).TextColor(s.palette.Muted)'));
+    'ui.Text(at, text).SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)'));
   const rust = writerOf("gpuikit")(component);
   const calls = rust.slice(rust.indexOf("let text = div()"), rust.indexOf(".child(self.text.clone())")).split("\n").map((line) => line.trim()).filter(Boolean);
   assert.deepEqual(calls.slice(1, 5), [".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()"], rust);
@@ -171,7 +171,7 @@ test("a weight of a chrome metric draws the declared weight in the three hosts",
   const look = { size: "size-caption", line: "line-caption", weight: "notice-title-weight", wrap: "none", color: "fg3" };
   const [button] = readSpec({ components: [textButton({ look })] }, DECLARATION);
   assert.equal(writerOf("page", 1)(button).split("\n")[0],
-    "button.sample-button{font-size:var(--size-caption);font-weight:var(--notice-title-weight);line-height:var(--line-caption);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}");
+    "button.sample-button{font-family:var(--font);font-size:var(--size-caption);font-weight:var(--notice-title-weight);line-height:var(--line-caption);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}");
   assert.ok(writerOf("mygo")(button).includes('.FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", "")))'), writerOf("mygo")(button));
   assert.ok(writerOf("gpuikit")(button).includes('.font_weight(FontWeight(declarations().number("notice-title-weight")))'), writerOf("gpuikit")(button));
   const [checked] = readSpec({ components: [radio({ states: [{ state: "checked", look: { color: "fg", weight: "notice-title-weight" } }] })] }, DECLARATION);
@@ -209,9 +209,9 @@ test("the page rule of a heading and of a paragraph draws no margin", () => {
     ...change,
   });
   const rule = (change) => writerOf("page", 1)(readSpec({ components: [text(change)] }, DECLARATION)[0]);
-  assert.equal(rule({ role: "heading", level: 2 }), ".sample-title{font-size:var(--size-title);margin:0;color:var(--fg)}");
-  assert.equal(rule({ role: "paragraph" }), ".sample-title{font-size:var(--size-title);margin:0;color:var(--fg)}");
-  assert.equal(rule({}), ".sample-title{font-size:var(--size-title);color:var(--fg)}");
+  assert.equal(rule({ role: "heading", level: 2 }), ".sample-title{font-family:var(--font);font-size:var(--size-title);font-weight:var(--weight-regular);line-height:var(--line-title);letter-spacing:var(--letter-spacing);margin:0;color:var(--fg)}");
+  assert.equal(rule({ role: "paragraph" }), ".sample-title{font-family:var(--font);font-size:var(--size-title);font-weight:var(--weight-regular);line-height:var(--line-title);letter-spacing:var(--letter-spacing);margin:0;color:var(--fg)}");
+  assert.equal(rule({}), ".sample-title{font-family:var(--font);font-size:var(--size-title);font-weight:var(--weight-regular);line-height:var(--line-title);letter-spacing:var(--letter-spacing);color:var(--fg)}");
 });
 
 // F1987-7.26: a text whose look keeps its breaks shows each line break of its text as a break of its lines, as the description of a
@@ -233,7 +233,7 @@ test("a text that keeps its breaks shows each newline as a line break in the thr
   });
   const [kept] = readSpec({ components: [text({ breaks: "keep" })] }, DECLARATION);
   const [plain] = readSpec({ components: [text({})] }, DECLARATION);
-  assert.equal(writerOf("page", 1)(kept), ".sample-about{font-size:var(--size-small);overflow-wrap:anywhere;white-space:pre-line;margin:0;color:var(--fg2)}");
+  assert.equal(writerOf("page", 1)(kept), ".sample-about{font-family:var(--font);font-size:var(--size-small);font-weight:var(--weight-regular);line-height:var(--line-small);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;white-space:pre-line;margin:0;color:var(--fg2)}");
   // mygo and gpuikit write no look for the breaks; only the text that they show differs (F1987-7.29).
   assert.equal(writerOf("mygo")(kept).replace("keptLines(text)", "text"), writerOf("mygo")(plain));
   assert.equal(writerOf("gpuikit")(kept).replace("crate::components::kept_lines(text.into())", "text.into()"), writerOf("gpuikit")(plain));

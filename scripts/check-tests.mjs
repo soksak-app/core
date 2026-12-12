@@ -774,6 +774,38 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2178",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function rustSpecArg(component, name, type) {" },
+      { file: "packages/workbench-gpuikit/src/card_commands.rs", symbol: "pub fn folded_layers(&self) -> crate::layer_status::Folded {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-ui-kinds.test.mjs", id: "every fixture of docs/spec/cases/ui-kinds passes" },
+      { file: "scripts/test/components-home.test.mjs", id: "gpuikit draws HomeRowMissing at the caption steps of size and line of the frame look, muted, and home_missing is gone" },
+      { file: "scripts/test/debug-bar.test.mjs", id: "the page draws the bar and the choice row from the spec" },
+      { file: "scripts/test/debug-timeline-row.test.mjs", id: "gpuikit draws DebugTimelineRow with no hand row box" },
+      { file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" },
+      { file: "scripts/test/generate-badge.test.mjs", id: "a badge of gpuikit is a div of the fill of its tone that centers its text with the lengths of the frame look" },
+      { file: "scripts/test/generate-button.test.mjs", id: "the page sets an optional title and aria-label only while they are given, and centers the label of a fill" },
+      { file: "scripts/test/generate-chip.test.mjs", id: "mygo draws the icon of a child in the color of the button and the height and the edge on the pressed element" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what the components spec gives" },
+      { file: "scripts/test/generate-gestures.test.mjs", id: "every gpuikit press part holds its commands as the list of its gestures" },
+      { file: "scripts/test/generate-picker.test.mjs", id: "the spec of the menu declares the item of the picker, whose active fill stays under the hover and whose name takes the control text" },
+      { file: "scripts/test/generate-row-parts.test.mjs", id: "the page appends the nested parts to the row in the order of the spec, and its rules give each its look" },
+      { file: "scripts/test/generate-test-text.test.mjs", id: "every text part of the spec records the text it shows, and no other part kind does" },
+      { file: "scripts/test/generate-text.test.mjs", id: "a button of mygo states the size and the weight of its look on the element that it presses" },
+      { file: "scripts/test/generate-toast-more.test.mjs", id: "a button of a box of gpuikit is a div of the padding, the radius and the fill of its tone" },
+      { file: "scripts/test/keyed-list-items.test.mjs", id: "a picker item and a picker group key their named parts by their item on every host" },
+      { file: "scripts/test/loose-rules-apply.test.mjs", id: "the plan of the class override moves a rule under one holder in a condition into a holder entry of its component" },
+      { file: "scripts/test/loose-rules-report.test.mjs", id: "every loose rule of the repository has one of the four classes and a draft status" },
+      { file: "scripts/test/loose-shell-parts.test.mjs", id: "the work area and the work screen are workArea and workScreen, which grow from their content as flex auto" },
+      { file: "scripts/test/parity-readers.test.mjs", id: "the Rust reader gives the facts of the shared sources, and the listener of a function without a binder element" },
+      { file: "scripts/test/spec-from-page.test.mjs", id: "the draft places a part over its parent, stacks it by its named layer and lays its grid tracks" },
+    ],
+    expected: "The 21 originally failing files pass after updating stale generator output expectations, scoping assertions and fixtures to their contracts, annotating fallback behavior, restoring folded layer status data, and handling absent optional Rust spec names correctly.",
+    levels: ["unit"],
+  },
+  {
     id: "F2175-1",
     implementation: [
       { file: "packages/workbench-gpuikit/src/placement.rs", symbol: "pub fn served_by(&self, surface: &str, name: &str) -> Option<String> {" },
@@ -6669,7 +6701,7 @@ const FEATURE_LINKS = [
   {
     id: "F1241",
     implementation: [
-      { file: "scripts/test/shortcut-table.test.mjs", symbol: "const codePattern = /\\.code\\s*[!=]==?\\s*[\"']Key([A-Za-z])[\"']/g;" },
+      { file: "scripts/test/shortcut-table.test.mjs", symbol: "const codePattern = /\\b(?:e|event|\\w*Event)\\.code\\s*[!=]==?\\s*[\"']Key([A-Za-z])[\"']/g;" },
     ],
     tests: [
       { file: "scripts/test/shortcut-table.test.mjs", id: "a code comparison of a letter key is the key of that letter" },
@@ -27634,6 +27666,21 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/test/wire-kept-object.test.mjs", id: "a kept object payload variable holds the object that the page sent, not its reference" },
     ],
     expected: "A kept page variable of a chosen object payload holds the object that the page sent.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2184",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goTab(component) {" },
+      { file: "packages/workbench-mygo/src/components.go", symbol: "func drawCutText(c *ui.Context, text string, size, lineHeight float32, family string, color ui.Color, width float32) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/head_elements_test.go", id: "TestTheInkOfTheNameOfATabIsAsWideAsTheName" },
+      { file: "packages/workbench-mygo/tests/plugin_categories_test.go", id: "TestAPluginSettingChoosesFromThePluginsOfItsCategory" },
+      { file: "packages/workbench-mygo/tests/settings_disabled_step_test.go", id: "TestAnEnabledStepperButtonAtItsBoundDrawsAtTheDisabledStepOpacity" },
+      { file: "packages/workbench-mygo/tests/settings_stepper_number_test.go", id: "TestTheStepperNumberFillsTheBoxWithOnlyItsStartRule" },
+    ],
+    expected: "mygo renders card tab text with the declared card-tab font in both clipping paths. The category select starts with its empty prompt, and the stepper respects its declared rule and disabled opacity.",
     levels: ["unit"],
   },
 ];
