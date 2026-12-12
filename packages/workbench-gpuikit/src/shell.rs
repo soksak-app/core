@@ -12137,7 +12137,12 @@ impl Shell {
         for id in ids {
             if let Some(tree) = self.spec.tree(&id) {
                 let nodes = dispatcher.draw(&id, &tree, window, cx);
-                drawn.insert(id, Drawn::of(fill(nodes)));
+                // The tree stands in the generated root of a spec surface, which fills its seat, so a Column of fill in it takes
+                // the height that its siblings leave (docs/spec/spec-renderer.md#seats-without-a-view, F2183).
+                drawn.insert(
+                    id,
+                    Drawn::of(crate::components_cards::CardSpecSurface::new(look).children(nodes)),
+                );
             }
         }
         drawn

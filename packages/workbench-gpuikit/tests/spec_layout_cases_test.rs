@@ -1,5 +1,6 @@
 //! The gpuikit replay of the shared placement cases of a spec surface (docs/spec/cases/spec-layout.json, F2183): each case is seated as
-//! the window seats the active tab of a card, the drawn tree of `fill` in the card body of a column card of the case size, and each
+//! the window seats the active tab of a card, the drawn tree in the generated root CardSpecSurface in the card body of a column card
+//! of the case size (Shell::spec_draw, cards.rs), and each
 //! named node must stand at the rect of its case within the tolerance. The page and mygo replay the same file.
 
 #[path = "support/fonts.rs"]
@@ -15,9 +16,9 @@ use serde_json::{Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 use soksak_workbench_gpuikit::{
     binder::Binder,
-    components::{FrameLook, Palette, fill, read_font_families},
+    components::{FrameLook, Palette, read_font_families},
     components_binder::Root,
-    components_cards::CardBody,
+    components_cards::{CardBody, CardSpecSurface},
     components_spec::{SpecDispatcher, SpecPress},
     components_spec_kinds::generated_spec_kinds,
     spec_surface::SpecSurface,
@@ -52,7 +53,7 @@ impl Render for SpecSeat {
                 .h(px(self.h))
                 .flex()
                 .flex_col()
-                .child(CardBody::new().child(fill(drawn))),
+                .child(CardBody::new().child(CardSpecSurface::new(look()).children(drawn))),
         )
     }
 }
