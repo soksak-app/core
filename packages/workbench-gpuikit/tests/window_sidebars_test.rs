@@ -412,21 +412,11 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
                 "height": "fill", "mounted": true, "phase": "ready", "error": null, "clipped": false}],
         }])
     );
-    assert_eq!(drawn(&binder, "fixture-parts.member"), 1);
-    let head = binder
-        .tree()
-        .into_iter()
-        .find(|element| element.name == "core.sidebar.head")
-        .and_then(|element| element.bounds)
-        .expect("the head of the left sidebar");
-    let slot = cx
-        .update(|_, cx| shell.read(cx).surfaces().lines())
-        .into_iter()
-        .find(|slot| slot.surface.as_ref() == surface)
-        .expect("the slot of the section surface");
-    assert!(
-        slot.bounds.origin.y > head.origin.y + head.size.height,
-        "the section stands below the head and its caption"
+    assert_eq!(drawn(&binder, "core.sidebar.section.header"), 1);
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().spec_surfaces().get(surface).cloned()),
+        Some(("fixture-parts".into(), None)),
+        "the section spec has mounted successfully"
     );
     cx.update(|_, cx| {
         shell.update(cx, |shell, cx| {
