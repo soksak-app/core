@@ -3072,6 +3072,9 @@ function showLooseLayer(layer) {
 }
 
 export async function closeTabById(tabId) {
+  // A tab that this window closed answers closed true, as core.layout.close does: the close leaves the grid at once and the plane draws
+  // the strip after the preparation of the layout, so a second press on the × of the tab names a tab that is no longer in the plane.
+  if (tabClosed(tabId) && !grid?.cards.some((entry) => tabsOf(entry).some((t) => t.id === tabId))) return { closed: true };
   // The close of the tab of a layer is core.layer.off of it, because the question of a close stands at a card, which a layer has not.
   if (layerOf(tabId) !== null) return offLayer({ tab: tabId });
   const card = cardOfTab(tabId);
