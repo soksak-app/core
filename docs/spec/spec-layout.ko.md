@@ -39,9 +39,10 @@ rectangle이 정해진 각 holder는 다음 단계로 children을 배치하고, 
    축 방향으로 더한 값(가로 방향은 최댓값)에 gap과 padding을 더한 값.
 5. main 크기가 `{px}`나 `"content"`인 flow child는 그 길이(`min` 이상)를 갖는다. `used`는 그 합에 모든 flow children 사이 gap
    (`gap × (n - 1)`)을 더한 값이다.
-6. scroll `none` holder의 남는 공간은 `free = max(0, main - used)`, scroll `y` holder는 `0`이고 그 children은 모두 내용 크기를 갖는다.
-   가중치 `w`인 각 `fill` child는 0부터 `free × w / W`(W는 가중치 합)를 갖고 `min` 이상이다. fill child는 고정 child나 내용 child의 공간을
-   빼앗지 않는다.
+6. 남는 공간은 `free = max(0, main - used)`이고, scroll `y` holder도 자기 높이를 main 길이로 같게 계산한다. 가중치 `w`인 각 `fill`
+   child는 0부터 `free × w / W`(W는 가중치 합)를 갖되 `min` 이상, 내용 크기 이상이다. 그래서 scroll 안의 fill child는 scroll 높이를 갖고
+   내용이 더 크면 그만큼 자란다. page의 `overflow-y: auto` flex column이 주는 결과와 같다(Chrome 측정: 높이 400 scroll에서 내용 120일 때
+   400). fill child는 고정 child나 내용 child의 공간을 빼앗지 않는다.
 7. flow children은 공간의 시작부터 main axis를 따라 앞 child와 gap 다음에 선다.
 8. 가로 방향으로 child는 holder의 `cross`에 따라 공간의 시작, 가운데(`(crossRoom - size) / 2`), 끝에 선다. `stretch`와 `fill`은 시작에서
    공간 전체로 선다.

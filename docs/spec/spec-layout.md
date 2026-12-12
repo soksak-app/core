@@ -42,9 +42,11 @@ children by these steps, and each child places its own children the same way.
    a holder, the sum along its axis (or the largest across it) of the content sizes of its flow children, plus the gaps and the padding.
 5. The main size of each flow child of a `{px}` or `"content"` main size is that length, at least its `min`. Let `used` be their sum plus
    the gaps between all flow children (`gap × (n - 1)`).
-6. The free room is `free = max(0, main - used)` for a holder of scroll `none`, and `0` for a holder of scroll `y`, whose children all take
-   their content size. Each `fill` child of weight `w` takes `free × w / W`, W the sum of the weights, from 0, at least its `min`. A fill
-   child never takes room from a fixed or a content child.
+6. The free room is `free = max(0, main - used)`, for a holder of scroll `y` too, whose main length is its own height. Each `fill` child
+   of weight `w` takes `free × w / W`, W the sum of the weights, from 0, at least its `min` and at least its content size, so a fill
+   child inside a scroll takes the height of the scroll and grows past it for a taller content, as a page flex column of
+   `overflow-y: auto` gives it (measured in Chrome: 400 of a scroll of 400 for a content of 120). A fill child never takes room from a
+   fixed or a content child.
 7. The flow children stand along the main axis from the start of the room, each after the previous one and the gap.
 8. Across, a child stands at the start of the room, at its center (`(crossRoom - size) / 2`), or at its end, by `cross` of the holder;
    `stretch` and `fill` stand at the start at the whole room.
