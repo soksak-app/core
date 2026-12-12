@@ -20,7 +20,7 @@ func TestTheStepperNumberFillsTheBoxWithOnlyItsStartRule(t *testing.T) {
 	if got := f.pixelOf(number.X+number.W-bw/2, number.Y+number.H/2); near(got, edge) {
 		t.Errorf("the number draws a border at its end, %v, want none", got)
 	}
-	if got := f.pixelOf(number.X+bw/2, number.Y+number.H/2); !near(got, opaque(palette.Rule)) {
-		t.Errorf("the number starts with %v, want the rule line %v", got, opaque(palette.Rule))
+	if got := f.pixelOf(number.X-bw/2, number.Y+number.H/2); !near(got, opaque(palette.Rule)) {
+		t.Errorf("the rule before the number is %v, want %v", got, opaque(palette.Rule))
 	}
 }

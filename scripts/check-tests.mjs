@@ -27667,6 +27667,21 @@ const FEATURE_LINKS = [
     expected: "A kept page variable of a chosen object payload holds the object that the page sent.",
     levels: ["unit"],
   },
+  {
+    id: "F2184",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goTab(component) {" },
+      { file: "packages/workbench-mygo/src/components.go", symbol: "func drawCutText(c *ui.Context, text string, size, lineHeight float32, family string, color ui.Color, width float32) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/head_elements_test.go", id: "TestTheInkOfTheNameOfATabIsAsWideAsTheName" },
+      { file: "packages/workbench-mygo/tests/plugin_categories_test.go", id: "TestAPluginSettingChoosesFromThePluginsOfItsCategory" },
+      { file: "packages/workbench-mygo/tests/settings_disabled_step_test.go", id: "TestAnEnabledStepperButtonAtItsBoundDrawsAtTheDisabledStepOpacity" },
+      { file: "packages/workbench-mygo/tests/settings_stepper_number_test.go", id: "TestTheStepperNumberFillsTheBoxWithOnlyItsStartRule" },
+    ],
+    expected: "mygo renders card tab text with the declared card-tab font in both clipping paths. The category select starts with its empty prompt, and the stepper respects its declared rule and disabled opacity.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.

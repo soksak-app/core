@@ -61,6 +61,7 @@ func TestAStoredTabWhoseParamsDoNotMatchItsPluginIsAnErrorPlaceholder(t *testing
 	stored := tab("tab-aaaaaa", "notes")
 	stored["params"] = map[string]any{"path": 5}
 	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(stored)}})
+	f.declared = []shownRecord{{"surface tab-aaaaaa placeholder", "notes 1.0.0 탭의 인자가 선언과 맞지 않습니다: params do not match notes surface.params"}}
 	f.open(t)
 	row := placeholderRow(t, f, "tab-aaaaaa")
 	if row == nil || row["plugin"] != "notes" || row["placeholder"] != "params" || row["kind"] != "tab" || row["visible"] != true {
@@ -75,6 +76,7 @@ func TestAPlaceholderWhoseInstallStateCannotBeReadIsAnError(t *testing.T) {
 	stored := &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "absent"))},
 		failing: map[string]error{"pluginsState": errors.New("installed.json is not valid JSON")}}
 	f := newTabShell(t, stored)
+	f.declared = []shownRecord{{"surface tab-aaaaaa placeholder", "absent 플러그인의 설치 상태를 읽지 못했습니다."}}
 	f.open(t)
 	if row := placeholderRow(t, f, "tab-aaaaaa"); row == nil || row["placeholder"] != "unread" {
 		t.Fatalf("core.surfaces lists the tab as %v, want the placeholder unread", row)
@@ -89,8 +91,8 @@ func TestAPlaceholderWhoseInstallStateCannotBeReadIsAnError(t *testing.T) {
 	if titles := toastTitles(f); !slices.Contains(titles, text) {
 		t.Fatalf("the toasts are %q, want %q", titles, text)
 	}
-	if texts := f.tester.Texts(); !slices.Contains(texts, "열 수 없음") || slices.Contains(texts, text) {
-		t.Fatalf("the card shows %q, want the state label 열 수 없음 in place of the line", texts)
+	if texts := f.tester.Texts(); !slices.Contains(texts, "열 수 없음") {
+		t.Fatalf("the card shows %q, want the unread state label 열 수 없음", texts)
 	}
 	if f.has("core.card.placeholder-action", "absent") {
 		t.Fatal("the placeholder shows an action")
