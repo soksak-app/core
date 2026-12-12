@@ -97,6 +97,10 @@ impl GenericText {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.step("size-small"))
+            .letter_spacing(
+                self.look.step("size-small") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.step("line-small"))
             .text_color(self.look.palette.fg)
             .when(&*self.text_size == "caption", |text| {
                 text.text_size(self.look.step("size-caption"))
@@ -239,6 +243,11 @@ impl GenericElapsedText {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.step("size-small"))
+            .letter_spacing(
+                self.look.step("size-small") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.step("line-small"))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg)
             .when(&*self.tone == "muted", |text| {
                 text.text_color(self.look.palette.fg3)
@@ -509,6 +518,11 @@ impl GenericButton {
             .cursor_pointer()
             .flex()
             .items_center()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pt(declarations().length("field-pad-y"))
             .pr(self.look.step("u-6"))
@@ -547,7 +561,13 @@ impl GenericButton {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-control-at-base"))
+                    .letter_spacing(
+                        self.look.text("text-control-at-base")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
                     .line_height(self.look.line(self.look.text("text-control-at-base")))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );
@@ -1520,6 +1540,12 @@ impl GenericAvatar {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pr(declarations().length("set-badge-pad"))
             .pl(declarations().length("set-badge-pad"))
@@ -1600,6 +1626,12 @@ impl GenericChip {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pr(self.look.step("u-4"))
             .pl(self.look.step("u-4"))
@@ -1746,6 +1778,11 @@ impl GenericBadge {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
+            .letter_spacing(
+                declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"),
+            )
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(color)
             .pr(declarations().length("set-badge-pad"))
             .pl(declarations().length("set-badge-pad"))
@@ -2304,12 +2341,26 @@ impl RenderOnce for GenericCaretMirror {
             .top(self.top)
             .child(
                 div()
+                    .text_size(px(self.look.size))
+                    .letter_spacing(
+                        px(self.look.size) * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(px(self.look.size)))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .text_color(self.look.palette.fg)
                     .child(self.text.clone())
                     .test_text(self.text.clone()),
             )
             .child(
                 div()
+                    .text_size(px(self.look.size))
+                    .letter_spacing(
+                        px(self.look.size) * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(px(self.look.size)))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .text_color(self.look.palette.fg)
                     .child(self.mark.clone())
                     .test_text(self.mark.clone()),

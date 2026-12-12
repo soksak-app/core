@@ -574,7 +574,12 @@ impl HomeQuestion {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -803,6 +808,11 @@ impl HomeActionButton {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-3"))
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pr(declarations().length("set-btn-pad"))
             .pl(declarations().length("set-btn-pad"))
@@ -842,6 +852,11 @@ impl HomeActionButton {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text"))
+                    .letter_spacing(
+                        declarations().length("set-text")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("set-text")))
                     .font_weight(FontWeight(declarations().number("set-btn-weight")))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
@@ -974,8 +989,12 @@ impl HomeGroupTitle {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(declarations().length("set-text-xs"))
+            .letter_spacing(
+                declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text-xs")))
             .font_weight(FontWeight(declarations().number("home-group-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .pt(declarations().length("home-group-pad-top"))
             .pr(declarations().length("home-group-pad-x"))
@@ -1034,7 +1053,12 @@ impl HomeNoResults {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .pt(declarations().length("home-empty-pad-y"))
             .pr(declarations().length("home-empty-pad-x"))
@@ -1149,7 +1173,12 @@ impl HomeEntryHint {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .child(self.text)
     }
@@ -1189,7 +1218,11 @@ impl HomeEntryValue {
             .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg2)
             .child(self.text)
     }
@@ -1250,7 +1283,11 @@ impl HomeCloneProgress {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg2)
             .pt(declarations().length("home-empty-pad-y"))
             .pr(declarations().length("home-empty-pad-x"))
@@ -1446,7 +1483,12 @@ impl HomeRowMissing {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.step("size-caption"))
+            .letter_spacing(
+                self.look.step("size-caption") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.step("line-caption"))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text.clone());
         match self.named {
@@ -1712,6 +1754,11 @@ impl HomeRowName {
             .flex()
             .items_center()
             .gap(self.look.length("home-name-gap"))
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .self_start()
             .focus_visible(move |style| style.shadow(ring))
@@ -1728,8 +1775,13 @@ impl HomeRowName {
                     .whitespace_nowrap()
                     .text_ellipsis()
                     .text_size(declarations().length("home-name-text"))
+                    .letter_spacing(
+                        declarations().length("home-name-text")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
                     .line_height(self.look.line(declarations().length("home-name-text")))
                     .font_weight(self.look.weight("weight-strong"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             )
@@ -1864,6 +1916,13 @@ impl HomeRowQuestion {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("text-control-at-base"))
+            .letter_spacing(
+                self.look.text("text-control-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-control-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -1983,7 +2042,11 @@ impl HomeRowPath {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text-xs"))
+            .letter_spacing(
+                declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text-xs")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg3)
             .child(self.text.clone());
         Bound::new(self.binder, self.name, text).text(self.text)
@@ -2083,7 +2146,13 @@ impl HomeRowMetaLine {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg3)
             .child(self.text)
     }
@@ -2610,7 +2679,11 @@ impl HomeFootCap {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-kbd"))
+            .letter_spacing(
+                declarations().length("set-text-kbd") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text-kbd")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg2)
             .pr(declarations().length("home-kbd-pad-x"))
             .pl(declarations().length("home-kbd-pad-x"))
@@ -2654,7 +2727,12 @@ impl HomeFootLabel {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
+            .letter_spacing(
+                declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("set-text-xs")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -3026,7 +3104,11 @@ impl ProjectMark {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(declarations().length("set-text-sm"))
+            .letter_spacing(
+                declarations().length("set-text-sm") * declarations().unit("letter-spacing", "em"),
+            )
             .font_weight(FontWeight(declarations().number("mark-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(crate::components::chrome_color("mark-fg"))
             .w(declarations().length("mark"))
             .h(declarations().length("mark"))
@@ -3956,6 +4038,12 @@ impl SetupFile {
         div()
             .min_w_0()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }

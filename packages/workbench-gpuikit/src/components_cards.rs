@@ -753,6 +753,7 @@ impl RenderOnce for CardStatus {
 // generated:end cardStatus
 // generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// CardStatusText is the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
 /// it, showing text in the color color. It is no element.
 #[derive(IntoElement)]
@@ -780,6 +781,13 @@ impl CardStatusText {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.color)
             .child(self.text)
     }
@@ -2600,6 +2608,11 @@ impl CardButton {
             })
             .flex()
             .items_center()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pt(declarations().length("field-pad-y"))
             .pr(self.look.step("u-6"))
@@ -2635,7 +2648,13 @@ impl CardButton {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-control-at-base"))
+                    .letter_spacing(
+                        self.look.text("text-control-at-base")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
                     .line_height(self.look.line(self.look.text("text-control-at-base")))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );
@@ -3548,7 +3567,11 @@ impl PlaneDropLabel {
         div()
             .flex_none()
             .whitespace_nowrap()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
             .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.rail)
             .pt(self.look.step("u-2"))
             .pr(declarations().length("drop-label-pad-x"))
@@ -3696,7 +3719,13 @@ impl LayerChipGhost {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-xs"))
+                    .letter_spacing(
+                        declarations().length("set-text-xs")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("set-text-xs")))
                     .font_weight(self.look.weight("weight-strong"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .text_color(self.look.palette.fg)
                     .child(self.title.clone())
                     .test_text(self.title.clone()),
@@ -4667,6 +4696,11 @@ impl CardTabClose {
             .tipped(self.title.clone(), self.look.look())
             .flex()
             .items_center()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.color)
             .pr(declarations().length("tab-x-pad"))
             .pl(declarations().length("tab-x-pad"))
@@ -4689,10 +4723,16 @@ impl CardTabClose {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
+                    .letter_spacing(
+                        self.look.text("text-small-at-base")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
                     .line_height(
                         self.look.text("text-small-at-base")
                             * declarations().number("line-height-tight"),
                     )
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );

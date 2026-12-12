@@ -307,7 +307,13 @@ impl NoticeHeading {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-title-size"))
+            .letter_spacing(
+                declarations().length("notice-title-size")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("notice-title-size")))
             .font_weight(FontWeight(declarations().number("notice-title-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text.clone());
         match self.named {
@@ -370,7 +376,13 @@ impl NoticeGroupName {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
             .font_weight(FontWeight(declarations().number("notice-title-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg3)
             .child(self.text.clone());
         match self.named {
@@ -431,7 +443,12 @@ impl NoticeEntryTitle {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
             .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text.clone());
         match self.named {
@@ -492,6 +509,12 @@ impl NoticeEntryText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .mt(declarations().length("notice-meta-top"))
             .child(self.text.clone());
@@ -555,6 +578,12 @@ impl NoticeTime {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-src-size"))
+            .letter_spacing(
+                declarations().length("notice-src-size")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("notice-src-size")))
+            .font_weight(self.look.weight("weight-regular"))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
@@ -620,6 +649,12 @@ impl NoticeSource {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-src-size"))
+            .letter_spacing(
+                declarations().length("notice-src-size")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("notice-src-size")))
+            .font_weight(self.look.weight("weight-regular"))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
@@ -687,6 +722,13 @@ impl NoticeFootText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text.clone());
         match self.named {
@@ -749,6 +791,13 @@ impl NoticeEmptyText {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text.clone());
         match self.named {
@@ -811,6 +860,13 @@ impl NoticeQuietLabel {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .child(self.text.clone());
         match self.named {
@@ -1275,6 +1331,12 @@ impl NoticeCardTitle {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -2133,7 +2195,13 @@ impl NoticeClearAllButton {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
             .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.rail)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -2239,7 +2307,13 @@ impl NoticeClearButton {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
             .font_weight(FontWeight(declarations().number("notice-title-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg3)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -2346,6 +2420,12 @@ impl NoticeCardAction {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.focus)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -2423,6 +2503,12 @@ impl NoticeCardText {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text.clone());
         match self.named {
@@ -2905,6 +2991,11 @@ impl NoticeCardClose {
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {

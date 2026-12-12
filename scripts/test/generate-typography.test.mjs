@@ -66,7 +66,9 @@ test("sidebarNoSet resolves its line from the scale rule line-<text>: 11px size-
     '.LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em")))']) assert.ok(mygo.includes(call), call);
   const gpuikit = writersOf("gpuikit")[0](component).replace(/\s+/g, "");
   for (const call of ['.stack_font(&FontStack::declared(declarations().font_stack("mono-system"),))', '.text_size(self.look.step("size-small"))', '.line_height(self.look.step("line-small"))',
-    '.font_weight(self.look.weight("weight-regular"))', '.letter_spacing(self.look.step("size-small")*declarations().unit("letter-spacing","em"))']) assert.ok(gpuikit.includes(call), call);
+    '.font_weight(self.look.weight("weight-regular"))']) assert.ok(gpuikit.includes(call), call);
+  // rustfmt breaks the product of the tracking onto a line of its own, which ends in a comma, as it breaks the font stack above.
+  assert.match(gpuikit, /\.letter_spacing\(self\.look\.step\("size-small"\)\*declarations\(\)\.unit\("letter-spacing","em"\),?\)/);
 });
 
 /** The name that each target writes for a value of a record: the token or metric name that the call or the declaration names. */

@@ -1466,6 +1466,11 @@ impl ControlsLink {
             .tipped(self.url.clone(), self.look.look())
             .min_w_0()
             .underline()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.rail)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -1583,6 +1588,11 @@ impl ControlsOverlayToggle {
             )
             .flex()
             .items_center()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pr(self.look.step("u-4"))
             .pl(self.look.step("u-4"))
@@ -1619,6 +1629,13 @@ impl ControlsOverlayToggle {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
+                    .letter_spacing(
+                        self.look.text("text-small-at-base")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(self.look.text("text-small-at-base")))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );
@@ -1702,6 +1719,11 @@ impl ControlsValue {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg)
             .when(self.mono, |text| {
                 text.stack_font(&mono_stack)
@@ -2443,7 +2465,12 @@ impl ControlsSectionTitle {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text-sm"))
+            .letter_spacing(
+                declarations().length("set-text-sm") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-sm")))
             .font_weight(FontWeight(declarations().number("set-grp-t-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pb(declarations().length("set-grp-t-gap"))
             .pl(declarations().length("set-grp-indent"))
@@ -2500,6 +2527,13 @@ impl ControlsSectionDescription {
         div()
             .min_w_0()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .pb(declarations().length("set-grp-d-gap"))
             .pl(declarations().length("set-grp-indent"))
@@ -2544,7 +2578,12 @@ impl ControlsRowName {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text")))
             .font_weight(FontWeight(declarations().number("set-row-name-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -2583,6 +2622,13 @@ impl ControlsRowDescription {
         div()
             .min_w_0()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -2794,6 +2840,13 @@ impl ToastUndoText {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -2835,6 +2888,12 @@ impl ControlsCaption {
         div()
             .min_w_0()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .when(self.help, |text| {
                 text.text_size(declarations().length("set-text-help"))
@@ -2882,6 +2941,11 @@ impl ControlsPath {
             .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .text_size(declarations().length("set-text-xs"))
+            .letter_spacing(
+                declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .when(self.elide, |text| {
                 text.min_w_0()
@@ -3213,6 +3277,12 @@ impl ControlsChipText {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -3374,6 +3444,12 @@ impl ControlsKeyText {
         div()
             .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -3527,6 +3603,10 @@ impl ControlsChoiceText {
             .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text")))
             .font_weight(self.look.weight("weight-medium"))
             .text_color(self.look.palette.fg)
             .child(self.text)
@@ -3872,6 +3952,11 @@ impl ControlsBadge {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-2"))
+            .letter_spacing(
+                declarations().length(undefined) * declarations().unit("letter-spacing", "em"),
+            )
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(color)
             .pr(declarations().length("set-badge-pad"))
             .pl(declarations().length("set-badge-pad"))
@@ -3902,6 +3987,11 @@ impl ControlsBadge {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(text_size)
+                    .letter_spacing(
+                        declarations().length("set-text-xs")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("set-text-xs")))
                     .font_weight(self.look.weight("weight-strong"))
                     .text_color(color)
                     .child(self.text.clone()),
@@ -4003,6 +4093,11 @@ impl ControlsAppliedMark {
             .flex()
             .items_center()
             .flex_none()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.warn)
             .pr(declarations().length("set-badge-pad"))
             .pl(declarations().length("set-badge-pad"))
@@ -4026,6 +4121,11 @@ impl ControlsAppliedMark {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-xs"))
+                    .letter_spacing(
+                        declarations().length("set-text-xs")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("set-text-xs")))
                     .font_weight(self.look.weight("weight-strong"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
@@ -4077,6 +4177,11 @@ impl ControlsKeyBox {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-kbd"))
+            .letter_spacing(
+                declarations().length("set-text-kbd") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-kbd")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg2)
             .pr(self.look.step("u-2"))
             .pl(self.look.step("u-2"))
@@ -4284,6 +4389,12 @@ impl ControlsStepButton {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-step-text"))
+            .letter_spacing(
+                declarations().length("set-step-text")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-step-text")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg2)
             .w(self.look.step("w-step"))
             .flex()
@@ -4589,6 +4700,11 @@ impl ControlsStepUnitText {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
+            .letter_spacing(
+                declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .pr(self.look.step("u-4"))
             .pl(declarations().length("set-unit-in-pad-start"))
@@ -4865,6 +4981,11 @@ impl ControlsSliderUnit {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
+            .letter_spacing(
+                declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -5235,6 +5356,11 @@ impl ControlsSearchKeyText {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-kbd"))
+            .letter_spacing(
+                declarations().length("set-text-kbd") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-kbd")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -5398,6 +5524,12 @@ impl ControlsButton {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-3"))
+            .letter_spacing(
+                declarations().length(undefined) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length(undefined)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pr(declarations().length("set-btn-pad"))
             .pl(declarations().length("set-btn-pad"))
@@ -5494,6 +5626,11 @@ impl ControlsButton {
                         .flex_none()
                         .whitespace_nowrap()
                         .text_size(text_size)
+                        .letter_spacing(
+                            declarations().length("set-text")
+                                * declarations().unit("letter-spacing", "em"),
+                        )
+                        .line_height(self.look.line(declarations().length("set-text")))
                         .font_weight(FontWeight(declarations().number("set-btn-weight")))
                         .child(self.label.clone()),
                 )
@@ -5860,6 +5997,11 @@ impl ControlsHelpText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .min_w_0()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.no)
             .when(self.warn, |text| text.text_color(self.look.palette.warn))
             .child(self.text)

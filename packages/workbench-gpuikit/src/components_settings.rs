@@ -769,6 +769,7 @@ fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl I
 
 // generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// SettingsPageTitle is the title of the head of a settings page, the name of a plugin on its page, showing text in the color fg. It is the
 /// element of its name with the role heading.
 #[derive(IntoElement)]
@@ -807,7 +808,13 @@ impl SettingsPageTitle {
         let text = crate::components::accessible(div().id(id), "heading", self.text.clone())
             .aria_level(2)
             .text_size(declarations().length("set-head-title"))
+            .letter_spacing(
+                declarations().length("set-head-title")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-head-title")))
             .font_weight(FontWeight(declarations().number("set-head-title-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text.clone());
         Bound::new(self.binder, self.name, text)
@@ -867,6 +874,12 @@ impl SettingsPageDescription {
         let text = div()
             .min_w_0()
             .text_size(declarations().length("set-text-sm"))
+            .letter_spacing(
+                declarations().length("set-text-sm") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-sm")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .pt(declarations().length("set-head-desc-gap"))
             .child(self.text.clone());
@@ -920,6 +933,13 @@ impl SettingsSectionNote {
         div()
             .min_w_0()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .pt(declarations().length("set-desc-after-gap"))
             .pb(declarations().length("set-grp-d-gap"))
@@ -1358,7 +1378,6 @@ impl RenderOnce for SettingsHeadScope {
 // generated:end settingsHeadScope
 // generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SettingsHeadFolder is the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs
 /// in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element of its
 /// name with the role paragraph.
@@ -1399,6 +1418,11 @@ impl SettingsHeadFolder {
             .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .text_size(declarations().length("set-text-xs"))
+            .letter_spacing(
+                declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .child(crate::components::path_breaks(self.text.clone()));
         Bound::new(self.binder, self.name, text)
@@ -1440,6 +1464,13 @@ impl SettingsMenuCount {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -1481,6 +1512,13 @@ impl SettingsSearchCrumb {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -1518,7 +1556,12 @@ impl SettingsBrowseTitle {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text")))
             .font_weight(FontWeight(declarations().number("set-browse-title-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -1618,6 +1661,13 @@ impl SettingsPluginWarnText {
         div()
             .min_w_0()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.warn)
             .child(self.text)
     }
@@ -2142,6 +2192,13 @@ impl SettingsFootSaved {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -2480,6 +2537,10 @@ impl SettingsThemeSwatch {
             .flex_col()
             .items_center()
             .gap(self.look.length("theme-swatch-gap"))
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .pt(declarations().length("theme-swatch-pad"))
             .pr(declarations().length("theme-swatch-pad"))
@@ -2528,6 +2589,11 @@ impl SettingsThemeSwatch {
                 div()
                     .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
                     .text_size(declarations().length("set-text-xs"))
+                    .letter_spacing(
+                        declarations().length("set-text-xs")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("set-text-xs")))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );
@@ -2926,6 +2992,12 @@ impl SettingsPluginNeedName {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(declarations().length("set-text-sm"))
+            .letter_spacing(
+                declarations().length("set-text-sm") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-sm")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .child(self.text)
     }
@@ -3422,7 +3494,12 @@ impl SettingsSetTitle {
         div()
             .min_w_0()
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text")))
             .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -3896,7 +3973,13 @@ impl SettingsSetEditorName {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
             .font_weight(FontWeight(declarations().number("set-row-name-weight")))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -4077,6 +4160,11 @@ impl SettingsAccountName {
         div()
             .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text"))
+            .letter_spacing(
+                declarations().length("set-text") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -4115,6 +4203,12 @@ impl SettingsAccountKind {
         div()
             .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .w(declarations().length("set-account-kind-w"))
             .child(self.text)
@@ -4666,6 +4760,11 @@ impl SettingsPluginName {
             .cursor_pointer()
             .flex()
             .items_center()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -4679,7 +4778,13 @@ impl SettingsPluginName {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text"))
+                    .letter_spacing(
+                        declarations().length("set-text")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("set-text")))
                     .font_weight(self.look.weight("weight-strong"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );
@@ -4830,6 +4935,11 @@ impl SettingsPluginMeta {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text-xs"))
+            .letter_spacing(
+                declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .pt(declarations().length("set-plugin-meta-gap"))
             .child(self.text)
@@ -4868,7 +4978,12 @@ impl SettingsMenuLabel {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
             .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .pt(self.look.step("u-6"))
             .pr(declarations().length("set-menu-item-pad-start"))
@@ -5445,6 +5560,10 @@ impl SettingsPreviewSpan {
         div()
             .flex_none()
             .whitespace_nowrap()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .when(&*self.tone == "bold", |text| {
                 text.text_color(self.look.palette.fg)
@@ -5930,6 +6049,11 @@ impl RenderOnce for SettingsSideRow {
                             .flex_none()
                             .whitespace_nowrap()
                             .text_size(declarations().length("set-text-xs"))
+                            .letter_spacing(
+                                declarations().length("set-text-xs")
+                                    * declarations().unit("letter-spacing", "em"),
+                            )
+                            .line_height(self.look.line(declarations().length("set-text-xs")))
                             .font_weight(self.look.weight("weight-strong"))
                             .text_color(self.look.palette.muted)
                             .child(self.number.clone())
@@ -5949,6 +6073,11 @@ impl RenderOnce for SettingsSideRow {
                             .whitespace_nowrap()
                             .text_ellipsis()
                             .text_size(declarations().length("set-text"))
+                            .letter_spacing(
+                                declarations().length("set-text")
+                                    * declarations().unit("letter-spacing", "em"),
+                            )
+                            .line_height(self.look.line(declarations().length("set-text")))
                             .font_weight(self.look.weight("weight-strong"))
                             .text_color(self.look.palette.fg)
                             .child(self.label.clone())
@@ -6069,6 +6198,12 @@ impl SettingsSideNote {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-caption"))
+            .letter_spacing(
+                self.look.step("size-caption") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.step("line-caption"))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -8525,6 +8660,11 @@ impl SettingsBackLink {
             .flex()
             .items_center()
             .gap(self.look.step("u-4"))
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.rail)
             .pt(declarations().length("set-back-pad-y"))
             .pb(declarations().length("set-back-pad-y"))
@@ -8550,6 +8690,13 @@ impl SettingsBackLink {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-sm"))
+                    .letter_spacing(
+                        declarations().length("set-text-sm")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("set-text-sm")))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );
@@ -8763,6 +8910,10 @@ impl SettingsMenuItem {
             .flex_none()
             .gap(self.look.step("u-4"))
             .group("settingsMenuItem")
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .pr(self.look.step("u-4"))
             .pl(declarations().length("set-menu-item-pad-start"))
@@ -8801,6 +8952,12 @@ impl SettingsMenuItem {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text"))
+                    .letter_spacing(
+                        declarations().length("set-text")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("set-text")))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             )
@@ -9423,6 +9580,11 @@ impl RenderOnce for SettingsStatusRow {
                             .whitespace_nowrap()
                             .text_ellipsis()
                             .text_size(declarations().length("set-text"))
+                            .letter_spacing(
+                                declarations().length("set-text")
+                                    * declarations().unit("letter-spacing", "em"),
+                            )
+                            .line_height(self.look.line(declarations().length("set-text")))
                             .font_weight(FontWeight(declarations().number("set-row-name-weight")))
                             .text_color(self.look.palette.fg)
                             .child(self.title.clone())
@@ -9436,6 +9598,12 @@ impl RenderOnce for SettingsStatusRow {
                             .whitespace_nowrap()
                             .text_ellipsis()
                             .text_size(declarations().length("set-text-xs"))
+                            .letter_spacing(
+                                declarations().length("set-text-xs")
+                                    * declarations().unit("letter-spacing", "em"),
+                            )
+                            .line_height(self.look.line(declarations().length("set-text-xs")))
+                            .font_weight(self.look.weight("weight-regular"))
                             .text_color(self.look.palette.muted)
                             .child(self.path.clone())
                             .test_text(self.path.clone()),
@@ -9562,6 +9730,12 @@ impl RenderOnce for SettingsOrderRow {
                             .flex_none()
                             .whitespace_nowrap()
                             .text_size(declarations().length("set-text-xs"))
+                            .letter_spacing(
+                                declarations().length("set-text-xs")
+                                    * declarations().unit("letter-spacing", "em"),
+                            )
+                            .line_height(self.look.line(declarations().length("set-text-xs")))
+                            .font_weight(self.look.weight("weight-regular"))
                             .text_color(self.look.palette.muted)
                             .w_full()
                             .child(self.number.clone())
@@ -9586,6 +9760,12 @@ impl RenderOnce for SettingsOrderRow {
                             .whitespace_nowrap()
                             .text_ellipsis()
                             .text_size(declarations().length("set-text"))
+                            .letter_spacing(
+                                declarations().length("set-text")
+                                    * declarations().unit("letter-spacing", "em"),
+                            )
+                            .line_height(self.look.line(declarations().length("set-text")))
+                            .font_weight(self.look.weight("weight-regular"))
                             .text_color(self.look.palette.fg)
                             .child(self.label.clone())
                             .test_text(self.label.clone()),
@@ -9834,6 +10014,11 @@ impl SettingsFold {
             .flex()
             .items_center()
             .gap(self.look.step("u-2"))
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pr(self.look.step("u-4"))
             .pl(declarations().length("set-grp-indent"))
@@ -9865,6 +10050,11 @@ impl SettingsFold {
                     .whitespace_nowrap()
                     .text_ellipsis()
                     .text_size(declarations().length("set-text-sm"))
+                    .letter_spacing(
+                        declarations().length("set-text-sm")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("set-text-sm")))
                     .font_weight(FontWeight(declarations().number("set-grp-t-weight")))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),

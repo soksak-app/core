@@ -233,12 +233,6 @@
       "targets": {
         "page": {
           "class": "statusbar__item"
-        },
-        "gpuikit": {
-          "inherits": [
-            "font"
-          ],
-          "reason": "the gpuikit status bar draws its items in the UI font of the window, where the page and mygo draw ui-mono-font"
         }
       }
     },
@@ -291,12 +285,6 @@
       "targets": {
         "page": {
           "class": "statusbar__item"
-        },
-        "gpuikit": {
-          "inherits": [
-            "font"
-          ],
-          "reason": "the gpuikit status bar draws its items in the UI font of the window, where the page and mygo draw ui-mono-font"
         }
       }
     },
@@ -336,8 +324,7 @@
       ],
       "behaviors": ["press"],
       "targets": {
-        "page": { "class": "statusbar__layer" },
-        "gpuikit": { "inherits": ["font"], "reason": "the gpuikit status bar draws its items in the UI font of the window, where the page and mygo draw ui-mono-font" }
+        "page": { "class": "statusbar__layer" }
       }
     },
     {

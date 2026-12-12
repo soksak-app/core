@@ -225,6 +225,7 @@ pub fn home_status_bar(
 
 // generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// StatusText is one text item of a status bar in one line of the size statusbar-text, showing text in the color color. A named item is the
 /// element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
@@ -264,10 +265,16 @@ impl StatusText {
 impl StatusText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
+            .letter_spacing(
+                declarations().length("statusbar-text")
+                    * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("statusbar-text")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.color)
             .child(self.text.clone());
         match self.named {
@@ -360,10 +367,16 @@ impl StatusButton {
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
+            .letter_spacing(
+                declarations().length("statusbar-text")
+                    * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line(declarations().length("statusbar-text")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.color)
             .hover(move |style| style.text_color(fg).underline())
             .focus_visible(move |style| style.shadow(ring))
@@ -539,6 +552,11 @@ impl StatusLayerIcon {
             .flex()
             .items_center()
             .gap(self.look.step("u-2"))
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .rounded(self.look.step("r-2"))
             .h(declarations().length("button-sm-h"))
@@ -585,6 +603,13 @@ impl StatusLayerIcon {
                     .whitespace_nowrap()
                     .text_ellipsis()
                     .text_size(declarations().length("statusbar-text"))
+                    .letter_spacing(
+                        declarations().length("statusbar-text")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("statusbar-text")))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );

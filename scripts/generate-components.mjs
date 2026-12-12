@@ -81,6 +81,8 @@ function typedLook(look = {}, held = []) {
 /** The typography keys that a state or a modifier of a component sets on its holder, which a text child takes from the holder. */
 const heldTypeKeys = (component) => [...(component.states ?? []), ...(component.modifiers ?? [])]
   .flatMap((each) => Object.keys(each.look ?? {})).filter((key) => TYPE_KEYS.includes(key));
+/** The typography keys that a target inherits from the holder of a part: the font inherits the family keys. */
+const inheritedTypeKeys = (component, target) => ((component.targets?.[target]?.inherits ?? []).includes("font") ? ["font", "fontToken", "mono"] : []);
 /** The typography of a holder that a text child of look draws: the holder keys under its own, without the keys that the holder changes. */
 const childTypeLook = (holder, look, held) => typedLook({ ...Object.fromEntries(Object.entries(holder ?? {}).filter(([key]) => !held.includes(key))), ...look }, held);
 // The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values,
@@ -13190,7 +13192,9 @@ function rustLook(component, look, indent) {
   // A look of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step (F1987-6.23).
   const metric = (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`);
   // The line of a scale multiplies the text of the frame look at that scale.
-  const size = look.scale !== undefined ? `self.look.text(${JSON.stringify(look.scale)})` : rustLength(look.size, metric);
+  // The size setting is the text size of the body, the size of the look (F1987-73).
+  const size = look.scale !== undefined ? `self.look.text(${JSON.stringify(look.scale)})`
+    : isSizeSetting(look.size) ? (look.frame === true ? "px(self.look.size * self.look.frame)" : "px(self.look.size)") : rustLength(look.size, metric);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(${size})`);
   // The tracking is its em share of the text size; Styled::letter_spacing is of the gpui-pre fork of F2115.
@@ -13216,6 +13220,8 @@ function rustLook(component, look, indent) {
   }
   // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
+  // A font theme token is the font stack that the settings give it (F1987-73).
+  else if (look.font === undefined && look.fontToken !== undefined) calls.push(`.stack_font(&self.look.palette.font_token(${JSON.stringify(look.fontToken)}))`);
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
   calls.push(...rustStructure(look, metric, paramsOf(component, "depth")[0]?.name), ...rustSelf(look));
   // The box of the text: its height, which is the line of its text too, the center of a box of align center, the radius and the fill on
@@ -15118,13 +15124,13 @@ function rustChain(head, calls, indent) {
  * The calls of a text child in gpuikit, shared by a button and a row (F1987-18.00): its place at the end, its own look and its text; a
  * text of a row takes fg when it names no color, as a row has none.
  */
-const rustTextCalls = (component, child, fill) => {
+const rustTextCalls = (component, child, fill, holder = {}) => {
   // A text while a modifier writes vertical draws one character per line, and the plain text otherwise (F1987-42.20).
   const writing = overLooks(component).filter((each) => each.state === undefined && each.look.writing !== undefined);
   const text = writing.length === 0 ? [`.child(self.${child.text}.clone())`]
     : [...writing.map((each) => `.when(${each.rust}, |text| text.children(self.${child.text}.chars().map(|c| div().child(c.to_string()))))`),
       `.when(!(${writing.map((each) => each.rust).join(" || ")}), |text| text.child(self.${child.text}.clone()))`];
-  return [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""),
+  return [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, childTypeLook(holder, child.look, heldTypeKeys(component)), ""),
     ...(fill !== undefined && child.look.color === undefined ? [`.text_color(${fill})`] : []), ...text];
 };
 
@@ -15135,7 +15141,7 @@ const rustTextCalls = (component, child, fill) => {
  * is bound by its name through the binder of the row; a nested row of a role is accessible of an id of its own, its name or its key under
  * the id of the row, with its role and its label, as a named row is (F1987-18.04).
  */
-function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) {
+function rustRowChild(component, child, indent, rowLength, tail = [], ids = [], holder = typeOf(component.look?.text)) {
   const fill = rustColor(component, "fg");
   // A named part of a row of no element name and an item is keyed by the item, as mygo binds it Exposed{Name, Item} (F1987-27.68).
   const keyed = component.element === null ? paramsOf(component, "item")[0] : undefined;
@@ -15175,7 +15181,7 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
       ...rustBreakpointWhens(component.look ?? {}, rowLength, child.key)];
     const named = child.name !== undefined;
     const inner = indent + (named ? 4 : 0);
-    const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner + 4, rowLength, ids));
+    const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner + 4, rowLength, ids, { ...holder, ...typeOf(look.text) }));
     const body = [...calls, ...items].flatMap((call) => call.split("\n"));
     let expr;
     let lead = "    ";
@@ -15203,15 +15209,15 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
   }
   // A text of a row records the text that it shows for the text queries of the tests, as a text part does (gpui-base TestTextExt); a button
   // records its text in its render, so only the row adds it (F1987-58.09).
-  const calls = [...rustTextCalls(component, child, fill), `.test_text(self.${child.text}.clone())`];
+  const calls = [...rustTextCalls(component, child, fill, holder), `.test_text(self.${child.text}.clone())`];
   if (child.name !== undefined) return bound(["div()", ...calls.map((call) => `    ${call}`)], [`.text(self.${child.text}.clone())`, ...tail]);
   return rustChain("div()", [...calls, ...tail], indent + 7);
 }
 
 /** The call that adds a nested part to its row in gpuikit: .children of the parts of a slot, else .child of its expression. */
-function rustRowChildCall(component, child, indent, rowLength, ids = []) {
+function rustRowChildCall(component, child, indent, rowLength, ids = [], holder = typeOf(component.look?.text)) {
   if (child.kind === "slot") return [`.children(self.${rustSnake(child.children)})`];
-  const expr = rustRowChild(component, child, indent + 4, rowLength, [], ids);
+  const expr = rustRowChild(component, child, indent + 4, rowLength, [], ids, holder);
   if (expr.length === 1 && indent + `.child(${expr[0]})`.length <= 100) return [`.child(${expr[0]})`];
   return [".child(", ...expr.map((line, at) => `    ${line}${at === expr.length - 1 ? "," : ""}`), ")"];
 }
@@ -16631,7 +16637,8 @@ function rustTextComponent(component) {
     // A part whose hover colors an icon child is the group of that hover.
     if (hoverColor !== undefined && childrenOf(component).some((child) => child.kind === "icon")) lines.push(`            .group(${JSON.stringify(component.name)})`);
   }
-  lines.push(...rustLook(component, look, "            "));
+  // A text or a button draws its whole typography (F1987-73); a key that the target inherits stays open, as a held key does.
+  lines.push(...rustLook(component, typedLook(look, [...heldTypeKeys(component), ...inheritedTypeKeys(component, "gpuikit")]), "            "));
   // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   // A part of a height, a width or a square box of a modifier centers its label in the box, as a button of the page does; a button of
   // children is already a flex row centered across.
@@ -16847,7 +16854,7 @@ function rustTextComponent(component) {
         else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
         return;
       }
-      const calls = rustTextCalls(component, child, undefined).map((call) => (sizeVariable && call.startsWith(".text_size(") ? ".text_size(text_size)" : call));
+      const calls = rustTextCalls(component, child, undefined, typeOf(look)).map((call) => (sizeVariable && call.startsWith(".text_size(") ? ".text_size(text_size)" : call));
       const textAs = textAsFlag(component);
       if (textAs !== undefined && child.kind === "text" && child.name === undefined) {
         const inner = `div()${calls.join("")}`;
