@@ -414,7 +414,7 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
     );
     assert_eq!(drawn(&binder, "core.sidebar.section.header"), 1);
     assert_eq!(
-        cx.update(|_, cx| shell.read(cx).model().spec_surfaces().get(surface).cloned()),
+        cx.update(|_, cx| shell.read(cx).model().spec_surfaces.get(surface).cloned()),
         Some(("fixture-parts".into(), None)),
         "the section spec has mounted successfully"
     );
