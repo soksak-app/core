@@ -10636,6 +10636,7 @@ function engineLook(look) {
   if (look.minHeight !== undefined) out.minHeight = look.minHeight;
   if (look.minWidth !== undefined) out.minWidth = look.minWidth;
   if (look.flow === "row" || look.flow === "wrap") out.axis = "row";
+  if (look.flow === "wrap") out.wrap = true;
   return out;
 }
 
@@ -10652,6 +10653,10 @@ export function engineKinds(components) {
     kinds[specKindName(component)] = {
       holder,
       look: { axis: "row", cross: "stretch", ...engineLook(component.look ?? {}) },
+      // The parts that every host draws around the children of a list (specList): each child in a row of its parts, and a windowed
+      // list in its scroll between the spaces of the rows before and after the drawn rows (genericListSpace).
+      ...(typeof component.parts.rows === "string" ? { rows: component.parts.rows } : {}),
+      ...(typeof component.parts.scroll === "string" ? { scroll: component.parts.scroll, space: "genericListSpace" } : {}),
       modifiers: (component.modifiers ?? []).map((modifier) => ({ prop: params.get(modifier.modifier) ?? modifier.modifier, ...(modifier.value === undefined ? {} : { value: modifier.value }),
         look: engineLook(modifier.look) })).filter((modifier) => Object.keys(modifier.look).length > 0),
     };

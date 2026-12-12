@@ -1285,7 +1285,8 @@
     {
      "prop": "wrap",
      "look": {
-      "axis": "row"
+      "axis": "row",
+      "wrap": true
      }
     },
     {
@@ -1686,12 +1687,16 @@
     "axis": "column",
     "cross": "stretch"
    },
+   "rows": "genericListRow",
+   "scroll": "genericListScroll",
+   "space": "genericListSpace",
    "modifiers": [
     {
      "prop": "layout",
      "value": "grid",
      "look": {
-      "axis": "row"
+      "axis": "row",
+      "wrap": true
      }
     }
    ]

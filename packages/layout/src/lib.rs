@@ -79,6 +79,9 @@ pub struct Node {
     pub anchor: Option<Anchor>,
     #[serde(default)]
     pub leaf: bool,
+    /// A holder of wrap lays its items out in lines that wrap at its width, each line at the gap of the holder.
+    #[serde(default)]
+    pub wrap: bool,
     #[serde(default)]
     pub children: Vec<Node>,
 }
@@ -205,7 +208,11 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
         } else {
             FlexDirection::Column
         },
-        flex_wrap: FlexWrap::NoWrap,
+        flex_wrap: if node.wrap {
+            FlexWrap::Wrap
+        } else {
+            FlexWrap::NoWrap
+        },
         flex_grow: grow,
         // A node shrinks only as its weight of fill shares: a fixed or a content node keeps its size.
         flex_shrink: 0.,
@@ -292,10 +299,15 @@ pub fn solve(input: &Input) -> Result<BTreeMap<String, Rect>, String> {
     };
     taffy
         .compute_layout_with_measure(root, seat, |input: LayoutInput, _node, leaf, _style| {
-            // A leaf takes its measured content, or the size that its holder gives it on an axis.
+            // A leaf takes its measured content, or the size that its holder gives it on an axis; its content width fits the room
+            // that its holder has for it (fit-content), so a host measures its height again at that width.
             let size = leaf.map_or([0., 0.], |leaf| leaf.size);
+            let room = match input.available_space.width {
+                AvailableSpace::Definite(room) => room.max(0.),
+                _ => f32::INFINITY,
+            };
             LayoutOutput::from_outer_size(taffy::Size {
-                width: input.known_dimensions.width.unwrap_or(size[0]),
+                width: input.known_dimensions.width.unwrap_or(size[0].min(room)),
                 height: input.known_dimensions.height.unwrap_or(size[1]),
             })
         })
@@ -362,6 +374,7 @@ struct KindLook {
     min_height: Option<String>,
     #[serde(rename = "minWidth")]
     min_width: Option<String>,
+    wrap: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -376,6 +389,11 @@ struct Kind {
     holder: bool,
     look: KindLook,
     modifiers: Vec<KindModifier>,
+    /// The kind of the row that holds each child of a list.
+    rows: Option<String>,
+    /// The kind of the scroll of a windowed list and of the spaces of the rows before and after its drawn rows.
+    scroll: Option<String>,
+    space: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -393,6 +411,55 @@ pub struct Drawn {
     pub props: serde_json::Map<String, serde_json::Value>,
     #[serde(default)]
     pub children: Vec<Drawn>,
+    /// A windowed list (docs/spec/spec-renderer.md#windowed-lists) scrolls in the scroll of its kind, between the spaces at
+    /// <path>/before and <path>/after, whose heights the host gives as their measures.
+    #[serde(default)]
+    pub windowed: bool,
+}
+
+/// The drawn tree with the parts that every host draws around the children of a list: each child in a row of the kind at
+/// <list path>/row/<index>, and a windowed list in its scroll at <list path>/scroll between its spaces.
+fn with_parts(drawn: &Drawn, kinds: &BTreeMap<String, Kind>) -> Drawn {
+    let kind = kinds.get(&drawn.kind);
+    let mut children: Vec<Drawn> = drawn
+        .children
+        .iter()
+        .map(|child| with_parts(child, kinds))
+        .collect();
+    if let Some(rows) = kind.and_then(|kind| kind.rows.as_ref()) {
+        children = children
+            .into_iter()
+            .enumerate()
+            .map(|(index, child)| part(rows, format!("{}/row/{index}", drawn.path), vec![child]))
+            .collect();
+    }
+    let list = Drawn {
+        children,
+        windowed: false,
+        ..drawn.clone()
+    };
+    match kind.map(|kind| (&kind.scroll, &kind.space)) {
+        Some((Some(scroll), Some(space))) if drawn.windowed => part(
+            scroll,
+            format!("{}/scroll", drawn.path),
+            vec![
+                part(space, format!("{}/before", drawn.path), Vec::new()),
+                list,
+                part(space, format!("{}/after", drawn.path), Vec::new()),
+            ],
+        ),
+        _ => list,
+    }
+}
+
+fn part(kind: &str, path: String, children: Vec<Drawn>) -> Drawn {
+    Drawn {
+        kind: kind.into(),
+        path,
+        props: serde_json::Map::new(),
+        children,
+        windowed: false,
+    }
 }
 
 /// DrawnInput is one call of the engine on a drawn tree: the drawn roots, the seat, the length in points of each token that the kinds
@@ -433,7 +500,8 @@ fn look_of(kind: &Kind, drawn: &Drawn) -> KindLook {
             ($($field:ident),*) => { $(if over.$field.is_some() { look.$field = over.$field.clone(); })* };
         }
         take!(
-            axis, gap, padding, border, cross, grow, width, height, scroll, min_height, min_width
+            axis, gap, padding, border, cross, grow, width, height, scroll, min_height, min_width,
+            wrap
         );
     }
     look
@@ -525,6 +593,7 @@ fn node_of(
         scroll: look.scroll.clone(),
         anchor: None,
         leaf: !kind.holder,
+        wrap: look.wrap == Some(true),
         children,
     })
 }
@@ -540,8 +609,9 @@ pub fn solve_drawn(input: &DrawnInput) -> Result<BTreeMap<String, Rect>, String>
         path: String::new(),
         props: serde_json::Map::new(),
         children: input.drawn.clone(),
+        windowed: false,
     };
-    let tree = node_of(&root, &kinds, &input.lengths, None)?;
+    let tree = node_of(&with_parts(&root, &kinds), &kinds, &input.lengths, None)?;
     let mut measure = input.measure.clone();
     // A leaf the host gives no box has none.
     fn fill_missing(node: &Node, measure: &mut BTreeMap<String, [f32; 2]>) {
@@ -608,6 +678,23 @@ pub extern "C" fn soksak_layout_alloc(length: u32) -> u32 {
 pub unsafe extern "C" fn soksak_layout_free(place: u32, length: u32) {
     // SAFETY: the caller gives back one allocation of this module of that capacity.
     drop(unsafe { Vec::from_raw_parts(place as *mut u8, 0, length as usize) });
+}
+
+/// soksak_layout_kinds returns the kinds table that the engine embeds (kinds.json) packed as (place << 32) | length, whose bytes the
+/// host frees with soksak_layout_free: a host reads the tokens and the leaves of the table from the engine, its one source.
+#[cfg(target_arch = "wasm32")]
+#[unsafe(no_mangle)]
+pub extern "C" fn soksak_layout_kinds() -> u64 {
+    let mut answer = KINDS.as_bytes().to_vec();
+    answer.shrink_to_fit();
+    let (at, size) = (answer.as_mut_ptr() as u64, answer.len() as u64);
+    std::mem::forget(answer);
+    (at << 32) | size
+}
+
+/// kinds_json is the kinds table that the engine embeds, for a native host.
+pub fn kinds_json() -> &'static str {
+    KINDS
 }
 
 /// soksak_layout_solve reads the input of length bytes at place, which it frees, and returns the answer of solve_json packed as
