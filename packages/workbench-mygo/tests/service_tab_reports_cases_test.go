@@ -52,6 +52,26 @@ func TestTheServiceTabReportCases(t *testing.T) {
 		var last string
 		for at, step := range c.Steps {
 			params := json.RawMessage(strings.ReplaceAll(string(step.Params), `"$spec"`, `"`+tab+`"`))
+			// A tab error that appears writes its error line at the place of the tab error, as the error of a view does
+			// (docs/spec/plugins.md#tab-reports); a notice of the kind error writes its line at the place of its card.
+			var shown struct {
+				Text  *string `json:"text"`
+				Kind  string  `json:"kind"`
+				Title string  `json:"title"`
+			}
+			if step.Error == "" && !step.Refused && json.Unmarshal(params, &shown) == nil {
+				switch {
+				case step.Call == "tab.error" && shown.Text != nil:
+					w.f.declared = append(w.f.declared, shownRecord{"tab error " + tab, *shown.Text})
+				case step.Call == "tab.notify" && shown.Kind == "error":
+					// default: a notice without a text records its title.
+					text := shown.Title
+					if shown.Text != nil && *shown.Text != "" {
+						text = *shown.Text
+					}
+					w.f.declared = append(w.f.declared, shownRecord{"card " + gridCardOf(t, w.f, tab), text})
+				}
+			}
 			reply := w.callOf(boxService, "boxprobe", step.Call, params)
 			failure, _ := reply["error"].(map[string]any)
 			switch {
@@ -139,4 +159,29 @@ func gridTabError(t *testing.T, f *shellFixture, tab string) *string {
 	}
 	t.Fatalf("core.grid holds no tab %s", tab)
 	return nil
+}
+
+// gridCardOf is the content card of core.grid that holds the tab tab.
+func gridCardOf(t *testing.T, f *shellFixture, tab string) string {
+	t.Helper()
+	var grid struct {
+		Cards []struct {
+			ID   string `json:"id"`
+			Tabs []struct {
+				Tab string `json:"tab"`
+			} `json:"tabs"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal([]byte(f.status("core.grid")), &grid); err != nil {
+		t.Fatal(err)
+	}
+	for _, card := range grid.Cards {
+		for _, held := range card.Tabs {
+			if held.Tab == tab {
+				return card.ID
+			}
+		}
+	}
+	t.Fatalf("core.grid holds no tab %s", tab)
+	return ""
 }
