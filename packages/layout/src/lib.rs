@@ -295,7 +295,9 @@ pub fn solve(input: &Input) -> Result<BTreeMap<String, Rect>, String> {
             // A leaf takes its measured content, or the size that its holder gives it on an axis.
             let size = leaf.map_or([0., 0.], |leaf| leaf.size);
             LayoutOutput::from_outer_size(taffy::Size {
+                // default: an axis that the holder does not fix takes the measured width of the leaf.
                 width: input.known_dimensions.width.unwrap_or(size[0]),
+                // default: an axis that the holder does not fix takes the measured height of the leaf.
                 height: input.known_dimensions.height.unwrap_or(size[1]),
             })
         })

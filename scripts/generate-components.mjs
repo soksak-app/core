@@ -4292,6 +4292,7 @@ function pageEachTemplate(pieces) {
 function pageEachSlot(slot, before) {
   const { of, each } = slot;
   const options = [];
+  const defaulted = { lone: false, chain: false };
   if (slot.name !== undefined) options.push(`name: ${JSON.stringify(slot.name)}`);
   for (const param of of.params.filter((item) => item.kind !== "element")) {
     if (param.kind === "flag") {
@@ -4301,14 +4302,23 @@ function pageEachSlot(slot, before) {
     const chain = eachChain(slot, param);
     // A field alone is a text of the caller, which may give none (null or undefined) for an empty text.
     const lone = chain.length === 1 && chain[0].length === 1 && chain[0][0].value !== undefined;
-    if (chain.length > 0) options.push(`${param.name}: ${lone ? `${pageEachTemplate(chain[0])} ?? ""` : chain.map(pageEachTemplate).join(" || ")}`);
+    if (chain.length === 0) continue;
+    if (lone) defaulted.lone = true;
+    if (chain.length > 1) defaulted.chain = true;
+    options.push(`${param.name}: ${lone ? `${pageEachTemplate(chain[0])} ?? ""` : chain.map(pageEachTemplate).join(" || ")}`);
   }
+  // The reasons of the defaults of the options, which the fallback audit asks of product code (scripts/check-fallbacks.mjs).
+  const reasons = [
+    ...(defaulted.lone ? ["a field that an item lacks is the empty text"] : []),
+    ...(defaulted.chain ? ["an empty template gives way to the next one of its binding"] : []),
+  ];
   const lines = [
     `      const ${each}Next = JSON.stringify(${each}.map((entry) => [${eachFields(slot).map((field) => `entry.${field}`).join(", ")}]));`,
     `      if (${each}Next !== ${each}Key) {`,
     `        ${each}Key = ${each}Next;`,
     `        for (const part of ${each}Drawn) part.remove();`,
     `        ${each}Drawn = ${each}.map((entry) => {`,
+    ...(reasons.length === 0 ? [] : [`          // default: ${reasons.join("; ")}.`]),
     `          const part = ${of.name}Element(doc, { ${options.join(", ")} });`,
   ];
   if (slot.mark !== undefined) {
@@ -4318,6 +4328,7 @@ function pageEachSlot(slot, before) {
     const activity = pageEachTemplate(slot.mark.activity);
     lines.push(
       `          const ${label} = part.children[${text}];`,
+      "          // default: an item without an activity draws no activity icon.",
       `          drawActivity(part, ${label}, ${activity} || null, ${JSON.stringify(slot.mark.name)});`,
       `          part.setAttribute("aria-label", ${activity} ? \`\${declaration.activities[${activity}]} \${${label}.textContent}\` : ${label}.textContent);`,
     );
@@ -4325,6 +4336,8 @@ function pageEachSlot(slot, before) {
   if (slot.command !== undefined) {
     const command = slot.command.when === undefined ? JSON.stringify(slot.command.then)
       : `entry.${slot.command.when} ? ${JSON.stringify(slot.command.then)} : ${JSON.stringify(slot.command.else)}`;
+    const optional = slot.command.params.some(([, pieces]) => eachOptional(slot, pieces) !== undefined);
+    if (optional) lines.push("          // default: an optional field that an item lacks or leaves empty is sent as null.");
     lines.push(`          bind(part, ${command}, { ${slot.command.params.map(([key, pieces]) => `${key}: ${eachOptional(slot, pieces) === undefined ? pageEachTemplate(pieces) : `${pageEachTemplate(pieces)} || null`}`).join(", ")} });`);
   }
   lines.push(
