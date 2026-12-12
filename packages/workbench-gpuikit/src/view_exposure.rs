@@ -238,7 +238,8 @@ impl Model {
     /// forward_target returns the surface of the view that answers the request method with params, None for a request that the
     /// window answers itself, and the refusal of a request for an entry of the views that no view can answer
     /// ([choosing a surface](../../../docs/spec/exposure.md#choosing-a-surface)). A request names an entry of the views when a view
-    /// registered its name of its kind or the declarations of the start values of a view of a loaded plugin hold it. A request with
+    /// registered its name of its kind or the declarations of the start values of a view of a loaded plugin hold it. An element that
+    /// a mounted spec surface draws is answered by the window for a request that names that surface or none. A request with
     /// the text `surface` goes to that surface, is refused with `tab <id> is unloaded` when that surface is an unloaded tab and with
     /// 1002 when that surface did not register the name; a request
     /// without `surface` goes to the service of the plugin that declares the name, then to the overlay that the active tab of the
@@ -258,6 +259,22 @@ impl Model {
         let Some(name) = params.get("name").and_then(Value::as_str) else {
             return Ok(None);
         };
+        // Core registers the elements of a mounted spec surface from its drawn tree, so the window answers a request for one that
+        // names that surface or none, and no view holds it, as the registry of mygo answers them.
+        if kind == "element" {
+            let drawing = |surface: &str| {
+                self.spec_elements
+                    .get(surface)
+                    .is_some_and(|names| names.iter().any(|each| each == name))
+            };
+            match params.get("surface") {
+                Some(Value::String(surface)) if drawing(surface) => return Ok(None),
+                None if self.spec_elements.keys().any(|surface| drawing(surface)) => {
+                    return Ok(None);
+                }
+                _ => {}
+            }
+        }
         let owners: Vec<&str> = self
             .registrations
             .iter()
