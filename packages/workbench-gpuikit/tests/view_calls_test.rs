@@ -101,6 +101,15 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("surface.menu"), Route::SurfaceMenu);
     assert_eq!(route("runtime.dialog.open"), Route::DialogOpen);
     assert_eq!(route("runtime.dialog.close"), Route::DialogClose);
+    for command in [
+        "runtime.clipboard.read",
+        "runtime.clipboard.writeText",
+        "runtime.clipboard.persistPNG",
+        "runtime.links.open",
+        "runtime.program.run",
+    ] {
+        assert_eq!(route(command), Route::HostCall, "{command}");
+    }
 }
 
 /// `surface.menu` takes the point of a right click as two finite numbers `{x, y}`
