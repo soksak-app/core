@@ -76,12 +76,13 @@ func drawCutText(c *ui.Context, text string, size, lineHeight float32, family st
 		first.Next()
 		if spanWidth(c, ui.Span{Text: string(first.Grapheme().Text) + tabEllipsis, Size: size, Font: family}) > width {
 			ui.Box(c).Width(max(width, 0)).Clip().Children(func() {
-				ui.Text(c, text).NoWrap().LineHeight(lineHeight).FontSize(size).TextColor(color)
+				ui.Text(c, text).NoWrap().Font(family).LineHeight(lineHeight).FontSize(size).TextColor(color)
 			})
 			return
 		}
 	}
-	ui.Text(c, text).SingleLine().Ellipsis(tabEllipsis).LineHeight(lineHeight).FontSize(size).MaxWidth(width).TextColor(color)
+	// The text is drawn in the family that it is measured in, so the cut and the drawn line agree (#F2181).
+	ui.Text(c, text).SingleLine().Ellipsis(tabEllipsis).Font(family).LineHeight(lineHeight).FontSize(size).MaxWidth(width).TextColor(color)
 }
 
 // drawDividers draws the grab area of each boundary over the cards and returns the grips to paint over the rail: each stretch of a

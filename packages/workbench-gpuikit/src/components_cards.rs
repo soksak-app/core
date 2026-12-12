@@ -1626,8 +1626,10 @@ impl CardTab {
     /// close control at their text widths, at most tab-max-w.
     fn width(&self, window: &Window) -> f64 {
         let size = self.look.text("card-tab-at-base");
+        let font =
+            FontStack::declared(declarations().font_stack(declarations().token("card-tab-font")));
         let text = |text: &str| {
-            let run = window.text_style().to_run(text.len());
+            let run = crate::components::stack_run(&font, window, text.len());
             let line = window.text_system().layout_line(text, size, &[run], None);
             // A text element lays out at the whole points above the width of its line.
             f64::from(f32::from(line.width.ceil()))
@@ -1756,6 +1758,8 @@ impl RenderOnce for CardTab {
         let d = declarations();
         let p = self.look.palette;
         let size = self.look.text("card-tab-at-base");
+        let font =
+            FontStack::declared(declarations().font_stack(declarations().token("card-tab-font")));
         let (hover, on_hover) = hovered(
             ElementId::Name(format!("core.card.tab/{}/hover", self.key).into()),
             window,
@@ -1870,6 +1874,7 @@ impl RenderOnce for CardTab {
                 div()
                     .min_w(px(0.))
                     .truncate()
+                    .stack_font(&font)
                     .text_size(size)
                     .line_height(line)
                     .text_color(color)

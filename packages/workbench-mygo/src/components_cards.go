@@ -326,7 +326,7 @@ func (s *Shell) cardTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 	m := s.metrics
 	name := s.tabName(tab)
 	line := lineBox(size, m.lineHeight)
-	family := s.fontFamily()
+	family := s.metrics.cardTabFont
 	mark := textWidth(c, tabCloseMark, size, family)
 	padY, padX, gap, xPad := s.metrics.tabPadY, s.metrics.tabPadX, s.metrics.tabGap, m.tabXPad
 	holder := ui.Box(c.Key("tab-" + tab.ID)).Shrink(0)
