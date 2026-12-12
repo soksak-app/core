@@ -218,7 +218,7 @@ pub fn placeholder(
 ) -> impl IntoElement {
     // The row of the generated WorkPlaceholder is centered in the room by this wrapper; the line is WorkPlaceholderLine of the spec,
     // whose margin of one line stands under it, so placeholder-gap and that margin stand between the line and the button as the page
-    // does (F1987-26.02, F1987-70.11).
+    // does (F1987-26.02, F1987-70.13).
     let mut row =
         WorkPlaceholder::new(look.unframed()).part(WorkPlaceholderLine::new(line, look.unframed()));
     if let Some(button) = button {
@@ -357,7 +357,7 @@ pub fn empty_state(
 ) -> impl IntoElement {
     // The row of the generated WorkEmptyState fills the body through this wrapper and centers it; the line is WorkEmptyLine of the
     // spec, whose margin of one line stands above the button, so placeholder-gap and that margin stand between them as the page does
-    // (F1987-26.03, F1987-70.11).
+    // (F1987-26.03, F1987-70.13).
     div()
         .absolute()
         .top_0()

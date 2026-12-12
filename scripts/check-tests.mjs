@@ -431,6 +431,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2160",
+    implementation: [
+      { file: "packages/workbench/dormant-surface.js", symbol: "return isLayerTab(tab) ? 20 : 10;" },
+      { file: "packages/workbench/index.html", symbol: "layer: dormantSurfaceLayer(tab)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/placement-retained-views.test.mjs", id: "a mounted active tab held as dormant gets its slot layer before host placement" },
+      { file: "packages/workbench/test/dormant-surface.test.mjs", id: "a dormant surface keeps the layer of its future card or layer seat" },
+    ],
+    expected: "A retained dormant view carries its future seat layer, 10 for a tab or section and 20 for a layer tab, so a page-host surface sync never receives invalid layer 0; when the active tab is slotted, its placement uses layer 10 and the card renders the selected tab.",
+    levels: ["unit"],
+  },
+  {
     id: "F2082",
     implementation: [
       { file: "packages/workbench-mygo/src/tab_notifications.go", symbol: "func (s *Shell) pageNotify(plugin string, raw json.RawMessage) (any, error) {" },
@@ -2248,7 +2261,7 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1987-70.11",
+    id: "F1987-70.13",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageTextRules(component) {" },
@@ -2260,7 +2273,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-text-size-setting.test.mjs", id: "the page writes the size setting, the margin of one line, flex none and text-align center of a paragraph" },
       { file: "scripts/test/generate-text-size-setting.test.mjs", id: "mygo draws the size setting as the body text size, Shrink(0) and TextAlign(ui.Center)" },
       { file: "scripts/test/generate-text-size-setting.test.mjs", id: "gpuikit draws the size setting as the size of the look, flex_none and text_center" },
-      { file: "scripts/test/coverage-native-loose.test.mjs", id: "the gpuikit work file draws no loose native drawing (F1987-70.11)" },
+      { file: "scripts/test/coverage-native-loose.test.mjs", id: "the gpuikit work file draws no loose native drawing (F1987-70.13)" },
     ],
     expected: "A text part takes the size setting size as its text size and as a margin side, fixed and textAlign center: the page writes var(--size), flex:0 0 auto and text-align:center, mygo s.textBody(), Shrink(0) and TextAlign(ui.Center), gpuikit px(self.look.size), flex_none and text_center; the reason line of the work placeholder and the line of the empty state are the generated workPlaceholderLine and workEmptyLine, and components_work.rs of gpuikit holds no loose native drawing.",
     levels: ["unit"],
@@ -4791,7 +4804,8 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-13",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_debug.go", symbol: "func (st DebugStyle) mono(" },
+      { file: "packages/workbench-mygo/src/components_debug.go", symbol: "func (s *Shell) debugFileText(" },
+      { file: "packages/workbench-mygo/src/components_debug.go", symbol: "func (s *Shell) debugLine(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
@@ -6016,7 +6030,7 @@ const FEATURE_LINKS = [
     id: "F1305-1",
     implementation: [
       { file: "packages/workbench-mygo/src/accounts.go", symbol: "statusErrors: map[string]map[string]string{}}" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.error).Wrap().TextColor(s.palette.No).Role(ui.RoleStatus).Label(row.error)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.controlsHelpText(c, row.error, false)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/accounts_error_test.go", id: "TestTheAccountRowDrawsTheErrorOfItsLastStatusRun" },
@@ -10431,6 +10445,8 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/host/go/src/view_join_test.go", id: "TestAReplacedRootOfATransactionThatInputEndedJoinsNothingAndDoesNotFailTheCommit" },
       { file: "packages/workbench/test/placement-retained-views.test.mjs", id: "a host placement retains mounted dormant views and excludes cold dormant views" },
+      { file: "packages/workbench/test/placement-retained-views.test.mjs", id: "a mounted active tab held as dormant gets its slot layer before host placement" },
+      { file: "packages/workbench/test/dormant-surface.test.mjs", id: "a dormant surface keeps the layer of its future card or layer seat" },
       { file: "packages/workbench/test/keyboard.test.mjs", id: "the page answers each placement and each responder move to the keyboard" },
       { file: "packages/workbench-mygo/tests/sidecar_sessions_test.go", id: "TestARemovalAnswersAfterTheRetainOfTheSessionsOfTheRemovedProject" },
       { file: "e2e/view-surfaces.test.mjs", id: "a split while the sidecar service is stopped waits for its raster and leaves the next fixture and splits usable" },
@@ -26586,7 +26602,7 @@ const FEATURE_LINKS = [
       { file: "packages/sok/go/src/manifest.go", symbol: `warnIf, hasWarnIf := item["warnIf"]` },
       { file: "packages/sok/rust/src/manifest.rs", symbol: 'let has_warn_if = item.get("warnIf").is_some();' },
       { file: "packages/workbench/settings-declared.js", symbol: "function warnMarks(item) {" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.warn)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.controlsHelpText(c, row.warn, true)" },
     ],
     tests: [
       { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation ${testCase.id}" },

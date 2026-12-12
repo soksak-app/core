@@ -486,16 +486,9 @@ pub fn list_section(
     list: impl IntoElement,
     after: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    let boxed = div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .border(pane.border)
-        .border_color(pane.rule)
-        .rounded(pane.box_r)
-        .bg(pane.card)
-        .overflow_hidden()
-        .child(list)
+    // The section's rows are controlsBox of the spec; the list keeps the side-row style without its own border.
+    let boxed = controls::ControlsBox::new(format!("{title} 카드"), pane.parts)
+        .children([list])
         .into_any_element();
     group(binder, pane, title, title, description, Some(boxed), after)
 }
@@ -3176,6 +3169,81 @@ impl RenderOnce for SettingsSetList {
 
 // generated:end settingsSetList
 
+// generated:begin settingsSetRowsCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetRowsCard is a run of miscellaneous rows on the Sets page, clipped in the card color and rail border: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetRowsCard {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetRowsCard {
+    /// new returns a run of miscellaneous rows on the Sets page, clipped in the card color and rail border.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsSetRowsCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetRowsCard {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .relative()
+            .overflow_hidden()
+            .w_full()
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.rail)
+            .rounded(self.look.length("r-sm-ratio"))
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
+    }
+}
+
+// generated:end settingsSetRowsCard
 // generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsSetCard is the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and
@@ -4802,6 +4870,43 @@ impl RenderOnce for SettingsPluginPreviewRow {
 
 // generated:end settingsPluginPreviewRow
 
+// generated:begin settingsPluginOperation by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginOperation is the wrapped operation caption of a plugin row in muted help size, showing text in the color fg3. It is no
+/// element.
+#[derive(IntoElement)]
+pub struct SettingsPluginOperation {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPluginOperation {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPluginOperation {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.fg3)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPluginOperation {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPluginOperation
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPluginMeta is the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that
@@ -5725,12 +5830,7 @@ pub fn order(
                 look.unframed(),
             );
             if let Some(note) = row.note {
-                line = line.marks(special_text(
-                    div().flex_shrink_0(),
-                    note,
-                    look.text("text-caption-at-base"),
-                    look.palette.muted,
-                ));
+                line = line.marks(controls::Caption::new(note, *look).help());
             }
             for mark in row.marks {
                 line = line.marks(mark);
@@ -6345,11 +6445,7 @@ pub fn setup_status_rows(
         vec![wide_row(pane, "연동 상태", "", summary, None::<AnyElement>).into_any_element()];
     if state.rows.is_empty() {
         rows.push(
-            div()
-                .text_size(pane.text_help)
-                .text_color(pane.muted)
-                .child(SETUP_EMPTY)
-                .test_text(SETUP_EMPTY)
+            controls::ControlsCaption::new(SETUP_EMPTY, true, false, false, pane.parts)
                 .into_any_element(),
         );
         return setup_status_group(pane, rows);
@@ -7374,7 +7470,7 @@ fn plugin_row_lines(
             head.child(SettingsPluginMeta::new(meta, look.unframed()))
         })
         .when_some(operation, |head, operation| {
-            head.child(controls::Caption::new(operation, *look))
+            head.child(SettingsPluginOperation::new(operation, look.unframed()))
         });
     // The row is settingsPluginRow of the spec, named by the name of the row; the rule line between two rows of the list stands at the
     // top of each row after the first, as the page draws it.

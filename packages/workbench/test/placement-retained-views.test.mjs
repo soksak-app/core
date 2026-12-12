@@ -6,6 +6,7 @@ import { logGate } from "../log-gate.js";
 import { byteLength } from "@soksak/plugin-api/bounded-json.js";
 import { pageIdentity } from "../page-identity.js";
 import { drained } from "./support/drained.mjs";
+import { dormantSurfaceLayer } from "../dormant-surface.js";
 
 // The host calls of each test are answered by its page-wire case (docs/spec/cases/page-wire/README.md). A test selects its case before
 // it imports a module that imports host.js, because host.js reads the host when it is imported. The views are real mounts of the surface
@@ -369,10 +370,10 @@ test("host placement preserves call order across the lazy view-module import", {
   await wire.finish();
 });
 
-test("an active view that is not in an undrawn record waits for its drawn commit", async () => {
+test("a mounted active tab held as dormant gets its slot layer before host placement", async () => {
   wire = selectPageWire("placement-retained-views-active-view");
-  wire.declareReply("syncSurfaces", [syncReply(1, []), syncReply(2, [placed("active-view", 0, 20, 20)])]);
-  wire.declareReply("presentSurfaces", [presentReply([placed("active-view", 0, 20, 20)])]);
+  wire.declareReply("syncSurfaces", [syncReply(1, []), syncReply(2, [placed("active-view", 0, 0, 0, false)]), syncReply(3, [placed("active-view", 0, 20, 20)])]);
+  wire.declareReply("presentSurfaces", [presentReply([]), presentReply([placed("active-view", 0, 20, 20)])]);
   const dom = pageOf(["active-view"]);
   try {
     const host = await import("../host.js?active-view-placement");
@@ -388,13 +389,25 @@ test("an active view that is not in an undrawn record waits for its drawn commit
     assert.deepEqual(syncs().find(Boolean)?.surfaces, [],
       "the undrawn record sent an active tab before its plane slot existed");
 
-    // The plane draws the slot of the tab, which mounts the view, and the host authorizes it.
+    // A retained active tab may already have a mount while the compositor has not drawn its slot yet.
     await mountDeclared(view.id);
+    const dormant = { ...view, layer: dormantSurfaceLayer({ id: view.id }), visible: false, applied: { x: 0, y: 0, w: 0, h: 0 } };
+    const dormantLayerRequest = [];
+    const heldDormant = await placeCompositorRecord({ surfaces: [], grabs: [], shapes: [], settled: true, drawn: true, requested() {}, titlebar: 38 }, [dormant],
+      async (request) => {
+        dormantLayerRequest.push(...request.surfaces);
+        return { placements: [], deferred: ["active-view"] };
+      }, ["placement-probe"], policy);
+    assert.deepEqual(heldDormant, { placements: [], deferred: [] }, "a dormant surface entered an empty compositor record");
+    assert.deepEqual(dormantLayerRequest.map(({ id, layer }) => [id, layer]), [["active-view", 10]],
+      "a retained dormant view reached host sync without a valid card layer");
+
+    // The plane draws the slot of the tab with its card-seat layer.
     const callsBefore = syncs().length;
     const drawn = await placeCompositorRecord({ surfaces: [view], grabs: [], shapes: [], settled: true, drawn: true, requested() {}, titlebar: 38 }, [view],
       (request) => host.surfaces.place(request), ["placement-probe"], policy);
     assert.deepEqual(drawn.placements.map(({ id }) => id), [view.id], "the active view did not enter the drawn placement");
-    assert.deepEqual(syncs()[callsBefore].surfaces.map(({ id }) => id), [view.id]);
+    assert.deepEqual(syncs()[callsBefore].surfaces.map(({ id, layer }) => [id, layer]), [[view.id, undefined]]);
   } finally {
     await modules.disposeSurface("active-view");
     dom.window.close();

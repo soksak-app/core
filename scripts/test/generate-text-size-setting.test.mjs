@@ -1,4 +1,4 @@
-// The lines of the work placeholder and of the empty state of an empty card (F1987-70.11, docs/spec/example-model.md#empty-card): a text
+// The lines of the work placeholder and of the empty state of an empty card (F1987-70.13, docs/spec/example-model.md#empty-card): a text
 // part takes the size setting as its text size and as a margin side, the one line under a paragraph at the body size, keeps its own size in
 // its holder by fixed, and centers its lines across its width by textAlign center without a box. This test runs only the page, mygo and
 // gpuikit writers of scripts/generate-components.mjs on sample components; it starts no process.

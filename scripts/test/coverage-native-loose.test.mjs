@@ -112,10 +112,36 @@ test("the shared components of gpuikit draw no loose native drawing (F1987-70.10
   assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
 });
 
-// The work placeholder and the empty state of an empty card draw their lines through generated blocks (F1987-70.11): placeholder and
+// The work placeholder and the empty state of an empty card draw their lines through generated blocks (F1987-70.13): placeholder and
 // empty_state of gpuikit sized and colored the reason line and the empty line by hand, which the text parts workPlaceholderLine and
 // workEmptyLine of the spec draw on the page, in mygo and in gpuikit.
-test("the gpuikit work file draws no loose native drawing (F1987-70.11)", () => {
+test("the gpuikit work file draws no loose native drawing (F1987-70.13)", () => {
   const found = coverageModule.looseNativeDrawing().filter(({ file }) => file === "packages/workbench-gpuikit/src/components_work.rs");
   assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
+});
+
+test("mygo settings plugin operation uses its generated shared component", () => {
+  const found = coverageModule.looseNativeDrawing().filter(({ file, fn }) => file === "packages/workbench-mygo/src/components_settings.go" && fn === "drawPluginLead");
+  assert.deepEqual(found, []);
+});
+
+test("mygo miscellaneous set rows use their generated shared card", () => {
+  const found = coverageModule.looseNativeDrawing().filter(({ file, fn }) => file === "packages/workbench-mygo/src/components_settings.go" && fn === "drawBareRows");
+  assert.deepEqual(found, []);
+});
+
+test("mygo workbench has no loose native drawing calls", () => {
+  const found = coverageModule.looseNativeDrawing().filter(({ file }) => file.startsWith("packages/workbench-mygo/src/"));
+  assert.deepEqual(found.map(({ file, fn, call }) => `${file} ${fn} ${call}`), [
+    "packages/workbench-mygo/src/components.go surfaceStateText FontSize",
+    "packages/workbench-mygo/src/components.go surfaceStateText TextColor",
+    "packages/workbench-mygo/src/components.go drawCutText FontSize",
+    "packages/workbench-mygo/src/components.go drawCutText TextColor",
+    "packages/workbench-mygo/src/components.go drawCutText FontSize",
+    "packages/workbench-mygo/src/components.go drawCutText TextColor",
+    "packages/workbench-mygo/src/components_work.go drawEmptyState FontSize",
+    "packages/workbench-mygo/src/components_work.go drawEmptyState TextColor",
+    "packages/workbench-mygo/src/components_work.go drawPlaceholder FontSize",
+    "packages/workbench-mygo/src/components_work.go drawPlaceholder TextColor",
+  ]);
 });

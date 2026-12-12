@@ -38,6 +38,7 @@
 /* generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-caption{font-size:var(--text-caption);overflow-wrap:anywhere;margin:0;color:var(--muted)}
 .set-caption--help{font-size:var(--set-text-help)}
+.set-caption--strong{font-weight:var(--weight-strong)}
 .set-caption--regular{font-weight:var(--weight-regular)}
 /* generated:end controlsCaption */
 
@@ -65,7 +66,7 @@
 .set-row__desc{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--muted)}
 /* generated:end controlsRowDescription */
 /* generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-box{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--set-box-r);background:var(--card);container-type:inline-size}
+.set-box{display:flex;flex-direction:column;position:relative;overflow:hidden;border:var(--bw) solid var(--rule);border-radius:var(--set-box-r);background:var(--card);container-type:inline-size}
 .set-box>*+*{border-top:var(--bw) solid var(--rule)}
 /* generated:end controlsBox */
 
@@ -149,6 +150,11 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:begin settingsSetList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .sets{display:flex;flex-direction:column;gap:var(--u-4);width:var(--fill)}
 /* generated:end settingsSetList */
+
+/* generated:begin settingsSetRowsCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set-rows{display:flex;flex-direction:column;position:relative;overflow:hidden;width:var(--fill);border:var(--bw) solid var(--rail);border-radius:var(--r-sm-ratio);background:var(--card);container-type:inline-size}
+.set-set-rows>*+*{border-top:var(--bw) solid var(--rule)}
+/* generated:end settingsSetRowsCard */
 
 /* generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-set{display:flex;align-items:center;gap:var(--set-card-gap);padding:var(--set-card-pad-y) var(--set-card-pad-x);width:var(--fill);border:var(--bw) solid var(--rule);border-radius:var(--set-card-r);background:var(--bg)}
@@ -283,6 +289,9 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:end settingsPluginLab */
 
 /* The meta line of a plugin (.pl-meta): 11px mono in fg3, one line. */
+/* generated:begin settingsPluginOperation by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-row__operation{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--fg3)}
+/* generated:end settingsPluginOperation */
 /* generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-meta{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--set-plugin-meta-gap) 0 0 0;margin:0;color:var(--muted)}
 /* generated:end settingsPluginMeta */

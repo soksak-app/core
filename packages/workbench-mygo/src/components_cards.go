@@ -43,11 +43,6 @@ func (s *Shell) nameSlot(c *ui.Context, name, id string) {
 	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
 }
 
-// captionMuted draws a line of the caption size in the muted color, such as the label of a button.
-func (s *Shell) captionMuted(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
-}
-
 // generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardBody draws the body of a content card, which holds the surface of its active tab: a box of width by height whose children draw what
