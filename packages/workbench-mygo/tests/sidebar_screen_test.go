@@ -261,12 +261,13 @@ func TestTheHeadStaysInTheTopRowOfASidebarWithShortTabs(t *testing.T) {
 	}
 }
 
-func TestACardSidebarEndsInItsOwnStatusLine(t *testing.T) {
+// A card sidebar ends in its set: it draws no status line and no head row (docs/spec/example-model.md#example-model).
+func TestACardSidebarEndsInItsSet(t *testing.T) {
 	frame := listFrame()
-	frame.Sidebar, frame.Side, frame.Status = "card-1:left", "", "왼쪽 사이드바 · Files"
+	frame.Sidebar, frame.Side = "card-1:left", ""
 	tt := drawSidebar(t, &frame, recorder(t, new([]call), sidebarCommands...))
-	if status := element(t, tt, "core.card.sidebar.status", "card-1:left"); status.Label != "왼쪽 사이드바 · Files" {
-		t.Fatalf("the status line says %q", status.Label)
+	if _, ok := keyed(tt.ElementTree(), "core.card.sidebar.status", "card-1:left"); ok {
+		t.Fatal("a card sidebar draws a status line")
 	}
 	if _, ok := keyed(tt.ElementTree(), "core.sidebar.fold", ""); ok {
 		t.Fatal("a card sidebar has the fold control of a window sidebar")
@@ -352,7 +353,7 @@ func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
 			frame.Orientation, frame.Layout, frame.Tab = "vertical", "tabs", "fieldprobe.tree"
 		}
 		// A card sidebar on the right side keeps the divider free on the left edge of its set, the holder margin of sidebarSet.
-		frame.Side, frame.CardSide, frame.Status = "", "right", "오른쪽 사이드바 · Set"
+		frame.Side, frame.CardSide = "", "right"
 		binder := recorder(t, new([]call), sidebarCommands...)
 		places := map[string][2]float64{}
 		shell := drawShell(t)

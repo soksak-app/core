@@ -3610,7 +3610,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/notices.js", symbol: "    if (wantsToast(kind, source)) slotFor(notice, \"toast\", toastMs(kind));" },
       { file: "packages/workbench/sidebar-sections.js", symbol: "function reconcileMissing(sidebar, context, groups) {" },
-      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "toast.source.Kind == \"sidebar\" && toast.source.Sidebar == sidebar {" },
+      { file: "packages/workbench-mygo/src/sidebar_missing.go", symbol: "NoticeSource{Kind: \"sidebar\", Card: card, Sidebar: sidebar, Plugin: line.Plugin}" },
       { file: "packages/workbench-mygo/src/sidebar_missing.go", symbol: "func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {" },
     ],
     tests: [
@@ -3620,7 +3620,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a redraw of the same missing plugin keeps one notice, and a set that stops drawing its sections withdraws it" },
       { file: "packages/workbench/test/missing-set-line.test.mjs", id: "a set line with a section of a plugin that is not loaded shows a dashed chip and no warning line" },
       { file: "packages/workbench-mygo/tests/sidebar_missing_notice_test.go", id: "TestTheMissingPluginOfAWindowSidebarIsANoticeAndNoLine" },
-      { file: "packages/workbench-mygo/src/sidebar_missing_error_test.go", id: "TestTheMissingPluginOfACardSidebarShowsOnItsStatusLineAndAsAToast" },
+      { file: "packages/workbench-mygo/src/sidebar_missing_error_test.go", id: "TestTheMissingPluginOfACardSidebarIsAToastWhileItsCardHasNoFocus" },
     ],
     levels: ["unit"],
   },

@@ -21,15 +21,13 @@ func TestARefusedPluginOfASidebarIsAnErrorOfItsSidebarPlace(t *testing.T) {
 	}
 }
 
-// The warning of a missing plugin of a card sidebar is a sidebar notice: its status line shows it, and it is a toast while its card does not
-// have the focus (docs/spec/plugins.md#missing-plugins, docs/spec/notifications.md#sidebar-notice).
-func TestTheMissingPluginOfACardSidebarShowsOnItsStatusLineAndAsAToast(t *testing.T) {
+// The warning of a missing plugin of a card sidebar is a sidebar notice: a card sidebar has no status line, so it is a toast while its
+// card does not have the focus and an entry of the notice center (docs/spec/plugins.md#missing-plugins,
+// docs/spec/notifications.md#sidebar-notice).
+func TestTheMissingPluginOfACardSidebarIsAToastWhileItsCardHasNoFocus(t *testing.T) {
 	m := &missingNotices{store: NewShownErrors(func(string) {}), shown: map[string]map[string]string{}, errors: map[string]map[string]bool{}}
 	m.store.SetFocusSource(func() string { return "card-f" })
 	m.reconcile("card-b:right", "card-b", []MissingLine{{Plugin: "gone", Count: 1, Title: "gone", Text: "플러그인이 없어 섹션 1개를 못 보여 준다."}})
-	if notice := m.store.sidebarNotice("card-b:right"); notice == nil || notice.title != "gone" {
-		t.Fatalf("the status line of the card sidebar shows %+v, want the warning of gone", notice)
-	}
 	if toasts := m.store.ToastStatuses(); len(toasts) != 1 || toasts[0].Title != "gone" {
 		t.Fatalf("the toasts are %+v, want the warning of gone while card-b does not have the focus", toasts)
 	}

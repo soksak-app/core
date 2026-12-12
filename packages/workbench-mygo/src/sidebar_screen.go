@@ -56,8 +56,6 @@ type SidebarFrame struct {
 	Missing []MissingSection
 	// MissingLines is the warning of each plugin of the missing sections, which the sidebar shows as a notice (sidebar_missing.go).
 	MissingLines []MissingLine
-	// Notice is the newest notice of the sidebar, which its status line shows in place of Status, or nil when the sidebar has none.
-	Notice *errorToast
 	// Order lists the section ids of the set in set order, the loaded and the missing ones, which the tabs keep.
 	Order []string
 	// Side is `left` or `right` for a window sidebar and empty for a card sidebar.
@@ -69,9 +67,7 @@ type SidebarFrame struct {
 	Number int
 	// SetTitle is the name of the set that the sidebar shows; the head of a window sidebar shows it.
 	SetTitle string
-	// Status is the shown status line, and empty for a window sidebar, which draws no status line (docs/spec/external-sidebars.md).
-	Status string
-	// Label is the accessible name of the head row: the status line of a card sidebar, and the side name of a window sidebar.
+	// Label is the accessible name of the head row of a window sidebar, which names its side; a card sidebar has no head row.
 	Label    string
 	Sections []SidebarSection
 	// Set is the id of the set that the sidebar shows, and empty for a sidebar without a set.
@@ -204,14 +200,15 @@ func (f SidebarFrame) setInsets(divider float32) (inset struct{ Top, Right, Bott
 	return inset
 }
 
-// sidebarBands returns the height of the band above the set and of the band below it: a window sidebar has its head above the set and
-// no status line, and a card sidebar has its status line below it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+// sidebarBands returns the height of the band above the set and of the band below it: a window sidebar has its head above the set,
+// and no sidebar has a status line below it, as the members column of the room board ends in its list
+// (docs/spec/external-sidebars.md#sidebar-head-and-edge, docs/spec/example-model.md#example-model).
 func sidebarBands(frame SidebarFrame, metrics SidebarMetrics) (top, bottom float32) {
 	// The head of a window sidebar is the head of a card (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	if frame.Side != "" {
 		return metrics.HeadH, 0
 	}
-	return 0, metrics.FootH
+	return 0, 0
 }
 
 // noSetText is the text of a window sidebar of no set, which names where a set is chosen.
@@ -273,9 +270,6 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 		} else {
 			s.sidebarSet(c, "", frame.Sidebar, frame.Sidebar, width, room, sections, false, false, false, false, false, false)
 		}
-		if !window {
-			s.drawSidebarStatus(c, binder, frame, metrics)
-		}
 	}
 	for _, place := range SidebarSeats(frame) {
 		if !place.Visible {
@@ -310,9 +304,6 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 				})
 			}
 		})
-	}
-	if frame.Side == "" {
-		hiddenStatus(c, binder, frame)
 	}
 	for _, place := range SidebarSeats(frame) {
 		place.Visible = false
@@ -421,30 +412,6 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 func tabChipHeight(metrics SidebarMetrics) float32 {
 	// The line of a chip is the line box of sidebar-section-line, its whole points rounded down, as sidebarTab draws its text.
 	return lineBox(metrics.TabText, metrics.TabLine) + 2*metrics.TabPadY
-}
-
-// cardStatusName is the element name of the status line of a card sidebar. A window sidebar has no status line
-// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-const cardStatusName = "core.card.sidebar.status"
-
-// drawSidebarStatus draws the status line at the bottom of a card sidebar, the generated sidebarStatus of the frame. It shows the notice of
-// the frame when it has one, and otherwise the status text of the frame as the generated cardStatusText.
-func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics) {
-	label := frame.Status
-	if frame.Notice != nil {
-		label = frame.Notice.title
-	}
-	// The status line of an open side; a folded side keeps it without a place (HideSidebar), so the line passes no fold.
-	s.sidebarStatus(c, cardStatusName, label, frame.Sidebar, metrics.BorderWidth, func() {
-		if frame.Notice != nil {
-			// The line stands in sidebarLineHold of the spec, as on the page and in gpuikit (docs/spec/components/sidebar.json).
-			s.sidebarLineHold(c, func() {
-				s.drawNoticeLine(c, frame.Sidebar, frame.Notice.title, frame.Notice)
-			})
-			return
-		}
-		s.cardStatusText(c, frame.Status, s.palette.Muted)
-	}, false)
 }
 
 // drawSidebarHead draws the head row at the top of a window sidebar: the place of the side in sidebarOrder as the text of the head, the

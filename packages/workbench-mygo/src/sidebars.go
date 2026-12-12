@@ -530,11 +530,9 @@ func (s *Sidebars) CardFrame(set *SidebarSet, space, side string, owner FocusedS
 	if side == "top" || side == "bottom" {
 		orientation = "horizontal"
 	}
-	frame := SidebarFrame{Sidebar: owner.Card + ":" + side, Space: space, Orientation: orientation,
-		Status: layout.SideName(side) + " 사이드바 · " + set.Title}
-	frame.Label = frame.Status
-	// The set must stop before the native-input grip at the inner card edge (example-model.md); its status line still spans the full
-	// column. The line of the inner edge is the border of the sidebarCard, outside the box that the frame is drawn in, and the set takes
+	frame := SidebarFrame{Sidebar: owner.Card + ":" + side, Space: space, Orientation: orientation}
+	// The set must stop before the native-input grip at the inner card edge (example-model.md), and it ends at the bottom edge of the
+	// card, as no card sidebar draws a status line. The line of the inner edge is the border of the sidebarCard, outside the box that the frame is drawn in, and the set takes
 	// the margin divider inside that border by the holder margin of sidebarSet (F1987-42.16, F1987-54.01).
 	frame.CardSide = side
 	s.fill(&frame, set)
@@ -623,7 +621,6 @@ func (s *Sidebars) fill(frame *SidebarFrame, set *SidebarSet) {
 	}
 	frame.MissingLines = MissingLines(*frame, s.options.Plugin)
 	s.missing.reconcile(frame.Sidebar, card, frame.MissingLines)
-	frame.Notice = s.options.Notices.sidebarNotice(frame.Sidebar)
 	if set.Layout != "tabs" {
 		return
 	}
@@ -799,22 +796,6 @@ type sidebarStatus struct {
 	Sections    []sectionStatus `json:"sections"`
 }
 
-// cardSidebarStatus is the entry of a card sidebar in core.sidebars: its status text, or null while a notice shows, and its notice. A
-// window sidebar has no such fields, since it draws no status line and its notices show in the notice center only
-// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-type cardSidebarStatus struct {
-	sidebarStatus
-	Status *string       `json:"status"`
-	Notice *noticeStatus `json:"notice"`
-}
-
-// noticeStatus is the notice of a status line in core.sidebars: its id, kind and title (docs/spec/notifications.md#sidebar-notice).
-type noticeStatus struct {
-	ID    string `json:"id"`
-	Kind  string `json:"kind"`
-	Title string `json:"title"`
-}
-
 // nullable is nil for the empty text.
 func nullable(text string) *string {
 	if text == "" {
@@ -850,20 +831,9 @@ func (s *Sidebars) status() []any {
 		entry := sidebarStatus{Sidebar: frame.Sidebar, Set: drawn.set, Layout: nullable(frame.Layout), Orientation: frame.Orientation,
 			Tab: nullable(frame.Tab), Card: nullable(drawn.owner.Card), Surface: surface, Placement: placement, Plugin: plugin,
 			Side: nullable(frame.Side), Rect: sidebarRect{drawn.rect.X, drawn.rect.Y, drawn.rect.W, drawn.rect.H}, Sections: sections}
-		if frame.Side != "" {
-			sidebars = append(sidebars, entry)
-			continue
-		}
-		// The status text is null while a notice shows (docs/spec/external-sidebars.md#override-context-and-rail-border).
-		status, notice := (*string)(nil), (*noticeStatus)(nil)
-		if frame.Status != "" {
-			status = &frame.Status
-		}
-		if frame.Notice != nil {
-			status = nil
-			notice = &noticeStatus{ID: frame.Notice.id, Kind: frame.Notice.kind, Title: frame.Notice.title}
-		}
-		sidebars = append(sidebars, cardSidebarStatus{sidebarStatus: entry, Status: status, Notice: notice})
+		// No sidebar draws a status line, so no entry has a status or a notice field
+		// (docs/spec/external-sidebars.md#override-context-and-rail-border).
+		sidebars = append(sidebars, entry)
 	}
 	return sidebars
 }
