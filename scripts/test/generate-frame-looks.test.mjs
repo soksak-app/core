@@ -74,6 +74,8 @@ const important = (list) => list.map((each) => `${each} !important`).join(";").r
 test("a view frame writes its host over the window, the body inset below the head and the dim of a modal", () => {
   const css = write("page", "css")(read(viewFrame({ top: "layer-head-h", side: "u-0", bottom: "u-0", order: "top" })));
   assert.match(css, /^\.sok-probe__host\{position:fixed;display:block;z-index:2147483647;top:0;left:0;right:0\}$/m);
+  // The host takes no style that it inherits from the page of the view, so the head draws only the rules of the kit inside it.
+  assert.match(css, /^:host\(\.sok-probe__host\)\{all:initial;display:block\}$/m);
   assert.match(css, new RegExp(`^:root\\.sok-probe body\\{${important(["position:fixed", "box-sizing:border-box", "margin:0", "width:auto", "height:auto",
     "top:var(--layer-head-h)", "left:0", "right:0", "bottom:0", "overflow:hidden"])}\\}$`, "m"));
   assert.doesNotMatch(css, /^:root\.sok-probe\{background/m);
