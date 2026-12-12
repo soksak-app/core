@@ -1,6 +1,6 @@
 {
   "summary": "The cases of the layout engine on the drawn tree of a host (docs/spec/spec-layout.md, F2183): each case is the drawn roots of a spec surface (kind, path, props, children, as the renderer of every host resolves them), the seat, the length of each token of the default theme (text 13, radius 6) and the box [w, h] of each leaf by its path, as its generated component draws it. The engine places the roots in the generated root cardSpecSurface by the kinds table of packages/layout/kinds.json and gives the rect of each node by its path. Native and wasm give the rects exactly; each host draws each node at its rect.",
-  "lengths": { "u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "set-plugin-row-pad-x": 14, "set-input-pad": 10, "field-pad-y": 5, "divider": 6, "section-min-h": 32, "bw": 1 },
+  "lengths": { "u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "set-plugin-row-pad-x": 14, "set-input-pad": 10, "field-pad-y": 5, "divider": 6, "section-min-h": 32, "bw": 1, "field-h": 28, "button-sm-h": 24, "set-btn-pad": 12, "set-btn-sm-pad": 8 },
   "cases": [
     {
       "name": "room column bands: the composer stands at the bottom",
@@ -90,6 +90,20 @@
         { "kind": "Text", "path": "0/1", "props": { "text": "head" } } ] } ],
       "measure": { "0/0": [25.840332, 16], "0/1": [25.84375, 15.99] },
       "rects": { "0/0": { "x": 0, "y": 0, "w": 25.84375, "h": 16 }, "0/1": { "x": 0, "y": 22, "w": 25.84375, "h": 16 } }
+    },
+    {
+      "name": "an icon-only button is a square of its height",
+      "seat": { "w": 400, "h": 100 },
+      "drawn": [ { "kind": "Row", "path": "0", "props": {}, "children": [
+        { "kind": "controlsButton", "path": "0/0", "props": { "iconOnly": true } },
+        { "kind": "controlsButton", "path": "0/1", "props": { "iconOnly": true, "size": "sm" } },
+        { "kind": "controlsButton", "path": "0/2", "props": { "label": "add" } } ] } ],
+      "measure": { "0/0": [16, 16], "0/1": [16, 16], "0/2": [40, 16] },
+      "rects": {
+        "0/0": { "x": 0, "y": 0, "w": 28, "h": 28 },
+        "0/1": { "x": 34, "y": 2, "w": 24, "h": 24 },
+        "0/2": { "x": 64, "y": 0, "w": 66, "h": 28 }
+      }
     },
     {
       "name": "column align centers and ends its items",
