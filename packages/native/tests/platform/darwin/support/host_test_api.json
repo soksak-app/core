@@ -42,6 +42,7 @@
     "sp_host_test_autorelease_pool_push",
     "sp_host_test_autorelease_pool_pop",
     "sp_host_test_throw_unanswered_copy",
+    "sp_host_test_window_dealloc",
     "sp_host_test_window_aligned_frame",
     "sp_host_test_view_frame",
     "sp_host_test_window_content_views",

@@ -8414,7 +8414,6 @@ dependencies = [
  "http",
  "libc",
  "lz4_flex",
- "objc2 0.6.4",
  "percent-encoding",
  "pkg-config",
  "png",

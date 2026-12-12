@@ -92,37 +92,20 @@ mod darwin {
     /// The exceptions that `-[NSWindow dealloc]` raised in a window of the class of the GPUI windows of the test, which counts them.
     static RAISED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-    #[link(name = "objc", kind = "dylib")]
+    // The dealloc of NSWindow, with a catch of its Objective-C exception, in the native test library (host_test_api.h).
     unsafe extern "C" {
-        fn objc_msgSendSuper();
-    }
-
-    #[repr(C)]
-    struct Super {
-        receiver: Id,
-        class: Id,
+        fn sp_host_test_window_dealloc(object: Id, exception: *mut c_char, size: usize) -> bool;
     }
 
     /// The dealloc of the stand-in for the window class of GPUI (gpui-pre-macos window.rs dealloc_window), which passes the
     /// dealloc on to NSWindow and records an exception of it in RAISED, where GPUI aborts: its dealloc is `extern "C"`, so an
     /// Objective-C exception that leaves NSWindow ends the process (`panic in a function that cannot unwind`).
-    extern "C-unwind" fn gpui_dealloc(this: Id, selector: Sel) {
-        let parent = Super {
-            receiver: this,
-            class: class(c"NSWindow"),
-        };
-        let send: unsafe extern "C-unwind" fn(*const Super, Sel) =
-            // SAFETY: objc_msgSendSuper takes the super structure and the selector of a method without arguments or result.
-            unsafe {
-                std::mem::transmute::<unsafe extern "C" fn(), unsafe extern "C-unwind" fn(*const Super, Sel)>(
-                    objc_msgSendSuper,
-                )
-            };
-        // SAFETY: the parent of the class of this is NSWindow, whose dealloc ends this window on the main thread; catch takes
-        // the Objective-C exception that the dealloc raises.
-        let result = unsafe { objc2::exception::catch(std::panic::AssertUnwindSafe(|| send(&parent, selector))) };
-        if let Err(exception) = result {
-            let text = exception.map_or_else(|| "nil".to_string(), |exception| format!("{exception:?}"));
+    extern "C" fn gpui_dealloc(this: Id, _selector: Sel) {
+        let mut text = [0 as c_char; 512];
+        // SAFETY: this is the window that the runtime deallocates, on the main thread; the buffer holds text.len() bytes.
+        if unsafe { sp_host_test_window_dealloc(this, text.as_mut_ptr(), text.len()) } {
+            // SAFETY: the library wrote a NUL-terminated text into the buffer.
+            let text = unsafe { CStr::from_ptr(text.as_ptr()) }.to_string_lossy().into_owned();
             // default: a poisoned lock still holds the list; the test reads it afterwards.
             RAISED
                 .lock()
