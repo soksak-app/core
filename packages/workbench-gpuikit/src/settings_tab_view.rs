@@ -2253,7 +2253,7 @@ fn account_lists(
             };
             let label = |kind: &str| declared.label(kind).to_string();
             // A field of an account of a custom provider, which the shell makes before the frame draws it.
-            let field = |name: String| match draw.fields.account_fields.get(&name) {
+            let account_field = |name: String| match draw.fields.account_fields.get(&name) {
                 Some(field) => field,
                 // invariant: the shell makes each field of account_field_names before the frame draws it.
                 None => panic!("the window keeps no account field {name}"),
@@ -2305,7 +2305,7 @@ fn account_lists(
                                 (&plugin, &id),
                                 provider.interface == "claude",
                                 row,
-                                &field,
+                                &account_field,
                             ));
                         }
                         account
@@ -2363,7 +2363,7 @@ fn account_lists(
                 Text::new(
                     draw.binder,
                     "core.settings-tab.account-new-key",
-                    field(format!("new-key:{plugin}")).state(),
+                    account_field(format!("new-key:{plugin}")).state(),
                     draw.look,
                 )
                 .key(plugin.clone())
@@ -2373,7 +2373,7 @@ fn account_lists(
             });
             let typed_key = declared
                 .provider(&kind)
-                .map(|_| field(format!("new-key:{plugin}")).state().clone());
+                .map(|_| account_field(format!("new-key:{plugin}")).state().clone());
             let form = NewAccount {
                 plugin: plugin.clone().into(),
                 kinds: declared
