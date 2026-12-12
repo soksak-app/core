@@ -137,10 +137,6 @@ test("mygo workbench has no loose native drawing calls", () => {
     "packages/workbench-mygo/src/components.go drawCutText TextColor",
     "packages/workbench-mygo/src/components.go drawCutText FontSize",
     "packages/workbench-mygo/src/components.go drawCutText TextColor",
-    "packages/workbench-mygo/src/components_work.go drawEmptyState FontSize",
-    "packages/workbench-mygo/src/components_work.go drawEmptyState TextColor",
-    "packages/workbench-mygo/src/components_work.go drawPlaceholder FontSize",
-    "packages/workbench-mygo/src/components_work.go drawPlaceholder TextColor",
   ]);
 });
 
