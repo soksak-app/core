@@ -460,6 +460,25 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2166",
+    implementation: [
+      { file: "packages/window-check/element-presence.mjs", symbol: "export const SIZE_TOLERANCE = 1;" },
+      { file: "packages/window-check/element-presence.mjs", symbol: "export function sizesOf(snapshot) {" },
+      { file: "packages/window-check/element-presence.mjs", symbol: "export function sizeDifferences(byApp) {" },
+      { file: "e2e/element-presence-hosts.test.mjs", symbol: "differences.push(...sizeDifferences(sizes));" },
+      { file: "packages/window-check/element-size-hosts.mjs", symbol: "const differences = sizeDifferences(sizes);" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/element-presence.test.mjs", id: "two hosts that draw the same text of an element in widths 32.6 and 36 differ in size" },
+      { file: "packages/window-check/test/element-presence.test.mjs", id: "widths 32.6 and 33.2 of the same text are within the tolerance" },
+      { file: "packages/window-check/test/element-presence.test.mjs", id: "an element whose text differs between hosts or that one host does not draw is not compared" },
+      { file: "packages/window-check/test/element-presence.test.mjs", id: "the second element of a name with the same text is compared with the second one of the other host" },
+      { file: "e2e/element-presence-hosts.test.mjs", id: "every host draws each declared element that another host draws beside a running tab" },
+    ],
+    expected: "An element that every host draws with the same text has the same width and height on every host within 1 CSS px; an element whose text differs per host or that has no text is not compared, and a difference names the width and height on every host.",
+    levels: ["unit", "application"],
+  },
+  {
     id: "F2163",
     implementation: [
       { file: "packages/window-check/element-presence.mjs", symbol: "export async function presenceOf(s) {" },
