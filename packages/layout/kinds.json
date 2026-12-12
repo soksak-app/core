@@ -4715,6 +4715,46 @@
     ]
    },
    "modifiers": []
+  },
+  "genericSuggest": {
+   "holder": false,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
+  "genericListRow": {
+   "holder": true,
+   "look": {
+    "axis": "column",
+    "cross": "stretch",
+    "padding": [
+     "u-0",
+     "u-3",
+     "u-3",
+     "u-0"
+    ]
+   },
+   "modifiers": []
+  },
+  "genericListScroll": {
+   "holder": true,
+   "look": {
+    "axis": "column",
+    "cross": "stretch",
+    "grow": true,
+    "scroll": "y"
+   },
+   "modifiers": []
+  },
+  "genericListSpace": {
+   "holder": false,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
   }
  }
 }

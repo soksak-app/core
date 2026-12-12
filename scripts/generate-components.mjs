@@ -10648,6 +10648,7 @@ export function engineKinds(components) {
   for (const component of components.filter(SPEC_DRAWN_FAMILIES)) {
     const holder = component.parts.kind === "row";
     const params = new Map(component.params.map((param) => [param.name, param.prop ?? param.name]));
+    // A list draws each child in the row of its parts, a holder of its own look (genericListRow): the engine places that row too.
     kinds[specKindName(component)] = {
       holder,
       look: { axis: "row", cross: "stretch", ...engineLook(component.look ?? {}) },
@@ -10655,6 +10656,18 @@ export function engineKinds(components) {
         look: engineLook(modifier.look) })).filter((modifier) => Object.keys(modifier.look).length > 0),
     };
   }
+  // The parts that a drawer draws around its children, as the scroll, the rows and the spaces of a windowed list (genericListScroll,
+  // genericListRow, genericListSpace), are placed by the engine too: the host sends each under the name of its component.
+  for (const component of components.filter(SPEC_DRAWN_FAMILIES)) {
+    for (const name of Object.values(component.parts)) {
+      const part = typeof name === "string" ? components.find((each) => each.name === name) : undefined;
+      if (part === undefined || kinds[part.name] !== undefined) continue;
+      kinds[part.name] = { holder: part.parts.kind === "row", look: { axis: "row", cross: "stretch", ...engineLook(part.look ?? {}) }, modifiers: [] };
+    }
+  }
+  // The space before and after the drawn rows of a windowed list is a box of a fixed height that the host gives as its measure.
+  const space = components.find((each) => each.name === "genericListSpace");
+  if (space !== undefined) kinds[space.name] = { holder: false, look: { axis: "row", cross: "stretch" }, modifiers: [] };
   return kinds;
 }
 
