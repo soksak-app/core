@@ -2897,7 +2897,7 @@ const FEATURE_LINKS = [
   {
     id: "F1968",
     implementation: [
-      { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings) {" },
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings, accountKeys) {" },
       { file: "packages/workbench/settings-secret.js", symbol: "async function stored({ plugin, key }) {" },
       { file: "packages/workbench-mygo/src/owned_sessions_shell.go", symbol: "func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, answer func(error)) {" },
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func sessionSecrets(raw json.RawMessage) ([]sessionSecret, error) {" },
@@ -2935,7 +2935,7 @@ const FEATURE_LINKS = [
   {
     id: "F1968-1",
     implementation: [
-      { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings) {" },
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings, accountKeys) {" },
       { file: "packages/workbench-mygo/src/owned_sessions_shell.go", symbol: "func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, answer func(error)) {" },
       { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "fn run_session_secrets(" },
       { file: "packages/host/go/src/secret.go", symbol: "func (h *Host) secretService() string {" },

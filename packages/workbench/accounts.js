@@ -8,6 +8,31 @@ export const ACCOUNT_ID = /^[a-z0-9_-]{1,40}$/;
 /** The refusal of an identifier outside the form and of an identifier that an account or a home holds (docs/spec/settings.md#controls). */
 export const ACCOUNT_ID_FORM = "소문자, 숫자, _ - 만 쓸 수 있다.";
 export const ACCOUNT_ID_USED = "이미 있는 식별자다.";
+/** The aliases of a claude-interface model mapping and the error texts of a row (docs/spec/plugins.md#model-mapping). */
+export const CLAUDE_ALIASES = ["opus", "sonnet", "haiku", "fast"];
+export const MODEL_ALIAS_EMPTY = "별칭을 입력한다.";
+export const MODEL_ALIAS_USED = "이미 있는 별칭이다.";
+export const MODEL_ALIAS_CLAUDE = "opus, sonnet, haiku, fast 중 하나다.";
+export const MODEL_ALIAS_SPACE = "별칭에 공백을 쓸 수 없다.";
+export const MODEL_NAME_EMPTY = "모델을 입력한다.";
+const WORD = /^\S+$/u;
+
+/** The error text of each row of a model mapping of the interface cli, null for a row without one. */
+export function modelErrors(models, cli) {
+  const seen = new Set();
+  return models.map(({ alias, model }) => {
+    let error = null;
+    if (alias === "") error = MODEL_ALIAS_EMPTY;
+    else if (seen.has(alias)) error = MODEL_ALIAS_USED;
+    else if (cli === "claude" && !CLAUDE_ALIASES.includes(alias)) error = MODEL_ALIAS_CLAUDE;
+    else if (!WORD.test(alias)) error = MODEL_ALIAS_SPACE;
+    else if (!WORD.test(model)) error = MODEL_NAME_EMPTY;
+    seen.add(alias);
+    return error;
+  });
+}
+
+const isModelRow = (row) => hasMembers(row, ["alias", "model"]) && typeof row.alias === "string" && typeof row.model === "string";
 /** The most characters of a label of a usage line and of the source of a login, Unicode scalar values (docs/spec/plugins.md#accounts). */
 export const ACCOUNT_LABEL_LIMIT = 40;
 export const ACCOUNT_SOURCE_LIMIT = 80;
@@ -31,13 +56,18 @@ function checkId(id) {
  * The reason why the stored records are not the current form, or null: an array of {id, kind} with an identifier and a declared kind,
  * and no identifier twice.
  */
-function recordsReason(records, kinds) {
+function recordsReason(records, kinds, providers = []) {
   if (!Array.isArray(records)) return "must be an array of {id, kind}";
   const ids = new Set();
   for (const [index, record] of records.entries()) {
-    if (!hasMembers(record, ["id", "kind"])) return `record ${index} must be {id, kind}`;
+    // An account of a custom provider holds its model mapping too (docs/spec/plugins.md#custom-providers).
+    const provided = isObject(record) && providers.some((provider) => provider.id === record.kind);
+    if (provided) {
+      if (!hasMembers(record, ["id", "kind", "models"])) return `record ${index} must be {id, kind, models}`;
+      if (!Array.isArray(record.models) || !record.models.every(isModelRow)) return `record ${index} models must be a list of {alias, model}`;
+    } else if (!hasMembers(record, ["id", "kind"])) return `record ${index} must be {id, kind}`;
     if (typeof record.id !== "string" || !ACCOUNT_ID.test(record.id)) return `record ${index} id ${JSON.stringify(record.id)} is not an account identifier`;
-    if (!kinds.some((kind) => kind.value === record.kind)) return `record ${index} kind ${JSON.stringify(record.kind)} is not declared`;
+    if (!provided && !kinds.some((kind) => kind.value === record.kind)) return `record ${index} kind ${JSON.stringify(record.kind)} is not declared`;
     if (ids.has(record.id)) return `id ${record.id} repeats`;
     ids.add(record.id);
   }
@@ -82,6 +112,8 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   const states = new Map();
   // The text of the failure of the last status run of each account, null or absent after a run that read its state: plugin → id → text.
   const statusErrors = new Map();
+  // The key state of each account of a custom provider that accountKeyGet or a key command read: plugin → id → "set" | "unset".
+  const keys = new Map();
   // The run of the login of each account while it runs: plugin → id → run.
   const logins = new Map();
   // The end of the last queued status or logout run of each plugin, after which the next one starts.
@@ -111,7 +143,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   function records(plugin) {
     const { accounts } = declared(plugin);
     const stored = data(plugin).get("accounts");
-    const reason = recordsReason(stored, accounts.kinds);
+    const reason = recordsReason(stored, accounts.kinds, accounts.providers ?? []);
     if (reason !== null) throw new Error(`plugin ${plugin} data accounts: ${reason}`);
     return stored;
   }
@@ -120,6 +152,28 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     const record = records(plugin).find((item) => item.id === id);
     if (!record) throw new Error(`account ${id} is not defined`);
     return record;
+  }
+
+  /** The declared custom provider of the record, or null for an account of a kind. */
+  function providerOf(plugin, record) {
+    // default: a declaration without providers declares none (docs/spec/plugins.md#accounts).
+    return (declared(plugin).accounts.providers ?? []).find((provider) => provider.id === record.kind) ?? null;
+  }
+
+  /** The record of id, which must be an account of a custom provider; an account of a kind is refused with refusal. */
+  function providedOf(plugin, id, refusal) {
+    const record = recordOf(plugin, id);
+    if (providerOf(plugin, record) === null) throw new Error(refusal(id));
+    return record;
+  }
+  const NO_KEY = (id) => `account ${id} has no key, it logs in`;
+  const NO_MODELS = (id) => `account ${id} has no model mapping`;
+
+  /** Reads whether the keychain holds the key of a provider account; the value of the answer is never kept. */
+  async function readKey(plugin, id) {
+    const answer = await host.call("accountKeyGet", { plugin, id });
+    entries(keys, plugin).set(id, answer.found ? "set" : "unset");
+    changed();
   }
 
   function refuseRunning(plugin, record) {
@@ -178,6 +232,17 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return queue(plugin, async () => {
       const record = records(plugin).find((item) => item.id === id);
       if (!record) return;
+      // An account of a custom provider has no login: its state is whether its key is stored, and no account program runs for it.
+      if (providerOf(plugin, record) !== null) {
+        try {
+          await readKey(plugin, id);
+          entries(statusErrors, plugin).delete(id);
+        } catch (error) {
+          entries(statusErrors, plugin).set(id, error.message);
+          changed();
+        }
+        return;
+      }
       try {
         const reply = await run(plugin, "status", record);
         if (reply === null) return;
@@ -212,10 +277,14 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return Promise.all(stored.map((record) => readState(plugin, record.id)));
   }
 
-  async function add({ plugin, id, kind }) {
+  async function add({ plugin, id, kind, key }) {
     const { accounts } = declared(plugin);
     checkId(id);
-    if (!accounts.kinds.some((item) => item.value === kind)) throw new Error(`account kind ${kind} is not declared by ${plugin}`);
+    // default: a declaration without providers declares none.
+    const provider = (accounts.providers ?? []).find((item) => item.id === kind) ?? null;
+    if (provider === null && !accounts.kinds.some((item) => item.value === kind)) throw new Error(`account kind ${kind} is not declared by ${plugin}`);
+    if (provider === null && key !== undefined) throw new Error(`account kind ${kind} takes no key`);
+    if (key !== undefined && (typeof key !== "string" || key === "")) throw new Error(`the key of account ${id} is empty`);
     if (records(plugin).some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
     // A folder that no record holds may keep the login of a removed account, so its identifier is used too.
     const { names } = await homes(plugin);
@@ -224,13 +293,16 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     try {
       await change(plugin, (stored) => {
         if (stored.some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
-        return [...stored, { id, kind }];
+        // default: a provider without models gives its accounts an empty mapping.
+        return [...stored, provider === null ? { id, kind } : { id, kind, models: structuredClone(provider.models ?? []) }];
       });
     } catch (error) {
       // The home of an identifier that no record holds belongs to no account; a home that a record of another window holds stays.
       if (!records(plugin).some((record) => record.id === id)) await host.call("accountHomeRemove", { plugin, id });
       throw error;
     }
+    // The key is stored after the record, so a key never stands without its account; the record never holds it.
+    if (key !== undefined) await host.call("accountKeySet", { plugin, id, value: key });
     finished("core.accounts.add", plugin);
     readState(plugin, id);
     return { id };
@@ -239,8 +311,10 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   async function remove({ plugin, id }) {
     const record = recordOf(plugin, id);
     refuseRunning(plugin, record);
-    // The logout program runs in the home before the record and the home go; a logout that fails keeps both and throws its reason.
-    await queue(plugin, () => run(plugin, "logout", record));
+    const provided = providerOf(plugin, record) !== null;
+    // The logout program runs in the home before the record and the home go; a logout that fails keeps both and throws its reason. An
+    // account of a custom provider has no login, so its key goes after its record and its home.
+    if (!provided) await queue(plugin, () => run(plugin, "logout", record));
     await change(plugin, (stored) => {
       if (!stored.some((item) => item.id === id)) throw new Error(`account ${id} is not defined`);
       return stored.filter((item) => item.id !== id);
@@ -248,12 +322,59 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     entries(states, plugin).delete(id);
     entries(statusErrors, plugin).delete(id);
     await host.call("accountHomeRemove", { plugin, id });
+    if (provided) {
+      await host.call("accountKeyDelete", { plugin, id });
+      entries(keys, plugin).delete(id);
+    }
     changed();
     return null;
   }
 
+  async function keySet({ plugin, id, value }) {
+    providedOf(plugin, id, NO_KEY);
+    if (typeof value !== "string" || value === "") throw new Error(`the key of account ${id} is empty`);
+    await host.call("accountKeySet", { plugin, id, value });
+    entries(keys, plugin).set(id, "set");
+    changed();
+    return null;
+  }
+
+  async function keyClear({ plugin, id }) {
+    providedOf(plugin, id, NO_KEY);
+    await host.call("accountKeyDelete", { plugin, id });
+    entries(keys, plugin).set(id, "unset");
+    changed();
+    return null;
+  }
+
+  /** Changes the model mapping of the account id with next(models), which throws its refusal against the rows that stand. */
+  async function changeModels(plugin, id, next) {
+    providedOf(plugin, id, NO_MODELS);
+    await change(plugin, (stored) => stored.map((item) => (item.id === id ? { ...item, models: next(item.models) } : item)));
+    return null;
+  }
+
+  /** The index of the row number row, counted from 1, of models; a row that does not exist is refused. */
+  function rowIndex(id, models, row) {
+    if (!Number.isInteger(row) || row < 1 || row > models.length) throw new Error(`account ${id} has no models row ${row}`);
+    return row - 1;
+  }
+
+  const modelAdd = ({ plugin, id }) => changeModels(plugin, id, (models) => [...models, { alias: "", model: "" }]);
+  const modelSet = ({ plugin, id, row, alias, model }) => {
+    if (typeof alias !== "string" || typeof model !== "string") throw new Error(`account ${id} models row ${row}: alias and model must be texts`);
+    return changeModels(plugin, id, (models) => models.with(rowIndex(id, models, row), { alias, model }));
+  };
+  const modelRemove = ({ plugin, id, row }) => changeModels(plugin, id, (models) => models.toSpliced(rowIndex(id, models, row), 1));
+
+  /** Refuses a login or a logout of an account of a custom provider, which has no login. */
+  function refuseProvided(plugin, record) {
+    if (providerOf(plugin, record) !== null) throw new Error(`account ${record.id} has no login, it holds a key`);
+  }
+
   async function login({ plugin, id }) {
     const record = recordOf(plugin, id);
+    refuseProvided(plugin, record);
     refuseRunning(plugin, record);
     const running = entries(logins, plugin);
     let reply = null;
@@ -285,6 +406,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
 
   async function logout({ plugin, id }) {
     const record = recordOf(plugin, id);
+    refuseProvided(plugin, record);
     refuseRunning(plugin, record);
     await queue(plugin, () => run(plugin, "logout", record));
     readState(plugin, id);
@@ -296,11 +418,19 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     const state = entries(states, plugin);
     const running = entries(logins, plugin);
     const errors = entries(statusErrors, plugin);
+    const held = entries(keys, plugin);
     return records(plugin).map((record) => {
       // default: an account before its first status run has no login state and no usage.
       const { login: now, source, until, usage } = state.get(record.id) ?? { login: null, source: null, until: null, usage: [] };
+      const provider = providerOf(plugin, record);
+      // An account of a kind has no key and no mapping; a provider account has no key state before its first read.
+      const key = provider === null ? null : held.get(record.id) ?? null;
+      const rows = provider === null ? null : record.models;
+      const rowErrors = rows === null ? [] : modelErrors(rows, provider.interface);
+      const models = rows === null ? null : rows.map((row, index) => ({ ...row, error: rowErrors[index] }));
       // default: an account without a recorded error has no error.
-      return { ...record, login: now, source, until, usage, running: running.has(record.id), error: errors.get(record.id) ?? null };
+      return { id: record.id, kind: record.kind, provider: provider?.id ?? null, key, models, login: now, source, until, usage,
+        running: running.has(record.id), error: errors.get(record.id) ?? null };
     });
   }
 
@@ -339,5 +469,22 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return () => { finishedListeners.delete(fn); };
   }
 
-  return { add, remove, login, loginCancel, logout, list, show, follow, status, records, onFinished };
+  /**
+   * The account keys of core.session.secrets (docs/spec/plugins.md#custom-providers): check(item, plugin of the caller) refuses a caller of
+   * another plugin, an account that is not defined and an account of a kind before any read; stored(item) reads the key with accountKeyGet
+   * and answers it, or null, for the env message of the session only.
+   */
+  const keysOfSessions = {
+    check({ plugin, account }, caller) {
+      if (caller !== plugin) throw new Error(`account ${plugin}/${account} is read by ${plugin} only`);
+      providedOf(plugin, account, NO_KEY);
+    },
+    async stored({ plugin, account }) {
+      const answer = await host.call("accountKeyGet", { plugin, id: account });
+      entries(keys, plugin).set(account, answer.found ? "set" : "unset");
+      return answer.found ? answer.value : null;
+    },
+  };
+
+  return { sessionKeys: keysOfSessions, add, remove, login, loginCancel, logout, keySet, keyClear, modelAdd, modelSet, modelRemove, list, show, follow, status, records, onFinished };
 }
