@@ -8003,7 +8003,8 @@ impl Shell {
             .iter()
             .filter_map(|(surface, generation, followed)| {
                 let start = self.held.starts.get(surface)?;
-                if start["project"]["id"].as_str() != Some(project) {
+                // A plugin key, written with no project, changes for the views of every project.
+                if !project.is_empty() && start["project"]["id"].as_str() != Some(project) {
                     return None;
                 }
                 let event = match followed {
@@ -8021,7 +8022,7 @@ impl Shell {
             .iter()
             .filter_map(|(service, generation, spec, followed)| {
                 let start = self.held.starts.get(spec)?;
-                if start["project"]["id"].as_str() != Some(project) {
+                if !project.is_empty() && start["project"]["id"].as_str() != Some(project) {
                     return None;
                 }
                 let event = match followed {
