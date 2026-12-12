@@ -510,7 +510,7 @@ test("the generated card tab of gpuikit carries its drag command as a TabDrag fr
   assert.match(tab, /tab\.on_drag\(TabDrag \{ command \}, move \|drag, _, window, cx\| \{\n\s+let at = pressed\.read\(cx\)\.get\(\);\n\s+hold\(drag, at, window, cx\);/);
   // The release of a drag is no press of the tab, and a dragged tab stands at the dragging opacity of its look.
   assert.match(tab, /if cx\.has_active_drag\(\) \{\n\s+return;\n\s+\}\n\s+press\(window, cx\)/);
-  assert.match(tab, /\.when\(self\.dragging, \|tab\| tab\.opacity\(d\.number\("tab-dragging-opacity"\)\)\)/);
+  assert.match(tab, /\.when\(self\.dragging, \|tab\| \{\n\s+tab\.opacity\(d\.number\("tab-dragging-opacity"\)\)\n\s+\}\)/);
   assert.match(read("packages/workbench-gpuikit/src/plane_drag.rs"), /pub struct TabDrag \{\n    pub command: Command,\n\}/);
   assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /\.drag_command\(Command::new\("core\.tab\.move", json!\(\{"tab": key\}\)\)\)/);
 });
