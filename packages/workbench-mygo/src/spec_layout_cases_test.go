@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -115,7 +116,10 @@ func TestSpecLayoutCases(t *testing.T) {
 					t.Errorf("%s (%s) stands at %v %v %v %v, the engine gives %v %v %v %v", path, box.kind, got.X-slot.X, got.Y-slot.Y, got.W, got.H, want.X, want.Y, want.W, want.H)
 				}
 			}
-			if os.Getenv("SPEC_LAYOUT_DUMP") != "" || t.Failed() {
+			// The rects of each case, and the drawn box of each, go to build/spec-layout/mygo-<case>.txt, which git ignores, for the
+			// comparison with the page; a failure logs them.
+			specLayoutWrite(t, each.Name, s.spec.placed, s.spec.lastBoxes["tab-1"], slot)
+			if t.Failed() {
 				t.Logf("engine rects %v", specLayoutDump(s.spec.placed))
 			}
 			defer func() {
@@ -177,4 +181,32 @@ func specLayoutDump(rects map[string]LayoutEngineRect) string {
 		out += fmt.Sprintf("\n  %q %v %v %v %v", path, r.X, r.Y, r.W, r.H)
 	}
 	return out
+}
+
+// specLayoutWrite writes the rect of the engine and the drawn box of each placed path of the case name to build/spec-layout.
+func specLayoutWrite(t *testing.T, name string, rects map[string]LayoutEngineRect, boxes *specBoxes, slot ui.Rect) {
+	t.Helper()
+	paths := make([]string, 0, len(rects))
+	for path := range rects {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	out := ""
+	for _, path := range paths {
+		r := rects[path]
+		line := fmt.Sprintf("%q engine %v %v %v %v", path, r.X, r.Y, r.W, r.H)
+		if box, ok := boxes.elements[path]; ok {
+			b := box.element.LayoutBounds()
+			line += fmt.Sprintf(" mygo %v %v %v %v %s", b.X-slot.X, b.Y-slot.Y, b.W, b.H, box.kind)
+		}
+		out += line + "\n"
+	}
+	folder := "../../../build/spec-layout"
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	file := strings.NewReplacer(" ", "-", ":", "", "/", "-").Replace(name)
+	if err := os.WriteFile(folder+"/mygo-"+file+".txt", []byte(out), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
