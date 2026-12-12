@@ -436,6 +436,18 @@ fn the_title_of_a_layer_is_the_title_that_its_view_reported(app: &mut TestAppCon
 }
 
 #[gpui_kit::test]
+fn pressing_a_status_layer_button_shows_and_hides_its_layer(app: &mut TestAppContext) {
+    let (binder, shell, cx) = open_drawn(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    assert_eq!(binder.tree().iter().filter(|element| element.name == "core.statusbar.layer").count(), 1,
+        "the status bar shows the layer button");
+    press(&shell, cx, "core.statusbar.layer");
+    assert_eq!(layers(&shell, cx)[0]["shown"], false, "pressing a shown layer hides it");
+    press(&shell, cx, "core.statusbar.layer");
+    assert_eq!(layers(&shell, cx)[0]["shown"], true, "pressing a hidden layer shows it");
+}
+
+#[gpui_kit::test]
 fn a_move_takes_the_tab_of_a_layer_into_a_card_and_a_repeat_changes_nothing(
     app: &mut TestAppContext,
 ) {

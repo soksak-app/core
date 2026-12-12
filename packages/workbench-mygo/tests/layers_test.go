@@ -140,6 +140,29 @@ func TestAPlaceOnALayerChangesOnlyItsFrame(t *testing.T) {
 	}
 }
 
+func TestPressingTheStatusLayerButtonShowsAndHidesItsLayer(t *testing.T) {
+	f := layerApp(t)
+	f.command("core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	button, ok := exposedNode(f.tester.ElementTree(), "core.statusbar.layer", "tab-aaaaaa")
+	if !ok {
+		t.Fatal("the status bar has no layer button for tab-aaaaaa")
+	}
+	f.tester.ClickAt(button.Bounds.X+button.Bounds.W/2, button.Bounds.Y+button.Bounds.H/2)
+	f.settle()
+	if layers := f.layers(); len(layers) != 1 || layers[0]["shown"] != false {
+		t.Fatalf("pressing the shown layer button did not hide it: %v", layers)
+	}
+	button, ok = exposedNode(f.tester.ElementTree(), "core.statusbar.layer", "tab-aaaaaa")
+	if !ok {
+		t.Fatal("the hidden layer has no status bar button")
+	}
+	f.tester.ClickAt(button.Bounds.X+button.Bounds.W/2, button.Bounds.Y+button.Bounds.H/2)
+	f.settle()
+	if layers := f.layers(); len(layers) != 1 || layers[0]["shown"] != true {
+		t.Fatalf("pressing the hidden layer button did not show it: %v", layers)
+	}
+}
+
 func TestShowAndHideFlipTheLayerAndOffEndsItsTab(t *testing.T) {
 	f := layerApp(t)
 	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
