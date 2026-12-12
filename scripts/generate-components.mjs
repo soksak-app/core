@@ -6638,6 +6638,8 @@ function pageViewFrameRules(component) {
   const at = head === undefined ? ["top:0", "left:0", "right:0"] : [`top:${length(head.top)}`, `left:${length(head.side)}`, `right:${length(head.side)}`];
   return [
     `.${component.targets.page.class}__host{${["position:fixed", "display:block", `z-index:${viewFrameOrder(order)}`, ...at].join(";")}}`,
+    // The host takes no style that it inherits from the page of the view, so the head draws only the rules of the kit inside it.
+    `:host(.${component.targets.page.class}__host){all:initial;display:block}`,
     ...(dim === undefined ? [] : [`${root}{${important([`background:rgb(0 0 0 / var(--${dim}))`])}}`]),
     `${root} body{${important(body)}}`,
   ].join("\n");
