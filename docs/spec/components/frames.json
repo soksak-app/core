@@ -785,6 +785,25 @@
           "class": "sok-dialog"
         }
       }
+    },
+    {
+      "name": "viewTheme",
+      "family": "frames",
+      "summary": "the theme of a view, the scheme and the theme tokens that the host sends",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "theme"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-view-theme"
+        }
+      }
     }
   ]
 }

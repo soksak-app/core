@@ -258,3 +258,12 @@ export function dialogFrameApply(root, on = true) {
   return root;
 }
 // generated:end dialogFrame
+
+// generated:begin viewTheme by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Sets the theme of a view, the scheme and the theme tokens that the host sends, the theme {scheme, tokens} that the host sends, on root, the root element of a document, and returns root. */
+export function viewThemeApply(root, { scheme, tokens }) {
+  root.style.colorScheme = scheme;
+  for (const [token, value] of Object.entries(tokens)) root.style.setProperty(token, value);
+  return root;
+}
+// generated:end viewTheme

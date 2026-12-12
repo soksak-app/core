@@ -366,8 +366,6 @@
     "packages/workbench-mygo/src/shortcuts.go ParseShortcut ui.Key #2"
   ],
   "packages/plugin-api": [
-    "index.js applyTheme style-assignment",
-    "index.js applyTheme style.setProperty",
     "ui-shapes.js fit style-assignment",
     "ui-shapes.js fit style-assignment #2",
     "ui-shapes.js fit style-assignment #3",

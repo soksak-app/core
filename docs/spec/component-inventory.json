@@ -12827,6 +12827,21 @@
       ],
       "mygo": [],
       "gpuikit": []
+    },
+    {
+      "name": "viewTheme",
+      "family": "frames",
+      "summary": "the theme of a view, the scheme and the theme tokens that the host sends",
+      "spec": "viewTheme",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/components-frames.js",
+          "symbol": "viewThemeApply"
+        }
+      ],
+      "mygo": [],
+      "gpuikit": []
     }
   ]
 }

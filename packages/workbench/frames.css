@@ -90,3 +90,7 @@
 :host(.sok-dialog__host){all:initial;display:block}
 :root.sok-dialog{background:rgb(0 0 0 / var(--scrim-alpha)) !important}
 /* generated:end dialogFrame */
+
+/* generated:begin viewTheme by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+
+/* generated:end viewTheme */

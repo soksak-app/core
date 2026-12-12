@@ -15,6 +15,7 @@ import pluginCategoryCases from "./contract/plugin-categories.json" with { type:
 import { causeCids, isCommandCaller } from "./calls.js";
 import { scalarLength } from "./tab-notice.js";
 import { TONES } from "./ui-shapes.js";
+import { viewThemeApply } from "./ui-frames.js";
 
 export { INTERACTIVE, commandOf, createBinder, labelText, valueOf } from "./binder.js";
 export { surfaceDocumentEntry } from "./surface-document.js";
@@ -2959,8 +2960,8 @@ export async function replyPayload(work) {
  * and do not inherit the stylesheet of the main page, so each sets the theme that the host sent on its own root.
  */
 export function applyTheme(root, theme) {
-  root.style.colorScheme = theme.scheme;
-  for (const [token, value] of Object.entries(theme.tokens)) root.style.setProperty(token, value);
+  // The theme is the generated viewTheme of docs/spec/components/frames.json (F1987-71.47).
+  viewThemeApply(root, theme);
 }
 
 /**
