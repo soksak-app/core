@@ -304,10 +304,10 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericElapsedText(c, n.Expose, s.specClock(n), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "tone", "default"))
 	}
 	kinds["Row"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericRow(c, children, specFlag(n, "wrap"))
+		s.genericRow(c, children, specFlag(n, "wrap"), specTextOr(n, "band", "none"))
 	}
 	kinds["Column"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericColumn(c, children, specFlag(n, "fill"), specTextOr(n, "align", "stretch"), specTextOr(n, "scroll", "none"))
+		s.genericColumn(c, children, specFlag(n, "fill"), specTextOr(n, "align", "stretch"), specTextOr(n, "scroll", "none"), specTextOr(n, "band", "none"))
 	}
 	kinds["Button"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specFlag(n, "disabled"), specTextOr(n, "tone", "default"))

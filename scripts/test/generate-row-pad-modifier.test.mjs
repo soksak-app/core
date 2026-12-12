@@ -35,9 +35,15 @@ test("a modifier of a row draws its padding on the page, in mygo and in gpuikit 
   const css = writerOf("page", 1)(read(column()));
   assert.match(css, /\.sample-band-column\[data-band="head"\]\{padding:var\(--u-4\) var\(--u-6\);border-color:var\(--rule\);border-width:0 0 var\(--bw\) 0;border-style:solid\}/);
   const go = writerOf("mygo")(read(column()));
-  assert.match(go, /if band == "head" \{\n\t\trow\.Padding\(s\.step\("u-4"\), s\.step\("u-6"\), s\.step\("u-4"\), s\.step\("u-6"\)\)\.BorderColor\(s\.palette\.Rule\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, 0\)/);
+  const head = /if band == "head" \{\n\t\trow(\.[^\n]*)\n\t\}/.exec(go)?.[1] ?? "";
+  for (const call of ['.Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6"))', ".BorderColor(s.palette.Rule)", ".BorderWidth(0, 0, s.palette.BorderWidth, 0)"]) {
+    assert.ok(head.includes(call), `mygo band head draws ${call}: ${head}`);
+  }
   const rust = writerOf("gpuikit")(read(column()));
-  assert.match(rust, /\.when\(&\*self\.band == "head", \|row\| \{\s*row\.pt\(self\.look\.step\("u-4"\)\)\s*\.pr\(self\.look\.step\("u-6"\)\)\s*\.pb\(self\.look\.step\("u-4"\)\)\s*\.pl\(self\.look\.step\("u-6"\)\)/);
+  const band = rust.slice(rust.indexOf('.when(&*self.band == "head"'), rust.indexOf("})", rust.indexOf('.when(&*self.band == "head"')));
+  for (const call of ['.pt(self.look.step("u-4"))', '.pr(self.look.step("u-6"))', '.pb(self.look.step("u-4"))', '.pl(self.look.step("u-6"))', ".border_color(p.rule)", ".border_b(p.bw)"]) {
+    assert.ok(band.includes(call), `gpuikit band head draws ${call}: ${band}`);
+  }
 });
 
 test("the generic Column and Row draw the bands of the room design v19 (F2177)", () => {

@@ -248,13 +248,24 @@
       "name": "genericRow",
       "kind": "Row",
       "family": "generic",
-      "summary": "a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap",
+      "summary": "a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot",
       "element": null,
       "role": null,
       "params": [
         {
           "name": "wrap",
           "kind": "flag"
+        },
+        {
+          "name": "band",
+          "kind": "choice",
+          "values": [
+            "none",
+            "head",
+            "lines",
+            "foot"
+          ],
+          "default": "none"
         },
         {
           "name": "children",
@@ -282,6 +293,48 @@
           "look": {
             "flow": "wrap"
           }
+        },
+        {
+          "modifier": "band",
+          "value": "head",
+          "look": {
+            "padding": [
+              "u-4",
+              "u-6"
+            ],
+            "border": "rule",
+            "sides": [
+              "bottom"
+            ]
+          },
+          "design": "review-gpuikit-F1798.notes/design-canvas/project/Main.dc.html .rv-head (padding 8px 12px, border-bottom rule)"
+        },
+        {
+          "modifier": "band",
+          "value": "lines",
+          "look": {
+            "padding": [
+              "u-6",
+              "set-plugin-row-pad-x"
+            ],
+            "background": "bg1"
+          },
+          "design": "review-gpuikit-F1798.notes/design-canvas/project/Main.dc.html .rv-lines (padding 12px 14px, background bg1)"
+        },
+        {
+          "modifier": "band",
+          "value": "foot",
+          "look": {
+            "padding": [
+              "u-4",
+              "set-input-pad"
+            ],
+            "border": "rule",
+            "sides": [
+              "top"
+            ]
+          },
+          "design": "review-gpuikit-F1798.notes/design-canvas/project/Main.dc.html .composer (padding 8px 10px, border-top rule)"
         }
       ]
     },
@@ -289,7 +342,7 @@
       "name": "genericColumn",
       "kind": "Column",
       "family": "generic",
-      "summary": "a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props",
+      "summary": "a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot",
       "element": null,
       "role": null,
       "params": [
@@ -316,6 +369,17 @@
         {
           "name": "fill",
           "kind": "flag"
+        },
+        {
+          "name": "band",
+          "kind": "choice",
+          "values": [
+            "none",
+            "head",
+            "lines",
+            "foot"
+          ],
+          "default": "none"
         },
         {
           "name": "children",
@@ -366,6 +430,48 @@
           "look": {
             "grow": true
           }
+        },
+        {
+          "modifier": "band",
+          "value": "head",
+          "look": {
+            "padding": [
+              "u-4",
+              "u-6"
+            ],
+            "border": "rule",
+            "sides": [
+              "bottom"
+            ]
+          },
+          "design": "review-gpuikit-F1798.notes/design-canvas/project/Main.dc.html .rv-head (padding 8px 12px, border-bottom rule)"
+        },
+        {
+          "modifier": "band",
+          "value": "lines",
+          "look": {
+            "padding": [
+              "u-6",
+              "set-plugin-row-pad-x"
+            ],
+            "background": "bg1"
+          },
+          "design": "review-gpuikit-F1798.notes/design-canvas/project/Main.dc.html .rv-lines (padding 12px 14px, background bg1)"
+        },
+        {
+          "modifier": "band",
+          "value": "foot",
+          "look": {
+            "padding": [
+              "u-4",
+              "set-input-pad"
+            ],
+            "border": "rule",
+            "sides": [
+              "top"
+            ]
+          },
+          "design": "review-gpuikit-F1798.notes/design-canvas/project/Main.dc.html .composer (padding 8px 10px, border-top rule)"
         }
       ],
       "targets": {

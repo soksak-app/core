@@ -49,33 +49,37 @@ export function genericElapsedTextElement(doc, { name = null, label = "", tone =
 // generated:end genericElapsedText
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Creates the div of a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap in the document doc and returns it. */
-export function genericRowElement(doc, { wrap = false } = {}) {
-  return genericRowApply(doc.createElement("div"), { wrap });
+/** Creates the div of a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot in the document doc and returns it. */
+export function genericRowElement(doc, { wrap = false, band = "none" } = {}) {
+  if (!["none","head","lines","foot"].includes(band)) throw new Error(`genericRow band ${band} is not one of none, head, lines, foot`);
+  return genericRowApply(doc.createElement("div"), { wrap, band });
 }
 
 /** Sets the class and the attributes of genericRow on root, an element that the caller holds, and returns root. */
-export function genericRowApply(root, { wrap = false } = {}) {
+export function genericRowApply(root, { wrap = false, band = "none" } = {}) {
   root.className = "spec-row";
   root.classList.toggle("spec-row--wrap", wrap);
+  root.dataset.band = band;
   return root;
 }
 // generated:end genericRow
 
 // generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Creates the div of a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props in the document doc and returns it. */
-export function genericColumnElement(doc, { fill = false, align = "stretch", scroll = "none" } = {}) {
+/** Creates the div of a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot in the document doc and returns it. */
+export function genericColumnElement(doc, { fill = false, align = "stretch", scroll = "none", band = "none" } = {}) {
   if (!["stretch","start","center","end"].includes(align)) throw new Error(`genericColumn align ${align} is not one of stretch, start, center, end`);
   if (!["none","y"].includes(scroll)) throw new Error(`genericColumn scroll ${scroll} is not one of none, y`);
-  return genericColumnApply(doc.createElement("div"), { fill, align, scroll });
+  if (!["none","head","lines","foot"].includes(band)) throw new Error(`genericColumn band ${band} is not one of none, head, lines, foot`);
+  return genericColumnApply(doc.createElement("div"), { fill, align, scroll, band });
 }
 
 /** Sets the class and the attributes of genericColumn on root, an element that the caller holds, and returns root. */
-export function genericColumnApply(root, { fill = false, align = "stretch", scroll = "none" } = {}) {
+export function genericColumnApply(root, { fill = false, align = "stretch", scroll = "none", band = "none" } = {}) {
   root.className = "spec-column";
   root.classList.toggle("spec-column--fill", fill);
   root.dataset.align = align;
   root.dataset.scroll = scroll;
+  root.dataset.band = band;
   return root;
 }
 // generated:end genericColumn
