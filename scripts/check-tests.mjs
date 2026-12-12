@@ -431,6 +431,18 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2162",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/activity.rs", symbol: "pub fn activity_follows(&self) -> BTreeSet<(String, String)>" },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "self.activity_status(&watched, &name, &value, cx);" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/activity_test.rs", id: "the_window_follows_the_activity_status_that_the_surface_of_a_tab_registers" },
+    ],
+    expected: "When the surface of a held tab registers a status that its plugin declares with activity, the gpuikit window forwards status.watch to that surface, takes each value into core.activity and the publication, and draws the activity icons of the tab, the space and the project.",
+    levels: ["unit"],
+  },
+  {
     id: "F2160",
     implementation: [
       { file: "packages/workbench/dormant-surface.js", symbol: "return isLayerTab(tab) ? 20 : 10;" },

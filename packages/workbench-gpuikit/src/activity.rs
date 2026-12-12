@@ -5,7 +5,7 @@
 //! of `docs/spec/cases/activity.json` state them, and `packages/workbench/activity.js` and `packages/workbench-mygo/src/activity.go`
 //! meet the same cases.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use serde_json::{Map, Value, json};
 
@@ -247,6 +247,48 @@ impl Model {
             .entry(tab.to_string())
             .or_default()
             .insert(status.to_string(), value.clone());
+        let (_, error) = self.surface_activity(tab);
+        self.show_activity_error(tab, error);
+    }
+
+    /// activity_follows returns each status that the window follows on the surface of a tab, as the tab and the status name: each
+    /// status that the plugin of a tab of the projects of the window declares with `activity` and that the surface of the tab
+    /// registered ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)). A status that the surface has not
+    /// registered gives no activity, so it needs no follow until the surface registers it.
+    pub fn activity_follows(&self) -> BTreeSet<(String, String)> {
+        let mut follows = BTreeSet::new();
+        for tab in self.held_tabs() {
+            let (Some(id), Some(plugin)) = (tab["id"].as_str(), tab["plugin"].as_str()) else {
+                continue;
+            };
+            let Some(loaded) = self.plugins.iter().find(|loaded| loaded.id == plugin) else {
+                continue;
+            };
+            for name in &loaded.activities {
+                let registered = self.registrations.iter().any(|entry| {
+                    entry.surface == id && entry.kind == "status" && entry.name == *name
+                });
+                if registered {
+                    follows.insert((id.to_string(), name.clone()));
+                }
+            }
+        }
+        follows
+    }
+
+    /// end_activity_follow ends the follow of the status status on the surface of the tab, which stays in the window while its
+    /// surface ended or no longer registers the status: the status gives no activity, as for null, and the error of the values of
+    /// the tab shows or withdraws again ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
+    pub fn end_activity_follow(&mut self, tab: &str, status: &str) {
+        let Some(values) = self.activities.statuses.get_mut(tab) else {
+            return;
+        };
+        if values.remove(status).is_none() {
+            return;
+        }
+        if values.is_empty() {
+            self.activities.statuses.remove(tab);
+        }
         let (_, error) = self.surface_activity(tab);
         self.show_activity_error(tab, error);
     }

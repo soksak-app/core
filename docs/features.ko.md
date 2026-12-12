@@ -1,5 +1,6 @@
 # 기능 상태
 
+- [o] F2162 — P0: gpuikit은 카드 탭, space 탭, project 탭 앞에 activity 아이콘을 그리지 않았고, mygo·Tauri·Wails가 같은 터미널 탭을 `idle`로 보고할 때 `core.activity`는 `{projects: {}, tabs: {}}`였다. 원인: `Shell::activity_status`(`packages/workbench-gpuikit/src/shell.rs`)를 부르는 곳이 없었고, 탭 surface의 activity status를 watch하는 코드가 없었다. 수정: 탭의 plugin이 `activity`로 선언한 status를 탭 surface가 등록하면 window가 그 surface에 `status.watch`를 보내고, 받은 값마다 `Shell::activity_status`로 넘기며, 등록이 끝나면 값을 끝내고, 탭이 떠나면 요청 없이 follow를 끝낸다. mygo `ActivityFollow`와 같다. Red: gpuikit `activity_test`의 `the_window_follows_the_activity_status_that_the_surface_of_a_tab_registers`가 forward, 탭이 든 `core.activity`, project·space·tab 아이콘을 기대한다.
 - [o] F2160 — P0: page host에서 add menu 항목을 고르면 탭이 만들어져도 카드 화면은 계속 비어 있고, 그 뒤의 추가도 막힌다. 원인: active 카드 slot이 mount되기 전에 `index.html`이 새 탭의 dormant surface를 layer 0으로 추가해 Wails/Tauri host의 surface sync가 거부됐다. 수정: dormant view 후보에 실제 유지할 seat의 layer를 담는다. card/section 탭은 10, layer 탭은 20, unload된 section은 10이다. Red: `a mounted active tab held as dormant gets its slot layer before host placement`가 host request의 layer 0으로 실패했다. Green: helper 및 retained-placement 테스트 통과. Wails live 확인은 stale build 때문에 보류.
 
 ## 현재 개발 acceptance
