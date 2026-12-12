@@ -152,7 +152,7 @@ func TestPressingTheStatusLayerButtonShowsAndHidesItsLayer(t *testing.T) {
 	if layers := f.layers(); len(layers) != 1 || layers[0]["shown"] != false {
 		t.Fatalf("pressing the shown layer button did not hide it: %v", layers)
 	}
-	// The hidden layer is idle, so it folds into the 대기 button of its room and has no button of its own (docs/spec/plugins.md#layers,
+	// The hidden layer is idle, so it folds into the waiting button of its room and has no button of its own (docs/spec/plugins.md#layers,
 	// Status bar).
 	if _, ok := exposedNode(f.tester.ElementTree(), "core.statusbar.layer", "tab-aaaaaa"); ok {
 		t.Fatal("the hidden idle layer keeps its button")
@@ -611,7 +611,7 @@ func TestAPressOnALayerBelowAnotherGivesItTheNextRaise(t *testing.T) {
 	}
 }
 
-// An idle layer folds into the 대기 button of its room, whose press opens the menu of the idle layers of the room; a pick shows the layer,
+// An idle layer folds into the waiting button of its room, whose press opens the menu of the idle layers of the room; a pick shows the layer,
 // and a room without an idle layer is refused (docs/spec/plugins.md#layers, Status bar).
 func TestTheWaitingButtonOfARoomListsItsIdleLayersAndAPickShowsOne(t *testing.T) {
 	f := layerApp(t)

@@ -80,7 +80,7 @@ function layerBar() {
     element.addEventListener("click", () => { element.dataset.lastCommand = command; });
   };
   // The layers are the list value layers of the bar, which each draw reads.
-  // The page folds core.layers into the buttons of the layers and the 대기 buttons of the rooms (statusLayers, F1983-2).
+  // The page folds core.layers into the buttons of the layers and the waiting buttons of the rooms (statusLayers, F1983-2).
   let layers = [];
   const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "",
     ...statusLayers(layers) }), bind });
@@ -96,7 +96,7 @@ test("the status bar draws a layer button of each layer of the space before the 
   assert.equal(buttons()[0].nextElementSibling.className, "statusbar__spacer", "the layer buttons stand before the spacer of the key hint");
   assert.deepEqual(bound.at(-1), ["t-a", "core.layer.show", { tab: "t-a" }]);
   icons.draw([{ tab: "t-a", plugin: "alpha", title: "Alpha", icon: "<path d='M0 0'/>", activity: "running", shown: true },
-    // A hidden layer keeps a button of its own while it runs; an idle one folds into 대기 (docs/spec/plugins.md#layers, Status bar).
+    // A hidden layer keeps a button of its own while it runs; an idle one folds into the waiting button (docs/spec/plugins.md#layers, Status bar).
     { tab: "t-b", plugin: "beta", title: "Beta", icon: "", activity: "running", shown: false }]);
   assert.deepEqual(buttons().map((button) => [button.dataset.key, button.getAttribute("aria-pressed")]), [["t-a", "true"], ["t-b", "false"]]);
   assert.deepEqual(bound.slice(-2), [["t-a", "core.layer.hide", { tab: "t-a" }], ["t-b", "core.layer.show", { tab: "t-b" }]]);
@@ -122,7 +122,7 @@ test("the status bar groups idle layers by room and leaves active layers as icon
   assert.equal(root.querySelector('[data-expose="core.statusbar.layer"]')?.dataset.key, "running-c");
 });
 
-// The 대기 button of a room runs core.layers.waiting with its room, the home card or null, and stands after the layer buttons and before
+// The waiting button of a room runs core.layers.waiting with its room, the home card or null, and stands after the layer buttons and before
 // the spacer (docs/spec/plugins.md#layers).
 test("the 대기 button of a room runs core.layers.waiting with its room", () => {
   const { root, bound, icons } = layerBar();

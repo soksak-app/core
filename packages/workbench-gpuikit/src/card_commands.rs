@@ -157,7 +157,7 @@ pub enum Pick {
     Group,
     Surface(String),
     TabMenu { tab: String, actions: Vec<(String, String)> },
-    /// The menu of the idle layers of a room, whose button is the 대기 button of the status bar keyed by the room, the empty key for
+    /// The menu of the idle layers of a room, whose button is the waiting button of the status bar keyed by the room, the empty key for
     /// the layers without a home; a pick shows the layer ([layers](../../../docs/spec/plugins.md#layers), Status bar).
     Waiting(String),
 }
@@ -388,7 +388,7 @@ impl Model {
             Pick::Unsaved { tab, .. } => self.tab_anchor(binder, &tree, &picker.card, tab),
             // The context menu of a surface stands at the point of the right click.
             Pick::Surface(_) | Pick::TabMenu { .. } => Some(picker.opened_at),
-            // The 대기 button stands in the status bar, outside every card, so it is found by its element name and its room.
+            // The waiting button stands in the status bar, outside every card, so it is found by its element name and its room.
             Pick::Waiting(room) => waiting_anchor(binder, room),
             _ => self.anchor(binder, &tree, picker.anchor, &picker.card),
         }
@@ -2128,7 +2128,7 @@ fn reported_group(tree: &GroupTree, id: &str, level: usize) -> Value {
     })
 }
 
-/// waiting_anchor returns the bounds in the window of the 대기 button of the room room that the status bar drew in the last frame, the
+/// waiting_anchor returns the bounds in the window of the waiting button of the room room that the status bar drew in the last frame, the
 /// element `core.statusbar.waiting` keyed by the room, the empty key for the layers without a home.
 fn waiting_anchor(binder: &Binder, room: &str) -> Option<Bounds<Pixels>> {
     binder
@@ -2155,7 +2155,7 @@ impl Model {
         crate::layer_status::fold_layers(&layers)
     }
 
-    /// waiting_layers runs `core.layers.waiting {room}`: it opens under the 대기 button of the room the menu of the idle layers of the
+    /// waiting_layers runs `core.layers.waiting {room}`: it opens under the waiting button of the room the menu of the idle layers of the
     /// room, the home card of the layers or null for the layers without a home, and closes it when it is open there; a pick shows the
     /// layer. A room without an idle layer is refused ([layers](../../../docs/spec/plugins.md#layers), Status bar).
     pub fn waiting_layers(&mut self, room: Option<&str>, binder: &Binder) -> Result<(), String> {

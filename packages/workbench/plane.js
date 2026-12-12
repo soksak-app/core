@@ -4631,14 +4631,14 @@ export function showLayer({ tab: id }, shown) {
 }
 
 /**
- * core.layers.waiting: opens under the 대기 button of the room room of the status bar the menu of the idle layers of the room, the home
+ * core.layers.waiting: opens under the waiting button of the room room of the status bar the menu of the idle layers of the room, the home
  * card of the layers or null for the layers without a home, and closes it when it is open there; a pick shows the layer
  * (docs/spec/plugins.md#layers, Status bar). A room without an idle layer is refused. Answers null.
  */
 export function openWaitingLayers({ room }) {
   const idle = foldLayers(layersState()).rooms.find((each) => each.room === room)?.layers;
   if (idle === undefined) throw new Error(`room ${room ?? "null"} holds no idle layer of window ${nameOfWindow()}`);
-  // The button of the room is the 대기 button of the status bar, keyed by its room; the room null has no key.
+  // The button of the room is the waiting button of the status bar, keyed by its room; the room null has no key.
   const anchor = [...document.querySelectorAll('[data-expose="core.statusbar.waiting"]')].find((button) => (button.dataset.key ?? null) === room);
   if (!anchor) throw new Error(`the status bar draws no 대기 button of room ${room ?? "null"}`);
   if (picker?.anchor === anchor) { closePicker("toggle"); return null; }

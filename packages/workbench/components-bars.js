@@ -188,7 +188,7 @@ export function statusLayerIconElement(doc, { name, label, icon, bounds = "0 0 1
 // generated:end statusLayerIcon
 
 // generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
-/** Creates the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them in the document doc, showing label, exposed as the element name. */
+/** Creates the waiting button of the idle layers of one room in the status bar, its word and their count, whose press opens the list of them in the document doc, showing label, exposed as the element name. */
 export function statusWaitingElement(doc, { name, label, item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "statusbar__waiting";

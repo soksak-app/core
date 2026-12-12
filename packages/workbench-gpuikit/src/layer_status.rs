@@ -1,5 +1,5 @@
 //! The layers of the status bar ([layers](../../../docs/spec/plugins.md#layers), Status bar): a layer that is shown or whose activity is
-//! `attention`, `running` or `failed` keeps a button of its own, and the other layers, the idle layers, fold into the 대기 button of
+//! `attention`, `running` or `failed` keeps a button of its own, and the other layers, the idle layers, fold into the waiting button of
 //! their room, the home of a layer, the layers without a home forming one more room. The page and mygo fold the layers alike
 //! (`docs/spec/cases/layer-status.json`).
 
@@ -77,8 +77,8 @@ pub struct OverflowLayer {
     pub icon: f64,
 }
 
-/// Drawn is a drawn item of the layer buttons: the button of a tab in its form (`title`, `short` or `icon`), the button 진행 +N of its
-/// tabs, or the button 확인 A · 진행 +B of every tab with the count of attention.
+/// Drawn is a drawn item of the layer buttons: the button of a tab in its form (`title`, `short` or `icon`), the running fold of its tabs, or the
+/// attention and running lump of every tab with the count of attention.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Drawn {
     Button { tab: String, form: &'static str },
@@ -111,7 +111,8 @@ fn width(layer: &OverflowLayer, form: &str) -> f64 {
 /// overflow_layers returns the drawn items of the layer buttons of the status bar for its room
 /// ([layers](../../../docs/spec/plugins.md#layers), Status bar overflow): layers keep a button of their own in the order of
 /// `core.layers`, room is the width that the other items leave, gap the gap between two items, and fold the width of the button
-/// 진행 +N; 확인 A · 진행 +B is the last step, drawn whatever its width. Each step is taken only while the step before does not fit.
+/// the running fold; the attention and running lump is the last step, drawn whatever its width. Each step is taken only while the
+/// step before does not fit.
 pub fn overflow_layers(layers: &[OverflowLayer], room: f64, gap: f64, fold: f64) -> Vec<Drawn> {
     // The buttons stand in the order of their priority, and in the order of `core.layers` within one priority.
     let mut sorted = layers.to_vec();
@@ -138,8 +139,8 @@ pub fn overflow_layers(layers: &[OverflowLayer], room: f64, gap: f64, fold: f64)
             return drawn(&vec![form; sorted.len()]);
         }
     }
-    // The buttons that need no person, from the lowest priority up, show their icons, then fold into 진행 +N; a button of attention
-    // keeps its elided title.
+    // The buttons that need no person, from the lowest priority up, show their icons, then fold into the running
+    // fold; a button of attention keeps its elided title.
     let rest: Vec<usize> = (0..sorted.len())
         .filter(|index| !attention(&sorted[*index]))
         .collect();

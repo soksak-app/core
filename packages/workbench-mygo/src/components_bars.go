@@ -216,8 +216,8 @@ func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bound
 
 // generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
-// statusWaiting draws the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them,
-// showing label in the color fg3. It presses the command command with params under the element name name.
+// statusWaiting draws the waiting button of the idle layers of one room in the status bar, its word and their count, whose press opens the
+// list of them, showing label in the color fg3. It presses the command command with params under the element name name.
 func (s *Shell) statusWaiting(c *ui.Context, name, command, label, item string, params any) ui.Element {
 	color := s.palette.Fg3
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)

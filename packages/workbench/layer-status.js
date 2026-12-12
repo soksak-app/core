@@ -1,5 +1,5 @@
 // The layers of the status bar (docs/spec/plugins.md#layers, Status bar): a layer that is shown or whose activity is attention, running or
-// failed keeps a button of its own, and the other layers, the idle layers, fold into the 대기 button of their room, the home of a layer,
+// failed keeps a button of its own, and the other layers, the idle layers, fold into the waiting button of their room, the home of a layer,
 // the layers without a home forming one more room. mygo and gpuikit fold the layers alike (docs/spec/cases/layer-status.json).
 
 /** The activities that keep the button of a hidden layer: a layer that needs the person, runs or failed. */
@@ -45,7 +45,8 @@ const priority = (layer) => PRIORITY[layer.activity] ?? 3;
  * The drawn items of the layer buttons of the status bar for its room (docs/spec/plugins.md#layers, Status bar overflow). layers are the
  * layers that keep a button of their own in the order of core.layers, each {tab, activity, title, short, icon}, the widths of its button
  * with its full title, its elided title and its icon only; room is the width that the other items leave, gap the gap between two items,
- * and fold the width of the button 진행 +N; 확인 A · 진행 +B is the last step, drawn whatever its width. Returns the items in their order: {tab, form} of the form
+ * and fold the width of the running fold; the attention and running lump is the last step, drawn whatever its width. Returns the
+ * items in their order: {tab, form} of the form
  * title, short or icon, {fold: tabs} and {lump: tabs, attention}. Each step is taken only while the step before does not fit.
  */
 export function overflowLayers({ layers, room, gap, fold }) {
@@ -58,8 +59,8 @@ export function overflowLayers({ layers, room, gap, fold }) {
   for (const form of ["title", "short"]) {
     if (fits(sorted.map((layer) => layer[form]))) return drawn(sorted.map(() => form));
   }
-  // The buttons that need no person, from the lowest priority up, show their icons, then fold into 진행 +N; a button of attention keeps
-  // its elided title.
+  // The buttons that need no person, from the lowest priority up, show their icons, then fold into the running fold; a button of
+  // attention keeps its elided title.
   const rest = sorted.map((layer, index) => index).filter((index) => sorted[index].activity !== "attention");
   for (let count = 1; count <= rest.length; count += 1) {
     const icons = new Set(rest.slice(rest.length - count));

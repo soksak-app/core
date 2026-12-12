@@ -373,7 +373,7 @@
     {
       "name": "statusWaiting",
       "family": "status",
-      "summary": "the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them",
+      "summary": "the waiting button of the idle layers of one room in the status bar, its word and their count, whose press opens the list of them",
       "element": "name",
       "role": "button",
       "params": [

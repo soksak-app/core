@@ -720,8 +720,9 @@ impl RenderOnce for StatusLayerIcon {
 
 // generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
-/// StatusWaiting is the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them,
-/// showing label in the color fg3, which the hover draws in fg and underlines. It is the element of its name with the role button.
+/// StatusWaiting is the waiting button of the idle layers of one room in the status bar, its word and their count, whose press opens the
+/// list of them, showing label in the color fg3, which the hover draws in fg and underlines. It is the element of its name with the role
+/// button.
 #[derive(IntoElement)]
 pub struct StatusWaiting {
     binder: Rc<Binder>,

@@ -603,7 +603,7 @@ const statusBar = createWorkStatusBar(document.getElementById("statusBar"), {
     settingsKey: shortcutText("core.settings.open") ?? "",
     // The layer buttons, one of each layer of the shown space, core.layers, with the declared icon of its plugin (F1983); a plugin that
     // is not loaded draws an empty icon, as its tab does. The bar draws them again only when a layer changed.
-    // The idle layers fold into the 대기 button of their room (statusLayers, docs/spec/plugins.md#layers).
+    // The idle layers fold into the waiting button of their room (statusLayers, docs/spec/plugins.md#layers).
     ...statusLayers(layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" }))),
   }),
   bind,

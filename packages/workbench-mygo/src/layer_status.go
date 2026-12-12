@@ -6,7 +6,7 @@ import (
 )
 
 // The layers of the status bar (docs/spec/plugins.md#layers, Status bar): a layer that is shown or whose activity is attention, running or
-// failed keeps a button of its own, and the other layers, the idle layers, fold into the 대기 button of their room, the home of a layer,
+// failed keeps a button of its own, and the other layers, the idle layers, fold into the waiting button of their room, the home of a layer,
 // the layers without a home forming one more room. The page and gpuikit fold the layers alike (docs/spec/cases/layer-status.json).
 
 // FoldableLayer is what the folding reads of an entry of core.layers: its tab, whether it is shown, its home or nil and its activity or
@@ -85,7 +85,7 @@ type roomParam struct {
 	Room *string `json:"room"`
 }
 
-// waitingAnchor is the anchor key of the 대기 button of the room room, which the status bar records as it draws it.
+// waitingAnchor is the anchor key of the waiting button of the room room, which the status bar records as it draws it.
 func waitingAnchor(room *string) string {
 	if room == nil {
 		return "core.statusbar.waiting/"
@@ -93,7 +93,7 @@ func waitingAnchor(room *string) string {
 	return "core.statusbar.waiting/" + *room
 }
 
-// openWaitingLayers serves core.layers.waiting: it opens under the 대기 button of the room the menu of the idle layers of the room, and
+// openWaitingLayers serves core.layers.waiting: it opens under the waiting button of the room the menu of the idle layers of the room, and
 // closes it when it is open there; a pick shows the layer. A room without an idle layer is refused.
 func (s *Shell) openWaitingLayers(value roomParam) error {
 	_, rooms := s.foldedStatus()
@@ -143,8 +143,8 @@ type OverflowLayer struct {
 	Icon     float64 `json:"icon"`
 }
 
-// DrawnLayer is a drawn item of the layer buttons: the button of Tab in the form Form (title, short or icon), the button 진행 +N of the
-// tabs Fold, or the button 확인 A · 진행 +B of the tabs Lump with the count Attention of attention.
+// DrawnLayer is a drawn item of the layer buttons: the button of Tab in the form Form (title, short or icon), the running fold of the tabs Fold,
+// or the attention and running lump of the tabs Lump with the count Attention of attention.
 type DrawnLayer struct {
 	Tab       string
 	Form      string
@@ -170,8 +170,8 @@ func attentionLayer(layer OverflowLayer) bool {
 
 // OverflowLayers returns the drawn items of the layer buttons of the status bar for its room (docs/spec/plugins.md#layers, Status bar
 // overflow): layers keep a button of their own in the order of core.layers, room is the width that the other items leave, gap the gap
-// between two items, and fold the width of the button 진행 +N; 확인 A · 진행 +B is the last step, drawn whatever its width. Each step is
-// taken only while the step before does not fit.
+// between two items, and fold the width of the running fold; the attention and running lump is the last step, drawn whatever its
+// width. Each step is taken only while the step before does not fit.
 func OverflowLayers(layers []OverflowLayer, room, gap, fold float64) []DrawnLayer {
 	// The buttons stand in the order of their priority, and in the order of core.layers within one priority.
 	sorted := slices.Clone(layers)
@@ -212,8 +212,8 @@ func OverflowLayers(layers []OverflowLayer, room, gap, fold float64) []DrawnLaye
 			return drawn(forms)
 		}
 	}
-	// The buttons that need no person, from the lowest priority up, show their icons, then fold into 진행 +N; a button of attention keeps
-	// its elided title.
+	// The buttons that need no person, from the lowest priority up, show their icons, then fold into the running fold; a button of
+	// attention keeps its elided title.
 	rest := []int{}
 	for index, layer := range sorted {
 		if !attentionLayer(layer) {

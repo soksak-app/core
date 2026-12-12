@@ -450,7 +450,7 @@ fn pressing_a_status_layer_button_shows_and_hides_its_layer(app: &mut TestAppCon
         assert_eq!(layers(&shell, cx)[0]["shown"], false, "pressing the shown layer hides it");
         break;
     }
-    // The hidden layer is idle, so it folds into the 대기 button of its room and has no button of its own
+    // The hidden layer is idle, so it folds into the waiting button of its room and has no button of its own
     // ([layers](../../../docs/spec/plugins.md#layers), Status bar).
     let tree = binder.tree();
     assert!(!tree.iter().any(|element| element.name == "core.statusbar.layer"), "the hidden idle layer keeps its button");
@@ -819,7 +819,7 @@ fn opening_a_project_without_loose_layers_stores_no_member_layers() {
 }
 
 /// The shared cases of the folding of the layers of the status bar (`docs/spec/cases/layer-status.json`,
-/// [layers](../../../docs/spec/plugins.md#layers)): fold_layers gives the layers that keep a button of their own and the 대기 rooms of the
+/// [layers](../../../docs/spec/plugins.md#layers)): fold_layers gives the layers that keep a button of their own and the waiting rooms of the
 /// idle layers, as the page and mygo do.
 // contract: layer-status.every-case
 #[test]
@@ -852,7 +852,7 @@ fn every_case_of_layer_status_folds_the_layers_of_the_status_bar() {
     }
 }
 
-/// An idle layer folds into the 대기 button of its room, whose press opens the menu of the idle layers of the room; a pick shows the
+/// An idle layer folds into the waiting button of its room, whose press opens the menu of the idle layers of the room; a pick shows the
 /// layer, and a room without an idle layer is refused ([layers](../../../docs/spec/plugins.md#layers), Status bar).
 #[gpui_kit::test]
 fn the_waiting_button_of_a_room_lists_its_idle_layers_and_a_pick_shows_one(app: &mut TestAppContext) {

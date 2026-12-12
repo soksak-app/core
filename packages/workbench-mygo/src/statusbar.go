@@ -50,7 +50,7 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 
 // statusLayers returns the layer buttons of the status bar, one of each layer of the shown space that keeps a button of its own in the
 // order of core.layers, with the declared icon of its plugin, which is empty for a plugin that declares none or is not loaded, and an empty
-// title and activity while the layer has none, and the 대기 button of each room of the idle layers (docs/spec/plugins.md#layers).
+// title and activity while the layer has none, and the waiting button of each room of the idle layers (docs/spec/plugins.md#layers).
 func (s *Shell) statusLayers() ([]workStatusBarLayersItem, []workStatusBarRoomsItem) {
 	layers, folded := s.foldedStatus()
 	rooms := make([]workStatusBarRoomsItem, 0, len(folded))
