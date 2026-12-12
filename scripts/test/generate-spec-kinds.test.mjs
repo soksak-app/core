@@ -44,7 +44,8 @@ test("a drawer of mygo calls the draw method with the element, the props and the
 test("a drawer of gpuikit builds the component with the binder, the props, the press and the children of the node", () => {
   assert.match(rust, /ChromeAct::new\(\s*&binder,\s*n\.expose\.clone\(\),\s*spec_text\(n, "label"\),\s*spec_text\(n, "icon"\),\s*look,?\s*\)\s*\.on_press\(spec_press\(&press, n, "press"\)\)/);
   assert.match(rust, /NoticeHeading::new\(spec_text\(n, "text"\), look\)/);
-  assert.match(rust, /\.named\(&binder, n\.expose\.clone\(\)\)/);
+  // An optional own name binds the part only when the node has an expose (F2173 spec_own).
+  assert.match(rust, /let part = match spec_own\(n\) \{ Some\(value\) => part\.named\(&binder, value\), None => part \}/);
   assert.match(rust, /StatusBar::new\(\s*&binder,\s*n\.expose\.clone\(\),\s*spec_size\(n, "size"\),\s*spec_length_or\(n, "topLine", look\.palette\.bw\),\s*look,?\s*\)\s*\.children\(children\)/);
   assert.match(rust, /\.on_choose\(spec_choose\(&press, n\)\)/);
   // A children param that a builder takes as one element gets the children of the node in a box.

@@ -309,10 +309,13 @@ export function sidebarSectionBodyApply(root, { size = null } = {}) {
 }
 // generated:end sidebarSectionBody
 
-/** The body of a section: the slot of its view surface, which the section surface fills. */
-export function setBody({ surfaceId, plugin, name }) {
+/**
+ * The body of a section: the slot of its surface, which the section surface fills. Only a view is a native surface seat; the window draws
+ * the tree of a spec section in the body itself, so that body holds no native view (docs/spec/spec-renderer.md#seats-without-a-view).
+ */
+export function setBody({ surfaceId, plugin, name, composition }) {
   const body = sidebarSectionBodyElement(document, { size: null });
-  body.dataset.nativeSurface = "view";
+  if (composition?.kind !== "spec") body.dataset.nativeSurface = "view";
   body.dataset.nativeSurfaceId = surfaceId;
   body.dataset.nativeLayer = "10";
   body.dataset.nativePlugin = plugin;

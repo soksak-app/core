@@ -283,19 +283,28 @@ impl RenderOnce for GenericElapsedText {
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 /// GenericRow is a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop
-/// wrap: a row of no element name. Its children are its items.
+/// wrap; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot: a row of no element
+/// name. Its children are its items.
 #[derive(IntoElement)]
 pub struct GenericRow {
     wrap: bool,
+    band: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl GenericRow {
-    /// new returns a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap.
-    pub fn new(wrap: bool, look: FrameLook) -> Self {
+    /// new returns a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot.
+    pub fn new(wrap: bool, band: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             wrap,
+            band: crate::components::choice_or(
+                "genericRow",
+                "band",
+                band.into(),
+                "none",
+                &["none", "head", "lines", "foot"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -332,11 +341,41 @@ impl ParentElement for GenericRow {
 
 impl RenderOnce for GenericRow {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
         div()
             .flex()
             .items_center()
             .when(self.wrap, |row| row.flex_wrap())
             .gap(self.look.step("u-3"))
+            .when(&*self.band == "head", |row| {
+                row.border_color(p.rule)
+                    .border_t(gpui_kit::px(0.))
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(p.bw)
+                    .border_l(gpui_kit::px(0.))
+                    .pt(self.look.step("u-4"))
+                    .pr(self.look.step("u-6"))
+                    .pb(self.look.step("u-4"))
+                    .pl(self.look.step("u-6"))
+            })
+            .when(&*self.band == "lines", |row| {
+                row.bg(p.bg1)
+                    .pt(self.look.step("u-6"))
+                    .pr(self.look.length("set-plugin-row-pad-x"))
+                    .pb(self.look.step("u-6"))
+                    .pl(self.look.length("set-plugin-row-pad-x"))
+            })
+            .when(&*self.band == "foot", |row| {
+                row.border_color(p.rule)
+                    .border_t(p.bw)
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(gpui_kit::px(0.))
+                    .pt(self.look.step("u-4"))
+                    .pr(self.look.length("set-input-pad"))
+                    .pb(self.look.step("u-4"))
+                    .pl(self.look.length("set-input-pad"))
+            })
             .children(self.children)
     }
 }
@@ -346,22 +385,25 @@ impl RenderOnce for GenericRow {
 // generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 /// GenericColumn is a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling
-/// the remaining height by its props: a row of no element name. Its children are its items.
+/// the remaining height by its props; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above
+/// the foot: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct GenericColumn {
     fill: bool,
     align: SharedString,
     scroll: SharedString,
+    band: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl GenericColumn {
-    /// new returns a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props.
+    /// new returns a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot.
     pub fn new(
         fill: bool,
         align: impl Into<SharedString>,
         scroll: impl Into<SharedString>,
+        band: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -379,6 +421,13 @@ impl GenericColumn {
                 scroll.into(),
                 "none",
                 &["none", "y"],
+            ),
+            band: crate::components::choice_or(
+                "genericColumn",
+                "band",
+                band.into(),
+                "none",
+                &["none", "head", "lines", "foot"],
             ),
             look: look.unframed(),
             children: Vec::new(),
@@ -416,6 +465,7 @@ impl ParentElement for GenericColumn {
 
 impl RenderOnce for GenericColumn {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
         div()
             .id("genericColumn")
             .flex()
@@ -426,6 +476,35 @@ impl RenderOnce for GenericColumn {
             .when(&*self.scroll == "y", |row| row.overflow_y_scroll())
             .when(self.fill, |row| row.flex_1().min_w_0().min_h_0())
             .gap(self.look.step("u-3"))
+            .when(&*self.band == "head", |row| {
+                row.border_color(p.rule)
+                    .border_t(gpui_kit::px(0.))
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(p.bw)
+                    .border_l(gpui_kit::px(0.))
+                    .pt(self.look.step("u-4"))
+                    .pr(self.look.step("u-6"))
+                    .pb(self.look.step("u-4"))
+                    .pl(self.look.step("u-6"))
+            })
+            .when(&*self.band == "lines", |row| {
+                row.bg(p.bg1)
+                    .pt(self.look.step("u-6"))
+                    .pr(self.look.length("set-plugin-row-pad-x"))
+                    .pb(self.look.step("u-6"))
+                    .pl(self.look.length("set-plugin-row-pad-x"))
+            })
+            .when(&*self.band == "foot", |row| {
+                row.border_color(p.rule)
+                    .border_t(p.bw)
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(gpui_kit::px(0.))
+                    .pt(self.look.step("u-4"))
+                    .pr(self.look.length("set-input-pad"))
+                    .pb(self.look.step("u-4"))
+                    .pl(self.look.length("set-input-pad"))
+            })
             .children(self.children)
     }
 }
@@ -1353,6 +1432,8 @@ impl RenderOnce for GenericTextArea {
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
+            .w_full()
+            .min_w_0()
             .bg(self.look.palette.bg)
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)

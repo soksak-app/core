@@ -380,6 +380,29 @@ fn a_status_watch_of_a_spec_tab_is_accepted_for_its_plugin() {
     );
 }
 
+/// A status watch that names a spec tab of the plugin of the view is accepted as soon as the window holds that tab, before any placement
+/// answered with its start values: the service hears `ui.mounted` from the spec frame, and its section watches the tab at once, while
+/// `held` changes only with the answer of a placement (F2175). A spec tab of another plugin is still refused.
+#[test]
+fn a_status_watch_of_a_spec_tab_is_accepted_before_its_placement() {
+    use soksak_workbench_gpuikit::{
+        placement::Held,
+        status_watches::{self, Owner},
+    };
+    let held = Held::default();
+    let params = json!({"name":"probe.members","surface":"tab-room"});
+    let spec = |plugin: &str, surface: &str| plugin == "probe" && surface == "tab-room";
+    assert_eq!(
+        status_watches::named_surface(&params, "probe", &Owner::Plugin("probe".into()), &held, spec),
+        Ok(Some("tab-room".into())),
+        "a spec tab that the window holds is refused before its placement"
+    );
+    assert_eq!(
+        status_watches::named_surface(&params, "other", &Owner::Plugin("other".into()), &held, spec),
+        Err("view call runtime.status.watch surface tab-room is not a surface of other".to_string())
+    );
+}
+
 /// surface and a surface that is not a surface of the plugin are refused.
 #[test]
 fn a_view_runs_a_command_of_its_plugin_on_a_named_surface() {

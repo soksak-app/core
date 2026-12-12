@@ -121,12 +121,12 @@ export function startSettingsTab(t, options) {
 }
 
 /**
- * Declares the replies of the plugin state and of the account calls of the plugin `agents` on a wire: the state of the window, the account
- * folder with its two accounts, and the status runs `runs` (one reply per run, in order), as the account cases of the settings tests hold them.
+ * Declares the replies of the plugin state and of the account calls of the plugin `agents` on a wire: the state of the window, the folder
+ * of the homes of the plugin in the shared root, and the status runs `runs` (one reply per run, in order), as the account cases of the settings tests hold them.
  */
 export function declareAccountReplies(wire, runs) {
   wire.declareReply("pluginsState", { result: { registry: null, index: null, folders: 1, installed: { plugins: { agents: { version: "1.0.0", enabled: true, sidecars: {} } }, sidecars: {} }, core: "0.0.8" } });
-  wire.declareReply("accountHomes", { result: { folder: "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts", names: ["work", "personal"] } });
+  wire.declareReply("accountHomes", { result: { folder: "/Users/person/Library/Application Support/soksak/accounts/agents" } });
   wire.declareReply("accountRun", runs);
 }
 

@@ -29,7 +29,8 @@ test("the rules of the back link are the generated block of settingsBackLink", (
   const rules = css.map((line, index) => ({ line, index })).filter(({ line }) => /^(button)?\.set-back[\s:{,]/.test(line));
   assert.ok(rules.length > 0 && rules.every(({ index }) => index > start && index < end), "no hand rule names .set-back");
   const block = css.slice(start, end).join("\n");
-  assert.match(block, /button\.set-back\{[^}]*margin:0 0 var\(--set-back-space\);padding:var\(--set-back-pad-y\) 0;[^}]*color:var\(--rail\)/);
-  assert.match(block, /\.set-back__label\{font-size:var\(--set-text-sm\)/);
+  // The text of the link follows the typography of the family, which the generator writes between the box and its padding (F1987-73).
+  assert.match(block, /button\.set-back\{[^}]*margin:0 0 var\(--set-back-space\);[^}]*padding:var\(--set-back-pad-y\) 0;[^}]*color:var\(--rail\)/);
+  assert.match(block, /\.set-back__label\{font-family:var\(--ui-font\);font-size:var\(--set-text-sm\)/);
   assert.match(block, /button\.set-back:hover\{text-decoration:underline\}/);
 });

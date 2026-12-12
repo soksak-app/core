@@ -4897,15 +4897,15 @@ impl RenderOnce for CardLineHold {
 
 // generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-/// CardSpecSurface is the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws: a row of no element
-/// name. Its children are its items.
+/// CardSpecSurface is the root of a spec surface of a plugin in its slot, which fills the slot and holds the tree that the renderer draws,
+/// so a Column of fill in it takes the height left by its siblings: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct CardSpecSurface {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl CardSpecSurface {
-    /// new returns the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws.
+    /// new returns the root of a spec surface of a plugin in its slot, which fills the slot and holds the tree that the renderer draws, so a Column of fill in it takes the height left by its siblings.
     pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
@@ -4943,7 +4943,12 @@ impl ParentElement for CardSpecSurface {
 
 impl RenderOnce for CardSpecSurface {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div().flex().flex_col().children(self.children)
+        div()
+            .flex()
+            .flex_col()
+            .h_full()
+            .w_full()
+            .children(self.children)
     }
 }
 

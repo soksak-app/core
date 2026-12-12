@@ -2236,6 +2236,9 @@ fn account_lists(
                     .map_or(kind, |(_, label)| label.as_str())
                     .to_string()
             };
+            // The until and the resets of an account are written in the time zone of the system (docs/spec/plugins.md#accounts).
+            // default: jiff answers UTC for a system that names no time zone.
+            let zone = jiff::tz::TimeZone::system();
             let rows = match model.account_rows(&plugin) {
                 Ok(rows) => rows
                     .iter()
@@ -2258,17 +2261,13 @@ fn account_lists(
                             account = account.running();
                         }
                         if let Some(until) = row["until"].as_str() {
-                            account = account.until(until.to_string());
+                            account = account.until(crate::accounts::instant_text(until, &zone));
                         }
                         if let Some(source) = row["source"].as_str() {
                             account = account.source(source.to_string());
                         }
                         for usage in row["usage"].as_array().into_iter().flatten() {
-                            let mut line = format!("{} {}%", text(&usage["label"]), usage["used"]);
-                            if let Some(resets) = usage["resets"].as_str() {
-                                line.push_str(&format!(" · {resets} 초기화"));
-                            }
-                            account = account.usage(line);
+                            account = account.usage(crate::accounts::usage_line(usage, &zone));
                         }
                         if let Some(error) = row["error"].as_str() {
                             account = account.error(field_error(

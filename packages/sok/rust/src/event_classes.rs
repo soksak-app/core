@@ -61,6 +61,8 @@ const FAMILIES: &[(&str, Class)] = &[
 /// The class that the catalog gives the event name, and `None` for a name the catalog does not declare.
 pub fn class_of(name: &str) -> Option<Class> {
     let exact = match name {
+        "host.account.home.kept" => Some(Class::Io),
+        "host.account.home.moved" => Some(Class::Io),
         "host.app.event" => Some(Class::Lifecycle),
         "host.binding.call" => Some(Class::Call),
         "host.buffer.dropped" => Some(Class::Lifecycle),

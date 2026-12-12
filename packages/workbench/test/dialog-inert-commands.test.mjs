@@ -12,7 +12,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 
 // The trace module reads the host wire when it is imported, so the modules are imported while a case without calls is selected.
-const imports = selectPageWire("exposure-none-exposure");
+const imports = selectPageWire("dialog-inert-commands-imports");
 const { createRegistry } = await import("../exposure.js");
 await imports.finish();
 

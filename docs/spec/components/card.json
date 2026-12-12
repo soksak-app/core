@@ -1386,7 +1386,7 @@
     {
       "name": "cardSpecSurface",
       "family": "card",
-      "summary": "the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws",
+      "summary": "the root of a spec surface of a plugin in its slot, which fills the slot and holds the tree that the renderer draws, so a Column of fill in it takes the height left by its siblings",
       "element": null,
       "role": null,
       "params": [
@@ -1400,7 +1400,9 @@
         "children": "children"
       },
       "look": {
-        "direction": "column"
+        "direction": "column",
+        "width": "fill",
+        "fillHeight": true
       },
       "states": [],
       "behaviors": [],

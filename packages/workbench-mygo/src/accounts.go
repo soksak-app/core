@@ -14,8 +14,8 @@ import (
 
 // The accounts of the plugins of a window, the core.accounts status and the core.accounts commands, as packages/workbench/accounts.js
 // has them (docs/spec/plugins.md#accounts): the records of the plugin key accounts, the state that the status program of each account
-// reports, the runs of the account programs through the host commands accountRun and accountRunCancel, and the homes through
-// accountHomes, accountHomeCreate and accountHomeRemove.
+// reports, the runs of the account programs through the host commands accountRun and accountRunCancel, and the homes in the shared
+// root through accountHomes and accountHomeCreate (docs/spec/plugins.md#account-homes).
 
 // accountTextMax is the most characters of a label of a usage line and accountSourceMax of the source of a login, Unicode scalar
 // values (docs/spec/plugins.md#accounts).
@@ -200,7 +200,8 @@ type programReply struct {
 type Accounts struct {
 	shell *Shell
 	// states holds what the last status run of each account printed, logins the run of each login while it runs, queues the status
-	// and logout runs of each plugin that wait, and folders the folder accounts/ of each plugin that accountHomes answered.
+	// and logout runs of each plugin that wait, and folders the folder of the homes of each plugin in the shared root that accountHomes
+	// answered.
 	states  map[string]map[string]accountState
 	logins  map[string]map[string]int
 	queues  map[string]*accountQueue
@@ -247,6 +248,20 @@ func accountText(text string) bool {
 func accountSource(text string) bool {
 	count := utf8.RuneCountInString(text)
 	return count >= 1 && count <= accountSourceMax
+}
+
+// instantText writes instant, an ISO 8601 instant of an account row (the until of a login or the resets of a usage line), in zone:
+// YYYY. MM. DD. HH:mm with a 24-hour clock, every field of two digits but the year, and no seconds, as the design writes 2026. 12. 26.
+// 04:24 (docs/spec/plugins.md#accounts, docs/spec/cases/account-times.json). The status program printed an instant that isInstant took,
+// so one of its layouts reads it.
+func instantText(instant string, zone *time.Location) string {
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04Z07:00"} {
+		if moment, err := time.Parse(layout, instant); err == nil {
+			return moment.In(zone).Format("2006. 01. 02. 15:04")
+		}
+	}
+	// default: isInstant refused every other text before the state was kept, so no row reaches here; the text stays as it was printed.
+	return instant
 }
 
 // isInstant tells whether text is an ISO 8601 date and time.
@@ -510,23 +525,28 @@ func (a *Accounts) change(plugin string, next func([]accountRecord) ([]accountRe
 	attempt(0)
 }
 
-// homes answers the folder accounts/ of plugin and the names of its folders through accountHomes.
-func (a *Accounts) homes(plugin string, answer func(folder string, names []string, err error)) {
-	a.shell.calls.Call("accountHomes", map[string]any{"plugin": plugin}, func(value any, err error) {
+// homes answers the folder of the homes of plugin in the shared root through accountHomes, which first moves the homes of an earlier
+// version that the records name into the shared root (docs/spec/plugins.md#account-homes).
+func (a *Accounts) homes(plugin string, answer func(folder string, err error)) {
+	records, err := a.Records(plugin)
+	if err != nil {
+		answer("", err)
+		return
+	}
+	a.shell.calls.Call("accountHomes", map[string]any{"plugin": plugin, "accounts": records}, func(value any, err error) {
 		if err != nil {
-			answer("", nil, err)
+			answer("", err)
 			return
 		}
 		homes, err := decode[struct {
-			Folder string   `json:"folder"`
-			Names  []string `json:"names"`
+			Folder string `json:"folder"`
 		}](value)
 		if err != nil {
-			answer("", nil, err)
+			answer("", err)
 			return
 		}
 		a.folders[plugin] = homes.Folder
-		answer(homes.Folder, homes.Names, nil)
+		answer(homes.Folder, nil)
 	})
 }
 
@@ -590,7 +610,7 @@ func (a *Accounts) run(plugin, role string, record accountRecord, started func(r
 		send(folder)
 		return
 	}
-	a.homes(plugin, func(folder string, _ []string, err error) {
+	a.homes(plugin, func(folder string, err error) {
 		if err != nil {
 			answer(nil, err)
 			return
@@ -746,9 +766,10 @@ func (a *Accounts) statusFailed(plugin, id string, err error) {
 	a.fail(plugin, err)
 }
 
-// Add creates the home of the account id that the person entered and appends it to the records, and answers its identifier. An account
-// of a custom provider takes a copy of the models of its provider and, when key is not nil, stores the key with accountKeySet after the
-// record, so the record never holds it; a key for a kind is refused (docs/spec/plugins.md#accounts).
+// Add creates or reuses the home of the account id that the person entered in the shared root and appends it to the records, and
+// answers its identifier. An account of a custom provider takes a copy of the models of its provider, and its home is of the kind of the
+// provider id; when key is not nil the add stores the key with accountKeySet after the record, so the record never holds it, and a key
+// for a kind is refused (docs/spec/plugins.md#accounts, docs/spec/plugins.md#account-homes).
 func (a *Accounts) Add(plugin, id, kind string, key *string, answer func(id string, err error)) {
 	unit, err := a.declared(plugin)
 	if err == nil {
@@ -778,66 +799,53 @@ func (a *Accounts) Add(plugin, id, kind string, key *string, answer func(id stri
 		answer("", err)
 		return
 	}
-	a.homes(plugin, func(_ string, names []string, err error) {
+	// The host reuses a home of the same kind that another application created, so its login holds at once, and refuses a home of
+	// another kind with that kind. A home stays when the store refuses the record, since another application may use it.
+	a.shell.calls.Call("accountHomeCreate", map[string]any{"plugin": plugin, "id": id, "kind": kind}, func(_ any, err error) {
 		if err != nil {
 			answer("", err)
 			return
 		}
-		// A folder that no record holds may keep the login of a removed account, so its identifier is used too.
-		if slices.Contains(names, id) {
-			answer("", errors.New(accountIDUsed))
-			return
-		}
-		a.shell.calls.Call("accountHomeCreate", map[string]any{"plugin": plugin, "id": id}, func(_ any, err error) {
+		a.change(plugin, func(stored []accountRecord) ([]accountRecord, error) {
+			if slices.ContainsFunc(stored, func(record accountRecord) bool { return record.ID == id }) {
+				return nil, errors.New(accountIDUsed)
+			}
+			if provider == nil {
+				return append(stored, accountRecord{ID: id, Kind: kind}), nil
+			}
+			// default: a provider without models gives its accounts an empty mapping.
+			models := append([]accountModel{}, provider.Models...)
+			return append(stored, accountRecord{ID: id, Kind: kind, Models: &models}), nil
+		}, func(err error) {
 			if err != nil {
 				answer("", err)
 				return
 			}
-			a.change(plugin, func(stored []accountRecord) ([]accountRecord, error) {
-				if slices.ContainsFunc(stored, func(record accountRecord) bool { return record.ID == id }) {
-					return nil, errors.New(accountIDUsed)
-				}
-				if provider == nil {
-					return append(stored, accountRecord{ID: id, Kind: kind}), nil
-				}
-				// default: a provider without models gives its accounts an empty mapping.
-				models := append([]accountModel{}, provider.Models...)
-				return append(stored, accountRecord{ID: id, Kind: kind, Models: &models}), nil
-			}, func(err error) {
-				if err == nil {
-					finish := func() {
-						a.shell.accountFinished(plugin)
-						a.readState(plugin, id)
-						answer(id, nil)
-					}
-					if key == nil {
-						finish()
-						return
-					}
-					// The key is stored after the record, so a key never stands without its account.
-					a.shell.calls.Call("accountKeySet", map[string]any{"plugin": plugin, "id": id, "value": *key}, func(_ any, err error) {
-						if err != nil {
-							answer("", err)
-							return
-						}
-						finish()
-					})
-					return
-				}
-				// The home of an identifier that no record holds belongs to no account; a home that a record of another window holds stays.
-				if _, held := a.record(plugin, id); held == nil {
+			finish := func() {
+				a.shell.accountFinished(plugin)
+				a.readState(plugin, id)
+				answer(id, nil)
+			}
+			if key == nil {
+				finish()
+				return
+			}
+			// The key is stored after the record, so a key never stands without its account.
+			a.shell.calls.Call("accountKeySet", map[string]any{"plugin": plugin, "id": id, "value": *key}, func(_ any, err error) {
+				if err != nil {
 					answer("", err)
 					return
 				}
-				a.shell.calls.Call("accountHomeRemove", map[string]any{"plugin": plugin, "id": id}, func(_ any, removed error) {
-					answer("", errors.Join(err, removed))
-				})
+				finish()
 			})
 		})
 	})
 }
 
-// Remove removes an account and its home.
+// Remove runs the logout program of an account in its home and then removes its record; a logout that fails keeps the record. The
+// home stays, because another application may still use it (docs/spec/plugins.md#account-homes). An account of a custom provider has no
+// login: its remove runs no program, removes the record and then deletes its key with accountKeyDelete
+// (docs/spec/plugins.md#custom-providers).
 func (a *Accounts) Remove(plugin, id string, answer func(error)) {
 	record, err := a.record(plugin, id)
 	if err == nil {
@@ -847,24 +855,23 @@ func (a *Accounts) Remove(plugin, id string, answer func(error)) {
 		answer(err)
 		return
 	}
-	a.change(plugin, func(stored []accountRecord) ([]accountRecord, error) {
-		if !slices.ContainsFunc(stored, func(item accountRecord) bool { return item.ID == id }) {
-			return nil, fmt.Errorf("account %s is not defined", id)
-		}
-		return slices.DeleteFunc(stored, func(item accountRecord) bool { return item.ID == id }), nil
-	}, func(err error) {
-		if err != nil {
-			answer(err)
-			return
-		}
-		delete(a.states[plugin], id)
-		delete(a.statusErrors[plugin], id)
-		a.shell.calls.Call("accountHomeRemove", map[string]any{"plugin": plugin, "id": id}, func(_ any, err error) {
-			// An account of a custom provider has no login, and its key goes after its record and its home
-			// (docs/spec/plugins.md#custom-providers).
-			if err != nil || a.providerOf(plugin, record) == nil {
-				a.shell.settingsInputsChanged()
+	provided := a.providerOf(plugin, record) != nil
+	removeRecord := func() {
+		a.change(plugin, func(stored []accountRecord) ([]accountRecord, error) {
+			if !slices.ContainsFunc(stored, func(item accountRecord) bool { return item.ID == id }) {
+				return nil, fmt.Errorf("account %s is not defined", id)
+			}
+			return slices.DeleteFunc(stored, func(item accountRecord) bool { return item.ID == id }), nil
+		}, func(err error) {
+			if err != nil {
 				answer(err)
+				return
+			}
+			delete(a.states[plugin], id)
+			delete(a.statusErrors[plugin], id)
+			if !provided {
+				a.shell.settingsInputsChanged()
+				answer(nil)
 				return
 			}
 			a.shell.calls.Call("accountKeyDelete", map[string]any{"plugin": plugin, "id": id}, func(_ any, err error) {
@@ -872,6 +879,20 @@ func (a *Accounts) Remove(plugin, id string, answer func(error)) {
 				a.shell.settingsInputsChanged()
 				answer(err)
 			})
+		})
+	}
+	if provided {
+		removeRecord()
+		return
+	}
+	a.queue(plugin, func(done func()) {
+		a.run(plugin, "logout", record, func(int) {}, func(_ *programReply, err error) {
+			done()
+			if err != nil {
+				answer(err)
+				return
+			}
+			removeRecord()
 		})
 	})
 }

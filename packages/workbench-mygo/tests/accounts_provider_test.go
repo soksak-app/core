@@ -54,7 +54,7 @@ func (h *providerHost) log() []string {
 
 func (h *providerHost) table() map[string]workbench.HostCall {
 	calls := h.accountsHost.calls()
-	for _, name := range []string{"accountHomeCreate", "accountHomeRemove"} {
+	for _, name := range []string{"accountHomeCreate"} {
 		base := calls[name]
 		calls[name] = func(ctx context.Context, argument json.RawMessage) (any, error) {
 			h.keyMu.Lock()
@@ -231,8 +231,9 @@ func TestAnAddOfAProviderAccountStoresTheModelsOfItsProviderAndThenItsKey(t *tes
 	if stored := f.storedAccounts(); !strings.Contains(stored, `{"id":"gate","kind":"mesh-codex","models":[]}`) || strings.Contains(stored, fakeKey) {
 		t.Fatalf("stored %s", stored)
 	}
-	wantLog := []string{`accountHomeCreate {"id":"mesh","plugin":"agents"}`, "accountKeySet agents/account/mesh", "accountKeyGet agents/account/mesh",
-		`accountHomeCreate {"id":"gate","plugin":"agents"}`, "accountKeyGet agents/account/gate"}
+	// The home of a provider account is of the kind of its provider (docs/spec/plugins.md#custom-providers).
+	wantLog := []string{`accountHomeCreate {"id":"mesh","kind":"mesh-claude","plugin":"agents"}`, "accountKeySet agents/account/mesh", "accountKeyGet agents/account/mesh",
+		`accountHomeCreate {"id":"gate","kind":"mesh-codex","plugin":"agents"}`, "accountKeyGet agents/account/gate"}
 	if log := host.log(); !slices.Equal(log, wantLog) {
 		t.Fatalf("the calls %q, want %q", log, wantLog)
 	}
@@ -243,8 +244,8 @@ func TestAnAddOfAProviderAccountStoresTheModelsOfItsProviderAndThenItsKey(t *tes
 }
 
 // The page reads the key state of a provider account with accountKeyGet and runs no account program for it; the key commands store and
-// delete the key and the state follows them; a remove removes the record, the home and then the key, with no logout program
-// (docs/spec/plugins.md#custom-providers).
+// delete the key and the state follows them; a remove removes the record and then the key, with no logout program, and the home stays
+// in the shared root (docs/spec/plugins.md#custom-providers).
 func TestAProviderAccountReadsItsKeyStateAndRunsNoAccountProgram(t *testing.T) {
 	host := &providerHost{accountsHost: accountsHost{runs: []accountAnswer{{stdout: loggedIn}}}, keys: map[string]string{"agents/account/mesh": fakeKey}}
 	f := providerShell(t, host, []map[string]any{meshRecord(), {"id": "work", "kind": "claude"}})
@@ -288,7 +289,7 @@ func TestAProviderAccountReadsItsKeyStateAndRunsNoAccountProgram(t *testing.T) {
 	}
 	before := len(host.log())
 	f.run("core.accounts.remove", map[string]any{"plugin": "agents", "id": "mesh"})
-	wantLog := []string{`accountHomeRemove {"id":"mesh","plugin":"agents"}`, "accountKeyDelete agents/account/mesh"}
+	wantLog := []string{"accountKeyDelete agents/account/mesh"}
 	if log := host.log()[before:]; !slices.Equal(log, wantLog) {
 		t.Fatalf("the remove called %q, want %q", log, wantLog)
 	}
