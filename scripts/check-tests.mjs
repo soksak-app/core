@@ -1621,6 +1621,8 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/test/layer-statusbar.test.mjs", id: "the status bar draws one plugin icon and activity for each layer" },
       { file: "scripts/test/generate-status-layer-icon.test.mjs", id: "the layer status icon accepts the plugin SVG and activity for each tab" },
       { file: "scripts/test/generate-status-layer-icon.test.mjs", id: "page, mygo, and gpuikit write one item-keyed activity icon with a press" },
+      { file: "packages/workbench-mygo/tests/layer_busy_press_test.go", id: "TestPressingTheButtonOfAHiddenBusyLayerShowsIt" },
+      { file: "packages/workbench-gpuikit/tests/layers_test.rs", id: "pressing_the_button_of_a_hidden_busy_layer_shows_it" },
     ],
     expected: "Each layer status item draws the plugin icon and title, and its declared activity icon before the title, with the accessible name of the activity icon kept distinct from the button label.",
     levels: ["unit"],
@@ -1650,6 +1652,20 @@ const FEATURE_LINKS = [
     levels: ["unit", "native"],
   },
   {
+    id: "F1983-3",
+    implementation: [
+      { file: "docs/spec/components/status.json", symbol: "\"command\": { \"when\": \"shown\", \"then\": \"core.layer.hide\", \"else\": \"core.layer.show\" }" },
+      { file: "packages/workbench/layer-status.js", symbol: "export const idleLayer = (layer) => !layer.shown && !BUSY.has(layer.activity);" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layer-commands.test.mjs", id: "pressing the button of a hidden busy layer shows it" },
+      { file: "packages/workbench-mygo/tests/layer_busy_press_test.go", id: "TestPressingTheButtonOfAHiddenBusyLayerShowsIt" },
+      { file: "packages/workbench-gpuikit/tests/layers_test.rs", id: "pressing_the_button_of_a_hidden_busy_layer_shows_it" },
+    ],
+    expected: "A hidden layer of attention, running or failed keeps a button of its own, whose press shows it, and a press of the button of a shown layer hides it, in the page, mygo and gpuikit.",
+    levels: ["unit", "native"],
+  },
+  {
     id: "F1983-4",
     implementation: [
       { file: "packages/workbench/layer-status.js", symbol: "export function overflowLayers({ layers, room, gap, fold }) {" },
@@ -1667,9 +1683,13 @@ const FEATURE_LINKS = [
   {
     id: "F1983-6",
     implementation: [
-      { file: "packages/workbench/layer-status.js", symbol: "export function overflowLayers({ layers, room, gap, fold }) {" },
-      { file: "packages/workbench-mygo/src/layer_status.go", symbol: "func OverflowLayers(layers []OverflowLayer, room, gap, fold float64) []DrawnLayer {" },
-      { file: "packages/workbench-gpuikit/src/layer_status.rs", symbol: "pub fn overflow_layers(layers: &[OverflowLayer], room: f64, gap: f64, fold: f64) -> Vec<Drawn> {" },
+      { file: "packages/workbench/layer-status.js", symbol: "export function drawnLayers(entries, measure, room) {" },
+      { file: "packages/workbench/status-measure.js", symbol: "export function statusMeasure(root) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function openFoldedLayers({ kind }) {" },
+      { file: "packages/workbench-mygo/src/layer_overflow_draw.go", symbol: "func (s *Shell) openFoldedLayers(value foldParam) error {" },
+      { file: "packages/workbench-gpuikit/src/layer_overflow_draw.rs", symbol: "pub fn drawn_status(" },
+      { file: "packages/workbench-gpuikit/src/card_commands.rs", symbol: "pub fn folded_layers_menu(" },
+      { file: "docs/spec/components/status.json", symbol: "\"name\": \"statusFold\"" },
     ],
     tests: [
       { file: "packages/workbench/test/layer-overflow-drawn.test.mjs", id: "every case of layer-overflow-drawn.json draws the layer buttons of the bar for its room" },
@@ -1677,6 +1697,9 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/layer_overflow_drawn_test.go", id: "TestLayerOverflowDrawnCases" },
       { file: "packages/workbench-mygo/src/layer_overflow_drawn_test.go", id: "TestTheLumpReadsItsCounts" },
       { file: "packages/workbench-gpuikit/tests/layer_overflow_drawn_test.rs", id: "every_case_of_layer_overflow_drawn_draws_the_layer_buttons_of_the_bar_for_its_room" },
+      { file: "packages/workbench/test/layer-commands.test.mjs", id: "core.layers.folded lists the layers of a fold button and a pick shows one" },
+      { file: "packages/workbench-mygo/tests/layer_busy_press_test.go", id: "TestTheFoldButtonListsItsLayersAndAPickShowsOne" },
+      { file: "packages/workbench-gpuikit/tests/layers_test.rs", id: "the_fold_button_lists_its_layers_and_a_pick_shows_one" },
     ],
     expected: "The status bar of each workbench measures its layer buttons and its room and draws the items of the overflow steps of docs/spec/cases/layer-overflow-drawn.json, within the room.",
     levels: ["unit", "native"],
