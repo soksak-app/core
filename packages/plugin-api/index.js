@@ -17,7 +17,7 @@ import { scalarLength } from "./tab-notice.js";
 import { TONES } from "./ui-shapes.js";
 
 export { INTERACTIVE, commandOf, createBinder, labelText, valueOf } from "./binder.js";
-export { surfaceDocumentEntry } from "./surface-document.js";
+export { LAYER_FRAME_ELEMENTS, surfaceDocumentEntry } from "./surface-document.js";
 export { focusedExposedElement, focusedExposure } from "./focus.js";
 export { DOCUMENT_ACTIONS, DOCUMENT_NAME, observeRegionInsets, regionInsets } from "./document-region.js";
 export { IMAGE_NAME } from "./image-region.js";

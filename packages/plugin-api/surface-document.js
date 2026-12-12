@@ -5,8 +5,11 @@ const NAMES = new Set(["core.surface.document", "core.surface.input", "core.surf
 // The elements of the frames that the view bridge draws in a modal or layer view. Only the elements belong to that document; the
 // corresponding commands remain entries of the main page.
 const FRAME_ELEMENTS = new Set(["core.modal.place", "core.modal.places", "core.modal.close"]);
-// The elements of the head of a layer, drawn by the view bridge in the tab or shown-overlay document.
-const LAYER_ELEMENTS = new Set(["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay"]);
+// The elements of the head of a layer, drawn by the view bridge in the tab or shown-overlay document. Core registers them for the
+// view with core.exposure.register, because a surface does not register a core element of the layer frame itself.
+export const LAYER_FRAME_ELEMENTS = Object.freeze(["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home",
+  "core.tab.overlay", "core.layer.hide", "core.layer.off"]);
+const LAYER_ELEMENTS = new Set(LAYER_FRAME_ELEMENTS);
 /**
  * Whether a core name of kind is owned by a surface document, excluding main-document commands such as core.surface.menu. Without kind
  * it tells whether a request for the name goes to the document: an element request names an element of the frame.
