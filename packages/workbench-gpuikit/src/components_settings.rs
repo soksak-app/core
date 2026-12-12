@@ -5829,8 +5829,8 @@ pub fn order(
                 if index == 0 { px(0.) } else { look.palette.bw },
                 look.unframed(),
             );
-            if row.note {
-                line = line.marks(controls::Caption::new(note.clone(), *look).strong());
+            if let Some(note) = row.note {
+                line = line.marks(controls::Caption::new(note, *look).help());
             }
             for mark in row.marks {
                 line = line.marks(mark);

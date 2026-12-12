@@ -342,6 +342,7 @@ pub struct Caption {
     text: SharedString,
     look: Look,
     help: bool,
+    strong: bool,
     bound: Option<(Rc<Binder>, SharedString)>,
 }
 
@@ -351,6 +352,7 @@ impl Caption {
             text: text.into(),
             look,
             help: false,
+            strong: false,
             bound: None,
         }
     }
@@ -358,6 +360,12 @@ impl Caption {
     /// help makes the caption the help caption.
     pub fn help(mut self) -> Self {
         self.help = true;
+        self
+    }
+
+    /// strong makes the caption use the strong weight.
+    pub fn strong(mut self) -> Self {
+        self.strong = true;
         self
     }
 
@@ -370,7 +378,7 @@ impl Caption {
 
 impl RenderOnce for Caption {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let line = ControlsCaption::new(self.text.clone(), self.help, false, self.look.unframed());
+        let line = ControlsCaption::new(self.text.clone(), self.help, self.strong, false, self.look.unframed());
         match self.bound {
             Some((binder, name)) => Bound::new(binder, name, div().child(line))
                 .text(self.text)
