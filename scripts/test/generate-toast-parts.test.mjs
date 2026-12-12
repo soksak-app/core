@@ -140,7 +140,7 @@ test("a mark of gpuikit is the Icon of the color of its tone, and the svg of its
     ["pub struct SampleMark {", "    icon: SharedString,", "    kind: SharedString,", "    turning: bool,", "    look: FrameLook,", "}"],
     ["        let color = match self.kind.as_ref() {", '            "error" => self.look.palette.no,', "            _ => self.look.palette.focus,", "        };"],
     ['        let size = declarations().length("notice-glyph");',
-      '        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");',
+      "        let icon = crate::components::Icon::new(self.icon.clone(), size)", "            .text_color(color)", '            .drawn("icon");',
       "        if !self.turning || crate::components::reduce_motion(window, cx) {", "            return div().flex_none().child(icon).into_any_element();", "        }",
       '        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));'],
     ["                Animation::new(turn).repeat(),", "                |mark, delta| mark.with_transformation(Transformation::rotate(percentage(delta))),"],

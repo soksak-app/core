@@ -57,5 +57,5 @@ test("gpuikit draws a search from the generated box, icon, field and key, with n
   }
   assert.ok(search.includes('"core.settings-tab.search-box"'));
   assert.doesNotMatch(search, /field_frame\(|set-search-pad-start|set-kbd-x/);
-  assert.match(block(rust, "controlsSearchIcon"), /crate::components::Icon::new\("search", size, color\)/);
+  assert.match(block(rust, "controlsSearchIcon"), /crate::components::Icon::new\("search", size\)\.text_color\(color\)/);
 });

@@ -6,6 +6,8 @@
 // package, so the core root serves it to a view.
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
+import { frameSheetElement, modalHeadElement, modalPlacesCaptionElement, modalPlacesElement, modalTitleElement, modalWaitingElement } from "./ui-frames.js";
+import { FRAMES_STYLE, SCRIM_ALPHA } from "./ui-frames-style.js";
 
 /** The name of the start value dialog of a modal, which no declared dialog has. */
 export const MODAL_DIALOG = "@modal";
@@ -18,34 +20,24 @@ const SIDES = [["right", "오른쪽 분할"], ["left", "왼쪽 분할"], ["botto
 
 // The margin of the card from the edges of the window, and the gap below the head.
 const FRAME_STYLE = `
-html { background: rgba(0, 0, 0, 0.5) !important; }
+html { background: rgba(0, 0, 0, var(--sok-scrim-alpha)) !important; }
 body {
   position: fixed !important; box-sizing: border-box !important; margin: 0 !important; width: auto !important; height: auto !important;
   top: var(--sok-modal-top, 72px) !important; left: var(--sok-modal-side) !important; right: var(--sok-modal-side) !important;
   bottom: var(--sok-modal-bottom) !important; overflow: hidden !important; transform: translateZ(0);
   background: var(--bg, Canvas); border: 1px solid var(--edge, rgba(128, 128, 128, 0.4)); border-top: 0; border-radius: 0 0 10px 10px;
 }
-:root { --sok-modal-side: max(16px, 5vw); --sok-modal-bottom: max(16px, 5vh); --sok-modal-head-top: max(16px, 5vh); }
+:root { --sok-modal-side: max(16px, 5vw); --sok-modal-bottom: max(16px, 5vh); --sok-modal-head-top: max(16px, 5vh); --sok-scrim-alpha: ${SCRIM_ALPHA}; }
 sok-modal-frame {
   position: fixed; display: block; z-index: 2147483647; top: var(--sok-modal-head-top); left: var(--sok-modal-side);
   right: var(--sok-modal-side);
 }
 `;
 
+// The host of the head takes no inherited style of the page of the view; the parts of the head draw from the generated rules of frames.css
+// (docs/spec/components/frames.json), which the kit carries as FRAMES_STYLE.
 const HEAD_STYLE = `
-:host { all: initial; display: block; font-family: var(--font, system-ui); }
-.head {
-  display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 44px; padding: 8px 10px 8px 14px;
-  background: var(--card, var(--bg, Canvas)); color: var(--fg, CanvasText); border: 1px solid var(--edge, rgba(128, 128, 128, 0.4));
-  border-radius: 10px 10px 0 0;
-}
-.title { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 600; }
-.waiting { flex: none; font-size: 12px; color: var(--muted, GrayText); }
-.places {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px; box-sizing: border-box; padding: 4px 10px 6px 14px;
-  background: var(--card, var(--bg, Canvas)); border: 1px solid var(--edge, rgba(128, 128, 128, 0.4)); border-top: 0;
-}
-.caption { font-size: 12px; color: var(--muted, GrayText); margin-right: 4px; }
+:host { all: initial; display: block; }
 `;
 
 /**
@@ -78,18 +70,17 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   if (!isModalStart(start)) throw new Error(`view ${start?.surface} is no modal`);
   const doc = win.document;
   const id = start.surface;
-  const style = doc.createElement("style");
+  const style = frameSheetElement(doc);
   style.textContent = FRAME_STYLE;
   // default: a document without a head takes the style at the start of its root element.
   (doc.head ?? doc.documentElement).prepend(style);
   const frame = doc.createElement("sok-modal-frame");
   doc.documentElement.append(frame);
   const shadow = frame.attachShadow({ mode: "open" });
-  const own = doc.createElement("style");
-  own.textContent = HEAD_STYLE;
+  const own = frameSheetElement(doc);
+  own.textContent = `${HEAD_STYLE}\n${FRAMES_STYLE}`;
   shadow.append(own);
-  const head = doc.createElement("div");
-  head.className = "head";
+  const head = modalHeadElement(doc);
   shadow.append(head);
 
   let modal = null;
@@ -118,35 +109,23 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   };
   const render = () => {
     head.replaceChildren();
-    shadow.querySelector(".places")?.remove();
-    const title = doc.createElement("span");
-    title.className = "title";
+    shadow.querySelector(".sok-modal__places")?.remove();
     // default: a view that reported no title is named by its plugin.
-    title.textContent = modal?.title ?? modal?.plugin ?? "";
-    head.append(title);
+    head.append(modalTitleElement(doc, { text: modal?.title ?? modal?.plugin ?? "" }));
     if (modal === null) {
       placeCard();
       return;
     }
     const waiting = modal.waiting;
-    if (waiting > 0) {
-      const count = doc.createElement("span");
-      count.className = "waiting";
-      count.textContent = `대기 ${waiting}`;
-      head.append(count);
-    }
+    if (waiting > 0) head.append(modalWaitingElement(doc, { text: `대기 ${waiting}` }));
     head.append(ui.Button({ label: "탭으로 열기", variant: "primary", size: "sm", command: "core.modal.place", params: { tab: id },
       expose: "core.modal.place" }));
     head.append(ui.Button({ label: "닫기", variant: "ghost", size: "sm", command: "core.modal.close", params: { tab: id },
       expose: "core.modal.close" }));
     // The other places stand in a row below the head and not in a list that opens, because the document of the page lies above the
     // elements of the view and would cover a list over the card.
-    const row = doc.createElement("div");
-    row.className = "places";
-    const caption = doc.createElement("span");
-    caption.className = "caption";
-    caption.textContent = "다른 곳에 열기";
-    row.append(caption);
+    const row = modalPlacesElement(doc);
+    row.append(modalPlacesCaptionElement(doc, { text: "다른 곳에 열기" }));
     // A card of a fixed width is the place of a window sidebar and holds no tab of a plugin.
     const others = cards.filter((card) => card.fixed !== true && card.id !== modal.place.card).map((card) => [`card:${card.id}`, cardText(card)]);
     for (const [value, text] of [["same", "같은 카드"], ...SIDES.map(([side, label]) => [`side:${side}`, label]), ...others]) {

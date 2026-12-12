@@ -590,3 +590,16 @@ func (s *Shell) topLayerSheet(c *ui.Context, children func()) {
 }
 
 // generated:end topLayerSheet
+// generated:begin tooltipFrame by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// tooltipFrame draws the frame of the tooltip of an element, the floating surface of the design (.set-pop) around the text of the tooltip:
+// one line for each line of the text in fg at the small text size, inside the padding u-2 above and below and u-4 at the sides: a row of no
+// element name, and each nested part draws its items.
+func (s *Shell) tooltipFrame(c *ui.Context, text string, children func()) {
+	ui.Row(c).Padding(s.step("u-2"), s.step("u-4"), s.step("u-2"), s.step("u-4")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", "")))).Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textSmall()).FixedLineHeight(s.lineUp(s.textSmall(), s.metrics.lineHeightTight)).TextColor(s.palette.Fg)
+		children()
+	})
+}
+
+// generated:end tooltipFrame

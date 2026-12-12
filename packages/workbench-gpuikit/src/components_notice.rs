@@ -25,11 +25,6 @@ use crate::{
     surfaces::SurfaceSlots,
 };
 
-/// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon in the box of its
-/// declaration at the named stroke icon, as the page workbench draws the icons of the notices.
-pub fn notice_icon(name: &str, size: Pixels, color: Rgba) -> Icon {
-    Icon::new(SharedString::from(name.to_string()), size, color).drawn("icon")
-}
 
 // generated:begin noticePanel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
@@ -922,7 +917,9 @@ impl RenderOnce for NoticeEntryMark {
             _ => self.look.palette.rail,
         };
         let size = declarations().length("notice-glyph");
-        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");
+        let icon = crate::components::Icon::new(self.icon.clone(), size)
+            .text_color(color)
+            .drawn("icon");
         let mark = if !self.turning || crate::components::reduce_motion(window, cx) {
             div().flex_none().child(icon).into_any_element()
         } else {
@@ -1046,7 +1043,7 @@ impl RenderOnce for NoticeEmptyBell {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let size = declarations().length("notice-glyph");
         let color = self.look.palette.muted;
-        let icon = crate::components::Icon::new("bell", size, color);
+        let icon = crate::components::Icon::new("bell", size).text_color(color);
         div().flex_none().size(size).child(icon.drawn("icon"))
     }
 }
@@ -1534,7 +1531,9 @@ impl RenderOnce for NoticeHeadButton {
             crate::components::transparent(),
         );
         let size = self.look.length("notice-glyph");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("icon");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("icon");
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .aria_disabled(self.disabled)
             .track_focus(&focus)
@@ -1650,7 +1649,9 @@ impl RenderOnce for NoticeHeadGear {
         let ring = crate::components::part_focus(&self.look);
         let color = self.look.palette.fg2;
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -1924,7 +1925,7 @@ impl RenderOnce for NoticeFilter {
                     radio.font_weight(self.look.weight("weight-strong"))
                 })
                 .when_some(option.icon, |radio, icon| {
-                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))
+                    radio.child(Icon::new(icon, d.length("set-menu-icon")).text_color(ink))
                 })
                 .child(
                     div()

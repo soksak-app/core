@@ -17,6 +17,7 @@ import { createSurfaceCompositionController } from "./surface-composition.js";
 import { applyTheme, createExpose } from "./index.js";
 import { observeSurfaceDocument, surfaceDocumentEntry } from "./surface-document.js";
 import { focusedExposure } from "./focus.js";
+import { SCRIM_ALPHA } from "./ui-frames-style.js";
 
 const PLUGIN = /^[a-z][a-z0-9-]*$/;
 /** A binary id of the binary store of a document: 32 lowercase hexadecimal characters (docs/spec/plugin-processes.md#binary-path). */
@@ -175,7 +176,7 @@ export function createViewBridge({ handler, report }) {
   applyTheme(window.document.documentElement, window.sokTheme);
   // The document of a dialog is transparent over the window, so the bridge sets the backdrop on its root before any page script
   // draws, and the page draws its own card on it (docs/spec/plugins.md#dialogs).
-  if (window.sokSurface?.dialog != null) window.document.documentElement.style.backgroundColor = "rgba(0, 0, 0, 0.5)";
+  if (window.sokSurface?.dialog != null) window.document.documentElement.style.backgroundColor = `rgba(0, 0, 0, ${SCRIM_ALPHA})`;
   const channel = createViewChannel({ handler });
   let onCall = null;
   let onCoreExposure = null;

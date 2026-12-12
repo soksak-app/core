@@ -1267,3 +1267,7 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 .card-sidebar.card-sidebar--folded > .set{display:none}
 [data-card-id][data-text-zoom] > .set{zoom:var(--text-zoom)}
 /* generated:end sidebarSet */
+/* generated:begin tooltipFrame by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.tooltip-frame{display:flex;padding:var(--u-2) var(--u-4) var(--u-2) var(--u-4);border:var(--bw) solid var(--edge);border-radius:var(--set-pop-r);background:var(--card);box-shadow:0 var(--set-pop-shadow-y) var(--set-pop-shadow-blur) rgb(0 0 0 / var(--set-pop-shadow-opacity))}
+.tooltip-frame__text{font-size:var(--text-small);line-height:var(--line-height-tight);flex:none;white-space:nowrap;color:var(--fg)}
+/* generated:end tooltipFrame */

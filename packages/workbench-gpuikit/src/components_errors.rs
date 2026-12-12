@@ -598,7 +598,9 @@ impl RenderOnce for ToastMark {
             _ => self.look.palette.rail,
         };
         let size = declarations().length("notice-glyph");
-        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");
+        let icon = crate::components::Icon::new(self.icon.clone(), size)
+            .text_color(color)
+            .drawn("icon");
         if !self.turning || crate::components::reduce_motion(window, cx) {
             return div().flex_none().child(icon).into_any_element();
         }
@@ -891,7 +893,9 @@ impl RenderOnce for ToastClose {
             crate::components::transparent(),
         );
         let size = self.look.length("notice-glyph");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("design");
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -1017,7 +1021,9 @@ impl RenderOnce for ToastLineClose {
             crate::components::transparent(),
         );
         let size = self.look.length("notice-glyph");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("design");
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()

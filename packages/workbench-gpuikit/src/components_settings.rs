@@ -1655,7 +1655,9 @@ impl RenderOnce for SettingsPluginWarnMark {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let color = self.look.palette.warn;
         let size = declarations().length("set-menu-icon");
-        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("design");
+        let icon = crate::components::Icon::new(self.icon.clone(), size)
+            .text_color(color)
+            .drawn("design");
         div().flex_none().child(icon)
     }
 }
@@ -2177,7 +2179,9 @@ impl RenderOnce for SettingsFootOk {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let color = self.look.palette.ok;
         let size = declarations().length("set-menu-icon");
-        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("design");
+        let icon = crate::components::Icon::new(self.icon.clone(), size)
+            .text_color(color)
+            .drawn("design");
         div().flex_none().child(icon)
     }
 }
@@ -7857,7 +7861,7 @@ impl RenderOnce for SettingsBrowseCategory {
                         .font_weight(self.look.weight("weight-strong"))
                 })
                 .when_some(option.icon, |radio, icon| {
-                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))
+                    radio.child(Icon::new(icon, d.length("set-menu-icon")).text_color(ink))
                 })
                 .child(
                     div()
@@ -8537,8 +8541,8 @@ impl SettingsBackLink {
                 crate::components::Icon::new(
                     self.icon.clone(),
                     declarations().length("set-menu-icon"),
-                    color,
                 )
+                .text_color(color)
                 .drawn("design"),
             )
             .child(
@@ -8785,10 +8789,12 @@ impl SettingsMenuItem {
                 crate::components::Icon::new(
                     self.icon.clone(),
                     declarations().length("set-menu-icon"),
-                    color,
                 )
+                .text_color(color)
                 .drawn("design")
-                .group_hover("settingsMenuItem", icon_hover),
+                .when_some(icon_hover, |icon, hover| {
+                    icon.group_hover("settingsMenuItem", move |style| style.text_color(hover))
+                }),
             )
             .child(
                 div()
@@ -9846,8 +9852,8 @@ impl SettingsFold {
                 crate::components::Icon::new(
                     self.chevron.clone(),
                     declarations().length("set-menu-icon"),
-                    self.look.palette.muted,
                 )
+                .text_color(self.look.palette.muted)
                 .drawn("icon")
                 .turned(self.expanded, 90.),
             )

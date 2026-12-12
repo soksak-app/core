@@ -47,6 +47,8 @@ test("a missing copy is reported with its source", () => {
 // settings-components.js holds the generated block of the surface that the kit copies beside the shapes (F1987-40.22).
 const KIT_SOURCES = ["packages/workbench/components-form.js", "packages/workbench/settings-components.js", "packages/workbench/settings.css", "packages/workbench/components-room.js",
   "packages/workbench/room.css", "packages/workbench/app.css",
+  // The frames of a view, which the kit copies as ui-frames.js and ui-frames-style.js (F1987-71.42).
+  "packages/workbench/components-frames.js", "packages/workbench/frames.css",
   "packages/workbench/workbench.json", "packages/workbench/settings.js", "packages/workbench/icons.js", "packages/workbench/chrome-metrics.js",
   "packages/workbench/theme-tokens.js", "packages/workbench/accent-foreground.js", "packages/workbench/scale.js",
   // The kit copies the generated block settingsSurface of the settings components (F1987-40.22).
@@ -84,6 +86,8 @@ for (const [source, edit, generated] of [
   ["packages/workbench/components-form.js", (text) => `${text}\n// a change of the shapes\n`, VIEW_UI_FILES.shapes],
   ["packages/workbench/components-room.js", (text) => `${text}\n// a change of the room shapes\n`, VIEW_UI_FILES.room],
   ["packages/workbench/room.css", (text) => `${text}\n.room-probe {\n  color: var(--fg);\n}\n`, VIEW_UI_FILES.roomStyle],
+  ["packages/workbench/components-frames.js", (text) => `${text}\n// a change of the frame shapes\n`, VIEW_UI_FILES.frames],
+  ["packages/workbench/frames.css", (text) => `${text}\n.sok-probe {\n  color: var(--fg);\n}\n`, VIEW_UI_FILES.framesStyle],
   ["packages/workbench/workbench.json", (text) => text.replace('"settings-close": {"svg": "', '"settings-close": {"svg": "<path d=\\"M1 1\\"/>'), [VIEW_UI_FILES.icons, VIEW_UI_FILES.declaration]],
 ]) {
   test(`a change of ${source} that is not generated again is a finding of ${generated}`, async () => {
@@ -143,4 +147,28 @@ test("the kit keeps a container query with the rules of the kit inside it and th
   });
   assert.deepEqual([...properties], [["--space-1", "4px"]]);
   assert.equal(css, `:where(${KIT_CLASSES.map((name) => `.${name}`).join(", ")}) {\n  --space-1: 4px;\n}\n\n@container (max-width: 479.98px) {\n  .set-row {\n    gap: var(--space-1);\n  }\n}\n`);
+});
+
+// The kit copies the generated blocks of the page stylesheets, so each rule and each value of its stylesheets stands in the block of the
+// component that draws it, under the markers of that block, as ui-shapes.js copies components-form.js (F1987-71.40). The rules that the page
+// draws outside a block, ROW_WIDTH_RULES of chrome-metrics.js, are the only drawing of the kit stylesheets outside a block.
+test("each drawing site of the kit stylesheets stands in the generated block of the page that draws it", async () => {
+  const { javascriptRawFacts } = await import("../parity/facts-js.mjs");
+  const { generatedBlocks } = await import("../parity/facts.mjs");
+  const { ROW_WIDTH_RULES } = await import("../../packages/workbench/chrome-metrics.js");
+  const repository = fileURLToPath(new URL("../../", import.meta.url));
+  const pageBlocks = new Set(["packages/workbench/settings.css", "packages/workbench/room.css"]
+    .flatMap((path) => [...readFileSync(join(repository, path), "utf8").matchAll(/generated:begin (\w+)/g)].map((match) => match[1])));
+  const files = await viewUiFiles();
+  const hand = {};
+  for (const path of [VIEW_UI_FILES.style, VIEW_UI_FILES.roomStyle]) {
+    const text = files[path];
+    const block = generatedBlocks(text);
+    const sites = javascriptRawFacts({ file: path, text }).drawing.map((site) => ({ ...site, block: block(site.line) }));
+    assert.ok(sites.length > 0, `${path} draws nothing`);
+    for (const { block: name } of sites) if (name !== null) assert.ok(pageBlocks.has(name), `${path} names the block ${name}, which no page stylesheet holds`);
+    hand[path] = sites.filter(({ block: name }) => name === null).map(({ where }) => where.replace(/^<file> /, "")).filter((where) => !where.startsWith(":where("));
+  }
+  const rowWidth = javascriptRawFacts({ file: "row-width.js", text: `const x = ${JSON.stringify(ROW_WIDTH_RULES)};` }).drawing.map(({ where }) => where.replace(/^<file> /, ""));
+  assert.deepEqual(hand, { [VIEW_UI_FILES.style]: rowWidth, [VIEW_UI_FILES.roomStyle]: [] });
 });
