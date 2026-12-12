@@ -5,6 +5,7 @@
 #import "private/webkit.h"
 #import "webview_geometry.h"
 #import "window_facts.h"
+#import "input_virtual.h"
 
 static int failures;
 
@@ -274,6 +275,7 @@ static NSArray<NSView *> *surfaceHostsOf(NSView *container) {
 // (docs/spec/native-surfaces.md#surface-host-container).
 static void checkLayerOrder(void) {
     SPScaledWindow *window = makeWindow(NSMakeRect(0, 0, 400, 300), 2);
+    check(sp_input_virtual_enter((__bridge void *)window), @"the layer-order check owns a virtual key window");
     NSView *holder = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
     [window.contentView addSubview:holder];
     NSView *card = (NSView *)sp_surface_create(holder);
@@ -289,6 +291,7 @@ static void checkLayerOrder(void) {
         [NSString stringWithFormat:@"the hosts stand by their layers and a host made after the dialog host stands below it (order %@)", order]);
     WKWebView *web = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)] autorelease];
     check(sp_surface_place_view(card, web), @"the layer check places a web view in the card host");
+    webviewSetSurfaceHidden(card, false);
     [window makeFirstResponder:web];
     sp_surface_set_layer(card, 20);
     order = surfaceHostsOf(dialog.superview);
@@ -309,6 +312,7 @@ static void checkLayerOrder(void) {
     sp_surface_close(dialog);
     sp_surface_close(sidebar);
     sp_surface_close(layer);
+    sp_input_virtual_end("the layer ordering check ended");
     [window close];
     [window release];
 }
@@ -330,6 +334,7 @@ static void checkLayerRaise(void) {
     sp_surface_set_layer(dialog, 30);
     WKWebView *web = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)] autorelease];
     check(sp_surface_place_view(first, web), @"the raise check places a web view in the first layer host");
+    webviewSetSurfaceHidden(first, false);
     [window makeFirstResponder:web];
     sp_surface_raise(first);
     NSArray<NSView *> *hosts = surfaceHostsOf(card.superview);
@@ -360,6 +365,7 @@ static void checkLayerShadow(void) {
     NSView *layer = (NSView *)sp_surface_create(holder);
     sp_surface_set_layer(layer, 20);
     layer.frame = NSMakeRect(60, 50, 200, 120);
+    webviewSetSurfaceHidden(layer, false);
     NSArray<NSView *> *views = card.superview.subviews;
     check(views.count == 3 && views[0] == card && views[2] == layer && ![views[1] isKindOfClass:layer.class],
         [NSString stringWithFormat:@"a shadow host stands directly below the host of layer 20 (views %@)", views]);
@@ -373,8 +379,8 @@ static void checkLayerShadow(void) {
     [[NSColor colorWithCGColor:drawn.shadowColor] getRed:&red green:&green blue:&blue alpha:&alpha];
     check(drawn.shadowPath != NULL && fabs(drawn.shadowOpacity - 0.28) < 1e-6 && drawn.shadowRadius == 20 &&
             fabs(red * 255 - 20) < 0.5 && fabs(green * 255 - 24) < 0.5 && fabs(blue * 255 - 40) < 0.5,
-        [NSString stringWithFormat:@"the shadow host draws the shadow 0 14px 40px rgba(20, 24, 40, 0.28) (opacity %f radius %f)",
-            drawn.shadowOpacity, drawn.shadowRadius]);
+        [NSString stringWithFormat:@"the shadow host draws the shadow 0 14px 40px rgba(20, 24, 40, 0.28) (opacity %f radius %f color %@ hidden %@)",
+            drawn.shadowOpacity, drawn.shadowRadius, drawn.shadowColor, @(shadow.hidden)]);
     check(layer.layer.cornerRadius == 10 && layer.layer.masksToBounds,
         [NSString stringWithFormat:@"the host of layer 20 cuts its corners to 10 points (radius %f)", layer.layer.cornerRadius]);
     layer.frame = NSMakeRect(100, 80, 240, 160);
