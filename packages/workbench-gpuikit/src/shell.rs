@@ -85,7 +85,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
-    spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part},
+    spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part, spec_root},
     spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
@@ -12314,7 +12314,7 @@ impl Shell {
         for id in ids {
             if let Some(tree) = self.spec.tree(&id) {
                 let nodes = dispatcher.draw(&id, &tree, window, cx);
-                drawn.insert(id, Drawn::of(fill(nodes)));
+                drawn.insert(id, Drawn::of(spec_root(nodes, look)));
             }
         }
         drawn

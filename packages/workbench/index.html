@@ -116,7 +116,7 @@ import { titleTools } from "./title-tools.js";
 import { notificationStore } from "./tab-reports.js";
 import { adopt, capture, clear, onDrag } from "./plane.js";
 import { checkStoredLayout } from "./stored-layout.js";
-import { mountPlacedSections, onChoicesChange, restoreSection, unloadedSections, unloadSections } from "./sidebar-sections.js";
+import { drawnSpecSections, mountPlacedSections, onChoicesChange, restoreSection, unloadedSections, unloadSections } from "./sidebar-sections.js";
 
 import { createHome } from "./home.js";
 import { createSettingsChip, screenOfWindow } from "./settings-chip.js";
@@ -239,6 +239,13 @@ function dormant(shown, holders = null) {
     if (seen.has(id)) continue;
     seen.add(id);
     holders?.set(id, "an unloaded section");
+    out.push({ id, plugin, layer: 10, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface });
+  }
+  // A drawn spec section has no seat, because the page draws it in its body, and it stays a surface of its sidebar.
+  for (const { id, plugin, surface } of drawnSpecSections()) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    holders?.set(id, "a drawn spec section");
     out.push({ id, plugin, layer: 10, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface });
   }
   // Tabs of the current plane. Those that are not the active tab, and a shown tab whose overlay holds its seat, are collected here.

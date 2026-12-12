@@ -234,3 +234,23 @@ test("a drawn List reports its view, which pushes ui.scrolled, takes the ui.scro
   await assert.rejects(h.host.call("ui.scroll", { surface: "tab-1", list: "lines", to: "end" }, "probe", true, h.push),
     /^Error: ui tab-1: list lines is not drawn$/);
 });
+
+// Core registers the elements of a spec surface from the expose names of its drawn tree and answers their requests itself
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface), so the host gives the drawn elements of a name on a surface (#F2181).
+test("the drawn elements of a name are those of the requested spec surface, or of the first surface that declares it, with its inert state", () => {
+  const h = harness();
+  h.host.mount(h.slot, { surfaceId: "tab-1", pluginId: "probe", ui: "room", spec: SPEC });
+  const other = h.window.document.createElement("div");
+  h.window.document.body.append(other);
+  h.host.mount(other, { surfaceId: "tab-2", pluginId: "probe", ui: "room", spec: SPEC });
+  h.host.call("ui.state", { surface: "tab-1", revision: 1, state: { title: "One", count: 1 } }, "probe", true, h.push);
+  h.host.call("ui.state", { surface: "tab-2", revision: 1, state: { title: "Two", count: 2 } }, "probe", true, h.push);
+  h.flush();
+  const two = h.host.elementsOf("probe.title", "tab-2");
+  assert.deepEqual([two.surface, two.plugin, two.inert, two.elements.map((el) => el.textContent)], ["tab-2", "probe", false, ["Two"]]);
+  assert.deepEqual(h.host.elementsOf("probe.title").elements.map((el) => el.textContent), ["One"], "without a surface the first mounted surface answers");
+  assert.equal(h.host.elementsOf("probe.title", "tab-9"), null, "a surface that is no mounted spec surface has none");
+  assert.equal(h.host.elementsOf("probe.other", "tab-1"), null, "a name that the spec does not declare has none");
+  h.host.serviceEnded("probe");
+  assert.equal(h.host.elementsOf("probe.go", "tab-1").inert, true, "the elements of a surface whose service ended are inert");
+});

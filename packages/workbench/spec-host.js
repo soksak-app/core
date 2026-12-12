@@ -296,6 +296,19 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     /** Whether a mounted spec surface declares the element name. */
     declares: (name) => [...surfaces.values()].some((entry) => entry.surface.elements().includes(name)),
 
+    /**
+     * The drawn elements of the element name on the mounted spec surface surface, or on the first mounted surface that declares the name
+     * when surface is undefined: {surface, plugin, inert, elements}, or null when no such surface declares it. Core answers the element
+     * requests of a spec surface from them (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+     */
+    elementsOf(name, surface) {
+      const entry = surface === undefined
+        ? [...surfaces.values()].find((each) => each.surface.elements().includes(name))
+        : surfaces.get(surface);
+      if (entry === undefined || !entry.surface.elements().includes(name)) return null;
+      return { surface: entry.id, plugin: entry.plugin, inert: entry.surface.inert, elements: [...entry.root.querySelectorAll(`[data-expose="${name}"]`)] };
+    },
+
     /** The element names of each mounted spec surface: one group per surface. */
     groups: () => Object.fromEntries([...surfaces.values()].map((entry) => [entry.id, entry.surface.elements()])),
 

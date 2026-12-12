@@ -466,6 +466,9 @@ func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, place
 		opacity = s.step("alpha-5")
 	}
 	field.Height(s.metrics.fieldH).Padding(0, s.metrics.setInputPad, 0, s.metrics.setInputPad).FillWidth().Font(font).FontSize(size).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.metrics.setR).Opacity(opacity).Placeholder(placeholder).Disabled(disabled).DimDisabled(false)
+	if rows >= 1 {
+		field.Padding(s.step("u-2"), s.metrics.setInputPad, s.step("u-2"), s.metrics.setInputPad).FixedLineHeight(lineBox(size, s.metrics.lineHeight))
+	}
 	if rows >= 1 && *now == "" && placeholder != "" {
 		s.fitHint(c, field, placeholder, font, size, rows, rows, s.metrics.setInputPad+s.metrics.setInputPad+2*s.palette.BorderWidth)
 	}
