@@ -303,6 +303,7 @@ pub fn named_surface(
     plugin: &str,
     owner: &Owner,
     held: &Held,
+    is_spec_surface: impl Fn(&str, &str) -> bool,
 ) -> Result<Option<String>, String> {
     let Some(named) = params.get("surface") else {
         return Ok(None);
@@ -314,7 +315,9 @@ pub fn named_surface(
     let placed = named.as_str().filter(|named| {
         held.surfaces.iter().any(|placed| {
             placed["id"].as_str() == Some(*named) && placed["plugin"].as_str() == Some(expected)
-        })
+        }) || (expected == plugin
+            && held.starts.contains_key(*named)
+            && is_spec_surface(plugin, named))
     });
     match placed {
         Some(named) => Ok(Some(named.to_string())),

@@ -109,6 +109,9 @@ func (start ViewStart) IsDialog() bool {
 
 // viewStartOf returns the start values that the view of surface uses: those of the request or, when the request carries none, those that the host holds (docs/spec/native-surfaces.md#view-surfaces). It runs on the UI thread, as the record does.
 func (s *Surfaces) viewStartOf(surface Surface) (ViewStart, error) {
+	if surface.Composition.Kind != "view" {
+		return ViewStart{}, nil
+	}
 	if surface.Start != nil {
 		return *surface.Start, nil
 	}
@@ -1410,8 +1413,10 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 			return errWindowClosed
 		}
 		for _, surface := range req.Surfaces {
-			if _, err := s.viewStartOf(surface); err != nil {
-				return err
+			if surface.Composition.Kind == "view" {
+				if _, err := s.viewStartOf(surface); err != nil {
+					return err
+				}
 			}
 		}
 		if err := checkShapes(framework.MainPage(), req.Shapes); err != nil {
@@ -2326,7 +2331,12 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 	for _, item := range desired {
 		s.recordSyncedSurface(item.decl)
 		s.images.SetSurfaceVisible(item.id, item.visible)
-		// The view of a view surface is created by its first sync and fills the surface (docs/spec/plugins.md#view-surfaces).
+		if item.decl.Composition.Kind != "view" {
+			placement := seatedPlacement(item.id, placedRect(item.view, item.aligned, item.visible), item.visible, item.scale)
+			PerformanceSurface("placed", item.id, &placement)
+			placed = append(placed, placement)
+			continue
+		}
 		start, err := s.viewStartOf(item.decl)
 		if err != nil {
 			return nil, nil, err

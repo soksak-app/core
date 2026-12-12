@@ -135,6 +135,9 @@ pub(crate) fn view_start_of(
     lifecycle: &ViewLifecycle,
     surface: &Surface,
 ) -> Result<Arc<ViewStart>, String> {
+    if surface.composition.kind != "view" {
+        return Ok(Arc::new(ViewStart::default()));
+    }
     match &surface.start {
         Some(start) => Ok(Arc::new(start.clone())),
         None => lifecycle
@@ -1931,20 +1934,21 @@ fn apply_surfaces(
             }
             Ok(())
         })?;
-        // The view of a view surface is created by its first sync and fills the surface (docs/spec/plugins.md#view-surfaces).
         let start = view_start_of(context.documents.lifecycle(), s)?;
-        with_registered_surface(surface_hosts, &s.id, handle, |handle| {
-            documents::sync_view(
-                window,
-                platform,
-                handle,
-                &s.id,
-                &s.plugin,
-                &s.composition.page,
-                visible,
-                start,
-            )
-        })?;
+        if s.composition.kind == "view" {
+            with_registered_surface(surface_hosts, &s.id, handle, |handle| {
+                documents::sync_view(
+                    window,
+                    platform,
+                    handle,
+                    &s.id,
+                    &s.plugin,
+                    &s.composition.page,
+                    visible,
+                    start,
+                )
+            })?;
+        }
         targets.push((handle, s.id.clone(), visible, [ax, ay, aw, ah]));
     }
 
