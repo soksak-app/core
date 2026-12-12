@@ -462,6 +462,23 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2176-5",
+    implementation: [
+      { file: "packages/host/go/src/secret.go", symbol: "func accountKeyAccount(plugin, id string) (string, error) {" },
+      { file: "packages/host/rust/src/secret.rs", symbol: "pub fn account_key_account(plugin: &str, id: &str) -> Result<String, String> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/account_key_test.go", id: "TestTheAccountKeyIsTheItemOfThePluginAccountAndID" },
+      { file: "packages/host/go/src/account_key_test.go", id: "TestTheAccountKeyCallsRefuseAPluginAnIDAndAValueBeforeTheStore" },
+      { file: "packages/host/go/src/account_key_test.go", id: "TestTheAccountKeyCallsWriteReadAndRemoveTheItem" },
+      { file: "packages/host/rust/src/secret_test.rs", id: "the_key_of_an_account_is_the_item_of_its_plugin_and_identifier" },
+      { file: "packages/host/rust/src/secret_test.rs", id: "an_account_key_refuses_a_plugin_and_an_id_with_the_texts_of_account_home_create" },
+      { file: "packages/host/rust/src/binding_record_test.rs", id: "the_value_of_an_account_key_is_not_kept_in_the_call_event" },
+    ],
+    expected: "The Go and Rust hosts keep the key of an account of a custom provider as the keychain item <plugin>/account/<id> of the service of the secret settings, refuse a plugin, an id or a value of another form before the store, and keep no value in a record.",
+    levels: ["unit"],
+  },
+  {
     id: "F2176-6",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "function checkAccountProviders(at, providers, kinds) {" },
