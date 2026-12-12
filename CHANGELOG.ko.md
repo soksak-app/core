@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-12
+- F2007-2: web 작업대가 추가를 저장한 뒤 새 기록을 그리기 전에 새 계정 줄의 식별자를 비우므로, 이미 있는 식별자라는 오류를 더는 기록하지 않는다.
+- F2007-1: 모든 작업대(web, mygo, gpuikit)의 계정 행이 로그인 만료 시각을 status 프로그램의 ISO 8601 원문 대신 디자인처럼 지역 시간으로 `2026. 12. 26. 04:24까지`라고 쓰고, usage 줄의 초기화 시각도 같은 형식으로 쓴다.
 - F1982-1: Darwin layer host가 surface container 안에서 layer와 raise 순서를 지키고, 순서 조정 뒤에도 keyboard focus를 유지한다. Native, page, Go, Rust host test와 branch revision의 `check.sh`가 통과한다.
 - F1982-2: AppKit은 surface를 보일 때 layer shadow의 opacity를 지운다. Darwin host는 visibility update 뒤 shadow opacity를 다시 설정하고, native container test가 이를 확인한다.
 - F2169: layout probe fixture가 layer presentation을 선언한다. 새 4-host e2e는 layer lifecycle, card와 grid 상태, drag target, surface marker 유지를 확인한다. Fixture와 host parity unit test는 통과했고, 실제 host 검사는 fixture registry를 다시 만들고 fixture를 설치한 뒤 실행해야 한다.

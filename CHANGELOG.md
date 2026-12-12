@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-12
+- F2007-2: After a stored add the web workbench empties the identifier of the new account line before it draws the new record, so it no longer records the error that the identifier is held.
+- F2007-1: An account row of every workbench (web, mygo and gpuikit) writes the end of its login in the local time zone as the design does, `2026. 12. 26. 04:24까지`, instead of the raw ISO 8601 text of the status program, and writes the reset of a usage line the same way.
 - F1982-1: Darwin layer hosts keep layer and raise order inside the surface container without losing keyboard focus. Native, page, Go and Rust host tests pass, and `check.sh` passes for the branch revision.
 - F1982-2: AppKit clears a layer shadow's opacity when its surface becomes visible. The Darwin host reapplies shadow opacity after the visibility update; the native container test verifies it.
 - F2169: The layout probe fixture declares its layer presentation. The new four-host e2e checks the layer lifecycle, card and grid state, drag target and stable surface marker. Fixture and host-parity unit tests pass; running the real-host check remains pending a rebuilt fixture registry and fixture installation.
