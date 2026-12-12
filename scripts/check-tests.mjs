@@ -431,6 +431,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2164",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/verify.rs", symbol: "for surface in input.seated.iter().flat_map(|seated| &seated.surfaces) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/verify_test.rs", id: "the_card_check_measures_where_the_host_seated_each_surface" },
+    ],
+    expected: "V10 measures each visible surface where the host seated it against the card that holds it, so a placement that the host has answered inside its cards passes and a surface seated wider than its card fails by the difference.",
+    levels: ["unit"],
+  },
+  {
     id: "F2161",
     implementation: [
       { file: "packages/workbench/exposure.js", symbol: "registeredCore({ surface, kind, name }) {" },
