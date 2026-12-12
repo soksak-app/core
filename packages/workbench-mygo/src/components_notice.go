@@ -70,7 +70,7 @@ func (s *Shell) noticeEntryText(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)
+	ui.Text(at, text).Margin(float32(s.options.Declared.ChromeNumber("notice-meta-top", "px")), 0, 0, 0).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)
 }
 
 // generated:end noticeEntryText
@@ -319,6 +319,15 @@ func noticeSpacer(c *ui.Context) {
 }
 
 // generated:end noticeSpacer
+
+// generated:begin noticeGroups by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeGroups draws the column of groups of entries in the notice center: a row of no element name, and children draws its items.
+func (s *Shell) noticeGroups(c *ui.Context, children func()) {
+	ui.Column(c).FillWidth().Children(children)
+}
+
+// generated:end noticeGroups
 
 // generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 

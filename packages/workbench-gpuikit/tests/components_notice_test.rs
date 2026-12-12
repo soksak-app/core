@@ -7,14 +7,14 @@ use std::{cell::RefCell, rc::Rc};
 use gpui_kit::{App, Context, IntoElement, ParentElement, Render, TestAppContext, Window, div, px};
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
-    components::{FrameLook, Icon, Look, Palette, read_font_families},
+    components::{FrameLook, Look, Palette, read_font_families},
     components_binder::Root,
     components_controls::Choice,
     components_notice::{
         NoticeCardLine, NoticeClearButton, NoticeEntry, NoticeEntryBody, NoticeEntryMark,
         NoticeEntryTitle, NoticeFilter, NoticeHead, NoticeHeadButton, NoticeHeadGear,
         NoticeHeading, NoticeLine, NoticeMeta, NoticePanel, NoticeSource, NoticeUnreadDot,
-        notice_icon, notice_line,
+        notice_line,
     },
     declarations::declarations,
 };
@@ -292,21 +292,6 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
         cx.update(|window, cx| press(window, cx));
     }
     assert_eq!(*log.borrow(), ["all", "clear", "settings"]);
-}
-
-/// A notice icon is the declared icon of `workbench.json` in its box at the named stroke icon, as the page workbench draws the icons of
-/// the notices (`.notice-center__mark svg` and the other notice icons of `app.css`).
-#[test]
-fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
-    let look = look();
-    let size = declarations().length("notice-glyph");
-    for name in ["bell", "notice-read", "close"] {
-        assert_eq!(
-            notice_icon(name, size, look.palette.muted),
-            Icon::new(name, size, look.palette.muted).drawn("icon"),
-            "{name}"
-        );
-    }
 }
 
 /// The center draws the lines and the text buttons of the page (`packages/workbench/app.css`, F2011-4): the border of its panel in

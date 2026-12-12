@@ -1257,3 +1257,15 @@ test("runtime.program.run with a signal sends the cancel of its view call when t
   assert.deepEqual(posted.at(-1), { sok: 1, id: 1, cancel: true });
 });
 
+
+// The backdrop of a dialog is black at the chrome alpha scrim-alpha, the alpha of the scrim of core, which the kit carries beside the
+// stylesheet of the frames, so no color of the backdrop is written by hand (F1987-71.43).
+test("the backdrop of a dialog surface is black at the chrome alpha scrim-alpha", async (t) => {
+  const { SCRIM_ALPHA } = await import("../ui-frames-style.js");
+  const declared = JSON.parse(readFileSync(new URL("../workbench-declaration.json", import.meta.url), "utf8")).chrome["scrim-alpha"];
+  assert.equal(SCRIM_ALPHA, Number(declared));
+  setup(t);
+  surfaceStart({ surface: "probe-dialog", params: null, declarations: {}, section: null, dialog: { name: "edit", opener: "probe-tab" } });
+  createViewBridge({ handler: viewHandler(() => {}), report: () => {} });
+  assert.equal(globalThis.window.document.documentElement.style.backgroundColor, `rgba(0, 0, 0, ${SCRIM_ALPHA})`);
+});

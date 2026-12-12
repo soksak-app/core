@@ -2,7 +2,1533 @@
 // (docs/spec/plugins.md#view-component-kit).
 
 /** The stylesheet of the kit, which createUi adopts in the document or the shadow root of a view. */
-export const UI_STYLE = ":where(.set-surface, .set-icon, .set-group, .set-group__name, .set-group__desc, .set-box, .set-fold, .set-fold__label, .set-fold__end, .set-fold__summary, .set-fold-title, .set-fold-box, .set-row-pad, .set-row, .set-row-wide, .set-row-lead, .set-row-branch, .set-row__label, .set-row__name, .set-row__control, .set-row-lead__mark, .set-row-lead__head, .set-row-wide__label, .set-row-wide__control, .set-row-wide__main, .set-caption, .set-caption--help, .set-btn, .set-btn__label, .set-btn--iconOnly, .set-btn--selected, .set-overlay-toggle, .set-overlay-toggle__label, .set-toggle, .set-segmented, .set-segmented__b, .set-badge, .set-badge__text, .set-badge--chip, .set-chip, .set-chip--removable, .set-chip__text, .set-chip__x, .set-chip--missing, .set-input, .set-input--invalid, .set-input--mono, .set-text-w, .set-select-w, .set-select, .set-select__v, .set-pop, .set-opt, .set-opt--hi, .set-opt__check, .set-opt__hint, .set-help, .set-help--err, .set-help--warn, .set-toast, .set-toast__text, .set-keys, .set-path, .set-path--elide, .set-value, .set-value--mono, .set-choice, .set-choice__body, .set-choice__text, .set-keys__item, .set-keys__key, .set-keys__label, .set-folder-box, .set-activity-dot, .set-link) {\n  --alpha-2: 15%;\n  --alpha-5: 50%;\n  --button-sm-h: 24px;\n  --card-button: 20px;\n  --center: 50%;\n  --circle: 50%;\n  --field-h: 28px;\n  --fill: 100%;\n  --focus-outline: 2px;\n  --icon-stroke-icon: 1.3;\n  --line-height: 1.45;\n  --mix-3: 25%;\n  --notice-dot-size: 7px;\n  --r-2: max(0px, calc(var(--r) - 4px));\n  --set-badge-h: 20px;\n  --set-badge-mix: 15%;\n  --set-badge-pad: 7px;\n  --set-box-r: 10px;\n  --set-btn-gap: 6px;\n  --set-btn-pad: 12px;\n  --set-btn-sm-pad: 8px;\n  --set-btn-weight: 500;\n  --set-chip-badge-h: 16px;\n  --set-chip-badge-pad: 5px;\n  --set-chip-gap: 5px;\n  --set-chip-h: 24px;\n  --set-chip-rm-pad: 3px;\n  --set-chip-x: 18px;\n  --set-control-w: 260px;\n  --set-danger-edge-mix: 40%;\n  --set-danger-hover-mix: 12%;\n  --set-disabled-opacity: .45;\n  --set-err-ring-mix: 20%;\n  --set-focus-ring: 3px;\n  --set-grp-d-gap: 8px;\n  --set-grp-gap: 22px;\n  --set-grp-indent: 2px;\n  --set-grp-t-gap: 2px;\n  --set-grp-t-weight: 650;\n  --set-help-line: 1.35;\n  --set-hover-edge-mix: 28%;\n  --set-input-disabled-opacity: .5;\n  --set-input-pad: 10px;\n  --set-keys-gap-x: 14px;\n  --set-keys-gap-y: 6px;\n  --set-lead-gap: 12px;\n  --set-menu-icon: 16px;\n  --set-miss-line-mix: 40%;\n  --set-miss-opacity: .55;\n  --set-opt-hint-gap: 16px;\n  --set-opt-pad-start: 6px;\n  --set-pop-max-h: 260px;\n  --set-pop-r: 8px;\n  --set-pop-shadow-blur: 32px;\n  --set-pop-shadow-opacity: .3;\n  --set-pop-shadow-y: 12px;\n  --set-r: 6px;\n  --set-r-chip: 5px;\n  --set-r-in: 4px;\n  --set-r-pill: 10px;\n  --set-row-gap: 16px;\n  --set-row-h: 36px;\n  --set-row-label-max: 45%;\n  --set-row-name-weight: 550;\n  --set-row-pad-x: 14px;\n  --set-row-pad-y: 10px;\n  --set-row-sub-branch-r: 5px;\n  --set-row-sub-branch-w: 9px;\n  --set-row-sub-branch-x: 20px;\n  --set-seg-b-gap: 5px;\n  --set-seg-b-pad: 10px;\n  --set-seg-on-mix: 50%;\n  --set-seg-pad: 2px;\n  --set-text: 12.5px;\n  --set-text-chip-badge: 10px;\n  --set-text-help: 11.5px;\n  --set-text-kbd: 10.5px;\n  --set-text-sm: 12px;\n  --set-text-xs: 11px;\n  --set-toast-h: 26px;\n  --set-toast-pad-l: 10px;\n  --set-toggle-h: 20px;\n  --set-toggle-transition: .15s;\n  --set-toggle-w: 34px;\n  --text-base: 13;\n  --text-caption: calc(var(--size) * var(--text-caption-at-base) / var(--text-base));\n  --text-caption-at-base: 10;\n  --text-small: calc(var(--size) * var(--text-small-at-base) / var(--text-base));\n  --text-small-at-base: 11;\n  --u-2: 4px;\n  --u-3: 6px;\n  --u-4: 8px;\n  --u-6: 12px;\n  --ui-font: -apple-system,BlinkMacSystemFont,\"Apple SD Gothic Neo\",system-ui,sans-serif;\n  --ui-mono-font: ui-monospace,\"SF Mono\",\"JetBrains Mono\",\"D2Coding\",Menlo,Consolas,monospace;\n  --w-reading: 600px;\n  --weight-medium: 550;\n  --weight-regular: 400;\n  --weight-strong: 600;\n}\n\n.set-link {\n  overflow-wrap: anywhere;\n  text-decoration: underline;\n  color: var(--rail);\n  cursor: pointer;\n}\n\n.set-link:focus-visible {\n  outline: var(--bw) solid var(--rail);\n  outline-offset: 0;\n  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);\n}\n\n.set-caption {\n  font-size: var(--text-caption);\n  overflow-wrap: anywhere;\n  margin: 0;\n  color: var(--muted);\n}\n\n.set-caption--help {\n  font-size: var(--set-text-help);\n}\n\n.set-group {\n  display: flex;\n  flex-direction: column;\n  margin: 0 0 var(--set-grp-gap) 0;\n  width: var(--fill);\n}\n\n.set-group__name {\n  font-size: var(--set-text-sm);\n  font-weight: var(--set-grp-t-weight);\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  padding: 0 0 var(--set-grp-t-gap) var(--set-grp-indent);\n  margin: 0;\n  color: var(--fg);\n}\n\n.set-group__desc {\n  font-size: var(--set-text-help);\n  overflow-wrap: anywhere;\n  padding: 0 0 var(--set-grp-d-gap) var(--set-grp-indent);\n  max-width: var(--w-reading);\n  margin: 0;\n  color: var(--muted);\n}\n\n.set-box {\n  display: flex;\n  flex-direction: column;\n  border: var(--bw) solid var(--rule);\n  border-radius: var(--set-box-r);\n  background: var(--card);\n  container-type: inline-size;\n}\n\n.set-box>*+* {\n  border-top: var(--bw) solid var(--rule);\n}\n\n.set-fold-title {\n  display: flex;\n  flex-direction: column;\n  padding: 0 0 var(--set-grp-t-gap) 0;\n  margin: 0;\n  width: var(--fill);\n}\n\nbutton.set-fold {\n  display: flex;\n  align-items: center;\n  gap: var(--u-2);\n  padding: 0 var(--u-4) 0 var(--set-grp-indent);\n  width: var(--fill);\n  border: 0;\n  background: none;\n  border-radius: var(--set-r);\n  height: var(--field-h);\n  box-sizing: border-box;\n  color: var(--fg);\n  cursor: pointer;\n}\n\nbutton.set-fold > svg {\n  width: var(--set-menu-icon);\n  height: var(--set-menu-icon);\n  flex: none;\n  color: var(--muted);\n  transition: transform var(--set-toggle-transition);\n}\n\nbutton.set-fold[aria-expanded=\"true\"] > svg {\n  transform: rotate(90deg);\n}\n\n.set-fold__label {\n  font-family: var(--ui-font);\n  font-size: var(--set-text-sm);\n  font-weight: var(--set-grp-t-weight);\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.set-fold__end {\n  display: flex;\n  align-items: center;\n  margin-inline-start: auto;\n  flex: none;\n  gap: var(--u-4);\n}\n\n.set-fold__summary {\n  font-family: var(--ui-font);\n  font-size: var(--set-text-help);\n  font-weight: var(--weight-regular);\n  flex: none;\n  white-space: nowrap;\n  color: var(--muted);\n}\n\n.set-fold__summary:empty {\n  display: none;\n}\n\nbutton.set-fold[aria-expanded=\"true\"] .set-fold__summary {\n  display: none;\n}\n\nbutton.set-fold:hover {\n  background: var(--bg4);\n}\n\nbutton.set-fold:focus-visible {\n  outline: var(--bw) solid var(--rail);\n  outline-offset: 0;\n  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);\n}\n\n.set-fold-box {\n  display: flex;\n  flex-direction: column;\n  width: var(--fill);\n  display: none;\n}\n\n.set-fold-box[data-open=\"true\"] {\n  display: flex;\n}\n\n.set-row-pad {\n  display: flex;\n  flex-direction: column;\n  padding: var(--set-row-pad-y) var(--set-row-pad-x);\n  width: var(--fill);\n}\n\n:has(> .set-row-pad) {\n  container-type: inline-size;\n}\n\n@container (width < 480px) {\n  .set-row-pad {\n    padding: var(--u-2) var(--u-6);\n  }\n}\n\n@container (width < 320px) {\n  .set-row-pad {\n    padding: var(--u-4) var(--u-6);\n  }\n}\n\n.set-row {\n  display: flex;\n  align-items: center;\n  gap: var(--set-row-gap);\n  min-height: var(--set-row-h);\n  padding: var(--set-row-pad-y) var(--set-row-pad-x);\n  width: var(--fill);\n}\n\n.set-row__label {\n  display: flex;\n  flex-direction: column;\n  gap: var(--u-2);\n  flex: 1 1 0;\n  min-width: 0;\n  min-height: 0;\n}\n\n.set-row__control {\n  display: flex;\n  width: var(--set-control-w);\n  align-items: center;\n  justify-content: flex-end;\n  gap: var(--u-4);\n  flex: 0 0 auto;\n  flex-wrap: wrap;\n}\n\n:has(> .set-row) {\n  container-type: inline-size;\n}\n\n@container (width < 480px) {\n  .set-row {\n    gap: var(--u-6);\n    padding: var(--u-2) var(--u-6);\n    min-height: 0;\n  }\n\n  .set-row__label {\n    flex: 0 0 auto;\n    max-width: var(--set-row-label-max);\n  }\n\n  .set-row__control {\n    justify-content: flex-start;\n    flex: 1 1 0;\n    min-width: 0;\n    min-height: var(--field-h);\n  }\n}\n\n@container (width < 320px) {\n  .set-row {\n    flex-direction: column;\n    align-items: stretch;\n    gap: var(--u-2);\n    padding: var(--u-4) var(--u-6);\n  }\n\n  .set-row__label {\n    max-width: none;\n  }\n\n  .set-row__control {\n    flex: 0 0 auto;\n    width: var(--fill);\n    min-height: 0;\n  }\n}\n\n.set-row-lead {\n  display: flex;\n  align-items: center;\n  gap: var(--set-lead-gap);\n  width: var(--fill);\n}\n\n.set-row-lead__mark {\n  display: flex;\n  align-items: center;\n  flex: 0 0 auto;\n}\n\n.set-row-lead__head {\n  display: flex;\n  flex-direction: column;\n  gap: var(--u-2);\n  flex: 1 1 0;\n  min-width: 0;\n  min-height: 0;\n}\n\n.set-row-wide {\n  display: flex;\n  flex-direction: column;\n  gap: var(--u-4);\n  min-height: var(--set-row-h);\n  padding: var(--set-row-pad-y) var(--set-row-pad-x);\n  width: var(--fill);\n}\n\n.set-row-wide__label {\n  display: flex;\n  flex-direction: column;\n  gap: var(--u-2);\n}\n\n.set-row-wide__control {\n  display: flex;\n  align-items: center;\n  gap: var(--u-4);\n  flex-wrap: wrap;\n}\n\n.set-row-wide__main {\n  display: flex;\n  flex-direction: column;\n  width: var(--fill);\n}\n\n:has(> .set-row-wide) {\n  container-type: inline-size;\n}\n\n@container (width < 480px) {\n  .set-row-wide {\n    gap: var(--u-2);\n    padding: var(--u-2) var(--u-6);\n    min-height: 0;\n  }\n}\n\n@container (width < 320px) {\n  .set-row-wide {\n    padding: var(--u-4) var(--u-6);\n  }\n}\n\n.set-row-branch {\n  display: flex;\n  flex-direction: column;\n  position: relative;\n  width: var(--fill);\n}\n\n.set-row-branch::before {\n  content: \"\";\n  position: absolute;\n  left: var(--set-row-sub-branch-x);\n  top: calc(0px - var(--bw));\n  height: calc(var(--center) + var(--bw));\n  width: var(--set-row-sub-branch-w);\n  border-left: var(--bw) solid var(--edge);\n  border-bottom: var(--bw) solid var(--edge);\n  border-bottom-left-radius: var(--set-row-sub-branch-r);\n  pointer-events: none;\n}\n\n.set-row__name {\n  font-size: var(--set-text);\n  font-weight: var(--set-row-name-weight);\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--fg);\n}\n\n.set-toast {\n  display: flex;\n  align-items: center;\n  gap: var(--u-4);\n  height: var(--set-toast-h);\n  padding: 0 var(--u-2) 0 var(--set-toast-pad-l);\n  border: var(--bw) solid var(--edge);\n  border-radius: var(--set-r);\n  background: var(--bg4);\n}\n\n.set-toast__text {\n  font-size: var(--set-text-help);\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--fg);\n}\n\n.set-value {\n  font-family: var(--ui-font);\n  font-size: var(--set-text);\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--fg);\n}\n\n.set-value--mono {\n  font-size: var(--set-text-sm);\n  font-family: var(--ui-mono-font);\n}\n\n.set-path {\n  font-family: var(--ui-mono-font);\n  font-size: var(--set-text-xs);\n  overflow-wrap: anywhere;\n  color: var(--muted);\n}\n\n.set-path--elide {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  direction: rtl;\n  text-align: left;\n}\n\n.set-surface {\n  display: flex;\n  flex-direction: column;\n  container-type: inline-size;\n  word-break: keep-all;\n  font-family: var(--ui-font);\n  font-size: var(--set-text);\n  line-height: var(--line-height);\n  color: var(--fg);\n}\n\n.set-surface,\n.set-surface * {\n  box-sizing: border-box;\n}\n\nbutton.set-overlay-toggle {\n  font: inherit;\n  letter-spacing: inherit;\n  display: flex;\n  align-items: center;\n  padding: 0 var(--u-4);\n  border: var(--bw) solid var(--edge);\n  background: var(--bg);\n  border-radius: var(--r-2);\n  height: var(--card-button);\n  box-sizing: border-box;\n  color: var(--fg);\n  cursor: pointer;\n}\n\n.set-overlay-toggle__label {\n  font-size: var(--text-small);\n  flex: none;\n  white-space: nowrap;\n}\n\nbutton.set-overlay-toggle:hover {\n  border-color: var(--rail);\n}\n\nbutton.set-overlay-toggle[aria-pressed=\"true\"] {\n  background: color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));\n  border-color: var(--rail);\n}\n\nbutton.set-overlay-toggle:focus-visible {\n  outline: var(--bw) solid var(--rail);\n  outline-offset: 0;\n  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);\n}\n\n.set-segmented {\n  display: inline-flex;\n  flex: none;\n  gap: var(--set-seg-pad);\n  box-sizing: border-box;\n  height: var(--field-h);\n  padding-top: var(--set-seg-pad);\n  padding-right: var(--set-seg-pad);\n  padding-bottom: var(--set-seg-pad);\n  padding-left: var(--set-seg-pad);\n  border: var(--bw) solid var(--edge);\n  border-radius: var(--set-r);\n  background: var(--bg);\n}\n\n.set-segmented__b {\n  font: inherit;\n  letter-spacing: inherit;\n  display: inline-flex;\n  align-items: center;\n  gap: var(--set-seg-b-gap);\n  padding-top: 0;\n  padding-right: var(--set-seg-b-pad);\n  padding-bottom: 0;\n  padding-left: var(--set-seg-b-pad);\n  border: 0;\n  border-radius: var(--set-r-in);\n  background: transparent;\n  color: var(--fg2);\n  font-family: var(--ui-font);\n  font-size: var(--set-text-sm);\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n.set-segmented__b:hover:not(:disabled) {\n  color: var(--fg);\n}\n\n.set-segmented__b[aria-checked=\"true\"] {\n  background: var(--acc-soft);\n  box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);\n  color: var(--fg);\n  font-weight: var(--weight-strong);\n}\n\n.set-segmented__b:disabled {\n  opacity: var(--set-input-disabled-opacity);\n}\n\n.set-segmented__b:focus-visible {\n  outline: var(--focus-outline) solid var(--rail);\n  outline-offset: calc(0px - var(--focus-outline));\n}\n\n.set-segmented__b svg {\n  flex: none;\n  width: var(--set-menu-icon);\n  height: var(--set-menu-icon);\n}\n\n.set-input {\n  box-sizing: border-box;\n  font: inherit;\n  letter-spacing: inherit;\n  height: var(--field-h);\n  font-family: var(--ui-font);\n  font-size: var(--set-text);\n  padding: 0 var(--set-input-pad);\n  width: var(--fill);\n  min-width: 0;\n  color: var(--fg);\n  background: var(--bg);\n  border: var(--bw) solid var(--edge);\n  border-radius: var(--set-r);\n}\n\n.set-input::placeholder {\n  color: var(--muted);\n}\n\ntextarea.set-input {\n  display: block;\n  height: auto;\n  padding-top: var(--u-2);\n  padding-bottom: var(--u-2);\n  line-height: var(--line-height);\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  overflow: hidden;\n  resize: vertical;\n}\n\n.set-input:hover:not(:focus):not(.set-input--invalid):not(:disabled) {\n  border-color: color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge));\n}\n\n.set-input:focus {\n  outline: none;\n  border-color: var(--rail);\n  box-shadow: 0 0 0 var(--set-focus-ring) var(--acc-soft);\n}\n\n.set-input.set-input--mono {\n  font-family: var(--ui-mono-font);\n  font-size: var(--set-text-sm);\n}\n\n.set-input.set-input--invalid {\n  border-color: var(--no);\n}\n\n.set-input.set-input--invalid:focus {\n  box-shadow: 0 0 0 var(--set-focus-ring) color-mix(in srgb, var(--no) var(--set-err-ring-mix), transparent);\n}\n\n.set-input:disabled {\n  opacity: var(--alpha-5);\n  cursor: not-allowed;\n}\n\n.set-chip {\n  display: flex;\n  align-items: center;\n  gap: var(--set-chip-gap);\n  flex: 0 0 auto;\n  height: var(--set-chip-h);\n  padding: 0 var(--u-4);\n  border: var(--bw) solid var(--rule);\n  border-radius: var(--set-r-chip);\n  background: var(--bg4);\n  color: var(--fg);\n}\n\n.set-chip.set-chip--missing {\n  border-style: dashed;\n  opacity: var(--set-miss-opacity);\n  text-decoration: line-through;\n  text-decoration-color: color-mix(in srgb, var(--fg) var(--set-miss-line-mix), transparent);\n}\n\n.set-chip.set-chip--removable {\n  padding-right: var(--set-chip-rm-pad);\n}\n\n.set-chip__text {\n  font-family: var(--ui-font);\n  font-size: var(--set-text-help);\n  flex: none;\n  white-space: nowrap;\n  color: var(--fg);\n}\n\nbutton.set-chip__x {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: var(--set-chip-x);\n  height: var(--set-chip-x);\n  padding: 0;\n  border: 0;\n  border-radius: var(--set-r-in);\n  background: none;\n  color: var(--muted);\n  cursor: pointer;\n}\n\nbutton.set-chip__x > svg {\n  width: var(--set-menu-icon);\n  height: var(--set-menu-icon);\n}\n\nbutton.set-chip__x:hover {\n  color: var(--fg);\n  background: var(--edge);\n}\n\nbutton.set-chip__x:focus-visible {\n  outline: var(--bw) solid var(--rail);\n  outline-offset: 0;\n  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);\n}\n\n.set-keys__label {\n  font-family: var(--ui-font);\n  font-size: var(--set-text-help);\n  color: var(--muted);\n}\n\n.set-keys__item {\n  display: flex;\n  align-items: center;\n}\n\n.set-keys {\n  display: flex;\n  column-gap: var(--set-keys-gap-x);\n  row-gap: var(--set-keys-gap-y);\n  flex-wrap: wrap;\n  margin: var(--u-4) 0 0 0;\n  width: var(--fill);\n}\n\n.set-choice__text {\n  font-family: var(--ui-font);\n  font-size: var(--set-text);\n  font-weight: var(--weight-medium);\n  overflow-wrap: anywhere;\n  color: var(--fg);\n}\n\n.set-choice__body {\n  display: flex;\n  flex-direction: column;\n  gap: var(--u-2);\n  flex: 1 1 0;\n  min-width: 0;\n  min-height: 0;\n}\n\n.set-choice {\n  display: flex;\n  align-items: center;\n  gap: var(--set-row-gap);\n  min-height: var(--set-row-h);\n  padding: var(--set-row-pad-y) var(--set-row-pad-x);\n  width: var(--fill);\n  border-top: var(--bw) solid var(--rule);\n}\n\n.set-choice:first-child {\n  border-top-style: none;\n}\n\n.set-folder-box {\n  display: flex;\n  align-items: center;\n  gap: var(--u-4);\n  flex: 0 0 auto;\n  flex-wrap: wrap;\n  width: var(--fill);\n}\n\n.set-badge {\n  display: flex;\n  align-items: center;\n  flex: 0 0 auto;\n  gap: var(--u-2);\n  padding: 0 var(--set-badge-pad);\n  border-radius: var(--set-r-pill);\n  background: color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);\n  height: var(--set-badge-h);\n  box-sizing: border-box;\n  justify-content: center;\n  color: var(--fg2);\n}\n\n.set-badge[data-tone=\"ok\"] {\n  background: color-mix(in srgb, var(--ok) var(--set-badge-mix), transparent);\n  color: var(--ok);\n}\n\n.set-badge[data-tone=\"acc\"] {\n  background: color-mix(in srgb, var(--rail) var(--set-badge-mix), transparent);\n  color: var(--rail);\n}\n\n.set-badge[data-tone=\"warn\"] {\n  background: color-mix(in srgb, var(--warn) var(--set-badge-mix), transparent);\n  color: var(--warn);\n}\n\n.set-badge[data-tone=\"err\"] {\n  background: color-mix(in srgb, var(--no) var(--set-badge-mix), transparent);\n  color: var(--no);\n}\n\n.set-badge[data-tone=\"neutral\"] {\n  background: color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);\n  color: var(--fg2);\n}\n\n.set-badge > svg {\n  width: var(--set-menu-icon);\n  height: var(--set-menu-icon);\n  flex: none;\n}\n\n.set-badge__text {\n  font-family: var(--ui-font);\n  font-size: var(--set-text-xs);\n  font-weight: var(--weight-strong);\n  flex: none;\n  white-space: nowrap;\n}\n\n.set-badge--chip {\n  font-size: var(--set-text-chip-badge);\n  height: var(--set-chip-badge-h);\n  padding: 0 var(--set-chip-badge-pad);\n}\n\n.set-badge.set-badge--chip > .set-badge__text {\n  font-size: var(--set-text-chip-badge);\n}\n\n.set-keys__key {\n  font-family: var(--ui-mono-font);\n  font-size: var(--set-text-kbd);\n  flex: none;\n  white-space: nowrap;\n  padding: 0 var(--u-2);\n  border-radius: var(--set-r-in);\n  border: var(--bw) solid var(--edge);\n  color: var(--fg2);\n}\n\n.set-icon {\n  flex: none;\n  width: var(--set-menu-icon);\n  height: var(--set-menu-icon);\n}\n\n.set-icon:not([stroke-width]) {\n  fill: none;\n  stroke: currentColor;\n  stroke-width: var(--icon-stroke-icon);\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n\n.set-select-w {\n  position: relative;\n  width: var(--fill);\n}\n\n.set-select {\n  font: inherit;\n  letter-spacing: inherit;\n  display: flex;\n  align-items: center;\n  gap: var(--u-4);\n  box-sizing: border-box;\n  width: var(--fill);\n  height: var(--field-h);\n  padding-top: 0;\n  padding-right: var(--u-4);\n  padding-bottom: 0;\n  padding-left: var(--set-input-pad);\n  border: var(--bw) solid var(--edge);\n  border-radius: var(--set-r);\n  background: var(--bg);\n  color: var(--fg);\n  font-family: var(--ui-font);\n  font-size: var(--set-text);\n  text-align: left;\n  cursor: pointer;\n}\n\n.set-select__v {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.set-select > svg {\n  flex: none;\n  width: var(--set-menu-icon);\n  height: var(--set-menu-icon);\n  color: var(--muted);\n}\n\n.set-select:hover:not(:disabled) {\n  border-color: color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge));\n}\n\n.set-select[aria-expanded=\"true\"] {\n  border-color: var(--rail);\n  box-shadow: 0 0 0 var(--set-focus-ring) var(--acc-soft);\n}\n\n.set-select:disabled {\n  opacity: var(--set-input-disabled-opacity);\n  cursor: not-allowed;\n}\n\n.set-select:focus-visible {\n  outline: var(--bw) solid var(--rail);\n  outline-offset: 0;\n  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);\n}\n\n.set-pop {\n  position: fixed;\n  z-index: 1000;\n  box-sizing: border-box;\n  max-height: var(--set-pop-max-h);\n  overflow: auto;\n  padding: var(--u-2);\n  border: var(--bw) solid var(--edge);\n  border-radius: var(--set-pop-r);\n  background: var(--card);\n  box-shadow: 0 var(--set-pop-shadow-y) var(--set-pop-shadow-blur) rgb(0 0 0 / var(--set-pop-shadow-opacity));\n  font-family: var(--ui-font);\n  font-size: var(--set-text);\n}\n\n.set-opt {\n  display: flex;\n  align-items: center;\n  gap: var(--set-btn-gap);\n  height: var(--field-h);\n  padding-top: 0;\n  padding-right: var(--set-input-pad);\n  padding-bottom: 0;\n  padding-left: var(--set-opt-pad-start);\n  border-radius: var(--set-r-chip);\n  color: var(--fg);\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n.set-opt--hi {\n  background: var(--acc-soft);\n}\n\n.set-opt__check {\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: var(--set-menu-icon);\n  color: var(--rail);\n}\n\n.set-opt__check svg {\n  width: var(--set-menu-icon);\n  height: var(--set-menu-icon);\n}\n\n.set-opt__hint {\n  margin-left: auto;\n  padding-left: var(--set-opt-hint-gap);\n  color: var(--muted);\n  font-family: var(--ui-mono-font);\n  font-size: var(--set-text-xs);\n}\n\nbutton.set-btn {\n  display: flex;\n  align-items: center;\n  flex: 0 0 auto;\n  gap: var(--u-3);\n  padding: 0 var(--set-btn-pad);\n  border: var(--bw) solid var(--edge);\n  background: var(--card);\n  border-radius: var(--set-r);\n  height: var(--field-h);\n  box-sizing: border-box;\n  justify-content: center;\n  color: var(--fg);\n  cursor: pointer;\n}\n\nbutton.set-btn > svg {\n  width: var(--set-menu-icon);\n  height: var(--set-menu-icon);\n  flex: none;\n}\n\n.set-btn__label {\n  font-family: var(--ui-font);\n  font-size: var(--set-text);\n  font-weight: var(--set-btn-weight);\n  flex: none;\n  white-space: nowrap;\n}\n\nbutton.set-btn[data-variant=\"primary\"] {\n  color: var(--acc-fg);\n  background: var(--rail);\n  border-color: var(--rail);\n}\n\nbutton.set-btn[data-variant=\"ghost\"] {\n  color: var(--fg2);\n  background: transparent;\n  border-color: transparent;\n}\n\nbutton.set-btn[data-variant=\"danger\"] {\n  color: var(--no);\n  border-color: color-mix(in srgb, var(--no) var(--set-danger-edge-mix), var(--edge));\n}\n\nbutton.set-btn[data-size=\"sm\"] {\n  font-size: var(--set-text-sm);\n  height: var(--button-sm-h);\n  padding: 0 var(--set-btn-sm-pad);\n}\n\nbutton.set-btn.set-btn--iconOnly {\n  padding: 0;\n  aspect-ratio: 1;\n}\n\nbutton.set-btn.set-btn--selected {\n  background: color-mix(in srgb, var(--fg) var(--alpha-2), transparent);\n}\n\nbutton.set-btn:hover:not(:disabled) {\n  background: var(--bg4);\n}\n\nbutton.set-btn:disabled {\n  opacity: var(--set-disabled-opacity);\n  cursor: default;\n}\n\nbutton.set-btn[data-size=\"sm\"] > .set-btn__label {\n  font-size: var(--set-text-sm);\n}\n\nbutton.set-btn[data-variant=\"primary\"]:hover:not(:disabled) {\n  background: var(--rail);\n}\n\nbutton.set-btn[data-variant=\"ghost\"]:hover:not(:disabled) {\n  color: var(--fg);\n  background: var(--bg4);\n}\n\nbutton.set-btn[data-variant=\"danger\"]:hover:not(:disabled) {\n  background: color-mix(in srgb, var(--no) var(--set-danger-hover-mix), transparent);\n}\n\nbutton.set-btn:focus-visible {\n  outline: var(--bw) solid var(--rail);\n  outline-offset: 0;\n  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);\n}\n\nbutton.set-toggle {\n  position: relative;\n  flex: none;\n  box-sizing: border-box;\n  width: var(--set-toggle-w);\n  height: var(--set-toggle-h);\n  padding: 0;\n  border: 0;\n  border-radius: var(--set-r-pill);\n  background: var(--edge);\n  cursor: pointer;\n}\n\nbutton.set-toggle[aria-checked=\"true\"] {\n  background: var(--rail);\n}\n\nbutton.set-toggle:disabled {\n  opacity: var(--set-disabled-opacity);\n  cursor: not-allowed;\n}\n\nbutton.set-toggle:focus-visible {\n  outline: var(--bw) solid var(--rail);\n  outline-offset: 0;\n  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);\n}\n\n.set-text-w {\n  display: flex;\n  flex-direction: column;\n  width: var(--fill);\n}\n\n.set-help {\n  display: flex;\n  align-items: center;\n  gap: var(--u-2);\n  margin: var(--u-2) 0 0 0;\n  font-family: var(--ui-font);\n  font-size: var(--set-text-help);\n  line-height: var(--set-help-line);\n  display: none;\n}\n\n.set-help[data-shown=\"true\"] {\n  display: flex;\n}\n\n.set-activity-dot {\n  flex: none;\n  width: var(--notice-dot-size);\n  height: var(--notice-dot-size);\n  border-radius: var(--circle);\n  background: var(--muted);\n}\n\n.set-activity-dot[data-activity=\"attention\"] {\n  background: var(--focus);\n}\n\n.set-activity-dot[data-activity=\"running\"] {\n  background: var(--rail);\n}\n\n.set-activity-dot[data-activity=\"failed\"] {\n  background: var(--fail);\n}\n\n.set-activity-dot[data-activity=\"idle\"] {\n  background: var(--muted);\n}\n\n@container (width < 480px) {\n  .set-box > .set-choice {\n    padding-top: var(--u-2);\n    padding-right: var(--u-6);\n    padding-bottom: var(--u-2);\n    padding-left: var(--u-6);\n    column-gap: var(--u-6);\n    min-height: 0;\n  }\n}\n\n@container (width < 320px) {\n  .set-choice {\n    flex-direction: column;\n    align-items: flex-start;\n    row-gap: var(--u-4);\n  }\n\n  .set-box > .set-choice {\n    padding-top: var(--u-4);\n    padding-bottom: var(--u-4);\n  }\n\n  .set-choice__body {\n    flex: none;\n    align-self: stretch;\n  }\n}\n";
+export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-link) {
+  --set-focus-ring: 3px;
+}
+
+.set-link {
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  color: var(--rail);
+  cursor: pointer;
+}
+
+.set-link:focus-visible {
+  outline: var(--bw) solid var(--rail);
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);
+}
+/* generated:end controlsLink */
+
+/* generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-caption, .set-caption--help) {
+  --set-text-help: 11.5px;
+  --text-base: 13;
+  --text-caption: calc(var(--size) * var(--text-caption-at-base) / var(--text-base));
+  --text-caption-at-base: 10;
+}
+
+.set-caption {
+  font-size: var(--text-caption);
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--muted);
+}
+
+.set-caption--help {
+  font-size: var(--set-text-help);
+}
+/* generated:end controlsCaption */
+
+/* generated:begin settingsSection by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-group) {
+  --fill: 100%;
+  --set-grp-gap: 22px;
+}
+
+.set-group {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--set-grp-gap) 0;
+  width: var(--fill);
+}
+/* generated:end settingsSection */
+
+/* generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-group__name) {
+  --set-grp-indent: 2px;
+  --set-grp-t-gap: 2px;
+  --set-grp-t-weight: 650;
+  --set-text-sm: 12px;
+}
+
+.set-group__name {
+  font-size: var(--set-text-sm);
+  font-weight: var(--set-grp-t-weight);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 0 var(--set-grp-t-gap) var(--set-grp-indent);
+  margin: 0;
+  color: var(--fg);
+}
+/* generated:end controlsSectionTitle */
+
+/* generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-group__desc) {
+  --set-grp-d-gap: 8px;
+  --set-grp-indent: 2px;
+  --set-text-help: 11.5px;
+  --w-reading: 600px;
+}
+
+.set-group__desc {
+  font-size: var(--set-text-help);
+  overflow-wrap: anywhere;
+  padding: 0 0 var(--set-grp-d-gap) var(--set-grp-indent);
+  max-width: var(--w-reading);
+  margin: 0;
+  color: var(--muted);
+}
+/* generated:end controlsSectionDescription */
+
+/* generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-box) {
+  --set-box-r: 10px;
+}
+
+.set-box {
+  display: flex;
+  flex-direction: column;
+  border: var(--bw) solid var(--rule);
+  border-radius: var(--set-box-r);
+  background: var(--card);
+  container-type: inline-size;
+}
+
+.set-box>*+* {
+  border-top: var(--bw) solid var(--rule);
+}
+/* generated:end controlsBox */
+
+/* generated:begin settingsFoldTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-fold-title) {
+  --fill: 100%;
+  --set-grp-t-gap: 2px;
+}
+
+.set-fold-title {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 var(--set-grp-t-gap) 0;
+  margin: 0;
+  width: var(--fill);
+}
+/* generated:end settingsFoldTitle */
+
+/* generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-fold, .set-fold__label, .set-fold__end, .set-fold__summary) {
+  --field-h: 28px;
+  --fill: 100%;
+  --set-focus-ring: 3px;
+  --set-grp-indent: 2px;
+  --set-grp-t-weight: 650;
+  --set-menu-icon: 16px;
+  --set-r: 6px;
+  --set-text-help: 11.5px;
+  --set-text-sm: 12px;
+  --set-toggle-transition: .15s;
+  --u-2: 4px;
+  --u-4: 8px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --weight-regular: 400;
+}
+
+button.set-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--u-2);
+  padding: 0 var(--u-4) 0 var(--set-grp-indent);
+  width: var(--fill);
+  border: 0;
+  background: none;
+  border-radius: var(--set-r);
+  height: var(--field-h);
+  box-sizing: border-box;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+button.set-fold > svg {
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--set-toggle-transition);
+}
+
+button.set-fold[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+
+.set-fold__label {
+  font-family: var(--ui-font);
+  font-size: var(--set-text-sm);
+  font-weight: var(--set-grp-t-weight);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-fold__end {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  flex: none;
+  gap: var(--u-4);
+}
+
+.set-fold__summary {
+  font-family: var(--ui-font);
+  font-size: var(--set-text-help);
+  font-weight: var(--weight-regular);
+  flex: none;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.set-fold__summary:empty {
+  display: none;
+}
+
+button.set-fold[aria-expanded="true"] .set-fold__summary {
+  display: none;
+}
+
+button.set-fold:hover {
+  background: var(--bg4);
+}
+
+button.set-fold:focus-visible {
+  outline: var(--bw) solid var(--rail);
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);
+}
+/* generated:end settingsFold */
+
+/* generated:begin settingsFoldBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-fold-box) {
+  --fill: 100%;
+}
+
+.set-fold-box {
+  display: flex;
+  flex-direction: column;
+  width: var(--fill);
+  display: none;
+}
+
+.set-fold-box[data-open="true"] {
+  display: flex;
+}
+/* generated:end settingsFoldBox */
+
+/* generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-row-pad) {
+  --fill: 100%;
+  --set-row-pad-x: 14px;
+  --set-row-pad-y: 10px;
+  --u-2: 4px;
+  --u-4: 8px;
+  --u-6: 12px;
+}
+
+.set-row-pad {
+  display: flex;
+  flex-direction: column;
+  padding: var(--set-row-pad-y) var(--set-row-pad-x);
+  width: var(--fill);
+}
+
+:has(> .set-row-pad) {
+  container-type: inline-size;
+}
+
+@container (width < 480px) {
+  .set-row-pad {
+    padding: var(--u-2) var(--u-6);
+  }
+}
+
+@container (width < 320px) {
+  .set-row-pad {
+    padding: var(--u-4) var(--u-6);
+  }
+}
+/* generated:end settingsRowPad */
+
+/* generated:begin settingsRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-row, .set-row__label, .set-row__control) {
+  --field-h: 28px;
+  --fill: 100%;
+  --set-control-w: 260px;
+  --set-row-gap: 16px;
+  --set-row-h: 36px;
+  --set-row-label-max: 45%;
+  --set-row-pad-x: 14px;
+  --set-row-pad-y: 10px;
+  --u-2: 4px;
+  --u-4: 8px;
+  --u-6: 12px;
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: var(--set-row-gap);
+  min-height: var(--set-row-h);
+  padding: var(--set-row-pad-y) var(--set-row-pad-x);
+  width: var(--fill);
+}
+
+.set-row__label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u-2);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.set-row__control {
+  display: flex;
+  width: var(--set-control-w);
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--u-4);
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+:has(> .set-row) {
+  container-type: inline-size;
+}
+
+@container (width < 480px) {
+  .set-row {
+    gap: var(--u-6);
+    padding: var(--u-2) var(--u-6);
+    min-height: 0;
+  }
+
+  .set-row__label {
+    flex: 0 0 auto;
+    max-width: var(--set-row-label-max);
+  }
+
+  .set-row__control {
+    justify-content: flex-start;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: var(--field-h);
+  }
+}
+
+@container (width < 320px) {
+  .set-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--u-2);
+    padding: var(--u-4) var(--u-6);
+  }
+
+  .set-row__label {
+    max-width: none;
+  }
+
+  .set-row__control {
+    flex: 0 0 auto;
+    width: var(--fill);
+    min-height: 0;
+  }
+}
+/* generated:end settingsRow */
+
+/* generated:begin settingsRowLead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-row-lead, .set-row-lead__mark, .set-row-lead__head) {
+  --fill: 100%;
+  --set-lead-gap: 12px;
+  --u-2: 4px;
+}
+
+.set-row-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--set-lead-gap);
+  width: var(--fill);
+}
+
+.set-row-lead__mark {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.set-row-lead__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u-2);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+/* generated:end settingsRowLead */
+
+/* generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-row-wide, .set-row-wide__label, .set-row-wide__control, .set-row-wide__main) {
+  --fill: 100%;
+  --set-row-h: 36px;
+  --set-row-pad-x: 14px;
+  --set-row-pad-y: 10px;
+  --u-2: 4px;
+  --u-4: 8px;
+  --u-6: 12px;
+}
+
+.set-row-wide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u-4);
+  min-height: var(--set-row-h);
+  padding: var(--set-row-pad-y) var(--set-row-pad-x);
+  width: var(--fill);
+}
+
+.set-row-wide__label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u-2);
+}
+
+.set-row-wide__control {
+  display: flex;
+  align-items: center;
+  gap: var(--u-4);
+  flex-wrap: wrap;
+}
+
+.set-row-wide__main {
+  display: flex;
+  flex-direction: column;
+  width: var(--fill);
+}
+
+:has(> .set-row-wide) {
+  container-type: inline-size;
+}
+
+@container (width < 480px) {
+  .set-row-wide {
+    gap: var(--u-2);
+    padding: var(--u-2) var(--u-6);
+    min-height: 0;
+  }
+}
+
+@container (width < 320px) {
+  .set-row-wide {
+    padding: var(--u-4) var(--u-6);
+  }
+}
+/* generated:end settingsRowWide */
+
+/* generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-row-branch) {
+  --center: 50%;
+  --fill: 100%;
+  --set-row-sub-branch-r: 5px;
+  --set-row-sub-branch-w: 9px;
+  --set-row-sub-branch-x: 20px;
+}
+
+.set-row-branch {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: var(--fill);
+}
+
+.set-row-branch::before {
+  content: "";
+  position: absolute;
+  left: var(--set-row-sub-branch-x);
+  top: calc(0px - var(--bw));
+  height: calc(var(--center) + var(--bw));
+  width: var(--set-row-sub-branch-w);
+  border-left: var(--bw) solid var(--edge);
+  border-bottom: var(--bw) solid var(--edge);
+  border-bottom-left-radius: var(--set-row-sub-branch-r);
+  pointer-events: none;
+}
+/* generated:end settingsRowBranch */
+
+/* generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-row__name) {
+  --set-row-name-weight: 550;
+  --set-text: 12.5px;
+}
+
+.set-row__name {
+  font-size: var(--set-text);
+  font-weight: var(--set-row-name-weight);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+/* generated:end controlsRowName */
+
+/* generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-toast) {
+  --set-r: 6px;
+  --set-toast-h: 26px;
+  --set-toast-pad-l: 10px;
+  --u-2: 4px;
+  --u-4: 8px;
+}
+
+.set-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--u-4);
+  height: var(--set-toast-h);
+  padding: 0 var(--u-2) 0 var(--set-toast-pad-l);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--set-r);
+  background: var(--bg4);
+}
+/* generated:end toastUndo */
+
+/* generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-toast__text) {
+  --set-text-help: 11.5px;
+}
+
+.set-toast__text {
+  font-size: var(--set-text-help);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+/* generated:end toastUndoText */
+
+/* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-value, .set-value--mono) {
+  --set-text: 12.5px;
+  --set-text-sm: 12px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --ui-mono-font: ui-monospace,"SF Mono","JetBrains Mono","D2Coding",Menlo,Consolas,monospace;
+}
+
+.set-value {
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.set-value--mono {
+  font-size: var(--set-text-sm);
+  font-family: var(--ui-mono-font);
+}
+/* generated:end controlsValue */
+
+/* generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-path, .set-path--elide) {
+  --set-text-xs: 11px;
+  --ui-mono-font: ui-monospace,"SF Mono","JetBrains Mono","D2Coding",Menlo,Consolas,monospace;
+}
+
+.set-path {
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-xs);
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.set-path--elide {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+/* generated:end controlsPath */
+
+/* generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+:where(.set-surface) {
+  --line-height: 1.45;
+  --set-text: 12.5px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+}
+
+.set-surface {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  word-break: keep-all;
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  line-height: var(--line-height);
+  color: var(--fg);
+}
+
+.set-surface,
+.set-surface * {
+  box-sizing: border-box;
+}
+/* generated:end settingsSurface */
+
+/* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-overlay-toggle, .set-overlay-toggle__label) {
+  --card-button: 20px;
+  --mix-3: 25%;
+  --r-2: max(0px, calc(var(--r) - 4px));
+  --set-focus-ring: 3px;
+  --text-base: 13;
+  --text-small: calc(var(--size) * var(--text-small-at-base) / var(--text-base));
+  --text-small-at-base: 11;
+  --u-4: 8px;
+}
+
+button.set-overlay-toggle {
+  font: inherit;
+  letter-spacing: inherit;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--u-4);
+  border: var(--bw) solid var(--edge);
+  background: var(--bg);
+  border-radius: var(--r-2);
+  height: var(--card-button);
+  box-sizing: border-box;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.set-overlay-toggle__label {
+  font-size: var(--text-small);
+  flex: none;
+  white-space: nowrap;
+}
+
+button.set-overlay-toggle:hover {
+  border-color: var(--rail);
+}
+
+button.set-overlay-toggle[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));
+  border-color: var(--rail);
+}
+
+button.set-overlay-toggle:focus-visible {
+  outline: var(--bw) solid var(--rail);
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);
+}
+/* generated:end controlsOverlayToggle */
+
+/* generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-segmented, .set-segmented__b) {
+  --field-h: 28px;
+  --focus-outline: 2px;
+  --set-input-disabled-opacity: .5;
+  --set-menu-icon: 16px;
+  --set-r: 6px;
+  --set-r-in: 4px;
+  --set-seg-b-gap: 5px;
+  --set-seg-b-pad: 10px;
+  --set-seg-on-mix: 50%;
+  --set-seg-pad: 2px;
+  --set-text-sm: 12px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --weight-strong: 600;
+}
+
+.set-segmented {
+  display: inline-flex;
+  flex: none;
+  gap: var(--set-seg-pad);
+  box-sizing: border-box;
+  height: var(--field-h);
+  padding-top: var(--set-seg-pad);
+  padding-right: var(--set-seg-pad);
+  padding-bottom: var(--set-seg-pad);
+  padding-left: var(--set-seg-pad);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--set-r);
+  background: var(--bg);
+}
+
+.set-segmented__b {
+  font: inherit;
+  letter-spacing: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--set-seg-b-gap);
+  padding-top: 0;
+  padding-right: var(--set-seg-b-pad);
+  padding-bottom: 0;
+  padding-left: var(--set-seg-b-pad);
+  border: 0;
+  border-radius: var(--set-r-in);
+  background: transparent;
+  color: var(--fg2);
+  font-family: var(--ui-font);
+  font-size: var(--set-text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.set-segmented__b:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.set-segmented__b[aria-checked="true"] {
+  background: var(--acc-soft);
+  box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);
+  color: var(--fg);
+  font-weight: var(--weight-strong);
+}
+
+.set-segmented__b:disabled {
+  opacity: var(--set-input-disabled-opacity);
+}
+
+.set-segmented__b:focus-visible {
+  outline: var(--focus-outline) solid var(--rail);
+  outline-offset: calc(0px - var(--focus-outline));
+}
+
+.set-segmented__b svg {
+  flex: none;
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+}
+/* generated:end controlsSegmented */
+
+/* generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-input, .set-input--invalid, .set-input--mono) {
+  --alpha-5: 50%;
+  --field-h: 28px;
+  --fill: 100%;
+  --line-height: 1.45;
+  --set-err-ring-mix: 20%;
+  --set-focus-ring: 3px;
+  --set-hover-edge-mix: 28%;
+  --set-input-pad: 10px;
+  --set-r: 6px;
+  --set-text: 12.5px;
+  --set-text-sm: 12px;
+  --u-2: 4px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --ui-mono-font: ui-monospace,"SF Mono","JetBrains Mono","D2Coding",Menlo,Consolas,monospace;
+}
+
+.set-input {
+  box-sizing: border-box;
+  font: inherit;
+  letter-spacing: inherit;
+  height: var(--field-h);
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  padding: 0 var(--set-input-pad);
+  width: var(--fill);
+  min-width: 0;
+  color: var(--fg);
+  background: var(--bg);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--set-r);
+}
+
+.set-input::placeholder {
+  color: var(--muted);
+}
+
+textarea.set-input {
+  display: block;
+  height: auto;
+  padding-top: var(--u-2);
+  padding-bottom: var(--u-2);
+  line-height: var(--line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  resize: vertical;
+}
+
+.set-input:hover:not(:focus):not(.set-input--invalid):not(:disabled) {
+  border-color: color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge));
+}
+
+.set-input:focus {
+  outline: none;
+  border-color: var(--rail);
+  box-shadow: 0 0 0 var(--set-focus-ring) var(--acc-soft);
+}
+
+.set-input.set-input--mono {
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-sm);
+}
+
+.set-input.set-input--invalid {
+  border-color: var(--no);
+}
+
+.set-input.set-input--invalid:focus {
+  box-shadow: 0 0 0 var(--set-focus-ring) color-mix(in srgb, var(--no) var(--set-err-ring-mix), transparent);
+}
+
+.set-input:disabled {
+  opacity: var(--alpha-5);
+  cursor: not-allowed;
+}
+/* generated:end controlsTextInput */
+
+/* generated:begin controlsChip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-chip, .set-chip--removable, .set-chip--missing) {
+  --set-chip-gap: 5px;
+  --set-chip-h: 24px;
+  --set-chip-rm-pad: 3px;
+  --set-miss-line-mix: 40%;
+  --set-miss-opacity: .55;
+  --set-r-chip: 5px;
+  --u-4: 8px;
+}
+
+.set-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--set-chip-gap);
+  flex: 0 0 auto;
+  height: var(--set-chip-h);
+  padding: 0 var(--u-4);
+  border: var(--bw) solid var(--rule);
+  border-radius: var(--set-r-chip);
+  background: var(--bg4);
+  color: var(--fg);
+}
+
+.set-chip.set-chip--missing {
+  border-style: dashed;
+  opacity: var(--set-miss-opacity);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--fg) var(--set-miss-line-mix), transparent);
+}
+
+.set-chip.set-chip--removable {
+  padding-right: var(--set-chip-rm-pad);
+}
+/* generated:end controlsChip */
+
+/* generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-chip__text) {
+  --set-text-help: 11.5px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+}
+
+.set-chip__text {
+  font-family: var(--ui-font);
+  font-size: var(--set-text-help);
+  flex: none;
+  white-space: nowrap;
+  color: var(--fg);
+}
+/* generated:end controlsChipText */
+
+/* generated:begin controlsChipRemove by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-chip__x) {
+  --set-chip-x: 18px;
+  --set-focus-ring: 3px;
+  --set-menu-icon: 16px;
+  --set-r-in: 4px;
+}
+
+button.set-chip__x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--set-chip-x);
+  height: var(--set-chip-x);
+  padding: 0;
+  border: 0;
+  border-radius: var(--set-r-in);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+button.set-chip__x > svg {
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+}
+
+button.set-chip__x:hover {
+  color: var(--fg);
+  background: var(--edge);
+}
+
+button.set-chip__x:focus-visible {
+  outline: var(--bw) solid var(--rail);
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);
+}
+/* generated:end controlsChipRemove */
+
+/* generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-keys__label) {
+  --set-text-help: 11.5px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+}
+
+.set-keys__label {
+  font-family: var(--ui-font);
+  font-size: var(--set-text-help);
+  color: var(--muted);
+}
+/* generated:end controlsKeyText */
+
+/* generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-keys__item {
+  display: flex;
+  align-items: center;
+}
+/* generated:end controlsKeyItem */
+
+/* generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-keys) {
+  --fill: 100%;
+  --set-keys-gap-x: 14px;
+  --set-keys-gap-y: 6px;
+  --u-4: 8px;
+}
+
+.set-keys {
+  display: flex;
+  column-gap: var(--set-keys-gap-x);
+  row-gap: var(--set-keys-gap-y);
+  flex-wrap: wrap;
+  margin: var(--u-4) 0 0 0;
+  width: var(--fill);
+}
+/* generated:end controlsKeyLine */
+
+/* generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-choice__text) {
+  --set-text: 12.5px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --weight-medium: 550;
+}
+
+.set-choice__text {
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+/* generated:end controlsChoiceText */
+
+/* generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-choice__body) {
+  --u-2: 4px;
+}
+
+.set-choice__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--u-2);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+/* generated:end controlsChoiceBody */
+
+/* generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-choice) {
+  --fill: 100%;
+  --set-row-gap: 16px;
+  --set-row-h: 36px;
+  --set-row-pad-x: 14px;
+  --set-row-pad-y: 10px;
+}
+
+.set-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--set-row-gap);
+  min-height: var(--set-row-h);
+  padding: var(--set-row-pad-y) var(--set-row-pad-x);
+  width: var(--fill);
+  border-top: var(--bw) solid var(--rule);
+}
+
+.set-choice:first-child {
+  border-top-style: none;
+}
+/* generated:end controlsChoiceRow */
+
+/* generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-folder-box) {
+  --fill: 100%;
+  --u-4: 8px;
+}
+
+.set-folder-box {
+  display: flex;
+  align-items: center;
+  gap: var(--u-4);
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  width: var(--fill);
+}
+/* generated:end controlsFolder */
+
+/* generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-badge, .set-badge__text, .set-badge--chip) {
+  --set-badge-h: 20px;
+  --set-badge-mix: 15%;
+  --set-badge-pad: 7px;
+  --set-chip-badge-h: 16px;
+  --set-chip-badge-pad: 5px;
+  --set-menu-icon: 16px;
+  --set-r-pill: 10px;
+  --set-text-chip-badge: 10px;
+  --set-text-xs: 11px;
+  --u-2: 4px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --weight-strong: 600;
+}
+
+.set-badge {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: var(--u-2);
+  padding: 0 var(--set-badge-pad);
+  border-radius: var(--set-r-pill);
+  background: color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);
+  height: var(--set-badge-h);
+  box-sizing: border-box;
+  justify-content: center;
+  color: var(--fg2);
+}
+
+.set-badge[data-tone="ok"] {
+  background: color-mix(in srgb, var(--ok) var(--set-badge-mix), transparent);
+  color: var(--ok);
+}
+
+.set-badge[data-tone="acc"] {
+  background: color-mix(in srgb, var(--rail) var(--set-badge-mix), transparent);
+  color: var(--rail);
+}
+
+.set-badge[data-tone="warn"] {
+  background: color-mix(in srgb, var(--warn) var(--set-badge-mix), transparent);
+  color: var(--warn);
+}
+
+.set-badge[data-tone="err"] {
+  background: color-mix(in srgb, var(--no) var(--set-badge-mix), transparent);
+  color: var(--no);
+}
+
+.set-badge[data-tone="neutral"] {
+  background: color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);
+  color: var(--fg2);
+}
+
+.set-badge > svg {
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+  flex: none;
+}
+
+.set-badge__text {
+  font-family: var(--ui-font);
+  font-size: var(--set-text-xs);
+  font-weight: var(--weight-strong);
+  flex: none;
+  white-space: nowrap;
+}
+
+.set-badge--chip {
+  font-size: var(--set-text-chip-badge);
+  height: var(--set-chip-badge-h);
+  padding: 0 var(--set-chip-badge-pad);
+}
+
+.set-badge.set-badge--chip > .set-badge__text {
+  font-size: var(--set-text-chip-badge);
+}
+/* generated:end controlsBadge */
+
+/* generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-keys__key) {
+  --set-r-in: 4px;
+  --set-text-kbd: 10.5px;
+  --u-2: 4px;
+  --ui-mono-font: ui-monospace,"SF Mono","JetBrains Mono","D2Coding",Menlo,Consolas,monospace;
+}
+
+.set-keys__key {
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-kbd);
+  flex: none;
+  white-space: nowrap;
+  padding: 0 var(--u-2);
+  border-radius: var(--set-r-in);
+  border: var(--bw) solid var(--edge);
+  color: var(--fg2);
+}
+/* generated:end controlsKeyBox */
+
+/* generated:begin controlsIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-icon) {
+  --icon-stroke-icon: 1.3;
+  --set-menu-icon: 16px;
+}
+
+.set-icon {
+  flex: none;
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+}
+
+.set-icon:not([stroke-width]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke-icon);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* generated:end controlsIcon */
+
+/* generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-select-w, .set-select, .set-select__v, .set-pop, .set-opt, .set-opt--hi, .set-opt__check, .set-opt__hint) {
+  --field-h: 28px;
+  --fill: 100%;
+  --set-btn-gap: 6px;
+  --set-focus-ring: 3px;
+  --set-hover-edge-mix: 28%;
+  --set-input-disabled-opacity: .5;
+  --set-input-pad: 10px;
+  --set-menu-icon: 16px;
+  --set-opt-hint-gap: 16px;
+  --set-opt-pad-start: 6px;
+  --set-pop-max-h: 260px;
+  --set-pop-r: 8px;
+  --set-pop-shadow-blur: 32px;
+  --set-pop-shadow-opacity: .3;
+  --set-pop-shadow-y: 12px;
+  --set-r: 6px;
+  --set-r-chip: 5px;
+  --set-text: 12.5px;
+  --set-text-xs: 11px;
+  --u-2: 4px;
+  --u-4: 8px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --ui-mono-font: ui-monospace,"SF Mono","JetBrains Mono","D2Coding",Menlo,Consolas,monospace;
+}
+
+.set-select-w {
+  position: relative;
+  width: var(--fill);
+}
+
+.set-select {
+  font: inherit;
+  letter-spacing: inherit;
+  display: flex;
+  align-items: center;
+  gap: var(--u-4);
+  box-sizing: border-box;
+  width: var(--fill);
+  height: var(--field-h);
+  padding-top: 0;
+  padding-right: var(--u-4);
+  padding-bottom: 0;
+  padding-left: var(--set-input-pad);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--set-r);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.set-select__v {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-select > svg {
+  flex: none;
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+  color: var(--muted);
+}
+
+.set-select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge));
+}
+
+.set-select[aria-expanded="true"] {
+  border-color: var(--rail);
+  box-shadow: 0 0 0 var(--set-focus-ring) var(--acc-soft);
+}
+
+.set-select:disabled {
+  opacity: var(--set-input-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.set-select:focus-visible {
+  outline: var(--bw) solid var(--rail);
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);
+}
+
+.set-pop {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  max-height: var(--set-pop-max-h);
+  overflow: auto;
+  padding: var(--u-2);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--set-pop-r);
+  background: var(--card);
+  box-shadow: 0 var(--set-pop-shadow-y) var(--set-pop-shadow-blur) rgb(0 0 0 / var(--set-pop-shadow-opacity));
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+}
+
+.set-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--set-btn-gap);
+  height: var(--field-h);
+  padding-top: 0;
+  padding-right: var(--set-input-pad);
+  padding-bottom: 0;
+  padding-left: var(--set-opt-pad-start);
+  border-radius: var(--set-r-chip);
+  color: var(--fg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.set-opt--hi {
+  background: var(--acc-soft);
+}
+
+.set-opt__check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--set-menu-icon);
+  color: var(--rail);
+}
+
+.set-opt__check svg {
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+}
+
+.set-opt__hint {
+  margin-left: auto;
+  padding-left: var(--set-opt-hint-gap);
+  color: var(--muted);
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-xs);
+}
+/* generated:end controlsSelect */
+
+/* generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-btn, .set-btn__label, .set-btn--iconOnly, .set-btn--selected) {
+  --alpha-2: 15%;
+  --button-sm-h: 24px;
+  --field-h: 28px;
+  --set-btn-pad: 12px;
+  --set-btn-sm-pad: 8px;
+  --set-btn-weight: 500;
+  --set-danger-edge-mix: 40%;
+  --set-danger-hover-mix: 12%;
+  --set-disabled-opacity: .45;
+  --set-focus-ring: 3px;
+  --set-menu-icon: 16px;
+  --set-r: 6px;
+  --set-text: 12.5px;
+  --set-text-sm: 12px;
+  --u-3: 6px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+}
+
+button.set-btn {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: var(--u-3);
+  padding: 0 var(--set-btn-pad);
+  border: var(--bw) solid var(--edge);
+  background: var(--card);
+  border-radius: var(--set-r);
+  height: var(--field-h);
+  box-sizing: border-box;
+  justify-content: center;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+button.set-btn > svg {
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+  flex: none;
+}
+
+.set-btn__label {
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  font-weight: var(--set-btn-weight);
+  flex: none;
+  white-space: nowrap;
+}
+
+button.set-btn[data-variant="primary"] {
+  color: var(--acc-fg);
+  background: var(--rail);
+  border-color: var(--rail);
+}
+
+button.set-btn[data-variant="ghost"] {
+  color: var(--fg2);
+  background: transparent;
+  border-color: transparent;
+}
+
+button.set-btn[data-variant="danger"] {
+  color: var(--no);
+  border-color: color-mix(in srgb, var(--no) var(--set-danger-edge-mix), var(--edge));
+}
+
+button.set-btn[data-size="sm"] {
+  font-size: var(--set-text-sm);
+  height: var(--button-sm-h);
+  padding: 0 var(--set-btn-sm-pad);
+}
+
+button.set-btn.set-btn--iconOnly {
+  padding: 0;
+  aspect-ratio: 1;
+}
+
+button.set-btn.set-btn--selected {
+  background: color-mix(in srgb, var(--fg) var(--alpha-2), transparent);
+}
+
+button.set-btn:hover:not(:disabled) {
+  background: var(--bg4);
+}
+
+button.set-btn:disabled {
+  opacity: var(--set-disabled-opacity);
+  cursor: default;
+}
+
+button.set-btn[data-size="sm"] > .set-btn__label {
+  font-size: var(--set-text-sm);
+}
+
+button.set-btn[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--rail);
+}
+
+button.set-btn[data-variant="ghost"]:hover:not(:disabled) {
+  color: var(--fg);
+  background: var(--bg4);
+}
+
+button.set-btn[data-variant="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--no) var(--set-danger-hover-mix), transparent);
+}
+
+button.set-btn:focus-visible {
+  outline: var(--bw) solid var(--rail);
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);
+}
+/* generated:end controlsButton */
+
+/* generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-toggle) {
+  --set-disabled-opacity: .45;
+  --set-focus-ring: 3px;
+  --set-r-pill: 10px;
+  --set-toggle-h: 20px;
+  --set-toggle-w: 34px;
+}
+
+button.set-toggle {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--set-toggle-w);
+  height: var(--set-toggle-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--set-r-pill);
+  background: var(--edge);
+  cursor: pointer;
+}
+
+button.set-toggle[aria-checked="true"] {
+  background: var(--rail);
+}
+
+button.set-toggle:disabled {
+  opacity: var(--set-disabled-opacity);
+  cursor: not-allowed;
+}
+
+button.set-toggle:focus-visible {
+  outline: var(--bw) solid var(--rail);
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);
+}
+/* generated:end controlsToggle */
+
+/* generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-text-w) {
+  --fill: 100%;
+}
+
+.set-text-w {
+  display: flex;
+  flex-direction: column;
+  width: var(--fill);
+}
+/* generated:end controlsTextBox */
+
+/* generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-help) {
+  --set-help-line: 1.35;
+  --set-text-help: 11.5px;
+  --u-2: 4px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+}
+
+.set-help {
+  display: flex;
+  align-items: center;
+  gap: var(--u-2);
+  margin: var(--u-2) 0 0 0;
+  font-family: var(--ui-font);
+  font-size: var(--set-text-help);
+  line-height: var(--set-help-line);
+  display: none;
+}
+
+.set-help[data-shown="true"] {
+  display: flex;
+}
+/* generated:end controlsHelpLine */
+
+/* generated:begin controlsActivityDot by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+:where(.set-activity-dot) {
+  --circle: 50%;
+  --notice-dot-size: 7px;
+}
+
+.set-activity-dot {
+  flex: none;
+  width: var(--notice-dot-size);
+  height: var(--notice-dot-size);
+  border-radius: var(--circle);
+  background: var(--muted);
+}
+
+.set-activity-dot[data-activity="attention"] {
+  background: var(--focus);
+}
+
+.set-activity-dot[data-activity="running"] {
+  background: var(--rail);
+}
+
+.set-activity-dot[data-activity="failed"] {
+  background: var(--fail);
+}
+
+.set-activity-dot[data-activity="idle"] {
+  background: var(--muted);
+}
+/* generated:end controlsActivityDot */
+
+:where(.set-surface, .set-icon, .set-group, .set-group__name, .set-group__desc, .set-box, .set-fold, .set-fold__label, .set-fold__end, .set-fold__summary, .set-fold-title, .set-fold-box, .set-row-pad, .set-row, .set-row-wide, .set-row-lead, .set-row-branch, .set-row__label, .set-row__name, .set-row__control, .set-row-lead__mark, .set-row-lead__head, .set-row-wide__label, .set-row-wide__control, .set-row-wide__main, .set-caption, .set-caption--help, .set-btn, .set-btn__label, .set-btn--iconOnly, .set-btn--selected, .set-overlay-toggle, .set-overlay-toggle__label, .set-toggle, .set-segmented, .set-segmented__b, .set-badge, .set-badge__text, .set-badge--chip, .set-chip, .set-chip--removable, .set-chip__text, .set-chip__x, .set-chip--missing, .set-input, .set-input--invalid, .set-input--mono, .set-text-w, .set-select-w, .set-select, .set-select__v, .set-pop, .set-opt, .set-opt--hi, .set-opt__check, .set-opt__hint, .set-help, .set-help--err, .set-help--warn, .set-toast, .set-toast__text, .set-keys, .set-path, .set-path--elide, .set-value, .set-value--mono, .set-choice, .set-choice__body, .set-choice__text, .set-keys__item, .set-keys__key, .set-keys__label, .set-folder-box, .set-activity-dot, .set-link) {
+  --u-2: 4px;
+  --u-4: 8px;
+  --u-6: 12px;
+}
+
+@container (width < 480px) {
+  .set-box > .set-choice {
+    padding-top: var(--u-2);
+    padding-right: var(--u-6);
+    padding-bottom: var(--u-2);
+    padding-left: var(--u-6);
+    column-gap: var(--u-6);
+    min-height: 0;
+  }
+}
+
+@container (width < 320px) {
+  .set-choice {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: var(--u-4);
+  }
+
+  .set-box > .set-choice {
+    padding-top: var(--u-4);
+    padding-bottom: var(--u-4);
+  }
+
+  .set-choice__body {
+    flex: none;
+    align-self: stretch;
+  }
+}
+`;
 
 /** The distances in points of the list of a Select from its box and from the edge of the window. */
 export const SELECT_METRICS = Object.freeze({"set-pop-gap":4,"set-pop-edge":8});

@@ -64,39 +64,19 @@ test("the chip refuses to draw without the functions of the settings module", ()
     /needs the mount, front and open functions/);
 });
 
-test("after the settings tab is closed, the work screen shows the hint with its open button until the tab opens again", () => {
-  const hint = document.createElement("div");
-  hint.id = "closedHint";
-  hint.hidden = false;
-  document.body.append(hint);
+test("after opening and closing the settings tab, no closed-settings hint is drawn", () => {
   const state = { open: false, front: false };
-  const chip = createSettingsChip(document.getElementById("chip"), document.getElementById("content"), {
-    mount() {}, front: () => state.front, open: () => state.open, hint,
-  });
-  chip.draw(true);
-  assert.equal(hint.hidden, true, "a window that never opened the settings tab shows the hint");
+  const { chip } = build(state);
+  chip.draw();
   state.open = true;
   state.front = true;
-  chip.draw(true);
-  assert.equal(hint.hidden, true, "the hint shows while the settings tab is in front");
+  chip.draw();
   state.open = false;
   state.front = false;
-  chip.draw(true);
-  assert.equal(hint.hidden, false, "the closed settings tab shows no hint");
-  assert.equal(chip.state().closed, true);
-  const reopen = hint.querySelector('[data-expose="core.settings-tab.reopen"]');
-  assert.equal(hint.textContent.includes("설정이 닫혀 있다"), true);
-  assert.equal(reopen.textContent, "설정 열기");
-  assert.equal(reopen.dataset.command, "core.settings.open");
-  chip.draw(false);
-  assert.equal(hint.hidden, true, "the project home or a window without a work screen shows no hint");
-  chip.draw(true);
-  assert.equal(hint.hidden, false);
-  state.open = true;
-  state.front = true;
-  chip.draw(true);
-  assert.equal(hint.hidden, true, "the hint stays after the tab opens again");
-  hint.remove();
+  chip.draw();
+  assert.equal(chip.state().open, false);
+  assert.equal(document.querySelector('[data-expose="core.settings-tab.reopen"]'), null);
+  assert.equal(document.body.textContent.includes("설정이 닫혀 있다"), false);
 });
 
 // The settings tab is a tab of the work screen: on the project home it comes to the front, so the body shows the work screen, and the

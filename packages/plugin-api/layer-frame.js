@@ -8,10 +8,13 @@
 // modules of this package, so the core root serves it to a view.
 import { controlsActivityDotElement } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
-import { createUi } from "./ui.js";
+import { createUi, designIcon } from "./ui.js";
+import { frameSheetElement, layerChipElement, layerChipIconElement, layerChipTitleElement, layerEdgeElement, layerEdgePlace, layerHeadElement, layerHeadPlace, layerLineElement,
+  layerMoveElement, layerSlotElement } from "./ui-frames.js";
+import { FRAMES_STYLE, LAYER_HEAD_HEIGHT } from "./ui-frames-style.js";
 
-/** The height of the head in points; the body of the page starts below it. */
-export const LAYER_HEAD_HEIGHT = 30;
+/** The height of the head in points, the chrome metric layer-head-h; the body of the page starts below it. */
+export { LAYER_HEAD_HEIGHT };
 /** The least size of a layer that a drag of an edge leaves, in points. */
 export const LAYER_LEAST = Object.freeze({ width: 200, height: 120 });
 // The distance in points that a press on the chip moves before it is a tab drag.
@@ -26,8 +29,8 @@ const ACTIVITY_BADGES = Object.freeze({
 
 const LAYER_ELEMENTS = ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide", "core.layer.off"];
 
-// The edges of the frame, each with the sides of the frame that its drag moves.
-const EDGES = [["n", "ns"], ["s", "ns"], ["e", "ew"], ["w", "ew"], ["ne", "nesw"], ["nw", "nwse"], ["se", "nwse"], ["sw", "nesw"]];
+// The edges of the frame, each named by the sides of the frame that its drag moves.
+const EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 
 const FRAME_STYLE = `
 body {
@@ -37,38 +40,12 @@ body {
 sok-layer-frame { position: fixed; display: block; z-index: 2147483647; top: 0; left: 0; right: 0; height: 0; }
 `;
 
+// The host of the head takes no inherited style of the page of the view; the parts of the head draw from the generated rules of frames.css
+// (docs/spec/components/frames.json), which the kit carries as FRAMES_STYLE.
 const HEAD_STYLE = `
-:host { all: initial; display: block; font-family: var(--font, system-ui); }
-.head {
-  position: fixed; top: 0; left: 0; right: 0; height: ${LAYER_HEAD_HEIGHT}px; box-sizing: border-box; display: flex; align-items: center;
-  gap: 6px; padding: 0 8px; background: var(--card, var(--bg, Canvas)); color: var(--fg, CanvasText);
-  border-bottom: 1px solid var(--rule, rgba(128, 128, 128, 0.3));
-}
-.chip {
-  flex: none; display: inline-flex; align-items: center; gap: 5px; max-width: 50%; padding: 2px 8px 2px 5px; border-radius: 5px;
-  background: var(--bg, Canvas); border: 1px solid var(--edge, rgba(128, 128, 128, 0.4)); font-size: 11px; font-weight: 600; cursor: grab;
-  touch-action: none; user-select: none;
-}
-.grip { display: inline-flex; color: var(--muted, GrayText); }
-.icon { display: inline-flex; width: 12px; height: 12px; }
-.icon svg { width: 12px; height: 12px; }
-.title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.move { flex: 1 1 auto; align-self: stretch; cursor: move; touch-action: none; }
-.line { position: fixed; inset: 0; border: 1px solid var(--edge, rgba(128, 128, 128, 0.4)); pointer-events: none; }
-.edge { position: fixed; touch-action: none; }
-.edge[data-edge="n"] { top: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
-.edge[data-edge="s"] { bottom: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
-.edge[data-edge="e"] { right: 0; top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
-.edge[data-edge="w"] { left: 0; top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
-.edge[data-edge="ne"] { top: 0; right: 0; width: 6px; height: 6px; cursor: nesw-resize; }
-.edge[data-edge="nw"] { top: 0; left: 0; width: 6px; height: 6px; cursor: nwse-resize; }
-.edge[data-edge="se"] { bottom: 0; right: 0; width: 6px; height: 6px; cursor: nwse-resize; }
-.edge[data-edge="sw"] { bottom: 0; left: 0; width: 6px; height: 6px; cursor: nesw-resize; }
+:host { all: initial; display: block; }
 `;
 
-const GRIP = '<svg width="9" height="12" viewBox="0 0 9 12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/>'
-  + '<circle cx="7" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="7" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/>'
-  + '<circle cx="7" cy="10" r="1.1"/></svg>';
 
 /** The text of a card: the label or title of its active tab, or its id. */
 function cardText(card) {
@@ -244,7 +221,7 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     parts = null;
   };
   const mount = () => {
-    style = doc.createElement("style");
+    style = frameSheetElement(doc);
     style.textContent = FRAME_STYLE;
     // default: a document without a head takes the style at the start of its root element.
     (doc.head ?? doc.documentElement).prepend(style);
@@ -252,56 +229,30 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     frame = doc.createElement("sok-layer-frame");
     doc.documentElement.append(frame);
     shadow = frame.attachShadow({ mode: "open" });
-    const own = doc.createElement("style");
-    own.textContent = HEAD_STYLE;
+    const own = frameSheetElement(doc);
+    own.textContent = `${HEAD_STYLE}\n${FRAMES_STYLE}`;
     shadow.append(own);
     const ui = createUi({ root: shadow, binder, report });
-    const head = doc.createElement("div");
-    head.className = "head";
-    const chip = doc.createElement("span");
-    chip.className = "chip";
+    const head = layerHeadPlace(layerHeadElement(doc));
+    // The icon is the declared icon of the plugin of the view, markup of the plugin in its own document.
+    const title = layerChipTitleElement(doc, { text: "" });
+    const chip = layerChipElement(doc, { grip: designIcon("settings-grip"), children: [...(icon === null ? [] : [layerChipIconElement(doc, { markup: icon })]), title] });
     chip.dataset.expose = "core.layer.chip";
     chip.title = "카드에 끌어 놓으면 그 카드의 탭이 돼요";
-    const grip = doc.createElement("span");
-    grip.className = "grip";
-    grip.innerHTML = GRIP;
-    chip.append(grip);
-    if (icon !== null) {
-      const mark = doc.createElement("span");
-      mark.className = "icon";
-      // The icon is the declared icon of the plugin of the view, markup of the plugin in its own document.
-      mark.innerHTML = icon;
-      chip.append(mark);
-    }
-    const title = doc.createElement("span");
-    title.className = "title";
-    chip.append(title);
     chip.addEventListener("pointerdown", onChipPress);
-    const badge = doc.createElement("span");
-    badge.className = "badge-slot";
-    badge.style.display = "contents";
-    const move = doc.createElement("span");
-    move.className = "move";
+    const badge = layerSlotElement(doc);
+    const move = layerMoveElement(doc);
     move.dataset.expose = "core.layer.move";
     move.title = "끌어서 레이어 이동";
     move.addEventListener("pointerdown", onMovePress);
-    const home = doc.createElement("span");
-    home.className = "home-slot";
-    home.style.display = "contents";
-    const toggles = doc.createElement("span");
-    toggles.className = "toggles-slot";
-    toggles.style.display = "contents";
+    const home = layerSlotElement(doc);
+    const toggles = layerSlotElement(doc);
     head.append(chip, badge, move, home, toggles,
       ui.Button({ label: "닫기", variant: "ghost", size: "sm", command: "core.layer.hide", params: { tab }, expose: "core.layer.hide" }),
       ui.Button({ label: "끄기", variant: "ghost", size: "sm", command: "core.layer.off", params: { tab }, expose: "core.layer.off" }));
-    const line = doc.createElement("div");
-    line.className = "line";
-    shadow.append(head, line);
-    for (const [name, cursor] of EDGES) {
-      const edge = doc.createElement("div");
-      edge.className = "edge";
-      edge.dataset.edge = name;
-      edge.dataset.cursor = cursor;
+    shadow.append(head, layerLineElement(doc));
+    for (const name of EDGES) {
+      const edge = layerEdgePlace(layerEdgeElement(doc, { edge: name }), { edge: name });
       edge.dataset.expose = "core.layer.resize";
       edge.addEventListener("pointerdown", onEdgePress);
       shadow.append(edge);

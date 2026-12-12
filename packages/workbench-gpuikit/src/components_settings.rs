@@ -1655,7 +1655,9 @@ impl RenderOnce for SettingsPluginWarnMark {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let color = self.look.palette.warn;
         let size = declarations().length("set-menu-icon");
-        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("design");
+        let icon = crate::components::Icon::new(self.icon.clone(), size)
+            .text_color(color)
+            .drawn("design");
         div().flex_none().child(icon)
     }
 }
@@ -2177,7 +2179,9 @@ impl RenderOnce for SettingsFootOk {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let color = self.look.palette.ok;
         let size = declarations().length("set-menu-icon");
-        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("design");
+        let icon = crate::components::Icon::new(self.icon.clone(), size)
+            .text_color(color)
+            .drawn("design");
         div().flex_none().child(icon)
     }
 }
@@ -7857,7 +7861,7 @@ impl RenderOnce for SettingsBrowseCategory {
                         .font_weight(self.look.weight("weight-strong"))
                 })
                 .when_some(option.icon, |radio, icon| {
-                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))
+                    radio.child(Icon::new(icon, d.length("set-menu-icon")).text_color(ink))
                 })
                 .child(
                     div()
@@ -8396,27 +8400,6 @@ pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl
     div().flex().flex_col().w_full().children(sections)
 }
 
-/// closed_hint places the hint of the closed settings tab: the generated ClosedHint of the spec with the text Settings are closed and
-/// the primary small Button Open settings with the settings icon, the element `core.settings-tab.reopen`, whose press is open, in a
-/// holder of no size at the bottom right of the work screen, `bottom` above the bottom of the window (the top of the status bar), so the
-/// spec places the hint `u-8` from the right and the bottom of the work screen
-/// ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
-pub fn closed_hint(
-    binder: &Rc<Binder>,
-    look: &Look,
-    bottom: Pixels,
-    open: Press,
-) -> impl IntoElement {
-    div().absolute().right_0().bottom(bottom).size_0().child(
-        crate::components_chrome::ClosedHint::new("설정이 닫혀 있다", look.unframed()).child(
-            controls::Button::new(binder, "core.settings-tab.reopen", "설정 열기", *look)
-                .variant(controls::Variant::Primary)
-                .small()
-                .icon("settings")
-                .on_press(open),
-        ),
-    )
-}
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsMenuDot is the ok dot at the end of a menu item of an enabled plugin, recorded as the element of its name with the role img and
@@ -8558,8 +8541,8 @@ impl SettingsBackLink {
                 crate::components::Icon::new(
                     self.icon.clone(),
                     declarations().length("set-menu-icon"),
-                    color,
                 )
+                .text_color(color)
                 .drawn("design"),
             )
             .child(
@@ -8806,10 +8789,12 @@ impl SettingsMenuItem {
                 crate::components::Icon::new(
                     self.icon.clone(),
                     declarations().length("set-menu-icon"),
-                    color,
                 )
+                .text_color(color)
                 .drawn("design")
-                .group_hover("settingsMenuItem", icon_hover),
+                .when_some(icon_hover, |icon, hover| {
+                    icon.group_hover("settingsMenuItem", move |style| style.text_color(hover))
+                }),
             )
             .child(
                 div()
@@ -9867,8 +9852,8 @@ impl SettingsFold {
                 crate::components::Icon::new(
                     self.chevron.clone(),
                     declarations().length("set-menu-icon"),
-                    self.look.palette.muted,
                 )
+                .text_color(self.look.palette.muted)
                 .drawn("icon")
                 .turned(self.expanded, 90.),
             )

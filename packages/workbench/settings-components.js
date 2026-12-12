@@ -78,14 +78,6 @@ export function toast({ text }) {
 }
 
 /**
- * The reopen button of the hint of a closed settings tab: the open settings button with the gear icon, which runs core.settings.open
- * (docs/spec/settings.md#opening-and-closing); closedHintElement of the spec draws the hint around it.
- */
-export function closedHintOpen() {
-  return button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
-}
-
-/**
  * Caption: one line of muted help text, controlsCaption of the spec in its help and regular forms; place is the class of the place that
  * shows it, which no rule draws (docs/spec/settings.md#search).
  */

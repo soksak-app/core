@@ -485,7 +485,9 @@ impl RenderOnce for ChromeAct {
         };
         let background = self.look.palette.bg4;
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -606,7 +608,9 @@ impl RenderOnce for ChromeSwitch {
         };
         let background = self.look.palette.bg4;
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
@@ -799,7 +803,9 @@ impl RenderOnce for ChromeBell {
         };
         let background = self.look.palette.bg4;
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
@@ -1067,12 +1073,9 @@ impl ChromeSettingsChipOpen {
                 })
             })
             .child(
-                crate::components::Icon::new(
-                    self.icon.clone(),
-                    self.look.length("act-icon"),
-                    color,
-                )
-                .drawn("act"),
+                crate::components::Icon::new(self.icon.clone(), self.look.length("act-icon"))
+                    .text_color(color)
+                    .drawn("act"),
             )
             .child(
                 div()
@@ -1184,7 +1187,9 @@ impl RenderOnce for ChromeSettingsChipClose {
         };
         let background = self.look.palette.line2;
         let size = self.look.length("set-menu-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let icon = crate::components::Icon::new(self.icon, size)
+            .text_color(color)
+            .drawn("design");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -2269,103 +2274,7 @@ impl RenderOnce for ProjectTabs {
 
 // generated:end projectTabs
 
-// generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work
-/// screen: its text and its reopen button: a row of no element name. Its children are its items.
-#[derive(IntoElement)]
-pub struct ClosedHint {
-    text: SharedString,
-    look: FrameLook,
-    children: Vec<gpui_kit::AnyElement>,
-}
-
-impl ClosedHint {
-    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
-    pub const LEVEL: u8 = 3;
-
-    /// new returns the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button.
-    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
-        Self {
-            text: text.into(),
-            look: look.unframed(),
-            children: Vec::new(),
-        }
-    }
-
-    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
-    /// child to an element.
-    pub fn part(mut self, part: impl IntoElement) -> Self {
-        self.children.push(part.into_any_element());
-        self
-    }
-
-    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
-    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
-        ParentElement::extend(
-            &mut self,
-            children.into_iter().map(IntoElement::into_any_element),
-        );
-        self
-    }
-
-    /// child adds child as the next child of the component, as its ParentElement does.
-    pub fn child(mut self, child: impl IntoElement) -> Self {
-        ParentElement::extend(&mut self, [child.into_any_element()]);
-        self
-    }
-}
-
-impl ParentElement for ClosedHint {
-    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
-        self.children.extend(elements);
-    }
-}
-
-impl RenderOnce for ClosedHint {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
-        div()
-            .flex()
-            .items_center()
-            .gap(self.look.step("u-4"))
-            .pt(self.look.step("u-4"))
-            .pr(self.look.step("u-6"))
-            .pb(self.look.step("u-4"))
-            .pl(self.look.step("u-8"))
-            .bg(p.bg2)
-            .border_t(p.bw)
-            .border_r(p.bw)
-            .border_b(p.bw)
-            .border_l(p.bw)
-            .border_color(p.line2)
-            .rounded(self.look.step("r-1"))
-            .absolute()
-            .bottom(self.look.step("u-8"))
-            .right(self.look.step("u-8"))
-            .shadow(vec![gpui_kit::BoxShadow {
-                color: gpui_kit::black().opacity(d.number("closed-hint-shadow-opacity")),
-                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("closed-hint-shadow-y")),
-                blur_radius: self.look.length("closed-hint-shadow-blur"),
-                spread_radius: gpui_kit::px(0.),
-                inset: false,
-            }])
-            .child(
-                div()
-                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
-                    .flex_none()
-                    .whitespace_nowrap()
-                    .text_size(declarations().length("set-text-sm"))
-                    .text_color(self.look.palette.fg2)
-                    .child(self.text.clone())
-                    .test_text(self.text.clone()),
-            )
-            .children(self.children)
-    }
-}
-
-// generated:end closedHint
 
 // generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
@@ -2489,3 +2398,96 @@ impl RenderOnce for TopLayerSheet {
 }
 
 // generated:end topLayerSheet
+// generated:begin tooltipFrame by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// TooltipFrame is the frame of the tooltip of an element, the floating surface of the design (.set-pop) around the text of the tooltip:
+/// one line for each line of the text in fg at the small text size, inside the padding u-2 above and below and u-4 at the sides: a row of
+/// no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct TooltipFrame {
+    text: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl TooltipFrame {
+    /// new returns the frame of the tooltip of an element, the floating surface of the design (.set-pop) around the text of the tooltip: one line for each line of the text in fg at the small text size, inside the padding u-2 above and below and u-4 at the sides.
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for TooltipFrame {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for TooltipFrame {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .pt(self.look.step("u-2"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-2"))
+            .pl(self.look.step("u-4"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.length("set-pop-r"))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("set-pop-shadow-opacity")),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("set-pop-shadow-y")),
+                blur_radius: self.look.length("set-pop-shadow-blur"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-small-at-base"))
+                    .line_height(
+                        self.look.text("text-small-at-base")
+                            * declarations().number("line-height-tight"),
+                    )
+                    .text_color(self.look.palette.fg)
+                    .child(self.text.clone())
+                    .test_text(self.text.clone()),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end tooltipFrame

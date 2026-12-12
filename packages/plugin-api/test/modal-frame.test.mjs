@@ -46,8 +46,8 @@ test("a modal view draws the head of the modal from core.modals and core.grid ab
   const frame = frameOf(view);
   assert.ok(frame, "the modal view has no frame");
   const head = frame.shadowRoot;
-  assert.equal(head.querySelector(".title").textContent, "로그인");
-  assert.equal(head.querySelector(".waiting").textContent, "대기 1");
+  assert.equal(head.querySelector(".sok-modal__title").textContent, "로그인");
+  assert.equal(head.querySelector(".sok-modal__waiting").textContent, "대기 1");
   const exposed = [...head.querySelectorAll("[data-expose]")].map((el) => el.dataset.expose);
   assert.ok(exposed.includes("core.modal.place") && exposed.includes("core.modal.places") && exposed.includes("core.modal.close"),
     `the head exposes ${exposed.join(", ")}`);

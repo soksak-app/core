@@ -21,8 +21,7 @@ func textSizesOf(ns []ui.ElementNode, text string) []float32 {
 
 // Each text of the settings tab is drawn at the size that the design docs/design/settings-projects-plugins.html gives its object, read from the declared
 // set-text metrics at the base size: the label of a button (.c-btn, 12.5 points, New set and the folder Browse) and of a small button (.c-btn.sm, 12, Edit and Revert), the number of a
-// side row (.c-order-n, 11) and its name (.c-order-row, 12.5), the text of the undo toast in the foot (.c-foot, 11.5) and the closed
-// settings hint (.closed-hint, 12).
+// side row (.c-order-n, 11) and its name (.c-order-row, 12.5), and the text of the undo toast in the foot (.c-foot, 11.5).
 func TestTheSettingsTextsHaveTheDesignSizes(t *testing.T) {
 	type row struct {
 		object, text string
@@ -54,7 +53,6 @@ func TestTheSettingsTextsHaveTheDesignSizes(t *testing.T) {
 	closed.click("core.chrome.settings", "")
 	closed.run("core.settings.close", nil)
 	closed.settle()
-	judge(closed, []row{{"the closed settings hint", "설정이 닫혀 있다", 0, 12}})
 	if len(mismatches) > 0 {
 		t.Fatalf("the settings texts differ from the design sizes:\n%v", mismatches)
 	}

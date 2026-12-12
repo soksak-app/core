@@ -98,13 +98,11 @@ export function workArea(doc = document) {
   const settingsTab = settingsTabApply(part("section", "settingsTab", null, { "aria-label": "설정" }, doc));
   settingsTab.hidden = true;
   const work = workScreenApply(part("div", "work", null, {}, doc));
-  const hint = part("div", "closedHint", null, {}, doc);
-  hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(plane(doc));
   // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
   const bottom = projectRowApply(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
-  work.append(hint, spaceRowApply(part("div", "spaceBar", null, {}, doc)), stage, bottom);
+  work.append(spaceRowApply(part("div", "spaceBar", null, {}, doc)), stage, bottom);
   area.append(settingsTab, work);
   return area;
 }
@@ -325,23 +323,7 @@ export function projectTabsApply(root) {
   return root;
 }
 // generated:end projectTabs
-// generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Creates the div of the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button in the document doc and returns it. */
-export function closedHintElement(doc, { text, children = [] } = {}) {
-  return closedHintApply(doc.createElement("div"), { text, children });
-}
 
-/** Sets the class and the attributes of closedHint on root, an element that the caller holds, and returns root. */
-export function closedHintApply(root, { text, children = [] } = {}) {
-  root.className = "closed-hint";
-  const doc = root.ownerDocument;
-  const textEl = doc.createElement("span");
-  textEl.className = "closed-hint__text";
-  textEl.textContent = text;
-  root.append(textEl, ...children);
-  return root;
-}
-// generated:end closedHint
 
 /**
  * One item of a picker: its icon, its name and its mark, the item pickerItemElement of the spec at the depth of its heading. The item is
@@ -598,3 +580,20 @@ export function topLayerSheetApply(root) {
   return root;
 }
 // generated:end topLayerSheet
+// generated:begin tooltipFrame by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of the frame of the tooltip of an element, the floating surface of the design (.set-pop) around the text of the tooltip: one line for each line of the text in fg at the small text size, inside the padding u-2 above and below and u-4 at the sides in the document doc and returns it. */
+export function tooltipFrameElement(doc, { text, children = [] } = {}) {
+  return tooltipFrameApply(doc.createElement("div"), { text, children });
+}
+
+/** Sets the class and the attributes of tooltipFrame on root, an element that the caller holds, and returns root. */
+export function tooltipFrameApply(root, { text, children = [] } = {}) {
+  root.className = "tooltip-frame";
+  const doc = root.ownerDocument;
+  const textEl = doc.createElement("span");
+  textEl.className = "tooltip-frame__text";
+  textEl.textContent = text;
+  root.append(textEl, ...children);
+  return root;
+}
+// generated:end tooltipFrame

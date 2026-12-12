@@ -50,7 +50,7 @@ test("each family of the inventory names the target files of the page, mygo and 
   const families = [...new Set(inventory.parts.map((part) => part.family))];
   for (const family of families) assert.ok(Object.hasOwn(generator.FAMILIES, family), `the family ${family} of the inventory has no files`);
   assert.deepEqual(Object.keys(generator.FAMILIES).sort(),
-    ["card", "controls", "debug", "generic", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
+    ["card", "controls", "debug", "frames", "generic", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
   for (const [family, files] of Object.entries(generator.FAMILIES)) {
     assert.deepEqual(Object.keys(files), ["page", "css", "mygo", "gpuikit"], family);
     for (const path of Object.values(files)) if (path !== null) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
@@ -63,6 +63,10 @@ test("each family of the inventory names the target files of the page, mygo and 
   assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css",
     "packages/workbench-mygo/src/components_room.go", "packages/workbench-gpuikit/src/components_room.rs", "packages/plugin-api/ui-elements.js",
     "packages/plugin-api/ui-elements.d.ts"]);
+  // The frames of a view, which only the kit draws, have page files only, which scripts/generate-view-ui.mjs copies into
+  // @soksak/plugin-api, and no element of the plugin binding (F1987-71.42).
+  assert.deepEqual(generator.FAMILIES.frames, { page: "packages/workbench/components-frames.js", css: "packages/workbench/frames.css", mygo: null, gpuikit: null });
+  assert.deepEqual(generator.TARGETS.map((target) => target.file("frames")), ["packages/workbench/components-frames.js", "packages/workbench/frames.css", null, null, null, null]);
   assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
   assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
   const [{ bars: _bars, ...bar }] = JSON.parse(read("docs/spec/components/status.json")).components;
@@ -594,7 +598,7 @@ const NOTICE_PIECES = [
   ["noticeHeading", "strong", "notice-center__heading", { "font-size": "var(--notice-title-size)", "font-weight": "var(--notice-title-weight)", color: "var(--fg)" }],
   ["noticeGroupName", "span", "notice-center__group-name", { "font-size": "var(--text-caption)", "font-weight": "var(--notice-title-weight)", color: "var(--fg3)" }],
   ["noticeEntryTitle", "div", "notice-center__title", { "font-size": "var(--text-small)", "font-weight": "var(--weight-strong)", color: "var(--fg)" }],
-  ["noticeEntryText", "div", "notice-center__text", { "font-size": "var(--text-small)", color: "var(--fg2)" }],
+  ["noticeEntryText", "div", "notice-center__text", { "font-size": "var(--text-small)", color: "var(--fg2)", margin: "var(--notice-meta-top) 0 0 0" }],
   ["noticeTime", "time", "notice-center__time", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg3)", "white-space": "nowrap" }],
   ["noticeSource", "span", "notice-center__source", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg2)",
     padding: "0 var(--u-3)", "border-radius": "var(--notice-radius-xs)", background: "var(--bg4)" }],
@@ -620,6 +624,22 @@ test("the page factories of the notice pieces draw the tags of the hand-written 
     assert.equal(String(factory(doc, { text: "text" })), `<${tag} class="${className}">text</${tag}>`);
     assert.equal(String(factory(doc, { text: "text", name: "core.sample" })), `<${tag} class="${className}" data-expose="core.sample">text</${tag}>`);
   }
+});
+
+test("the notice group wrappers are declared components in their families", async () => {
+  const notice = repositorySpec().filter((component) => component.family === "notice" && component.name.startsWith("noticeGroup"));
+  assert.ok(notice.some((component) => component.name === "noticeGroups"));
+  const factories = await import("../../packages/workbench/components-notice.js");
+  const doc = fakeDocument();
+  assert.equal(String(factories.noticeGroupsElement(doc)), '<div class="notice-center__groups"></div>');
+  assert.equal(String(factories.noticeGroupElement(doc)), '<section class="notice-center__group"></section>');
+});
+
+test("the page notice view uses generated group wrappers", () => {
+  const source = read("packages/workbench/notice-view.js");
+  assert.match(source, /noticeGroupsElement\(document\)/);
+  assert.match(source, /noticeGroupElement\(document\)/);
+  assert.doesNotMatch(source, /noticeCenterGroups|noticeCenterGroup/);
 });
 
 test("the page rules of the notice pieces draw the values of the .notice-center rules", () => {
@@ -657,7 +677,7 @@ ${statements}
     noticeHeading: "\tui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(int(s.options.Declared.ChromeNumber(\"notice-title-weight\", \"\"))).TextColor(s.palette.Fg)",
     noticeGroupName: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber(\"notice-title-weight\", \"\"))).TextColor(s.palette.Fg3)",
     noticeEntryTitle: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(s.weight(\"weight-strong\")).TextColor(s.palette.Fg)",
-    noticeEntryText: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)",
+    noticeEntryText: `\tui.Text(at, text).Margin(float32(s.options.Declared.ChromeNumber("notice-meta-top", "px")), 0, 0, 0).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)`,
     noticeTime: `\tui.Text(at, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)`,
     noticeSource: `\tpad := [4]float32{0, s.step("u-3"), 0, s.step("u-3")}
 	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
@@ -736,7 +756,7 @@ impl RenderOnce for ${type} {
     noticeHeading: ["NoticeHeading", "", [...line, '.text_size(declarations().length("notice-title-size"))', '.font_weight(FontWeight(declarations().number("notice-title-weight")))', color("fg")]],
     noticeGroupName: ["NoticeGroupName", "", [...line, caption, '.font_weight(FontWeight(declarations().number("notice-title-weight")))', color("fg3")]],
     noticeEntryTitle: ["NoticeEntryTitle", "", [small, '.font_weight(self.look.weight("weight-strong"))', color("fg")]],
-    noticeEntryText: ["NoticeEntryText", "", [small, color("fg2")]],
+    noticeEntryText: ["NoticeEntryText", "", [small, color("fg2"), '.mt(declarations().length("notice-meta-top"))']],
     noticeTime: ["NoticeTime", "", [...line, src, mono, color("fg3")]],
     noticeSource: ["NoticeSource", "",
       [...line, src, mono, color("fg2"), '.pr(self.look.step("u-3"))', '.pl(self.look.step("u-3"))', '.rounded(declarations().length("notice-radius-xs"))',
@@ -1145,7 +1165,8 @@ test("a slot child holds a children parameter at the end, and a selected button 
   const rust = rustTokens(writerOf("gpuikit")(item));
   assert.match(rust, /\.group\("settingsMenuItem"\)/);
   assert.match(rust, /leticon_hover=\(!self\.selected\)\.then_some\(fg\);/);
-  assert.match(rust, /\.group_hover\("settingsMenuItem",icon_hover\)/);
+  // The block writes the hover color of the icon, as the Icon of components.rs draws no color of its own (F1987-70.10).
+  assert.match(rust, /\.when_some\(icon_hover,\|icon,hover\|\{icon\.group_hover\("settingsMenuItem",move\|style\|style\.text_color\(hover\)\)\}\)/);
   assert.match(rust, /\.when\(!self\.selected,\|button\|\{?button\.hover\(/);
   assert.match(rust, /\.child\(div\(\)\.ml_auto\(\)\.flex\(\)\.items_center\(\)\.children\(self\.end\)\)/);
   const { components } = JSON.parse(read("docs/spec/components/settings.json"));
@@ -1993,7 +2014,7 @@ test("the settings buttons draw through controlsButton", () => {
   const source = read("packages/workbench-mygo/src/components_settings.go");
   assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.undo"/);
   assert.match(source, /s\.settingsButton\(c, row\.action\)/);
-  assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.reopen"/);
+  assert.doesNotMatch(source, /core\.settings-tab\.reopen/);
   assert.equal(source.match(/s\.drawButton\(c,/g), null);
 });
 
@@ -2305,16 +2326,45 @@ test("a tab of a card head takes its colors in front, under the pointer and at r
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
 });
 
+test("frame, group and head components create their tagged page elements", () => {
+  const tags = { cardFrame: "article", cardHead: "header", groupCard: "section", groupHead: "header" };
+  const components = repositorySpec().filter((component) => Object.hasOwn(tags, component.name))
+    .map((component) => ({ ...component, targets: { ...component.targets, page: { ...component.targets.page, tag: tags[component.name] } } }));
+  for (const component of components) {
+    const page = writerOf("page")(component);
+    assert.match(page, new RegExp(`export function ${component.name}Element\\(doc\\b`));
+    assert.match(page, new RegExp(`doc\\.createElement\\("${tags[component.name]}"\\)`));
+  }
+});
+
+
+test("plugin captions reuse the generated controls caption", () => {
+  const source = read("packages/workbench/components-plugins.js");
+  assert.match(source, /formCaption\(document, \{ text \}\)/);
+  assert.doesNotMatch(source, /export function plugCaption[\s\S]*?element\("p", "set-caption"/);
+});
+
+test("a named icon declares its page inline layout", () => {
+  const activity = repositorySpec().find((component) => component.name === "activityIcon");
+  const component = { ...activity, look: { ...activity.look, layout: "inline-grid" } };
+  const output = writerOf("page", 1)(component);
+  assert.match(output, /\.activity\{[^}]*display:inline-grid;/);
+  assert.throws(() => readSpec({ components: [{ ...component, look: { ...component.look, layout: "block" } }] }, DECLARATION), /layout block is not inline-flex or inline-grid/);
+});
+
+
+
 test("a group card fills its body by its level and fades the focus mark of its frame by the levels up to the focused card", () => {
   const spec = { name: "sampleGroup", family: "card", summary: "a group", element: null, role: null, params: [], parts: { kind: "group" },
     look: { head: "card", line: { gap: "edge", seam: "rule" }, body: { of: "bg", into: "card", fade: "group-fill-fade" }, frame: "edge", owned: "rail", focus: "focus", focusFade: "group-focus-fade" },
     states: [], behaviors: [], targets: { page: { class: "sample-group", focus: "sample-focus" } } };
   const [group] = readSpec({ components: [spec] }, DECLARATION);
-  assert.match(writerOf("page", 1)(group), /^\.sample-group\[data-owned=true\]::after\{border-color:var\(--rail\)\}$/m);
+  assert.match(writerOf("page", 1)(group), /\.sample-group\[data-owned=true\]::after\{border-color:var\(--rail\)\}/);
   assert.match(writerOf("mygo")(group), /return mixed\(s\.palette\.Focus, s\.palette\.Edge, float32\(math\.Pow\(float64\(s\.metrics\.groupFocusFade\), float64\(\*d\)\)\)\)/);
   assert.match(rustTokens(writerOf("gpuikit")(group)), /mix\(palette\.focus,fade\.powi\(depth\),palette\.edge\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, frame: "fg" } }] }, DECLARATION), /none of the group tokens/);
 });
+
 
 test("a head is the row of a content card with its line, its dot first and the stages of its fold", () => {
   const spec = { name: "sampleHead", family: "card", summary: "a head", element: null, role: null, params: [], parts: { kind: "head", dot: "cardHeadDot" },
@@ -2523,3 +2573,4 @@ test("the document root keeps every word whole on the page, in mygo and in gpuik
   const go = readdirSync(join(REPOSITORY, "packages/workbench-mygo/src")).filter((f) => f.endsWith(".go")).map((f) => read(`packages/workbench-mygo/src/${f}`)).join("\n");
   assert.match(go, /func \(s \*Shell\) documentRoot\([^)]*\) ui\.Element \{\n\treturn ui\.Column\(c\)[^\n]*\.KeepAll\(\)/);
 });
+

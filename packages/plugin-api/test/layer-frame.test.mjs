@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { installLayerFrame } from "../layer-frame.js";
 import { openView, turn } from "../testing.js";
-import { UI_STYLE } from "../ui.js";
+import { UI_STYLE, designIcon } from "../ui.js";
 
 const TAB = "tab-b";
 const ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
@@ -77,17 +77,20 @@ test("the view of a layer draws the head of the layer from core.layers and core.
   const { view, exposed, errors } = await open();
   const head = headOf(view);
   assert.ok(head, "the layer view has no head");
-  const chip = head.querySelector(".chip");
-  assert.ok(chip.querySelector(".grip"), "the chip has no grip");
-  assert.ok(chip.querySelector(".icon svg"), "the chip does not draw the icon of the plugin");
-  assert.equal(chip.querySelector(".title").textContent, "e2e-tester · 브라우저");
+  const chip = head.querySelector(".sok-layer__chip");
+  // The grip is the first child of the chip, the declared icon settings-grip (layerChip of docs/spec/components/frames.json).
+  const grip = view.window.document.createElement("span");
+  grip.innerHTML = designIcon("settings-grip");
+  assert.ok(chip.firstElementChild.isEqualNode(grip.firstElementChild), "the chip has no grip");
+  assert.ok(chip.querySelector(".sok-layer__icon svg"), "the chip does not draw the icon of the plugin");
+  assert.equal(chip.querySelector(".sok-layer__title").textContent, "e2e-tester · 브라우저");
   assert.equal(head.querySelector(".badge, .set-badge").textContent.trim(), "작업 중");
-  assert.ok(head.querySelector(".move"), "the head has no move area");
+  assert.ok(head.querySelector(".sok-layer__move"), "the head has no move area");
   const home = button(head, "카드로 돌려놓기");
   assert.ok(home, "a layer with a home card has no 카드로 돌려놓기");
   assert.equal(home.title, "작업 카드");
   assert.ok(button(head, "닫기") && button(head, "끄기"));
-  assert.equal(head.querySelectorAll(".edge").length, 8);
+  assert.equal(head.querySelectorAll(".sok-layer__edge").length, 8);
   for (const name of ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.layer.hide", "core.layer.off"]) {
     assert.ok(exposed.has(name), `${name} is not exposed`);
   }
@@ -99,10 +102,10 @@ test("the view of a layer draws the head of the layer from core.layers and core.
 
 test("the chip draws the declared activity dot before the title, or none without an activity", { timeout: 5000 }, async () => {
   const { view } = await open({ layers: [layer({ activity: "attention" })] });
-  const chip = headOf(view).querySelector(".chip");
+  const chip = headOf(view).querySelector(".sok-layer__chip");
   const dot = () => chip.querySelector(".set-activity-dot");
   assert.ok(dot(), "the chip has no activity dot");
-  assert.equal(dot().nextElementSibling, chip.querySelector(".title"), "the activity dot does not precede the title");
+  assert.equal(dot().nextElementSibling, chip.querySelector(".sok-layer__title"), "the activity dot does not precede the title");
   assert.equal(dot().dataset.activity, "attention");
 
   for (const [activity, token] of [["attention", "focus"], ["running", "rail"], ["failed", "fail"], ["idle", "muted"]]) {
@@ -149,7 +152,7 @@ test("a drag of the move area places the layer at the moved frame, one place at 
   const { view, ran } = await open({ commands: {
     "core.layer.place": (params) => { ran.push(["core.layer.place", params]); return new Promise((resolve) => { held.push(resolve); }); },
   } });
-  const move = headOf(view).querySelector(".move");
+  const move = headOf(view).querySelector(".sok-layer__move");
   pointer(view, move, "pointerdown", { screenX: 500, screenY: 300, clientX: 100, clientY: 10, button: 0 });
   pointer(view, move, "pointermove", { screenX: 510, screenY: 305 });
   pointer(view, move, "pointermove", { screenX: 520, screenY: 310 });
@@ -172,7 +175,7 @@ test("a drag of the move area places the layer at the moved frame, one place at 
 
 test("a drag of the west edge resizes the layer and keeps its east side, down to the least size", { timeout: 5000 }, async () => {
   const { view, ran } = await open();
-  const west = headOf(view).querySelector('.edge[data-edge="w"]');
+  const west = headOf(view).querySelector('.sok-layer__edge[data-edge="w"]');
   pointer(view, west, "pointerdown", { screenX: 400, screenY: 400, button: 0 });
   pointer(view, west, "pointermove", { screenX: 1000, screenY: 400 });
   pointer(view, west, "pointerup", { screenX: 1000, screenY: 400 });
@@ -184,7 +187,7 @@ test("a drag of the west edge resizes the layer and keeps its east side, down to
 
 test("a drag of the tab chip sends the window points of the drag and drops or cancels it", { timeout: 5000 }, async () => {
   const { view, ran } = await open();
-  const chip = headOf(view).querySelector(".chip");
+  const chip = headOf(view).querySelector(".sok-layer__chip");
   pointer(view, chip, "pointerdown", { screenX: 420, screenY: 215, clientX: 20, clientY: 15, button: 0 });
   pointer(view, chip, "pointermove", { screenX: 300, screenY: 100, clientX: -100, clientY: -100 });
   await turn();
@@ -225,9 +228,9 @@ test("the head leaves the document when the layer becomes a tab, and a tab that 
 
 test("a head without the icon start value draws the chip without an icon", { timeout: 5000 }, async () => {
   const { view } = await open({ startValues: start({ icon: null }) });
-  const chip = headOf(view).querySelector(".chip");
-  assert.equal(chip.querySelector(".icon"), null);
-  assert.equal(chip.querySelector(".title").textContent, "e2e-tester · 브라우저");
+  const chip = headOf(view).querySelector(".sok-layer__chip");
+  assert.equal(chip.querySelector(".sok-layer__icon"), null);
+  assert.equal(chip.querySelector(".sok-layer__title").textContent, "e2e-tester · 브라우저");
   await view.close();
 });
 
@@ -265,7 +268,7 @@ test("the shown overlay of the tab of a layer draws the head of the layer in its
   const { view, ran } = await open({ startValues: overlayStart, grid: overlayGrid(true) });
   const head = headOf(view);
   assert.ok(head, "the overlay that holds the seat of the layer draws no head");
-  assert.equal(head.querySelector(".chip .title").textContent, "e2e-tester · 브라우저");
+  assert.equal(head.querySelector(".sok-layer__chip .sok-layer__title").textContent, "e2e-tester · 브라우저");
   assert.deepEqual(toggles(head), [["LOG", "LOG", "true", "LOG 닫고 탭 보기"]]);
   await press(view, button(head, "닫기"));
   await press(view, head.querySelector('[data-expose="core.tab.overlay"]'));
@@ -274,5 +277,27 @@ test("the shown overlay of the tab of a layer draws the head of the layer in its
   await view.change.status("core.grid", overlayGrid(false));
   await view.settled();
   assert.equal(headOf(view), null);
+  await view.close();
+});
+
+// The head is layer-head-h high and as wide as the window with its padding inside, so the head and its parts are border boxes, as the
+// head of a modal is at least set-card-head-h high with its padding inside (layerHead and modalHead of docs/spec/components/frames.json).
+test("the heads of a layer and of a modal are border boxes, so their padding stays inside their size", async () => {
+  const { FRAMES_STYLE } = await import("../ui-frames-style.js");
+  for (const head of [".sok-layer__head", ".sok-modal__head"]) {
+    const rules = [...FRAMES_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)].filter((match) => match[1].split(",\n").includes(head));
+    assert.ok(rules.some((match) => /box-sizing: border-box;/.test(match[2])), `${head} is no border box`);
+  }
+});
+
+// Each style element that the frames add to the document of the view and to their shadow roots is the generated style sheet frameSheet
+// of docs/spec/components/frames.json, as topLayerSheet of the page is, so the kit creates no element of its own (F1987-71.44).
+test("every style element of the head of a layer is the style sheet frameSheet", { timeout: 5000 }, async () => {
+  const { view } = await open();
+  // The stylesheet of the kit, UI_STYLE, is the style element of createUi in a root without adopted style sheets, which ui.js adds.
+  const sheets = [...view.window.document.querySelectorAll("style"), ...headOf(view).querySelectorAll("style")].filter((sheet) => sheet.textContent !== UI_STYLE);
+  // The view bridge installs the head at its start and open() installs it once more, so the document holds a sheet of each.
+  assert.ok(sheets.length >= 2, `the head added ${sheets.length} style elements of its own`);
+  for (const sheet of sheets) assert.equal(sheet.className, "sok-frame-sheet", `a style element of class ${sheet.className}: ${sheet.textContent.slice(0, 80)}`);
   await view.close();
 });

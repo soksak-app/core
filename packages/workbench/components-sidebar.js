@@ -335,9 +335,9 @@ export function setHeader(name, item) {
 }
 
 // generated:begin sidebarWindow by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Creates the div of the frame of a window sidebar: a card at one side of the work area that holds the head row and the set, clipped to its rectangle, a group labelled by label in the document doc and returns it. */
+/** Creates the article of the frame of a window sidebar: a card at one side of the work area that holds the head row and the set, clipped to its rectangle, a group labelled by label in the document doc and returns it. */
 export function sidebarWindowElement(doc, { name, label = "" } = {}) {
-  return sidebarWindowApply(doc.createElement("div"), { name, label });
+  return sidebarWindowApply(doc.createElement("article"), { name, label });
 }
 
 /** Sets the class and the attributes of sidebarWindow on root, an element that the caller holds, and returns root. */
