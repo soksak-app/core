@@ -68,6 +68,11 @@ soksak-host-test-support = { workspace = true }
 soksak-host = { workspace = true, features = ["host-test"] }
 
 [[test]]
+name = "layer_status_cases_test"
+path = "tests/layer_status_cases_test.rs"
+harness = false
+
+[[test]]
 name = "layout_cases_test"
 path = "tests/layout_cases_test.rs"
 harness = false

@@ -48,6 +48,7 @@ pub mod home_folders;
 pub mod home_page;
 pub mod host_calls;
 pub mod keyboard;
+pub mod layer_status;
 pub mod layers;
 pub mod layout;
 pub mod layout_operations;

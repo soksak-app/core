@@ -811,6 +811,28 @@ impl Model {
         )
     }
 
+    /// folded_layers folds the layers of the shown space in the order of `core.layers` (Status bar).
+    pub fn folded_layers(&self) -> crate::layer_status::Folded {
+        let layers: Vec<_> = self.shown_layers().iter().map(|layer| crate::layer_status::FoldableLayer {
+            tab: layer.id().to_string(),
+            shown: layer.shown,
+            home: (!layer.home.is_empty()).then(|| layer.home.clone()),
+            activity: self.tab_activity_of(layer.id()).map(str::to_string),
+        }).collect();
+        crate::layer_status::fold_layers(&layers)
+    }
+
+    /// folded_layers applies the shared status-bar folding rule to the layers of the shown space.
+    pub fn folded_layers(&self) -> crate::layer_status::Folded {
+        let foldable: Vec<_> = self.shown_layers().iter().map(|layer| crate::layer_status::FoldableLayer {
+            tab: layer.id().to_string(),
+            shown: layer.shown,
+            home: (!layer.home.is_empty()).then(|| layer.home.clone()),
+            activity: self.tab_activity_of(layer.id()).map(str::to_string),
+        }).collect();
+        crate::layer_status::fold_layers(&foldable)
+    }
+
     /// is_layer returns whether the tab id is the tab of a layer of a project of the window.
     pub fn is_layer(&self, id: &str) -> bool {
         self.window_layers().iter().any(|layer| layer.id() == id)
