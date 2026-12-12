@@ -18052,6 +18052,15 @@ function goSpecCall(component) {
   // A field commits its draft by the keys and the blur of its text widget through the surface (docs/spec/spec-renderer.md#generic-kinds).
   // A field of a suggestion list shows the suggestions of its surface in it.
   if (component.parts.kind !== "field") return call;
+  // The text widget of a field carries the element name of its node in the element tree, as a press of the binder does, so the window
+  // snapshot lists it and reads its place (F2183): the field is created in the context of its name and its row item.
+  const named = call.replace(/^s\.([A-Za-z]+)\(c, /, (_, name) => `s.${name}(s.binder.Name(c, n.Expose, n.Item), `);
+  if (named === call) throw new Error(`${component.name}: the drawer of a field takes no context c first`);
+  return fieldDrawer(component, named);
+}
+
+/** The drawer of the field component around call, the creation of its text widget, which commits through the surface. */
+function fieldDrawer(component, call) {
   // A spin button also returns the step of its keys, which a spec node runs no command of, so the surface keeps its element only (F1987-7.83).
   // gofmt breaks the closure into its lines inside the drawer of the kind.
   if (component.role === "spinbutton") return `s.specField(c, n, func() ui.Element {\n\t\t\t// silent: a spec node runs no command of the step of the keys, so only the field is kept.\n\t\t\tfield, _ := ${call}\n\t\t\treturn field\n\t\t}(), ${component.parts.suggest === undefined ? "nil" : `s.${component.parts.suggest}`})`;

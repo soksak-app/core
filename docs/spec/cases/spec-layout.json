@@ -98,7 +98,7 @@
         "R12",
         "R14"
       ],
-      "why": "The composer of room.json: a Row of a TextArea and a Button in a foot Column. The TextArea fills the row; the Button keeps its content width at the end; one gap u-3 lies between them.",
+      "why": "The composer of room.json: a Row of a TextArea of 1 row and a Button in a foot Column. The TextArea fills the row and is its 1 line (set-text 12.5 at line-height 1.45, 18.125) plus its line padding u-3 above and below and its border bw, 32.125 high; the Button keeps its content width at the end; one gap u-3 lies between them.",
       "size": {
         "w": 400,
         "h": 300
@@ -155,7 +155,8 @@
             "key": "x",
             "plus": -6
           },
-          "bottom": 292
+          "bottom": 292,
+          "h": 32.125
         },
         "probe.send": {
           "right": 390
