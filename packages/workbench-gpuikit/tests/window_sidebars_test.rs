@@ -395,7 +395,7 @@ fn sidebars(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
 fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its_switch_hides_it() {
     let mut app = TestAppContext::single();
     let (model, _plugin_folder) = section_model();
-    let (binder, shell, cx, made) = open(&mut app, model, 1200.);
+    let (binder, shell, cx, _) = open(&mut app, model, 1200.);
     let surface = "s1/left/fixture-parts.marks";
     let mut reported = sidebars(&shell, cx);
     reported[0]
