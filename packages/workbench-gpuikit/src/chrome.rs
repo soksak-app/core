@@ -6,7 +6,10 @@ use serde_json::json;
 
 use crate::{
     components::project_tint,
-    components_bars::{HomeStatusBarValues, WorkStatusBarValues, WorkStatusLayer, home_status_bar, work_status_bar},
+    components_bars::{
+        HomeStatusBarValues, WorkStatusBarLayersItem, WorkStatusBarRoomsItem, WorkStatusBarValues,
+        home_status_bar, work_status_bar,
+    },
     components_cards::TabRenameField,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
@@ -240,11 +243,29 @@ pub fn status_bar_height(_: &Draw) -> Pixels {
     declarations().length("statusbar-h")
 }
 
-/// status_bar draws the status bar of the window, width by height, from the bars of statusBar in `docs/spec/components/status.json`
-/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)): on the project home the status line homeStatusBar with the counts
-/// of the projects and the plugins, the plugins once the window has read them; on the work screen the bar workStatusBar with the entry
-/// back to the project home, the project, the count of its cards, the theme and at the end the key hint of the settings, the key of
-/// `core.settings.open` in the key text of the platform, which is left out while that key is empty.
+/// status_layers returns the visible layer buttons and folded room counts in status-bar order.
+fn status_layers(model: &crate::shell::Model) -> (Vec<WorkStatusBarLayersItem>, Vec<WorkStatusBarRoomsItem>) {
+    let folded = model.folded_layers();
+    let shown = model.shown_layers();
+    let layers = folded.layers.iter().filter_map(|kept| shown.iter().find(|layer| layer.id() == kept.tab))
+        .map(|layer| {
+            // default: layer records without a plugin have no plugin id, icon, or fallback title.
+            let plugin = layer.tab["plugin"].as_str().unwrap_or_default();
+            let icon = model.plugins.iter().find(|loaded| loaded.id == plugin)
+                .and_then(|loaded| loaded.icon.as_deref()).map(crate::components::plugin_icon).unwrap_or_default(); // default: unloaded plugins and plugins without icons have an empty glyph.
+            WorkStatusBarLayersItem {
+                tab: layer.id().to_string().into(), plugin: plugin.to_string().into(),
+                title: model.labels.get(layer.id()).cloned().unwrap_or_default().into(), // default: a layer without a reported title shows no title text.
+                icon: icon.into(), activity: model.tab_activity_of(layer.id()).unwrap_or("").into(), shown: layer.shown, // default: no activity report means no activity mark.
+            }
+        }).collect();
+    let rooms = folded.rooms.iter().map(|room| WorkStatusBarRoomsItem {
+        room: room.room.clone().unwrap_or_default().into(), count: room.layers.len(), // default: a folded row without a room id has no room label.
+    }).collect();
+    (layers, rooms)
+}
+
+/// status_bar draws the work and home status rows from the generated status components.
 pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let model = draw.model;
     let look = draw.frame;
@@ -255,33 +276,17 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
         None => {
             let counts = model.plugin_counts().and_then(Result::ok);
             let values = HomeStatusBarValues {
-                projects: model.projects.len(),
-                open: model.open.len(),
-                enabled: counts.as_ref().map_or(0, |counts| counts.enabled),
-                installed: counts.as_ref().map_or(0, |counts| counts.installed),
-                plugins_read: counts.is_some(),
-                can_return: model.opened().is_some(),
+                projects: model.projects.len(), open: model.open.len(), enabled: counts.as_ref().map_or(0, |counts| counts.enabled),
+                installed: counts.as_ref().map_or(0, |counts| counts.installed), plugins_read: counts.is_some(), can_return: model.opened().is_some(),
             };
             home_status_bar(draw.binder, size, line, look, values, press)
         }
         Some(project) => {
+            let (layers, rooms) = status_layers(model);
             let values = WorkStatusBarValues {
-                project: project.title.clone().into(),
-                cards: crate::cards::card_count(project),
-                theme: draw.applied.theme.clone().into(),
-                mode: draw.applied.mode.clone().into(),
-                settings_key: shortcut_hint("core.settings.open").into(),
-                layers: model.shown_layers().into_iter().map(|layer| {
-                    let plugin = model.plugins.iter().find(|plugin| plugin.id == layer.tab["plugin"].as_str().unwrap_or_default()); // default: a tab without a plugin matches no loaded plugin.
-                    WorkStatusLayer {
-                        tab: layer.id().into(),
-                        plugin: layer.tab["plugin"].as_str().unwrap_or_default().into(), // default: a tab without a plugin has an empty plugin id.
-                        label: model.labels.get(layer.id()).cloned().unwrap_or_else(|| layer.tab["plugin"].as_str().unwrap_or_default().to_string()).into(), // default: before a title arrives, the chip uses the plugin id.
-                        activity: model.tab_activity_of(layer.id()).unwrap_or("").into(), // default: a tab without reported activity has an empty activity field.
-                        icon: plugin.and_then(|plugin| plugin.icon.as_deref()).map(crate::components::plugin_icon).map(Into::into),
-                        shown: layer.shown,
-                    }
-                }).collect(),
+                project: project.title.clone().into(), cards: crate::cards::card_count(project),
+                theme: draw.applied.theme.clone().into(), mode: draw.applied.mode.clone().into(),
+                settings_key: shortcut_hint("core.settings.open").into(), layers, rooms,
             };
             work_status_bar(draw.binder, size, line, look, values, press)
         }
