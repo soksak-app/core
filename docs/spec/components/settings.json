@@ -982,7 +982,7 @@
       "look": {
         "size": "set-text-help",
         "wrap": "anywhere",
-        "color": "fg3"
+        "color": "muted"
       },
       "states": [],
       "behaviors": [],

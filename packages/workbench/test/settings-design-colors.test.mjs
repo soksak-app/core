@@ -138,6 +138,10 @@ const RULES = [
   { css: ".set-choice__text", design: ".c-lab", inherit: true },
   { css: ".set-row__name", design: ".c-lab", inherit: true },
   { css: ".set-set", design: ".set-row" },
+  // A run of other rows of the Sets page stands in one card of the rail line, the design's .set-edit, with a rule between two rows
+  // (settingsSetRowsCard).
+  { css: ".set-set-rows", design: ".set-edit", only: ["border", "background"] },
+  { css: ".set-set-rows>*+*", design: ".c-row", only: ["border-top"] },
   { css: ".set-set.set-set--on", design: ".set-row.on" },
   { css: ".set-set__title", why: "the name of a set in fg, the text color of the design body that .set-n inherits" },
   { css: ".set-edit", design: ".set-edit" },
@@ -150,6 +154,7 @@ const RULES = [
   { css: ".set-browse-card__title", design: ".pl-browse b", inherit: true },
   { css: ".set-plugin-list>*+*", design: ".c-row", only: ["border-top"] },
   { css: ".set-plugin-meta", design: ".pl-meta" },
+  { css: ".set-plugin-row__operation", design: ".c-desc" },
   { css: ".set-need__name", design: ".pl-v" },
   { css: ".set-preview", design: ".c-pv" },
   { css: ".set-preview__card", design: ".card" },

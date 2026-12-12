@@ -4872,7 +4872,7 @@ impl RenderOnce for SettingsPluginPreviewRow {
 
 // generated:begin settingsPluginOperation by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginOperation is the wrapped operation caption of a plugin row in muted help size, showing text in the color fg3. It is no
+/// SettingsPluginOperation is the wrapped operation caption of a plugin row in muted help size, showing text in the color muted. It is no
 /// element.
 #[derive(IntoElement)]
 pub struct SettingsPluginOperation {
@@ -4894,7 +4894,7 @@ impl SettingsPluginOperation {
         div()
             .min_w_0()
             .text_size(declarations().length("set-text-help"))
-            .text_color(self.look.palette.fg3)
+            .text_color(self.look.palette.muted)
             .child(self.text)
     }
 }

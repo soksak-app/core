@@ -290,7 +290,7 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 
 /* The meta line of a plugin (.pl-meta): 11px mono in fg3, one line. */
 /* generated:begin settingsPluginOperation by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-plugin-row__operation{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--fg3)}
+.set-plugin-row__operation{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--muted)}
 /* generated:end settingsPluginOperation */
 /* generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-meta{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--set-plugin-meta-gap) 0 0 0;margin:0;color:var(--muted)}

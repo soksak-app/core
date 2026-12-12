@@ -1372,10 +1372,10 @@ func (s *Shell) settingsPluginPreviewRow(c *ui.Context, label string, lead, chil
 
 // generated:begin settingsPluginOperation by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsPluginOperation draws the wrapped operation caption of a plugin row in muted help size, showing text in the color fg3. It is no
+// settingsPluginOperation draws the wrapped operation caption of a plugin row in muted help size, showing text in the color muted. It is no
 // element.
 func (s *Shell) settingsPluginOperation(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg3).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPluginOperation
