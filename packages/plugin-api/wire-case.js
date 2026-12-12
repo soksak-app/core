@@ -264,7 +264,7 @@ export function createWire(name, kase, shape) {
     for (const event of events) {
       let found = false;
       while (!found && at.step < logCalls.length) {
-        const expected = steps[logCalls[at.step]].call[params]?.events ?? [];
+        const expected = steps[logCalls[at.step]].call[params]?.events ?? []; // default: a log call without events expects an empty event list.
         while (at.event < expected.length) {
           const trial = new Map(binding);
           const mismatch = difference("event", expected[at.event], event, trial);
@@ -732,7 +732,7 @@ export function createWire(name, kase, shape) {
         if (isLog) {
           logPlayed = logCalls.indexOf(played);
           // A step whose events the batch matched in part stays open for the next batch.
-          if (later.events && logEvent.step === logPlayed && logEvent.event < (steps[played].call[params]?.events ?? []).length) logPlayed -= 1;
+          if (later.events && logEvent.step === logPlayed && logEvent.event < (steps[played].call[params]?.events ?? []).length) logPlayed -= 1; // default: a log call without events has no remaining event slots.
         } else cursor = played;
       }
       for (const [variable, value] of binding) bound.set(variable, value);

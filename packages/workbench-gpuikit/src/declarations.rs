@@ -738,7 +738,7 @@ impl Declarations {
     /// the declarations hold no such token for, so a reader that falls back on a miss does not panic.
     pub fn chrome_number(&self, name: &str) -> Option<f32> {
         let text = self.chrome.get(name)?.as_str()?;
-        text.strip_suffix("px").unwrap_or(text).parse().ok()
+        text.strip_suffix("px").unwrap_or(text).parse().ok() // default: a token without px is unitless.
     }
 
     /// number returns the chrome token name as a number: a length in points without its unit `px`, or a plain number such as an

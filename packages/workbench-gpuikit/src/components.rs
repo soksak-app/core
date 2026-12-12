@@ -864,7 +864,7 @@ impl FontStack {
                 generic => (Some(generic.to_string()), None),
             };
             let name = match generic {
-                None => SharedString::from(named.unwrap_or_default()),
+                None => SharedString::from(named.unwrap_or_default()), // default: an absent parsed name is the empty family name.
                 Some(generic) => match declarations().generic_font(&generic) {
                     Some(declared) => {
                         let declared = SharedString::from(declared.to_string());
@@ -895,7 +895,7 @@ impl FontStack {
     /// which falls back to system-ui.
     pub fn declared(stack: &str) -> Self {
         // A stack that names no family draws the generic system-ui and queues its error once.
-        Self::read(stack).unwrap_or_else(|error| {
+        Self::read(stack).unwrap_or_else(|error| { // default: report an invalid declared stack and use the system-ui generic.
             draw_error(format!("workbench.json: {error}"));
             // invariant: system-ui is a generic family that read takes.
             Self::read("system-ui").expect("system-ui is a generic family")

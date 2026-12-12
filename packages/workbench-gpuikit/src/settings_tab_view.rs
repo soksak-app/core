@@ -51,6 +51,7 @@ use crate::{
 pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
+        // default: report an invalid theme and render the built-in settings style.
         .unwrap_or_else(|error| {
             crate::components::draw_error(format!("the settings pane: {error}"));
             let fallback = crate::shell::default_look();
@@ -715,7 +716,7 @@ fn page_section(
             &applied.font,
             applied.size,
         )
-        .unwrap_or_else(|error| {
+        .unwrap_or_else(|error| { // default: report an invalid preview look and render the built-in preview.
             crate::components::draw_error(format!("the look preview: {error}"));
             let d = crate::shell::default_look();
             // invariant: the built-in default look, whose preview a test draws.
@@ -2464,7 +2465,7 @@ fn provided<'a>(
         .label(format!("{id} API 키"))
         .on_submit(Rc::new(move |_, window, cx| submit(window, cx)))
         .into_any_element();
-    let rows = row["models"].as_array().cloned().unwrap_or_default();
+    let rows = row["models"].as_array().cloned().unwrap_or_default(); // default: valid account records without models have no mapping rows.
     let models = rows
         .iter()
         .enumerate()
@@ -2480,8 +2481,8 @@ fn provided<'a>(
                 let (kept_alias, kept_model) = (alias, model);
                 Rc::new(move |typed: SharedString, _: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
                     let mut params = own.clone();
-                    params["alias"] = json!(kept_alias.clone().unwrap_or_else(|| typed.to_string()));
-                    params["model"] = json!(kept_model.clone().unwrap_or_else(|| typed.to_string()));
+                    params["alias"] = json!(kept_alias.clone().unwrap_or_else(|| typed.to_string())); // default: preserve the other field, or use the typed alias.
+                    params["model"] = json!(kept_model.clone().unwrap_or_else(|| typed.to_string())); // default: preserve the other field, or use the typed model.
                     let ran = shell.update(cx, |shell, cx| {
                         shell.perform("core.accounts.model-set", &params, cx);
                         cx.notify();

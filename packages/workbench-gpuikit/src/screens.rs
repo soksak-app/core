@@ -560,6 +560,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
 /// and the state button of a state file ([debug view](../../../docs/spec/debug.md)).
 pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let style = DebugStyle::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
+        // default: report an invalid theme and render the built-in debug style.
         .unwrap_or_else(|error| {
             crate::components::draw_error(format!("the debug view: {error}"));
             let d = crate::shell::default_look();

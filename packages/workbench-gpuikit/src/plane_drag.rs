@@ -238,7 +238,7 @@ impl Model {
         // Only a press that moved is a drag of a tab, and it releases the fullscreen card, since the drop zones are the cards of the
         // ordinary layout ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
         if !dragging.moved {
-            let (fx, fy) = dragging.from.unwrap_or((x, y));
+            let (fx, fy) = dragging.from.unwrap_or((x, y)); // default: without a recorded press, the first observed point starts the drag.
             if (x - fx).hypot(y - fy) <= TAB_DRAG_THRESHOLD {
                 return Ok(());
             }

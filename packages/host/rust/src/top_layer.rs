@@ -31,12 +31,14 @@ impl TopLayerItem {
     /// takes_input tells whether the input area of the item is its shape.
     pub fn takes_input(&self) -> bool {
         // default: an item without input takes input, as every item did before items of no input.
+        // default: old layout statuses omit input and their items remain interactive.
         self.input.unwrap_or(true)
     }
 }
 
 /// takes_input_field tells whether the field input of an item leaves the item taking input, which the status does not write.
 fn takes_input_field(input: &Option<bool>) -> bool {
+    // default: an omitted status field preserves the historical interactive behavior.
     input.unwrap_or(true)
 }
 

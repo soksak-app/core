@@ -2511,7 +2511,7 @@ fn press_key(draw: &Draw) -> impl Fn(&Keystroke, bool, &mut Window, &mut App) ->
             cx.notify();
             true
         });
-        ran.unwrap_or_else(|error| {
+        ran.unwrap_or_else(|error| { // default: report a dropped shell and ignore the late event.
             shell_gone(format!("the shell of the drawn window is gone: {error}"));
             false
         })
@@ -12715,8 +12715,8 @@ pub fn shell_gone(text: String) {
 /// stored settings give none.
 pub fn default_look() -> Applied {
     let d = declarations();
-    let text = |key: &str, fallback: &str| d.default(key).as_str().unwrap_or(fallback).to_string();
-    let number = |key: &str, fallback: f64| d.default(key).as_f64().unwrap_or(fallback) as f32;
+    let text = |key: &str, fallback: &str| d.default(key).as_str().unwrap_or(fallback).to_string(); // default: use the supplied built-in text if absent or malformed.
+    let number = |key: &str, fallback: f64| d.default(key).as_f64().unwrap_or(fallback) as f32; // default: use the supplied built-in number if absent or malformed.
     Applied {
         theme: text("theme", "midnight"),
         mode: "dark".to_string(),

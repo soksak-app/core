@@ -272,12 +272,12 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                 mode: draw.applied.mode.clone().into(),
                 settings_key: shortcut_hint("core.settings.open").into(),
                 layers: model.shown_layers().into_iter().map(|layer| {
-                    let plugin = model.plugins.iter().find(|plugin| plugin.id == layer.tab["plugin"].as_str().unwrap_or_default());
+                    let plugin = model.plugins.iter().find(|plugin| plugin.id == layer.tab["plugin"].as_str().unwrap_or_default()); // default: a tab without a plugin matches no loaded plugin.
                     WorkStatusLayer {
                         tab: layer.id().into(),
-                        plugin: layer.tab["plugin"].as_str().unwrap_or_default().into(),
-                        label: model.labels.get(layer.id()).cloned().unwrap_or_else(|| layer.tab["plugin"].as_str().unwrap_or_default().to_string()).into(),
-                        activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
+                        plugin: layer.tab["plugin"].as_str().unwrap_or_default().into(), // default: a tab without a plugin has an empty plugin id.
+                        label: model.labels.get(layer.id()).cloned().unwrap_or_else(|| layer.tab["plugin"].as_str().unwrap_or_default().to_string()).into(), // default: before a title arrives, the chip uses the plugin id.
+                        activity: model.tab_activity_of(layer.id()).unwrap_or("").into(), // default: a tab without reported activity has an empty activity field.
                         icon: plugin.and_then(|plugin| plugin.icon.as_deref()).map(crate::components::plugin_icon).map(Into::into),
                         shown: layer.shown,
                     }

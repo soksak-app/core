@@ -725,7 +725,7 @@ export class SpecSurface {
       if (!isObject(node)) return;
       if (typeof node.expose === "string" && node.expose !== "") {
         names.add(node.expose);
-        for (const suffix of generatedSpecParts[node.kind] ?? []) {
+        for (const suffix of generatedSpecParts[node.kind] ?? []) { // default: kinds without named generated parts add no derived names.
           if (suffix === "suggest" && node.suggest === undefined) continue;
           names.add(`${node.expose}.${suffix}`);
         }

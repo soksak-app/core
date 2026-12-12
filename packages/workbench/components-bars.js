@@ -192,10 +192,10 @@ export function drawLayerStatusIcons(root, layers, bind) {
   for (const layer of layers) {
     const button = statusLayerIconElement(root.ownerDocument, {
       name: "core.statusbar.layer",
-      label: layer.title ?? layer.plugin,
+      label: layer.title ?? layer.plugin, // default: until a title arrives, the chip uses its plugin id.
       icon: "",
       item: layer.tab,
-      activity: layer.activity ?? "idle",
+      activity: layer.activity ?? "idle", // default: a layer without reported activity is idle.
       pressed: layer.shown,
     });
     button.dataset.layerStatusItem = layer.tab;
@@ -204,7 +204,7 @@ export function drawLayerStatusIcons(root, layers, bind) {
     // default: a layer whose plugin declares no icon draws an empty glyph.
     glyph.innerHTML = layer.icon ?? "";
     const title = button.querySelector(".statusbar__layer__label");
-    drawActivity(button, title, layer.activity ?? null, "core.activity.layer");
+    drawActivity(button, title, layer.activity ?? null, "core.activity.layer"); // default: no reported activity has no activity icon.
     button.setAttribute("aria-label", layer.activity ? `${declaration.activities[layer.activity]} ${title.textContent}` : title.textContent);
     bind(button, layer.shown ? "core.layer.hide" : "core.layer.show", { tab: layer.tab });
     root.insertBefore(button, spacer);

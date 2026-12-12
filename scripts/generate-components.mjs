@@ -18025,6 +18025,8 @@ export function rustSpecArg(component, name, type) {
   if (name === "id" && component.parts.kind === "rich") return "n.path.clone()";
   if (type === "impl Into<SharedString>" && component.parts.kind === "field" && rustCamel(name) === component.parts.value) return "n.draft.clone()";
   if (type === "impl Into<SharedString>") {
+    // An optional element name is absent as None, not an empty string; its caller decides whether to add the named builder.
+    if (rustCamel(name) === ownElement(component) && specParam(component, rustCamel(name))?.optional === true) return "spec_own(n).unwrap_or_default()";
     // An item is the key of the row of the node, whatever its parameter is named, as the page reads it (F1987-27.68).
     if (name === "item" || specParam(component, rustCamel(name))?.kind === "item") return "n.item.clone()";
     if (rustCamel(name) === ownElement(component)) {
@@ -18486,6 +18488,9 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     const node = /\bn\b/.test(call) ? "n" : "_n";
     // A drawer of a field reads the window and the app, which keep the input state of the field.
     const [window, cx] = call.includes("window, cx") ? ["window", "cx"] : ["_window", "_cx"];
+    // The Rust drawer represents an absent optional element name by an empty string at the component constructor.
+    const optionalOwn = specParam(component, ownElement(component))?.optional === true;
+    if (optionalOwn) rustLines.push(`    // default: a component with no optional element name is constructed with an empty name.`);
     rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}SpecDrawer::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) });`);
   }
   rustLines.push("    kinds", "}", "", ...specPartsLines(drawn, "gpuikit"),

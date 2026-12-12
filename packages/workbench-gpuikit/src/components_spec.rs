@@ -345,8 +345,8 @@ pub fn spec_textarea(
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<TextareaState> {
-    let rows = spec_count(n, rows).unwrap_or(1).max(1) as usize;
-    let most = (spec_count(n, most).unwrap_or(0) as usize).max(rows);
+    let rows = spec_count(n, rows).unwrap_or(1).max(1) as usize; // default: absent or invalid rows use the one-row minimum.
+    let most = (spec_count(n, most).unwrap_or(0) as usize).max(rows); // default: absent or invalid most uses the initial row count.
     spec_input_of(
         press,
         n,

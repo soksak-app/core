@@ -1322,7 +1322,7 @@ impl Model {
         let reasons = self.memory_reasons(tab)?;
         let held = self.held_tabs().into_iter().find(|held| held["id"] == tab)
             .ok_or_else(|| format!("tab {tab} is no tab of window {}", self.window))?;
-        let plugin = held["plugin"].as_str().unwrap_or_default();
+        let plugin = held["plugin"].as_str().unwrap_or_default(); // default: a tab without a plugin has no loaded layer presentation.
         let presents_layer = self.plugins.iter().any(|loaded| loaded.id == plugin
             && loaded.presentations.iter().any(|presentation| presentation == "layer"));
         let can_keep = !reasons.iter().any(|reason| NEVER.contains(reason));

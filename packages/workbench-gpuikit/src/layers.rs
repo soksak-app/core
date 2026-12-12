@@ -594,7 +594,7 @@ impl Model {
     pub fn layer_drop_drawing(&self) -> Option<LayerDropDrawing> {
         let drag = self.layer_drag.as_ref()?;
         let layer = self.shown_layer(&drag.tab).ok()?;
-        let title = self.labels.get(layer.id()).cloned().unwrap_or_else(|| {
+        let title = self.labels.get(layer.id()).cloned().unwrap_or_else(|| { // default: before a title arrives, use the tab plugin id.
             // default: a tab record without a plugin is named by the empty text, as the chip names it.
             layer.tab["plugin"].as_str().unwrap_or_default().to_string()
         });

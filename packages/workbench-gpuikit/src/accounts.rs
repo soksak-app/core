@@ -197,7 +197,7 @@ pub fn model_errors(models: &[Value], interface: &str) -> Vec<Option<&'static st
         .map(|row| {
             // default: rows passed the record check, which requires two texts.
             let alias = row["alias"].as_str().unwrap_or_default();
-            let model = row["model"].as_str().unwrap_or_default();
+            let model = row["model"].as_str().unwrap_or_default(); // default: invalid model text is reported below as an empty model.
             let error = if alias.is_empty() {
                 Some(MODEL_ALIAS_EMPTY)
             } else if seen.contains(&alias) {
@@ -515,7 +515,7 @@ impl Model {
         let provider = self
             .account_plugin(plugin)
             .ok()
-            .and_then(|declared| declared.provider(record["kind"].as_str().unwrap_or_default()).cloned());
+            .and_then(|declared| declared.provider(record["kind"].as_str().unwrap_or_default()).cloned()); // default: records are validated against declared kinds and providers.
         let (key_state, models) = match &provider {
             None => (Value::Null, Value::Null),
             Some(provider) => {
@@ -1099,7 +1099,7 @@ pub fn usage_line(usage: &Value, zone: &jiff::tz::TimeZone) -> String {
     // default: a usage entry passed read_status, whose label is a text.
     let mut line = format!(
         "{} {}%",
-        usage["label"].as_str().unwrap_or_default(),
+        usage["label"].as_str().unwrap_or_default(), // default: read_status validates usage labels as text before formatting.
         usage["used"]
     );
     if let Some(resets) = usage["resets"].as_str() {

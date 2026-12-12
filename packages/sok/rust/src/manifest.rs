@@ -1212,7 +1212,7 @@ fn check_provider_models(at: &str, interface_kind: &str, raw: &Value) -> Result<
         if let Some(reason) = reason {
             return Err(format!("{at} models row {}: {reason}", index + 1));
         }
-        seen.insert(alias.unwrap_or_default().to_string());
+        seen.insert(alias.unwrap_or_default().to_string()); // default: validation above guarantees a nonempty text alias.
     }
     Ok(())
 }
@@ -1260,7 +1260,7 @@ fn check_account_providers(at: &str, raw: &Value, kinds: &BTreeSet<String>) -> R
             let Some(address) = base.strip_prefix("https://").or_else(|| base.strip_prefix("http://")) else {
                 return false;
             };
-            let (host, path) = address.split_once('/').unwrap_or((address, ""));
+            let (host, path) = address.split_once('/').unwrap_or((address, "")); // default: an address without a slash has an empty path.
             !host.is_empty()
                 && !host.chars().any(char::is_whitespace)
                 && !path.chars().any(char::is_whitespace)
@@ -1270,7 +1270,7 @@ fn check_account_providers(at: &str, raw: &Value, kinds: &BTreeSet<String>) -> R
             return Err(format!("{at} provider {id} base must be an http or https address without a trailing slash"));
         }
         if let Some(models) = provider.get("models") {
-            check_provider_models(&format!("{at} provider {id}"), interface_kind.unwrap_or_default(), models)?;
+            check_provider_models(&format!("{at} provider {id}"), interface_kind.unwrap_or_default(), models)?; // default: interface_kind passed the declared-kind check above.
         }
     }
     Ok(())

@@ -22,7 +22,7 @@ export function tabFilesCore() {
     /** The removals of the listed surfaces that are a dropped tab or a tab overlay of one. */
     dropped: (listed, tabs) => {
       const gone = new Set(tabs);
-      return listed.filter((surface) => gone.has(surface) || overlayOfOne(surface, gone)).map((surface) => ({ type: "remove", surface }));
+      return listed.filter((surface) => gone.has(surface) || overlayOfOne(surface, gone)).map((surface) => ({ type: "remove", surface })); // default: folders unrelated to dropped tabs remain stored.
     },
     /** The removals of the listed surfaces that kept(id) does not keep, each after its orphan event. */
     reconcile: (listed, kept) => listed.filter((surface) => !kept(surface)).flatMap((surface) => [

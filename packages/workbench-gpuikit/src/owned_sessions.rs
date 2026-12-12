@@ -606,7 +606,7 @@ impl Model {
                         .iter()
                         .find(|record| record["id"] == account.as_str())
                         .ok_or_else(|| format!("account {account} is not defined"))?;
-                    let kind = record["kind"].as_str().unwrap_or_default();
+                    let kind = record["kind"].as_str().unwrap_or_default(); // default: account_records validates kind as text.
                     if self.account_plugin(&owner)?.provider(kind).is_none() {
                         return Err(format!("account {account} has no key, it logs in"));
                     }

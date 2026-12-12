@@ -4613,10 +4613,10 @@ export function dragLayer({ tab: id, x, y, phase }) {
   // The drop target is the whole card that the tab joins: the drop preview below the surfaces, which core.drag reports, and the dashed
   // target with its label and the chip ghost at the point, which the top layer draws above them (F1982-3).
   const rect = card === null ? null : tree.rect(card);
-  drawDrop(rect ?? undefined);
+  drawDrop(rect ?? undefined); // default: no target rectangle means no drop preview bounds.
   // The ghost copies the chip, which names the tab by its plugin before the tab reports a title (docs/spec/plugins.md#layers).
   const layer = layerOf(id);
-  drawLayerDrop(rect, { x, y, title: tabLabel(id) ?? layer.tab.plugin });
+  drawLayerDrop(rect, { x, y, title: tabLabel(id) ?? layer.tab.plugin }); // default: until a title arrives, use the plugin id.
   dragChanged();
   return { tab: id, card };
 }

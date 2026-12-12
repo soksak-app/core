@@ -143,7 +143,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   function records(plugin) {
     const { accounts } = declared(plugin);
     const stored = data(plugin).get("accounts");
-    const reason = recordsReason(stored, accounts.kinds, accounts.providers ?? []);
+    const reason = recordsReason(stored, accounts.kinds, accounts.providers ?? []); // default: declarations without providers expose no custom providers.
     if (reason !== null) throw new Error(`plugin ${plugin} data accounts: ${reason}`);
     return stored;
   }
@@ -429,13 +429,13 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
       const { login: now, source, until, usage } = state.get(record.id) ?? { login: null, source: null, until: null, usage: [] };
       const provider = providerOf(plugin, record);
       // An account of a kind has no key and no mapping; a provider account has no key state before its first read.
-      const key = provider === null ? null : held.get(record.id) ?? null;
+      const key = provider === null ? null : held.get(record.id) ?? null; // default: provider key state is unknown until the keychain read completes.
       const rows = provider === null ? null : record.models;
       const rowErrors = rows === null ? [] : modelErrors(rows, provider.interface);
       const models = rows === null ? null : rows.map((row, index) => ({ ...row, error: rowErrors[index] }));
       // default: an account without a recorded error has no error.
       return { id: record.id, kind: record.kind, provider: provider?.id ?? null, key, models, login: now, source, until, usage,
-        running: running.has(record.id), error: errors.get(record.id) ?? null };
+        running: running.has(record.id), error: errors.get(record.id) ?? null }; // default: an account without a recorded status error has none.
     });
   }
 
