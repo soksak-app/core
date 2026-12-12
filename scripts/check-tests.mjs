@@ -545,6 +545,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2174-2",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/chrome.rs", symbol: "    let mut tabs = ProjectTabs::new(screen == Screen::Home, look);" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn project_tint(record: &Value) -> Option<Rgba> {" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) cardTabRow(c *ui.Context, spaced bool, children func()) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-components.test.mjs", id: "the gpuikit and mygo workbenches draw every element through a component of the component set (F2174-2)" },
+    ],
+    expected: "node scripts/check-components.mjs reports no finding in packages/workbench-gpuikit and packages/workbench-mygo: each page names only the items of its page allowlist and composes components.",
+    levels: ["unit"],
+  },
+  {
     id: "F2172",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function specParts(components) {" },

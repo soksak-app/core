@@ -182,6 +182,12 @@ test("the debug screen, the error screen, the debug view and their components dr
   assert.deepEqual(findings.filter(({ file }) => debugAndErrorFiles.includes(file)).map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
 
+test("the gpuikit and mygo workbenches draw every element through a component of the component set (F2174-2)", () => {
+  const { findings } = auditRepository();
+  const native = ["packages/workbench-gpuikit/", "packages/workbench-mygo/"];
+  assert.deepEqual(findings.filter(({ file }) => native.some((root) => file.startsWith(root))).map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
+});
+
 test("a mygo component file, named components_<name>.go, draws its objects without a finding, and any other mygo file does not", () => {
   const draw = ["package src", "", "import \"github.com/egoist/mygo/ui\"", "", "func drawThing(c *ui.Context, paint func(*ui.Painter)) {", "\tui.Row(c).Children(func() {})", "}"];
   assert.deepEqual(goFindings("packages/workbench-mygo/src/components_debug.go", draw), []);
