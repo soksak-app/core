@@ -14,7 +14,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isProgram } from "./program.mjs";
 import { applicationExecutables, systemCommand } from "./platform/platform.js";
-import { PAGE_HOST, TOLERANCE_PT, rectBox, run, sameText, settled, sokOf, textKey } from "./measure-room-hosts.mjs";
+import { PAGE_HOST, TOLERANCE_PT, rectBox, run, settled, sokOf, textKey } from "./measure-room-hosts.mjs";
 
 export const COLOR_TOLERANCE = 2;
 export const CAUSES = ["position/size", "font/metric", "color/token", "missing/extra", "rendering"];
@@ -79,11 +79,22 @@ const overlapShare = (a, b) => {
 };
 
 const lettersOf = (key) => key.slice("text: ".length).split(" #")[0];
+export const PAIR_DISTANCE_PT = 48;
+
+/** Whether two text keys are one text read with one letter changed, inserted or dropped, for keys of at least 3 letters. */
+function oneLetterApart(a, b) {
+  const x = [...a], y = [...b];
+  if (Math.min(x.length, y.length) < 3 || Math.abs(x.length - y.length) > 1) return false;
+  if (x.length === y.length) return x.filter((c, i) => c !== y[i]).length <= 1;
+  const [long, short] = x.length > y.length ? [x, y] : [y, x];
+  for (let i = 0; i < long.length; i += 1) if ([...long.slice(0, i), ...long.slice(i + 1)].join("") === short.join("")) return true;
+  return false;
+}
 const centerGap = (a, b) => Math.hypot(a.x + a.w / 2 - (b.x + b.w / 2), a.y + a.h / 2 - (b.y + b.h / 2));
 
 /**
- * The rows of a host with each text row keyed by the reference text that it is: the pairs of the same letters (or sameText, one
- * letter off) are taken nearest first by the distance of their centers, so a misread occurrence does not shift the numbers of the
+ * The rows of a host with each text row keyed by the reference text that it is: the pairs of the same letters (or one letter
+ * changed, inserted or dropped) within PAIR_DISTANCE_PT of each other are taken nearest first by the distance of their centers, so a misread occurrence does not shift the numbers of the
  * others; a host text left over takes the key of the reference text left over whose recognized box it overlaps by more than half of
  * the smaller box, so a label read with a mark or a neighbouring glyph stays one row. A host text paired with neither keeps its
  * letters with its own number after the reference keys.
@@ -96,7 +107,8 @@ function placePairs(rows, referenceRows) {
   for (const own of texts) {
     for (const base of references) {
       const a = lettersOf(own.key), b = lettersOf(base.key);
-      if (a === b || sameText(a, b)) pairs.push({ own, base, gap: centerGap(placeOf(own), placeOf(base)) + (a === b ? 0 : 0.01) });
+      const gap = centerGap(placeOf(own), placeOf(base));
+      if (gap <= PAIR_DISTANCE_PT && (a === b || oneLetterApart(a, b))) pairs.push({ own, base, gap: gap + (a === b ? 0 : 0.01) });
     }
   }
   pairs.sort((x, y) => x.gap - y.gap);
@@ -114,13 +126,14 @@ function placePairs(rows, referenceRows) {
     if (best) { keyOf.set(own, best.key); used.add(best.key); }
   }
   const counts = new Map();
+  const taken = new Set([...used, ...referenceRows.map((row) => row.key)]);
   return rows.map((row) => {
     if (row.kind !== "text") return row;
     if (keyOf.has(row)) return { ...row, key: keyOf.get(row) };
     const letters = lettersOf(row.key);
     let n = counts.get(letters) ?? 1, key;
-    do { key = n === 1 ? `text: ${letters}` : `text: ${letters} #${n}`; n += 1; } while (used.has(key));
-    counts.set(letters, n); used.add(key);
+    do { key = n === 1 ? `text: ${letters}` : `text: ${letters} #${n}`; n += 1; } while (taken.has(key));
+    counts.set(letters, n); taken.add(key);
     return { ...row, key };
   });
 }
