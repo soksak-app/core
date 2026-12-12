@@ -23,7 +23,7 @@ use gpui_kit::{
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
-    components::{Look, Palette},
+    components::{Look, Palette, read_font_families},
     components_activity::activity_mark,
     components_binder::Root,
     components_cards::{
@@ -134,6 +134,8 @@ impl Render for Card {
 fn draw() -> Vec<Element> {
     let binder = Rc::new(Binder::default());
     let mut app = TestAppContext::single();
+    // The components draw the declared font stacks, which the families of the text system of this thread resolve.
+    app.update(|cx| read_font_families(cx));
     let (_, cx) = app.add_window_view(|_, _| Card {
         binder: binder.clone(),
     });
