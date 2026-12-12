@@ -580,23 +580,25 @@ fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppCon
                 .into_any_element(),
         ]
     });
-    rest(cx, point(px(30.), px(10.)));
-    let sizes = cx.update(|window, cx| {
+    let at = point(px(30.), px(10.));
+    rest(cx, at);
+    let boxes = cx.update(|window, cx| {
         test_support::begin_frame(window);
         window.refresh();
         window.draw(cx).clear(cx);
         test_support::texts(window)
             .into_iter()
             .filter(|snapshot| snapshot.text() == "first line\nsecond line")
-            .map(|snapshot| snapshot.bounds().size.height)
+            .map(|snapshot| (snapshot.bounds().origin, snapshot.bounds().size.height))
             .collect::<Vec<_>>()
     });
+    // The text is the child of TooltipFrame of menu.json (F1987-70.10): its box holds the two lines, and the border bw and the
+    // padding u-4 at the sides and u-2 above put it inside the frame.
     let d = declarations();
     let line = f32::from(look.text("text-small-at-base")) * d.number("line-height-tight");
-    let frame = 2. * f32::from(look.palette.bw) + 2. * f32::from(d.length("u-2"));
     assert_eq!(
-        sizes,
-        [px(frame + 2. * line)],
+        boxes,
+        [(tooltip_place::text_at(at, &look), px(2. * line))],
         "the tooltip holds two lines of text inside its padding and border"
     );
 }
