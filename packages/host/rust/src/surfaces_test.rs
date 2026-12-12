@@ -113,7 +113,7 @@ fn a_view_without_start_keeps_the_values_that_the_host_holds() {
     let resolved = spec_surface.resolve().expect("spec surface resolves");
     assert_eq!(
         view_start_of(&ViewLifecycle::default(), &resolved.surfaces[0]),
-        Ok(Some(Arc::new(ViewStart::default()))),
+        Ok(Arc::new(ViewStart::default())),
         "a spec surface has no view start requirement and resolves to no start"
     );
     let unresolved: SyncRequest = serde_json::from_str(
