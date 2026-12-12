@@ -83,3 +83,64 @@ export function presenceDifferences(byApp) {
   }
   return differences;
 }
+
+/**
+ * How far, in CSS pixels, the width or the height of one element may differ between two hosts that draw the same text in the same
+ * declared typography. Each engine places glyphs on its own subpixel grid: WebKit lays out in 1/64 px units and rounds a text run
+ * to them, CoreText and the gpuikit text system round glyph origins to device pixels, half a CSS pixel on a 2x display, so the box
+ * of one run may differ by up to one device pixel at each of its two edges, 1 CSS px in all. A difference above that is not
+ * rounding but another font, size, weight or padding, as the gpuikit status bar items that measured 36 against 32.6 (F2166).
+ */
+export const SIZE_TOLERANCE = 1;
+
+/** The group key of an owner of a snapshot: a surface by its plugin and kind, whose identifier differs per host, else the owner. */
+function ownerOf(group) {
+  return group.owner === "surface" ? `${group.plugin}/${group.kind}` : group.owner;
+}
+
+/**
+ * The drawn size of each element of an exposure.snapshot reply whose text is not empty, `{key: {name, text, nth, width, height}}`.
+ * The text of an item is the text that the host reports for it (docs/spec/exposure.md, exposure.snapshot), so two hosts that report
+ * the same text show the same content; an element without text, such as an icon, shows nothing that the text compares, and is left
+ * out. The key holds the owner, the name, the text and the rank of that text among the items of the name with the same text, so
+ * the second "a" of a name is compared with the second "a" of the other host.
+ */
+export function sizesOf(snapshot) {
+  const sizes = {};
+  for (const group of snapshot.groups ?? []) {
+    for (const entry of group.element ?? []) {
+      const seen = new Map();
+      for (const item of entry.items ?? []) {
+        if (typeof item.text !== "string" || item.text === "") continue;
+        const nth = (seen.get(item.text) ?? 0) + 1;
+        seen.set(item.text, nth);
+        sizes[JSON.stringify([ownerOf(group), entry.name, item.text, nth])] = {
+          name: entry.name, text: item.text, nth, width: item.rect.width, height: item.rect.height,
+        };
+      }
+    }
+  }
+  return sizes;
+}
+
+/**
+ * The elements of byApp, which maps each application to its sizesOf, that every application draws with the same text and whose
+ * width or height differs between two applications by more than SIZE_TOLERANCE. An element that one application does not draw or
+ * shows with another text, such as a path that holds the instance name, is not compared: presenceDifferences reports what is not
+ * drawn. Each line gives the width and the height on every application in the order of byApp.
+ */
+export function sizeDifferences(byApp) {
+  const apps = Object.keys(byApp);
+  if (apps.length < 2) return [];
+  const keys = Object.keys(byApp[apps[0]]).filter((key) => apps.every((app) => key in byApp[app])).sort();
+  const differences = [];
+  for (const key of keys) {
+    const sizes = apps.map((app) => byApp[app][key]);
+    const spread = (member) => Math.max(...sizes.map((size) => size[member])) - Math.min(...sizes.map((size) => size[member]));
+    if (spread("width") <= SIZE_TOLERANCE && spread("height") <= SIZE_TOLERANCE) continue;
+    const { name, text, nth } = sizes[0];
+    const values = (member) => apps.map((app, index) => `${app} ${+sizes[index][member].toFixed(2)}`).join(", ");
+    differences.push(`${name} ${JSON.stringify(text)}${nth > 1 ? ` #${nth}` : ""}: width ${values("width")}; height ${values("height")}`);
+  }
+  return differences;
+}

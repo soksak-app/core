@@ -3,12 +3,13 @@
 // (docs/spec/activity.md#drawing), and every other element that the spec declares for the state, so an element that one host draws is
 // drawn by every host. The new tab is a tab of the layout probe fixture (e2e/fixtures/layout-probe), whose status layoutprobe.activity
 // is the activity of its tab, as a terminal reports `running` while its program runs. The positions of the elements are the matter of
-// e2e/design-hosts.test.mjs; this check reads only whether each one is drawn.
+// e2e/design-hosts.test.mjs; this check reads whether each one is drawn and, for an element that every host draws with the same
+// text, its width and height, which agree within SIZE_TOLERANCE when the hosts draw the same declared typography (F2166).
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { APPS, holdCovered, open, requiresAll } from "@soksak/window-check/app.mjs";
-import { presenceDifferences, presenceOf } from "@soksak/window-check/element-presence.mjs";
+import { presenceDifferences, presenceOf, sizeDifferences, sizesOf } from "@soksak/window-check/element-presence.mjs";
 import { fresh } from "./fixture.mjs";
 
 /** Opens a new tab in the card of the start tab, sets its activity to running and reads the presence of every declared element. */
@@ -29,21 +30,23 @@ async function presence(t, s) {
   await s.presented();
   const read = await presenceOf(s);
   t.diagnostic(`${s.app.name}: ${Object.values(read).filter((state) => state === "drawn").length} of ${Object.keys(read).length} elements drawn`);
-  return read;
+  return { presence: read, sizes: sizesOf(await s.request("exposure.snapshot")) };
 }
 
 if (requiresAll(process.env)) test("every host draws each declared element that another host draws beside a running tab", { timeout: 600000 }, async (t) => {
   const byApp = {};
+  const sizes = {};
   const stops = [];
   // A host that stops before its reading is reported, and the other hosts are still compared.
   for (const app of Object.values(APPS)) {
     try {
-      byApp[app.name] = await presence(t, await open(t, app));
+      ({ presence: byApp[app.name], sizes: sizes[app.name] } = await presence(t, await open(t, app)));
     } catch (error) {
       stops.push(`${app.name}: ${error.message}`);
     }
   }
   const differences = presenceDifferences(byApp);
+  differences.push(...sizeDifferences(sizes));
   for (const line of [...stops, ...differences]) t.diagnostic(line);
   assert.deepEqual({ stops, differences }, { stops: [], differences: [] });
 });
