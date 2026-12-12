@@ -20,7 +20,6 @@
   --sidebar-head-font-size:calc(var(--size) * var(--sidebar-head-at-base) / var(--text-base));
   --bar-tab-font-size:calc(var(--size) * var(--bar-tab-at-base) / var(--text-base));
   --card-tab-font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
-  --letter-spacing:0;
 
 
   /* Radius scale. There are five rounded boxes and three values. The card is the base and the others derive
