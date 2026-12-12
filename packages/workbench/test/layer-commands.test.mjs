@@ -416,3 +416,22 @@ test("a press on a shown layer below another shown layer gives it the next raise
   assert.deepEqual((await layers()).map((layer) => layer.tab), [ids.layered, second], "core.layers keeps the order of the places");
   await run("core.layer.off", { tab: second });
 });
+
+// core.layers.waiting opens the menu of the idle layers of a room under its 대기 button, a pick shows the layer, and a room without an
+// idle layer is refused (docs/spec/plugins.md#layers, Status bar).
+test("core.layers.waiting lists the idle layers of a room and a pick shows the layer", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered, shown: false });
+  plane.settle();
+  assert.equal(await run("core.layers.waiting", { room: "main" }), null);
+  const menu = plane.pickerState();
+  assert.equal(menu.open, true);
+  assert.equal(menu.title, "대기 1");
+  assert.deepEqual(menu.items.map((item) => [item.key, item.name]), [[ids.layered, LAYERED]]);
+  assert.ok(document.querySelector(`[data-expose="core.statusbar.waiting-item"][data-key="${ids.layered}"]`), "the item has its element name");
+  await run("core.picker.pick", { index: 0 });
+  assert.equal((await layers())[0].shown, true, "the pick shows the layer");
+  assert.equal(plane.pickerState().open, false);
+  await refuses(run("core.layers.waiting", { room: "main" }), `room main holds no idle layer of window ${WINDOW}`);
+  await refuses(run("core.layers.waiting", { room: null }), `room null holds no idle layer of window ${WINDOW}`);
+});

@@ -5,6 +5,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 
 import { createWorkStatusBar } from "../components-bars.js";
+import { statusLayers } from "../layer-status.js";
 import { shortcutText } from "../settings-components.js";
 import { platformKey } from "./support/platform-keys.mjs";
 
@@ -17,7 +18,7 @@ function build(values) {
   const root = document.getElementById("bar");
   const bar = createWorkStatusBar(root, {
     values: () => ({ project: values.project?.title ?? "", cards: values.cards, theme: values.theme, mode: values.mode,
-      settingsKey: shortcutText("core.settings.open") ?? "", layers: [] }),
+      settingsKey: shortcutText("core.settings.open") ?? "", layers: [], rooms: [] }),
     bind: () => {},
   });
   const texts = () => [...root.querySelectorAll(".statusbar__item")].filter((item) => !item.hidden).map((item) => item.textContent);
@@ -79,8 +80,10 @@ function layerBar() {
     element.addEventListener("click", () => { element.dataset.lastCommand = command; });
   };
   // The layers are the list value layers of the bar, which each draw reads.
+  // The page folds core.layers into the buttons of the layers and the 대기 buttons of the rooms (statusLayers, F1983-2).
   let layers = [];
-  const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "", layers }), bind });
+  const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "",
+    ...statusLayers(layers) }), bind });
   bar.draw(true);
   return { root, bound, icons: { draw(next) { layers = next; bar.draw(true); } } };
 }
@@ -116,4 +119,20 @@ test("the status bar groups idle layers by room and leaves active layers as icon
   assert.equal(root.querySelectorAll('[data-expose="core.statusbar.layer"]').length, 1);
   assert.equal(root.querySelector('[data-expose="core.statusbar.waiting"]')?.textContent, "대기 2");
   assert.equal(root.querySelector('[data-expose="core.statusbar.layer"]')?.dataset.key, "running-c");
+});
+
+// The 대기 button of a room runs core.layers.waiting with its room, the home card or null, and stands after the layer buttons and before
+// the spacer (docs/spec/plugins.md#layers).
+test("the 대기 button of a room runs core.layers.waiting with its room", () => {
+  const { root, bound, icons } = layerBar();
+  icons.draw([
+    { tab: "a", plugin: "alpha", title: "A", icon: "", activity: null, shown: false, home: null },
+    { tab: "b", plugin: "beta", title: "B", icon: "", activity: "running", shown: false, home: "main" },
+    { tab: "c", plugin: "gamma", title: "C", icon: "", activity: "idle", shown: false, home: "main" },
+  ]);
+  const waiting = [...root.querySelectorAll('[data-expose="core.statusbar.waiting"]')];
+  assert.deepEqual(waiting.map((button) => [button.dataset.key ?? null, button.textContent]), [[null, "대기 1"], ["main", "대기 1"]]);
+  assert.deepEqual(bound.filter(([, command]) => command === "core.layers.waiting").map(([, , params]) => params), [{ room: null }, { room: "main" }]);
+  assert.equal(waiting.at(-1).nextElementSibling.className, "statusbar__spacer", "the 대기 buttons stand before the spacer");
+  assert.equal(waiting[0].previousElementSibling.dataset.expose, "core.statusbar.layer", "the 대기 buttons follow the layer buttons");
 });

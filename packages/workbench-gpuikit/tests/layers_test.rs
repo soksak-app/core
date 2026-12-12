@@ -814,3 +814,81 @@ fn opening_a_project_without_loose_layers_stores_no_member_layers() {
     soksak_workbench_gpuikit::layout::stored::check_stored_layout(layout, &plugins)
         .expect("the stored layout is valid");
 }
+
+/// The shared cases of the folding of the layers of the status bar (`docs/spec/cases/layer-status.json`,
+/// [layers](../../../docs/spec/plugins.md#layers)): fold_layers gives the layers that keep a button of their own and the 대기 rooms of the
+/// idle layers, as the page and mygo do.
+// contract: layer-status.every-case
+#[test]
+fn every_case_of_layer_status_folds_the_layers_of_the_status_bar() {
+    use soksak_workbench_gpuikit::layer_status::{FoldableLayer, fold_layers};
+    let path = format!("{}/../../docs/spec/cases/layer-status.json", env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let file: Value = serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"));
+    for case in file["cases"].as_array().expect("the cases") {
+        let layers: Vec<FoldableLayer> = case["layers"]
+            .as_array()
+            .expect("the layers of a case")
+            .iter()
+            .map(|layer| FoldableLayer {
+                tab: layer["tab"].as_str().expect("a tab").to_string(),
+                shown: layer["shown"].as_bool().expect("shown"),
+                home: layer["home"].as_str().map(str::to_string),
+                activity: layer["activity"].as_str().map(str::to_string),
+            })
+            .collect();
+        let folded = fold_layers(&layers);
+        let got = json!({
+            "layers": folded.layers.iter().map(|layer| layer.tab.clone()).collect::<Vec<_>>(),
+            "rooms": folded.rooms.iter().map(|room| json!({
+                "room": room.room,
+                "tabs": room.layers.iter().map(|layer| layer.tab.clone()).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+        });
+        assert_eq!(got, case["returns"], "{}", case["name"]);
+    }
+}
+
+/// An idle layer folds into the 대기 button of its room, whose press opens the menu of the idle layers of the room; a pick shows the
+/// layer, and a room without an idle layer is refused ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+#[gpui_kit::test]
+fn the_waiting_button_of_a_room_lists_its_idle_layers_and_a_pick_shows_one(app: &mut TestAppContext) {
+    let (binder, shell, cx) = open_drawn(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1", "shown": false})).expect("the place");
+    let tree = binder.tree();
+    assert!(
+        !tree.iter().any(|element| element.name == "core.statusbar.layer"),
+        "the idle layer keeps a button of its own"
+    );
+    let waiting = tree
+        .iter()
+        .find(|element| element.name == "core.statusbar.waiting" && element.item == "a")
+        .expect("the 대기 button of the room a");
+    assert_eq!(waiting.facts.text.as_deref(), Some("대기 1"), "the label of the 대기 button");
+    let press = waiting.press.clone().expect("the 대기 button has a press");
+    cx.update(|window, cx| press(window, cx));
+    redraw(cx);
+    let changed: Changed = Rc::new(|_, _| {});
+    let picker = cx
+        .update(|_, cx| shell.update(cx, |shell, _| shell.status("status.get", &json!({"name": "core.picker"}), &changed)))
+        .expect("the status core.picker");
+    assert_eq!(picker["open"], true, "the press opens the menu: {picker}");
+    assert_eq!(picker["title"], "대기 1");
+    assert_eq!(picker["items"].as_array().map(Vec::len), Some(1), "one item: {picker}");
+    assert_eq!(picker["items"][0]["key"], "a1");
+    assert_eq!(picker["items"][0]["name"], "Board");
+    assert!(
+        binder.tree().iter().any(|element| element.name == "core.statusbar.waiting-item" && element.item == "a1"),
+        "the item of the menu has the element core.statusbar.waiting-item"
+    );
+    answer(&shell, cx, "core.picker.pick", json!({"index": 0})).expect("the pick");
+    assert_eq!(layers(&shell, cx)[0]["shown"], true, "the pick shows the layer");
+    assert_eq!(
+        answer(&shell, cx, "core.layers.waiting", json!({"room": "a"})),
+        Err("room a holds no idle layer of window main".to_string())
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.layers.waiting", json!({"room": null})),
+        Err("room null holds no idle layer of window main".to_string())
+    );
+}
