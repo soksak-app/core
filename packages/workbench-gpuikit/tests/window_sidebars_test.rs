@@ -321,9 +321,18 @@ fn a_plane_that_draws_no_sidebar_from_the_minimum_skips_the_side_and_shows_the_r
     );
 }
 
+/// A temporary plugin release folder used by a spec section fixture.
+struct PluginFolder(PathBuf);
+
+impl Drop for PluginFolder {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).expect("the temporary plugin folder");
+    }
+}
+
 /// section_model returns the window of [model] with the plugin fixture-parts, whose fill section marks has a caption, and whose left
 /// side shows the list set s2 of that section.
-fn section_model() -> (Model, PathBuf) {
+fn section_model() -> (Model, PluginFolder) {
     let environment = json!({"workspace": {"focus": "a", "grid": {
         "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
@@ -339,22 +348,22 @@ fn section_model() -> (Model, PathBuf) {
         .plugins;
     let id = "s1/left/fixture-parts.marks";
     model.spec_surfaces.insert(id.into(), ("fixture-parts".into(), None));
-    let plugin_folder = std::env::temp_dir().join(format!(
+    let plugin_folder = PluginFolder(std::env::temp_dir().join(format!(
         "soksak-window-sidebar-spec-{}-{}",
         std::process::id(),
         uuid::Uuid::new_v4()
-    ));
-    let spec_file = plugin_folder.join("ui/members.json");
+    )));
+    let spec_file = plugin_folder.0.join("ui/members.json");
     std::fs::create_dir_all(spec_file.parent().expect("the spec parent"))
         .expect("the spec folder");
     std::fs::write(
         &spec_file,
-        r#"{"kind":"Text","props":{"text":"Parts"}}"#,
+        r#"{"kind":"Text","expose":"fixture-parts.member","props":{"text":"Parts"}}"#,
     )
     .expect("the section spec");
     model.plugin_folders.insert(
         "fixture-parts".into(),
-        plugin_folder.to_string_lossy().into_owned(),
+        plugin_folder.0.to_string_lossy().into_owned(),
     );
     model.common.insert(
         "sets".into(),
@@ -380,9 +389,9 @@ fn sidebars(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
 }
 
 /// A window sidebar draws the sections of its set below its head with the same set component as a card sidebar: the caption and the
-/// body of each section, whose body is the slot of its section surface `<space>/left/<section>`, and core.sidebars reports it without
-/// a status line. A switch that hides the sidebar keeps the section surface with a hidden seat of no area
-/// ([sections](../../../docs/spec/plugins.md#sections), [section seats](../../../docs/spec/native-surfaces.md#section-seats)).
+/// body of each section. A spec section mounts from its plugin release spec without a native view seat. A switch that hides the sidebar
+/// keeps the spec section mounted but hides it ([sections](../../../docs/spec/plugins.md#sections),
+/// [spec surfaces](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
 #[test]
 fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its_switch_hides_it() {
     let mut app = TestAppContext::single();
@@ -403,7 +412,7 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
                 "height": "fill", "mounted": true, "phase": "ready", "error": null, "clipped": false}],
         }])
     );
-    assert_eq!(drawn(&binder, "core.sidebar.section.header"), 1);
+    assert_eq!(drawn(&binder, "fixture-parts.member"), 1);
     let head = binder
         .tree()
         .into_iter()
@@ -459,7 +468,6 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
         ]
     );
     assert_eq!(failures(&shell, cx), []);
-    std::fs::remove_dir_all(plugin_folder).expect("the temporary plugin folder");
 }
 
 /// The window sidebars stand among the cards in the reading order of their places, which sidebarOrder lays out: with right and left
