@@ -11,6 +11,7 @@ mod plugin_state;
 mod roles;
 
 use std::{
+    path::PathBuf,
     rc::Rc,
     sync::{Arc, Mutex},
 };
@@ -322,7 +323,7 @@ fn a_plane_that_draws_no_sidebar_from_the_minimum_skips_the_side_and_shows_the_r
 
 /// section_model returns the window of [model] with the plugin fixture-parts, whose fill section marks has a caption, and whose left
 /// side shows the list set s2 of that section.
-fn section_model() -> Model {
+fn section_model() -> (Model, PathBuf) {
     let environment = json!({"workspace": {"focus": "a", "grid": {
         "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
@@ -338,7 +339,23 @@ fn section_model() -> Model {
         .plugins;
     let id = "s1/left/fixture-parts.marks";
     model.spec_surfaces.insert(id.into(), ("fixture-parts".into(), None));
-    model.plugin_folders.insert("fixture-parts".into(), "/installed/fixture-parts".into());
+    let plugin_folder = std::env::temp_dir().join(format!(
+        "soksak-window-sidebar-spec-{}-{}",
+        std::process::id(),
+        uuid::Uuid::new_v4()
+    ));
+    let spec_file = plugin_folder.join("ui/members.json");
+    std::fs::create_dir_all(spec_file.parent().expect("the spec parent"))
+        .expect("the spec folder");
+    std::fs::write(
+        &spec_file,
+        r#"{"kind":"Text","props":{"text":"Parts"}}"#,
+    )
+    .expect("the section spec");
+    model.plugin_folders.insert(
+        "fixture-parts".into(),
+        plugin_folder.to_string_lossy().into_owned(),
+    );
     model.common.insert(
         "sets".into(),
         json!([{"id": "s2", "title": "Parts", "sections": ["fixture-parts.marks"], "layout": "list"}]),
@@ -347,7 +364,7 @@ fn section_model() -> Model {
         "links".into(),
         json!([{"place": "left", "plugin": null, "set": "s2"}]),
     );
-    model
+    (model, plugin_folder)
 }
 
 /// sidebars returns core.sidebars.
@@ -369,7 +386,8 @@ fn sidebars(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
 #[test]
 fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its_switch_hides_it() {
     let mut app = TestAppContext::single();
-    let (binder, shell, cx, made) = open(&mut app, section_model(), 1200.);
+    let (model, plugin_folder) = section_model();
+    let (binder, shell, cx, made) = open(&mut app, model, 1200.);
     let surface = "s1/left/fixture-parts.marks";
     let mut reported = sidebars(&shell, cx);
     reported[0]
@@ -441,6 +459,7 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
         ]
     );
     assert_eq!(failures(&shell, cx), []);
+    std::fs::remove_dir_all(plugin_folder).expect("the temporary plugin folder");
 }
 
 /// The window sidebars stand among the cards in the reading order of their places, which sidebarOrder lays out: with right and left
