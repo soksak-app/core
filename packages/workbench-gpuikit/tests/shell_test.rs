@@ -6190,3 +6190,60 @@ fn the_start_and_the_close_of_a_tab_remove_its_tab_state() {
         "the close of a1 removes its entry and the entry of its tab overlay"
     );
 }
+
+/// A tab view does not register an element of the layer head through `registered`: core registers it for the view with
+/// `core.exposure.register`, under the surface of the view, and refuses any other core element
+/// ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
+#[test]
+fn core_registers_the_layer_head_elements_of_a_tab_view() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.native.call",
+            json!({"name": "registered", "payload": {"kind": "element", "name": "core.layer.chip"}})
+        ),
+        Err("core element core.layer.chip must be registered by core".to_string())
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "core.exposure.register",
+            json!({"kind": "element", "name": "core.layer.chip"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "core.exposure.register",
+            json!({"kind": "element", "name": "core.card"})
+        ),
+        Err("invalid params for core.exposure.register".to_string())
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 1, "method": "status.get", "params": {"name": "core.surfaces"}}),
+    );
+    let (_, reply) = sent(&host).pop().expect("the reply of core.surfaces");
+    let a1 = reply["result"]
+        .as_array()
+        .expect("the surfaces")
+        .iter()
+        .find(|entry| entry["surface"] == "a1")
+        .cloned()
+        .expect("the surface a1");
+    assert_eq!(a1["exposes"], json!(["element core.layer.chip"]), "{reply}");
+}
