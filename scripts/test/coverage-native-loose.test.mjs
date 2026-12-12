@@ -145,3 +145,10 @@ test("mygo workbench has no loose native drawing calls", () => {
     "packages/workbench-mygo/src/components_work.go drawPlaceholder TextColor",
   ]);
 });
+
+// The about line of a plugin row draws through controlsCaption of the spec, as the page (plugCaption) and mygo (controlCaption) draw it
+// (F1987-70.14): special_line of gpuikit sized and colored the line by hand, so no file of gpuikit is left with loose drawing.
+test("the gpuikit workbench draws no loose native drawing (F1987-70.14)", () => {
+  const found = coverageModule.looseNativeDrawing().filter(({ file }) => file.startsWith("packages/workbench-gpuikit/src/"));
+  assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
+});
