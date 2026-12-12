@@ -1,6 +1,6 @@
 // The root of a spec surface fills the slot of its tab, layer or section in every host (F2177, docs/spec/spec-renderer.md#seats-without-a-view):
 // a Column of fill in the tree takes the height that its siblings leave, so the composer of the clubhouse room stands at the bottom of the
-// room as the room design v19 draws it (board `Room — 탭으로`, `.rv-lines` flex 1 above `.composer`). Before, gpuikit drew the root as high
+// room as the room design v19 draws it (the room-as-tab board, `.rv-lines` flex 1 above `.composer`). Before, gpuikit drew the root as high
 // as its content, so the composer stood under the head and the slot was empty below it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

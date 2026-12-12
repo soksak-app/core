@@ -205,7 +205,7 @@ fn each_notice_hold_case_holds_its_timers(app: &mut TestAppContext) {
             } else if let Some(focus) = step["focus"].as_str() {
                 match focus {
                     // The tab key moves the keyboard focus from stop to stop until it reaches the close control of the toast of
-                    // the notice: the close mark of a card tab is a button 닫기 too, and it stands before the toast in the order.
+                    // the notice: the close mark of a card tab is a button of the same close name too, and it stands before the toast in the order.
                     "in" => {
                         let id = at();
                         let reached = (0..80).any(|_| {
