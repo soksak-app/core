@@ -94,7 +94,6 @@ pub mod shortcuts;
 pub mod sidebar_missing;
 pub mod sidebar_sections;
 pub mod spec_host;
-pub mod spec_layout;
 pub mod spec_surface;
 pub mod status_watches;
 pub mod surface_window;
