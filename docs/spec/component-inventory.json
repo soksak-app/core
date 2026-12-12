@@ -385,6 +385,31 @@
       ]
     },
     {
+      "name": "workPlaceholderLine",
+      "family": "status",
+      "summary": "the muted reason line of the placeholder of a tab whose plugin is not loaded",
+      "spec": "workPlaceholderLine",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "workPlaceholderLineElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_work.go",
+          "symbol": "workPlaceholderLine"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_work.rs",
+          "symbol": "WorkPlaceholderLine"
+        }
+      ]
+    },
+    {
       "name": "workEmptyState",
       "family": "status",
       "summary": "the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low",
@@ -406,6 +431,31 @@
         {
           "file": "packages/workbench-gpuikit/src/components_work.rs",
           "symbol": "WorkEmptyState"
+        }
+      ]
+    },
+    {
+      "name": "workEmptyLine",
+      "family": "status",
+      "summary": "the muted centered line of the empty state of an empty card",
+      "spec": "workEmptyLine",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "workEmptyLineElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_work.go",
+          "symbol": "workEmptyLine"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_work.rs",
+          "symbol": "WorkEmptyLine"
         }
       ]
     },

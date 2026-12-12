@@ -5676,31 +5676,6 @@ use gpui_kit::{
 /// Change is the handler of a part that changes a value: it runs with the new value.
 type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
-/// special_text draws in base one line of text at the size size in the color color that ends with an ellipsis when its box is too
-/// narrow.
-fn special_text(
-    base: gpui_kit::Div,
-    text: SharedString,
-    size: Pixels,
-    color: gpui_kit::Rgba,
-) -> impl IntoElement {
-    special_line(base, text.clone(), size, color).test_text(text)
-}
-
-/// special_line is the box of [special_text] before it records its text, which a binder element wraps.
-fn special_line(
-    base: gpui_kit::Div,
-    text: SharedString,
-    size: Pixels,
-    color: gpui_kit::Rgba,
-) -> gpui_kit::Div {
-    base.min_w(px(0.))
-        .truncate()
-        .text_size(size)
-        .text_color(color)
-        .child(text)
-}
-
 /// move_buttons draws the buttons ↑ and ↓ of a row of an Order, the small ghost icon buttons core.settings-tab.order with the icons
 /// settings-up and settings-down, next to each other with no gap. A move without a handler is disabled: the first row cannot move up
 /// and the last row cannot move down.
@@ -7413,7 +7388,6 @@ fn plugin_row_lines(
     row: PluginRow,
 ) -> Vec<AnyElement> {
     let d = chrome();
-    let p = look.palette;
     let PluginRow {
         element,
         key,
@@ -7450,20 +7424,12 @@ fn plugin_row_lines(
                 .child(title)
                 .children(badges),
         )
+        // The about line is controlsCaption of the spec, the element core.settings-tab.plugins.about, as the page draws it with
+        // plugCaption (F1987-70.14).
         .when_some(about, |head, about| {
             head.child(
-                Bound::new(
-                    binder.clone(),
-                    "core.settings-tab.plugins.about",
-                    special_line(
-                        div(),
-                        about.clone(),
-                        look.text("text-caption-at-base"),
-                        p.muted,
-                    ),
-                )
-                .text(about.clone())
-                .test_text(about),
+                controls::Caption::new(about, *look)
+                    .bound(binder, "core.settings-tab.plugins.about"),
             )
         })
         .when_some(meta, |head, meta| {

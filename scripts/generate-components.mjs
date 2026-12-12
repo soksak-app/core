@@ -1885,6 +1885,8 @@ export function readSpec(spec, declaration) {
       if (value.margin !== undefined) {
         if (!Array.isArray(value.margin) || value.margin.length < 1 || value.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
         for (const side of value.margin) {
+          // The size setting is a margin side of a text part, the one line under a paragraph at the body size (F1987-70.13).
+          if (isSizeSetting(side) && kind === "text" && where === "the look") continue;
           if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
             refuse(name, `${where} margin ${side} is no step u- of the scale and no chrome metric`);
           }
@@ -1942,11 +1944,18 @@ export function readSpec(spec, declaration) {
     const look = (where, value, box = false, part = false) => {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
-      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, "border", ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame", "grow", "alignSelf"] : []),
+      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, "border", ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame", "grow", "alignSelf"] : []), ...(part && kind === "text" ? ["fixed", "textAlign"] : []),
         ...(part && kind === "button" ? ["align", "height"] : [])]);
       // A text that grows takes the rest of its row from no width, as CSS flex 1, and gives it back first (F1987-7.08).
       if (value.grow !== undefined && value.grow !== 1) refuse(name, `${where} grow ${value.grow} is not 1`);
       if (value.grow === 1 && value.wrap === "none") refuse(name, `${where}: a text that grows is no line that does not shrink`);
+      // A fixed text keeps its own size in its holder, as flex:0 0 auto of the page (F1987-70.13).
+      if (value.fixed !== undefined && value.fixed !== true) refuse(name, `${where} fixed is not true`);
+      if (value.fixed === true && value.grow !== undefined) refuse(name, `${where} has both fixed and grow`);
+      // textAlign center centers the lines of a text part of no box across its width, as text-align center; align centers the text of a
+      // box in the box (F1987-70.13).
+      if (value.textAlign !== undefined && value.textAlign !== "center") refuse(name, `${where} textAlign ${value.textAlign} is not center`);
+      if (value.textAlign !== undefined && isBox(value)) refuse(name, `${where}: a text of a box centers its text by align`);
       structure(where, value);
       selfAlign(where, value);
       // The row gap gapY is the second gap of a row of a gap: the column gap is gap (F1987-25.35).
@@ -1955,7 +1964,9 @@ export function readSpec(spec, declaration) {
       // The size setting is the text size of a row of lines alone, its sample text at the size that the person sets (F1987-61.05).
       const lines = where === "the look text" && kind === "row" && value.wrap === "lines";
       if (value.wrap === "lines" && !lines && !(kind === "text" && where === "the look")) refuse(name, `${where} wrap lines needs the text of a row or the look of a text part`);
-      for (const key of ["font", "size", "line"]) if (value[key] !== undefined && !(key === "size" && lines && isSizeSetting(value.size))) metric(name, key, value[key], where);
+      // The size setting is also the size of a text part, the body text size of a line of the work placeholder (F1987-70.13).
+      const sizeSetting = isSizeSetting(value.size) && (lines || (kind === "text" && where === "the look"));
+      for (const key of ["font", "size", "line"]) if (value[key] !== undefined && !(key === "size" && sizeSetting)) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
       if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
         refuse(name, `${where} line ${value.line} of a size of the scale is no step line- of the scale`);
@@ -9871,7 +9882,7 @@ function pageDeclarations(component, look) {
   if (look.underline === true) out.push("text-decoration:underline");
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
   if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
-  if (look.align === "center" && look.fill === undefined) out.push("text-align:center");
+  if ((look.align === "center" && look.fill === undefined) || look.textAlign === "center") out.push("text-align:center");
   // The height of a text button of no box: a button centers its label across its height (F1987-27.54).
   if (textButtonHeight(component, look)) out.push(`height:${pageLength(look.height)}`);
   out.push(...pageStructure(look));
@@ -10969,7 +10980,9 @@ function pageTextRules(component) {
     ...(component.look.after === undefined ? [] : [`margin:0 0 ${pageLength(component.look.after)}`])];
   const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
   // The browser gives h<level> and p a margin, and mygo and gpuikit draw no space around a text, so a heading and a paragraph take none.
-  if (["heading", "paragraph"].includes(component.role) || component.targets.page.tag === "pre") declarations.push("margin:0");
+  if ((["heading", "paragraph"].includes(component.role) || component.targets.page.tag === "pre") && component.look.margin === undefined) declarations.push("margin:0");
+  // A fixed text keeps its own size in its holder (F1987-70.13).
+  if (component.parts.kind === "text" && children === undefined && component.look.fixed === true) declarations.push("flex:0 0 auto");
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   const edged = drawsOver(component, "border") || component.look.edge === true || component.states.some((state) => state.look.dashed === true);
@@ -11152,6 +11165,8 @@ const GO_METRIC_FIELDS = (() => {
 const goLength = (value, frame = false) => {
   // A length of the frame is the length times the frame factor of the shell.
   if (frame) return `s.frameLength(${goLength(value)})`;
+  // The size setting is the body text size of the shell (F1987-70.13).
+  if (isSizeSetting(value)) return "s.textBody()";
   // A theme length is a length of the palette of the shell (F1987-61.04).
   if (isThemeLength(value)) return THEME_LENGTHS[value].go;
   if (typeof value === "object") return `${goLength(value.of)} * s.step(${JSON.stringify(value.ratio)})`;
@@ -11176,6 +11191,10 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   const length = (value) => goLength(value, frame);
   const scaled = (value) => (frame ? `s.frameLength(${value})` : value);
   if (look.grow === 1) chain += ".Grow(1)";
+  // A fixed text part of no box keeps its own size in its holder, and one of align center centers its lines across its width (F1987-70.13).
+  const plainText = component.parts.kind === "text" && childrenOf(component) === undefined && !isBox(look);
+  if (plainText && look.fixed === true) chain += ".Shrink(0)";
+  if (plainText && look.textAlign === "center") chain += ".TextAlign(ui.Center)";
   if (look.wrap === "none" || look.wrap === "lines") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
   // A text anywhere shrinks to any width, and its lines break a word that no line holds, as overflow-wrap anywhere; across a column
@@ -13011,6 +13030,8 @@ function rustColor(component, value, palette = "self.look.palette") {
  * look reads without the frame factor because the length has it already.
  */
 function rustLength(value, metricOf) {
+  // The size setting is the text size of the look (F1987-70.13).
+  if (isSizeSetting(value)) return "px(self.look.size)";
   // A theme length is a length of the palette of the look, as mygo reads it from its palette (F1987-61.04).
   if (isThemeLength(value)) return THEME_LENGTHS[value].rust;
   if (value !== null && typeof value === "object") return `${rustLength(value.of, metricOf)} * self.look.ratio(${JSON.stringify(value.ratio)})`;
@@ -13172,6 +13193,10 @@ function rustLook(component, look, indent) {
     if (look.height !== undefined) calls.push(`.h(${length(look.height)})`, `.line_height(${length(look.height)})`);
     if (look.align === "center") calls.push(".flex()", ".justify_center()");
   } else if (look.align === "center") calls.push(".flex()", ".items_center()", ".justify_center()");
+  // A text part of no box centers its lines across its width, as text-align center of the page (F1987-70.13).
+  if (look.textAlign === "center") calls.push(".text_center()");
+  // A fixed text keeps its own size in its holder (F1987-70.13).
+  if (look.fixed === true && component.parts.kind === "text" && childrenOf(component) === undefined) calls.push(".flex_none()");
   // The height of a text button of no box, with its label centered across (F1987-27.54).
   if (textButtonHeight(component, look)) calls.push(`.h(${length(look.height)})`, ...(look.align === "center" ? [] : [".flex()", ".items_center()"]));
   if (look.radius !== undefined) calls.push(`.rounded(${length(look.radius)})`);
@@ -13203,7 +13228,7 @@ function rustRowBlock(over) {
 /** The opacity of a look: a step of the scale reads the scale, and a chrome number such as set-disabled-opacity reads its number (F1987-29.05). */
 
 function rustStructure(look, metric = (name) => `declarations().length(${JSON.stringify(name)})`, depth = "depth") {
-  const ctx = { metric, depth, step: (value) => (isThemeLength(value) ? rustLength(value, metric) : isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value)) };
+  const ctx = { metric, depth, step: (value) => (isThemeLength(value) || isSizeSetting(value) ? rustLength(value, metric) : isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value)) };
   return LOOK_PROPERTIES.flatMap((row) => (row.rust === undefined || row.outer === true || !row.fields.some((key) => look[key] !== undefined) ? [] : row.rust(look, ctx)));
 }
 
