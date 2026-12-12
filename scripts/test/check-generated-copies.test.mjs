@@ -149,26 +149,39 @@ test("the kit keeps a container query with the rules of the kit inside it and th
   assert.equal(css, `:where(${KIT_CLASSES.map((name) => `.${name}`).join(", ")}) {\n  --space-1: 4px;\n}\n\n@container (max-width: 479.98px) {\n  .set-row {\n    gap: var(--space-1);\n  }\n}\n`);
 });
 
-// The kit copies the generated blocks of the page stylesheets, so each rule and each value of its stylesheets stands in the block of the
-// component that draws it, under the markers of that block, as ui-shapes.js copies components-form.js (F1987-71.40). The rules that the page
-// draws outside a block, ROW_WIDTH_RULES of chrome-metrics.js, are the only drawing of the kit stylesheets outside a block.
-test("each drawing site of the kit stylesheets stands in the generated block of the page that draws it", async () => {
+// The kit copies the generated blocks of the page stylesheets and of the form components, so each rule, each value and each element of
+// the kit stands in the block of the component that draws it, under the markers of that block, as ui-shapes.js copies components-form.js
+// (F1987-71.40). The kit draws nothing outside a block: the rules of a narrow Choice and the fit of a field of lines are spec components
+// too (F1987-71.49).
+test("each drawing site of the kit stylesheets and shapes stands in the generated block of the page that draws it", async () => {
   const { javascriptRawFacts } = await import("../parity/facts-js.mjs");
   const { generatedBlocks } = await import("../parity/facts.mjs");
-  const { ROW_WIDTH_RULES } = await import("../../packages/workbench/chrome-metrics.js");
   const repository = fileURLToPath(new URL("../../", import.meta.url));
-  const pageBlocks = new Set(["packages/workbench/settings.css", "packages/workbench/room.css"]
+  const pageBlocks = new Set(["packages/workbench/settings.css", "packages/workbench/room.css", "packages/workbench/components-form.js"]
     .flatMap((path) => [...readFileSync(join(repository, path), "utf8").matchAll(/generated:begin (\w+)/g)].map((match) => match[1])));
   const files = await viewUiFiles();
   const hand = {};
-  for (const path of [VIEW_UI_FILES.style, VIEW_UI_FILES.roomStyle]) {
+  for (const path of [VIEW_UI_FILES.style, VIEW_UI_FILES.roomStyle, VIEW_UI_FILES.shapes]) {
     const text = files[path];
     const block = generatedBlocks(text);
     const sites = javascriptRawFacts({ file: path, text }).drawing.map((site) => ({ ...site, block: block(site.line) }));
     assert.ok(sites.length > 0, `${path} draws nothing`);
-    for (const { block: name } of sites) if (name !== null) assert.ok(pageBlocks.has(name), `${path} names the block ${name}, which no page stylesheet holds`);
-    hand[path] = sites.filter(({ block: name }) => name === null).map(({ where }) => where.replace(/^<file> /, "")).filter((where) => !where.startsWith(":where("));
+    for (const { block: name } of sites) if (name !== null) assert.ok(pageBlocks.has(name), `${path} names the block ${name}, which no page source holds`);
+    hand[path] = sites.filter(({ block: name }) => name === null).map(({ where, call }) => `${where} ${call}`);
   }
-  const rowWidth = javascriptRawFacts({ file: "row-width.js", text: `const x = ${JSON.stringify(ROW_WIDTH_RULES)};` }).drawing.map(({ where }) => where.replace(/^<file> /, ""));
-  assert.deepEqual(hand, { [VIEW_UI_FILES.style]: rowWidth, [VIEW_UI_FILES.roomStyle]: [] });
+  assert.deepEqual(hand, { [VIEW_UI_FILES.style]: [], [VIEW_UI_FILES.roomStyle]: [], [VIEW_UI_FILES.shapes]: [] });
+});
+
+// A property that a rule reads with a fallback is set at run time by the code that owns it, as the measured top of the frame of a modal,
+// and the fallback is the value before that; the kit declares only the values of the fallback (F1987-71.45).
+test("the kit declares the values of the fallback of a property that a rule reads with one, and not the property itself", () => {
+  const { properties } = kitStyle({
+    settingsCss: ".set-btn {\n  top: var(--set-btn-top, var(--space-1));\n}\n",
+    appCss: "",
+    chrome: { "space-1": "4px", "set-pop-gap": "4px", "set-pop-edge": "8px" },
+    tokens: new Set(),
+  });
+  assert.deepEqual([...properties], [["--space-1", "4px"]]);
+  assert.throws(() => kitStyle({ settingsCss: ".set-btn {\n  top: var(--set-btn-top);\n}\n", appCss: "", chrome: { "set-pop-gap": "4px", "set-pop-edge": "8px" }, tokens: new Set() }),
+    /the kit reads --set-btn-top, which is no theme token/);
 });

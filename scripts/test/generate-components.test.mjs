@@ -10,6 +10,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as generator from "../generate-components.mjs";
 import { blocksOf, componentFindings, componentOutputs, readSpec, repositorySpec } from "../generate-components.mjs";
+// The components of the families that gpuikit draws: a family without a gpuikit file, frames among them, has no gpuikit writer.
+const gpuikitSpec = () => repositorySpec().filter((component) => generator.FAMILIES[component.family].gpuikit !== null);
 import { cssBlocks } from "../generate-view-ui.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
@@ -997,7 +999,7 @@ test("every gpuikit component that the writer writes is in the form of rustfmt, 
   const grids = [{ columns: ["set-label-w", "fr", "auto", "w-picker"] }, { columns: [{ fill: "theme-swatch-min-w" }], gap: "u-2" },
     { columns: ["fr"], rows: [{ shrink: "head-h" }, "fr", { shrink: "theme-swatch-min-w" }, "auto"] }, { columns: [{ shrink: "set-label-w" }] }]
     .map((look, at) => ({ ...bareRow(look), name: `sampleGrid${at}` }));
-  const components = [...repositorySpec(), ...readSpec({ components: [bar, unsized, noticeLike(SCALE_CHIP_LOOK), ...grids] }, DECLARATION)];
+  const components = [...gpuikitSpec(), ...readSpec({ components: [bar, unsized, noticeLike(SCALE_CHIP_LOOK), ...grids] }, DECLARATION)];
   const changed = [];
   for (const component of components) {
     const file = join(holder, `${component.name}.rs`);
@@ -1499,7 +1501,7 @@ test("gpuikit draws every add button of the strips through ChromeBarAdd and keep
 // for the status walk of the settings tab, and makes its press from the command when it draws; a press that its caller gives stays.
 test("every gpuikit press part holds its command, lists its controls and makes its press from the command at draw", () => {
   const missing = [];
-  for (const component of repositorySpec()) {
+  for (const component of gpuikitSpec()) {
     const rust = writerOf("gpuikit")(component);
     if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {") || !component.behaviors.includes("press")) continue;
     for (const line of [
@@ -1533,7 +1535,7 @@ test("StatusButton lists the control of its name and label with its command, dis
 // name and its text, with no command; an item of an optional element name and no name lists none.
 test("every named gpuikit text part lists the control of its name and its text", () => {
   const missing = [];
-  for (const component of repositorySpec()) {
+  for (const component of gpuikitSpec()) {
     const rust = writerOf("gpuikit")(component);
     if (!rust.includes("gpui_kit::base::TestTextExt::test_text(self.drawn(")) continue;
     if (!rust.includes("    binder: Rc<Binder>,") && !rust.includes("    named: Option<(Rc<Binder>, SharedString)>,")) continue;

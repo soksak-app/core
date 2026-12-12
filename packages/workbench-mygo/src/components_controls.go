@@ -575,9 +575,33 @@ func (s *Shell) controlsChoiceBody(c *ui.Context, children func()) {
 // generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsChoiceRow draws one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the
-// end, primary for the current choice: a row of no element name, and children draws its items.
-func (s *Shell) controlsChoiceRow(c *ui.Context, topLine float32, children func()) {
-	ui.Row(c).MinHeight(s.metrics.setRowH).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
+// end, primary for the current choice: a row of no element name, and each nested part draws its items.
+func (s *Shell) controlsChoiceRow(c *ui.Context, topLine float32, body, children func()) {
+	row := ui.Row(c).MinHeight(s.metrics.setRowH).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Rule)
+	width := row.LayoutBounds().W
+	if width > 0 && width < s.step("bp-row-stack") {
+		row.Column().AlignItems(ui.Start).Gap(s.step("u-4")).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6")).MinHeight(0)
+	} else if width > 0 && width < s.step("bp-row-narrow") {
+		row.Gap(s.step("u-6")).Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.step("u-6")).MinHeight(0)
+	}
+	row.Draw(func(_ *ui.Painter, box ui.Rect) {
+		for _, step := range []float32{s.step("bp-row-narrow"), s.step("bp-row-stack")} {
+			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
+				c.Invalidate()
+				return
+			}
+		}
+	})
+	row.Children(func() {
+		var bodyRow ui.Element
+		if width > 0 && width < s.step("bp-row-stack") {
+			bodyRow = ui.Row(c).Grow(0).Shrink(0).AlignSelf(ui.Stretch)
+		} else {
+			bodyRow = ui.Row(c).Grow(1).Basis(0).MinWidth(0)
+		}
+		bodyRow.Children(body)
+		children()
+	})
 }
 
 // generated:end controlsChoiceRow

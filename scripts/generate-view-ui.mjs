@@ -3,7 +3,7 @@
 //
 //   packages/plugin-api/ui-shapes.js  the bytes of packages/workbench/components-form.js, the shapes of the form components, and the generated
 //                                     block of the surface of packages/workbench/settings-components.js
-//   packages/plugin-api/ui-style.js   the rules of packages/workbench/settings.css and ROW_WIDTH_RULES of chrome-metrics.js whose every
+//   packages/plugin-api/ui-style.js   the rules of packages/workbench/settings.css whose every
 //                                     selector names only classes of the kit, at the top or inside a container query, with the custom properties that those rules read and that a
 //                                     view does not receive as theme tokens: the chrome metrics of workbench.json and the :root values of
 //                                     app.css, declared on the elements of the kit; a rule of a generated block stands in the same block
@@ -153,8 +153,11 @@ const declarationsOf = (body) => splitTop(body, ";").map((declaration) => {
 /** The classes that a selector names. */
 const classesOf = (selector) => [...selector.replace(/\[[^\]]*\]/g, "").matchAll(/\.([A-Za-z_][\w-]*)/g)].map((match) => match[1]);
 
-/** The custom properties that a value reads. */
-const readsOf = (value) => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]);
+/**
+ * The custom properties that a value reads. A var() with a fallback reads a property that the code that owns it sets at run time, as the
+ * measured top of a frame, so only the properties of its fallback are read (F1987-71.45).
+ */
+const readsOf = (value) => [...value.matchAll(/var\(\s*(--[\w-]+)\s*(,)?/g)].filter((match) => match[2] === undefined).map((match) => match[1]);
 
 /** The theme tokens that core sends to every view: themeTokens of workbench.json (docs/spec/settings.md#theme-tokens). */
 export function themeTokenNames(declaration) {
@@ -305,10 +308,8 @@ export async function viewUiFiles(root = ROOT) {
     ...declaration.chrome,
     ...Object.fromEntries(Object.entries(declaration.iconStrokes).map(([name, value]) => [`icon-stroke-${name}`, value])),
   };
-  // The rules of a row in a narrow box stand in chrome-metrics.js, whose conditions take the chrome metrics (docs/spec/settings.md#rows).
-  const { ROW_WIDTH_RULES } = await import(pathToFileURL(join(root, "packages/workbench/chrome-metrics.js")).href);
   const { css } = kitStyle({
-    settingsCss: `${read("packages/workbench/settings.css")}\n${ROW_WIDTH_RULES}`,
+    settingsCss: read("packages/workbench/settings.css"),
     appCss: read("packages/workbench/app.css"),
     chrome: rootValues,
     tokens: themeTokenNames(declaration),
@@ -359,9 +360,6 @@ export const FRAMES_STYLE = ${cssLiteral(framesCss)};
 
 /** The height in points of the head of a layer, below which the body of the page of the view starts. */
 export const LAYER_HEAD_HEIGHT = ${JSON.stringify(parseFloat(declaration.chrome["layer-head-h"]))};
-
-/** The alpha of the black backdrop of a dialog and of a modal, the chrome alpha scrim-alpha of the scrim of core. */
-export const SCRIM_ALPHA = ${JSON.stringify(Number(declaration.chrome["scrim-alpha"]))};
 `;
   return { [VIEW_UI_FILES.frames]: read(FRAMES_SOURCE), [VIEW_UI_FILES.framesStyle]: framesStyle, [VIEW_UI_FILES.shapes]: `${read(SHAPES_SOURCE)}\n${generatedBlock(read(SETTINGS_SHAPES), "settingsSurface")}`, [VIEW_UI_FILES.style]: style, [VIEW_UI_FILES.icons]: icons, [VIEW_UI_FILES.theme]: theme,
     [VIEW_UI_FILES.room]: read(ROOM_SOURCE), [VIEW_UI_FILES.roomStyle]: roomStyle,

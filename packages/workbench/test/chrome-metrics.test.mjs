@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 
-import { backgroundBlurRule, backgroundScript, CHROME, ROW_WIDTH_RULES, focusMarkBox, installRowWidthRules } from "../chrome-metrics.js";
+import { backgroundBlurRule, backgroundScript, CHROME, focusMarkBox } from "../chrome-metrics.js";
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const declared = () => JSON.parse(read("workbench.json")).chrome;
@@ -51,20 +51,16 @@ test("background.js holds no literal blur length, so its blur is the chrome metr
   assert.doesNotMatch(read("background.js"), /blur\([^)]*\d/);
 });
 
-test("the rules of a narrow Choice take their widths from the chrome metrics, and the page installs them after settings.css", () => {
+test("a narrow Choice is drawn by the breakpoints of controlsChoiceRow, and the page installs no rules of its own beside settings.css", () => {
+  const css = read("settings.css");
+  // The breakpoints of the spec take the widths of the scale bp-row-narrow and bp-row-stack, the widths of the chrome metrics.
   const chrome = declared();
-  assert.ok(ROW_WIDTH_RULES.includes(`@container (width < ${chrome["set-row-narrow-w"]}) {`));
-  assert.ok(ROW_WIDTH_RULES.includes(`@container (width < ${chrome["set-row-stack-w"]}) {`));
+  assert.ok(css.includes(`@container (width < ${parseFloat(chrome["set-row-narrow-w"])}px){.set-choice{gap:var(--u-6);padding:var(--u-2) var(--u-6);min-height:0}}`), css);
+  assert.ok(css.includes(`@container (width < ${parseFloat(chrome["set-row-stack-w"])}px){.set-choice{flex-direction:column;align-items:flex-start;gap:var(--u-4);padding:var(--u-4) var(--u-6)}`
+    + ".set-choice__body{flex:0 0 auto;align-self:stretch}}"), css);
   // A narrow row is drawn by the breakpoints of settingsRow, which give its label set-row-label-max of the row.
-  assert.ok(read("settings.css").includes(".set-row__label{flex:0 0 auto;max-width:var(--set-row-label-max)}"));
+  assert.ok(css.includes(".set-row__label{flex:0 0 auto;max-width:var(--set-row-label-max)}"));
   assert.equal(chrome["set-row-label-max"], "45%");
-  // jsdom has no constructed stylesheets, so the document records the sheet that the page adopts after the one that it holds.
-  class Sheet { replaceSync(text) { this.text = text; } }
-  const held = new Sheet();
-  const doc = { defaultView: { CSSStyleSheet: Sheet }, adoptedStyleSheets: [held] };
-  installRowWidthRules(doc);
-  assert.equal(doc.adoptedStyleSheets.length, 2);
-  assert.equal(doc.adoptedStyleSheets[0], held);
-  assert.equal(doc.adoptedStyleSheets[1].text, ROW_WIDTH_RULES);
-  assert.match(read("index.html"), /installChromeMetrics\(document\.documentElement\);\ninstallRowWidthRules\(document\);/);
+  assert.doesNotMatch(read("index.html"), /installRowWidthRules/);
+  assert.doesNotMatch(read("chrome-metrics.js"), /ROW_WIDTH_RULES|@container/);
 });

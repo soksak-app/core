@@ -47,14 +47,20 @@ test("the components spec holds the field of Text: set-input that fills its row,
 test("the kit factory of the spec draws the field that the hand-written formField drew", async () => {
   const field = fieldOf();
   assert.ok(field !== undefined, "no component of the spec has the kit factory formField");
-  const source = `${writer("page", "js")(field)}\nfunction fitLines() {}\nfunction cutAtLength(el, n) { el.dataset.cut = String(n); }`;
+  // The fit of a field of lines is of the block of the field (F1987-71.49); it observes the width of the field, which JSDOM does not lay
+  // out, so the window takes an observer that records the field and never calls back.
+  const source = `${writer("page", "js")(field)}\nfunction cutAtLength(el, n) { el.dataset.cut = String(n); }`;
   const { formField } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
-  const { document } = new JSDOM("<!doctype html><body></body>").window;
+  const { window } = new JSDOM("<!doctype html><body></body>");
+  const observed = [];
+  window.ResizeObserver = class { observe(el) { observed.push(el); } };
+  const { document } = window;
   for (const options of [{ now: "a" }, { now: "", secret: true, label: "토큰" }, { now: "x", mono: true, maxLength: 40, placeholder: "주소" },
     { now: "첫 줄\n둘째 줄", rows: 4, mono: true }, { now: "b", disabled: true }]) {
     assert.deepEqual(facts(formField(document, options)), facts(handField(document, options)));
   }
   assert.ok(formField(document, { invalid: true }).classList.contains("set-input--invalid"));
+  assert.deepEqual(observed.map((el) => el.tagName), ["TEXTAREA"], "only the field of lines fits its content");
 });
 
 test("the page rules of the spec draw .set-input as the settings drew it, and the textarea from its lines", () => {

@@ -695,6 +695,115 @@
           "tag": "style"
         }
       }
+    },
+    {
+      "name": "layerFrame",
+      "family": "frames",
+      "summary": "the frame of a layer in the document of its view: the head over the top of the window and the body of the page below it",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "viewFrame",
+        "host": "sok-layer-frame"
+      },
+      "look": {
+        "top": "layer-head-h",
+        "side": "u-0",
+        "bottom": "u-0",
+        "order": "top"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-layer"
+        }
+      }
+    },
+    {
+      "name": "modalFrame",
+      "family": "frames",
+      "summary": "the frame of a modal in the document of its view: the window dimmed, the head above the card and the body of the page as the card below it",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "viewFrame",
+        "host": "sok-modal-frame"
+      },
+      "look": {
+        "top": {
+          "measured": "set-card-top"
+        },
+        "side": "u-8",
+        "bottom": "u-8",
+        "order": "top",
+        "head": {
+          "top": "u-8",
+          "side": "u-8"
+        },
+        "dim": "scrim-alpha",
+        "card": {
+          "fill": "bg",
+          "border": "edge",
+          "corners": [
+            "u-0",
+            "u-0",
+            "set-box-r",
+            "set-box-r"
+          ]
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-modal"
+        }
+      }
+    },
+    {
+      "name": "dialogFrame",
+      "family": "frames",
+      "summary": "the backdrop of a dialog in the document of its view: the window dimmed under the card that the page of the dialog draws",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "viewFrame",
+        "host": "sok-dialog-frame"
+      },
+      "look": {
+        "order": "top",
+        "dim": "scrim-alpha"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-dialog"
+        }
+      }
+    },
+    {
+      "name": "viewTheme",
+      "family": "frames",
+      "summary": "the theme of a view, the scheme and the theme tokens that the host sends",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "theme"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sok-view-theme"
+        }
+      }
     }
   ]
 }
