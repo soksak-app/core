@@ -276,6 +276,10 @@
     "docs/spec/cases/settings-tab-commands.json",
     "docs/spec/cases/status-values.json",
     "docs/spec/cases/text-lengths.json",
+    "docs/spec/cases/layer-overflow.json",
+    "docs/spec/cases/layer-status.json",
+    "docs/spec/cases/spec-layout-solver.json",
+    "docs/spec/cases/top-layer-parts.json",
     "docs/spec/example-model.md",
     "docs/spec/settings.md"
   ],
