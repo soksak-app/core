@@ -13,14 +13,21 @@
 //!     index or the string argument of .get(...) of a value named exposes (a path or a field).
 //!   listeners: each function or method that calls a pointer or key listener method of GPUI and builds no binder element
 //!     (Bound::new, Bound::absent or a method bound), with its line; closures belong to the function that holds them.
-//!   drawing: each call of an element builder of GPUI (div, svg, img, canvas, anchored, deferred, list, uniform_list), with the
-//!     function that holds it and its line. A local `list` data reader such as `crate::declarations::list` is not a site;
-//!     `gpui_kit::list` is the list element builder.
+//!   drawing: each element-builder chain that sets a look, with the function that holds it and the line of its root. A chain is a
+//!     call of an element builder of GPUI (div, svg, img, canvas, anchored, deferred, list, uniform_list) with the methods chained
+//!     on it, the methods chained on a variable of the function that holds it (let, or an assignment), and the chains on the
+//!     parameter of a closure argument of one of them (when, when_some, map, ...). It draws when one of those methods is a drawing
+//!     setter of scripts/parity/drawing-setters.json or its root is img, which draws a source; a chain of placement methods only
+//!     draws nothing. A builder in an argument of a chain is a chain of its own. A local `list` data reader such as
+//!     `crate::declarations::list` is no builder; `gpui_kit::list` is the list element builder.
 //!   strings: in a test file, every string literal; contracts: in a test file, the ids of each comment // contract: <id>, ....
 //! Outside a test file the items that only test builds compile, under #[cfg(test)] or #[cfg(all(test, ...))], have no facts.
 
 use proc_macro2::Span;
+use regex::Regex;
 use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 use syn::visit::{self, Visit};
 use syn::{BinOp, Expr, Lit, Pat};
 
@@ -56,12 +63,60 @@ const BUILDERS: &[&str] = &[
     "uniform_list",
 ];
 
+/// The drawing setters of a chain and the builders that draw by themselves, from scripts/parity/drawing-setters.json.
+static DRAWING: LazyLock<(Regex, Vec<String>)> = LazyLock::new(|| {
+    let file: Value = serde_json::from_str(include_str!("../../parity/drawing-setters.json"))
+        .expect("scripts/parity/drawing-setters.json is JSON");
+    let strings = |value: &Value| -> Vec<String> {
+        value
+            .as_array()
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(String::from)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let mut names = vec![
+        file["setters"]["rs"]
+            .as_str()
+            .expect("setters.rs")
+            .to_string(),
+    ];
+    names.extend(strings(&file["parity"]["rs"]["methods"]));
+    let setters = Regex::new(&format!("^(?:{})$", names.join("|")))
+        .expect("the drawing setters are a pattern");
+    (setters, strings(&file["parity"]["rs"]["roots"]))
+});
+
+/// One element-builder chain: the function that holds it, the builder, the line of the root call and whether it draws.
+struct Chain {
+    holder: String,
+    call: String,
+    line: usize,
+    draws: bool,
+}
+
+/// The parts of a method chain walked down its receivers: the root builder call, or the variable that it starts from, and the
+/// method calls of the chain from the outermost in.
+struct ChainParts<'ast> {
+    root: Option<&'ast syn::ExprCall>,
+    start: Option<String>,
+    links: Vec<&'ast syn::ExprMethodCall>,
+}
+
 /// Whether a `list` path resolves to gpui_kit's element builder rather than the local data reader.
 fn is_element_builder(path: &syn::Path) -> bool {
     let Some(last) = path.segments.last() else {
         return false;
     };
-    let segments: Vec<_> = path.segments.iter().map(|segment| segment.ident.to_string()).collect();
+    let segments: Vec<_> = path
+        .segments
+        .iter()
+        .map(|segment| segment.ident.to_string())
+        .collect();
     if last.ident == "list" {
         return segments == ["gpui_kit", "list"];
     }
@@ -190,11 +245,133 @@ struct Facts {
     requests: Vec<String>,
     members: Vec<String>,
     listeners: Vec<Value>,
-    drawing: Vec<Value>,
+    chains: Vec<Chain>,
+    // The chain that each variable of the function holds, and the calls that a chain already holds.
+    held: HashMap<String, usize>,
+    linked: HashSet<usize>,
     strings: Vec<String>,
 }
 
 impl Facts {
+    /// Whether a builder path is an element builder of GPUI in the current function.
+    fn is_builder(&self, path: &syn::Path) -> bool {
+        is_element_builder(path)
+            && !(path
+                .segments
+                .last()
+                .is_some_and(|segment| segment.ident == "list")
+                && self
+                    .functions
+                    .last()
+                    .is_some_and(|function| function.id == "declarations::list"))
+    }
+
+    /// The root builder call of an expression, through parentheses, groups and references.
+    fn root_call<'ast>(&self, expr: &'ast Expr) -> Option<&'ast syn::ExprCall> {
+        match expr {
+            Expr::Call(call) => match &*call.func {
+                Expr::Path(path) if path.qself.is_none() && self.is_builder(&path.path) => {
+                    Some(call)
+                }
+                _ => None,
+            },
+            Expr::Paren(inner) => self.root_call(&inner.expr),
+            Expr::Group(inner) => self.root_call(&inner.expr),
+            _ => None,
+        }
+    }
+
+    /// The parts of the chain whose outermost method call is first, or of the expression expr when first is None.
+    fn parts<'ast>(
+        &self,
+        first: Option<&'ast syn::ExprMethodCall>,
+        mut expr: &'ast Expr,
+    ) -> ChainParts<'ast> {
+        let mut links = Vec::new();
+        if let Some(first) = first {
+            links.push(first);
+            expr = &first.receiver;
+        }
+        loop {
+            match expr {
+                Expr::MethodCall(call) => {
+                    links.push(call);
+                    expr = &call.receiver;
+                }
+                Expr::Paren(inner) => expr = &inner.expr,
+                Expr::Group(inner) => expr = &inner.expr,
+                Expr::Path(path) if path.qself.is_none() && path.path.segments.len() == 1 => {
+                    let start = path.path.segments[0].ident.to_string();
+                    return ChainParts {
+                        root: None,
+                        start: Some(start),
+                        links,
+                    };
+                }
+                _ => {
+                    return ChainParts {
+                        root: self.root_call(expr),
+                        start: None,
+                        links,
+                    };
+                }
+            }
+        }
+    }
+
+    /// Reads the chain of an expression that no outer chain holds: it records a chain of a root builder, or joins the methods to
+    /// the chain of the variable that it starts from, and gives the parameters of its closure arguments that chain. Returns the
+    /// index of the chain.
+    fn chain<'ast>(&mut self, parts: ChainParts<'ast>) -> Option<usize> {
+        let key = match (parts.links.first(), parts.root) {
+            (Some(first), _) => std::ptr::from_ref(*first) as usize,
+            (None, Some(root)) => std::ptr::from_ref(root) as usize,
+            (None, None) => return None,
+        };
+        if self.linked.contains(&key) {
+            return None;
+        }
+        let index = match (parts.root, &parts.start) {
+            (Some(root), _) => {
+                let Expr::Path(path) = &*root.func else {
+                    return None;
+                };
+                let last = path
+                    .path
+                    .segments
+                    .last()
+                    .expect("a path has a last segment");
+                let call = last.ident.to_string();
+                self.linked.insert(std::ptr::from_ref(root) as usize);
+                self.chains.push(Chain {
+                    holder: self.holder(),
+                    draws: DRAWING.1.contains(&call),
+                    call,
+                    line: line(last.ident.span()),
+                });
+                self.chains.len() - 1
+            }
+            (None, Some(start)) if !parts.links.is_empty() => *self.held.get(start)?,
+            _ => return None,
+        };
+        for link in &parts.links {
+            self.linked.insert(std::ptr::from_ref(*link) as usize);
+            if DRAWING.0.is_match(&link.method.to_string()) {
+                self.chains[index].draws = true;
+            }
+            for arg in &link.args {
+                if let Expr::Closure(closure) = arg {
+                    for input in &closure.inputs {
+                        if let Pat::Ident(ident) = input {
+                            self.held.insert(ident.ident.to_string(), index);
+                        }
+                    }
+                }
+            }
+        }
+        Some(index)
+    }
+
     fn holder(&self) -> String {
         self.functions
             .last()
@@ -233,6 +410,7 @@ impl Facts {
         };
         let name_str = parameter("name", "str") && parameter("payload", "Value");
         let (in_route, handles_name) = (self.in_route, self.handles_name);
+        let held = std::mem::take(&mut self.held);
         self.in_route = self.router && name == "route" && takes("command");
         self.handles_name = name_str;
         self.functions.push(Function {
@@ -252,6 +430,7 @@ impl Facts {
         }
         self.in_route = in_route;
         self.handles_name = handles_name;
+        self.held = held;
     }
 }
 
@@ -397,7 +576,39 @@ impl<'ast> Visit<'ast> for Facts {
         visit::visit_expr_index(self, index);
     }
 
+    fn visit_local(&mut self, local: &'ast syn::Local) {
+        if let Some(init) = &local.init {
+            let mut pat = &local.pat;
+            if let Pat::Type(typed) = pat {
+                pat = &typed.pat;
+            }
+            let parts = self.parts(None, &init.expr);
+            match (self.chain(parts), pat) {
+                (Some(index), Pat::Ident(ident)) => {
+                    self.held.insert(ident.ident.to_string(), index);
+                }
+                (None, Pat::Ident(ident)) => {
+                    self.held.remove(&ident.ident.to_string());
+                }
+                _ => {}
+            }
+        }
+        visit::visit_local(self, local);
+    }
+
+    fn visit_expr_assign(&mut self, assign: &'ast syn::ExprAssign) {
+        if let Expr::Path(path) = &*assign.left
+            && path.qself.is_none()
+            && let Some(name) = path.path.get_ident()
+            && let Some(index) = self.chain(self.parts(None, &assign.right))
+        {
+            self.held.insert(name.to_string(), index);
+        }
+        visit::visit_expr_assign(self, assign);
+    }
+
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        self.chain(self.parts(Some(call), &call.receiver));
         let method = call.method.to_string();
         if method == "get"
             && is_path(&call.receiver, "manifest")
@@ -432,16 +643,13 @@ impl<'ast> Visit<'ast> for Facts {
                 .iter()
                 .map(|segment| segment.ident.to_string())
                 .collect();
-            let path_name = segments.last().expect("a path has a last segment");
-            let builder = is_element_builder(&path.path)
-                && !(path_name == "list"
-                    && self
-                        .functions
-                        .last()
-                        .is_some_and(|function| function.id == "declarations::list"));
-            if builder {
-                let holder = self.holder();
-                self.drawing.push(json!({"where": holder, "call": path_name, "line": line(path.path.segments.last().expect("a path has a last segment").ident.span()) }));
+            // A builder that no chain holds is a chain of no method.
+            if self.is_builder(&path.path) {
+                self.chain(ChainParts {
+                    root: Some(call),
+                    start: None,
+                    links: Vec::new(),
+                });
             }
             if segments.len() >= 2
                 && segments[segments.len() - 2] == "Bound"
@@ -508,7 +716,12 @@ pub fn facts(source: &Value) -> Result<Value, String> {
         "requests": facts.requests,
         "members": facts.members,
         "listeners": facts.listeners,
-        "drawing": facts.drawing,
+        "drawing": facts
+            .chains
+            .iter()
+            .filter(|chain| chain.draws)
+            .map(|chain| json!({ "where": chain.holder, "call": chain.call, "line": chain.line }))
+            .collect::<Vec<_>>(),
         "strings": facts.strings,
         "contracts": if test { contracts(text) } else { Vec::new() },
     }))

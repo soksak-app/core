@@ -156,7 +156,7 @@ test("the Rust reader gives the facts of the shared sources, and the listener of
 // the methods chained on it, on a variable that holds it, and on the parameter of a closure of when, when_some or map of it. The chain
 // draws when one of its methods is a drawing setter of scripts/parity/drawing-setters.json; a chain of placement methods only (size,
 // gap, padding, children, handlers, ...) draws nothing. The site stands at the line of the root call. The Go and the Rust fixture have
-// the same meaning, function by function.
+// the same meaning, function by function. An icon or an image draws its source: ui.Icon and ui.Image of mygo, img and svg().path of GPUI.
 const GO_CHAINS = `package bench
 
 func placed(c *ui.Context) ui.Element {
@@ -190,6 +190,11 @@ func chip(c *ui.Context) ui.Element {
 	return ui.Box(c).Radius(4)
 }
 // generated:end chip
+
+func pictured(c *ui.Context) {
+	ui.Icon(c, mark).Size(4, 4)
+	ui.Image(c, picture).Size(4, 4)
+}
 `;
 
 const RUST_CHAINS = `fn placed() -> Div {
@@ -224,6 +229,11 @@ fn chip() -> Div {
     div().rounded(px(4.))
 }
 // generated:end chip
+
+fn pictured() {
+    svg().path("mark.svg").size(px(4.));
+    img(picture).size(px(4.));
+}
 `;
 
 /** The drawing sites of raw facts as `<where> <call> <line> <generated block or ->`. */
@@ -236,7 +246,7 @@ test("a Go drawing site is a ui builder chain that sets a look, at the line of i
   const [result] = rawFacts("Go", [{ file: "packages/bench/src/components_chain.go", text: GO_CHAINS, router: false, test: false }]);
   assert.equal(result.error, undefined);
   assert.deepEqual(sites(GO_CHAINS, result), [
-    "filled ui.Box 8 -", "nested ui.Row 14 -", "nested ui.Text 15 -", "held ui.Row 21 -", "chip ui.Box 31 chip",
+    "filled ui.Box 8 -", "nested ui.Row 14 -", "nested ui.Text 15 -", "held ui.Row 21 -", "chip ui.Box 31 chip", "pictured ui.Icon 36 -", "pictured ui.Image 37 -",
   ]);
 });
 
@@ -244,7 +254,7 @@ test("a Rust drawing site is a GPUI builder chain that sets a look, at the line 
   const [result] = rawFacts("Rust", [{ file: "packages/bench/src/components_chain.rs", text: RUST_CHAINS, router: false, test: false }]);
   assert.equal(result.error, undefined);
   assert.deepEqual(sites(RUST_CHAINS, result), [
-    "filled div 6 -", "nested div 12 -", "nested div 13 -", "held div 20 -", "chip div 30 chip",
+    "filled div 6 -", "nested div 12 -", "nested div 13 -", "held div 20 -", "chip div 30 chip", "pictured svg 35 -", "pictured img 36 -",
   ]);
 });
 

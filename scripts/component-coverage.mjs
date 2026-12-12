@@ -370,11 +370,14 @@ export function unplacedRules(inventory, read, paths) {
  * SelectionColor, FocusRingColor, TextBackground and the gradients, the borders Border, BorderWidth, BorderStartWidth, BorderEndWidth,
  * BorderStyle, BorderColor and the border gradients, the radius Radius, the shadows Shadow, InsetShadow and TextShadow, and the text
  * FontSize, FontWeight, Bold, Italic and Font. The size, the position, the flex, the padding, the gap, the line height and the opacity
- * of a measured layout place a part and draw nothing (F1987-25.30), so they are no drawing setters.
+ * of a measured layout place a part and draw nothing (F1987-25.30), so they are no drawing setters. The names are the setters of
+ * scripts/parity/drawing-setters.json; its parity members add what a drawing site of the parity facts also counts.
  */
+// The names come from scripts/parity/drawing-setters.json, which the parity readers read too (F1987-72).
+const DRAWING_SETTERS = JSON.parse(readFileSync(new URL("./parity/drawing-setters.json", import.meta.url), "utf8")).setters;
 export const NATIVE_DRAWING = Object.freeze({
-  rs: /\.(bg|text_color|text_decoration_color|border(?:_(?:t|r|b|l|x|y|color|dashed|\d+))?|rounded(?:_[a-z0-9]+)?|shadow(?:_[a-z0-9]+)?|text_size|text_(?:xs|sm|base|lg|xl|2xl|3xl)|font_weight|font_family)\(/g,
-  go: /\.(Background|TextColor|DecorationColor|PlaceholderColor|CaretColor|SelectionColor|FocusRingColor|TextBackground|LinearGradient|RadialGradient|ConicGradient|Border|BorderWidth|BorderStartWidth|BorderEndWidth|BorderStyle|BorderColor|BorderLinearGradient|BorderConicGradient|Radius|Shadow|InsetShadow|TextShadow|FontSize|FontWeight|Bold|Italic|Font)\(/g,
+  rs: new RegExp(`\\.(${DRAWING_SETTERS.rs})\\(`, "g"),
+  go: new RegExp(`\\.(${DRAWING_SETTERS.go})\\(`, "g"),
 });
 // The import path of the ui package of mygo: a Go file that does not import it draws nothing, so its Background or Radius is another call.
 const MYGO_UI = "github.com/egoist/mygo/ui";

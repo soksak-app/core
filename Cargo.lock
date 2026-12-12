@@ -8506,6 +8506,7 @@ name = "soksak-rust-syntax"
 version = "0.0.77"
 dependencies = [
  "proc-macro2",
+ "regex",
  "serde_json",
  "syn 2.0.119",
 ]

@@ -1,0 +1,30 @@
+{
+  "setters": {
+    "go": "Background|TextColor|DecorationColor|PlaceholderColor|CaretColor|SelectionColor|FocusRingColor|TextBackground|LinearGradient|RadialGradient|ConicGradient|Border|BorderWidth|BorderStartWidth|BorderEndWidth|BorderStyle|BorderColor|BorderLinearGradient|BorderConicGradient|Radius|Shadow|InsetShadow|TextShadow|FontSize|FontWeight|Bold|Italic|Font",
+    "rs": "bg|text_color|text_decoration_color|border(?:_(?:t|r|b|l|x|y|color|dashed|\\d+))?|rounded(?:_[a-z0-9]+)?|shadow(?:_[a-z0-9]+)?|text_size|text_(?:xs|sm|base|lg|xl|2xl|3xl)|font_weight|font_family"
+  },
+  "parity": {
+    "go": {
+      "methods": [
+        "Opacity",
+        "LineHeight",
+        "LetterSpacing"
+      ],
+      "roots": [
+        "Icon",
+        "Image"
+      ]
+    },
+    "rs": {
+      "methods": [
+        "opacity",
+        "line_height",
+        "letter_spacing",
+        "path"
+      ],
+      "roots": [
+        "img"
+      ]
+    }
+  }
+}

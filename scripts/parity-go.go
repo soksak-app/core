@@ -13,8 +13,12 @@
 //	  identifier method or a selector .Method, or that a switch of them has as cases.
 //	members: the json names of the fields of the first level of a struct type of a field Manifest or of a type whose name ends in
 //	  Manifest, and exposes.<name> for the string index of a value named exposes or Exposes (an identifier or a selector).
-//	drawing: each call ui.<Name> whose result is an element of the UI tree, with the declaration that holds it and its line. Calls that only
-//	  parse or compute values do not draw: Hex, ParseSVG, ShapeText and ShapeRichTextWith are the non-element readers of the mygo ui API.
+//	drawing: each element-builder chain that sets a look, with the declaration that holds it and the line of its root. A chain is a
+//	  call ui.<Name> whose result is an element of the UI tree (Hex, ParseSVG, ShapeText and ShapeRichTextWith only parse or compute
+//	  values) with the methods chained on it, the methods chained on a variable of the function that it was assigned to, and the
+//	  chains on the parameter of a func literal argument of one of them. It draws when one of those methods is a drawing setter of
+//	  scripts/parity/drawing-setters.json or its root is ui.Icon or ui.Image, which draw a source; a chain of placement methods only
+//	  draws nothing. A builder in an argument of a chain is a chain of its own.
 //	strings: in a test file, every string literal.
 //	contracts: in a test file, the ids of each comment // contract: <id>, ....
 //
@@ -22,6 +26,7 @@
 package main
 
 import (
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"go/ast"
@@ -62,6 +67,31 @@ type facts struct {
 	Strings       []string `json:"strings"`
 	Contracts     []string `json:"contracts"`
 }
+
+//go:embed parity/drawing-setters.json
+var drawingSettersJSON []byte
+
+// drawingSetters are the methods of a chain that draw, and drawingRoots the builders that draw by themselves.
+var drawingSetters, drawingRoots = func() (*regexp.Regexp, map[string]bool) {
+	var file struct {
+		Setters struct{ Go string } `json:"setters"`
+		Parity  struct {
+			Go struct {
+				Methods []string `json:"methods"`
+				Roots   []string `json:"roots"`
+			} `json:"go"`
+		} `json:"parity"`
+	}
+	if err := json.Unmarshal(drawingSettersJSON, &file); err != nil {
+		panic(err)
+	}
+	roots := map[string]bool{}
+	for _, root := range file.Parity.Go.Roots {
+		roots[root] = true
+	}
+	names := append([]string{file.Setters.Go}, file.Parity.Go.Methods...)
+	return regexp.MustCompile("^(?:" + strings.Join(names, "|") + ")$"), roots
+}()
 
 var dotted = regexp.MustCompile(`^[a-z]+(\.[a-z]+)+$`)
 var contract = regexp.MustCompile(`^//\s*contract:\s*(.*)$`)
@@ -209,6 +239,160 @@ func jsonNames(structure *ast.StructType) []string {
 	return names
 }
 
+// uiRoot is the name of a call ui.<Name> that builds an element, or "".
+func uiRoot(call *ast.CallExpr) string {
+	selector, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || !isIdent(selector.X, "ui") || isNonElementUIReader(selector.Sel.Name) {
+		return ""
+	}
+	return selector.Sel.Name
+}
+
+// chainOf walks a method chain down its receivers: the root call ui.<Name> (nil when the chain has none), the identifier that
+// the chain starts from instead (nil otherwise), each method call of the chain from the outermost in, and the expression where
+// the walk stopped when it found neither (nil otherwise), whose calls are chains of their own.
+func chainOf(call *ast.CallExpr) (root *ast.CallExpr, start *ast.Ident, links []*ast.CallExpr, base ast.Expr) {
+	var expr ast.Expr = call
+	for {
+		expr = ast.Unparen(expr)
+		switch node := expr.(type) {
+		case *ast.Ident:
+			return nil, node, links, nil
+		case *ast.CallExpr:
+			if uiRoot(node) != "" {
+				return node, nil, links, nil
+			}
+			if selector, ok := node.Fun.(*ast.SelectorExpr); ok {
+				links = append(links, node)
+				expr = selector.X
+				continue
+			}
+		}
+		return nil, nil, links, expr
+	}
+}
+
+// drawingSites are the chains of a declaration that set a look, as described for drawing above.
+func drawingSites(decl ast.Decl, where string, fset *token.FileSet) []site {
+	type chain struct {
+		root  *ast.CallExpr
+		draws bool
+	}
+	var chains []*chain
+	// The chain that a variable holds, by its object: the identifier of its declaration.
+	held := map[string]*chain{}
+	inChain := map[*ast.CallExpr]bool{}
+	draws := func(links []*ast.CallExpr) bool {
+		for _, link := range links {
+			if drawingSetters.MatchString(link.Fun.(*ast.SelectorExpr).Sel.Name) {
+				return true
+			}
+		}
+		return false
+	}
+	// visit reads one chain of a call that no outer chain holds, and the chains of its arguments.
+	var visit func(node ast.Node, scope string) bool
+	read := func(call *ast.CallExpr, scope string) *chain {
+		root, start, links, base := chainOf(call)
+		var found *chain
+		switch {
+		case root != nil:
+			found = &chain{root: root, draws: drawingRoots[uiRoot(root)]}
+			chains = append(chains, found)
+		case start != nil && len(links) > 0:
+			found = held[scope+" "+start.Name]
+		}
+		if found != nil {
+			inChain[call] = true
+			for _, link := range links {
+				inChain[link] = true
+			}
+			found.draws = found.draws || draws(links)
+		}
+		args := [][]ast.Expr{}
+		for _, link := range links {
+			args = append(args, link.Args)
+		}
+		if root != nil {
+			args = append(args, root.Args)
+		}
+		if base != nil {
+			// A call of a function value, or a receiver that is no chain, holds chains of its own.
+			if inner, ok := base.(*ast.CallExpr); ok {
+				ast.Inspect(inner.Fun, func(node ast.Node) bool { return visit(node, scope) })
+				args = append(args, inner.Args)
+			} else {
+				ast.Inspect(base, func(node ast.Node) bool { return visit(node, scope) })
+			}
+		}
+		for _, list := range args {
+			for _, arg := range list {
+				// A func literal of a chain that takes its element styles that element: the chains on its parameter join it.
+				if literal, ok := arg.(*ast.FuncLit); ok && found != nil {
+					for _, field := range literal.Type.Params.List {
+						for _, name := range field.Names {
+							held[scope+" "+name.Name] = found
+						}
+					}
+				}
+				ast.Inspect(arg, func(inner ast.Node) bool { return visit(inner, scope) })
+			}
+		}
+		return found
+	}
+	visit = func(node ast.Node, scope string) bool {
+		switch node := node.(type) {
+		case *ast.AssignStmt:
+			if len(node.Lhs) == len(node.Rhs) {
+				for index, rhs := range node.Rhs {
+					call, ok := ast.Unparen(rhs).(*ast.CallExpr)
+					ident, named := node.Lhs[index].(*ast.Ident)
+					if !ok || inChain[call] {
+						continue
+					}
+					found := read(call, scope)
+					if named && ident.Name != "_" {
+						if found != nil {
+							held[scope+" "+ident.Name] = found
+						} else if node.Tok == token.DEFINE {
+							delete(held, scope+" "+ident.Name)
+						}
+					}
+				}
+				for _, lhs := range node.Lhs {
+					ast.Inspect(lhs, func(inner ast.Node) bool { return visit(inner, scope) })
+				}
+				return false
+			}
+		case *ast.ValueSpec:
+			if len(node.Names) == len(node.Values) {
+				for index, value := range node.Values {
+					if call, ok := ast.Unparen(value).(*ast.CallExpr); ok && !inChain[call] {
+						if found := read(call, scope); found != nil && node.Names[index].Name != "_" {
+							held[scope+" "+node.Names[index].Name] = found
+						}
+					}
+				}
+				return false
+			}
+		case *ast.CallExpr:
+			if !inChain[node] {
+				read(node, scope)
+			}
+			return false
+		}
+		return true
+	}
+	ast.Inspect(decl, func(node ast.Node) bool { return visit(node, "") })
+	var sites []site
+	for _, found := range chains {
+		if found.draws {
+			sites = append(sites, site{Where: where, Call: "ui." + uiRoot(found.root), Line: fset.Position(found.root.Pos()).Line})
+		}
+	}
+	return sites
+}
+
 func read(src source) facts {
 	result := facts{File: src.File, Routed: []string{}, Refused: []string{}, HostEvents: []string{}, SidecarEvents: []string{},
 		Requests: []string{}, Members: []string{}, Listeners: []site{}, Drawing: []site{}, Strings: []string{}, Contracts: []string{}}
@@ -235,6 +419,7 @@ func read(src source) facts {
 				return true
 			})
 		}
+		result.Drawing = append(result.Drawing, drawingSites(decl, where, fset)...)
 		ast.Inspect(decl, func(node ast.Node) bool {
 			switch node := node.(type) {
 			case *ast.SwitchStmt:
@@ -284,9 +469,6 @@ func read(src source) facts {
 					if value, ok := stringOf(node.Args[0]); ok {
 						result.Requests = append(result.Requests, value)
 					}
-				}
-				if isIdent(selector.X, "ui") && !isNonElementUIReader(selector.Sel.Name) {
-					result.Drawing = append(result.Drawing, site{Where: where, Call: "ui." + selector.Sel.Name, Line: fset.Position(node.Pos()).Line})
 				}
 			case *ast.Field:
 				if structure, ok := node.Type.(*ast.StructType); ok && len(node.Names) == 1 && node.Names[0].Name == "Manifest" {
