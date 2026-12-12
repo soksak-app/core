@@ -121,3 +121,26 @@ func TestGenericRowOfWrapKeepsItsButtonWholeAtANarrowWidth(t *testing.T) {
 		}
 	}
 }
+
+// A TextArea of rows is the field of lines of the components spec (genericTextArea, parts.lines): its rows are lines of the line height of
+// the scale and its padding u-3 lies above and below them, as the page draws textarea.spec-textarea and gpuikit pads it, so an empty
+// field of 2 rows with a hint of one line is 2 line boxes, 2 paddings and 2 borders high (#F2181): 50 points at the text size
+// set-text 12.5, the line 1.45 and u-3 of 6.
+func TestGenericTextAreaOfRowsHasTheLinesAndThePaddingOfThePage(t *testing.T) {
+	s := narrowShell(t)
+	draft := ""
+	var field ui.Rect
+	tester := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Width(600).Children(func() {
+			s.genericTextArea(c, "room.input", &draft, "메시지", false, 2, 8).AfterLayout(func(r ui.Rect) { field = r })
+		})
+	}, 800, 400)
+	tester.Frame()
+	tester.Frame()
+	line := lineBox(s.metrics.setText, s.metrics.lineHeight)
+	want := 2*line + 2*s.step("u-3") + 2*s.palette.BorderWidth
+	if field.H < want-0.5 || field.H > want+0.5 {
+		t.Fatalf("the empty field of 2 rows is %v high, want %v: 2 lines of %v, the padding u-3 %v twice and the border twice",
+			field.H, want, line, s.step("u-3"))
+	}
+}
