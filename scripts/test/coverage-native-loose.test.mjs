@@ -111,3 +111,12 @@ test("the shared components of gpuikit draw no loose native drawing (F1987-70.10
   const found = coverageModule.looseNativeDrawing().filter(({ file }) => file === "packages/workbench-gpuikit/src/components.rs");
   assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
 });
+
+test("mygo workbench has no loose native drawing calls", () => {
+  const found = coverageModule.looseNativeDrawing().filter(({ file }) => file.startsWith("packages/workbench-mygo/src/"));
+  assert.deepEqual(found.map(({ file, fn, call }) => `${file} ${fn} ${call}`), [
+    "packages/workbench-mygo/src/components_settings.go drawSettingsGroup Background",
+    "packages/workbench-mygo/src/components_settings.go drawBrowseCard FontSize",
+    "packages/workbench-mygo/src/components_settings.go drawBrowseCard TextColor",
+  ]);
+});

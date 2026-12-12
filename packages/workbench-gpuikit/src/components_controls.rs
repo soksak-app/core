@@ -2662,6 +2662,8 @@ impl RenderOnce for ControlsBox {
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
             .flex_col()
+            .relative()
+            .overflow_hidden()
             .bg(p.card)
             .border_t(p.bw)
             .border_r(p.bw)

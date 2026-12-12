@@ -102,6 +102,8 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 .set-box {
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
   border: var(--bw) solid var(--rule);
   border-radius: var(--set-box-r);
   background: var(--card);

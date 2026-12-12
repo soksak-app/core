@@ -1026,6 +1026,14 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   assert.throws(() => readSpec({ components: [{ ...labelledBox(), look: { container: false } }] }, DECLARATION), /the look container is not true/);
 });
 
+test("controlsBox clips its children at the rounded edge in every generated target", () => {
+  const box = repositorySpec().find((component) => component.name === "controlsBox");
+  assert.equal(box.look.clip, true);
+  assert.match(writerOf("page", 1)(box), /overflow:hidden/);
+  assert.match(writerOf("mygo")(box), /\.Clip\(\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(box)), /\.overflow_hidden\(\)/);
+});
+
 /** A column of no element name that is a list named by its label, clipped to its corner, with a rule line between two items (F1987-8.83). */
 const labelledList = () => ({ ...labelledBox(), role: "list", look: { direction: "column", width: "fill", border: { sides: ["top", "right", "bottom", "left"], color: "rule" },
   radius: "set-status-r", clip: true, between: "rule" } });
