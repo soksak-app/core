@@ -78,7 +78,7 @@ const familyName = (family) => (family.mono === true ? ["font-mono", "mono-syste
 test("every text part writes its resolved family, size, weight, line and tracking on the page, in mygo and in gpuikit", () => {
   const missing = [];
   for (const [component, path, look, held] of resolved) {
-    const record = generator.textTypography({ ...(held ?? {}), ...look });
+    const record = generator.textTypography({ ...(held ?? {}), ...look }, component.surfaceFont);
     const page = writersOf("page").map((write) => write(component)).join("\n");
     const mygo = writersOf("mygo").map((write) => write(component)).join("\n");
     const gpuikit = writersOf("gpuikit").map((write) => write(component)).join("\n");
@@ -94,4 +94,23 @@ test("every text part writes its resolved family, size, weight, line and trackin
     for (const [what, text, needle] of want) if (!text.includes(needle)) missing.push(`${component.name} ${path}: ${what} ${needle}`);
   }
   assert.deepEqual(missing, []);
+});
+
+// A text takes the family of its holder chain (F1987-73.03): the family of its own look, else the family that the root of its surface
+// declares, the settings tab and the surface of the form components in the UI font ui-font, and only at the top the body font font.
+// No host inherits it, so the page, mygo and gpuikit each write the family of the surface on the text.
+test("a text of the settings family without a family of its own draws the ui-font of the settings tab on every target", () => {
+  const settings = resolved.filter(([component, , look, held]) => component.family === "settings"
+    && ["font", "fontToken", "mono"].every((key) => ({ ...(held ?? {}), ...look })[key] === undefined));
+  assert.ok(settings.length > 10, `${settings.length} settings texts without a family of their own`);
+  const wrong = [];
+  for (const [component, path] of settings) {
+    const page = writersOf("page").map((write) => write(component)).join("\n");
+    const mygo = writersOf("mygo").map((write) => write(component)).join("\n");
+    const gpuikit = writersOf("gpuikit").map((write) => write(component)).join("\n");
+    if (!page.includes("font-family:var(--ui-font)") || page.includes("font-family:var(--font)")) wrong.push(`${component.name} ${path}: page`);
+    if (!mygo.includes('ChromeValue("ui-font")') || mygo.includes('fontToken("font")')) wrong.push(`${component.name} ${path}: mygo`);
+    if (!gpuikit.includes('token("ui-font")') || /font_token\("font"\)|fontToken|token\("font"\)/.test(gpuikit)) wrong.push(`${component.name} ${path}: gpuikit`);
+  }
+  assert.deepEqual(wrong, []);
 });

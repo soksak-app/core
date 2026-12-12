@@ -1,5 +1,8 @@
 {
   "family": "settings",
+  "text": {
+    "font": "ui-font"
+  },
   "components": [
     {
       "name": "settingsPageTitle",

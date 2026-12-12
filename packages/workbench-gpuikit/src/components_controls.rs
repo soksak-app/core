@@ -1472,13 +1472,13 @@ impl ControlsLink {
             .track_focus(&focus)
             .cursor_pointer()
             .tipped(self.url.clone(), self.look.look())
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .underline()
             .text_size(px(self.look.size))
             .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
             .line_height(self.look.line(px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.rail)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -1596,11 +1596,11 @@ impl ControlsOverlayToggle {
             )
             .flex()
             .items_center()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(px(self.look.size))
             .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
             .line_height(self.look.line(px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pr(self.look.step("u-4"))
             .pl(self.look.step("u-4"))
@@ -1634,6 +1634,7 @@ impl ControlsOverlayToggle {
             })
             .child(
                 div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
@@ -1643,7 +1644,6 @@ impl ControlsOverlayToggle {
                     )
                     .line_height(self.look.line(self.look.text("text-small-at-base")))
                     .font_weight(self.look.weight("weight-regular"))
-                    .stack_font(&self.look.palette.font_token("font"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );
@@ -2468,6 +2468,7 @@ impl ControlsSectionTitle {
 impl ControlsSectionTitle {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -2478,7 +2479,6 @@ impl ControlsSectionTitle {
             )
             .line_height(self.look.line(declarations().length("set-text-sm")))
             .font_weight(FontWeight(declarations().number("set-grp-t-weight")))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pb(declarations().length("set-grp-t-gap"))
             .pl(declarations().length("set-grp-indent"))
@@ -2533,6 +2533,7 @@ impl ControlsSectionDescription {
 impl ControlsSectionDescription {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .text_size(declarations().length("set-text-help"))
             .letter_spacing(
@@ -2541,7 +2542,6 @@ impl ControlsSectionDescription {
             )
             .line_height(self.look.line(declarations().length("set-text-help")))
             .font_weight(self.look.weight("weight-regular"))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .pb(declarations().length("set-grp-d-gap"))
             .pl(declarations().length("set-grp-indent"))
@@ -2581,6 +2581,7 @@ impl ControlsRowName {
 impl ControlsRowName {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -2591,7 +2592,6 @@ impl ControlsRowName {
             )
             .line_height(self.look.line(declarations().length("set-text")))
             .font_weight(FontWeight(declarations().number("set-row-name-weight")))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -2628,6 +2628,7 @@ impl ControlsRowDescription {
 impl ControlsRowDescription {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .text_size(declarations().length("set-text-help"))
             .letter_spacing(
@@ -2636,7 +2637,6 @@ impl ControlsRowDescription {
             )
             .line_height(self.look.line(declarations().length("set-text-help")))
             .font_weight(self.look.weight("weight-regular"))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -2844,6 +2844,7 @@ impl ToastUndoText {
 impl ToastUndoText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .flex_1()
             .min_w_0()
             .overflow_hidden()
@@ -2856,7 +2857,6 @@ impl ToastUndoText {
             )
             .line_height(self.look.line(declarations().length("set-text-help")))
             .font_weight(self.look.weight("weight-regular"))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -2904,6 +2904,7 @@ impl ControlsCaption {
 impl ControlsCaption {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .text_size(self.look.text("text-caption-at-base"))
             .letter_spacing(
@@ -2911,7 +2912,6 @@ impl ControlsCaption {
                     * declarations().unit("letter-spacing", "em"),
             )
             .line_height(self.look.line(self.look.text("text-caption-at-base")))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .when(self.help, |text| {
                 text.text_size(declarations().length("set-text-help"))
@@ -4038,8 +4038,8 @@ impl ControlsBadge {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-2"))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .font_weight(self.look.weight("weight-regular"))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(color)
             .pr(declarations().length("set-badge-pad"))
             .pl(declarations().length("set-badge-pad"))
@@ -4176,11 +4176,11 @@ impl ControlsAppliedMark {
             .flex()
             .items_center()
             .flex_none()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(px(self.look.size))
             .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
             .line_height(self.look.line(px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.warn)
             .pr(declarations().length("set-badge-pad"))
             .pl(declarations().length("set-badge-pad"))
@@ -5607,8 +5607,8 @@ impl ControlsButton {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-3"))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .font_weight(self.look.weight("weight-regular"))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pr(declarations().length("set-btn-pad"))
             .pl(declarations().length("set-btn-pad"))
@@ -6075,12 +6075,12 @@ impl ControlsHelpText {
 impl ControlsHelpText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .text_size(px(self.look.size))
             .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
             .line_height(self.look.line(px(self.look.size)))
             .font_weight(self.look.weight("weight-regular"))
-            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.no)
             .when(self.warn, |text| text.text_color(self.look.palette.warn))
             .child(self.text)

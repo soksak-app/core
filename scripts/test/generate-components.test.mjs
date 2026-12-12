@@ -29,7 +29,9 @@ test("the components spec is one file for each family, and each file holds the c
   for (const file of files) {
     assert.ok(Object.hasOwn(generator.FAMILIES, file.replace(/\.json$/, "")), `${file} is the file of no family of FAMILIES`);
     const spec = JSON.parse(read(`docs/spec/components/${file}`));
-    assert.deepEqual(Object.keys(spec), ["family", "components"]);
+    // A family file may name the text font of the root of its surface (F1987-73.03).
+    assert.deepEqual(Object.keys(spec).filter((key) => key !== "text"), ["family", "components"]);
+    if (spec.text !== undefined) assert.deepEqual(Object.keys(spec.text), ["font"], `${file}: text`);
     assert.equal(spec.family, file.replace(/\.json$/, ""));
     for (const component of spec.components) assert.equal(component.family, spec.family, `${file}: ${component.name}`);
   }
@@ -1070,8 +1072,11 @@ test("settingsPluginOperation and settingsSetRowsCard are complete generated com
   assert.match(rustTokens(writerOf("gpuikit")(operation)), new RegExp([
     '.text_size(declarations().length("set-text-help"))', '.letter_spacing(declarations().length("set-text-help")*declarations().unit("letter-spacing","em"))',
     '.line_height(self.look.line(declarations().length("set-text-help")))', '.font_weight(self.look.weight("weight-regular"))',
-    '.stack_font(&self.look.palette.font_token("font"))', ".text_color(self.look.palette.muted)",
+    ".text_color(self.look.palette.muted)",
   ].join("").replace(/[.*()&]/g, "\\$&")));
+  // A settings text that names no family draws the ui-font of the settings tab, the text font of its family (F1987-73.03).
+  assert.ok(rustTokens(writerOf("gpuikit")(operation)).includes('div().stack_font(&FontStack::declared(declarations().token("ui-font")))'));
+  assert.doesNotMatch(rustTokens(writerOf("gpuikit")(operation)), /font_token\("font"\)/);
 
   const rowsCard = repositorySpec().find((component) => component.name === "settingsSetRowsCard");
   const rowsCss = writerOf("page", 1)(rowsCard);

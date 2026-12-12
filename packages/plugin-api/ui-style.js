@@ -7,11 +7,12 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
   --letter-spacing: 0em;
   --line-height: 1.45;
   --set-focus-ring: 3px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
   --weight-regular: 400;
 }
 
 .set-link {
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--size);
   font-weight: var(--weight-regular);
   line-height: var(--line-height);
@@ -37,10 +38,11 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
   --text-base: 13;
   --text-caption: calc(var(--size) * var(--text-caption-at-base) / var(--text-base));
   --text-caption-at-base: 10;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
 }
 
 .set-caption {
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--text-caption);
   line-height: var(--line-height);
   letter-spacing: var(--letter-spacing);
@@ -76,10 +78,11 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
   --set-grp-t-gap: 2px;
   --set-grp-t-weight: 650;
   --set-text-sm: 12px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
 }
 
 .set-group__name {
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--set-text-sm);
   font-weight: var(--set-grp-t-weight);
   line-height: var(--line-height);
@@ -101,12 +104,13 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
   --set-grp-d-gap: 8px;
   --set-grp-indent: 2px;
   --set-text-help: 11.5px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
   --w-reading: 600px;
   --weight-regular: 400;
 }
 
 .set-group__desc {
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--set-text-help);
   font-weight: var(--weight-regular);
   line-height: var(--line-height);
@@ -179,7 +183,7 @@ button.set-fold {
   display: flex;
   align-items: center;
   gap: var(--u-2);
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--size);
   font-weight: var(--weight-regular);
   line-height: var(--line-height);
@@ -517,10 +521,11 @@ button.set-fold:focus-visible {
   --line-height: 1.45;
   --set-row-name-weight: 550;
   --set-text: 12.5px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
 }
 
 .set-row__name {
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--set-text);
   font-weight: var(--set-row-name-weight);
   line-height: var(--line-height);
@@ -559,11 +564,12 @@ button.set-fold:focus-visible {
   --letter-spacing: 0em;
   --line-height: 1.45;
   --set-text-help: 11.5px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
   --weight-regular: 400;
 }
 
 .set-toast__text {
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--set-text-help);
   font-weight: var(--weight-regular);
   line-height: var(--line-height);
@@ -672,6 +678,7 @@ button.set-fold:focus-visible {
   --text-small: calc(var(--size) * var(--text-small-at-base) / var(--text-base));
   --text-small-at-base: 11;
   --u-4: 8px;
+  --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
   --weight-regular: 400;
 }
 
@@ -680,7 +687,7 @@ button.set-overlay-toggle {
   letter-spacing: inherit;
   display: flex;
   align-items: center;
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--size);
   font-weight: var(--weight-regular);
   line-height: var(--line-height);
@@ -696,7 +703,7 @@ button.set-overlay-toggle {
 }
 
 .set-overlay-toggle__label {
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-size: var(--text-small);
   font-weight: var(--weight-regular);
   line-height: var(--line-height);
@@ -1148,7 +1155,7 @@ button.set-chip__x:focus-visible {
   align-items: center;
   flex: 0 0 auto;
   gap: var(--u-2);
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-weight: var(--weight-regular);
   letter-spacing: var(--letter-spacing);
   padding: 0 var(--set-badge-pad);
@@ -1433,7 +1440,7 @@ button.set-btn {
   align-items: center;
   flex: 0 0 auto;
   gap: var(--u-3);
-  font-family: var(--font);
+  font-family: var(--ui-font);
   font-weight: var(--weight-regular);
   line-height: var(--line-height);
   letter-spacing: var(--letter-spacing);

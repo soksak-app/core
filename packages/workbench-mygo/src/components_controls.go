@@ -87,7 +87,7 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 	link := s.binder.Press(c, name, "core.url.open", "", map[string]any{"url": url}).Role(ui.RoleLink).Label(text).Tooltip(url).Cursor(ui.CursorPointer)
 	s.partFocus(link, link.FocusVisible(), 0)
 	link.Children(func() {
-		ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Underline().Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Rail)
+		ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Underline().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Rail)
 	})
 }
 
@@ -112,7 +112,7 @@ func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item 
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 	})
 	return button
 }
@@ -325,7 +325,7 @@ func (s *Shell) controlsSectionTitle(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Padding(0, 0, s.metrics.setGrpTGap, s.metrics.setGrpIndent).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.metrics.setTextSm).FixedLineHeight(lineBox(s.metrics.setTextSm, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-grp-t-weight", ""))).LetterSpacing(s.metrics.setTextSm * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg).Role(ui.RoleHeading).Level(3)
+	ui.Text(at, text).Padding(0, 0, s.metrics.setGrpTGap, s.metrics.setGrpIndent).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextSm).FixedLineHeight(lineBox(s.metrics.setTextSm, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-grp-t-weight", ""))).LetterSpacing(s.metrics.setTextSm * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg).Role(ui.RoleHeading).Level(3)
 }
 
 // generated:end controlsSectionTitle
@@ -335,7 +335,7 @@ func (s *Shell) controlsSectionTitle(c *ui.Context, name, text string) {
 // controlsSectionDescription draws the description of a Section of the component set under its title, one paragraph that wraps within the
 // reading width, showing text in the color muted. It is no element.
 func (s *Shell) controlsSectionDescription(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(0, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(0, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end controlsSectionDescription
@@ -345,7 +345,7 @@ func (s *Shell) controlsSectionDescription(c *ui.Context, text string) {
 // controlsRowName draws the name line of a Row of the component set at the top of its label, one line of the row label of the design
 // (.c-lab) that ends in an ellipsis, showing text in the color fg. It is no element.
 func (s *Shell) controlsRowName(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end controlsRowName
@@ -355,7 +355,7 @@ func (s *Shell) controlsRowName(c *ui.Context, text string) {
 // controlsRowDescription draws the description of a Row of the component set under its label, one paragraph of help text that wraps within
 // the label column, showing text in the color muted. It is no element.
 func (s *Shell) controlsRowDescription(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end controlsRowDescription
@@ -383,7 +383,7 @@ func (s *Shell) toastUndo(c *ui.Context, name, text string, children func()) {
 
 // toastUndoText draws the text of the undo toast, on one line that ends in an ellipsis, showing text in the color fg. It is no element.
 func (s *Shell) toastUndoText(c *ui.Context, text string) {
-	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end toastUndoText
@@ -402,7 +402,7 @@ func (s *Shell) controlsCaption(c *ui.Context, text string, help, strong, regula
 	if regular {
 		weight = s.weight("weight-regular")
 	}
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(size).FixedLineHeight(lineBox(size, s.metrics.lineHeight)).FontWeight(weight).LetterSpacing(size * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(size).FixedLineHeight(lineBox(size, s.metrics.lineHeight)).FontWeight(weight).LetterSpacing(size * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end controlsCaption
@@ -659,7 +659,7 @@ func (s *Shell) controlsBadge(c *ui.Context, name, item, text, icon, tone, tip s
 	if chip {
 		height = float32(s.options.Declared.ChromeNumber("set-chip-badge-h", "px"))
 	}
-	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Tooltip(tip).Role(ui.RoleGroup).Label(text).Font(s.fontToken("font")).FontWeight(s.weight("weight-regular")).LetterSpacing(size * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).Row().AlignItems(ui.Center).Gap(s.step("u-2")).Children(func() {
+	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Tooltip(tip).Role(ui.RoleGroup).Label(text).Font(s.options.Declared.ChromeValue("ui-font")).FontWeight(s.weight("weight-regular")).LetterSpacing(size * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).Row().AlignItems(ui.Center).Gap(s.step("u-2")).Children(func() {
 		if icon != "" {
 			ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(color)
 		}
@@ -1075,7 +1075,7 @@ func (s *Shell) controlsHelpText(c *ui.Context, text string, warn bool) {
 	if warn {
 		color = s.palette.Warn
 	}
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 }
 
 // generated:end controlsHelpText
