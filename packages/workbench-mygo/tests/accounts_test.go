@@ -274,7 +274,9 @@ func TestTheNewAccountIdentifierShowsTheErrorOfAnIdentifierOutsideTheFormOrHeldB
 			}
 			continue
 		}
-		if !shown || !strings.Contains(line.Label, entered.text) {
+		// The line shows its message as its text; its accessible name is no message, because only a listbox row takes a label
+		// (docs/spec/host-parity.md#components-from-one-spec).
+		if !shown || line.Text != entered.text {
 			t.Fatalf("the identifier %q shows the error line %+v, want %s", entered.id, line, entered.text)
 		}
 	}

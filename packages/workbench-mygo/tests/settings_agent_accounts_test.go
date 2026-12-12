@@ -14,7 +14,7 @@ func TestTheAgentPageDrawsTheAccountListOfThePluginThatDeclaresAccounts(t *testi
 	f.run("core.settings-tab.nav", map[string]any{"page": "agents"})
 	f.settle()
 
-	const status = `{"plugins":[{"plugin":"agents","accounts":[{"id":"work","kind":"claude","login":true,"source":null,"until":"2026-12-01T09:00:00+09:00","usage":[{"label":"5시간","used":42,"resets":"2026-11-26T15:00:00+09:00"}],"running":false,"error":null}]}]}`
+	const status = `{"plugins":[{"plugin":"agents","accounts":[{"id":"work","kind":"claude","provider":null,"key":null,"models":null,"login":true,"source":null,"until":"2026-12-01T09:00:00+09:00","usage":[{"label":"5시간","used":42,"resets":"2026-11-26T15:00:00+09:00"}],"running":false,"error":null}]}]}`
 	if got := f.status("core.accounts"); got != status {
 		t.Fatalf("core.accounts on the agent page is %s", got)
 	}

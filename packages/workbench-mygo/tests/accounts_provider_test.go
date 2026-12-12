@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/egoist/mygo/ui"
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -175,6 +176,25 @@ func (f *shellFixture) showAgents() {
 	f.settle()
 }
 
+// clickInPane scrolls the settings pane until the element lies inside it, as a person does, and presses it.
+func (f *shellFixture) clickInPane(name, item string) {
+	f.t.Helper()
+	pane, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
+	if !ok {
+		f.t.Fatal("no pane of the settings tab")
+	}
+	node, _ := exposedNode(f.tester.ElementTree(), name, item)
+	for i := 0; i < 20 && node.Bounds.Y+node.Bounds.H > pane.Bounds.Y+pane.Bounds.H; i++ {
+		f.tester.Scroll(pane.Bounds.X+pane.Bounds.W/2, pane.Bounds.Y+pane.Bounds.H/2, 0, 200)
+		f.tester.Frame()
+		node, _ = exposedNode(f.tester.ElementTree(), name, item)
+	}
+	if node.Bounds.Y+node.Bounds.H > pane.Bounds.Y+pane.Bounds.H {
+		f.t.Fatalf("%s %s at y %v stays below the pane, which ends at %v", name, item, node.Bounds.Y, pane.Bounds.Y+pane.Bounds.H)
+	}
+	f.click(name, item)
+}
+
 func meshRecord() map[string]any {
 	return map[string]any{"id": "mesh", "kind": "mesh-claude", "models": []any{
 		map[string]any{"alias": "opus", "model": "m-opus"}, map[string]any{"alias": "sonnet", "model": "m-sonnet"}}}
@@ -283,7 +303,8 @@ func TestAProviderAccountReadsItsKeyStateAndRunsNoAccountProgram(t *testing.T) {
 // + appends the empty row, model-set replaces row n, model-remove deletes it; each row shows its error line in core.accounts, the record
 // keeps the rows, and an account of a kind and a row that does not exist are refused (docs/spec/plugins.md#model-mapping).
 func TestTheModelRowsOfAProviderAccountAreAddedSetAndRemoved(t *testing.T) {
-	host := &providerHost{}
+	// The account work of a kind reads its status when the page shows; the accounts of a provider run no program.
+	host := &providerHost{accountsHost: accountsHost{runs: []accountAnswer{{stdout: loggedOut}}}}
 	f := providerShell(t, host, []map[string]any{meshRecord(), {"id": "work", "kind": "claude"}, {"id": "gate", "kind": "mesh-codex", "models": []any{}}})
 	f.showAgents()
 	rows := func(id string) []string {
@@ -356,7 +377,7 @@ func TestTheModelRowsOfAProviderAccountAreAddedSetAndRemoved(t *testing.T) {
 			t.Errorf("%s %v answered %v, want %s", refusal.name, refusal.params, err, refusal.text)
 		}
 	}
-	if log := host.log(); slices.ContainsFunc(log, func(call string) bool { return !strings.HasPrefix(call, "accountKeyGet ") }) || len(host.sent) != 0 {
+	if log := host.log(); slices.ContainsFunc(log, func(call string) bool { return !strings.HasPrefix(call, "accountKeyGet ") }) || len(host.sent) != 1 {
 		t.Fatalf("the model commands called %q and ran %v", log, host.sent)
 	}
 }
@@ -449,7 +470,7 @@ func TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows(t *testing.T) {
 	// The error line of a row stands under it.
 	f.run("core.accounts.model-set", map[string]any{"plugin": "agents", "id": "mesh", "row": 2, "alias": "opus", "model": "m-sonnet"})
 	f.tester.Frame()
-	if line, shown := exposedNode(f.tester.ElementTree(), "core.settings-tab.text-error", "account-model:mesh:2"); !shown || !strings.Contains(line.Label, "이미 있는 별칭이다.") {
+	if line, shown := exposedNode(f.tester.ElementTree(), "core.settings-tab.text-error", "account-model:mesh:2"); !shown || line.Text != "이미 있는 별칭이다." {
 		t.Fatalf("the error line of row 2 %+v", line)
 	}
 	// The new account row lists the kinds and then the providers, and takes a key only for a provider.
@@ -472,7 +493,32 @@ func TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows(t *testing.T) {
 		t.Fatal("the frame has no new key field")
 	}
 	f.audit()
-	if _, text := f.providerAccounts(); strings.Contains(text, fakeKey) || strings.Contains(f.status("core.settings-tab"), fakeKey) {
-		t.Fatal("a status holds the key")
+	// The key typed in the row 새 계정 is the key of the add of 추가, and Enter in the key field of an account runs key-set with its text;
+	// no status holds a typed key.
+	f.clickInPane("core.settings-tab.account-new-key", "account-new-key:agents")
+	f.tester.Type("fake-key-0002")
+	f.tester.Frame()
+	if strings.Contains(f.status("core.settings-tab"), "fake-key-0002") {
+		t.Fatal("core.settings-tab holds the typed key")
+	}
+	f.clickInPane("core.settings-tab.account-add", "account-add")
+	if host.keys["agents/account/next"] != "fake-key-0002" {
+		t.Fatalf("the add of 추가 stored the keys %v", host.keys)
+	}
+	if stored := f.storedAccounts(); !strings.Contains(stored, `{"id":"next","kind":"mesh-codex","models":[]}`) || strings.Contains(stored, "fake-key-0002") {
+		t.Fatalf("stored %s", stored)
+	}
+	f.clickInPane("core.settings-tab.account-key", "account-key:gate")
+	f.tester.Type("fake-key-0003")
+	f.tester.Key(0, ui.KeyEnter)
+	f.settle()
+	if host.keys["agents/account/gate"] != "fake-key-0003" {
+		t.Fatalf("Enter in the key field of gate stored the keys %v", host.keys)
+	}
+	if badges := f.control("core.settings-tab.account-state"); len(badges) != 3 || badges[1].Label != "키 설정됨" {
+		t.Fatalf("the key badges after the key of gate %+v", badges)
+	}
+	if _, text := f.providerAccounts(); strings.Contains(text, fakeKey) || strings.Contains(text, "fake-key-000") || strings.Contains(f.status("core.settings-tab"), "fake-key-000") {
+		t.Fatal("a status holds a key")
 	}
 }
