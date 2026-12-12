@@ -431,6 +431,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2171",
+    implementation: [
+      { file: "packages/workbench-gpuikit/tests/components_controls_test.rs", symbol: "fn a_focused_input_blinks_only_while_its_window_is_active(app: &mut TestAppContext) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/components_controls_test.rs", id: "a_focused_input_blinks_only_while_its_window_is_active" },
+    ],
+    expected: "A focused input of a gpuikit window blinks its caret only while the window is active, so an inactive or covered window draws no frame for it.",
+    levels: ["unit"],
+  },
+  {
     id: "F2165",
     implementation: [
       { file: "packages/workbench-gpuikit/src/components.rs", symbol: "Some(generic) => match declarations().generic_font(&generic) {" },
