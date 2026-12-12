@@ -1054,10 +1054,13 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.statusButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specColorOr(s, n, "color", "fg2"))
 	}
 	kinds["statusLayerIcon"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.statusLayerIcon(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), n.Item, specTextOr(n, "activity", "idle"), specParams(n, "press"), specFlag(n, "pressed"))
+		s.statusLayerIcon(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), n.Item, specTextOr(n, "activity", "idle"), specParams(n, "press"), specFlag(n, "pressed"), specTextOr(n, "form", "title"))
 	}
 	kinds["statusWaiting"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusWaiting(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"))
+	}
+	kinds["statusFold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.statusFold(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"), specFlag(n, "attention"))
 	}
 	kinds["statusSpacer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		statusSpacer(c)
@@ -1318,6 +1321,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["statusButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "color", Kind: "color"}}
 	props["statusLayerIcon"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}}
 	props["statusWaiting"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["statusFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["workPlaceholderLine"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["workEmptyLine"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["toastMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}

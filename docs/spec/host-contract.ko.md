@@ -2624,6 +2624,7 @@ Wails와 Tauri 호스트의 메인 페이지, mygo 호스트의 workbench, gpuik
 | `form-components-sheet.every-case` | `docs/spec/cases/form-components-sheet.json` | `docs/spec/cases/form-components-sheet.json`의 각 case가 기대한 결과를 준다. |
 | `group-close-menu.every-case` | `docs/spec/cases/group-close-menu.json` | `docs/spec/cases/group-close-menu.json`의 각 case가 기대한 결과를 준다. |
 | `group-look.every-case` | `docs/spec/cases/group-look.json` | `docs/spec/cases/group-look.json`의 각 case가 기대한 결과를 준다. |
+| `layer-overflow-drawn.every-case` | `docs/spec/cases/layer-overflow-drawn.json` | `docs/spec/cases/layer-overflow-drawn.json`의 각 case가 기대한 항목을 그린다. |
 | `layer-overflow.every-case` | `docs/spec/cases/layer-overflow.json` | `docs/spec/cases/layer-overflow.json`의 각 case가 기대한 결과를 준다. |
 | `layer-status.every-case` | `docs/spec/cases/layer-status.json` | `docs/spec/cases/layer-status.json`의 각 case가 기대한 결과를 준다. |
 | `layers.every-case` | `docs/spec/cases/layers.json` | `docs/spec/cases/layers.json`의 각 case가 기대한 결과를 준다. |

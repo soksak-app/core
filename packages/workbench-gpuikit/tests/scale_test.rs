@@ -85,6 +85,7 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("w-label", 72.),
         ("w-side-name", 56.),
         ("w-step-number", 40.),
+        ("w-layer-short", 84.),
         ("w-number-box", 76.),
         ("w-step", 26.),
         ("bp-row-narrow", 480.),

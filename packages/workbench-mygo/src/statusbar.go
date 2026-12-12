@@ -3,6 +3,7 @@ package workbench
 import (
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/egoist/mygo/ui"
 
@@ -37,15 +38,37 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 		return
 	}
 	layers, rooms := s.statusLayers()
-	s.workStatusBar(c, width, height, topLine, workStatusBarValues{
+	values := workStatusBarValues{
 		project:     s.opened().Title,
 		cards:       s.statusCards(),
 		theme:       fmt.Sprint(s.settings.Value("theme")),
 		mode:        fmt.Sprint(s.settings.Value("mode")),
 		settingsKey: s.hintKeys["core.settings.open"],
-		layers:      layers,
 		rooms:       rooms,
-	})
+	}
+	// The layer buttons take the room that the other items of the bar leave, in the steps of the overflow (docs/spec/plugins.md#layers,
+	// Status bar overflow drawing).
+	measure := s.statusMeasure(c)
+	values.layers, s.statusFolds = drawnStatus(measure, width, statusOthers(measure, values), layers, rooms)
+	values.folds = make([]workStatusBarFoldsItem, 0, len(s.statusFolds))
+	for _, fold := range s.statusFolds {
+		values.folds = append(values.folds, fold.item)
+	}
+	s.workStatusBar(c, width, height, topLine, values)
+}
+
+// statusOthers are the widths of the items of the work status bar other than its layer, fold and waiting buttons, in the order of the
+// bar: the home button, the project while it has one, the cards, the theme, the spacer and the key hint while it has a key.
+func statusOthers(m layerMeasure, values workStatusBarValues) []float32 {
+	others := []float32{m.text("홈", m.mono)}
+	if values.project != "" {
+		others = append(others, m.text(values.project, m.mono))
+	}
+	others = append(others, m.text("카드 "+strconv.Itoa(values.cards), m.mono), m.text(values.theme+" · "+values.mode, m.mono), 0)
+	if values.settingsKey != "" {
+		others = append(others, m.text(values.settingsKey+" 설정", m.mono))
+	}
+	return others
 }
 
 // statusLayers returns the layer buttons of the status bar, one of each layer of the shown space that keeps a button of its own in the

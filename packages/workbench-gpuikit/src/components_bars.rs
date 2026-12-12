@@ -10,7 +10,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook},
+    components::{FontStack, FrameLook, Tipped},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -120,6 +120,7 @@ pub struct WorkStatusBarValues {
     pub mode: SharedString,
     pub settings_key: SharedString,
     pub layers: Vec<WorkStatusBarLayersItem>,
+    pub folds: Vec<WorkStatusBarFoldsItem>,
     pub rooms: Vec<WorkStatusBarRoomsItem>,
 }
 
@@ -132,6 +133,15 @@ pub struct WorkStatusBarLayersItem {
     pub icon: SharedString,
     pub activity: SharedString,
     pub shown: bool,
+    pub form: SharedString,
+}
+
+/// WorkStatusBarFoldsItem is an item of the list folds of WorkStatusBarValues.
+#[derive(Clone, Debug, Default)]
+pub struct WorkStatusBarFoldsItem {
+    pub kind: SharedString,
+    pub label: SharedString,
+    pub attention: bool,
 }
 
 /// WorkStatusBarRoomsItem is an item of the list rooms of WorkStatusBarValues.
@@ -204,6 +214,11 @@ pub fn work_status_bar(
         } else {
             entry.activity.clone()
         };
+        let form: SharedString = if entry.form.is_empty() {
+            SharedString::from("title")
+        } else {
+            entry.form.clone()
+        };
         let part = StatusLayerIcon::new(
             binder,
             "core.statusbar.layer",
@@ -212,6 +227,7 @@ pub fn work_status_bar(
             activity,
             icon,
             entry.shown,
+            form,
             look,
         );
         let command = if entry.shown {
@@ -220,6 +236,20 @@ pub fn work_status_bar(
             "core.layer.show"
         };
         let params = serde_json::json!({"tab": entry.tab.clone()});
+        let part = part.command(crate::settings_controls::Command::new(command, params));
+        bar = bar.part(part);
+    }
+    for entry in values.folds {
+        let part = StatusFold::new(
+            binder,
+            "core.statusbar.fold",
+            entry.label.clone(),
+            entry.kind.clone(),
+            entry.attention,
+            look,
+        );
+        let command = "core.layers.folded";
+        let params = serde_json::json!({"kind": entry.kind.clone()});
         let part = part.command(crate::settings_controls::Command::new(command, params));
         bar = bar.part(part);
     }
@@ -540,7 +570,6 @@ impl RenderOnce for StatusDot {
 
 // generated:begin statusLayerIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
-use gpui_kit::base::TestTextExt as _;
 /// StatusLayerIcon is the button for one layer in the status bar, with its plugin icon, title and declared activity, showing label in the
 /// color muted, which the hover draws the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -552,6 +581,7 @@ pub struct StatusLayerIcon {
     activity: SharedString,
     icon: Option<SharedString>,
     pressed: bool,
+    form: SharedString,
     look: FrameLook,
     press: Option<Press>,
     commands: crate::settings_controls::Gestures,
@@ -567,6 +597,7 @@ impl StatusLayerIcon {
         activity: impl Into<SharedString>,
         icon: Option<SharedString>,
         pressed: bool,
+        form: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -577,6 +608,13 @@ impl StatusLayerIcon {
             activity: activity.into(),
             icon,
             pressed,
+            form: crate::components::choice_or(
+                "statusLayerIcon",
+                "form",
+                form.into(),
+                "title",
+                &["title", "short", "icon"],
+            ),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -632,8 +670,12 @@ impl StatusLayerIcon {
             .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
             .cursor_pointer()
+            .when(&*self.form == "icon", |button| {
+                button.tipped(self.label.clone(), self.look.look())
+            })
             .flex()
             .items_center()
+            .flex_none()
             .gap(self.look.step("u-2"))
             .text_size(px(self.look.size))
             .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
@@ -652,6 +694,13 @@ impl StatusLayerIcon {
             })
             .when(&*self.activity == "failed", |button| {
                 button.text_color(self.look.palette.fail)
+            })
+            .when(&*self.form == "icon", |button| {
+                button
+                    .pt(gpui_kit::px(0.))
+                    .pr(gpui_kit::px(0.))
+                    .pb(gpui_kit::px(0.))
+                    .pl(gpui_kit::px(0.))
             })
             .when(self.pressed, |button| button.bg(self.look.palette.bg4))
             .focus_visible(move |style| style.shadow(ring))
@@ -679,23 +728,27 @@ impl StatusLayerIcon {
                         )
                     }),
             )
-            .child(
-                div()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .text_ellipsis()
-                    .text_size(declarations().length("statusbar-text"))
-                    .letter_spacing(
-                        declarations().length("statusbar-text")
-                            * declarations().unit("letter-spacing", "em"),
-                    )
-                    .line_height(self.look.line(declarations().length("statusbar-text")))
-                    .font_weight(self.look.weight("weight-regular"))
-                    .stack_font(&self.look.palette.font_token("font"))
-                    .child(self.label.clone())
-                    .test_text(self.label.clone()),
-            );
+            .when(&*self.form != "icon", |button| {
+                button.child(
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(declarations().length("statusbar-text"))
+                        .letter_spacing(
+                            declarations().length("statusbar-text")
+                                * declarations().unit("letter-spacing", "em"),
+                        )
+                        .line_height(self.look.line(declarations().length("statusbar-text")))
+                        .font_weight(self.look.weight("weight-regular"))
+                        .stack_font(&self.look.palette.font_token("font"))
+                        .when(&*self.form == "short", |text| {
+                            text.max_w(self.look.step("w-layer-short"))
+                        })
+                        .child(self.label.clone()),
+                )
+            });
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
@@ -712,7 +765,8 @@ impl StatusLayerIcon {
 
 impl RenderOnce for StatusLayerIcon {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        self.drawn(window, cx)
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -833,3 +887,144 @@ impl RenderOnce for StatusWaiting {
 }
 
 // generated:end statusWaiting
+
+// generated:begin statusFold by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+use gpui_kit::base::TestTextExt as _;
+/// StatusFold is the button of the folded layer buttons in the status bar, the running fold or the attention and running lump keyed by its
+/// kind, whose press opens the list of them, with an outline in warn while it holds a layer that needs the person, showing label in the
+/// color fg2, which the hover draws in fg. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct StatusFold {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    attention: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl StatusFold {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        attention: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            attention,
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl StatusFold {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let fg = self.look.palette.fg;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .flex_none()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
+            .text_color(self.look.palette.fg2)
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .rounded(self.look.step("r-2"))
+            .h(declarations().length("button-sm-h"))
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.rule)
+            .bg(self.look.palette.bg2)
+            .hover(move |style| style.text_color(fg))
+            .when(self.attention, |button| {
+                button.border_color(self.look.palette.warn)
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("statusbar-text"))
+                    .letter_spacing(
+                        declarations().length("statusbar-text")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(declarations().length("statusbar-text")))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .held(self.commands.press())
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for StatusFold {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        self.drawn(window, cx)
+    }
+}
+
+// generated:end statusFold

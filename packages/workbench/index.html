@@ -124,7 +124,9 @@ import { createSidebarEdges } from "./sidebar-edges.js";
 import { gripMetrics, installChromeMetrics } from "./chrome-metrics.js";
 import { chromeActElement, chromeSwitchElement, chromeToolSeparatorElement } from "./components-shell.js";
 import { createHomeStatusBar, createWorkStatusBar } from "./components-bars.js";
-import { statusLayers } from "./layer-status.js";
+import { drawnLayers } from "./layer-status.js";
+import { statusMeasure, statusRoom } from "./status-measure.js";
+import { setStatusFolds } from "./plane.js";
 import { shortcutText } from "./settings-components.js";
 
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
@@ -601,18 +603,26 @@ const SIDE_CARDS = ["left", "right", "top", "bottom"];
 // The status bar and the status line of the project home are the bars of statusBar in docs/spec/components/status.json, which bind the
 // commands of their buttons (docs/spec/external-sidebars.md#status-bar). The key hint is the key of core.settings.open in the key text of
 // the platform, and no hint while that key is empty.
-const statusBar = createWorkStatusBar(document.getElementById("statusBar"), {
-  values: () => ({
-    project: projects.active()?.title ?? "",
-    cards: (currentGrid()?.cards ?? []).filter((card) => !SIDE_CARDS.includes(card.id)).length,
-    theme: value("theme"),
-    mode: value("mode"),
-    settingsKey: shortcutText("core.settings.open") ?? "",
+const statusBarRoot = document.getElementById("statusBar");
+const statusBar = createWorkStatusBar(statusBarRoot, {
+  values: () => {
+    const values = {
+      project: projects.active()?.title ?? "",
+      cards: (currentGrid()?.cards ?? []).filter((card) => !SIDE_CARDS.includes(card.id)).length,
+      theme: value("theme"),
+      mode: value("mode"),
+      settingsKey: shortcutText("core.settings.open") ?? "",
+    };
     // The layer buttons, one of each layer of the shown space, core.layers, with the declared icon of its plugin (F1983); a plugin that
-    // is not loaded draws an empty icon, as its tab does. The bar draws them again only when a layer changed.
-    // The idle layers fold into the waiting button of their room (statusLayers, docs/spec/plugins.md#layers).
-    ...statusLayers(layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" }))),
-  }),
+    // is not loaded draws an empty icon, as its tab does. The bar draws them again only when a layer changed. The idle layers fold into
+    // the waiting button of their room, and the others take the room that the other items of the bar leave, in the steps of the
+    // overflow (drawnLayers, docs/spec/plugins.md#layers, Status bar overflow drawing).
+    const entries = layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" }));
+    const measure = statusMeasure(statusBarRoot);
+    const drawn = drawnLayers(entries, measure, (rooms) => statusRoom(statusBarRoot, measure, values, rooms));
+    setStatusFolds(drawn.folds);
+    return { ...values, ...drawn };
+  },
   bind,
 });
 // A draw of the plane may show, hide, add or remove a layer, so the status bar draws again on the work screen.
@@ -776,6 +786,8 @@ retainSidecarSessions(projects.layoutSurfaces()).catch(showError);
 
 let geometrySave;
 addEventListener("resize", () => {
+  // The room of the layer buttons follows the width of the window (docs/spec/plugins.md#layers, Status bar overflow drawing).
+  drawLayerIcons();
   clearTimeout(geometrySave);
   // timer after resize: the resizes of one drag coalesce, so the geometry is saved once after they stop.
   geometrySave = setTimeout(() => projects.saveGeometry().catch(showError), 200);

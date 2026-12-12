@@ -101,7 +101,9 @@ impl RenderOnce for ActivityIcon {
         let image = crate::components::accessible(div().id(id), "img", self.label.clone())
             .tipped(self.label, self.look)
             .child(Icon::new(icon, size).text_color(color).drawn("activity"));
-        Bound::new(self.binder, self.name, image).role("img")
+        Bound::new(self.binder, self.name, image)
+            .item(self.key)
+            .role("img")
     }
 }
 

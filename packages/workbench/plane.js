@@ -4654,6 +4654,35 @@ export function openWaitingLayers({ room }) {
   return null;
 }
 
+/** The fold buttons that the status bar drew last, each {kind, label, attention, tabs} (docs/spec/plugins.md#layers). */
+let statusFolds = [];
+
+/** Keeps folds, the fold buttons that the status bar draws, which core.layers.folded lists. */
+export function setStatusFolds(folds) {
+  statusFolds = folds;
+}
+
+/**
+ * core.layers.folded: opens under the fold button kind of the status bar, fold for the running fold and lump for the attention and running
+ * lump, the menu of the layers that it folds in the order of the steps, and closes it when it is open there; a pick shows a hidden layer
+ * and hides a shown one (docs/spec/plugins.md#layers, Status bar overflow drawing). A kind that the bar does not draw is refused. Answers
+ * null.
+ */
+export function openFoldedLayers({ kind }) {
+  const fold = statusFolds.find((each) => each.kind === kind);
+  const anchor = document.querySelector(`[data-expose="core.statusbar.fold"][data-key="${CSS.escape(kind)}"]`);
+  if (fold === undefined || !anchor) throw new Error(`the status bar draws no ${kind} button of window ${nameOfWindow()}`);
+  if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
+  const layers = layersState();
+  // Each item is the layer, named by its title or else its plugin, with the icon of its plugin, as the layer button draws it.
+  const items = fold.tabs.map((tab) => layers.find((layer) => layer.tab === tab)).filter(Boolean).map((layer) => ({ key: layer.tab,
+    // default: a layer whose view reported no title is named by its plugin.
+    expose: "core.statusbar.fold-item", name: layer.title ?? layer.plugin, mark: "", svg: hasPlugin(layer.plugin) ? plugin(layer.plugin).svg : "",
+    active: false }));
+  openLayer(anchor, fold.label, items, (tab) => run(layersState().find((layer) => layer.tab === tab)?.shown ? "core.layer.hide" : "core.layer.show", { tab }), "left");
+  return null;
+}
+
 /** core.layer.off: ends the layer tab and its tab; a tab with changes that are not saved is kept and refused. */
 export function offLayer({ tab: id }) {
   const layer = namedLayer(id);

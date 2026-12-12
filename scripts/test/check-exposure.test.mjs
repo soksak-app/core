@@ -172,3 +172,7 @@ test('a gap of rule 2 fails unless an open item of its workbench lists it, and e
   'packages/bench: bench is missing the declared name core.layout, and no open item of bench lists it under Names:',
  ]);
 });
+
+test('a Go source that runs a process with exec.Command names no command of the workbench',{timeout:1000},()=>{
+ assert.deepEqual(auditGoNames(declared,goSource('out, err := exec.Command("node", "../../../scripts/layout-wasm.mjs").Output()')),[]);
+});

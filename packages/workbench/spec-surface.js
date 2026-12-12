@@ -1275,6 +1275,7 @@ export function specList(ctx, n, box, children, row) {
     });
     const rows = place(kept.top, scroller.clientHeight);
     // The spaces took the measured rows, so the engine places the tree again before the scroll is set.
+    // silent: a context of no layout engine, as a test draws it, places nothing again.
     ctx.place?.();
     const to = ctx.scrollRequest(n);
     if (to === "start") scroller.scrollTop = 0;
