@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { causeOf, colorDelta, compareScreens, inkRows, markdownReport, parseArguments, regionRows, surfacesOf, unreadBoxes } from "../measure-host-screens.mjs";
+import { causeOf, colorDelta, compareScreens, inkRows, markdownReport, parseArguments, regionRows, surfacesOf, unreadBoxes, elementInkRows } from "../measure-host-screens.mjs";
 
 const box = (x, y, w, h) => ({ x, y, w, h });
 const colors = (fill, border = fill, ink = null) => ({ fill, border, ink });
@@ -187,4 +187,19 @@ test("a host text with one letter more or less pairs with the reference text nea
   assert.deepEqual(comparison.rows.map((row) => row.key), ["text: hostdiff", "text: 카드1", "text: 카드1 #2"]);
   assert.equal(comparison.rows[0].cells.gpuikit.marked, false);
   assert.equal(comparison.rows[1].cells.gpuikit.missing, true);
+});
+
+test("each element with ink gets an ink row of its ink box in points, and an ink row that moved within its element is font/metric", () => {
+  const rows = elementInkRows([{ key: "core.statusbar.project", kind: "element", box: box(33.5, 741, 54.4, 15) }],
+    [{ fill: [0, 0, 0], border: [0, 0, 0], ink: [200, 200, 200], inkBox: { x: 70, y: 1487, w: 104, h: 20 } }], 2);
+  assert.deepEqual(rows, [{ key: "ink: core.statusbar.project", kind: "ink", of: "core.statusbar.project", box: box(35, 743.5, 52, 10), colors: { fill: null, border: null, ink: [200, 200, 200] } }]);
+  const comparison = compareScreens({
+    tauriv2: { rows: [{ key: "e", kind: "element", box: box(0, 0, 50, 20) }, { key: "ink: e", kind: "ink", of: "e", box: box(2, 5, 40, 10) }] },
+    mygo: { rows: [{ key: "e", kind: "element", box: box(0, 0, 50, 20) }, { key: "ink: e", kind: "ink", of: "e", box: box(2, 6, 40, 10) }] },
+    gpuikit: { rows: [{ key: "e", kind: "element", box: box(0, 3, 50, 20) }, { key: "ink: e", kind: "ink", of: "e", box: box(2, 8, 40, 10) }] },
+  }, "tauriv2");
+  const ink = comparison.rows.find((row) => row.key === "ink: e");
+  assert.equal(ink.holder, "e");
+  assert.equal(ink.cells.mygo.cause, "font/metric");
+  assert.equal(ink.cells.gpuikit.cause, "position/size");
 });
