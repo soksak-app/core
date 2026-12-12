@@ -153,8 +153,11 @@ const declarationsOf = (body) => splitTop(body, ";").map((declaration) => {
 /** The classes that a selector names. */
 const classesOf = (selector) => [...selector.replace(/\[[^\]]*\]/g, "").matchAll(/\.([A-Za-z_][\w-]*)/g)].map((match) => match[1]);
 
-/** The custom properties that a value reads. */
-const readsOf = (value) => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]);
+/**
+ * The custom properties that a value reads. A var() with a fallback reads a property that the code that owns it sets at run time, as the
+ * measured top of a frame, so only the properties of its fallback are read (F1987-71.45).
+ */
+const readsOf = (value) => [...value.matchAll(/var\(\s*(--[\w-]+)\s*(,)?/g)].filter((match) => match[2] === undefined).map((match) => match[1]);
 
 /** The theme tokens that core sends to every view: themeTokens of workbench.json (docs/spec/settings.md#theme-tokens). */
 export function themeTokenNames(declaration) {
