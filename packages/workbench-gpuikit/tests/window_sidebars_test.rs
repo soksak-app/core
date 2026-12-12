@@ -411,6 +411,27 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
                 "height": "fill", "mounted": true, "phase": "ready", "error": null, "clipped": false}],
         }])
     );
+    let tree = binder.tree();
+    let bounds = |name: &str, item: &str| {
+        tree.iter()
+            .find(|element| element.name == name && element.item.as_ref() == item)
+            .and_then(|element| element.bounds)
+            .unwrap_or_else(|| panic!("no bounds for {name} item {item}"))
+    };
+    let member = bounds("fixture-parts.member", "");
+    let head = bounds("core.sidebar.head", "left");
+    let sidebar = bounds("core.card", "left");
+    assert!(
+        member.origin.y > head.origin.y + head.size.height,
+        "the spec section stands below the sidebar head: member={member:?}, head={head:?}"
+    );
+    assert!(
+        member.origin.x >= sidebar.origin.x
+            && member.origin.y >= sidebar.origin.y
+            && member.origin.x + member.size.width <= sidebar.origin.x + sidebar.size.width
+            && member.origin.y + member.size.height <= sidebar.origin.y + sidebar.size.height,
+        "the spec element lies inside the sidebar: member={member:?}, sidebar={sidebar:?}"
+    );
     assert_eq!(drawn(&binder, "core.sidebar.section.header"), 1);
     assert_eq!(
         cx.update(|_, cx| shell.read(cx).model().spec_surfaces.get(surface).cloned()),
@@ -425,6 +446,14 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
     });
     redraw(cx);
     assert_eq!(sidebars(&shell, cx), json!([]));
+    let hidden_member = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "fixture-parts.member");
+    assert!(
+        hidden_member.is_none_or(|element| element.bounds.is_none_or(|bounds| bounds.size.width == px(0.) || bounds.size.height == px(0.))),
+        "the hidden section spec is not drawn: {hidden_member:?}"
+    );
     assert_eq!(
         cx.update(|_, cx| shell.read(cx).model().spec_surfaces.get(surface).cloned()),
         Some(("fixture-parts".into(), None)),
