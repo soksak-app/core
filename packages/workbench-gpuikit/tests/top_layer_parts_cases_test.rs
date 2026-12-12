@@ -83,6 +83,7 @@ fn open(
             _ if roles::is_read(name, &argument) => Ok(roles::status()),
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             "syncSurfaces" => {
                 sent.lock()
                     .expect("the sent requests")
