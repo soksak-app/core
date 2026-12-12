@@ -118,6 +118,10 @@
 - F1987: page의 상태 줄 항목 `statusText`와 `statusButton`은 component spec `docs/spec/components.json`에서 `scripts/generate-components.mjs`가 쓰고, `make check-generated-copies`는 component file의 생성 block이 spec과 다르면 실패한다.
 - F2002-2: view의 시작 값이 자기 plugin의 계정 home folder `<shared root>/<plugin>`인 `accountsFolder`를 담으므로, plugin은 host와 같은 경로로 계정의 home을 부른다.
 - F2002: plugin 계정의 home은 모든 soksak 애플리케이션과 test instance가 쓰는 folder 하나 `<shared root>/<plugin>/<id>`이므로, 한 애플리케이션에서 한 login이 다른 애플리케이션에서도 유효하다. shared root는 시스템 user data folder의 `soksak/accounts` 또는 `SOKSAK_ACCOUNTS_DIR`이다. 추가는 같은 종류의 home을 다시 쓰고 다른 종류의 home은 그 종류와 함께 거부하며, 삭제는 home을 남기고, 창에서 plugin의 home을 처음 읽을 때 기록이 가리키는 data folder의 home을 shared root로 옮긴다.
+- F1798-455: 페이지와 mygo workbench는 gpuikit workbench처럼 탭이 저장한 각 오버레이의 surface를 retain snapshot에 넣고, 창을 다시 읽거나 재시작한 뒤 그 소유 세션을 이어받는다. 전에는 `owner-absent`로 끝냈다.
+- F2004: 창이 닫은 탭의 `core.tab.close`는 `core.layout.close`처럼 `{closed: true}`로 답하므로, 첫 누름의 닫힘을 plane이 그리기 전에 탭의 ×를 다시 눌러도 `no tab <id>`로 실패하지 않는다.
+- F2005: `workbench.session.open`과 `workbench.session.end`는 페이지 workbench의 gate와 Go, Rust writer의 모든 gate를 지나므로, 기본 정책에서도 로그가 소유 세션이 언제 시작했고 어떤 이유로 끝났는지 밝힌다. 기본 정책은 둘 다 저장하지 않았다.
+- F2003: 창을 다시 읽거나 재시작해도 방의 멤버처럼 그룹 카드 안에 있는 탭의 소유 세션이 남는다. 페이지 workbench는 이 세션을 `owner-absent`로 끝냈다.
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.
 - F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.
 - F1970: layout command가 다른 탭이 보이는 세션의 두 번째 탭을 layout이 바뀌기 전에 거절하므로, terminal 없는 탭이 남지 않는다.

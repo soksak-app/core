@@ -493,7 +493,8 @@ fn check_writer(
 /// `host.clone.line` and `host.clone.end`, the records of a clone of the import form, which a diagnostic build keeps so that the
 /// event log holds every clone; and `native.app.activated` and `native.app.deactivated`, the only record of which application
 /// took the front from the application and when, which a window check that needs the application in the background names in its
-/// failure.
+/// failure; and `workbench.session.open` and `workbench.session.end`, the only record of when an owned session began and which
+/// reason ended it.
 pub fn passes_every_gate(event: &str) -> bool {
     matches!(
         event,
@@ -515,6 +516,8 @@ pub fn passes_every_gate(event: &str) -> bool {
             | "workbench.log.clock"
             | "page.log.clock"
             | "workbench.fixture.step"
+            | "workbench.session.open"
+            | "workbench.session.end"
     )
 }
 
