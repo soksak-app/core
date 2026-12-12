@@ -933,18 +933,12 @@ fn the_fold_button_lists_its_layers_and_a_pick_shows_one(app: &mut TestAppContex
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.activity_event("a1", "@scope/vt", &json!("running"), cx)));
     redraw(cx);
     // A window too narrow for the icon of the layer folds it into the lump: with one layer the icon form is narrower than the running
-    // fold, so the steps go from the icon to the lump. The width is the bar less the free room right of the button and the button.
+    // fold, so the steps go from the icon to the lump. At the right of the theme item and the padding of the bar, the other items of
+    // the bar leave no room, and the lump is drawn whatever its width.
     let tree = binder.tree();
     let x = |element: &soksak_workbench_gpuikit::binder::Element| element.bounds.map(|bounds| (f32::from(bounds.origin.x), f32::from(bounds.size.width)));
-    let (left, width) = tree.iter().find(|element| element.name == "core.statusbar.layer").and_then(x).expect("the layer button");
-    let mark = tree.iter().find(|element| element.name == "core.activity.layer").and_then(x).map_or(0., |(_, width)| width);
-    let bar = tree.iter().find(|element| element.name == "core.statusbar").and_then(x).expect("the status bar");
-    let hint = tree
-        .iter()
-        .filter_map(|element| x(element).map(|(at, _)| at))
-        .filter(|at| *at > left + width)
-        .fold(f32::MAX, f32::min);
-    let narrow = bar.1 - (hint - left - width) - width - mark;
+    let (theme, width) = tree.iter().find(|element| element.name == "core.statusbar.theme").and_then(x).expect("the theme item");
+    let narrow = theme + width + f32::from(soksak_workbench_gpuikit::declarations::declarations().length("statusbar-pad"));
     cx.simulate_resize(size(px(narrow), px(800.)));
     redraw(cx);
     let lump = binder
@@ -953,7 +947,7 @@ fn the_fold_button_lists_its_layers_and_a_pick_shows_one(app: &mut TestAppContex
         .find(|element| element.name == "core.statusbar.fold" && element.item == "lump")
         .unwrap_or_else(|| {
             let names: Vec<_> = binder.tree().iter().filter(|element| element.name.starts_with("core.statusbar")).map(|element| (element.name.to_string(), x(element))).collect();
-            panic!("the bar of {narrow} (bar {bar:?}, button at {left} of {width}, mark {mark}, next at {hint}) draws no lump: {names:?}")
+            panic!("the bar of {narrow} draws no lump: {names:?}")
         });
     assert_eq!(lump.facts.text.as_deref(), Some("확인 0 · 진행 +1"), "the label of the lump");
     let press = lump.press.clone().expect("the lump has a press");
