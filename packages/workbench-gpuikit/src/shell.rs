@@ -12041,6 +12041,10 @@ impl Shell {
             }
         }
         self.model.spec_surfaces = statuses;
+        // The generated kinds draw the element names of the spec trees, which the binder takes as the mounted surfaces declare them.
+        self.binder.set_spec_elements(
+            self.spec.elements().groups().into_values().flatten().collect(),
+        );
         self.push_spec(pushes, cx);
         let mut rows = Vec::new();
         let framed = self.spec.frame();
