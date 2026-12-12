@@ -244,7 +244,7 @@ test("the name of a group card is the generated groupName handle in the three wo
   assert.ok(css.includes(".group__name--lead{padding-left:0}"));
   assert.doesNotMatch(css, /\.group__head \.activity \+ \.group__name/);
   assert.equal(css.split("\n.group__name{").length, 2, "one rule draws the name; the fit of the header measures it by hand");
-  assert.match(read("packages/workbench/components-cards.js"), /groupNameElement\(document, \{ name: "core\.group\.name", text: "" \}\)/);
+  assert.match(read("packages/workbench/group-cards.js"), /groupNameElement\(document, \{ name: "core\.group\.name", text: "" \}\)/);
   const plane = read("packages/workbench/plane.js");
   // The name carries the drag: a press on the header outside the name starts none.
   assert.match(plane, /e\.target\.closest\?\.\("\.group > \.group__head > \.group__name"\)/);
@@ -369,9 +369,9 @@ test("the header of a group card is the generated groupHead in the three workben
   assert.deepEqual(component.look.padX, { metric: "card-head-pad", border: "card" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function drawGroupHead\(/);
-  // The header is the element of the generated groupHead (F1987-71.03), a header tag that components-cards.js creates by its factory.
+  // The header is the element of the generated groupHead (F1987-71.03), a header tag that group-cards.js creates by its factory.
   assert.match(read("packages/workbench/components-card.js"), /export function groupHeadElement\(doc[^)]*\) \{\n  return groupHeadApply\(doc\.createElement\("header"\)/);
-  assert.match(read("packages/workbench/components-cards.js"), /groupHeadElement\(document\)/);
+  assert.match(read("packages/workbench/group-cards.js"), /groupHeadElement\(document\)/);
   const css = read("packages/workbench/app.css");
   assert.equal(css.match(/^\.group__head\{/gm).length, 1, "the one rule of the header is the generated one");
   assert.doesNotMatch(css, /\.group__head\[data-(measure|fit=ham)\]/);
@@ -482,9 +482,11 @@ test("the frame and the body of a group card are the generated groupCard with it
   assert.equal(component.parts.kind, "group");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench-mygo/src/group_cards.go"), /^func \(s \*Shell\) drawGroupCard\(/m);
-  // The frame is the section of the generated groupCard (F1987-71.03), which components-cards.js creates by its factory.
+  // The frame is the section of the generated groupCard (F1987-71.03), which group-cards.js creates by its factory; no other component
+  // module exports a groupCardElement, as one object has one component (F1764).
   assert.match(read("packages/workbench/components-card.js"), /export function groupCardElement\(doc\) \{\n  const root = doc\.createElement\("section"\);/);
-  assert.match(read("packages/workbench/components-cards.js"), /groupCardComponentElement\(document\)/);
+  assert.match(read("packages/workbench/group-cards.js"), /groupCardElement\(document\)/);
+  assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function groupCardElement\(/);
 });
 
 test("the head row of a content card is the generated cardHead with its line and its fold stages in the three workbenches", async () => {
