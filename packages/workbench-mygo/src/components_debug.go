@@ -87,7 +87,7 @@ func (s *Shell) debugTitle(c *ui.Context, text string) {
 // debugActions draws the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit: a row
 // of no element name, and buttons draws its items.
 func (s *Shell) debugActions(c *ui.Context, buttons func()) {
-	ui.Row(c).Wrap().AlignContent(ui.Stretch).Margin(0, 0, s.metrics.setActionsMargin, 0).Gap(s.metrics.setActionsGap).Children(buttons)
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).Margin(0, 0, s.metrics.setActionsMargin, 0).AlignItems(ui.Stretch).Gap(s.metrics.setActionsGap).Children(buttons)
 }
 
 // generated:end debugActions

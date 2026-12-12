@@ -709,7 +709,7 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 // settingsBrowseCount draws the cell of the count line of Browse at the end of its line: a row of no element name, and count draws its
 // items.
 func (s *Shell) settingsBrowseCount(c *ui.Context, count func()) {
-	ui.Row(c).Margin(0, 0, 0, ui.Auto).Children(count)
+	ui.Row(c).Margin(0, 0, 0, ui.Auto).AlignItems(ui.Stretch).Children(count)
 }
 
 // generated:end settingsBrowseCount
@@ -910,7 +910,7 @@ func settingsToolFill(c *ui.Context) {
 // settingsToolSearch draws the place of the search in the toolbar of Installed, set-tool-search-w wide: a row of no element name, and items
 // draws its items.
 func (s *Shell) settingsToolSearch(c *ui.Context, items func()) {
-	ui.Row(c).Shrink(0).Width(s.metrics.setToolSearchW).Children(items)
+	ui.Row(c).Shrink(0).Width(s.metrics.setToolSearchW).AlignItems(ui.Stretch).Children(items)
 }
 
 // generated:end settingsToolSearch
@@ -1013,7 +1013,7 @@ func (s *Shell) settingsThemeSwatch(c *ui.Context, name, command, label, item st
 // settingsThemePreview draws the preview box of a theme swatch in the bg1 of its theme with its line edge, which holds the rail bar and the
 // two cards: a row of no element name, and children draws its items.
 func (s *Shell) settingsThemePreview(c *ui.Context, fill, edge ui.Color, children func()) {
-	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("theme-box-h", "px"))).Padding(float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-left", "px"))).FillWidth().Gap(float32(s.options.Declared.ChromeNumber("theme-pair-gap", "px"))).Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-box-r", "px"))).Clip().Children(children)
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("theme-box-h", "px"))).Padding(float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-left", "px"))).FillWidth().AlignItems(ui.Stretch).Gap(float32(s.options.Declared.ChromeNumber("theme-pair-gap", "px"))).Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-box-r", "px"))).Clip().Children(children)
 }
 
 // generated:end settingsThemePreview
@@ -1023,7 +1023,7 @@ func (s *Shell) settingsThemePreview(c *ui.Context, fill, edge ui.Color, childre
 // settingsThemeRail draws the rail bar of a theme preview over its start across its height, in the rail of the theme: a row of no element
 // name, and children draws its items.
 func (s *Shell) settingsThemeRail(c *ui.Context, fill ui.Color, children func()) {
-	ui.Row(c).FillHeight().Width(float32(s.options.Declared.ChromeNumber("theme-rail-w", "px"))).Background(fill).Absolute().TopPercent(50).Left(0).TranslatePercent(0, -50).Children(children)
+	ui.Row(c).FillHeight().Width(float32(s.options.Declared.ChromeNumber("theme-rail-w", "px"))).AlignItems(ui.Stretch).Background(fill).Absolute().TopPercent(50).Left(0).TranslatePercent(0, -50).Children(children)
 }
 
 // generated:end settingsThemeRail
@@ -1033,7 +1033,7 @@ func (s *Shell) settingsThemeRail(c *ui.Context, fill ui.Color, children func())
 // settingsThemeCard draws a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card: a
 // row of no element name, and children draws its items.
 func (s *Shell) settingsThemeCard(c *ui.Context, fill, edge ui.Color, children func()) {
-	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).FillHeight().Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-card-r", "px"))).Children(children)
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).FillHeight().AlignItems(ui.Stretch).Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-card-r", "px"))).Children(children)
 }
 
 // generated:end settingsThemeCard
@@ -1043,7 +1043,7 @@ func (s *Shell) settingsThemeCard(c *ui.Context, fill, edge ui.Color, children f
 // settingsThemeDot draws the dot of the first card of a theme preview at its bottom end corner, in the rail of the theme: a row of no
 // element name, and children draws its items.
 func (s *Shell) settingsThemeDot(c *ui.Context, fill ui.Color, children func()) {
-	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("theme-dot", "px"))).Width(float32(s.options.Declared.ChromeNumber("theme-dot", "px"))).Background(fill).Radius(float32(s.options.Declared.ChromeNumber("theme-dot", "px")) * 50 / 100).Absolute().Bottom(float32(s.options.Declared.ChromeNumber("theme-dot-inset", "px"))).Right(float32(s.options.Declared.ChromeNumber("theme-dot-inset", "px"))).Children(children)
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("theme-dot", "px"))).Width(float32(s.options.Declared.ChromeNumber("theme-dot", "px"))).AlignItems(ui.Stretch).Background(fill).Radius(float32(s.options.Declared.ChromeNumber("theme-dot", "px")) * 50 / 100).Absolute().Bottom(float32(s.options.Declared.ChromeNumber("theme-dot-inset", "px"))).Right(float32(s.options.Declared.ChromeNumber("theme-dot-inset", "px"))).Children(children)
 }
 
 // generated:end settingsThemeDot
@@ -1208,7 +1208,7 @@ func (s *Shell) settingsSetEditorLine(c *ui.Context, children func()) {
 // settingsSetEditorLabel draws the label column of a line of the set editor, set-label-w wide: a row of no element name, and children draws
 // its items.
 func (s *Shell) settingsSetEditorLabel(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).Width(float32(s.options.Declared.ChromeNumber("set-label-w", "px"))).Children(children)
+	ui.Row(c).Shrink(0).Width(float32(s.options.Declared.ChromeNumber("set-label-w", "px"))).AlignItems(ui.Stretch).Children(children)
 }
 
 // generated:end settingsSetEditorLabel
@@ -1570,7 +1570,7 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane setti
 // which lays its two sample cards side by side the gutter apart and inside its edge, so at the gap 0 the cards share one line; a group
 // named by its label, which no text shows: a row of no element name, and cards draws its items.
 func (s *Shell) settingsPreview(c *ui.Context, label string, cards func()) {
-	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))).Padding(s.palette.Gutter(), s.palette.Gutter(), s.palette.Gutter(), s.palette.Gutter()).Gap(s.palette.Gutter()).Background(s.palette.Bg0).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))).Role(ui.RoleGroup).Label(label).Children(cards)
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))).Padding(s.palette.Gutter(), s.palette.Gutter(), s.palette.Gutter(), s.palette.Gutter()).AlignItems(ui.Stretch).Gap(s.palette.Gutter()).Background(s.palette.Bg0).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))).Role(ui.RoleGroup).Label(label).Children(cards)
 }
 
 // generated:end settingsPreview
@@ -2841,7 +2841,7 @@ func (s *Shell) settingsMenuItem(c *ui.Context, name, command, label, item, icon
 // settingsTab draws the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the
 // line height of the chrome: a row of no element name, and children draws its items.
 func (s *Shell) settingsTab(c *ui.Context, children func()) {
-	ui.Row(c).FillHeight().FillWidth().Grow(1).Shrink(1).MinWidth(0).MinHeight(0).Background(s.palette.Bg1).Clip().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).TextColor(s.palette.Fg).Children(children)
+	ui.Row(c).FillHeight().FillWidth().Grow(1).Shrink(1).MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Background(s.palette.Bg1).Clip().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).TextColor(s.palette.Fg).Children(children)
 }
 
 // generated:end settingsTab

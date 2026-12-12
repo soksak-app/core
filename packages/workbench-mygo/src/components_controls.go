@@ -553,7 +553,7 @@ func (s *Shell) controlsKeyItem(c *ui.Context, children func()) {
 // controlsKeyLine draws a wrapping line of key items, each key box followed by its label, then the controls: a row of no element name, and
 // children draws its items.
 func (s *Shell) controlsKeyLine(c *ui.Context, children func()) {
-	ui.Row(c).Wrap().AlignContent(ui.Stretch).Margin(s.step("u-4"), 0, 0, 0).FillWidth().GapX(s.metrics.setKeysGapX).GapY(s.metrics.setKeysGapY).Children(children)
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).Margin(s.step("u-4"), 0, 0, 0).FillWidth().AlignItems(ui.Stretch).GapX(s.metrics.setKeysGapX).GapY(s.metrics.setKeysGapY).Children(children)
 }
 
 // generated:end controlsKeyLine

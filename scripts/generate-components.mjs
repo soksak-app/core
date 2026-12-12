@@ -12788,8 +12788,9 @@ function goRow(component) {
   }
   if (look.align === "start") chain += ".AlignItems(ui.Start)";
   if (look.align === "end") chain += ".AlignItems(ui.End)";
-  // A ui.Row centers its items unless it is told otherwise; a div of gpuikit stretches them as the page does.
-  if (look.align === "stretch") chain += ".AlignItems(ui.Stretch)";
+  // A ui.Row centers its items unless it is told otherwise; the page and a div of gpuikit stretch them (align-items stretch, the default
+  // of a flex box), so a row of no declared align stretches them in mygo too, and so does a row of align stretch (F2183).
+  if (look.align === "stretch" || (look.align === undefined && kindOf === "Row")) chain += ".AlignItems(ui.Stretch)";
   if (look.justify === "between") chain += ".Justify(ui.SpaceBetween)";
   if (look.justify === "center") chain += ".Justify(ui.Center)";
   if (look.gap !== undefined) chain += goGapChain(look, length);

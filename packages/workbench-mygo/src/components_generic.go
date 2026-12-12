@@ -745,7 +745,7 @@ func (s *Shell) genericListScroll(c *ui.Context, children func(), position *ui.S
 // genericListSpace draws the space of the rows of a list of a spec surface before or after the rows of its window, as high as those rows: a
 // row of no element name, and children draws its items.
 func (s *Shell) genericListSpace(c *ui.Context, height float32, children func()) {
-	ui.Row(c).Shrink(0).Height(height).Children(children)
+	ui.Row(c).Shrink(0).AlignItems(ui.Stretch).Height(height).Children(children)
 }
 
 // generated:end genericListSpace
@@ -756,7 +756,7 @@ func (s *Shell) genericListSpace(c *ui.Context, height float32, children func())
 // and the mark of the caret, so the place of the mark is the place of the caret: a row of no element name, and each nested part draws its
 // items.
 func (s *Shell) genericCaretMirror(c *ui.Context, left, top float32, text, mark string, children func()) {
-	ui.Row(c).Absolute().Left(left).Top(top).Children(func() {
+	ui.Row(c).AlignItems(ui.Stretch).Absolute().Left(left).Top(top).Children(func() {
 		ui.Text(c, text).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 		ui.Text(c, mark).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 		children()
@@ -809,7 +809,7 @@ func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, name string, ke
 func (s *Shell) genericSuggestAnchor(c *ui.Context, left, top, width, height float32, children func()) ui.Element {
 	var row ui.Element
 	ui.Overlay(c, func() {
-		row = ui.Row(c).Absolute().Left(left).Top(top).Width(width).Height(height).Children(children)
+		row = ui.Row(c).AlignItems(ui.Stretch).Absolute().Left(left).Top(top).Width(width).Height(height).Children(children)
 	})
 	return row
 }

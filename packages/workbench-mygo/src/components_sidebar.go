@@ -66,7 +66,7 @@ func (s *Shell) sidebarSection(c *ui.Context, name, label, item string, width, h
 // sidebarSectionBody draws the body of a section: the slot where the view of its section surface is placed, at the size its layout
 // measures: a row of no element name, and children draws its items.
 func (s *Shell) sidebarSectionBody(c *ui.Context, width, height float32, children func()) {
-	sizeAxes(ui.Row(c), width, height).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+	sizeAxes(ui.Row(c), width, height).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Children(children)
 }
 
 // generated:end sidebarSectionBody
@@ -342,7 +342,7 @@ func (s *Shell) sidebarSectionName(c *ui.Context, name, text, item string) {
 // sidebarTabStrip draws the strip of section chips of a tabs set, wrapping at the width as the element name, which is also its label of the
 // item key: a row, and children draws its items.
 func (s *Shell) sidebarTabStrip(c *ui.Context, name, key string, children func()) {
-	ui.Row(s.binder.Name(c, name, key)).Wrap().AlignContent(ui.Stretch).Margin(0, 0, float32(s.options.Declared.ChromeNumber("sidebar-tabs-mb", "px")), 0).Gap(s.step("u-2")).Role(ui.RoleTabList).Label(name).FocusGroup(ui.Horizontal).Children(children)
+	ui.Row(s.binder.Name(c, name, key)).Wrap().AlignContent(ui.Stretch).Margin(0, 0, float32(s.options.Declared.ChromeNumber("sidebar-tabs-mb", "px")), 0).AlignItems(ui.Stretch).Gap(s.step("u-2")).Role(ui.RoleTabList).Label(name).FocusGroup(ui.Horizontal).Children(children)
 }
 
 // generated:end sidebarTabStrip
@@ -478,7 +478,7 @@ func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children fu
 // sidebarLineHold draws the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard
 // focus holds: a row of no element name, and children draws its items.
 func (s *Shell) sidebarLineHold(c *ui.Context, children func()) {
-	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Children(children)
 }
 
 // generated:end sidebarLineHold
