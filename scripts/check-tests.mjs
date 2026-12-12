@@ -631,6 +631,34 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2049",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/tab_state.rs", symbol: "    pub fn remove_tabs(&mut self, tabs: &[String]) {" },
+      { file: "packages/workbench-gpuikit/src/tab_state.rs", symbol: "pub fn stored_surface_kept(" },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "                    model.tab_states.remove_tabs(&dropped);" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/shell_test.rs", id: "the_start_and_the_close_of_a_tab_remove_its_tab_state" },
+      { file: "packages/workbench-gpuikit/tests/tab_state_test.rs", id: "the_reconcile_keeps_the_entries_of_the_shared_cases" },
+    ],
+    expected: "gpuikit reconciles tab-state entries against surfaces held by workspace layouts and removes dropped tabs and their overlays only after the layout write succeeds.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2092",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/view_calls.rs", symbol: "pub fn route(command: &str) -> Route {" },
+      { file: "packages/workbench-gpuikit/src/view_host_calls.rs", symbol: "pub fn host_call(call: &Call) -> Result<(&'static str, Value), String> {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/view_host_calls_test.rs", id: "a_view_opens_a_link" },
+      { file: "packages/workbench-gpuikit/tests/view_host_calls_test.rs", id: "a_view_reads_and_writes_the_clipboard" },
+      { file: "packages/workbench-gpuikit/tests/view_host_calls_test.rs", id: "a_view_runs_a_declared_program" },
+    ],
+    expected: "gpuikit routes link, clipboard and program view calls through validated host calls named by the native-surfaces view-call table.",
+    levels: ["unit"],
+  },
+  {
     id: "F2057",
     implementation: [
       { file: "packages/workbench-gpuikit/src/tab_texts.rs", symbol: "pub fn reported(command: &str, params: &Value) -> Result<Option<String>, String> {" },
