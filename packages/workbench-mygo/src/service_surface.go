@@ -39,7 +39,7 @@ func serviceRefusal(command string) error {
 // specTabMembers are the members beside surface of the tab calls that a service makes for a spec surface of its plugin
 // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
 var specTabMembers = map[string][]string{"tab.state.read": nil, "tab.state.write": {"state"}, "tab.params": {"params"},
-	"tab.title": {"title"}, "tab.keep": {"reason", "on"}}
+	"tab.title": {"title"}, "tab.keep": {"reason", "on"}, "tab.error": {"text"}}
 
 // specFileCalls are the data file calls that a service sends with tab true for a tab file of a spec surface of its plugin when they name it
 // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
@@ -62,17 +62,33 @@ func (s *Shell) isSpecSurface(plugin, surface string) bool {
 }
 
 // specTabCall returns the call of a service that names a spec surface of its plugin, tab.state.read {surface},
-// tab.state.write {surface, state} or tab.params {surface, params}, as the call of that surface with the params of a tab view, and
+// tab.state.write {surface, state}, tab.params {surface, params}, tab.title {surface, title}, tab.keep {surface, reason, on},
+// tab.error {surface, text} or tab.notify {surface, kind, title, text, action, system}, as the call of that surface with the params of a tab view, and
 // nil for any other call. A spec surface has no view of its own to call them (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
 func (s *Shell) specTabCall(call viewCallEvent) (*viewCallEvent, error) {
 	members, known := specTabMembers[call.Command]
 	var fields map[string]json.RawMessage
-	if !(known || specDataCalls[call.Command] || specFileCalls[call.Command]) || json.Unmarshal(call.Params, &fields) != nil || fields == nil {
+	if !(known || call.Command == "tab.notify" || specDataCalls[call.Command] || specFileCalls[call.Command]) || json.Unmarshal(call.Params, &fields) != nil || fields == nil {
 		return nil, nil
 	}
 	raw, named := fields["surface"]
 	if !named {
 		return nil, nil
+	}
+	// A notice of a spec tab takes the notice fields beside surface, which tabNotify checks as it checks those of a view.
+	if call.Command == "tab.notify" {
+		var surface string
+		if json.Unmarshal(raw, &surface) != nil || !s.isSpecSurface(call.Plugin, surface) {
+			return nil, fmt.Errorf("ui %s: not a mounted spec surface of %s", strings.Trim(string(raw), `"`), call.Plugin)
+		}
+		delete(fields, "surface")
+		params, err := json.Marshal(fields)
+		if err != nil {
+			return nil, err
+		}
+		target := call
+		target.Surface, target.Params = surface, params
+		return &target, nil
 	}
 	// A data file call that names a spec surface names a tab file of that surface, so it holds tab true; the files of the plugin belong to
 	// no surface.
@@ -122,6 +138,8 @@ func (s *Shell) specTabCall(call viewCallEvent) (*viewCallEvent, error) {
 		target.Params = params
 	case "tab.title":
 		target.Params = fields["title"]
+	case "tab.error":
+		target.Params = fields["text"]
 	case "tab.keep":
 		params, err := json.Marshal(map[string]json.RawMessage{"reason": fields["reason"], "on": fields["on"]})
 		if err != nil {

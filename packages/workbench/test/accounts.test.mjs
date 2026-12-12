@@ -126,9 +126,9 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   await settled();
   await settled();
   assert.deepEqual(accounts.status(), { plugins: [{ plugin: "agents", accounts: [
-    { id: "work", kind: "claude", login: true, source: null, until: "2026-12-01T09:00:00+09:00",
+    { id: "work", kind: "claude", provider: null, key: null, models: null, login: true, source: null, until: "2026-12-01T09:00:00+09:00",
       usage: [{ label: "5시간", used: 42, resets: "2026-11-26T15:00:00+09:00" }], running: false, error: null },
-    { id: "personal", kind: "codex", login: null, source: null, until: null, usage: [], running: false,
+    { id: "personal", kind: "codex", provider: null, key: null, models: null, login: null, source: null, until: null, usage: [], running: false,
       error: "account personal: account-status exited with 1: codex: command not found" },
   ] }] });
   // A failed status run shows no toast: the account row draws the error inline and records it once (docs/spec/plugins.md#accounts).
@@ -288,5 +288,83 @@ test("the identifier of the new account row is empty before the change that show
     assert.equal(identifier, item.identifier, item.name);
     if (item.errors !== undefined) assert.deepEqual(errors, item.errors, item.name);
   }
+  await wire.finish();
+});
+
+// Custom providers (F2176, docs/spec/plugins.md#custom-providers): a declared provider names the interface of a kind and a gateway base;
+// its accounts hold a key in the keychain through the host calls accountKey*, run no account program, and keep a model mapping. Fake keys.
+const MESH = "https://ai-mesh.24x365.online";
+const PROVIDED = {
+  ...DECLARED,
+  accounts: { ...DECLARED.accounts, providers: [
+    { id: "mesh-claude", label: "AI Mesh (Claude Code)", interface: "claude", base: MESH, models: [{ alias: "haiku", model: "claude-haiku-4.5" }] },
+    { id: "mesh-codex", label: "AI Mesh (Codex)", interface: "codex", base: MESH },
+  ] },
+};
+
+/** The accounts over the host of the selected case with the providers declared. */
+function openProvided(name) {
+  const wire = selectPageWire(name);
+  const accounts = createAccounts({
+    host, declarations: (plugin) => (plugin === "agents" ? PROVIDED : null), data: (plugin) => viewDataOf(null, plugin),
+    changed: () => {}, failed: () => {},
+  });
+  return { wire, accounts };
+}
+
+test("an add of a provider account stores the models of the provider and its key in the keychain, and a remove deletes the key", { timeout: 5000 }, async () => {
+  store([]);
+  const { wire, accounts } = openProvided("accounts-provider-add");
+  await assert.rejects(accounts.add({ plugin: "agents", id: "c", kind: "claude", key: "fake-key-0000" }), new Error("account kind claude takes no key"));
+  assert.deepEqual(await accounts.add({ plugin: "agents", id: "mesh", kind: "mesh-claude", key: "fake-key-0000" }), { id: "mesh" });
+  assert.deepEqual(stored(), [{ id: "mesh", kind: "mesh-claude", models: [{ alias: "haiku", model: "claude-haiku-4.5" }] }]);
+  assert.ok(!JSON.stringify(stored()).includes("fake-key"), "the record holds the key");
+  await settled();
+  const [listed] = accounts.list("agents");
+  assert.deepEqual({ provider: listed.provider, key: listed.key, login: listed.login, models: listed.models }, {
+    provider: "mesh-claude", key: "set", login: null, models: [{ alias: "haiku", model: "claude-haiku-4.5", error: null }],
+  });
+  assert.ok(!JSON.stringify(accounts.status()).includes("fake-key"), "the status holds the key");
+  assert.equal(await accounts.remove({ plugin: "agents", id: "mesh" }), null);
+  assert.deepEqual(stored(), []);
+  await wire.finish();
+});
+
+test("the key of a provider account is set and cleared, and a kind account has no key", { timeout: 5000 }, async () => {
+  store([{ id: "mesh", kind: "mesh-codex", models: [] }]);
+  const { wire, accounts } = openProvided("accounts-provider-key");
+  accounts.show(["agents"]);
+  await settled();
+  // The kind account joins after the page read its accounts, so its status program does not run in this case.
+  store([{ id: "mesh", kind: "mesh-codex", models: [] }, { id: "work", kind: "claude" }]);
+  assert.equal(accounts.list("agents")[0].key, "unset");
+  assert.equal(accounts.list("agents")[1].key, null);
+  await assert.rejects(accounts.keySet({ plugin: "agents", id: "work", value: "fake-key-0001" }), new Error("account work has no key, it logs in"));
+  await assert.rejects(accounts.keySet({ plugin: "agents", id: "mesh", value: "" }), new Error("the key of account mesh is empty"));
+  assert.equal(await accounts.keySet({ plugin: "agents", id: "mesh", value: "fake-key-0001" }), null);
+  assert.equal(accounts.list("agents")[0].key, "set");
+  assert.equal(await accounts.keyClear({ plugin: "agents", id: "mesh" }), null);
+  assert.equal(accounts.list("agents")[0].key, "unset");
+  accounts.show([]);
+  await wire.finish();
+});
+
+test("the + button appends a row, a row is set and removed, and an empty or repeated alias is an error line of its row", { timeout: 5000 }, async () => {
+  store([{ id: "mesh", kind: "mesh-claude", models: [] }, { id: "work", kind: "claude" }]);
+  const { wire, accounts } = openProvided("accounts-provider-models");
+  const rows = () => accounts.list("agents")[0].models;
+  assert.equal(await accounts.modelAdd({ plugin: "agents", id: "mesh" }), null);
+  assert.deepEqual(rows(), [{ alias: "", model: "", error: "별칭을 입력한다." }]);
+  await accounts.modelSet({ plugin: "agents", id: "mesh", row: 1, alias: "haiku", model: "claude-haiku-4.5" });
+  await accounts.modelAdd({ plugin: "agents", id: "mesh" });
+  await accounts.modelSet({ plugin: "agents", id: "mesh", row: 2, alias: "haiku", model: "claude-sonnet-5" });
+  await accounts.modelAdd({ plugin: "agents", id: "mesh" });
+  await accounts.modelSet({ plugin: "agents", id: "mesh", row: 3, alias: "gpt", model: "gpt-5.6-luna" });
+  assert.deepEqual(rows().map((row) => row.error), [null, "이미 있는 별칭이다.", "opus, sonnet, haiku, fast 중 하나다."]);
+  await accounts.modelRemove({ plugin: "agents", id: "mesh", row: 2 });
+  assert.deepEqual(stored()[0].models, [{ alias: "haiku", model: "claude-haiku-4.5" }, { alias: "gpt", model: "gpt-5.6-luna" }]);
+  await assert.rejects(accounts.modelRemove({ plugin: "agents", id: "mesh", row: 3 }), new Error("account mesh has no models row 3"));
+  await assert.rejects(accounts.modelAdd({ plugin: "agents", id: "work" }), new Error("account work has no model mapping"));
+  assert.equal(wire.calls.length, 0);
   await wire.finish();
 });

@@ -1186,25 +1186,77 @@ function checkPrograms(where, programs) {
   }
 }
 
+/** Checks model mappings of a custom provider (docs/spec/plugins.md#model-mapping). */
+function checkProviderModels(at, interfaceKind, models) {
+  if (!Array.isArray(models)) throw new Error(`${at} models must be a list of {alias, model}`);
+  const seen = new Set();
+  models.forEach((row, index) => {
+    const number = index + 1;
+    if (!isObject(row) || Object.keys(row).length !== 2 || !("alias" in row) || !("model" in row)) {
+      throw new Error(`${at} models must be a list of {alias, model}`);
+    }
+    const { alias, model } = row;
+    let reason;
+    if (typeof alias !== "string" || alias.length === 0) reason = "별칭을 입력한다.";
+    else if (seen.has(alias)) reason = "이미 있는 별칭이다.";
+    else if (interfaceKind === "claude" && !["opus", "sonnet", "haiku", "fast"].includes(alias)) reason = "opus, sonnet, haiku, fast 중 하나다.";
+    else if (/\s/u.test(alias)) reason = "별칭에 공백을 쓸 수 없다.";
+    else if (typeof model !== "string" || model.length === 0 || /\s/u.test(model)) reason = "모델을 입력한다.";
+    if (reason !== undefined) throw new Error(`${at} models row ${number}: ${reason}`);
+    seen.add(alias);
+  });
+}
+
+/** Checks provider declarations of accounts (docs/spec/plugins.md#accounts). */
+function checkAccountProviders(at, providers, kinds) {
+  if (!Array.isArray(providers)) throw new Error(`${at} providers must be a list of {id, label, interface, base, models?}`);
+  const seen = new Set();
+  for (const provider of providers) {
+    if (!isObject(provider) || ![4, 5].includes(Object.keys(provider).length) ||
+        !["id", "label", "interface", "base"].every((key) => Object.hasOwn(provider, key)) ||
+        Object.keys(provider).some((key) => !["id", "label", "interface", "base", "models"].includes(key))) {
+      throw new Error(`${at} providers must be a list of {id, label, interface, base, models?}`);
+    }
+    const { id, label, interface: interfaceKind, base } = provider;
+    if (typeof id !== "string" || !ACCOUNT_KIND.test(id)) throw new Error(`${at} provider ${id} is not of the form [a-z][a-z0-9-]*`);
+    if (seen.has(id) || kinds.has(id)) throw new Error(`${at} provider ${id} repeats or names a kind`);
+    seen.add(id);
+    if (typeof label !== "string" || [...label].length < 1 || [...label].length > ACCOUNT_LABEL_MAX) {
+      throw new Error(`${at} provider ${id} label must be the label of a kind`);
+    }
+    if (typeof interfaceKind !== "string" || !kinds.has(interfaceKind)) {
+      throw new Error(`${at} provider ${id} interface ${interfaceKind} is not a declared kind`);
+    }
+    if (typeof base !== "string" || !/^https?:\/\/[^\s/]+(?:\/[^\s]*)?$/.test(base) || base.endsWith("/")) {
+      throw new Error(`${at} provider ${id} base must be an http or https address without a trailing slash`);
+    }
+    if (provider.models !== undefined) checkProviderModels(`${at} provider ${id}`, interfaceKind, provider.models);
+  }
+}
+
 /** Checks the accounts declaration (docs/spec/plugins.md#accounts): the kinds of the accounts and the programs that the workbench runs for them. */
 function checkAccounts(where, manifest) {
   const at = `${where}: accounts`;
   const { accounts } = manifest;
-  if (!isObject(accounts) || Object.keys(accounts).length !== 2 || !("kinds" in accounts) || !("programs" in accounts)) {
+  if (!isObject(accounts) || !("kinds" in accounts) || !("programs" in accounts) ||
+      Object.keys(accounts).some((key) => !["kinds", "programs", "providers"].includes(key))) {
     throw new Error(`${at} must be {kinds, programs}`);
   }
   const { kinds, programs } = accounts;
   const kindForm = (kind) => isObject(kind) && Object.keys(kind).length === 2 && "value" in kind && "label" in kind;
   if (!Array.isArray(kinds) || kinds.length === 0 || !kinds.every(kindForm)) throw new Error(`${at} kinds must be a non-empty list of {value, label}`);
   const seen = new Set();
+  const kindValues = new Set();
   for (const { value, label } of kinds) {
     if (typeof value !== "string" || !ACCOUNT_KIND.test(value)) throw new Error(`${at} kind ${value} is not of the form [a-z][a-z0-9-]*`);
     if (seen.has(value)) throw new Error(`${at} kind ${value} repeats`);
     seen.add(value);
+    kindValues.add(value);
     if (typeof label !== "string" || [...label].length < 1 || [...label].length > ACCOUNT_LABEL_MAX) {
       throw new Error(`${at} kind ${value} label must be 1 to ${ACCOUNT_LABEL_MAX} characters`);
     }
   }
+  if (accounts.providers !== undefined) checkAccountProviders(at, accounts.providers, kindValues);
   const roles = ["status", "login", "logout"];
   if (!isObject(programs) || Object.keys(programs).length !== roles.length || !roles.every((role) => typeof programs[role] === "string")) {
     throw new Error(`${at} programs must be {status, login, logout}`);

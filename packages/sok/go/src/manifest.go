@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -1395,8 +1396,123 @@ func ProgramPatternSource(pattern string) string {
 }
 
 // checkPrograms checks the programs declaration: the programs that a page runs through a view call.
+
 // accountLabelMax is the most characters of the label of an account kind (docs/spec/plugins.md#accounts).
 const accountLabelMax = 40
+
+// checkAccounts checks the accounts declaration (docs/spec/plugins.md#accounts): the kinds of the accounts and the programs that
+// the workbench runs for them.
+var accountBasePattern = regexp.MustCompile(`^https?://[^/]+(/[^[:space:]]*)?$`)
+
+func hasWhitespace(text string) bool {
+	for _, r := range text {
+		if unicode.IsSpace(r) {
+			return true
+		}
+	}
+	return false
+}
+
+func checkProviderModels(at, interfaceKind string, raw any) error {
+	models, ok := raw.([]any)
+	if !ok {
+		return fmt.Errorf("%s models must be a list of {alias, model}", at)
+	}
+	seen := map[string]bool{}
+	for i, rawModel := range models {
+		row, ok := rawModel.(map[string]any)
+		if !ok || len(row) != 2 || !hasKeys(row, "alias", "model") {
+			return fmt.Errorf("%s models must be a list of {alias, model}", at)
+		}
+		alias, isAlias := row["alias"].(string)
+		model, isModel := row["model"].(string)
+		reason := ""
+		switch {
+		case !isAlias || alias == "":
+			reason = "별칭을 입력한다."
+		case seen[alias]:
+			reason = "이미 있는 별칭이다."
+		case interfaceKind == "claude" && !slices.Contains([]string{"opus", "sonnet", "haiku", "fast"}, alias):
+			reason = "opus, sonnet, haiku, fast 중 하나다."
+		case hasWhitespace(alias):
+			reason = "별칭에 공백을 쓸 수 없다."
+		case !isModel || model == "" || hasWhitespace(model):
+			reason = "모델을 입력한다."
+		}
+		if reason != "" {
+			return fmt.Errorf("%s models row %d: %s", at, i+1, reason)
+		}
+		seen[alias] = true
+	}
+	return nil
+}
+
+func hasKeys(object map[string]any, keys ...string) bool {
+	if len(object) != len(keys) {
+		return false
+	}
+	for _, key := range keys {
+		if _, ok := object[key]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func checkAccountProviders(at string, raw any, kinds map[string]bool) error {
+	providers, ok := raw.([]any)
+	if !ok {
+		return fmt.Errorf("%s providers must be a list of {id, label, interface, base, models?}", at)
+	}
+	seen := map[string]bool{}
+	for _, rawProvider := range providers {
+		provider, ok := rawProvider.(map[string]any)
+		if !ok || (len(provider) != 4 && len(provider) != 5) ||
+			!hasKeysOptional(provider, []string{"id", "label", "interface", "base"}, "models") {
+			return fmt.Errorf("%s providers must be a list of {id, label, interface, base, models?}", at)
+		}
+		id := jsFieldText(provider, "id")
+		if value, ok := provider["id"].(string); !ok || !idPattern.MatchString(value) {
+			return fmt.Errorf("%s provider %s is not of the form [a-z][a-z0-9-]*", at, id)
+		}
+		if seen[id] || kinds[id] {
+			return fmt.Errorf("%s provider %s repeats or names a kind", at, id)
+		}
+		seen[id] = true
+		label, isLabel := provider["label"].(string)
+		if !isLabel || utf8.RuneCountInString(label) < 1 || utf8.RuneCountInString(label) > accountLabelMax {
+			return fmt.Errorf("%s provider %s label must be the label of a kind", at, id)
+		}
+		interfaceKind, isInterface := provider["interface"].(string)
+		if !isInterface || !kinds[interfaceKind] {
+			return fmt.Errorf("%s provider %s interface %s is not a declared kind", at, id, jsFieldText(provider, "interface"))
+		}
+		base, isBase := provider["base"].(string)
+		if !isBase || !accountBasePattern.MatchString(base) || hasWhitespace(base) || strings.HasSuffix(base, "/") {
+			return fmt.Errorf("%s provider %s base must be an http or https address without a trailing slash", at, id)
+		}
+		if models, has := provider["models"]; has {
+			if err := checkProviderModels(at+" provider "+id, interfaceKind, models); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func hasKeysOptional(object map[string]any, required []string, optional string) bool {
+	for _, key := range required {
+		if _, ok := object[key]; !ok {
+			return false
+		}
+	}
+	for key := range object {
+		if !slices.Contains(required, key) && key != optional {
+			return false
+		}
+	}
+	return true
+}
 
 // checkAccounts checks the accounts declaration (docs/spec/plugins.md#accounts): the kinds of the accounts and the programs that
 // the workbench runs for them.
@@ -1405,7 +1521,8 @@ func checkAccounts(where string, manifest map[string]any) error {
 	accounts, ok := manifest["accounts"].(map[string]any)
 	_, hasKinds := accounts["kinds"]
 	_, hasPrograms := accounts["programs"]
-	if !ok || len(accounts) != 2 || !hasKinds || !hasPrograms {
+	if !ok || !hasKinds || !hasPrograms || len(accounts) < 2 || len(accounts) > 3 ||
+		(len(accounts) == 3 && !hasKeysOptional(accounts, []string{"kinds", "programs"}, "providers")) {
 		return fmt.Errorf("%s must be {kinds, programs}", at)
 	}
 	kinds, ok := accounts["kinds"].([]any)
@@ -1434,6 +1551,11 @@ func checkAccounts(where string, manifest map[string]any) error {
 		label, ok := kind["label"].(string)
 		if count := len([]rune(label)); !ok || count < 1 || count > accountLabelMax {
 			return fmt.Errorf("%s kind %s label must be 1 to %d characters", at, value, accountLabelMax)
+		}
+	}
+	if providers, has := accounts["providers"]; has {
+		if err := checkAccountProviders(at, providers, seen); err != nil {
+			return err
 		}
 	}
 	roles := []string{"status", "login", "logout"}

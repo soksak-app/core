@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // sheetDrawn is the drawn component sheet page: the element tree of the mygo settings tab on the page of the component sheet fixture at
@@ -16,6 +17,9 @@ import (
 type sheetDrawn struct {
 	t    *testing.T
 	tree []ui.ElementNode
+	// inked scrolls the pane until the text element of the stepper shows, and returns its drawn box and whether a point x, y of the page
+	// holds the muted color of a unit text.
+	inked func(name, item, text string) (ui.ElementNode, func(x, y float32) bool)
 }
 
 // node is the exposed element name of item, or a failure that names it.
@@ -114,34 +118,16 @@ var sheetReaders = map[string]sheetReader{
 		unit, err := sheetChild(box, "초")
 		return unit.FontSize, err
 	},
-	// The unit box holds its text between its padding and ends in its right border, so its padding is the room between the number box
-	// and the up step less the text and the border.
+	// The unit text is controlsStepUnitText of docs/spec/components/controls.json: one text element that holds its padding around the
+	// drawn text (F1987-7.82). The left padding is the room from the start of the element to the first column that its text inks, and the
+	// right padding the room of the element after the advance of the text, whose width the font gives.
 	"Number unit-padding-left": func(d sheetDrawn) (float32, error) {
-		box, err := d.node("core.settings-tab.stepper", "componentsheet.close")
-		if err != nil {
-			return 0, err
-		}
-		unit, err := sheetChild(box, "초")
-		if err != nil {
-			return 0, err
-		}
-		number, err := d.node("core.settings-tab.number-value", "componentsheet.close")
-		if err != nil {
-			return 0, err
-		}
-		return unit.Bounds.X - number.Bounds.X - number.Bounds.W, nil
+		unit, start, _ := d.stepUnit()
+		return start - unit.Bounds.X, nil
 	},
 	"Number unit-padding-right": func(d sheetDrawn) (float32, error) {
-		box, err := d.node("core.settings-tab.stepper", "componentsheet.close")
-		if err != nil {
-			return 0, err
-		}
-		unit, err := sheetChild(box, "초")
-		if err != nil {
-			return 0, err
-		}
-		up, err := d.node("core.settings-tab.step", "componentsheet.close:up")
-		return up.Bounds.X - unit.Bounds.X - unit.Bounds.W - 1, err
+		unit, start, width := d.stepUnit()
+		return unit.Bounds.X + unit.Bounds.W - start - width, nil
 	},
 	"Slider gap": func(d sheetDrawn) (float32, error) {
 		track, err := d.node("core.settings-tab.set", "componentsheet.gutter")
@@ -183,7 +169,15 @@ var sheetReaders = map[string]sheetReader{
 		second, err := d.node("core.settings-tab.theme", "theme:nord")
 		return second.Bounds.X - first.Bounds.X - first.Bounds.W, err
 	},
-	"Theme name-font-size":   sheetRead("core.settings-tab.theme", "theme:midnight", drawnFontSize),
+	// The name is the text element midnight inside the swatch, whose box takes the font size of the page.
+	"Theme name-font-size": func(d sheetDrawn) (float32, error) {
+		swatch, err := d.node("core.settings-tab.theme", "theme:midnight")
+		if err != nil {
+			return 0, err
+		}
+		name, err := sheetChild(swatch, "midnight")
+		return name.FontSize, err
+	},
 	"Order row-height":       sheetOrderRow(func(row, number, label, down ui.ElementNode) float32 { return row.Bounds.H }),
 	"Order row-padding-left": sheetOrderRow(func(row, number, label, down ui.ElementNode) float32 { return number.Bounds.X - row.Bounds.X }),
 	"Order row-padding-right": sheetOrderRow(func(row, number, label, down ui.ElementNode) float32 {
@@ -194,29 +188,58 @@ var sheetReaders = map[string]sheetReader{
 	}),
 	"Order row-font-size": sheetOrderRow(func(row, number, label, down ui.ElementNode) float32 { return label.FontSize }),
 	"Order number-width":  sheetOrderRow(func(row, number, label, down ui.ElementNode) float32 { return number.Bounds.W }),
+	// The unit is the text element px inside the value box of the slider (controlsSliderUnit); the box and the row that hold it also
+	// read as the text px, so the reader takes the text element of the box.
 	"Slider unit-font-size": func(d sheetDrawn) (float32, error) {
-		unit, ok := nodeWithTextAt(d.tree, "px")
-		if !ok {
-			return 0, fmt.Errorf("no unit px of the slider")
+		box, err := d.node("core.settings-tab.number-box", "componentsheet.gutter")
+		if err != nil {
+			return 0, err
 		}
-		return unit.FontSize, nil
+		unit, err := sheetChild(box, "px")
+		return unit.FontSize, err
 	},
 	"Slider unit-inset-right": func(d sheetDrawn) (float32, error) {
-		unit, ok := nodeWithTextAt(d.tree, "px")
-		if !ok {
-			return 0, fmt.Errorf("no unit px of the slider")
-		}
 		box, err := d.node("core.settings-tab.number-box", "componentsheet.gutter")
-		return box.Bounds.X + box.Bounds.W - unit.Bounds.X - unit.Bounds.W, err
+		if err != nil {
+			return 0, err
+		}
+		unit, err := sheetChild(box, "px")
+		// The design places the unit right:8px of the padding box of .c-num-box, inside its border of one point.
+		return box.Bounds.X + box.Bounds.W - 1 - unit.Bounds.X - unit.Bounds.W, err
 	},
+}
+
+// stepUnit is the drawn unit text of the stepper of the sheet, the start of its drawn text and the width that its font gives that text.
+// The start is the first half point of the element whose column holds a point of the muted color, less the half point of the bearing of
+// its first glyph.
+func (d sheetDrawn) stepUnit() (ui.ElementNode, float32, float32) {
+	unit, ink := d.inked("core.settings-tab.stepper", "componentsheet.close", "초")
+	declared, err := workbench.Declared()
+	if err != nil {
+		d.t.Fatal(err)
+	}
+	var width float32
+	ui.NewTester(func(c *ui.Context) {
+		width, _ = c.MeasureText(0, ui.Span{Text: unit.Text, Font: declared.ChromeValue("ui-font"), Size: unit.FontSize})
+	}, 100, 100).Frame()
+	for x := unit.Bounds.X; x < unit.Bounds.X+unit.Bounds.W; x += .5 {
+		for y := unit.Bounds.Y; y < unit.Bounds.Y+unit.Bounds.H; y += .5 {
+			if ink(x, y) {
+				return unit, x - .5, width
+			}
+		}
+	}
+	d.t.Fatalf("the unit %q draws no point at %+v", unit.Text, unit.Bounds)
+	return unit, 0, width
 }
 
 // sheetOrderRow reads the first row of the Order of the sheet: the row, its number, its label and its down button.
 func sheetOrderRow(value func(row, number, label, down ui.ElementNode) float32) sheetReader {
 	return func(d sheetDrawn) (float32, error) {
-		row, ok := findNode(d.tree, func(node ui.ElementNode) bool { return node.Label == "1 왼쪽 위로 아래로" })
-		if !ok {
-			return 0, fmt.Errorf("no first row of the order")
+		// The first row is the element core.settings-tab.order-row of the item 1, labelled by its side (controlsOrderRow).
+		row, err := d.node("core.settings-tab.order-row", "1")
+		if err != nil {
+			return 0, fmt.Errorf("no first row of the order: %w", err)
 		}
 		number, err := sheetChild(row, "1")
 		if err != nil {
@@ -346,7 +369,20 @@ func TestEveryMeasureOfTheDesignSheetThatTheElementTreeHoldsIsTheValueThatMygoDr
 	f.runQuiet("core.settings.open", nil)
 	f.runQuiet("core.settings-tab.plugin", map[string]any{"plugin": "componentsheet"})
 	f.settle()
-	drawn := sheetDrawn{t: t, tree: f.tester.ElementTree()}
+	muted := opaque(f.palette().Muted)
+	drawn := sheetDrawn{t: t, tree: f.tester.ElementTree(), inked: func(name, item, text string) (ui.ElementNode, func(x, y float32) bool) {
+		box, ok := exposedNode(f.tester.ElementTree(), name, item)
+		if !ok {
+			t.Fatalf("no element %s %s", name, item)
+		}
+		revealInPane(f, ui.Rect{X: box.Bounds.X, Y: box.Bounds.Y, W: box.Bounds.W, H: box.Bounds.H})
+		box, _ = exposedNode(f.tester.ElementTree(), name, item)
+		child, err := sheetChild(box, text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return child, func(x, y float32) bool { return closeTo(f.pixelOf(x, y), muted, 40) }
+	}}
 	var findings []string
 	for _, component := range sheet.Components {
 		for _, measure := range component.Measures {

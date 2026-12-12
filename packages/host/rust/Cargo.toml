@@ -87,6 +87,13 @@ harness = false
 name = "top_view_test"
 harness = false
 
+# The release of the window of the top layer is AppKit state of the main thread, so this target runs its test on the main thread of
+# its process against the native library; it answers --list and --exact as the harness does.
+[[test]]
+name = "top_layer_window_test"
+path = "tests/platform/darwin/top_layer_window_test.rs"
+harness = false
+
 # The hold of a new window is native AppKit state, which belongs to the main thread, so this target runs its tests on the main
 # thread of its process against the real recorder of the platform; it answers --list and --exact as the harness does.
 [[test]]
@@ -302,6 +309,9 @@ sha2 = "0.10"
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The stall watch test runs the main run loop of its child process on the main thread (tests/stall_watch_test.rs).
 core-foundation = "0.10"
+# The top layer window test catches the Objective-C exception of the release of a window of the top layer
+# (tests/platform/darwin/top_layer_window_test.rs).
+objc2 = { version = "0.6", features = ["exception"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # The unit tests include the system calls of the test support (tests/support/system/platform/linux/system.rs), which set the

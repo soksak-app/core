@@ -218,9 +218,11 @@ func TestAnOutdatedSurfaceOfATabShowsItsWarningOnItsCard(t *testing.T) {
 	if err := json.Unmarshal([]byte(f.status("core.notices")), &notices); err != nil {
 		t.Fatalf("core.notices is %s: %v", f.status("core.notices"), err)
 	}
+	// The card main is the only card and holds the focus, and focusing a card marks its notices read
+	// (docs/spec/notifications.md#places), so the card notice is read.
 	var cards []string
 	for _, entry := range notices.Entries {
-		if entry.Source.Kind == "card" && !entry.Read {
+		if entry.Source.Kind == "card" {
 			cards = append(cards, entry.Source.Card+"/"+entry.Source.Tab+"/"+entry.Source.Plugin)
 		}
 	}

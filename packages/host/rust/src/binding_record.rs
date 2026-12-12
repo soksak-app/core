@@ -36,9 +36,10 @@ pub struct BindingCall {
 }
 
 /// Whether an argument of a binding call is kept in the event of the call. The cids are kept apart, and the value of a secret
-/// setting is never kept, so the application log never holds it (docs/spec/settings.md#secret-settings).
+/// setting and of the key of an account is never kept, so the application log never holds it (docs/spec/settings.md#secret-settings,
+/// docs/spec/native-surfaces.md#account-runs).
 pub(crate) fn kept_argument(name: &str, key: &str) -> bool {
-    key != "cids" && !(name == "secret_set" && key == "value")
+    key != "cids" && !(matches!(name, "secret_set" | "account_key_set") && key == "value")
 }
 
 impl BindingCall {

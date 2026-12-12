@@ -1,0 +1,54 @@
+{
+  "name": "accounts-provider-key",
+  "description": "The key of a custom provider account is set and cleared with accountKeySet and accountKeyDelete, and the state follows each change; showing the page reads the key state with accountKeyGet and runs no status program for it.",
+  "replay": false,
+  "reason": "The custom provider account belongs to a plugin that the Go producer does not install, and its key lives in the keychain; the host tests of the account key calls hold the replies.",
+  "steps": [
+    {
+      "call": {
+        "name": "accountKeyGet",
+        "payload": {
+          "plugin": "agents",
+          "id": "mesh"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "found": false,
+          "value": ""
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "accountKeySet",
+        "payload": {
+          "plugin": "agents",
+          "id": "mesh",
+          "value": "fake-key-0001"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "accountKeyDelete",
+        "payload": {
+          "plugin": "agents",
+          "id": "mesh"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

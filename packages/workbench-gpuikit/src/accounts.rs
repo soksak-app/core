@@ -1,7 +1,9 @@
 //! The accounts of the plugins that declare `accounts` ([accounts](../../../docs/spec/plugins.md#accounts)): the records of the plugin
 //! key `accounts`, which the window reads from the plugin keys of the workspace snapshot and stores through the workspace operation
 //! `pluginData` against the value that it read, the homes `<shared root>/<plugin>/<id>` that every application uses, and the runs of the
-//! declared programs `status`, `login` and `logout` through `accountRun`. The status `core.accounts` reports the accounts while the
+//! declared programs `status`, `login` and `logout` through `accountRun`. An account of a custom provider holds its model mapping in its
+//! record and its key in the keychain through `accountKeySet`, `accountKeyGet` and `accountKeyDelete`, and runs no account program
+//! ([custom providers](../../../docs/spec/plugins.md#custom-providers)). The status `core.accounts` reports the accounts while the
 //! settings tab shows the agents page.
 
 use std::collections::BTreeMap;
@@ -13,14 +15,31 @@ use crate::{
     shell::{Model, Screen},
 };
 
-/// ACCOUNT_COMMANDS are the commands of the buttons of an account list.
-pub const ACCOUNT_COMMANDS: [&str; 5] = [
+/// ACCOUNT_COMMANDS are the commands of the buttons of an account list, with the commands of the key and of the model mapping of an
+/// account of a custom provider.
+pub const ACCOUNT_COMMANDS: [&str; 10] = [
     "core.accounts.add",
     "core.accounts.remove",
     "core.accounts.login",
     "core.accounts.login-cancel",
     "core.accounts.logout",
+    "core.accounts.key-set",
+    "core.accounts.key-clear",
+    "core.accounts.model-add",
+    "core.accounts.model-set",
+    "core.accounts.model-remove",
 ];
+
+/// CLAUDE_ALIASES are the aliases of a model mapping of the interface claude ([model mapping](../../../docs/spec/plugins.md#model-mapping)).
+pub const CLAUDE_ALIASES: [&str; 4] = ["opus", "sonnet", "haiku", "fast"];
+
+/// The error lines of a row of a model mapping: an empty alias, an alias that an earlier row holds, a claude alias outside
+/// CLAUDE_ALIASES, an alias with white space, and an empty model or a model with white space.
+pub const MODEL_ALIAS_EMPTY: &str = "별칭을 입력한다.";
+pub const MODEL_ALIAS_HELD: &str = "이미 있는 별칭이다.";
+pub const MODEL_ALIAS_CLAUDE: &str = "opus, sonnet, haiku, fast 중 하나다.";
+pub const MODEL_ALIAS_SPACE: &str = "별칭에 공백을 쓸 수 없다.";
+pub const MODEL_NAME_EMPTY: &str = "모델을 입력한다.";
 
 /// ID_MAX is the most characters of an account identifier, ASCII characters of the form `^[a-z0-9_-]{1,40}$`.
 pub const ID_MAX: usize = 40;
@@ -39,11 +58,22 @@ pub const ID_HELD: &str = "이미 있는 식별자다.";
 /// CHANGE_READS is the number of reads after which a change of the records fails, the limit of `runtime.data.change`.
 const CHANGE_READS: usize = 64;
 
-/// Declared is the declaration `accounts` of a plugin: its kinds as value and label, its `programs`, the names of its programs
-/// `status`, `login` and `logout`, and the format of its data key `accounts`.
+/// Provider is a custom provider of the accounts of a plugin: its identifier, its label, the kind whose CLI it runs and the first model
+/// mapping of its accounts, `[]` when it declares none ([custom providers](../../../docs/spec/plugins.md#custom-providers)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Provider {
+    pub id: String,
+    pub label: String,
+    pub interface: String,
+    pub models: Vec<Value>,
+}
+
+/// Declared is the declaration `accounts` of a plugin: its kinds as value and label, its custom providers, its `programs`, the names of
+/// its programs `status`, `login` and `logout`, and the format of its data key `accounts`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Declared {
     pub kinds: Vec<(String, String)>,
+    pub providers: Vec<Provider>,
     pub programs: Value,
     pub status: String,
     pub login: String,
@@ -89,14 +119,110 @@ pub fn declared(manifest: &Value) -> Result<Option<Declared>, String> {
                 refuse("requires the data key accounts with the scope plugin and the default []")
             })?,
     };
+    let shape = || refuse("providers must be a list of {id, label, interface, base, models?}");
+    let providers = match &accounts["providers"] {
+        Value::Null => Vec::new(),
+        Value::Array(providers) => providers
+            .iter()
+            .map(|provider| {
+                let text = |member: &str| provider[member].as_str().map(str::to_string);
+                let models = match &provider["models"] {
+                    Value::Null => Vec::new(),
+                    Value::Array(models) if models.iter().all(is_model_row) => models.clone(),
+                    _ => return Err(shape()),
+                };
+                match (text("id"), text("label"), text("interface")) {
+                    (Some(id), Some(label), Some(interface)) => Ok(Provider {
+                        id,
+                        label,
+                        interface,
+                        models,
+                    }),
+                    _ => Err(shape()),
+                }
+            })
+            .collect::<Result<Vec<_>, _>>()?,
+        _ => return Err(shape()),
+    };
     Ok(Some(Declared {
         kinds,
+        providers,
         programs: manifest["programs"].clone(),
         status: program("status")?,
         login: program("login")?,
         logout: program("logout")?,
         format,
     }))
+}
+
+impl Declared {
+    /// provider returns the custom provider whose identifier is kind, None for a kind.
+    pub fn provider(&self, kind: &str) -> Option<&Provider> {
+        self.providers.iter().find(|provider| provider.id == kind)
+    }
+
+    /// label returns the label of kind, the label of a declared kind or provider, and kind itself for a value that neither names.
+    pub fn label<'a>(&'a self, kind: &'a str) -> &'a str {
+        match self.provider(kind) {
+            Some(provider) => &provider.label,
+            None => self
+                .kinds
+                .iter()
+                .find(|(value, _)| value == kind)
+                .map_or(kind, |(_, label)| label.as_str()),
+        }
+    }
+
+    /// declares returns whether kind is a declared kind or the identifier of a declared provider.
+    fn declares(&self, kind: &str) -> bool {
+        self.provider(kind).is_some() || self.kinds.iter().any(|(value, _)| value == kind)
+    }
+}
+
+/// is_model_row returns whether row is a row of a model mapping, `{alias, model}` of two texts.
+fn is_model_row(row: &Value) -> bool {
+    row.as_object().is_some_and(|members| {
+        members.len() == 2 && members["alias"].is_string() && members.get("model").is_some_and(Value::is_string)
+    })
+}
+
+/// model_errors returns the error line of each row of models of the interface interface, None for a row without one
+/// ([model mapping](../../../docs/spec/plugins.md#model-mapping)): an empty alias, an alias that an earlier row holds, a claude alias
+/// outside the four, an alias with white space, and an empty model or a model with white space.
+pub fn model_errors(models: &[Value], interface: &str) -> Vec<Option<&'static str>> {
+    let word = |text: &str| !text.is_empty() && !text.chars().any(char::is_whitespace);
+    let mut seen: Vec<&str> = Vec::new();
+    models
+        .iter()
+        .map(|row| {
+            // default: rows passed the record check, which requires two texts.
+            let alias = row["alias"].as_str().unwrap_or_default();
+            let model = row["model"].as_str().unwrap_or_default();
+            let error = if alias.is_empty() {
+                Some(MODEL_ALIAS_EMPTY)
+            } else if seen.contains(&alias) {
+                Some(MODEL_ALIAS_HELD)
+            } else if interface == "claude" && !CLAUDE_ALIASES.contains(&alias) {
+                Some(MODEL_ALIAS_CLAUDE)
+            } else if !word(alias) {
+                Some(MODEL_ALIAS_SPACE)
+            } else if !word(model) {
+                Some(MODEL_NAME_EMPTY)
+            } else {
+                None
+            };
+            seen.push(alias);
+            error
+        })
+        .collect()
+}
+
+/// Read is what the window read of an account: the state that its `status` run printed, or whether the keychain holds the key of an
+/// account of a custom provider, each or its failure.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Read {
+    State(Result<Value, String>),
+    Key(Result<bool, String>),
 }
 
 /// Shown is the state of an account that its last `status` run read, or the failure of that run.
@@ -106,11 +232,13 @@ pub struct Shown {
     pub error: Option<String>,
 }
 
-/// Accounts holds what the window knows of the accounts beyond their records: the shown state of each account by plugin and id, the
-/// run of each login that runs, the last run number that the window chose, and the fields of the row New account of each plugin.
+/// Accounts holds what the window knows of the accounts beyond their records: the shown state of each account by plugin and id, whether
+/// the keychain holds the key of each account of a custom provider that a read or a key command found, the run of each login that runs,
+/// the last run number that the window chose, and the fields of the row New account of each plugin. No key is held.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Accounts {
     pub shown: BTreeMap<(String, String), Shown>,
+    pub keys: BTreeMap<(String, String), bool>,
     pub logins: BTreeMap<(String, String), u64>,
     pub last_run: u64,
     pub new: BTreeMap<String, NewFields>,
@@ -130,18 +258,80 @@ pub const FIELD_COMMANDS: [&str; 2] = [
     "core.settings-tab.account-kind",
 ];
 
-/// AccountOperation is a checked command of an account list with what its host calls need.
+/// ModelChange is a change of the model mapping of an account: a new empty row, the row at an index replaced, or the row at an index
+/// removed.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ModelChange {
+    Add,
+    Set {
+        index: usize,
+        alias: String,
+        model: String,
+    },
+    Remove {
+        index: usize,
+    },
+}
+
+impl ModelChange {
+    /// row returns the row number of the change, counted from 1, and the number of the new row for an add, 0.
+    pub fn row(&self) -> usize {
+        match self {
+            ModelChange::Add => 0,
+            ModelChange::Set { index, .. } | ModelChange::Remove { index } => index + 1,
+        }
+    }
+
+    /// apply returns models after the change, or None when the row at its index no longer stands, which a change of another window
+    /// may have removed.
+    pub fn apply(&self, models: &[Value]) -> Option<Vec<Value>> {
+        let mut next = models.to_vec();
+        match self {
+            ModelChange::Add => next.push(json!({"alias": "", "model": ""})),
+            ModelChange::Set {
+                index,
+                alias,
+                model,
+            } => *next.get_mut(*index)? = json!({"alias": alias, "model": model}),
+            ModelChange::Remove { index } => {
+                next.get(*index)?;
+                next.remove(*index);
+            }
+        }
+        Some(next)
+    }
+}
+
+/// AccountOperation is a checked command of an account list with what its host calls need. A removal names whether the account is
+/// an account of a custom provider, which runs no logout and deletes its key.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AccountOperation {
     Add {
         plugin: String,
         id: String,
         kind: String,
+        provider: Option<Provider>,
+        key: Option<String>,
     },
     Remove {
         plugin: String,
         id: String,
         kind: String,
+        provided: bool,
+    },
+    KeySet {
+        plugin: String,
+        id: String,
+        value: String,
+    },
+    KeyClear {
+        plugin: String,
+        id: String,
+    },
+    Models {
+        plugin: String,
+        id: String,
+        change: ModelChange,
     },
     Login {
         plugin: String,
@@ -261,7 +451,7 @@ impl Model {
             }
             "core.settings-tab.account-kind" => {
                 let kind = text("kind")?;
-                if !declared.kinds.iter().any(|(value, _)| *value == kind) {
+                if !declared.declares(&kind) {
                     return Err(format!("account kind {kind} is not declared by {plugin}"));
                 }
                 self.accounts.new.entry(plugin).or_default().kind = Some(kind);
@@ -308,7 +498,9 @@ impl Model {
         }
     }
 
-    /// account_entry returns the entry of the account record of plugin in the status.
+    /// account_entry returns the entry of the account record of plugin in the status: an account of a custom provider names its
+    /// provider, its key state, null before its first read, and its mapping with the error of each row; an account of a kind holds null
+    /// for each.
     fn account_entry(&self, plugin: &str, record: &Value) -> Value {
         // default: account records passed the record check, which requires a text id; the empty id is not reached.
         let id = record["id"].as_str().unwrap_or_default().to_string();
@@ -319,9 +511,36 @@ impl Model {
             .state
             // default: | json!({"login": null|an account without a reported state reports no login, source, until or usage.
             .unwrap_or_else(|| json!({"login": null, "source": null, "until": null, "usage": []}));
+        // default: a plugin whose records are read declares accounts; a record of a kind has no provider.
+        let provider = self
+            .account_plugin(plugin)
+            .ok()
+            .and_then(|declared| declared.provider(record["kind"].as_str().unwrap_or_default()).cloned());
+        let (key_state, models) = match &provider {
+            None => (Value::Null, Value::Null),
+            Some(provider) => {
+                // default: a provider record passed the record check, which requires its models.
+                let rows = record["models"].as_array().cloned().unwrap_or_default();
+                let errors = model_errors(&rows, &provider.interface);
+                let models: Vec<Value> = rows
+                    .iter()
+                    .zip(errors)
+                    .map(|(row, error)| json!({"alias": row["alias"], "model": row["model"], "error": error}))
+                    .collect();
+                let key = match self.accounts.keys.get(&key) {
+                    Some(true) => json!("set"),
+                    Some(false) => json!("unset"),
+                    None => Value::Null,
+                };
+                (key, json!(models))
+            }
+        };
         json!({
             "id": id,
             "kind": record["kind"],
+            "provider": provider.map(|provider| provider.id),
+            "key": key_state,
+            "models": models,
             "login": state["login"],
             "source": state["source"],
             "until": state["until"],
@@ -357,6 +576,34 @@ impl Model {
                 .map(str::to_string)
                 .ok_or_else(|| format!("account {id} is not defined"))
         };
+        // An account of a custom provider holds a key and a model mapping and has no login; an account of a kind is refused with
+        // refusal by the commands of the key and of the mapping, and an account of a provider by a login and a logout.
+        let provided = |refusal: String| {
+            let kind = stored()?;
+            match declared.provider(&kind) {
+                Some(_) => Ok(kind),
+                None => Err(refusal),
+            }
+        };
+        let logs_in = || {
+            let kind = stored()?;
+            match declared.provider(&kind) {
+                Some(_) => Err(format!("account {id} has no login, it holds a key")),
+                None => Ok(kind),
+            }
+        };
+        let row = || -> Result<usize, String> {
+            // default: the row is shown in the refusal as the parameter that was given.
+            let given = &params["row"];
+            let models = record
+                .and_then(|record| record["models"].as_array())
+                .map_or(0, Vec::len);
+            given
+                .as_u64()
+                .filter(|row| (1..=models as u64).contains(row))
+                .map(|row| row as usize - 1)
+                .ok_or_else(|| format!("account {id} has no models row {given}"))
+        };
         let idle = || match running {
             Some(_) => Err(format!("the login of account {id} is running")),
             None => Ok(()),
@@ -370,10 +617,52 @@ impl Model {
                 if record.is_some() {
                     return Err(ID_HELD.to_string());
                 }
-                if !declared.kinds.iter().any(|(value, _)| *value == kind) {
+                if !declared.declares(&kind) {
                     return Err(format!("account kind {kind} is not declared by {plugin}"));
                 }
-                Ok(AccountOperation::Add { plugin, id, kind })
+                let provider = declared.provider(&kind).cloned();
+                let key = match (&params["key"], &provider) {
+                    (Value::Null, _) => None,
+                    (_, None) => return Err(format!("account kind {kind} takes no key")),
+                    (Value::String(key), Some(_)) if !key.is_empty() => Some(key.clone()),
+                    (_, Some(_)) => return Err(format!("the key of account {id} is empty")),
+                };
+                Ok(AccountOperation::Add {
+                    plugin,
+                    id,
+                    kind,
+                    provider,
+                    key,
+                })
+            }
+            "core.accounts.key-set" => {
+                provided(format!("account {id} has no key, it logs in"))?;
+                let value = params["value"]
+                    .as_str()
+                    .filter(|value| !value.is_empty())
+                    .ok_or_else(|| format!("the key of account {id} is empty"))?
+                    .to_string();
+                Ok(AccountOperation::KeySet { plugin, id, value })
+            }
+            "core.accounts.key-clear" => {
+                provided(format!("account {id} has no key, it logs in"))?;
+                Ok(AccountOperation::KeyClear { plugin, id })
+            }
+            "core.accounts.model-add" | "core.accounts.model-set" | "core.accounts.model-remove" => {
+                provided(format!("account {id} has no model mapping"))?;
+                let change = match command {
+                    "core.accounts.model-add" => ModelChange::Add,
+                    "core.accounts.model-set" => {
+                        let index = row()?;
+                        ModelChange::Set {
+                            index,
+                            alias: text("alias")?,
+                            model: text("model")?,
+                        }
+                    }
+                    _ => ModelChange::Remove { index: row()? },
+                };
+                Ok(AccountOperation::Models { plugin, id, change })
             }
             "core.accounts.login-cancel" => {
                 stored()?;
@@ -383,15 +672,21 @@ impl Model {
             "core.accounts.remove" => {
                 let kind = stored()?;
                 idle()?;
-                Ok(AccountOperation::Remove { plugin, id, kind })
+                let provided = declared.provider(&kind).is_some();
+                Ok(AccountOperation::Remove {
+                    plugin,
+                    id,
+                    kind,
+                    provided,
+                })
             }
             "core.accounts.logout" => {
-                let kind = stored()?;
+                let kind = logs_in()?;
                 idle()?;
                 Ok(AccountOperation::Logout { plugin, id, kind })
             }
             "core.accounts.login" => {
-                let kind = stored()?;
+                let kind = logs_in()?;
                 idle()?;
                 self.accounts.last_run += 1;
                 let run = self.accounts.last_run;
@@ -457,6 +752,14 @@ impl Model {
         changed
     }
 
+    /// take_read keeps read, what the window read of the account id of plugin, and returns whether the row changed.
+    pub fn take_read(&mut self, plugin: &str, id: &str, read: Read) -> bool {
+        match read {
+            Read::State(read) => self.take_account_state(plugin, id, read),
+            Read::Key(read) => self.take_key_state(plugin, id, read),
+        }
+    }
+
     /// end_login ends the running login of the account id of plugin.
     pub fn end_login(&mut self, plugin: &str, id: &str) {
         self.accounts
@@ -464,11 +767,36 @@ impl Model {
             .remove(&(plugin.to_string(), id.to_string()));
     }
 
+    /// take_key_state keeps whether the keychain holds the key of the account id of plugin of a custom provider, or the failure of its
+    /// read, which the row shows as the failure of a status run; it returns whether the row changed.
+    pub fn take_key_state(&mut self, plugin: &str, id: &str, read: Result<bool, String>) -> bool {
+        let key = (plugin.to_string(), id.to_string());
+        let held = (
+            self.accounts.keys.get(&key).copied(),
+            self.accounts.shown.get(&key).cloned(),
+        );
+        match read {
+            Ok(found) => {
+                self.accounts.keys.insert(key.clone(), found);
+                if let Some(shown) = self.accounts.shown.get_mut(&key) {
+                    shown.error = None;
+                }
+            }
+            Err(error) => {
+                return self.take_account_state(plugin, id, Err(error));
+            }
+        }
+        (
+            self.accounts.keys.get(&key).copied(),
+            self.accounts.shown.get(&key).cloned(),
+        ) != held
+    }
+
     /// forget_account removes what the window knows of the removed account id of plugin.
     pub fn forget_account(&mut self, plugin: &str, id: &str) {
-        self.accounts
-            .shown
-            .remove(&(plugin.to_string(), id.to_string()));
+        let key = (plugin.to_string(), id.to_string());
+        self.accounts.shown.remove(&key);
+        self.accounts.keys.remove(&key);
     }
 }
 
@@ -509,11 +837,31 @@ fn records_of(
         .ok_or_else(|| refuse("must be an array of {id, kind}".to_string()))?;
     let mut ids: Vec<&str> = Vec::new();
     for (index, record) in records.iter().enumerate() {
+        // An account of a custom provider holds its model mapping too ([custom providers](../../../docs/spec/plugins.md#custom-providers)).
+        let provided = record["kind"]
+            .as_str()
+            .is_some_and(|kind| declared.provider(kind).is_some());
+        let size = if provided { 3 } else { 2 };
         let fields = record.as_object().filter(|fields| {
-            fields.len() == 2 && fields.contains_key("id") && fields.contains_key("kind")
+            fields.len() == size
+                && fields.contains_key("id")
+                && fields.contains_key("kind")
+                && (!provided || fields.contains_key("models"))
         });
         if fields.is_none() {
-            return Err(refuse(format!("record {index} must be {{id, kind}}")));
+            return Err(refuse(match provided {
+                true => format!("record {index} must be {{id, kind, models}}"),
+                false => format!("record {index} must be {{id, kind}}"),
+            }));
+        }
+        if provided
+            && !record["models"]
+                .as_array()
+                .is_some_and(|models| models.iter().all(is_model_row))
+        {
+            return Err(refuse(format!(
+                "record {index} models must be a list of {{alias, model}}"
+            )));
         }
         let id = record["id"]
             .as_str()
@@ -524,10 +872,11 @@ fn records_of(
                     record["id"]
                 ))
             })?;
-        if !declared
-            .kinds
-            .iter()
-            .any(|(value, _)| record["kind"] == value.as_str())
+        if !provided
+            && !declared
+                .kinds
+                .iter()
+                .any(|(value, _)| record["kind"] == value.as_str())
         {
             return Err(refuse(format!(
                 "record {index} kind {} is not declared",
@@ -554,6 +903,17 @@ pub fn homes(calls: &Calls, store: &Store) -> Result<String, String> {
         .as_str()
         .ok_or_else(|| format!("accountHomes answered {answer}, which has no folder"))?;
     Ok(folder.to_string())
+}
+
+/// key_found returns whether the keychain holds the key of the account id of plugin, from the answer `{found, value}` of
+/// `accountKeyGet`; the value of the answer is never kept.
+pub fn key_found(calls: &Calls, plugin: &str, id: &str) -> Result<bool, String> {
+    let answer = calls("accountKeyGet", json!({"plugin": plugin, "id": id}))?;
+    match (answer["found"].as_bool(), answer["value"].is_string()) {
+        (Some(found), true) => Ok(found),
+        // The answer is not shown, because it may hold a key.
+        _ => Err("accountKeyGet answered no {found, value}".to_string()),
+    }
 }
 
 /// change stores the records that next makes from the stored records of store through `workspace pluginData` with the records that

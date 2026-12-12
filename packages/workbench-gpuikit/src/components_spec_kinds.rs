@@ -279,6 +279,9 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsAccountButtons".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountButtons::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountNew".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountNew::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountKindBox".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKindBox::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsAccountKey".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKey::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsAccountModels".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountModels::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsAccountModel".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountModel::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "label"), look).children(children).into_any_element()) });
     kinds.insert("settingsSetNew".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetNew::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPluginNeeds".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeeds::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPluginNeed".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeed::new(look).children(children).into_any_element()) });
@@ -362,6 +365,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("statusText".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_bars::StatusText::new(spec_text(n, "text"), spec_color(&look, n, "color"), look); let part = match spec_own(n) { Some(value) => part.named(&binder, value), None => part }; part.into_any_element() }) });
     kinds.insert("statusButton".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusButton::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_color_or(&look, n, "color", "fg2"), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds.insert("statusLayerIcon".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusLayerIcon::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), spec_text_or(n, "activity", "idle"), spec_optional_text(n, "icon"), spec_flag(n, "pressed"), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
+    kinds.insert("statusWaiting".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusWaiting::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds.insert("statusSpacer".into(), { SpecDrawer::new(move |_n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusSpacer.into_any_element()) });
     kinds.insert("statusDot".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusDot::new(spec_text_or(n, "state", "edge"), look).into_any_element()) });
     kinds.insert("workPlaceholder".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_work::WorkPlaceholder::new(look).children(children).into_any_element()) });
@@ -550,6 +554,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsAccount", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsAccountName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsAccountKind", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsAccountModel", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsPluginNeedName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsThemeSwatch", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsThemePreview", vec![SpecProp { name: "fill", kind: "color", required: true }, SpecProp { name: "edge", kind: "color", required: true }]);
@@ -587,6 +592,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("statusText", vec![SpecProp { name: "color", kind: "color", required: true }]);
     props.insert("statusButton", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "color", kind: "color", required: false }]);
     props.insert("statusLayerIcon", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "svg", required: true }]);
+    props.insert("statusWaiting", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("workPlaceholderLine", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("workEmptyLine", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("toastMark", vec![SpecProp { name: "icon", kind: "icon", required: true }]);

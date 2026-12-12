@@ -1675,9 +1675,28 @@
                   },
                   "running": {
                     "type": "boolean"
+                  },
+                  "provider": {
+                    "type": ["string", "null"]
+                  },
+                  "key": {
+                    "type": ["string", "null"],
+                    "enum": ["set", "unset", null]
+                  },
+                  "models": {
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "alias": { "type": "string" },
+                        "model": { "type": "string" },
+                        "error": { "type": ["string", "null"] }
+                      },
+                      "required": ["alias", "model", "error"]
+                    }
                   }
                 },
-                "required": ["id", "kind", "login", "until", "usage", "running"]
+                "required": ["id", "kind", "provider", "key", "models", "login", "until", "usage", "running"]
               }
             }
           },
@@ -3164,7 +3183,7 @@
       },
       {
         "name": "core.accounts.add",
-        "description": "Creates the home of a new account of a plugin with the identifier id in the shared root, or reuses a home there of the same kind, appends the account {id, kind} to the plugin key accounts and answers {id}; it refuses a plugin without accounts, an identifier outside the form ^[a-z0-9_-]{1,40}$, an identifier that an account holds, an undeclared kind and a home of another kind.",
+        "description": "Creates the home of a new account of a plugin with the identifier id in the shared root, or reuses a home there of the same kind, appends the account {id, kind} to the plugin key accounts and answers {id}; it refuses a plugin without accounts, an identifier outside the form ^[a-z0-9_-]{1,40}$, an identifier that an account holds, a kind that is neither a kind nor a provider, a key for a kind and a home of another kind; an add of a declared custom provider appends {id, kind, models} with the models of the provider and stores its key in the keychain (docs/spec/plugins.md#custom-providers).",
         "params": {
           "type": "object",
           "properties": {
@@ -3176,6 +3195,10 @@
             },
             "kind": {
               "type": "string"
+            },
+            "key": {
+              "type": "string",
+              "secret": true
             }
           },
           "required": ["plugin", "id", "kind"]
@@ -3261,6 +3284,137 @@
             }
           },
           "required": ["plugin", "id"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.accounts.key-set",
+        "description": "Stores the API key of an account of a custom provider in the keychain under the service of the secret settings and the account <plugin>/account/<id>; the value is never stored elsewhere or written to a record. It refuses an account of a kind and an empty value (docs/spec/plugins.md#custom-providers).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string",
+              "secret": true
+            }
+          },
+          "required": [
+            "plugin",
+            "id",
+            "value"
+          ]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.accounts.key-clear",
+        "description": "Deletes the API key of an account of a custom provider from the keychain; it refuses an account of a kind.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "plugin",
+            "id"
+          ]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.accounts.model-add",
+        "description": "Appends the empty row {alias: \"\", model: \"\"} to the model mapping of an account of a custom provider (docs/spec/plugins.md#model-mapping); it refuses an account of a kind.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "plugin",
+            "id"
+          ]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.accounts.model-set",
+        "description": "Replaces the row number row, counted from 1, of the model mapping of an account of a custom provider with {alias, model}; it refuses an account of a kind and a row that does not exist.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "row": {
+              "type": "integer"
+            },
+            "alias": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "plugin",
+            "id",
+            "row",
+            "alias",
+            "model"
+          ]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.accounts.model-remove",
+        "description": "Removes the row number row, counted from 1, of the model mapping of an account of a custom provider; it refuses an account of a kind and a row that does not exist.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "plugin": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "row": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "plugin",
+            "id",
+            "row"
+          ]
         },
         "result": {
           "type": "null"
@@ -5039,7 +5193,7 @@
       },
       {
         "name": "core.session.secrets",
-        "description": "Adds secret settings to the environment of a deferred session that has not started, for the consumer plugin of each setting, also of a session that another surface owns. secrets is a non-empty array of {name, plugin, key} texts: name is the variable, and plugin and key name a declared secret setting whose consumer is the plugin of the caller. The core reads each value itself, sends the variables only to the sidecar of the session under its owner, and answers {}; no reply, record or error holds a value. The owner then starts the session with core.session.start (docs/spec/plugins.md#owned-sessions).",
+        "description": "Adds secret settings to the environment of a deferred session that has not started, for the consumer plugin of each setting, also of a session that another surface owns. secrets is a non-empty array of {name, plugin, key} or {name, plugin, account} texts: name is the variable, and plugin and key name a declared secret setting whose consumer is the plugin of the caller, or plugin and account the key of an account of a custom provider of the plugin of the caller (docs/spec/plugins.md#custom-providers). The core reads each value itself, sends the variables only to the sidecar of the session under its owner, and answers {}; no reply, record or error holds a value. The owner then starts the session with core.session.start (docs/spec/plugins.md#owned-sessions).",
         "params": {
           "type": "object",
           "properties": {
@@ -5051,9 +5205,10 @@
                 "properties": {
                   "name": { "type": "string" },
                   "plugin": { "type": "string" },
-                  "key": { "type": "string" }
+                  "key": { "type": "string" },
+                  "account": { "type": "string" }
                 },
-                "required": ["name", "plugin", "key"]
+                "required": ["name", "plugin"]
               }
             }
           },
@@ -6123,6 +6278,25 @@
               ]
             }
           }
+        }
+      },
+      {
+        "name": "core.layers.waiting",
+        "description": "Opens under the button 대기 N of the status bar the menu of the idle layers of the room room of the shown space, the home card of the layers or null for the layers without a home, and closes it when it is open; a pick of an item runs core.layer.show of its layer. A room that holds no idle layer is refused.",
+        "inert": true,
+        "params": {
+          "type": "object",
+          "properties": {
+            "room": {
+              "type": ["string", "null"]
+            }
+          },
+          "required": [
+            "room"
+          ]
+        },
+        "result": {
+          "type": "null"
         }
       },
       {
@@ -7270,6 +7444,16 @@
         "many": true
       },
       {
+        "name": "core.statusbar.waiting",
+        "description": "The button 대기 N of the idle layers of one room in the status bar of the main window, keyed by the room, no key for the layers without a home; it runs core.layers.waiting with the room.",
+        "many": true
+      },
+      {
+        "name": "core.statusbar.waiting-item",
+        "description": "An item of the menu of the idle layers of a room, keyed by the tab of its layer; its pick runs core.layer.show of the layer.",
+        "many": true
+      },
+      {
         "name": "core.sidebar.fold",
         "description": "The × button of the sidebar head; it runs core.settings.change with value false and the scope of the side.",
         "many": true
@@ -8000,6 +8184,50 @@
       {
         "name": "core.settings-tab.account-add",
         "description": "The 추가 button of the row 새 계정, bound to core.accounts.add."
+      },
+      {
+        "name": "core.settings-tab.account-new-key",
+        "description": "The masked key field of the row 새 계정, shown while its select names a custom provider; its text is the key of core.accounts.add."
+      },
+      {
+        "name": "core.settings-tab.account-key",
+        "description": "The masked key field of each account of a custom provider, in the order of the accounts; Enter runs core.accounts.key-set with the typed text.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-key-set",
+        "description": "The 설정 button of the key of each account of a custom provider, bound to core.accounts.key-set with the typed text.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-key-clear",
+        "description": "The 지우기 button of the key of each account of a custom provider, bound to core.accounts.key-clear.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-model",
+        "description": "One row of the model mapping of an account of a custom provider, with the row number as its item.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-model-alias",
+        "description": "The alias select or field of each row of a model mapping, bound to core.accounts.model-set.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-model-name",
+        "description": "The model field of each row of a model mapping, bound to core.accounts.model-set.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-model-remove",
+        "description": "The remove button of each row of a model mapping, bound to core.accounts.model-remove.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-model-add",
+        "description": "The + 모델 button under the model mapping of each account of a custom provider, bound to core.accounts.model-add.",
+        "many": true
       },
       {
         "name": "core.settings-tab.back",
