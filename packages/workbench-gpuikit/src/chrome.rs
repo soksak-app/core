@@ -257,14 +257,14 @@ fn status_layers(
         .iter()
         .filter_map(|kept| shown.iter().find(|layer| layer.id() == kept.tab))
         .map(|layer| {
-            let plugin = layer.tab["plugin"].as_str().unwrap_or_default();
+            let plugin = layer.tab["plugin"].as_str().unwrap_or_default(); // default: a tab without plugin metadata has an empty plugin id.
             let icon = model
                 .plugins
                 .iter()
                 .find(|each| each.id == plugin)
                 .and_then(|each| each.icon.as_deref())
                 .map(crate::components::plugin_icon)
-                .unwrap_or_default();
+                .unwrap_or_default(); // default: an unloaded plugin or one without an icon has an empty glyph.
             WorkStatusBarLayersItem {
                 tab: layer.id().to_string().into(),
                 plugin: plugin.to_string().into(),
@@ -272,10 +272,10 @@ fn status_layers(
                     .labels
                     .get(layer.id())
                     .cloned()
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: a layer without a reported title shows no title text.
                     .into(),
                 icon: icon.into(),
-                activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
+                activity: model.tab_activity_of(layer.id()).unwrap_or("").into(), // default: absent activity means no activity mark.
                 shown: layer.shown,
             }
         })
@@ -284,7 +284,7 @@ fn status_layers(
         .rooms
         .iter()
         .map(|room| WorkStatusBarRoomsItem {
-            room: room.room.clone().unwrap_or_default().into(),
+            room: room.room.clone().unwrap_or_default().into(), // default: layers with no home share the empty item key.
             count: room.layers.len(),
         })
         .collect();

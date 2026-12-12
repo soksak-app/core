@@ -21,7 +21,7 @@ export function foldLayers(layers) {
       own.push(layer);
       continue;
     }
-    const room = layer.home ?? null;
+    const room = layer.home ?? null; // default: layers without a home fold into the null room.
     if (!rooms.has(room)) rooms.set(room, []);
     rooms.get(room).push(layer);
   }
@@ -39,7 +39,7 @@ export function statusLayers(layers) {
 
 /** The priority of a layer button by its activity: attention first, then running, then failed, then the others. */
 const PRIORITY = { attention: 0, running: 1, failed: 2 };
-const priority = (layer) => PRIORITY[layer.activity] ?? 3;
+const priority = (layer) => PRIORITY[layer.activity] ?? 3; // default: absent or other activities have the lowest priority.
 
 /**
  * The drawn items of the layer buttons of the status bar for its room (docs/spec/plugins.md#layers, Status bar overflow). layers are the
@@ -50,6 +50,7 @@ const priority = (layer) => PRIORITY[layer.activity] ?? 3;
  */
 export function overflowLayers({ layers, room, gap, fold }) {
   // The buttons stand in the order of their priority, and in the order of core.layers within one priority.
+  // default: equal-priority buttons retain their original core.layers order.
   const sorted = layers.map((layer, index) => ({ layer, index })).sort((a, b) => priority(a.layer) - priority(b.layer) || a.index - b.index)
     .map(({ layer }) => layer);
   if (sorted.length === 0) return [];

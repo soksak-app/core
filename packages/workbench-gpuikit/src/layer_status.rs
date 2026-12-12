@@ -63,7 +63,7 @@ pub fn fold_layers(layers: &[FoldableLayer]) -> Folded {
 
 /// room_name returns the text of a room in a refusal: its home, or `null` for the layers without a home.
 pub fn room_name(room: Option<&str>) -> &str {
-    room.unwrap_or("null")
+    room.unwrap_or("null") // default: layers without a home are named as the null room in refusals.
 }
 
 /// OverflowLayer is a layer button that keeps a button of its own, with the widths of its button with its full title, its elided title
@@ -91,7 +91,7 @@ fn priority(layer: &OverflowLayer) -> usize {
     ["attention", "running", "failed"]
         .iter()
         .position(|activity| layer.activity.as_deref() == Some(activity))
-        .unwrap_or(3)
+        .unwrap_or(3) // default: other or absent activity has the lowest priority.
 }
 
 /// attention returns whether the layer button needs the person.
