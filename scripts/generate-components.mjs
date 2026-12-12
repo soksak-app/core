@@ -7914,7 +7914,7 @@ function goTab(component) {
     "\tm := s.metrics",
     "\tname := s.tabName(tab)",
     "\tline := lineBox(size, m.lineHeight)",
-    "\tfamily := s.fontFamily()",
+    "\tfamily := s.metrics.cardTabFont",
     "\tmark := textWidth(c, tabCloseMark, size, family)",
     `\tpadY, padX, gap, xPad := ${length(look.padY)}, ${length(look.padX)}, ${length(look.gap)}, m.tabXPad`,
     "\tholder := ui.Box(c.Key(\"tab-\" + tab.ID)).Shrink(0)",
