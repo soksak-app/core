@@ -117,3 +117,9 @@ test("the command line names the screen, the folder and three arguments per host
   assert.deepEqual(options.hosts.map((h) => h.host), ["tauriv2", "mygo"]);
   assert.throws(() => parseArguments(["--out", "o", "tauriv2", "c", "a"]), /--screen/);
 });
+
+test("a host may name its own window as host@window, and the others take --window", () => {
+  const options = parseArguments(["--out", "o", "--screen", "home", "--window", "main", "tauriv2@project-a", "c1", "a1", "mygo", "c2", "a2"]);
+  assert.deepEqual(options.hosts.map((h) => [h.host, h.window]), [["tauriv2", "project-a"], ["mygo", "main"]]);
+  assert.throws(() => parseArguments(["--out", "o", "--screen", "s", "tauriv2@", "c", "a"]), /window/);
+});
