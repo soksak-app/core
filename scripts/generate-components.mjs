@@ -60,6 +60,27 @@ export function textTypography(look = {}) {
   const step = typeof size === "string" && /^size-/.test(size) && STEPS.has(`line-${size.slice("size-".length)}`) ? `line-${size.slice("size-".length)}` : undefined;
   return { family, size, weight: look.weight ?? "weight-regular", line: look.line ?? step ?? "line-height", tracking: look.tracking ?? "letter-spacing" };
 }
+
+/**
+ * The look of a text part with its whole typography (textTypography) written into it, which each writer draws, so no target falls back
+ * to its own default. A key that a state or a modifier of the holder sets stays open, so the text takes it from the holder, and a box of a
+ * height keeps its height as its line.
+ */
+function typedLook(look = {}, held = []) {
+  const resolved = textTypography(look);
+  const out = { ...look };
+  const open = (...keys) => keys.every((key) => look[key] === undefined && !held.includes(key));
+  if (open("font", "fontToken", "mono")) out.fontToken = resolved.family.fontToken;
+  if (open("size", "scale")) out.size = resolved.size;
+  if (open("weight")) out.weight = resolved.weight;
+  if (open("line") && !(isBox(look) && look.height !== undefined)) out.line = resolved.line;
+  if (open("tracking")) out.tracking = resolved.tracking;
+  return out;
+}
+
+/** The typography keys that a state or a modifier of a component sets on its holder, which a text child takes from the holder. */
+const heldTypeKeys = (component) => [...(component.states ?? []), ...(component.modifiers ?? [])]
+  .flatMap((each) => Object.keys(each.look ?? {})).filter((key) => TYPE_KEYS.includes(key));
 // The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values,
 // F1987-61.04): half-gap is half the gap setting, half the border width at the seam; gutter is the whole gap between two cards, twice the
 // half gap; and bw-back is the border width back, a negative margin by which a card stands over the line of the card before it. app.css
