@@ -302,7 +302,7 @@ test("the spec of the menu declares the item of the picker, whose active fill st
   assert.deepEqual(entry.modifiers.map((modifier) => [modifier.modifier, modifier.look]), [["grouped", { slot: "u-12" }]]);
   assert.deepEqual(entry.targets, { page: { class: "picker__item", frame: "carried" } });
   const rules = writerOf("page", 1)(entry);
-  assert.ok(rules.includes(".picker__item__label{font-size:calc(var(--text-control) * var(--frame-text));"), rules);
+  assert.ok(rules.includes(".picker__item__label{font-family:var(--font);font-size:calc(var(--text-control) * var(--frame-text));font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;"), rules);
   assert.ok(writerOf("mygo")(entry).includes(".FontSize(s.frameLength(s.textControl()))"), writerOf("mygo")(entry));
 });
 
