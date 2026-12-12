@@ -10679,6 +10679,10 @@ function engineLook(look) {
   if (look.grow === true || look.flex === "auto") out.grow = true;
   if (look.width === "fill") out.width = "fill";
   if (look.fillHeight === true) out.height = "fill";
+  // A height or a width of a chrome metric is a fixed length, by its token; a square box is as wide as it is high.
+  if (typeof look.height === "string") out.height = look.height;
+  if (typeof look.width === "string" && look.width !== "fill") out.width = look.width;
+  if (look.square === true) out.square = true;
   if (look.scroll === "y" || look.scroll === true) out.scroll = "y";
   if (look.minHeight !== undefined) out.minHeight = look.minHeight;
   if (look.minWidth !== undefined) out.minWidth = look.minWidth;

@@ -390,6 +390,7 @@ struct KindLook {
     #[serde(rename = "minWidth")]
     min_width: Option<String>,
     wrap: Option<bool>,
+    square: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -516,7 +517,7 @@ fn look_of(kind: &Kind, drawn: &Drawn) -> KindLook {
         }
         take!(
             axis, gap, padding, border, cross, grow, width, height, scroll, min_height, min_width,
-            wrap
+            wrap, square
         );
     }
     look
@@ -564,18 +565,27 @@ fn node_of(
     }
     let axis = look.axis.clone().unwrap_or_else(|| "row".into()); // default: a look of no direction is a row, as the page writes it
     let along_row = holder_axis == Some("row");
-    let fill = |declared: &Option<String>, main: bool| -> Size {
-        if declared.as_deref() == Some("fill") {
-            return Size::Fill(1.);
+    let fill = |declared: &Option<String>, main: bool| -> Result<Size, String> {
+        match declared.as_deref() {
+            Some("fill") => return Ok(Size::Fill(1.)),
+            // A size of a token is that fixed length.
+            Some(token) if token != "content" => return Ok(Size::Px(length(token)?)),
+            _ => {}
         }
         if main && look.grow == Some(true) {
-            return Size::Fill(1.);
+            return Ok(Size::Fill(1.));
         }
-        Size::Content
+        Ok(Size::Content)
     };
     // A node of a fill on an axis takes the room of its holder there; a node of none takes its content, a leaf its measured box.
-    let width = fill(&look.width, along_row);
-    let height = fill(&look.height, !along_row && holder_axis.is_some());
+    let mut width = fill(&look.width, along_row)?;
+    let height = fill(&look.height, !along_row && holder_axis.is_some())?;
+    // A square box is as wide as its fixed height.
+    if look.square == Some(true)
+        && let Size::Px(side) = height
+    {
+        width = Size::Px(side);
+    }
     let min = [
         look.min_width
             .as_deref()
