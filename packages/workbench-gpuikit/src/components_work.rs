@@ -8,6 +8,7 @@ use gpui_kit::{
 };
 
 use crate::components::{FrameLook, Look, StackFont, ui_font};
+use crate::declarations::declarations;
 
 /// ProjectTabs is the place of the project tabs around the work: the width of the column at the left and at the right, and the height
 /// of the row at the bottom, each 0 where no project tabs stand.
