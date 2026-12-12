@@ -3352,7 +3352,7 @@ fn tab_point(binder: &Binder, title: &str) -> gpui_kit::Point<Pixels> {
         .tree()
         .into_iter()
         .find(|element| {
-            element.name == "core.card.tab" && element.text.as_deref() == Some(title)
+            element.name == "core.card.tab" && element.facts.text.as_deref() == Some(title)
         })
         .and_then(|element| element.bounds)
         .unwrap_or_else(|| panic!("no drawn tab {title}"));
