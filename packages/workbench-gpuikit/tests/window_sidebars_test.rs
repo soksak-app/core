@@ -338,6 +338,7 @@ fn section_model() -> Model {
         .plugins;
     let id = "s1/left/fixture-parts.marks";
     model.spec_surfaces.insert(id.into(), ("fixture-parts".into(), None));
+    model.plugin_folders.insert("fixture-parts".into(), "/installed/fixture-parts".into());
     model.common.insert(
         "sets".into(),
         json!([{"id": "s2", "title": "Parts", "sections": ["fixture-parts.marks"], "layout": "list"}]),
