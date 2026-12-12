@@ -80,6 +80,18 @@
             {
               "name": "settingsKey",
               "kind": "text"
+            },
+            {
+              "name": "layers",
+              "kind": "list",
+              "fields": [
+                { "name": "tab", "kind": "text" },
+                { "name": "plugin", "kind": "text" },
+                { "name": "title", "kind": "text" },
+                { "name": "icon", "kind": "text" },
+                { "name": "activity", "kind": "text" },
+                { "name": "shown", "kind": "flag" }
+              ]
             }
           ],
           "slots": [
@@ -107,6 +119,19 @@
               "name": "core.statusbar.theme",
               "text": "{theme} · {mode}",
               "color": "fg3"
+            },
+            {
+              "part": "statusLayerIcon",
+              "each": "layers",
+              "name": "core.statusbar.layer",
+              "label": ["{title}", "{plugin}"],
+              "icon": "{icon}",
+              "item": "{tab}",
+              "activity": "{activity}",
+              "pressed": "{shown}",
+              "command": { "when": "shown", "then": "core.layer.hide", "else": "core.layer.show" },
+              "params": { "tab": "{tab}" },
+              "mark": { "name": "core.activity.layer", "activity": "{activity}", "size": "statusbar-text" }
             },
             {
               "part": "statusSpacer"

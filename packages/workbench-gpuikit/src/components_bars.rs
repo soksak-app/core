@@ -111,17 +111,6 @@ impl RenderOnce for StatusBar {
     }
 }
 
-/// settings_key holds the key hint of the settings. Layers are the layer buttons of the shown space, in status order.
-#[derive(Clone, Debug, Default)]
-pub struct WorkStatusLayer {
-    pub tab: SharedString,
-    pub plugin: SharedString,
-    pub label: SharedString,
-    pub activity: SharedString,
-    pub icon: Option<SharedString>,
-    pub shown: bool,
-}
-
 /// WorkStatusBarValues are the values that the status bar of the work screen shows.
 #[derive(Clone, Debug, Default)]
 pub struct WorkStatusBarValues {
@@ -130,7 +119,18 @@ pub struct WorkStatusBarValues {
     pub theme: SharedString,
     pub mode: SharedString,
     pub settings_key: SharedString,
-    pub layers: Vec<WorkStatusLayer>,
+    pub layers: Vec<WorkStatusBarLayersItem>,
+}
+
+/// WorkStatusBarLayersItem is an item of the list layers of WorkStatusBarValues.
+#[derive(Clone, Debug, Default)]
+pub struct WorkStatusBarLayersItem {
+    pub tab: SharedString,
+    pub plugin: SharedString,
+    pub title: SharedString,
+    pub icon: SharedString,
+    pub activity: SharedString,
+    pub shown: bool,
 }
 
 /// work_status_bar returns the status bar of the work screen as the element core.statusbar, its slots in the order of the spec: the status
@@ -166,34 +166,53 @@ pub fn work_status_bar(
     let part = StatusText::new(text, p.fg3, look);
     let part = part.named(binder, "core.statusbar.theme");
     bar = bar.part(part);
-    for layer in values.layers {
-        let activity = layer.activity.to_string();
-        let tab = layer.tab.clone();
-        if !activity.is_empty() {
+    for entry in values.layers {
+        if !entry.activity.is_empty() {
             let mark = crate::components_activity::ActivityIcon::new(
                 binder,
-                ("core.activity.layer", tab.clone()),
-                activity.clone(),
-                declarations().activity_name(&activity),
+                ("core.activity.layer", entry.tab.clone()),
+                entry.activity.clone(),
+                declarations().activity_name(&entry.activity),
                 declarations().length("statusbar-text"),
-                crate::components::Look { palette: look.palette, size: look.size },
+                crate::components::Look {
+                    palette: look.palette,
+                    size: look.size,
+                },
             );
             bar = bar.part(mark);
         }
+        let label: SharedString = if entry.title.is_empty() {
+            entry.plugin.clone()
+        } else {
+            entry.title.clone()
+        };
+        let icon = if entry.icon.is_empty() {
+            None
+        } else {
+            Some(entry.icon.clone())
+        };
+        let activity: SharedString = if entry.activity.is_empty() {
+            SharedString::from("idle")
+        } else {
+            entry.activity.clone()
+        };
         let part = StatusLayerIcon::new(
             binder,
             "core.statusbar.layer",
-            layer.label,
-            tab.clone(),
-            if activity.is_empty() { "idle" } else { &activity },
-            layer.icon,
-            layer.shown,
+            label,
+            entry.tab.clone(),
+            activity,
+            icon,
+            entry.shown,
             look,
-        )
-        .command(crate::settings_controls::Command::new(
-            if layer.shown { "core.layer.hide" } else { "core.layer.show" },
-            serde_json::json!({"tab": tab}),
-        ));
+        );
+        let command = if entry.shown {
+            "core.layer.hide"
+        } else {
+            "core.layer.show"
+        };
+        let params = serde_json::json!({"tab": entry.tab.clone()});
+        let part = part.command(crate::settings_controls::Command::new(command, params));
         bar = bar.part(part);
     }
     bar = bar.part(StatusSpacer);

@@ -23,7 +23,17 @@ type workStatusBarValues struct {
 	theme       string
 	mode        string
 	settingsKey string
-	layers      []layerStatusEntry
+	layers      []workStatusBarLayersItem
+}
+
+// workStatusBarLayersItem is an item of the list layers of workStatusBarValues.
+type workStatusBarLayersItem struct {
+	tab      string
+	plugin   string
+	title    string
+	icon     string
+	activity string
+	shown    bool
 }
 
 // workStatusBar draws the status bar of the work screen as the element core.statusbar, its slots in the order of the spec: the status bar
@@ -36,28 +46,23 @@ func (s *Shell) workStatusBar(c *ui.Context, width, height, topLine float32, val
 		}
 		s.statusText(c, "core.statusbar.cards", "카드 "+strconv.Itoa(values.cards), s.palette.Fg3)
 		s.statusText(c, "core.statusbar.theme", values.theme+" · "+values.mode, s.palette.Fg3)
-		for _, layer := range values.layers {
-			label := layer.Plugin
-			if layer.Title != nil {
-				label = *layer.Title
+		for _, entry := range values.layers {
+			if entry.activity != "" {
+				s.drawActivity(c, "core.activity.layer", entry.tab, entry.activity, s.metrics.statusbarText)
 			}
-			activity := "idle"
-			if layer.Activity != nil {
-				activity = *layer.Activity
-				s.drawActivity(c, "core.activity.layer", layer.Tab, activity, s.metrics.statusbarText)
+			label := entry.title
+			if label == "" {
+				label = entry.plugin
 			}
-			icon := ""
-			for _, plugin := range s.plugins {
-				if plugin.ID == layer.Plugin {
-					icon = plugin.Icon
-					break
-				}
+			activity := entry.activity
+			if activity == "" {
+				activity = "idle"
 			}
 			command := "core.layer.show"
-			if layer.Shown {
+			if entry.shown {
 				command = "core.layer.hide"
 			}
-			s.statusLayerIcon(c, "core.statusbar.layer", command, label, icon, "0 0 16 16", layer.Tab, activity, map[string]string{"tab": layer.Tab}, layer.Shown)
+			s.statusLayerIcon(c, "core.statusbar.layer", command, label, entry.icon, "0 0 16 16", entry.tab, activity, map[string]string{"tab": entry.tab}, entry.shown)
 		}
 		statusSpacer(c)
 		if values.settingsKey != "" {

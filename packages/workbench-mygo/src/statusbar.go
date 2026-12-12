@@ -42,8 +42,33 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 		theme:       fmt.Sprint(s.settings.Value("theme")),
 		mode:        fmt.Sprint(s.settings.Value("mode")),
 		settingsKey: s.hintKeys["core.settings.open"],
-		layers:      s.layersStatus().([]layerStatusEntry),
+		layers:      s.statusLayers(),
 	})
+}
+
+// statusLayers returns the layer buttons of the status bar, one of each layer of the shown space in the order of core.layers, with the
+// declared icon of its plugin, which is empty for a plugin that declares none or is not loaded, and an empty title and activity while the
+// layer has none (F1983).
+func (s *Shell) statusLayers() []workStatusBarLayersItem {
+	layers := s.layersStatus().([]layerStatusEntry)
+	list := make([]workStatusBarLayersItem, 0, len(layers))
+	for _, layer := range layers {
+		item := workStatusBarLayersItem{tab: layer.Tab, plugin: layer.Plugin, shown: layer.Shown}
+		if layer.Title != nil {
+			item.title = *layer.Title
+		}
+		if layer.Activity != nil {
+			item.activity = *layer.Activity
+		}
+		for _, plugin := range s.plugins {
+			if plugin.ID == layer.Plugin {
+				item.icon = plugin.Icon
+				break
+			}
+		}
+		list = append(list, item)
+	}
+	return list
 }
 
 // workStatusBarName and homeStatusBarName are the declared element names of the status bar of the work screen and of the status line of
