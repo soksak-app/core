@@ -78,12 +78,17 @@ impl TopLayerPlatform for DarwinTopLayer {
                     items: Vec::new(),
                     view: None,
                     gpui: None,
-                    opening: false,
+                    opening: true,
                 },
             );
             handle
         };
-        crate::service::post(Box::new(move |cx: &mut gpui::App| open(handle, cx)))?;
+        if let Err(error) =
+            crate::service::post(Box::new(move |cx: &mut gpui::App| open(handle, cx)))
+        {
+            layers().1.remove(&handle);
+            return Err(error);
+        }
         Ok(handle)
     }
 
@@ -104,12 +109,7 @@ impl TopLayerPlatform for DarwinTopLayer {
                 let (Some(view), Some(gpui)) = (view, gpui) else {
                     return Err("the top layer view has no GPUI window".to_string());
                 };
-                crate::service::post(Box::new(move |cx: &mut gpui::App| {
-                    // SAFETY: the view lives in its GPUI window until the removal below.
-                    unsafe { sp_top_view_remove(view as *mut c_void) };
-                    // default: a layer that already ended needs no removal.
-                    let _ = gpui.update(cx, |_, window, _| window.remove_window());
-                }))?;
+                remove_view(view, gpui)?;
                 let mut layers = layers();
                 if let Some(held) = layers.1.get_mut(&layer) {
                     held.view = None;
@@ -117,7 +117,14 @@ impl TopLayerPlatform for DarwinTopLayer {
                 }
             }
             Step::Open => {
-                crate::service::post(Box::new(move |cx: &mut gpui::App| open(layer, cx)))?;
+                if let Err(error) =
+                    crate::service::post(Box::new(move |cx: &mut gpui::App| open(layer, cx)))
+                {
+                    if let Some(held) = layers().1.get_mut(&layer) {
+                        held.opening = false;
+                    }
+                    return Err(error);
+                }
             }
             Step::Keep => {
                 if let Some(view) = view {
@@ -252,14 +259,28 @@ fn open(handle: Handle, cx: &mut gpui::App) {
                 .ok_or("the top layer closed as it opened")?;
             held.view = Some(view as usize);
             held.gpui = Some(gpui_window);
-            held.items.clone()
+            held.opening = false;
+            let step = next_step(true, held.opening, held.items.is_empty());
+            (step, held.items.clone())
         };
-        let numbers = numbers(&items);
+        let numbers = numbers(&items.1);
         // SAFETY: the view lies in the window, on the main thread, which runs this task.
         unsafe { sp_top_view_set_items(view, numbers.as_ptr(), numbers.len() / 5) };
+        if items.0 == Step::Release {
+            let gpui_window = {
+                let mut layers = layers();
+                let held = layers.1.get_mut(&handle).expect("the top layer was just set");
+                held.view = None;
+                held.gpui.take().expect("the GPUI window was just set")
+            };
+            remove_view(view as usize, gpui_window)?;
+        }
         Ok(())
     });
     if let Err(error) = placed {
+        if let Some(held) = layers().1.get_mut(&handle) {
+            held.opening = false;
+        }
         soksak_host::application_log::log_error("top layer", error);
     }
 }
