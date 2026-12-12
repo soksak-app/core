@@ -42,6 +42,7 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 		theme:       fmt.Sprint(s.settings.Value("theme")),
 		mode:        fmt.Sprint(s.settings.Value("mode")),
 		settingsKey: s.hintKeys["core.settings.open"],
+		layers:      s.layersStatus().([]layerStatusEntry),
 	})
 }
 

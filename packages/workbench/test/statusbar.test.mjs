@@ -74,7 +74,7 @@ function layerBar() {
   globalThis.document = document;
   const root = document.getElementById("bar");
   const bound = [];
-  const bind = (element, command, params) => bound.push([element.dataset.key ?? element.dataset.expose, command, params]);
+  const bind = (element, command, params) => { bound.push([element.dataset.key ?? element.dataset.expose, command, params]); };
   const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "" }), bind });
   bar.draw(true);
   return { root, bound, icons: createLayerStatusIcons(root, bind) };

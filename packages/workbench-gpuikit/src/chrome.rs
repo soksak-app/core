@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::{
     components::hex,
-    components_bars::{HomeStatusBarValues, WorkStatusBarValues, home_status_bar, work_status_bar},
+    components_bars::{HomeStatusBarValues, WorkStatusBarValues, WorkStatusLayer, home_status_bar, work_status_bar},
     components_cards::TabRenameField,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
@@ -296,6 +296,17 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                 theme: draw.applied.theme.clone().into(),
                 mode: draw.applied.mode.clone().into(),
                 settings_key: shortcut_hint("core.settings.open").into(),
+                layers: model.shown_layers().into_iter().map(|layer| {
+                    let plugin = model.plugins.iter().find(|plugin| plugin.id == layer.tab["plugin"].as_str().unwrap_or_default());
+                    WorkStatusLayer {
+                        tab: layer.id().into(),
+                        plugin: layer.tab["plugin"].as_str().unwrap_or_default().into(),
+                        label: model.labels.get(layer.id()).cloned().unwrap_or_else(|| layer.tab["plugin"].as_str().unwrap_or_default().to_string()).into(),
+                        activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
+                        icon: plugin.and_then(|plugin| plugin.icon.clone()).map(crate::components::plugin_icon).map(Into::into),
+                        shown: layer.shown,
+                    }
+                }).collect(),
             };
             work_status_bar(draw.binder, size, line, look, values, press)
         }

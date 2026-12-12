@@ -111,6 +111,17 @@ impl RenderOnce for StatusBar {
     }
 }
 
+/// settings_key holds the key hint of the settings. Layers are the layer buttons of the shown space, in status order.
+#[derive(Clone, Debug, Default)]
+pub struct WorkStatusLayer {
+    pub tab: SharedString,
+    pub plugin: SharedString,
+    pub label: SharedString,
+    pub activity: SharedString,
+    pub icon: Option<SharedString>,
+    pub shown: bool,
+}
+
 /// WorkStatusBarValues are the values that the status bar of the work screen shows.
 #[derive(Clone, Debug, Default)]
 pub struct WorkStatusBarValues {
@@ -119,6 +130,7 @@ pub struct WorkStatusBarValues {
     pub theme: SharedString,
     pub mode: SharedString,
     pub settings_key: SharedString,
+    pub layers: Vec<WorkStatusLayer>,
 }
 
 /// work_status_bar returns the status bar of the work screen as the element core.statusbar, its slots in the order of the spec: the status
@@ -154,6 +166,36 @@ pub fn work_status_bar(
     let part = StatusText::new(text, p.fg3, look);
     let part = part.named(binder, "core.statusbar.theme");
     bar = bar.part(part);
+    for layer in values.layers {
+        let activity = layer.activity.to_string();
+        let tab = layer.tab.clone();
+        if !activity.is_empty() {
+            let mark = crate::components_activity::ActivityIcon::new(
+                binder,
+                ("core.activity.layer", tab.clone()),
+                activity.clone(),
+                declarations().activity_name(&activity),
+                declarations().length("statusbar-text"),
+                crate::components::Look { palette: look.palette, size: look.size },
+            );
+            bar = bar.part(mark);
+        }
+        let part = StatusLayerIcon::new(
+            binder,
+            "core.statusbar.layer",
+            layer.label,
+            tab.clone(),
+            if activity.is_empty() { "idle" } else { &activity },
+            layer.icon,
+            layer.shown,
+            look,
+        )
+        .command(crate::settings_controls::Command::new(
+            if layer.shown { "core.layer.hide" } else { "core.layer.show" },
+            serde_json::json!({"tab": tab}),
+        ));
+        bar = bar.part(part);
+    }
     bar = bar.part(StatusSpacer);
     if !values.settings_key.is_empty() {
         let text = format!("{} 설정", values.settings_key);
