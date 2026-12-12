@@ -11,12 +11,10 @@ use std::{
 
 use gpui_kit::{
     App, AppContext, AssetSource, BoxShadow, Context, Div, ElementId, FocusHandle, FontFallbacks,
-    FontWeight, Global, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Render,
-    RenderOnce, Rgba, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled,
+    FontWeight, Global, InteractiveElement, IntoElement, ParentElement, Pixels, Render, RenderOnce,
+    Rgba, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled,
     Transformation, Window, WindowId,
-    base::{
-        ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
-    },
+    base::{ObservedElement, TestSupportExt, Tooltip as TooltipBase, TypographyTokens},
     div, img, point,
     prelude::FluentBuilder,
     px, radians, svg,
@@ -1385,9 +1383,9 @@ impl Styled for Icon {
 impl RenderOnce for Icon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let mut icon = svg().path(self.path).flex_none().size(self.size);
-        icon.style().refine(&self.style);
+        gpui_kit::Refineable::refine(icon.style(), &self.style);
         icon.when_some(self.hover, |icon, (group, hover)| {
-            icon.group_hover(group, move |style| hover)
+            icon.group_hover(group, move |_| hover)
         })
         .when(self.turn != 0., |icon| {
             icon.with_transformation(Transformation::rotate(radians(self.turn.to_radians())))
