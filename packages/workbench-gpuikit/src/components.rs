@@ -146,6 +146,15 @@ pub fn hex(text: &str) -> Result<Rgba, String> {
     rgba(text).map(gpui_kit::rgba)
 }
 
+/// project_tint returns the color of the project record, which a project tab is in front on, and None for a project of no color: the
+/// tint of ProjectTab and ProjectColumnTab of docs/spec/components/home.json.
+pub fn project_tint(record: &Value) -> Option<Rgba> {
+    record
+        .get("color")
+        .and_then(Value::as_str)
+        .and_then(|color| hex(color).ok())
+}
+
 /// Palette is the colors of the applied theme in its mode, the tokens that the page workbench sets on its root, and the border
 /// width of the theme (`--bw`).
 #[derive(Clone, Copy, Debug, PartialEq)]

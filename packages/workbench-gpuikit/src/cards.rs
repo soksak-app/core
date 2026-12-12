@@ -140,7 +140,7 @@ fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
                 draw.frame,
             )
             .on(model.shown.as_deref() == Some(project.id.as_str()))
-            .tint(crate::chrome::project_tint(project))
+            .tint(crate::components::project_tint(&project.record))
             .activity(
                 "core.activity.project",
                 model.project_activity(&project.id).map(str::to_string),

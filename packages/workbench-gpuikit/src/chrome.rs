@@ -2,10 +2,10 @@
 //! [status bar](../../../docs/spec/external-sidebars.md#status-bar)): the page composes them from the title bar and bar components.
 
 use gpui_kit::{AnyElement, IntoElement, ParentElement, Pixels, Styled, div, px};
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::{
-    components::hex,
+    components::project_tint,
     components_bars::{HomeStatusBarValues, WorkStatusBarValues, WorkStatusLayer, home_status_bar, work_status_bar},
     components_cards::TabRenameField,
     components_chrome::{
@@ -196,7 +196,7 @@ pub fn bar_tabs(draw: &Draw) -> impl IntoIterator<Item = impl IntoElement> {
                 draw.frame,
             )
             .on(model.shown.as_deref() == Some(project.id.as_str()))
-            .tint(project_tint(project))
+            .tint(project_tint(&project.record))
             .activity(
                 "core.activity.project",
                 model.project_activity(&project.id).map(str::to_string),
@@ -219,15 +219,6 @@ pub fn bar_tabs(draw: &Draw) -> impl IntoIterator<Item = impl IntoElement> {
         );
     }
     tabs
-}
-
-/// project_tint returns the color of the project record, which a project tab is in front on, and None for a project of no color.
-pub fn project_tint(project: &crate::shell::Project) -> Option<gpui_kit::Rgba> {
-    project
-        .record
-        .get("color")
-        .and_then(Value::as_str)
-        .and_then(|color| hex(color).ok())
 }
 
 /// renamed returns whether the rename in progress renames the target kind id.
