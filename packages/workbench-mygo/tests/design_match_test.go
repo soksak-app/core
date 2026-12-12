@@ -106,9 +106,13 @@ func TestTheSidebarElementStartsBelowItsHead(t *testing.T) {
 	}
 }
 
-// A sidebar without a set has no element of that name: the page names the element only when it draws a set.
+// A side without a set has no element of that name: the page names the element only when it draws a set, and a side whose links give
+// the focused card no set holds no sidebar (docs/spec/external-sidebars.md#fixed-placement-and-persistence). The test takes the
+// general link of the right side away, so only the window link of boxprobe, which the focused card does not show, stays.
 func TestASidebarWithoutASetHasNoElement(t *testing.T) {
 	f := sidebarShell(t)
+	f.run("core.settings.link", map[string]any{"place": "right", "plugin": nil, "set": "off", "scope": "common"})
+	f.settle()
 	if !f.has("core.chrome.right", "") {
 		t.Fatal("no button of the right sidebar")
 	}

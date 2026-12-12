@@ -502,6 +502,10 @@ pub struct Model {
     /// spec_surfaces holds each spec surface that the window mounts by its id: its plugin, and None once its spec mounted or the
     /// error that its mount ended with, which `core.surfaces` shows as the status of the surface ([spec_host](crate::spec_host)).
     pub spec_surfaces: BTreeMap<String, (String, Option<String>)>,
+    /// spec_elements holds the element names of each mounted spec surface by its id, which core registers from the drawn tree of the
+    /// surface, so the window answers their requests itself and forwards them to no view
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    pub spec_elements: BTreeMap<String, Vec<String>>,
     /// spec_load is the value of `core.ui.load`, read after the spec surfaces applied the messages of a frame, so it changes at most
     /// once per frame ([load](../../../docs/spec/plugin-ui.md#load)).
     pub spec_load: Value,
@@ -809,6 +813,7 @@ impl Model {
             packages: BTreeMap::new(),
             plugin_folders: BTreeMap::new(),
             spec_surfaces: BTreeMap::new(),
+            spec_elements: BTreeMap::new(),
             spec_load: json!({"plugins": []}),
             answers: HashMap::new(),
             settings_saving: 0,
@@ -7306,20 +7311,13 @@ impl Shell {
             focus.insert(id, handle);
         }
         self.toast_focus = focus;
-        // The sidebar status lines hold their notices as the card status lines do.
+        // The card status lines hold their notices; no sidebar draws a status line.
         let lines: Vec<String> = self
             .model
             .notices
             .lines
             .iter()
             .map(|line| line.id.clone())
-            .chain(
-                self.model
-                    .notices
-                    .sidebar_lines
-                    .iter()
-                    .map(|line| line.id.clone()),
-            )
             .collect();
         self.line_pointer.retain(|id| lines.contains(id));
         let mut focus = HashMap::with_capacity(lines.len());
@@ -12218,9 +12216,11 @@ impl Shell {
             }
         }
         self.model.spec_surfaces = statuses;
-        // The generated kinds draw the element names of the spec trees, which the binder takes as the mounted surfaces declare them.
+        // The generated kinds draw the element names of the spec trees, which the binder takes as the mounted surfaces declare them,
+        // and the model answers their requests as core registers them.
+        self.model.spec_elements = self.spec.elements().groups();
         self.binder.set_spec_elements(
-            self.spec.elements().groups().into_values().flatten().collect(),
+            self.model.spec_elements.values().flatten().cloned().collect(),
         );
         self.push_spec(pushes, cx);
         let mut rows = Vec::new();

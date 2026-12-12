@@ -256,3 +256,17 @@ func TestTheActivityOfTheApplicationPassesEveryGate(t *testing.T) {
 		t.Error("native.app.hidden passes every gate; only the activation and the deactivation do")
 	}
 }
+
+// The open and the end of an owned session pass every gate, so the log says when a session began and which reason ended it under
+// every selected policy, the default one too; the program state of a session stays gated.
+// contract: log.session-ends-pass-every-gate
+func TestTheOpenAndTheEndOfASessionPassEveryGate(t *testing.T) {
+	for _, event := range []string{"workbench.session.open", "workbench.session.end"} {
+		if !sok.PassesEveryGate(event) {
+			t.Errorf("%s does not pass every gate", event)
+		}
+	}
+	if sok.PassesEveryGate("workbench.session.program") {
+		t.Error("workbench.session.program passes every gate; only the open and the end do")
+	}
+}

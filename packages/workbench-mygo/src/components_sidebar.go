@@ -29,10 +29,6 @@ func hiddenSectionName(c *ui.Context, binder *Binder, item, name string) {
 	ui.Box(binder.Name(c, "core.sidebar.section.name", item)).Size(0, 0).Role(ui.RoleText).Label(name)
 }
 
-// hiddenStatus draws the status line of a folded card sidebar without a place.
-func hiddenStatus(c *ui.Context, binder *Binder, frame SidebarFrame) {
-	ui.Box(binder.Name(c, cardStatusName, frame.Sidebar)).Size(0, 0).Role(ui.RoleStatus).Label(frame.Status)
-}
 
 // absentSection is the element of a section that the window holds without a place, as the page holds a section under display:none.
 func absentSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection) ui.Element {

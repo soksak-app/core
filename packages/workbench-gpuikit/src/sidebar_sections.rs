@@ -42,7 +42,7 @@ pub struct ShownSet {
 /// DrawnSidebar is a sidebar of the shown space: its id, `left`, `right`, `top`, `bottom` or `<card>:<side>`, whether it is a window
 /// sidebar, its side, the card and the active tab whose surface its sections follow, the plugin whose override chose the set of a
 /// window sidebar, the set that it shows or None, the ids of the sections of that set in order, missing ones included, the sections
-/// that loaded plugins declare, the selected tab of a `tabs` set, the status text of a card sidebar, whether the frame draws it,
+/// that loaded plugins declare, the selected tab of a `tabs` set, whether the frame draws it,
 /// which a switch off or a fullscreen card denies a window sidebar, and whether its sections show, which a folded side denies.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawnSidebar {
@@ -56,7 +56,6 @@ pub struct DrawnSidebar {
     pub order: Vec<String>,
     pub sections: Vec<DrawnSection>,
     pub tab: Option<String>,
-    pub status: Option<String>,
     pub drawn: bool,
     pub open: bool,
 }
@@ -127,10 +126,8 @@ impl DrawnSidebar {
             "rect": rect,
             "sections": sections,
         });
-        if !self.window {
-            entry["status"] = json!(self.status);
-            entry["notice"] = Value::Null;
-        }
+        // No sidebar draws a status line, so no entry has a status or a notice field
+        // ([override context](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)).
         entry
     }
 }
@@ -209,16 +206,6 @@ impl Model {
                     .or_else(|| sections.first().map(|drawn| drawn.section.id.clone()))
             })
             .flatten();
-        let status = (!window)
-            .then(|| {
-                let title = shown.as_ref().map(|set| set.title.as_str());
-                // default: each of the four sides has a side name.
-                let name = side_name(side).unwrap_or_default();
-                // default: a card side shows a set, as card_sides_at presents it.
-                let title = title.unwrap_or_default();
-                Some(format!("{name} 사이드바 · {title}"))
-            })
-            .flatten();
         DrawnSidebar {
             sidebar,
             window,
@@ -230,7 +217,6 @@ impl Model {
             order,
             sections,
             tab,
-            status,
             drawn,
             open,
         }
@@ -316,9 +302,35 @@ impl Model {
         )
     }
 
+    /// window_set_sides returns the sides of [Model::window_sidebar_sides] whose links give a set for the focused card of the shown
+    /// space: only those hold a window sidebar, so a side of no set takes no room of the plane and draws nothing
+    /// ([fixed placement](../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)).
+    pub fn window_set_sides(&self, plane: Option<Size<Pixels>>) -> Result<Vec<String>, String> {
+        let space = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .and_then(|space| space["id"].as_str())
+            .map(str::to_string);
+        let Some(space) = space else {
+            return Ok(Vec::new());
+        };
+        let tree = self.plane_tree(plane)?;
+        let focused = self.focused(&tree);
+        Ok(self
+            .window_sidebar_sides()
+            .into_iter()
+            .filter(|side| {
+                SIDES
+                    .into_iter()
+                    .find(|known| known == side)
+                    .is_some_and(|side| self.window_sidebar(&space, side, &focused, false).set.is_some())
+            })
+            .collect())
+    }
+
     /// drawn_sidebars returns the sidebars of the shown space on the plane of the size plane in workbench order: the window sidebars
     /// and the sides of each content card that the plane draws, in the order of the cards and of the sides top, bottom, left and
-    /// right, then each window sidebar of a side with a choice that the frame does not draw, because its switch is off or a fullscreen
+    /// right, then each window sidebar of a side with a set that the frame does not draw, because its switch is off or a fullscreen
     /// card hides it. A window that shows no work screen or no space, or has drawn no plane, has no sidebar.
     pub fn drawn_sidebars(&self, plane: Option<Size<Pixels>>) -> Result<Vec<DrawnSidebar>, String> {
         let space = self
@@ -368,7 +380,7 @@ impl Model {
                 ));
             }
         }
-        for side in self.window_sidebar_sides() {
+        for side in self.window_set_sides(plane)? {
             let Some(side) = SIDES.into_iter().find(|known| *known == side) else {
                 continue;
             };
