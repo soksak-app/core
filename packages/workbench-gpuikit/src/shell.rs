@@ -2511,6 +2511,7 @@ fn press_key(draw: &Draw) -> impl Fn(&Keystroke, bool, &mut Window, &mut App) ->
             cx.notify();
             true
         });
+        // default: shell_gone reports the gone shell, and the key is not taken.
         ran.unwrap_or_else(|error| {
             shell_gone(format!("the shell of the drawn window is gone: {error}"));
             false
@@ -9428,6 +9429,7 @@ impl Shell {
     fn strip_index(&self, x: f64) -> Option<usize> {
         let dragging = self.model.dragging.as_ref()?;
         let card = dragging.strip()?;
+        // silent: a plane without a layout tree has no tab strip, so the drag targets no strip index.
         let tree = self.model.plane_tree(self.plane).ok()?;
         let origin = cards::drawn_plane(&self.binder).map_or(0., |plane| f64::from(f32::from(plane.origin.x)));
         let data = crate::card_commands::card_data_of(&tree, card);
@@ -12535,7 +12537,9 @@ pub fn shell_gone(text: String) {
 /// stored settings give none.
 pub fn default_look() -> Applied {
     let d = declarations();
+    // default: a setting that workbench.json declares no default for takes the built-in default.
     let text = |key: &str, fallback: &str| d.default(key).as_str().unwrap_or(fallback).to_string();
+    // default: a setting that workbench.json declares no default for takes the built-in default.
     let number = |key: &str, fallback: f64| d.default(key).as_f64().unwrap_or(fallback) as f32;
     Applied {
         theme: text("theme", "midnight"),

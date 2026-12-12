@@ -738,6 +738,7 @@ impl Declarations {
     /// the declarations hold no such token for, so a reader that falls back on a miss does not panic.
     pub fn chrome_number(&self, name: &str) -> Option<f32> {
         let text = self.chrome.get(name)?.as_str()?;
+        // default: a plain number has no px unit; a token that is no number is None, as documented.
         text.strip_suffix("px").unwrap_or(text).parse().ok()
     }
 

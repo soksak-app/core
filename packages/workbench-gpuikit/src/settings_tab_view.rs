@@ -50,6 +50,7 @@ use crate::{
 pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
+        // default: draw_error reports the refused theme once, and the pane draws the default look.
         .unwrap_or_else(|error| {
             crate::components::draw_error(format!("the settings pane: {error}"));
             let fallback = crate::shell::default_look();
@@ -692,6 +693,7 @@ fn page_section(
             &applied.font,
             applied.size,
         )
+        // default: draw_error reports the refused look once, and the preview draws the default look.
         .unwrap_or_else(|error| {
             crate::components::draw_error(format!("the look preview: {error}"));
             let d = crate::shell::default_look();

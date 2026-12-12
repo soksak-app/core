@@ -1322,6 +1322,7 @@ impl Model {
         let reasons = self.memory_reasons(tab)?;
         let held = self.held_tabs().into_iter().find(|held| held["id"] == tab)
             .ok_or_else(|| format!("tab {tab} is no tab of window {}", self.window))?;
+        // default: a tab record without a plugin matches no loaded plugin, so its menu has no layer item.
         let plugin = held["plugin"].as_str().unwrap_or_default();
         let presents_layer = self.plugins.iter().any(|loaded| loaded.id == plugin
             && loaded.presentations.iter().any(|presentation| presentation == "layer"));
