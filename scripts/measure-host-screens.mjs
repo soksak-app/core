@@ -1,5 +1,5 @@
 // Measures one screen of the workbench on every host against the page host (#F2181). Every request to an application goes through its sok:
-//   node scripts/measure-host-screens.mjs --out <folder> --screen <name> [--reference <host>] [--window <name>] <host> <config dir> <app bundle>...
+//   node scripts/measure-host-screens.mjs --out <folder> --screen <name> [--reference <host>] [--window <name>] <host>[@<window>] <config dir> <app bundle>...
 // The hosts show the same screen when it runs. For each host it waits until host.window reports the window settled, writes a capture
 // with `sok capture --covered`, reads the rect of every element of `sok exposures` at every index, on the window and on each surface
 // that core.grid (tabs) and core.sidebars (sections) name, and the text lines that the text recognition of the system finds in the
@@ -39,11 +39,14 @@ export function parseArguments(args) {
   if (!options.screen) throw new Error("--screen <name> is required");
   if (rest.length === 0 || rest.length % 3 !== 0) throw new Error("each host takes three arguments: <host> <config dir> <app bundle>");
   for (let i = 0; i < rest.length; i += 3) {
-    const [host, config, app] = rest.slice(i, i + 3);
+    const [name, config, app] = rest.slice(i, i + 3);
+    const [host, own] = name.split("@");
+    if (own === "") throw new Error(`${name} names no window after @`);
     if (!HOSTS.has(host)) throw new Error(`unknown host ${host}; the hosts are ${[...HOSTS].join(", ")}`);
     if (options.hosts.some((h) => h.host === host)) throw new Error(`host ${host} is given twice`);
-    options.hosts.push({ host, config, app });
+    options.hosts.push({ host, config, app, window: own });
   }
+  for (const target of options.hosts) target.window ??= options.window;
   if (!options.hosts.some((h) => h.host === options.reference)) throw new Error(`the reference host ${options.reference} is not measured`);
   return options;
 }
@@ -267,7 +270,7 @@ async function elementBoxes(s, name, window, surfaces) {
 }
 
 /** Measures the screen of one host: its capture, every element row and every text row, each with its colors. */
-export async function measureScreen({ host, config, app }, { folder, window }) {
+export async function measureScreen({ host, config, app, window }, { folder }) {
   const { sok } = await applicationExecutables(app, host);
   const s = sokOf(sok, config);
   const state = await settled(sok, config, window);
@@ -319,7 +322,7 @@ async function main(argv) {
   const errors = {};
   for (const target of options.hosts) {
     try {
-      measured[target.host] = await measureScreen(target, { folder, window: options.window });
+      measured[target.host] = await measureScreen(target, { folder });
     } catch (error) {
       errors[target.host] = error.message;
       measured[target.host] = { rows: [], missing: {}, failed: "host not measured" };
@@ -337,7 +340,7 @@ async function main(argv) {
     }
   }
   const counts = Object.fromEntries(comparison.hosts.filter((h) => h !== options.reference).map((host) => [host, causeCounts(comparison, regions, host)]));
-  writeFileSync(join(folder, "measure.json"), `${JSON.stringify({ screen: options.screen, hosts: options.hosts.map(({ host, app }) => ({ host, app, scale: measured[host].scale ?? null })), errors, counts, ...comparison, regions }, null, 2)}\n`);
+  writeFileSync(join(folder, "measure.json"), `${JSON.stringify({ screen: options.screen, hosts: options.hosts.map(({ host, app, window }) => ({ host, app, window, scale: measured[host].scale ?? null })), errors, counts, ...comparison, regions }, null, 2)}\n`);
   writeFileSync(join(folder, "measure.md"), markdownReport(options.screen, comparison, regions, errors));
   const regionCount = Object.values(regions).reduce((sum, list) => sum + list.length, 0);
   process.stdout.write(`measure-host-screens: ${options.screen}: ${comparison.rows.length} rows, ${comparison.findings} marked cells, ${regionCount} regions, ${Object.keys(errors).length} hosts not measured: ${join(folder, "measure.md")}\n`);
