@@ -23,7 +23,24 @@ type workStatusBarValues struct {
 	theme       string
 	mode        string
 	settingsKey string
-	layers      []layerStatusEntry
+	layers      []workStatusBarLayersItem
+	rooms       []workStatusBarRoomsItem
+}
+
+// workStatusBarLayersItem is an item of the list layers of workStatusBarValues.
+type workStatusBarLayersItem struct {
+	tab      string
+	plugin   string
+	title    string
+	icon     string
+	activity string
+	shown    bool
+}
+
+// workStatusBarRoomsItem is an item of the list rooms of workStatusBarValues.
+type workStatusBarRoomsItem struct {
+	room  string
+	count int
 }
 
 // workStatusBar draws the status bar of the work screen as the element core.statusbar, its slots in the order of the spec: the status bar
@@ -36,28 +53,26 @@ func (s *Shell) workStatusBar(c *ui.Context, width, height, topLine float32, val
 		}
 		s.statusText(c, "core.statusbar.cards", "카드 "+strconv.Itoa(values.cards), s.palette.Fg3)
 		s.statusText(c, "core.statusbar.theme", values.theme+" · "+values.mode, s.palette.Fg3)
-		for _, layer := range values.layers {
-			label := layer.Plugin
-			if layer.Title != nil {
-				label = *layer.Title
+		for _, entry := range values.layers {
+			if entry.activity != "" {
+				s.drawActivity(c, "core.activity.layer", entry.tab, entry.activity, s.metrics.statusbarText)
 			}
-			activity := "idle"
-			if layer.Activity != nil {
-				activity = *layer.Activity
-				s.drawActivity(c, "core.activity.layer", layer.Tab, activity, s.metrics.statusbarText)
+			label := entry.title
+			if label == "" {
+				label = entry.plugin
 			}
-			icon := ""
-			for _, plugin := range s.plugins {
-				if plugin.ID == layer.Plugin {
-					icon = plugin.Icon
-					break
-				}
+			activity := entry.activity
+			if activity == "" {
+				activity = "idle"
 			}
 			command := "core.layer.show"
-			if layer.Shown {
+			if entry.shown {
 				command = "core.layer.hide"
 			}
-			s.statusLayerIcon(c, "core.statusbar.layer", command, label, icon, "0 0 16 16", layer.Tab, activity, map[string]string{"tab": layer.Tab}, layer.Shown)
+			s.statusLayerIcon(c, "core.statusbar.layer", command, label, entry.icon, "0 0 16 16", entry.tab, activity, map[string]string{"tab": entry.tab}, entry.shown)
+		}
+		for _, entry := range values.rooms {
+			s.anchored("core.statusbar.waiting/"+entry.room, s.statusWaiting(c, "core.statusbar.waiting", "core.layers.waiting", "대기 "+strconv.Itoa(entry.count), entry.room, map[string]any{"room": optionalText(entry.room)}))
 		}
 		statusSpacer(c)
 		if values.settingsKey != "" {
@@ -198,3 +213,27 @@ func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bound
 }
 
 // generated:end statusLayerIcon
+
+// generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusWaiting draws the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them,
+// showing label in the color fg3. It presses the command command with params under the element name name.
+func (s *Shell) statusWaiting(c *ui.Context, name, command, label, item string, params any) ui.Element {
+	color := s.palette.Fg3
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
+	s.partFocus(button, button.FocusVisible(), 0)
+	// The hover draws the label in the token fg and underlines it (docs/design/settings-projects-plugins.html, .sbar button:hover).
+	hovered := button.Hovered()
+	if hovered {
+		color = s.palette.Fg
+	}
+	button.Children(func() {
+		text := ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.statusbarText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
+		if hovered {
+			text = text.Underline()
+		}
+	})
+	return button
+}
+
+// generated:end statusWaiting

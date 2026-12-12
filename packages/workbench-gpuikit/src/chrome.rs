@@ -6,7 +6,10 @@ use serde_json::json;
 
 use crate::{
     components::project_tint,
-    components_bars::{HomeStatusBarValues, WorkStatusBarValues, WorkStatusLayer, home_status_bar, work_status_bar},
+    components_bars::{
+        HomeStatusBarValues, WorkStatusBarLayersItem, WorkStatusBarRoomsItem, WorkStatusBarValues,
+        home_status_bar, work_status_bar,
+    },
     components_cards::TabRenameField,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
@@ -240,6 +243,54 @@ pub fn status_bar_height(_: &Draw) -> Pixels {
     declarations().length("statusbar-h")
 }
 
+/// status_layers returns the layer buttons of the status bar, one of each layer of the shown space that keeps a button of its own in
+/// status order, with the declared icon of its plugin, which is empty for a plugin that declares none or is not loaded, and an empty
+/// title and activity while the layer has none, and the 대기 button of each room of the idle layers
+/// ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+fn status_layers(
+    model: &crate::shell::Model,
+) -> (Vec<WorkStatusBarLayersItem>, Vec<WorkStatusBarRoomsItem>) {
+    let folded = model.folded_layers();
+    let shown = model.shown_layers();
+    let layers = folded
+        .layers
+        .iter()
+        .filter_map(|kept| shown.iter().find(|layer| layer.id() == kept.tab))
+        .map(|layer| {
+            let plugin = layer.tab["plugin"].as_str().unwrap_or_default();
+            let icon = model
+                .plugins
+                .iter()
+                .find(|each| each.id == plugin)
+                .and_then(|each| each.icon.as_deref())
+                .map(crate::components::plugin_icon)
+                .unwrap_or_default();
+            WorkStatusBarLayersItem {
+                tab: layer.id().to_string().into(),
+                plugin: plugin.to_string().into(),
+                title: model
+                    .labels
+                    .get(layer.id())
+                    .cloned()
+                    .unwrap_or_default()
+                    .into(),
+                icon: icon.into(),
+                activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
+                shown: layer.shown,
+            }
+        })
+        .collect();
+    let rooms = folded
+        .rooms
+        .iter()
+        .map(|room| WorkStatusBarRoomsItem {
+            room: room.room.clone().unwrap_or_default().into(),
+            count: room.layers.len(),
+        })
+        .collect();
+    (layers, rooms)
+}
+
 /// status_bar draws the status bar of the window, width by height, from the bars of statusBar in `docs/spec/components/status.json`
 /// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)): on the project home the status line homeStatusBar with the counts
 /// of the projects and the plugins, the plugins once the window has read them; on the work screen the bar workStatusBar with the entry
@@ -250,7 +301,10 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
     let look = draw.frame;
     let line = look.palette.bw;
     let press = |command: &str| draw.press(command, json!({}));
-    let size = (crate::components_spec::SpecLength::Px(f32::from(width)), crate::components_spec::SpecLength::Px(f32::from(height)));
+    let size = (
+        crate::components_spec::SpecLength::Px(f32::from(width)),
+        crate::components_spec::SpecLength::Px(f32::from(height)),
+    );
     match model.opened().filter(|_| model.screen() != Screen::Home) {
         None => {
             let counts = model.plugin_counts().and_then(Result::ok);
@@ -265,23 +319,15 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
             home_status_bar(draw.binder, size, line, look, values, press)
         }
         Some(project) => {
+            let (layers, rooms) = status_layers(model);
             let values = WorkStatusBarValues {
                 project: project.title.clone().into(),
                 cards: crate::cards::card_count(project),
                 theme: draw.applied.theme.clone().into(),
                 mode: draw.applied.mode.clone().into(),
                 settings_key: shortcut_hint("core.settings.open").into(),
-                layers: model.shown_layers().into_iter().map(|layer| {
-                    let plugin = model.plugins.iter().find(|plugin| plugin.id == layer.tab["plugin"].as_str().unwrap_or_default());
-                    WorkStatusLayer {
-                        tab: layer.id().into(),
-                        plugin: layer.tab["plugin"].as_str().unwrap_or_default().into(),
-                        label: model.labels.get(layer.id()).cloned().unwrap_or_else(|| layer.tab["plugin"].as_str().unwrap_or_default().to_string()).into(),
-                        activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
-                        icon: plugin.and_then(|plugin| plugin.icon.as_deref()).map(crate::components::plugin_icon).map(Into::into),
-                        shown: layer.shown,
-                    }
-                }).collect(),
+                layers,
+                rooms,
             };
             work_status_bar(draw.binder, size, line, look, values, press)
         }

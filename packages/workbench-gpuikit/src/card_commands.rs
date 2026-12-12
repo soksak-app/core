@@ -157,6 +157,9 @@ pub enum Pick {
     Group,
     Surface(String),
     TabMenu { tab: String, actions: Vec<(String, String)> },
+    /// The menu of the idle layers of a room, whose button is the 대기 button of the status bar keyed by the room, the empty key for
+    /// the layers without a home; a pick shows the layer ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+    Waiting(String),
 }
 
 /// Unsaved is what the discard of the question of a modified tab runs: the close of the tab, the close of the card that asked it, or
@@ -385,6 +388,8 @@ impl Model {
             Pick::Unsaved { tab, .. } => self.tab_anchor(binder, &tree, &picker.card, tab),
             // The context menu of a surface stands at the point of the right click.
             Pick::Surface(_) | Pick::TabMenu { .. } => Some(picker.opened_at),
+            // The 대기 button stands in the status bar, outside every card, so it is found by its element name and its room.
+            Pick::Waiting(room) => waiting_anchor(binder, room),
             _ => self.anchor(binder, &tree, picker.anchor, &picker.card),
         }
     }
@@ -1304,6 +1309,10 @@ impl Model {
                 self.surface_pick = Some((surface, key.to_string()));
                 Ok(Value::Null)
             }
+            // An item of the idle layers of a room shows its layer.
+            Pick::Waiting(_) => {
+                self.layer_command("core.layer.show", &json!({"tab": key}), plane, None)
+            }
             // The keep item runs `core.tab.keep` with the mark that it toggles to.
             Pick::TabMenu { tab, actions } => match actions.iter().find(|(item, _)| item == key).map(|(_, action)| action.as_str()) {
                 Some("keep") => {
@@ -1744,6 +1753,7 @@ pub fn layer(
                 expose: match (&picker.pick, item.key.as_str()) {
                     (Pick::TabMenu { .. }, "keep") => "core.tab.menu-keep",
                     (Pick::TabMenu { .. }, "layer") => "core.tab.menu-layer",
+                    (Pick::Waiting(_), _) => "core.statusbar.waiting-item",
                     _ => "core.picker.item",
                 }
                 .into(),
@@ -2115,4 +2125,108 @@ fn reported_group(tree: &GroupTree, id: &str, level: usize) -> Value {
         "leader": tree.leader(Some(id)).unwrap_or_default(),
         "members": members,
     })
+}
+
+/// waiting_anchor returns the bounds in the window of the 대기 button of the room room that the status bar drew in the last frame, the
+/// element `core.statusbar.waiting` keyed by the room, the empty key for the layers without a home.
+fn waiting_anchor(binder: &Binder, room: &str) -> Option<Bounds<Pixels>> {
+    binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.statusbar.waiting" && element.item == room)
+        .and_then(|element| element.bounds)
+}
+
+impl Model {
+    /// folded_layers folds the layers of the shown space in the order of `core.layers`
+    /// ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+    pub fn folded_layers(&self) -> crate::layer_status::Folded {
+        let layers: Vec<_> = self
+            .shown_layers()
+            .iter()
+            .map(|layer| crate::layer_status::FoldableLayer {
+                tab: layer.id().to_string(),
+                shown: layer.shown,
+                home: (!layer.home.is_empty()).then(|| layer.home.clone()),
+                activity: self.tab_activity_of(layer.id()).map(str::to_string),
+            })
+            .collect();
+        crate::layer_status::fold_layers(&layers)
+    }
+
+    /// waiting_layers runs `core.layers.waiting {room}`: it opens under the 대기 button of the room the menu of the idle layers of the
+    /// room, the home card of the layers or null for the layers without a home, and closes it when it is open there; a pick shows the
+    /// layer. A room without an idle layer is refused ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+    pub fn waiting_layers(&mut self, room: Option<&str>, binder: &Binder) -> Result<(), String> {
+        let folded = self.folded_layers();
+        let idle = folded
+            .rooms
+            .into_iter()
+            .find(|each| each.room.as_deref() == room)
+            .ok_or_else(|| {
+                format!(
+                    "room {} holds no idle layer of window {}",
+                    crate::layer_status::room_name(room),
+                    self.window
+                )
+            })?;
+        let key = room.unwrap_or_default().to_string();
+        let at = waiting_anchor(binder, &key).ok_or_else(|| {
+            format!(
+                "the status bar draws no 대기 button of room {}",
+                crate::layer_status::room_name(room)
+            )
+        })?;
+        if self
+            .picker
+            .as_ref()
+            .is_some_and(|picker| picker.pick == Pick::Waiting(key.clone()))
+        {
+            self.picker = None;
+            return Ok(());
+        }
+        let items = idle
+            .layers
+            .iter()
+            .map(|layer| {
+                let plugin = self
+                    .shown_layers()
+                    .into_iter()
+                    .find(|shown| shown.id() == layer.tab)
+                    .and_then(|shown| shown.tab["plugin"].as_str().map(str::to_string))
+                    .unwrap_or_default();
+                // Each item is the layer, named by its title or else its plugin, with the icon of its plugin, as the layer button
+                // draws it.
+                LayerItem {
+                    key: layer.tab.clone(),
+                    name: self
+                        .labels
+                        .get(&layer.tab)
+                        .cloned()
+                        .unwrap_or_else(|| plugin.clone()),
+                    icon: self
+                        .plugins
+                        .iter()
+                        .find(|loaded| loaded.id == plugin)
+                        .and_then(|loaded| loaded.icon.as_deref())
+                        .map(plugin_icon),
+                    mark: String::new(),
+                    active: false,
+                    group: None,
+                }
+            })
+            .collect::<Vec<_>>();
+        self.picker = Some(Picker {
+            title: format!("대기 {}", items.len()),
+            items,
+            groups: Vec::new(),
+            card: String::new(),
+            anchor: "core.statusbar.waiting",
+            start: true,
+            opened_at: at,
+            pick: Pick::Waiting(key),
+            focus: None,
+        });
+        Ok(())
+    }
 }

@@ -6281,6 +6281,25 @@
         }
       },
       {
+        "name": "core.layers.waiting",
+        "description": "Opens under the button 대기 N of the status bar the menu of the idle layers of the room room of the shown space, the home card of the layers or null for the layers without a home, and closes it when it is open; a pick of an item runs core.layer.show of its layer. A room that holds no idle layer is refused.",
+        "inert": true,
+        "params": {
+          "type": "object",
+          "properties": {
+            "room": {
+              "type": ["string", "null"]
+            }
+          },
+          "required": [
+            "room"
+          ]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.layer.show",
         "description": "Shows the layer tab of the shown space.",
         "params": {
@@ -7422,6 +7441,16 @@
       {
         "name": "core.statusbar.layer",
         "description": "The button of one layer in the status bar of the main window, one for each layer tab, named by the name of its activity and its title; it runs core.layer.show while the layer is hidden and core.layer.hide while it is shown.",
+        "many": true
+      },
+      {
+        "name": "core.statusbar.waiting",
+        "description": "The button 대기 N of the idle layers of one room in the status bar of the main window, keyed by the room, no key for the layers without a home; it runs core.layers.waiting with the room.",
+        "many": true
+      },
+      {
+        "name": "core.statusbar.waiting-item",
+        "description": "An item of the menu of the idle layers of a room, keyed by the tab of its layer; its pick runs core.layer.show of the layer.",
         "many": true
       },
       {

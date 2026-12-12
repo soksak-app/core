@@ -3969,8 +3969,13 @@ export function readSpec(spec, declaration) {
 
 // ---- bars ----------------------------------------------------------------------------------------------------------------------------
 
-/** The kinds of the values of a bar: a text, a whole number and a flag that only a when reads (F1987-7.05). */
-const BAR_VALUE_KINDS = Object.freeze(["text", "number", "flag"]);
+/** The kinds of the values of a bar: a text, a whole number, a flag that only a when reads (F1987-7.05) and a list of items, each of the
+ * fields of the list, that only a slot of each repeats (F1983-2). */
+const BAR_VALUE_KINDS = Object.freeze(["text", "number", "flag", "list"]);
+/** The kinds of the fields of an item of a list value of a bar. */
+const BAR_FIELD_KINDS = Object.freeze(["text", "number", "flag"]);
+/** The parameter kinds of a part that a slot of each fills from the fields of an item. */
+const EACH_PARAM_KINDS = Object.freeze(["element", "text", "svg", "item", "flag"]);
 /** The part kinds that a slot of a bar draws: a text, a button of a label and a space. */
 const SLOT_KINDS = Object.freeze(["text", "button", "space"]);
 /** The parameter kinds of a part that a slot fills: its element name, its texts and its colors. */
@@ -3998,6 +4003,107 @@ export function templatePieces(template) {
   return pieces.some((piece) => piece.text?.includes("}")) ? null : pieces;
 }
 
+/** Reads the fields of a list value of a bar: each {name, kind} of a text, a whole number or a flag, each once. */
+function readListFields(name, where, value) {
+  if (!Array.isArray(value.fields) || value.fields.length === 0) refuse(name, `${where} is a list of no fields`);
+  const seen = new Set();
+  for (const field of value.fields) {
+    // optional: a text that may be absent, which the caller gives as the empty text; a param of it alone is null while it is empty.
+    onlyKeys(name, `${where} field`, field, ["name", "kind", ...(field.kind === "text" ? ["optional"] : [])]);
+    if (field.optional !== undefined && field.optional !== true) refuse(name, `${where} field ${field.name} has optional ${field.optional}, not true`);
+    if (typeof field.name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(field.name)) refuse(name, `${where} has the field ${field.name}`);
+    if (!BAR_FIELD_KINDS.includes(field.kind)) refuse(name, `${where} field ${field.name} has the kind ${field.kind}`);
+    if (seen.has(field.name)) refuse(name, `${where} field ${field.name} is declared twice`);
+    seen.add(field.name);
+  }
+}
+
+/**
+ * The templates of a binding of a slot of each: a template, or a list of templates of which the item shows the first that is not empty,
+ * each piece of a value naming a field of the item that is no flag. Returns the pieces of each template.
+ */
+function eachTemplates(name, at, list, binding) {
+  const templates = typeof binding === "string" ? [binding] : binding;
+  if (!Array.isArray(templates) || templates.length === 0 || templates.some((each) => typeof each !== "string")) refuse(name, `${at} is no template or list of templates`);
+  return templates.map((template) => {
+    const pieces = templatePieces(template);
+    if (pieces === null) refuse(name, `${at} has a brace that names no field`);
+    for (const piece of pieces.filter((each) => each.value !== undefined)) {
+      const field = list.fields.find((each) => each.name === piece.value);
+      if (field === undefined) refuse(name, `${at} names ${piece.value}, which is no field of the list ${list.name}`);
+      if (field.kind === "flag") refuse(name, `${at} shows the flag ${piece.value}`);
+    }
+    return pieces;
+  });
+}
+
+/** The flag field of the list list that the binding {field} of a slot of each names. */
+function eachFlag(name, at, list, binding) {
+  const match = typeof binding === "string" ? /^\{([a-z][A-Za-z0-9]*)\}$/.exec(binding) : null;
+  const field = match === null ? undefined : list.fields.find((each) => each.name === match[1]);
+  if (field?.kind !== "flag") refuse(name, `${at} names no flag field of the list ${list.name}`);
+  return field.name;
+}
+
+/**
+ * Reads a slot of each, which draws its part once for each item of the list value each, in the order of the list (F1983-2): name is the
+ * element name of each part, a text, svg or item parameter of the part takes a template of the fields of the item or a list of them, of
+ * which the first that is not empty shows, else its default; a flag parameter takes {field}, a flag of the item. A part that presses takes
+ * command, a command name or {when, then, else} that presses then while the flag field when is set and else otherwise, and params, the
+ * templates of the params of the command. mark is the icon of an activity before the part, {name, activity, size}: the element name of the
+ * icon, the template of its activity, which draws no icon while it is empty, and the chrome length of its text.
+ */
+function readEachSlot(name, at, slot, of, list) {
+  if (!["text", "button"].includes(of.parts.kind)) refuse(name, `${at} repeats ${slot.part}, which is no text or button`);
+  const bad = of.params.find((param) => !EACH_PARAM_KINDS.includes(param.kind));
+  if (bad !== undefined) refuse(name, `${at} repeats ${slot.part}, whose parameter ${bad.name} no field fills`);
+  const press = of.behaviors.includes("press");
+  const element = of.params.find((param) => param.kind === "element");
+  const filled = of.params.filter((param) => param.kind !== "element");
+  // anchor: the part is the anchor of a menu that its command opens, which mygo records under its element name and its item, as
+  // s.anchored does for the buttons of a card head; the page and gpuikit find the anchor by its element and its key.
+  onlyKeys(name, at, slot, ["part", "each", "mark", ...(element === undefined ? [] : ["name"]), ...filled.map((param) => param.name),
+    ...(press ? ["command", "params", "anchor"] : [])]);
+  if (slot.anchor !== undefined && slot.anchor !== true) refuse(name, `${at} has anchor ${slot.anchor}, not true`);
+  if (slot.anchor === true && filled.every((param) => param.kind !== "item")) refuse(name, `${at} is an anchor, which needs an item`);
+  if (element !== undefined && element.optional !== true && typeof slot.name !== "string") refuse(name, `${at} needs the element name name`);
+  const bindings = {};
+  for (const param of filled) {
+    const binding = slot[param.name];
+    if (binding === undefined) {
+      if (param.default === undefined && !["flag", "item"].includes(param.kind)) refuse(name, `${at} needs the ${param.kind} ${param.name}`);
+      continue;
+    }
+    bindings[param.name] = param.kind === "flag" ? { flag: eachFlag(name, `${at} ${param.name}`, list, binding) }
+      : { templates: eachTemplates(name, `${at} ${param.name}`, list, binding) };
+  }
+  let command;
+  if (press) {
+    const given = slot.command;
+    const commandName = (text) => typeof text === "string" && /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(text);
+    if (commandName(given)) command = { then: given };
+    else if (given !== null && typeof given === "object") {
+      onlyKeys(name, `${at} command`, given, ["when", "then", "else"]);
+      if (!commandName(given.then) || !commandName(given.else)) refuse(name, `${at} command needs the command names then and else`);
+      command = { when: eachFlag(name, `${at} command when`, list, `{${given.when}}`), then: given.then, else: given.else };
+    } else refuse(name, `${at} presses ${slot.part} and needs a command`);
+    if (slot.params !== undefined && (slot.params === null || typeof slot.params !== "object" || Array.isArray(slot.params))) refuse(name, `${at} params is no object`);
+    command.params = Object.entries(slot.params ?? {}).map(([key, template]) => {
+      if (!/^[a-z][A-Za-z0-9]*$/.test(key)) refuse(name, `${at} params has the key ${key}`);
+      return [key, eachTemplates(name, `${at} params ${key}`, list, template)[0]];
+    });
+  }
+  let mark;
+  if (slot.mark !== undefined) {
+    onlyKeys(name, `${at} mark`, slot.mark, ["name", "activity", "size"]);
+    if (typeof slot.mark.name !== "string" || typeof slot.mark.size !== "string") refuse(name, `${at} mark needs an element name and a size`);
+    if (!GO_METRIC_FIELDS.has(goName(slot.mark.size))) refuse(name, `${at} mark size ${slot.mark.size} is no chrome length`);
+    if (bindings.item === undefined) refuse(name, `${at} mark needs the item of the part, which keys its icon`);
+    mark = { name: slot.mark.name, size: slot.mark.size, activity: eachTemplates(name, `${at} mark activity`, list, slot.mark.activity)[0] };
+  }
+  return { part: slot.part, each: slot.each, name: slot.name, of, list, bindings, command, mark, anchor: slot.anchor === true };
+}
+
 /**
  * Reads the bars of the row components of components (F1987-7.05): a bar is a composition of the row, its slots in order, each a part of
  * the family of the row that shows the values of the bar. Returns the components, a component of bars with each slot holding the
@@ -4021,10 +4127,11 @@ function readBars(components, tokens) {
       if (typeof bar.summary !== "string" || typeof bar.element !== "string") refuse(name, `${where} needs a summary and an element name`);
       const values = new Map();
       for (const value of bar.values ?? []) {
-        onlyKeys(name, `${where} value`, value, ["name", "kind"]);
+        onlyKeys(name, `${where} value`, value, ["name", "kind", ...(value.kind === "list" ? ["fields"] : [])]);
         if (typeof value.name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.name)) refuse(name, `${where} has the value ${value.name}`);
         if (!BAR_VALUE_KINDS.includes(value.kind)) refuse(name, `${where} value ${value.name} has the kind ${value.kind}`);
         if (values.has(value.name)) refuse(name, `${where} value ${value.name} is declared twice`);
+        if (value.kind === "list") readListFields(name, `${where} value ${value.name}`, value);
         values.set(value.name, value);
       }
       const read = new Set();
@@ -4034,6 +4141,12 @@ function readBars(components, tokens) {
         const of = byName.get(slot.part);
         if (of === undefined) refuse(name, `${at} draws ${slot.part}, which is no component`);
         if (of.family !== component.family) refuse(name, `${at} draws ${slot.part} of the family ${of.family}`);
+        if (slot.each !== undefined) {
+          const list = values.get(slot.each);
+          if (list?.kind !== "list") refuse(name, `${at} repeats over ${slot.each}, which is no list of the bar`);
+          read.add(slot.each);
+          return readEachSlot(name, at, slot, of, list);
+        }
         if (!SLOT_KINDS.includes(of.parts.kind) || of.parts.icon !== undefined || childrenOf(of) !== undefined) {
           refuse(name, `${at} draws ${slot.part}, which is no text, button of a label or space`);
         }
@@ -4055,6 +4168,7 @@ function readBars(components, tokens) {
             const value = values.get(piece.value);
             if (value === undefined) refuse(name, `${at} text ${text} names ${piece.value}, which is no value of the bar`);
             if (value.kind === "flag") refuse(name, `${at} text ${text} shows the flag ${piece.value}`);
+            if (value.kind === "list") refuse(name, `${at} text ${text} shows the list ${piece.value}, which only a slot of each repeats`);
             read.add(piece.value);
           }
         }
@@ -4065,7 +4179,7 @@ function readBars(components, tokens) {
         }
         if (slot.when !== undefined) {
           const value = values.get(slot.when);
-          if (value === undefined || value.kind === "number") refuse(name, `${at} shows when ${slot.when}, which is no text or flag of the bar`);
+          if (value === undefined || value.kind === "number" || value.kind === "list") refuse(name, `${at} shows when ${slot.when}, which is no text or flag of the bar`);
           if (of.parts.kind === "space") refuse(name, `${at} is a space, which shows always`);
           read.add(slot.when);
         }
@@ -4110,8 +4224,19 @@ function pageBars(component) {
     ];
     const drawn = [];
     const binds = [];
-    bar.slots.forEach((slot, index) => {
+    const held = [];
+    // A slot of each holds no element of its own: its parts stand before the element of the next slot, so the indexes of slots count
+    // the other slots only.
+    const placed = bar.slots.filter((slot) => slot.each === undefined);
+    bar.slots.forEach((slot, at) => {
       const of = slot.of;
+      if (slot.each !== undefined) {
+        const next = bar.slots.slice(at + 1).find((each) => each.each === undefined);
+        held.push(`  let ${slot.each}Drawn = [];`, `  let ${slot.each}Key = null;`);
+        drawn.push(...pageEachSlot(slot, next === undefined ? "null" : `slots[${placed.indexOf(next)}]`));
+        return;
+      }
+      const index = placed.indexOf(slot);
       const options = [];
       if (slot.name !== undefined) options.push(`name: ${JSON.stringify(slot.name)}`);
       for (const [param, template] of paramsOf(of, "text").map((item) => [item.name, slot[item.name]])) {
@@ -4123,11 +4248,270 @@ function pageBars(component) {
       if (slot.command !== undefined) binds.push(`  bind(slots[${index}], ${JSON.stringify(slot.command)}, {});`);
       lines.push(`    ${of.name}Element(doc${options.length === 0 ? "" : `, { ${options.join(", ")} }`}),`);
     });
-    lines.push("  ];", ...binds, "  root.append(...slots);", "  return {", "    draw(visible) {", "      root.hidden = !visible;", "      if (!visible) return;");
+    lines.push("  ];", ...binds, "  root.append(...slots);", ...held, "  return {", "    draw(visible) {", "      root.hidden = !visible;", "      if (!visible) return;");
     if (names.length > 0) lines.push(`      const { ${names.join(", ")} } = values();`);
     lines.push(...drawn, "    },", "  };", "}");
     return `\n${lines.join("\n")}`;
   }).join("");
+}
+
+/** The fallbacks of a binding of a slot of each to the parameter param: its templates, then the default of the parameter when it has one. */
+function eachChain(slot, param) {
+  const binding = slot.bindings[param.name];
+  const templates = binding?.templates ?? [];
+  const tail = typeof param.default === "string" && param.default !== "" ? [[{ text: param.default }]] : [];
+  return [...templates, ...tail];
+}
+
+/** The optional text field that the template pieces of a slot of each show alone, or undefined for any other template. */
+function eachOptional(slot, pieces) {
+  if (pieces.length !== 1 || pieces[0].value === undefined) return undefined;
+  return slot.list.fields.find((field) => field.name === pieces[0].value)?.optional === true ? pieces[0].value : undefined;
+}
+
+/** The fields of the list of a slot of each in the order of the list. */
+const eachFields = (slot) => slot.list.fields.map((field) => field.name);
+
+/** The JavaScript expression of a template of a field of the item entry: a field alone, a literal or a template string. */
+function pageEachTemplate(pieces) {
+  if (pieces.length === 1 && pieces[0].value !== undefined) return `entry.${pieces[0].value}`;
+  if (pieces.every((piece) => piece.value === undefined)) return JSON.stringify(pieces.map((piece) => piece.text).join(""));
+  return `\`${pieces.map((piece) => (piece.value === undefined ? piece.text.replace(/[`\\$]/g, "\\$&") : `\${entry.${piece.value}}`)).join("")}\``;
+}
+
+/**
+ * The lines of the draw of a slot of each on the page: while the fields of the items of its list differ from the last draw, the parts of
+ * the last draw leave and a part of each item stands before the element before, the next slot, or at the end of the bar for null. Each
+ * part takes the first template of each binding that is not empty, the icon of its activity mark before its text, named by the name of
+ * its activity and its text (docs/spec/activity.md#drawing), and the command of its press with its params.
+ */
+function pageEachSlot(slot, before) {
+  const { of, each } = slot;
+  const options = [];
+  if (slot.name !== undefined) options.push(`name: ${JSON.stringify(slot.name)}`);
+  for (const param of of.params.filter((item) => item.kind !== "element")) {
+    if (param.kind === "flag") {
+      if (slot.bindings[param.name] !== undefined) options.push(`${param.name}: entry.${slot.bindings[param.name].flag}`);
+      continue;
+    }
+    const chain = eachChain(slot, param);
+    // A field alone is a text of the caller, which may give none (null or undefined) for an empty text.
+    const lone = chain.length === 1 && chain[0].length === 1 && chain[0][0].value !== undefined;
+    if (chain.length > 0) options.push(`${param.name}: ${lone ? `${pageEachTemplate(chain[0])} ?? ""` : chain.map(pageEachTemplate).join(" || ")}`);
+  }
+  const lines = [
+    `      const ${each}Next = JSON.stringify(${each}.map((entry) => [${eachFields(slot).map((field) => `entry.${field}`).join(", ")}]));`,
+    `      if (${each}Next !== ${each}Key) {`,
+    `        ${each}Key = ${each}Next;`,
+    `        for (const part of ${each}Drawn) part.remove();`,
+    `        ${each}Drawn = ${each}.map((entry) => {`,
+    `          const part = ${of.name}Element(doc, { ${options.join(", ")} });`,
+  ];
+  if (slot.mark !== undefined) {
+    // The text of the part is its child of the text parameter of the part, before which the icon of the activity stands.
+    const text = (childrenOf(of) ?? []).findIndex((child) => child.kind === "text" && child.text === of.parts.text);
+    const label = `${of.parts.text}Text`;
+    const activity = pageEachTemplate(slot.mark.activity);
+    lines.push(
+      `          const ${label} = part.children[${text}];`,
+      `          drawActivity(part, ${label}, ${activity} || null, ${JSON.stringify(slot.mark.name)});`,
+      `          part.setAttribute("aria-label", ${activity} ? \`\${declaration.activities[${activity}]} \${${label}.textContent}\` : ${label}.textContent);`,
+    );
+  }
+  if (slot.command !== undefined) {
+    const command = slot.command.when === undefined ? JSON.stringify(slot.command.then)
+      : `entry.${slot.command.when} ? ${JSON.stringify(slot.command.then)} : ${JSON.stringify(slot.command.else)}`;
+    lines.push(`          bind(part, ${command}, { ${slot.command.params.map(([key, pieces]) => `${key}: ${eachOptional(slot, pieces) === undefined ? pageEachTemplate(pieces) : `${pageEachTemplate(pieces)} || null`}`).join(", ")} });`);
+  }
+  lines.push(
+    `          root.insertBefore(part, ${before});`,
+    "          return part;",
+    "        });",
+    "      }",
+  );
+  return lines;
+}
+
+/** The Go expression of a template of a field of the item entry: its literal texts and its fields joined by +, a number through strconv.Itoa. */
+function goEachTemplate(slot, pieces) {
+  return pieces.map((piece) => {
+    if (piece.value === undefined) return JSON.stringify(piece.text);
+    return slot.list.fields.find((field) => field.name === piece.value).kind === "number" ? `strconv.Itoa(entry.${piece.value})` : `entry.${piece.value}`;
+  }).join("+");
+}
+
+/**
+ * The Go lines of a slot of each, one tab deeper than the lines of the bar: a loop over the items of its list that draws the icon of the
+ * activity mark while the activity is not empty, takes each binding of fallbacks into a variable of the parameter that the next
+ * fallback fills while it is empty, and calls the method of the part with the arguments of its signature.
+ */
+function goEachSlot(slot) {
+  const { of } = slot;
+  const body = [];
+  if (slot.mark !== undefined) {
+    const activity = goEachTemplate(slot, slot.mark.activity);
+    body.push(`if ${activity} != "" {`, `\ts.drawActivity(c, ${JSON.stringify(slot.mark.name)}, ${goEachTemplate(slot, slot.bindings.item.templates[0])}, ${activity}, s.metrics.${goName(slot.mark.size)})`, "}");
+  }
+  const values = new Map();
+  for (const param of of.params) {
+    if (param.kind === "element") values.set(param.name, JSON.stringify(slot.name ?? ""));
+    else if (param.kind === "flag") values.set(param.name, slot.bindings[param.name] === undefined ? "false" : `entry.${slot.bindings[param.name].flag}`);
+    else {
+      const chain = eachChain(slot, param);
+      if (chain.length === 0) values.set(param.name, '""');
+      else if (chain.length === 1) values.set(param.name, goEachTemplate(slot, chain[0]));
+      else {
+        body.push(`${param.name} := ${goEachTemplate(slot, chain[0])}`);
+        for (const next of chain.slice(1)) body.push(`if ${param.name} == "" {`, `\t${param.name} = ${goEachTemplate(slot, next)}`, "}");
+        values.set(param.name, param.name);
+      }
+    }
+  }
+  if (slot.command !== undefined) {
+    if (slot.command.when === undefined) values.set("command", JSON.stringify(slot.command.then));
+    else {
+      body.push(`command := ${JSON.stringify(slot.command.else)}`, `if entry.${slot.command.when} {`, `\tcommand = ${JSON.stringify(slot.command.then)}`, "}");
+      values.set("command", "command");
+    }
+    // A param of an optional field is null while the field is empty, so the params are a map of any.
+    const optional = slot.command.params.some(([, pieces]) => eachOptional(slot, pieces) !== undefined);
+    values.set("params", slot.command.params.length === 0 ? "nil"
+      : `map[string]${optional ? "any" : "string"}{${slot.command.params.map(([key, pieces]) => `${JSON.stringify(key)}: ${eachOptional(slot, pieces) === undefined ? goEachTemplate(slot, pieces) : `optionalText(${goEachTemplate(slot, pieces)})`}`).join(", ")}}`);
+  }
+  const signature = new RegExp(`^func \\(s \\*Shell\\) ${of.name}\\((.*?)\\)(?: ui\\.Element)? \\{$`, "m").exec(goMethod(of));
+  if (signature === null) throw new Error(`${of.name}: the mygo writer emits no draw method of its name`);
+  const args = [];
+  let waiting = [];
+  for (const piece of topLevelPieces(signature[1])) {
+    const space = piece.indexOf(" ");
+    if (space < 0) {
+      waiting.push(piece);
+      continue;
+    }
+    for (const name of [...waiting, piece.slice(0, space)]) {
+      if (name === "c") args.push("c");
+      else if (values.has(name)) args.push(values.get(name));
+      else throw new Error(`${of.name}: the slot of each fills no argument ${name} of mygo`);
+    }
+    waiting = [];
+  }
+  const call = `s.${of.name}(${args.join(", ")})`;
+  if (slot.anchor) {
+    const item = values.get(of.params.find((param) => param.kind === "item").name);
+    body.push(`s.anchored(${JSON.stringify(`${slot.name}/`)}+${item}, ${call})`);
+  } else body.push(call);
+  return [`for _, entry := range values.${slot.each} {`, ...body.map((line) => `\t${line}`), "}"];
+}
+
+/** The Rust expression of a template of a field of the item entry as a SharedString: a field alone is its clone. */
+function rustEachTemplate(pieces) {
+  if (pieces.length === 1 && pieces[0].value !== undefined) return `entry.${rustSnake(pieces[0].value)}.clone()`;
+  if (pieces.every((piece) => piece.value === undefined)) return `SharedString::from(${JSON.stringify(pieces.map((piece) => piece.text).join(""))})`;
+  const format = pieces.map((piece) => (piece.value === undefined ? piece.text.replace(/[{}]/g, "$&$&") : "{}")).join("");
+  return `SharedString::from(format!(${[JSON.stringify(format), ...pieces.filter((piece) => piece.value !== undefined).map((piece) => `entry.${rustSnake(piece.value)}`)].join(", ")}))`;
+}
+
+/** The Rust condition that a template of a field of the item entry is empty, or null for a template that is never empty. */
+function rustEachEmpty(pieces) {
+  const fields = pieces.filter((piece) => piece.value !== undefined);
+  if (pieces.some((piece) => piece.value === undefined && piece.text !== "") || fields.length === 0) return null;
+  return fields.map((piece) => `entry.${rustSnake(piece.value)}.is_empty()`).join(" && ");
+}
+
+/** The lines of a call as rustfmt writes it at the indent indent: on one line within 100 columns, else one argument a line. */
+function rustEachCallLines(indent, head, args, tail) {
+  const line = `${indent}${head}(${args.join(", ")})${tail}`;
+  return rustWidth(line) <= 100 ? [line] : [`${indent}${head}(`, ...args.map((arg) => `${indent}    ${arg},`), `${indent})${tail}`];
+}
+
+/**
+ * The Rust lines of a slot of each at the indent of the bar: a loop over the items of its list that adds the icon of the activity mark
+ * while the activity is not empty, takes each binding of fallbacks into a binding of the parameter that the next fallback fills while it
+ * is empty, makes the part with the arguments of its new function and its command with its params, and adds it to the bar.
+ */
+function rustEachSlot(slot) {
+  const { of } = slot;
+  const type = rustType(of.name);
+  const body = [];
+  const inner = "        ";
+  if (slot.mark !== undefined) {
+    const activity = slot.mark.activity;
+    const empty = rustEachEmpty(activity);
+    const read = rustEachTemplate(activity);
+    body.push(`${inner}if !(${empty}) {`.replace(/^(\s*)if !\((entry\.\w+\.is_empty\(\))\) \{$/, "$1if !$2 {"));
+    body.push(...rustEachCallLines(`${inner}    `, "let mark = crate::components_activity::ActivityIcon::new", [
+      "binder",
+      `(${JSON.stringify(slot.mark.name)}, ${rustEachTemplate(slot.bindings.item.templates[0])})`,
+      read,
+      `declarations().activity_name(&${read.replace(/\.clone\(\)$/, "")})`,
+      `declarations().length(${JSON.stringify(slot.mark.size)})`,
+      "crate::components::Look { palette: look.palette, size: look.size }",
+    ], ";"), `${inner}    bar = bar.part(mark);`, `${inner}}`);
+  }
+  const values = new Map();
+  const text = (param, chain) => {
+    if (chain.length === 0) return 'SharedString::from("")';
+    if (chain.length === 1) return rustEachTemplate(chain[0]);
+    const name = rustSnake(param.name);
+    // The fallbacks nest from the last: each binding is the template while it is not empty, else the binding of the next.
+    let expression = rustEachTemplate(chain.at(-1));
+    for (const pieces of chain.slice(0, -1).reverse()) {
+      const empty = rustEachEmpty(pieces);
+      expression = empty === null ? rustEachTemplate(pieces) : { empty, then: expression, else: rustEachTemplate(pieces) };
+    }
+    const write = (value, indent) => (typeof value === "string" ? [`${indent}${value}`]
+      : [`${indent}if ${value.empty} {`, ...write(value.then, `${indent}    `), `${indent}} else {`, `${indent}    ${value.else}`, `${indent}}`]);
+    if (typeof expression === "string") body.push(`${inner}let ${name} = ${expression};`);
+    else {
+      const lines = write(expression, inner);
+      lines[0] = `${inner}let ${name}: SharedString = ${lines[0].trimStart()}`;
+      lines[lines.length - 1] += ";";
+      body.push(...lines);
+    }
+    return name;
+  };
+  for (const param of of.params) {
+    const name = rustSnake(param.name);
+    if (param.kind === "element") values.set(name, JSON.stringify(slot.name ?? ""));
+    else if (param.kind === "flag") values.set(name, slot.bindings[param.name] === undefined ? "false" : `entry.${rustSnake(slot.bindings[param.name].flag)}`);
+    else if (param.kind === "svg") {
+      // An svg of gpuikit is an optional path, none while the template is empty.
+      const chain = eachChain(slot, param);
+      const read = text({ ...param, name: `${param.name}Path` }, chain);
+      const empty = chain.length === 1 ? rustEachEmpty(chain[0]) : `${read}.is_empty()`;
+      body.push(`${inner}let ${name} = if ${empty} {`, `${inner}    None`, `${inner}} else {`, `${inner}    Some(${read})`, `${inner}};`);
+      values.set(name, name);
+    } else values.set(name, text(param, eachChain(slot, param)));
+  }
+  const signature = /pub fn new\(([\s\S]*?)\) -> Self/.exec(rustComponent(of));
+  if (signature === null) throw new Error(`${of.name}: the gpuikit writer emits no new function`);
+  const args = topLevelPieces(signature[1].replace(/\s+/g, " ")).map((piece) => {
+    const name = piece.slice(0, piece.indexOf(": "));
+    if (name === "binder") return "binder";
+    if (name === "look") return "look";
+    if (!values.has(name)) throw new Error(`${of.name}: the slot of each fills no argument ${name} of gpuikit`);
+    return values.get(name);
+  });
+  body.push(...rustEachCallLines(inner, `let part = ${type}::new`, args, ";"));
+  if (slot.command !== undefined) {
+    if (slot.command.when === undefined) body.push(`${inner}let command = ${JSON.stringify(slot.command.then)};`);
+    else {
+      body.push(`${inner}let command = if entry.${rustSnake(slot.command.when)} {`, `${inner}    ${JSON.stringify(slot.command.then)}`,
+        `${inner}} else {`, `${inner}    ${JSON.stringify(slot.command.else)}`, `${inner}};`);
+    }
+    // A param of an optional field is null while the field is empty.
+    const params = slot.command.params.map(([key, pieces]) => {
+      const field = eachOptional(slot, pieces);
+      if (field === undefined) return `${JSON.stringify(key)}: ${rustEachTemplate(pieces)}`;
+      const read = `entry.${rustSnake(field)}`;
+      body.push(`${inner}let ${rustSnake(key)} = (!${read}.is_empty()).then(|| ${read}.clone());`);
+      return `${JSON.stringify(key)}: ${rustSnake(key)}`;
+    }).join(", ");
+    body.push(`${inner}let params = serde_json::json!({${params}});`);
+    body.push(`${inner}let part = part.command(crate::settings_controls::Command::new(command, params));`);
+  }
+  body.push(`${inner}bar = bar.part(part);`);
+  return [`    for entry in values.${rustSnake(slot.each)} {`, ...body, "    }"];
 }
 
 /** The Go expression of a template of a slot: its literal texts and its values joined by +, a number through strconv.Itoa. */
@@ -4138,6 +4522,9 @@ function goTemplate(bar, template) {
     // gofmt writes + without spaces in a call of several arguments, which every slot call is.
   }).join("+");
 }
+
+/** The Go type of an item of the list value value of the bar bar: the name of the bar, the name of the value and Item. */
+const goListItem = (bar, value) => `${bar.name}${rustType(value.name)}Item`;
 
 /** The Go condition of the when of a slot: a flag is set, a text is not empty. */
 const goBarWhen = (bar, when) => (barValue(bar, when).kind === "flag" ? `values.${when}` : `values.${when} != ""`);
@@ -4156,8 +4543,13 @@ function goBars(component) {
       "",
       ...commentLines("//", `${values} are the values that ${bar.summary} shows.`),
       `type ${values} struct {`,
-      ...bar.values.map((value) => `\t${value.name.padEnd(width)} ${goType[value.kind]}`),
+      ...bar.values.map((value) => `\t${value.name.padEnd(width)} ${value.kind === "list" ? `[]${goListItem(bar, value)}` : goType[value.kind]}`),
       "}",
+      ...bar.values.filter((value) => value.kind === "list").flatMap((value) => {
+        const fieldWidth = Math.max(...value.fields.map((field) => field.name.length));
+        return ["", ...commentLines("//", `${goListItem(bar, value)} is an item of the list ${value.name} of ${values}.`), `type ${goListItem(bar, value)} struct {`,
+          ...value.fields.map((field) => `\t${field.name.padEnd(fieldWidth)} ${goType[field.kind]}`), "}"];
+      }),
       "",
       ...commentLines("//", `${bar.name} draws ${barWords(bar)}: ${component.summary} of the size width by height whose top line has the width ${lengths.join(" and ")}.`),
       `func (s *Shell) ${bar.name}(c *ui.Context, width, height, ${lengths.join(", ")} float32, values ${values}) {`,
@@ -4165,6 +4557,10 @@ function goBars(component) {
     ];
     for (const slot of bar.slots) {
       const of = slot.of;
+      if (slot.each !== undefined) {
+        lines.push(...goEachSlot(slot).map((line) => `\t\t${line}`));
+        continue;
+      }
       let call;
       if (of.parts.kind === "space") call = `${of.name}(c)`;
       else {
@@ -4200,6 +4596,9 @@ function rustTemplate(template) {
   return `format!(${[JSON.stringify(format), ...pieces.filter((piece) => piece.value !== undefined).map((piece) => `values.${rustSnake(piece.value)}`)].join(", ")})`;
 }
 
+/** The Rust type of an item of the list value value of the bar bar: the type of the bar, the type of the value and Item. */
+const rustListItem = (bar, value) => `${rustType(bar.name)}${rustType(value.name)}Item`;
+
 /** The Rust condition of the when of a slot: a flag is set, a text is not empty. */
 const rustBarWhen = (bar, when) => (barValue(bar, when).kind === "flag" ? `values.${rustSnake(when)}` : `!values.${rustSnake(when)}.is_empty()`);
 
@@ -4219,8 +4618,14 @@ function rustBars(component) {
       ...rustDoc("", `${values} are the values that ${bar.summary} shows.`),
       "#[derive(Clone, Debug, Default)]",
       `pub struct ${values} {`,
-      ...bar.values.map((value) => `    pub ${rustSnake(value.name)}: ${rustTypes[value.kind]},`),
+      ...bar.values.map((value) => `    pub ${rustSnake(value.name)}: ${value.kind === "list" ? `Vec<${rustListItem(bar, value)}>` : rustTypes[value.kind]},`),
       "}",
+      ...bar.values.filter((value) => value.kind === "list").flatMap((value) => ["",
+        ...rustDoc("", `${rustListItem(bar, value)} is an item of the list ${rustSnake(value.name)} of ${values}.`),
+        "#[derive(Clone, Debug, Default)]",
+        `pub struct ${rustListItem(bar, value)} {`,
+        ...value.fields.map((field) => `    pub ${rustSnake(field.name)}: ${rustTypes[field.kind]},`),
+        "}"]),
       "",
       ...rustDoc("", `${rustSnake(bar.name)} returns ${barWords(bar)}: ${component.summary} of the size size whose top line has the width ${lengths.join(" and ")}${pressed ? "; press gives the handler that runs the command of a button" : ""}.`),
       ...rustFunctionLines(`pub fn ${rustSnake(bar.name)}`, ["binder: &Rc<Binder>", `size: ${SPEC_SIZE_TYPE}`, ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook",
@@ -4230,6 +4635,10 @@ function rustBars(component) {
     ];
     for (const slot of bar.slots) {
       const of = slot.of;
+      if (slot.each !== undefined) {
+        lines.push(...rustEachSlot(slot));
+        continue;
+      }
       // Each slot is a few short lines that the formatter keeps: its texts, its part, its element name and its press, then the part.
       const body = [];
       if (of.parts.kind === "space") body.push(`bar = bar.part(${rustType(of.name)});`);

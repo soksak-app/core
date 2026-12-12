@@ -201,6 +201,7 @@
     "core.modal.place",
     "core.modal.close",
     "core.layer.place",
+    "core.layers.waiting",
     "core.layer.show",
     "core.layer.hide",
     "core.layer.off",

@@ -34,7 +34,7 @@ import {
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession, cardBadge, setCardBadge, showSidebar,
   setGroupChoices, chooseGroupChoice,
-  placeLayer, showLayer, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen, placeholderTabs,
+  placeLayer, showLayer, openWaitingLayers, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen, placeholderTabs,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -1229,6 +1229,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // The layers of the shown space (docs/spec/plugins.md#layers).
   registry.command("core.layer.place", (params) => placeLayer(params));
   registry.command("core.layer.show", (params) => showLayer(params, true));
+  registry.command("core.layers.waiting", (params) => openWaitingLayers(params));
   registry.command("core.layer.hide", (params) => showLayer(params, false));
   registry.command("core.layer.off", (params) => offLayer(params));
   registry.command("core.layer.drag", (params) => dragLayer(params));

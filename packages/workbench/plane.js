@@ -39,6 +39,7 @@ import { drawActivity } from "./activity.js";
 import { screenRead } from "./background-read.js";
 import { bind, delegate, mark, run, runOn } from "./commands.js";
 import { fillPicker, pickerAnswer, pickerColumns, pickerGroups, pickerItems } from "./picker-layer.js";
+import { foldLayers } from "./layer-status.js";
 import { isOverlaySurface, overlaySurfaceId } from "./tab-overlays.js";
 import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceholder, surfaceForTab } from "./surface-modules.js";
 import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
@@ -4627,6 +4628,25 @@ export function showLayer({ tab: id }, shown) {
   layer.tab.layer.shown = shown;
   settle();
   return { tab: id, shown };
+}
+
+/**
+ * core.layers.waiting: opens under the 대기 button of the room room of the status bar the menu of the idle layers of the room, the home
+ * card of the layers or null for the layers without a home, and closes it when it is open there; a pick shows the layer
+ * (docs/spec/plugins.md#layers, Status bar). A room without an idle layer is refused. Answers null.
+ */
+export function openWaitingLayers({ room }) {
+  const idle = foldLayers(layersState()).rooms.find((each) => each.room === room)?.layers;
+  if (idle === undefined) throw new Error(`room ${room ?? "null"} holds no idle layer of window ${nameOfWindow()}`);
+  // The button of the room is the 대기 button of the status bar, keyed by its room; the room null has no key.
+  const anchor = [...document.querySelectorAll('[data-expose="core.statusbar.waiting"]')].find((button) => (button.dataset.key ?? null) === room);
+  if (!anchor) throw new Error(`the status bar draws no 대기 button of room ${room ?? "null"}`);
+  if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
+  // Each item is the layer, named by its title or else its plugin, with the icon of its plugin, as the layer button draws it.
+  const items = idle.map((layer) => ({ key: layer.tab, expose: "core.statusbar.waiting-item", name: layer.title ?? layer.plugin, mark: "",
+    svg: hasPlugin(layer.plugin) ? plugin(layer.plugin).svg : "", active: false }));
+  openLayer(anchor, `대기 ${idle.length}`, items, (tab) => run("core.layer.show", { tab }), "left");
+  return null;
 }
 
 /** core.layer.off: ends the layer tab and its tab; a tab with changes that are not saved is kept and refused. */

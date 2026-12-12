@@ -1610,6 +1610,45 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1983-2",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function readEachSlot(name, at, slot, of, list) {" },
+      { file: "docs/spec/components/status.json", symbol: "\"name\": \"statusWaiting\"" },
+      { file: "packages/workbench/layer-status.js", symbol: "export function foldLayers(layers) {" },
+      { file: "packages/workbench-mygo/src/layer_status.go", symbol: "func FoldLayers(layers []FoldableLayer) ([]FoldableLayer, []FoldedRoom) {" },
+      { file: "packages/workbench-gpuikit/src/layer_status.rs", symbol: "pub fn fold_layers(layers: &[FoldableLayer]) -> Folded {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-bars.test.mjs", id: "a slot of each reads a list value and refuses one that names no list or no field" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "the layer buttons of the status bar are a slot of each in the page, mygo and gpuikit" },
+      { file: "packages/workbench/test/layer-status-cases.test.mjs", id: "every case of layer-status.json folds the layers of the status bar" },
+      { file: "packages/workbench/test/statusbar.test.mjs", id: "the status bar groups idle layers by room and leaves active layers as icons" },
+      { file: "packages/workbench/test/statusbar.test.mjs", id: "the 대기 button of a room runs core.layers.waiting with its room" },
+      { file: "packages/workbench/test/layer-commands.test.mjs", id: "core.layers.waiting lists the idle layers of a room and a pick shows the layer" },
+      { file: "packages/workbench-mygo/tests/layer_status_cases_test.go", id: "TestLayerStatusCases" },
+      { file: "packages/workbench-mygo/tests/layers_test.go", id: "TestTheWaitingButtonOfARoomListsItsIdleLayersAndAPickShowsOne" },
+      { file: "packages/workbench-gpuikit/tests/layers_test.rs", id: "every_case_of_layer_status_folds_the_layers_of_the_status_bar" },
+      { file: "packages/workbench-gpuikit/tests/layers_test.rs", id: "the_waiting_button_of_a_room_lists_its_idle_layers_and_a_pick_shows_one" },
+    ],
+    expected: "Idle layers fold into one 대기 N button per room in every workbench, drawn by a generated slot of each, and its press opens the generated picker of the idle layers of the room, whose pick shows the layer.",
+    levels: ["unit", "native"],
+  },
+  {
+    id: "F1983-4",
+    implementation: [
+      { file: "packages/workbench/layer-status.js", symbol: "export function overflowLayers({ layers, room, gap, fold }) {" },
+      { file: "packages/workbench-mygo/src/layer_status.go", symbol: "func OverflowLayers(layers []OverflowLayer, room, gap, fold float64) []DrawnLayer {" },
+      { file: "packages/workbench-gpuikit/src/layer_status.rs", symbol: "pub fn overflow_layers(layers: &[OverflowLayer], room: f64, gap: f64, fold: f64) -> Vec<Drawn> {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layer-overflow-cases.test.mjs", id: "every case of layer-overflow.json folds the layer buttons by the room of the bar" },
+      { file: "packages/workbench-mygo/tests/layer_overflow_cases_test.go", id: "TestLayerOverflowCases" },
+      { file: "packages/workbench-gpuikit/tests/layers_test.rs", id: "every_case_of_layer_overflow_folds_the_layer_buttons_by_the_room_of_the_bar" },
+    ],
+    expected: "The layer buttons fold by the room of the bar in the steps of docs/spec/cases/layer-overflow.json, the same in the page, mygo and gpuikit.",
+    levels: ["unit", "native"],
+  },
+  {
     id: "F2140",
     implementation: [
       { file: "packages/workbench-mygo/src/layout_apply.go", symbol: "func (s *Shell) applyLayout(value layoutApplyParam, caller json.RawMessage) (map[string]any, error) {" },
