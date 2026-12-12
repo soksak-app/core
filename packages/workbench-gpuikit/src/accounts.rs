@@ -755,7 +755,7 @@ pub fn usage_line(usage: &Value, zone: &jiff::tz::TimeZone) -> String {
 pub fn instant_text(text: &str, zone: &jiff::tz::TimeZone) -> String {
     match instant(text) {
         Some(moment) => moment
-            .to_zoned(zone.clone())
+            .to_zoned_datetime(zone.clone())
             .strftime("%Y. %m. %d. %H:%M")
             .to_string(),
         // default: is_instant refused every other text before the state was kept, so no row reaches here; the text stays as it was
