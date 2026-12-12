@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { causeOf, colorDelta, compareScreens, inkRows, markdownReport, parseArguments, regionRows, surfacesOf } from "../measure-host-screens.mjs";
+import { causeOf, colorDelta, compareScreens, inkRows, markdownReport, parseArguments, regionRows, surfacesOf, unreadBoxes } from "../measure-host-screens.mjs";
 
 const box = (x, y, w, h) => ({ x, y, w, h });
 const colors = (fill, border = fill, ink = null) => ({ fill, border, ink });
@@ -130,4 +130,23 @@ test("the surfaces of a screen are the active tabs and layers of core.grid and t
   assert.deepEqual(surfacesOf(grid, sidebars), ["tab-a", "tab-l", "s/one"]);
   assert.deepEqual(surfacesOf(null, sidebars), ["s/one"]);
   assert.deepEqual(surfacesOf(null, null), []);
+});
+
+test("a text that a host reads differently at the same place is one row with the text of the host", () => {
+  const comparison = compareScreens({
+    tauriv2: { rows: [{ key: "text: 폴더열기", kind: "text", text: "폴더 열기", ocr: box(416, 193, 46, 12), box: box(416.5, 193.5, 45.5, 11.5) }] },
+    gpuikit: { rows: [{ key: "text: ㄴ폴더열기", kind: "text", text: "ㄴ 폴더 열기", ocr: box(396, 193, 67, 13), box: box(396, 194, 66.5, 12.5) }] },
+  }, "tauriv2");
+  assert.deepEqual(comparison.rows.map((row) => row.key), ["text: 폴더열기"]);
+  assert.equal(comparison.rows[0].cells.gpuikit.read, "ㄴ 폴더 열기");
+  assert.equal(comparison.rows[0].cells.gpuikit.cause, "font/metric");
+});
+
+test("a text that a host did not read is looked up by its ink at the place of the reference, unless the host read another text there", () => {
+  const reference = [
+    { key: "text: 새창", kind: "text", text: "새 창", ocr: box(1151, 744, 39, 10), box: box(1151, 744, 39, 10) },
+    { key: "text: 설정", kind: "text", text: "설정", ocr: box(545, 297, 18, 10), box: box(545.5, 297, 17.5, 10) },
+  ];
+  const host = [{ key: "text: 무", kind: "text", text: "무", ocr: box(540, 295, 30, 14), box: box(540, 295, 30, 14) }];
+  assert.deepEqual(unreadBoxes(reference, host), [{ key: "text: 새창", box: box(1151, 744, 39, 10) }]);
 });
