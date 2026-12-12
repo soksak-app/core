@@ -28,7 +28,7 @@ func (s *Shell) noticeHeading(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg)
+	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.noticeTitleSize).FixedLineHeight(lineBox(s.metrics.noticeTitleSize, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).LetterSpacing(s.metrics.noticeTitleSize * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end noticeHeading
@@ -42,7 +42,7 @@ func (s *Shell) noticeGroupName(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg3)
+	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end noticeGroupName
@@ -56,7 +56,7 @@ func (s *Shell) noticeEntryTitle(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+	ui.Text(at, text).Wrap().Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end noticeEntryTitle
@@ -70,7 +70,7 @@ func (s *Shell) noticeEntryText(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Margin(float32(s.options.Declared.ChromeNumber("notice-meta-top", "px")), 0, 0, 0).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)
+	ui.Text(at, text).Margin(float32(s.options.Declared.ChromeNumber("notice-meta-top", "px")), 0, 0, 0).Wrap().Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end noticeEntryText
@@ -84,7 +84,7 @@ func (s *Shell) noticeTime(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)
+	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).FixedLineHeight(lineBox(s.metrics.noticeSrcSize, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.noticeSrcSize * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end noticeTime
@@ -100,7 +100,7 @@ func (s *Shell) noticeSource(c *ui.Context, name, text string) {
 	}
 	pad := [4]float32{0, s.step("u-3"), 0, s.step("u-3")}
 	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
-		ui.Text(c, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg2)
+		ui.Text(c, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).FixedLineHeight(lineBox(s.metrics.noticeSrcSize, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.noticeSrcSize * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 	})
 }
 
@@ -115,7 +115,7 @@ func (s *Shell) noticeFootText(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	ui.Text(at, text).Wrap().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end noticeFootText
@@ -128,7 +128,7 @@ func (s *Shell) noticeClearAllButton(c *ui.Context, name, command, text string, 
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).FontWeight(s.weight("weight-regular"))
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(s.weight("weight-regular")).TextColor(s.palette.Rail)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Rail)
 	})
 	return button
 }
@@ -143,7 +143,7 @@ func (s *Shell) noticeClearButton(c *ui.Context, name, command, text, item strin
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", "")))
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg3)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 	})
 	return button
 }
@@ -158,7 +158,7 @@ func (s *Shell) noticeCardAction(c *ui.Context, name, command, text, item string
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textSmall())
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textSmall()).TextColor(s.palette.Focus)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Focus)
 	})
 	return button
 }
@@ -174,7 +174,7 @@ func (s *Shell) noticeCardText(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end noticeCardText
@@ -188,7 +188,7 @@ func (s *Shell) noticeEmptyText(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end noticeEmptyText
@@ -202,7 +202,7 @@ func (s *Shell) noticeQuietLabel(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Fg2)
+	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end noticeQuietLabel
@@ -306,7 +306,7 @@ func (s *Shell) noticeGroupLabel(c *ui.Context, children func()) {
 
 // noticeCardTitle draws the title or the tab name of a card status line in one line, showing text in the color fg. It is no element.
 func (s *Shell) noticeCardTitle(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Fg)
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end noticeCardTitle
@@ -546,7 +546,7 @@ func (s *Shell) noticeCardClose(c *ui.Context, name, command, text string, param
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, text).Padding(0, 0, 0, 0).TextColor(s.palette.Muted)
+		ui.Text(c, text).Padding(0, 0, 0, 0).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 	})
 	return button
 }

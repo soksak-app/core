@@ -284,7 +284,7 @@ func (s *Shell) chromeBellCount(c *ui.Context, tone, text string) {
 	height := s.frameLength(s.metrics.noticeBadgeMin)
 	pad := [4]float32{0, s.frameLength(s.metrics.toastMorePadX), 0, s.frameLength(s.metrics.toastMorePadX)}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.frameLength(s.metrics.noticeBadgeRadius)).Background(fill).Height(height).MinWidth(s.frameLength(s.metrics.noticeBadgeMin)).Center().Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.frameLength(s.textCaption())).FixedLineHeight(height).TextColor(s.palette.Bg)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.frameLength(s.textCaption())).FixedLineHeight(height).FontWeight(s.weight("weight-regular")).LetterSpacing(s.frameLength(s.textCaption()) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Bg)
 	})
 }
 
@@ -317,7 +317,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 	button.Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
 		ui.Icon(c, s.declaredIcon(icon, "act")).Size(s.frameLength(s.metrics.actIcon), s.frameLength(s.metrics.actIcon)).TextColor(color)
-		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.frameLength(s.step("size-control"))).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.frameLength(s.step("size-control"))).FixedLineHeight(s.frameLength(s.step("line-control"))).FontWeight(s.weight("weight-regular")).LetterSpacing(s.frameLength(s.step("size-control")) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 	})
 	return button
 }
@@ -370,7 +370,7 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 	}
 	button.Background(background)
 	button.Children(func() {
-		ui.Text(c, text).Padding(0, s.frameLength(s.step("u-4")), 0, s.frameLength(s.step("u-4"))).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.frameLength(s.step("size-title"))).TextColor(s.palette.Muted)
+		ui.Text(c, text).Padding(0, s.frameLength(s.step("u-4")), 0, s.frameLength(s.step("u-4"))).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.frameLength(s.step("size-title"))).FixedLineHeight(s.frameLength(s.step("line-title"))).FontWeight(s.weight("weight-regular")).LetterSpacing(s.frameLength(s.step("size-title")) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 	})
 	return button
 }
@@ -461,7 +461,7 @@ func (s *Shell) appBackground(p *ui.Painter, rect ui.Rect) {
 // pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
 // the color muted. It is no element.
 func (s *Shell) pickerHead(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4"))).FontSize(s.frameLength(s.textCaption())).LetterSpacing(s.frameLength(s.textCaption()) * float32(s.options.Declared.ChromeNumber("section-tracking", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Padding(s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4"))).Font(s.fontToken("font")).FontSize(s.frameLength(s.textCaption())).FixedLineHeight(lineBox(s.frameLength(s.textCaption()), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.frameLength(s.textCaption()) * float32(s.options.Declared.ChromeNumber("section-tracking", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end pickerHead
@@ -476,7 +476,7 @@ func (s *Shell) pickerGroup(c *ui.Context, group, plane, bounds, label string, c
 				ui.Icon(c, svg).Size(s.frameLength(s.step("u-12")), s.frameLength(s.step("size-lead"))).TextColor(s.palette.Muted)
 			}
 		})
-		ui.Text(s.binder.Name(c, "core.picker.group-name", group), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.frameLength(s.step("size-small"))).TextColor(s.palette.Muted)
+		ui.Text(s.binder.Name(c, "core.picker.group-name", group), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.frameLength(s.step("size-small"))).FixedLineHeight(s.frameLength(s.step("line-small"))).FontWeight(s.weight("weight-regular")).LetterSpacing(s.frameLength(s.step("size-small")) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 		children()
 	})
 }
@@ -516,8 +516,8 @@ func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bound
 					ui.Icon(c, svg).Size(s.frameLength(s.step("size-lead")), s.frameLength(s.step("size-lead"))).TextColor(s.palette.Fg)
 				}
 			})
-			ui.Text(s.binder.Name(c, "core.picker.item-name", key), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.frameLength(s.textControl())).TextColor(s.palette.Fg)
-			ui.Text(c, mark).Padding(0, 0, 0, s.frameLength(s.step("u-4"))).Margin(0, 0, 0, ui.Auto).SingleLine().FontSize(s.frameLength(s.textCaption())).TextColor(s.palette.Muted)
+			ui.Text(s.binder.Name(c, "core.picker.item-name", key), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.frameLength(s.textControl())).FixedLineHeight(lineBox(s.frameLength(s.textControl()), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.frameLength(s.textControl()) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+			ui.Text(c, mark).Padding(0, 0, 0, s.frameLength(s.step("u-4"))).Margin(0, 0, 0, ui.Auto).SingleLine().Font(s.fontToken("font")).FontSize(s.frameLength(s.textCaption())).FixedLineHeight(lineBox(s.frameLength(s.textCaption()), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.frameLength(s.textCaption()) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 		})
 	})
 	return button
@@ -597,7 +597,7 @@ func (s *Shell) topLayerSheet(c *ui.Context, children func()) {
 // element name, and each nested part draws its items.
 func (s *Shell) tooltipFrame(c *ui.Context, text string, children func()) {
 	ui.Row(c).Padding(s.step("u-2"), s.step("u-4"), s.step("u-2"), s.step("u-4")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", "")))).Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textSmall()).FixedLineHeight(s.lineUp(s.textSmall(), s.metrics.lineHeightTight)).TextColor(s.palette.Fg)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(s.lineUp(s.textSmall(), s.metrics.lineHeightTight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 		children()
 	})
 }

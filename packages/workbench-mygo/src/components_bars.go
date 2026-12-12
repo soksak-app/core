@@ -81,7 +81,7 @@ func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).TextColor(color)
+	ui.Text(at, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.statusbarText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 }
 
 // generated:end statusText
@@ -99,7 +99,7 @@ func (s *Shell) statusButton(c *ui.Context, name, command, label string, params 
 		color = s.palette.Fg
 	}
 	button.Children(func() {
-		text := ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).TextColor(color)
+		text := ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.statusbarText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 		if hovered {
 			text = text.Underline()
 		}
@@ -168,7 +168,7 @@ func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bound
 				ui.Icon(c, svg).Size(s.metrics.statusbarText, s.metrics.statusbarText).TextColor(color)
 			}
 		})
-		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.statusbarText).TextColor(color)
+		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.statusbarText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 	})
 	return button
 }

@@ -33,13 +33,18 @@ export const FRAMES_STYLE = `/* generated:begin modalHead by scripts/generate-co
 
 /* generated:begin modalTitle by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
 :where(.sok-modal__title) {
+  --letter-spacing: 0em;
+  --line-base: round(up, calc(var(--size-base) * 1.45), 2px);
   --size-base: round(nearest, calc(var(--size) * 1), 0.5px);
   --weight-strong: 600;
 }
 
 .sok-modal__title {
+  font-family: var(--font);
   font-size: var(--size-base);
   font-weight: var(--weight-strong);
+  line-height: var(--line-base);
+  letter-spacing: var(--letter-spacing);
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -51,11 +56,18 @@ export const FRAMES_STYLE = `/* generated:begin modalHead by scripts/generate-co
 
 /* generated:begin modalWaiting by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
 :where(.sok-modal__waiting) {
+  --letter-spacing: 0em;
+  --line-height: 1.45;
   --set-text-sm: 12px;
+  --weight-regular: 400;
 }
 
 .sok-modal__waiting {
+  font-family: var(--font);
   font-size: var(--set-text-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   flex: none;
   white-space: nowrap;
   color: var(--muted);
@@ -85,12 +97,19 @@ export const FRAMES_STYLE = `/* generated:begin modalHead by scripts/generate-co
 
 /* generated:begin modalPlacesCaption by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
 :where(.sok-modal__caption) {
+  --letter-spacing: 0em;
+  --line-height: 1.45;
   --set-text-sm: 12px;
   --u-2: 4px;
+  --weight-regular: 400;
 }
 
 .sok-modal__caption {
+  font-family: var(--font);
   font-size: var(--set-text-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   flex: none;
   white-space: nowrap;
   padding: 0 var(--u-2) 0 0;
@@ -176,13 +195,18 @@ export const FRAMES_STYLE = `/* generated:begin modalHead by scripts/generate-co
 
 /* generated:begin layerChipTitle by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
 :where(.sok-layer__title) {
+  --letter-spacing: 0em;
+  --line-height: 1.45;
   --set-text-xs: 11px;
   --weight-strong: 600;
 }
 
 .sok-layer__title {
+  font-family: var(--font);
   font-size: var(--set-text-xs);
   font-weight: var(--weight-strong);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

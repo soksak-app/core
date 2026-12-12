@@ -40,6 +40,51 @@ const CHROME_METRICS = JSON.parse(readFileSync(join(ROOT, "packages/workbench/wo
 const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
+
+/** The keys of a look that name the typography of a text, which a text takes from the part that holds it where it names none. */
+const TYPE_KEYS = Object.freeze(["font", "fontToken", "mono", "size", "scale", "weight", "line", "tracking"]);
+/** The typography keys of a look, so the look of a holder hands a text only its typography. */
+export const typeOf = (look) => Object.fromEntries(TYPE_KEYS.filter((key) => look?.[key] !== undefined).map((key) => [key, look[key]]));
+
+/**
+ * The typography of a text of look (F1987-73, docs/spec/host-parity.md#components-from-one-spec): its font family, size, weight, line
+ * and letter spacing, each from the look, else from the body of the page, so no target fills a gap with its own default. The family is
+ * the chrome font font, the theme token fontToken or the mono font {mono: true}, else the font theme token font of the font setting;
+ * the size is the size or the scale of the look, else the size setting size; the weight is weight-regular; the line of a text step
+ * size-<text> is the line step line-<text> of the scale, and of another size the chrome ratio line-height of the body; the tracking is
+ * the chrome tracking letter-spacing of the body.
+ */
+export function textTypography(look = {}) {
+  const family = look.mono === true ? { mono: true } : look.font !== undefined ? { font: look.font } : { fontToken: look.fontToken ?? "font" };
+  const size = look.size ?? look.scale ?? "size";
+  const step = typeof size === "string" && /^size-/.test(size) && STEPS.has(`line-${size.slice("size-".length)}`) ? `line-${size.slice("size-".length)}` : undefined;
+  return { family, size, weight: look.weight ?? "weight-regular", line: look.line ?? step ?? "line-height", tracking: look.tracking ?? "letter-spacing" };
+}
+
+/**
+ * The look of a text part with its whole typography (textTypography) written into it, which each writer draws, so no target falls back
+ * to its own default. A key that a state or a modifier of the holder sets stays open, so the text takes it from the holder, and a box of a
+ * height keeps its height as its line.
+ */
+function typedLook(look = {}, held = []) {
+  const resolved = textTypography(look);
+  const out = { ...look };
+  const open = (...keys) => keys.every((key) => look[key] === undefined && !held.includes(key));
+  if (open("font", "fontToken", "mono")) out.fontToken = resolved.family.fontToken;
+  if (open("size", "scale")) out.size = resolved.size;
+  if (open("weight")) out.weight = resolved.weight;
+  if (open("line") && !(isBox(look) && look.height !== undefined)) out.line = resolved.line;
+  if (open("tracking")) out.tracking = resolved.tracking;
+  return out;
+}
+
+/** The typography keys that a state or a modifier of a component sets on its holder, which a text child takes from the holder. */
+const heldTypeKeys = (component) => [...(component.states ?? []), ...(component.modifiers ?? [])]
+  .flatMap((each) => Object.keys(each.look ?? {})).filter((key) => TYPE_KEYS.includes(key));
+/** The typography keys that a target inherits from the holder of a part: the font inherits the family keys. */
+const inheritedTypeKeys = (component, target) => ((component.targets?.[target]?.inherits ?? []).includes("font") ? ["font", "fontToken", "mono"] : []);
+/** The typography of a holder that a text child of look draws: the holder keys under its own, without the keys that the holder changes. */
+const childTypeLook = (holder, look, held) => typedLook({ ...Object.fromEntries(Object.entries(holder ?? {}).filter(([key]) => !held.includes(key))), ...look }, held);
 // The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values,
 // F1987-61.04): half-gap is half the gap setting, half the border width at the seam; gutter is the whole gap between two cards, twice the
 // half gap; and bw-back is the border width back, a negative margin by which a card stands over the line of the card before it. app.css
@@ -11099,8 +11144,11 @@ const pageFocus = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) s
  * The rules of a list of nested parts under the selector of their holder: each child draws in its own look, a text or an icon in its color,
  * else that of the button, or fg in a row, which has no color (F1987-18.00); a nested row lays its own list by its look.
  */
-function pageChildRules(component, list, selector, row) {
+function pageChildRules(component, list, selector, row, holder = row ? typeOf(component.look.text) : typeOf(component.look)) {
   const rules = [];
+  // A text child draws the whole typography of its holder and its own look, so the page fills no gap with the default of the browser
+  // (F1987-73); a key that a state or a modifier of the holder sets stays open, so the text takes it from the holder.
+  const held = heldTypeKeys(component);
   // A child in the color of the tone inherits it from the part, whose rule of each value of the tone sets it (F1987-30.06).
   const toned = (value) => component.params.some((item) => item.name === value && item.kind === "tone");
   const tint = (value) => (toned(value) ? null : pageColor(component, value) ?? (row ? "var(--fg)" : null));
@@ -11115,7 +11163,8 @@ function pageChildRules(component, list, selector, row) {
         ...(look.justify === undefined ? [] : [`justify-content:${JUSTIFIES[look.justify].page}`]),
         ...pageGaps(look), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
         ...(look.grow === true ? ["flex:1 1 0", "min-width:0", "min-height:0"] : []), ...(look.wrap === true ? ["flex-wrap:wrap"] : [])];
-      rules.push(`.${childClass(component, child)}{${out.join(";")}}`, ...pageChildRules(component, child.children, `.${childClass(component, child)}`, true));
+      rules.push(`.${childClass(component, child)}{${out.join(";")}}`, ...pageChildRules(component, child.children, `.${childClass(component, child)}`, true,
+        { ...holder, ...typeOf(look.text) }));
       continue;
     }
     // An icon child is the svg of the button at the size of its look, which keeps its size in the row.
@@ -11152,7 +11201,8 @@ function pageChildRules(component, list, selector, row) {
         + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round${tone === null ? "" : `;color:${tone}`}}`);
       continue;
     }
-    const own = [...pageDeclarations(component, child.look), ...(tint(child.look.color) === null ? [] : [`color:${tint(child.look.color)}`]),
+    const childLook = child.kind === "text" ? childTypeLook(holder, child.look, held) : child.look;
+    const own = [...pageDeclarations(component, childLook), ...(tint(child.look.color) === null ? [] : [`color:${tint(child.look.color)}`]),
       ...(child.place === "end" ? ["margin-inline-start:auto"] : [])];
     if (own.length > 0) rules.push(`.${childClass(component, child)}{${own.join(";")}}`);
   }
@@ -11168,7 +11218,8 @@ function pageTextRules(component) {
   const row = children === undefined ? [] : [...(component.look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:flex", ...(component.look.direction === "column" ? ["flex-direction:column"] : []), "align-items:center", ...(component.look.fixed === true ? ["flex:0 0 auto"] : []),
     ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`]),
     ...(component.look.after === undefined ? [] : [`margin:0 0 ${pageLength(component.look.after)}`])];
-  const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
+  // A text or a button draws its whole typography (F1987-73), and so does each of its text children.
+  const declarations = [...row, ...pageDeclarations(component, typedLook(lookOf(component, "page"), heldTypeKeys(component))), ...pageBox(component, component.look)];
   // The browser gives h<level> and p a margin, and mygo and gpuikit draw no space around a text, so a heading and a paragraph take none.
   if ((["heading", "paragraph"].includes(component.role) || component.targets.page.tag === "pre") && component.look.margin === undefined) declarations.push("margin:0");
   // A fixed text keeps its own size in its holder (F1987-70.13).
@@ -11400,8 +11451,11 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (font !== undefined) chain += `.Font(${font})`;
   else if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   else if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
+  else if (look.fontToken !== undefined) chain += `.Font(s.fontToken(${JSON.stringify(look.fontToken)}))`;
+  // The size setting is the body text size of the shell, which goLength gives (F1987-70.13).
+  const sizeOf = length;
   // A modifier of the size gives the text size in the variable size, and the line follows it.
-  if (look.size !== undefined) chain += `.FontSize(${size ?? length(look.size)})`;
+  if (look.size !== undefined) chain += `.FontSize(${size ?? sizeOf(look.size)})`;
   // A modifier of the size gives the size of a scale look in the variable size too (F1987-9.23).
   if (look.scale !== undefined) chain += `.FontSize(${size ?? scaled(goScale(look.scale))})`;
   // The line of a box of a height is the height, which the method holds in height (F1987-6.23).
@@ -11409,7 +11463,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${length(look.line)})`;
   else if (look.line !== undefined) {
     // The line of a scale multiplies the text size of the shell at that step.
-    const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : length(look.size));
+    const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : sizeOf(look.size));
     // A chrome line other than line-height is a line of whole points (the caption line of the design), rounded up (lineUp).
     // A chrome line at a scale step rounds up (lineUp), as the caption of a section takes it; a line at a fixed size is the line box of the
     // page, its whole points rounded down (lineBox, F1987-58.06).
@@ -11419,7 +11473,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
   // The tracking is its em share of the text size, as CSS letter-spacing of an em length.
   if (look.tracking !== undefined) {
-    const base = size ?? (look.scale !== undefined ? scaled(`s.text${goName(scaleStep(look.scale), true)}()`) : length(look.size));
+    // The base is the text size that FontSize draws: a text step of the shell, or the chrome metric at the base size (goScale).
+    const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : sizeOf(look.size));
     chain += `.LetterSpacing(${base} * float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.tracking)}, "em")))`;
   }
   return chain;
@@ -12388,8 +12443,8 @@ function goRow(component) {
   const items = list === undefined ? (head === undefined ? children : `func() {\n\t\t${head}()\n\t\t${children}()\n\t}`)
     : look.wrap?.basis !== undefined ? `func() {\n\t\tbasis := ${length(look.wrap.basis)}\n${list.flatMap((child) => (child.kind === "slot"
       ? [`\t\tfor _, item := range ${child.children} {`, `\t\t\t${basisBox}.Children(item)`, "\t\t}"]
-      : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item }), "\t\t})"])).join("\n")}\n\t}`
-    : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item })).join("\n")}\n\t}`;
+      : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item, holder: typeOf(look.text) }), "\t\t})"])).join("\n")}\n\t}`
+    : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item, holder: typeOf(look.text) })).join("\n")}\n\t}`;
   if (pressedRow || into !== undefined || framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || grouped || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
   else if (scrollX) chain = `${end}${scroller}.Children(func() {\n\t\t${chain}.FillHeight().Children(${items})\n\t})`;
@@ -12480,7 +12535,7 @@ function goChildLines(component, child, indent, context) {
       + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.justify === undefined ? "" : `.Justify(${JUSTIFIES[look.justify].mygo})`}`
       + `${look.gap === undefined ? "" : goGapChain(look, length)}${role}`;
     const base = child.look ?? {};
-    const inner = child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context));
+    const inner = child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, { ...context, holder: { ...context.holder, ...typeOf(child.look?.text) } }));
     // A nested row that a breakpoint of its row changes is made in the look of the range that the width of the row is in, its own look
     // under the look of the range: an item that is fixed takes no growth, and a width replaces its width (F1987-31.09).
     const ranges = breakpointRanges(component.look ?? {});
@@ -12497,7 +12552,7 @@ function goChildLines(component, child, indent, context) {
     return [`${indent}var ${local} ui.Element`, `${indent}${branches.join(" else ")} else {\n${indent}\t${local} = ${made(undefined)}\n${indent}}`, `${indent}${local}.Children(func() {`, ...inner, `${indent}})`];
   }
   const textOf = (text) => `ui.Text(${goChildAt(child, item)}, ${text})`
-    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, child.look.weight === undefined ? weightValue : undefined, context.sized, undefined, framed)}`
+    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, childTypeLook(context.holder, child.look, heldTypeKeys(component)), child.look.weight === undefined ? weightValue : undefined, context.sized, undefined, framed)}`
     + `.TextColor(${tint(child.look.color)})`;
   // A text while vertical draws one character per line, as the label of a left or right edge does (F1987-42.20).
   if (context.vertical !== undefined) return [`${indent}if ${context.vertical} {`, `${indent}\tfor _, r := range ${child.text} {`, `${indent}\t\t${textOf("string(r)")}`, `${indent}\t}`,
@@ -12804,7 +12859,7 @@ function goTextMethod(component) {
   // The svg child of a button is as wide as the slot of a modifier, and a named one is labelled by the text of the button.
   // A modifier that writes vertical is chosen by its condition, which the variable vertical holds in the Go method (F1987-42.20).
   const writing = overs.some((each) => each.state === undefined && each.look.writing !== undefined);
-  const context = { colorValue, weightValue, framed, item, sized: sized ? sizeName : undefined, svgWidth: slotted.length > 0 ? "slot" : undefined, svgLabel: text.name,
+  const context = { colorValue, weightValue, framed, item, holder: typeOf(look), sized: sized ? sizeName : undefined, svgWidth: slotted.length > 0 ? "slot" : undefined, svgLabel: text.name,
     vertical: writing ? "vertical" : undefined };
   const iconLine = (child, indent = "\t\t") => goChildLines(component, child, indent, context)[0];
   // A named child is drawn under its element name, bound apart by the item of the button (F1987-6.35).
@@ -12835,7 +12890,7 @@ function goTextMethod(component) {
   const shown = look.breaks === "keep" ? `keptLines(${text.name})` : look.breaks === "path" ? `pathBreaks(${text.name})` : text.name;
   // A path drawn with its break marks is named by the path itself, so the element tree reads the text that was given (F1987-25.51).
   const pathLabel = look.breaks === "path" ? `.Label(${text.name})` : "";
-  const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${pathLabel}${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, textLook, weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${pathLabel}${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, typedLook(textLook, heldTypeKeys(component)), weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
     // (F1987-6.26).
@@ -13066,7 +13121,9 @@ function goTextMethod(component) {
       const box = `ui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)})${fill}${edge}${sized}${tip}${goSelf(look)}${grouped}`;
       // A text of children lays them in a row of the box at the center across, with the gap of the look, as a button of children does
       // (F1987-30.06).
-      if (childrenOf(component) !== undefined) lines.push(`\t${box}.Row().AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}.Children(func() {`, ...bodyLinesPlain(), "\t})");
+      // The box of a text of children states the typography of the part, which its texts take where they name none (F1987-73).
+      const typed = goText(component, typeOf(typedLook(look, heldTypeKeys(component))), weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed);
+      if (childrenOf(component) !== undefined) lines.push(`\t${box}${typed}.Row().AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}.Children(func() {`, ...bodyLinesPlain(), "\t})");
       else if (aligned.length === 0) lines.push(`\t${box}.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
       else lines.push(`\tbox := ${box}`, ...alignLines("box"), "\tbox.Children(func() {", `\t\t${textLine("c")}`, "\t})");
     }
@@ -13364,12 +13421,16 @@ function rustLook(component, look, indent) {
   // A look of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step (F1987-6.23).
   const metric = (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`);
   // The line of a scale multiplies the text of the frame look at that scale.
-  const size = look.scale !== undefined ? `self.look.text(${JSON.stringify(look.scale)})` : rustLength(look.size, metric);
+  // The size setting is the text size of the look (rustLength), at the frame factor on a part of the frame.
+  const size = look.scale !== undefined ? `self.look.text(${JSON.stringify(look.scale)})`
+    : isSizeSetting(look.size) && look.frame === true ? "px(self.look.size * self.look.frame)" : rustLength(look.size, metric);
+  // The tracking and the line are shares of the size, so a look whose size a modifier holds leaves them to its text.
+  const sized = look.size !== undefined || look.scale !== undefined;
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(${size})`);
   // The tracking is its em share of the text size; Styled::letter_spacing is of the gpui-pre fork of F2115.
   // rustfmt keeps the call on its line within 100 columns, else puts the product on a line of its own, else breaks it before the *.
-  if (look.tracking !== undefined) {
+  if (look.tracking !== undefined && sized) {
     const share = `declarations().unit(${JSON.stringify(look.tracking)}, "em")`;
     const one = `.letter_spacing(${size} * ${share})`;
     const inner = `    ${size} * ${share},`;
@@ -13377,7 +13438,7 @@ function rustLook(component, look, indent) {
       : indent.length + inner.length <= 100 ? `.letter_spacing(\n${inner}\n)` : `.letter_spacing(\n    ${size}\n        * ${share},\n)`);
   }
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
-  else if (look.line !== undefined) {
+  else if (look.line !== undefined && sized) {
     // A chrome number of the line is that number times the size (line_of); the line-height of the page is line(), the tight line its number.
     // A chrome line at a scale step is the loose line of that step, rounded up to whole points as the caption of a section takes it
     // (docs/spec/host-parity.md#the-scale); a line at a fixed size is the line box of the page, its whole points rounded down
@@ -13390,6 +13451,8 @@ function rustLook(component, look, indent) {
   }
   // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
+  // A font theme token is the font stack that the settings give it (F1987-73).
+  else if (look.font === undefined && look.fontToken !== undefined) calls.push(`.stack_font(&self.look.palette.font_token(${JSON.stringify(look.fontToken)}))`);
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
   calls.push(...rustStructure(look, metric, paramsOf(component, "depth")[0]?.name), ...rustSelf(look));
   // The box of the text: its height, which is the line of its text too, the center of a box of align center, the radius and the fill on
@@ -15296,13 +15359,13 @@ function rustChain(head, calls, indent) {
  * The calls of a text child in gpuikit, shared by a button and a row (F1987-18.00): its place at the end, its own look and its text; a
  * text of a row takes fg when it names no color, as a row has none.
  */
-const rustTextCalls = (component, child, fill) => {
+const rustTextCalls = (component, child, fill, holder = {}) => {
   // A text while a modifier writes vertical draws one character per line, and the plain text otherwise (F1987-42.20).
   const writing = overLooks(component).filter((each) => each.state === undefined && each.look.writing !== undefined);
   const text = writing.length === 0 ? [`.child(self.${child.text}.clone())`]
     : [...writing.map((each) => `.when(${each.rust}, |text| text.children(self.${child.text}.chars().map(|c| div().child(c.to_string()))))`),
       `.when(!(${writing.map((each) => each.rust).join(" || ")}), |text| text.child(self.${child.text}.clone()))`];
-  return [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""),
+  return [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, childTypeLook(holder, child.look, heldTypeKeys(component)), ""),
     ...(fill !== undefined && child.look.color === undefined ? [`.text_color(${fill})`] : []), ...text];
 };
 
@@ -15313,7 +15376,7 @@ const rustTextCalls = (component, child, fill) => {
  * is bound by its name through the binder of the row; a nested row of a role is accessible of an id of its own, its name or its key under
  * the id of the row, with its role and its label, as a named row is (F1987-18.04).
  */
-function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) {
+function rustRowChild(component, child, indent, rowLength, tail = [], ids = [], holder = typeOf(component.look?.text)) {
   const fill = rustColor(component, "fg");
   // A named part of a row of no element name and an item is keyed by the item, as mygo binds it Exposed{Name, Item} (F1987-27.68).
   const keyed = component.element === null ? paramsOf(component, "item")[0] : undefined;
@@ -15353,7 +15416,7 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
       ...rustBreakpointWhens(component.look ?? {}, rowLength, child.key)];
     const named = child.name !== undefined;
     const inner = indent + (named ? 4 : 0);
-    const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner + 4, rowLength, ids));
+    const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner + 4, rowLength, ids, { ...holder, ...typeOf(look.text) }));
     const body = [...calls, ...items].flatMap((call) => call.split("\n"));
     let expr;
     let lead = "    ";
@@ -15381,13 +15444,13 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
   }
   // A text of a row records the text that it shows for the text queries of the tests, as a text part does (gpui-base TestTextExt); a button
   // records its text in its render, so only the row adds it (F1987-58.09).
-  const calls = [...rustTextCalls(component, child, fill), `.test_text(self.${child.text}.clone())`];
+  const calls = [...rustTextCalls(component, child, fill, holder), `.test_text(self.${child.text}.clone())`];
   if (child.name !== undefined) return bound(["div()", ...calls.map((call) => `    ${call}`)], [`.text(self.${child.text}.clone())`, ...tail]);
   return rustChain("div()", [...calls, ...tail], indent + 7);
 }
 
 /** The call that adds a nested part to its row in gpuikit: .children of the parts of a slot, else .child of its expression. */
-function rustRowChildCall(component, child, indent, rowLength, ids = []) {
+function rustRowChildCall(component, child, indent, rowLength, ids = [], holder = typeOf(component.look?.text)) {
   // A slot of a key draws the parts of the caller in a holder of the key, which each range of the breakpoints changes (F1987-71.49); an
   // item that is fixed drops the growth of the slot in its range, basis and all, as the page sets flex 0 0 auto.
   if (child.kind === "slot" && child.key !== undefined) {
@@ -15399,7 +15462,7 @@ function rustRowChildCall(component, child, indent, rowLength, ids = []) {
     return [".child(", "    div()", ...calls.map((call) => `        ${call}`), ")"];
   }
   if (child.kind === "slot") return [`.children(self.${rustSnake(child.children)})`];
-  const expr = rustRowChild(component, child, indent + 4, rowLength, [], ids);
+  const expr = rustRowChild(component, child, indent + 4, rowLength, [], ids, holder);
   if (expr.length === 1 && indent + `.child(${expr[0]})`.length <= 100) return [`.child(${expr[0]})`];
   return [".child(", ...expr.map((line, at) => `    ${line}${at === expr.length - 1 ? "," : ""}`), ")"];
 }
@@ -16819,7 +16882,8 @@ function rustTextComponent(component) {
     // A part whose hover colors an icon child is the group of that hover.
     if (hoverColor !== undefined && childrenOf(component).some((child) => child.kind === "icon")) lines.push(`            .group(${JSON.stringify(component.name)})`);
   }
-  lines.push(...rustLook(component, look, "            "));
+  // A text or a button draws its whole typography (F1987-73); a key that the target inherits stays open, as a held key does.
+  lines.push(...rustLook(component, typedLook(look, [...heldTypeKeys(component), ...inheritedTypeKeys(component, "gpuikit")]), "            "));
   // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   // A part of a height, a width or a square box of a modifier centers its label in the box, as a button of the page does; a button of
   // children is already a flex row centered across.
@@ -17035,7 +17099,7 @@ function rustTextComponent(component) {
         else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
         return;
       }
-      const calls = rustTextCalls(component, child, undefined).map((call) => (sizeVariable && call.startsWith(".text_size(") ? ".text_size(text_size)" : call));
+      const calls = rustTextCalls(component, child, undefined, typeOf(look)).map((call) => (sizeVariable && call.startsWith(".text_size(") ? ".text_size(text_size)" : call));
       const textAs = textAsFlag(component);
       if (textAs !== undefined && child.kind === "text" && child.name === undefined) {
         const inner = `div()${calls.join("")}`;

@@ -8,6 +8,7 @@ use gpui_kit::{
 };
 
 use crate::components::{FrameLook, Look, StackFont, ui_font};
+use crate::declarations::declarations;
 
 /// ProjectTabs is the place of the project tabs around the work: the width of the column at the left and at the right, and the height
 /// of the row at the bottom, each 0 where no project tabs stand.
@@ -192,7 +193,10 @@ impl WorkPlaceholderLine {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
             .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .mb(px(self.look.size))
             .child(self.text)
@@ -323,7 +327,10 @@ impl WorkEmptyLine {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
             .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .pr(self.look.step("u-6"))
             .pl(self.look.step("u-6"))

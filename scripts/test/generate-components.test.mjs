@@ -202,6 +202,8 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
   const go = files["packages/workbench-mygo/src/components_bars.go"];
   const mono = 's.options.Declared.ChromeValue("ui-mono-font")';
   const line = "lineBox(s.metrics.statusbarText, s.metrics.lineHeight)";
+  // Each text writes its whole typography, the regular weight and the body tracking too (F1987-73).
+  const typed = 'FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.statusbarText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em")))';
   // The statements of the hand-written components of components_bars.go before F1988, with settingsMono() and statusLine() written
   // out as the two helpers returned them; the button states the size of its label on the element that it presses, which the element
   // tree reads (F1987-6.4), and draws the focus of a part (docs/spec/cases/part-focus.json).
@@ -211,7 +213,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
+	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).${typed}.TextColor(color)
 }`,
     statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
@@ -221,7 +223,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 		color = s.palette.Fg
 	}
 	button.Children(func() {
-		text := ui.Text(c, label).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
+		text := ui.Text(c, label).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).${typed}.TextColor(color)
 		if hovered {
 			text = text.Underline()
 		}
@@ -252,7 +254,9 @@ test("the gpuikit writer draws StatusText and StatusButton with the style chains
   };
   // The hand-written components of components_bars.rs before F1989, with status_line(&self.look) written out as the helper returned it;
   // the button keeps a focus handle and draws the focus of a part (docs/spec/cases/part-focus.json).
-  const hand = `#[derive(IntoElement)]
+  // The text draws the declared font ui-mono-font, whose stack_font is the trait StackFont of components.rs (F1987-73).
+  const hand = `use crate::components::StackFont as _;
+#[derive(IntoElement)]
 pub struct StatusText {
     named: Option<(Rc<Binder>, SharedString)>,
     text: SharedString,
@@ -287,10 +291,13 @@ impl StatusText {
 impl StatusText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
+            .letter_spacing(declarations().length("statusbar-text") * declarations().unit("letter-spacing", "em"))
             .line_height(self.look.line(declarations().length("statusbar-text")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.color)
             .child(self.text.clone());
         match self.named {
@@ -373,10 +380,13 @@ impl StatusButton {
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
+            .letter_spacing(declarations().length("statusbar-text") * declarations().unit("letter-spacing", "em"))
             .line_height(self.look.line(declarations().length("statusbar-text")))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.color)
             .hover(move |style| style.text_color(fg).underline())
             .focus_visible(move |style| style.shadow(ring))
@@ -675,19 +685,25 @@ test("the mygo writer draws the notice pieces with the builder chains of the han
 ${statements}
 }`;
   const mono = '.Font(s.fontStack("mono-system"))';
+  // Each piece writes its whole typography (F1987-73): the font token font where it names no font, the line box of the body line
+  // height at its size, its weight or the regular weight, and the body tracking.
+  const font = '.Font(s.fontToken("font"))';
+  const typed = (size, weight = 's.weight("weight-regular")') => `.FontSize(${size}).FixedLineHeight(lineBox(${size}, s.metrics.lineHeight)).FontWeight(${weight})`
+    + `.LetterSpacing(${size} * float32(s.options.Declared.ChromeNumber("letter-spacing", "em")))`;
+  const title = 'int(s.options.Declared.ChromeNumber("notice-title-weight", ""))';
   const hand = {
-    noticeHeading: "\tui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(int(s.options.Declared.ChromeNumber(\"notice-title-weight\", \"\"))).TextColor(s.palette.Fg)",
-    noticeGroupName: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber(\"notice-title-weight\", \"\"))).TextColor(s.palette.Fg3)",
-    noticeEntryTitle: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(s.weight(\"weight-strong\")).TextColor(s.palette.Fg)",
-    noticeEntryText: `\tui.Text(at, text).Margin(float32(s.options.Declared.ChromeNumber("notice-meta-top", "px")), 0, 0, 0).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)`,
-    noticeTime: `\tui.Text(at, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)`,
+    noticeHeading: `\tui.Text(at, text).SingleLine()${font}${typed("s.metrics.noticeTitleSize", title)}.TextColor(s.palette.Fg)`,
+    noticeGroupName: `\tui.Text(at, text).SingleLine()${font}${typed("s.textCaption()", title)}.TextColor(s.palette.Fg3)`,
+    noticeEntryTitle: `\tui.Text(at, text).Wrap()${font}${typed("s.textSmall()", 's.weight("weight-strong")')}.TextColor(s.palette.Fg)`,
+    noticeEntryText: `\tui.Text(at, text).Margin(float32(s.options.Declared.ChromeNumber("notice-meta-top", "px")), 0, 0, 0).Wrap()${font}${typed("s.textSmall()")}.TextColor(s.palette.Fg2)`,
+    noticeTime: `\tui.Text(at, text).SingleLine()${mono}${typed("s.metrics.noticeSrcSize")}.TextColor(s.palette.Fg3)`,
     noticeSource: `\tpad := [4]float32{0, s.step("u-3"), 0, s.step("u-3")}
 	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
-		ui.Text(c, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg2)
+		ui.Text(c, text).SingleLine()${mono}${typed("s.metrics.noticeSrcSize")}.TextColor(s.palette.Fg2)
 	})`,
-    noticeFootText: "\tui.Text(at, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)",
-    noticeEmptyText: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)",
-    noticeQuietLabel: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Fg2)",
+    noticeFootText: `\tui.Text(at, text).Wrap()${font}${typed("s.textCaption()")}.TextColor(s.palette.Muted)`,
+    noticeEmptyText: `\tui.Text(at, text).SingleLine()${font}${typed("s.textCaption()")}.TextColor(s.palette.Muted)`,
+    noticeQuietLabel: `\tui.Text(at, text).SingleLine()${font}${typed("s.textCaption()")}.TextColor(s.palette.Fg2)`,
   };
   for (const [name, statements] of Object.entries(hand)) {
     const block = blockOf("packages/workbench-mygo/src/components_notice.go", name);
@@ -749,23 +765,29 @@ impl RenderOnce for ${type} {
     }
 }`;
   const line = [".flex_none()", ".whitespace_nowrap()"];
-  const caption = '.text_size(self.look.text("text-caption-at-base"))';
-  const small = '.text_size(self.look.text("text-small-at-base"))';
-  const src = '.text_size(declarations().length("notice-src-size"))';
   const mono = '.stack_font(&FontStack::declared(declarations().font_stack("mono-system")))';
+  const font = '.stack_font(&self.look.palette.font_token("font"))';
   const color = (token) => `.text_color(self.look.palette.${token})`;
+  // Each piece writes its whole typography (F1987-73): its size, the body tracking, the line of the body line height at its size, its
+  // weight or the regular weight, and the font token font where it names no font.
+  const typed = (size, family, weight = '.font_weight(self.look.weight("weight-regular"))') => [`.text_size(${size})`,
+    `.letter_spacing(${size} * declarations().unit("letter-spacing", "em"))`, `.line_height(self.look.line(${size}))`, weight, family];
+  const caption = 'self.look.text("text-caption-at-base")';
+  const small = 'self.look.text("text-small-at-base")';
+  const src = 'declarations().length("notice-src-size")';
+  const title = '.font_weight(FontWeight(declarations().number("notice-title-weight")))';
   const hand = {
-    noticeHeading: ["NoticeHeading", "", [...line, '.text_size(declarations().length("notice-title-size"))', '.font_weight(FontWeight(declarations().number("notice-title-weight")))', color("fg")]],
-    noticeGroupName: ["NoticeGroupName", "", [...line, caption, '.font_weight(FontWeight(declarations().number("notice-title-weight")))', color("fg3")]],
-    noticeEntryTitle: ["NoticeEntryTitle", "", [small, '.font_weight(self.look.weight("weight-strong"))', color("fg")]],
-    noticeEntryText: ["NoticeEntryText", "", [small, color("fg2"), '.mt(declarations().length("notice-meta-top"))']],
-    noticeTime: ["NoticeTime", "", [...line, src, mono, color("fg3")]],
+    noticeHeading: ["NoticeHeading", "", [...line, ...typed('declarations().length("notice-title-size")', font, title), color("fg")]],
+    noticeGroupName: ["NoticeGroupName", "", [...line, ...typed(caption, font, title), color("fg3")]],
+    noticeEntryTitle: ["NoticeEntryTitle", "", [...typed(small, font, '.font_weight(self.look.weight("weight-strong"))'), color("fg")]],
+    noticeEntryText: ["NoticeEntryText", "", [...typed(small, font), color("fg2"), '.mt(declarations().length("notice-meta-top"))']],
+    noticeTime: ["NoticeTime", "", [...line, ...typed(src, mono), color("fg3")]],
     noticeSource: ["NoticeSource", "",
-      [...line, src, mono, color("fg2"), '.pr(self.look.step("u-3"))', '.pl(self.look.step("u-3"))', '.rounded(declarations().length("notice-radius-xs"))',
+      [...line, ...typed(src, mono), color("fg2"), '.pr(self.look.step("u-3"))', '.pl(self.look.step("u-3"))', '.rounded(declarations().length("notice-radius-xs"))',
         ".bg(self.look.palette.bg4)"]],
-    noticeFootText: ["NoticeFootText", "", [caption, color("muted")]],
-    noticeEmptyText: ["NoticeEmptyText", "", [...line, caption, color("muted")]],
-    noticeQuietLabel: ["NoticeQuietLabel", "", [...line, caption, color("fg2")]],
+    noticeFootText: ["NoticeFootText", "", [...typed(caption, font), color("muted")]],
+    noticeEmptyText: ["NoticeEmptyText", "", [...line, ...typed(caption, font), color("muted")]],
+    noticeQuietLabel: ["NoticeQuietLabel", "", [...line, ...typed(caption, font), color("fg2")]],
   };
   for (const [name, [type, render, calls]] of Object.entries(hand)) {
     // A block imports the traits of its methods as _ at its head (rustNamedUses), which the hand chain does not compare.
@@ -1043,8 +1065,13 @@ test("settingsPluginOperation and settingsSetRowsCard are complete generated com
   assert.match(operationCss, /overflow-wrap:anywhere/);
   assert.match(operationCss, /color:var\(--muted\)/);
   assert.match(writerOf("page")(operation), /textContent = text/);
-  assert.match(writerOf("mygo")(operation), /FontSize\(s\.metrics\.setTextHelp\)\.TextColor\(s\.palette\.Muted\)/);
-  assert.match(rustTokens(writerOf("gpuikit")(operation)), /\.text_size\(declarations\(\)\.length\("set-text-help"\)\)\.text_color\(self\.look\.palette\.muted\)/);
+  // The text writes its line, weight and tracking after its size, its whole typography (F1987-73).
+  assert.match(writerOf("mygo")(operation), /FontSize\(s\.metrics\.setTextHelp\)\.FixedLineHeight\(lineBox\(s\.metrics\.setTextHelp, s\.metrics\.lineHeight\)\)\.FontWeight\(s\.weight\("weight-regular"\)\)\.LetterSpacing\(s\.metrics\.setTextHelp \* float32\(s\.options\.Declared\.ChromeNumber\("letter-spacing", "em"\)\)\)\.TextColor\(s\.palette\.Muted\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(operation)), new RegExp([
+    '.text_size(declarations().length("set-text-help"))', '.letter_spacing(declarations().length("set-text-help")*declarations().unit("letter-spacing","em"))',
+    '.line_height(self.look.line(declarations().length("set-text-help")))', '.font_weight(self.look.weight("weight-regular"))',
+    '.stack_font(&self.look.palette.font_token("font"))', ".text_color(self.look.palette.muted)",
+  ].join("").replace(/[.*()&]/g, "\\$&")));
 
   const rowsCard = repositorySpec().find((component) => component.name === "settingsSetRowsCard");
   const rowsCss = writerOf("page", 1)(rowsCard);
@@ -1301,6 +1328,10 @@ test("the gpuikit writer reads the chrome metrics of a row of the look frame fro
 /** A text of no element name, as the head of a menu: it shows its text and records no element. */
 const bareText = (look = { scale: "text-caption-at-base", color: "muted" }) => ({ ...noticeLike(look, { class: "sample-note" }), name: "sampleNote",
   element: null, params: [{ name: "text", kind: "text" }] });
+// The whole typography that a text of the caption scale writes in mygo where its look names only the scale (F1987-73): the font token
+// font, the line box of the body line height, the regular weight and the body tracking.
+const CAPTION_TYPED = '.Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular"))'
+  + '.LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em")))';
 
 test("a text may have no element name, and the page factory then creates the text without data-expose", async () => {
   const [text] = readSpec({ components: [bareText()] }, DECLARATION);
@@ -1312,13 +1343,15 @@ test("a text may have no element name, and the page factory then creates the tex
 test("the mygo writer draws a text of no element name as a ui.Text of the context", () => {
   const [text] = readSpec({ components: [bareText()] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(text)), goStatements(`func (s *Shell) sampleNote(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	ui.Text(c, text)${CAPTION_TYPED}.TextColor(s.palette.Muted)
 }`));
 });
 
 test("the gpuikit writer draws a text of no element name as a div of its look, with no binder, no name and no Bound", () => {
   const [text] = readSpec({ components: [bareText()] }, DECLARATION);
-  assert.equal(rustTokens(writerOf("gpuikit")(text)), rustTokens(`#[derive(IntoElement)]
+  // The text draws the font token font, whose stack_font is the trait StackFont of components.rs (F1987-73).
+  assert.equal(rustTokens(writerOf("gpuikit")(text)), rustTokens(`use crate::components::StackFont as _;
+#[derive(IntoElement)]
 pub struct SampleNote {
     text: SharedString,
     look: FrameLook,
@@ -1337,6 +1370,10 @@ impl SampleNote {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(self.look.text("text-caption-at-base") * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }
@@ -1393,7 +1430,7 @@ test("a text of no element name may be a paragraph, which the page and mygo draw
   const { sampleNoteElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(paragraph))}`);
   assert.equal(String(sampleNoteElement(fakeDocument(), { text: "설명" })), '<p class="sample-note">설명</p>');
   assert.deepEqual(goStatements(writerOf("mygo")(paragraph)), goStatements(`func (s *Shell) sampleNote(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(s.textCaption()).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text)${CAPTION_TYPED}.TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }`));
   // gpuikit records a role only through Bound, on the element of a name, so a paragraph of no element name keeps none there.
   const rust = writerOf("gpuikit")(paragraph);
@@ -2590,7 +2627,9 @@ test("the number of a gpuikit order row fills its column", () => {
 test("a gpuikit button of children records its text on the text child that shows it", () => {
   const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsThemeSwatch"));
   const tokens = rustTokens(rust);
-  assert.ok(tokens.includes('.text_size(declarations().length("set-text-xs")).child(self.label.clone()).test_text(self.label.clone())'), rust);
+  // The text writes its tracking and its line after its size (F1987-73); its weight stays with the button, whose checked state sets it.
+  assert.ok(tokens.includes('.text_size(declarations().length("set-text-xs")).letter_spacing(declarations().length("set-text-xs")*declarations().unit("letter-spacing","em"))'
+    + '.line_height(self.look.line(declarations().length("set-text-xs"))).child(self.label.clone()).test_text(self.label.clone())'), rust);
   assert.ok(!tokens.includes("TestTextExt::test_text(self.drawn(window,cx),shown)"), rust);
 });
 

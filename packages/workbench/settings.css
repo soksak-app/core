@@ -8,7 +8,7 @@
 /* The menu takes the .c-nav, .c-nav-h, .c-nav-i and .c-search rules of the settings design, on the tokens of the workbench
    (docs/spec/settings.md#menu); the menu itself is settingsMenu. */
 /* generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-menu__label{font-size:var(--text-small);font-weight:var(--weight-strong);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
+.set-menu__label{font-family:var(--font);font-size:var(--text-small);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
 /* generated:end settingsMenuLabel */
 
 /* generated:begin settingsTab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -21,22 +21,22 @@
 /* generated:end settingsMain */
 
 /* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-link{overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
+.set-link{font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
 .set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsLink */
 
 /* generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-head__title{font-size:var(--set-head-title);font-weight:var(--set-head-title-weight);margin:0;color:var(--fg)}
+.set-head__title{font-family:var(--font);font-size:var(--set-head-title);font-weight:var(--set-head-title-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);margin:0;color:var(--fg)}
 /* generated:end settingsPageTitle */
 
 /* generated:begin settingsPageDescription by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-head__desc{font-size:var(--set-text-sm);overflow-wrap:anywhere;white-space:pre-line;padding:var(--set-head-desc-gap) 0 0 0;margin:0;color:var(--fg2)}
+.set-head__desc{font-family:var(--font);font-size:var(--set-text-sm);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;white-space:pre-line;padding:var(--set-head-desc-gap) 0 0 0;margin:0;color:var(--fg2)}
 /* generated:end settingsPageDescription */
 
 /* The caption, its help form (the .c-desc of the design) and its regular form, the empty and confirm captions of a set card at weight 400
    (docs/design/settings-projects-plugins.html line 267). */
 /* generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-caption{font-size:var(--text-caption);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.set-caption{font-family:var(--font);font-size:var(--text-caption);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;margin:0;color:var(--muted)}
 .set-caption--help{font-size:var(--set-text-help)}
 .set-caption--strong{font-weight:var(--weight-strong)}
 .set-caption--regular{font-weight:var(--weight-regular)}
@@ -55,15 +55,15 @@
 
 /* A title stays on one line and ends in an ellipsis when it is wider than its section (docs/spec/settings.md#text-layout). */
 /* generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-group__name{font-size:var(--set-text-sm);font-weight:var(--set-grp-t-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 0 var(--set-grp-t-gap) var(--set-grp-indent);margin:0;color:var(--fg)}
+.set-group__name{font-family:var(--font);font-size:var(--set-text-sm);font-weight:var(--set-grp-t-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 0 var(--set-grp-t-gap) var(--set-grp-indent);margin:0;color:var(--fg)}
 /* generated:end controlsSectionTitle */
 
 /* generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-group__desc{font-size:var(--set-text-help);overflow-wrap:anywhere;padding:0 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
+.set-group__desc{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;padding:0 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
 /* generated:end controlsSectionDescription */
 
 /* generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-row__desc{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.set-row__desc{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;margin:0;color:var(--muted)}
 /* generated:end controlsRowDescription */
 /* generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-box{display:flex;flex-direction:column;position:relative;overflow:hidden;border:var(--bw) solid var(--rule);border-radius:var(--set-box-r);background:var(--card);container-type:inline-size}
@@ -77,10 +77,10 @@
 /* generated:end settingsFoldTitle */
 
 /* generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-button.set-fold{display:flex;align-items:center;gap:var(--u-2);padding:0 var(--u-4) 0 var(--set-grp-indent);width:var(--fill);border:0;background:none;border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;color:var(--fg);cursor:pointer}
+button.set-fold{display:flex;align-items:center;gap:var(--u-2);font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 var(--u-4) 0 var(--set-grp-indent);width:var(--fill);border:0;background:none;border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;color:var(--fg);cursor:pointer}
 button.set-fold > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none;color:var(--muted);transition:transform var(--set-toggle-transition)}
 button.set-fold[aria-expanded="true"] > svg{transform:rotate(90deg)}
-.set-fold__label{font-family:var(--ui-font);font-size:var(--set-text-sm);font-weight:var(--set-grp-t-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-fold__label{font-family:var(--ui-font);font-size:var(--set-text-sm);font-weight:var(--set-grp-t-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set-fold__end{display:flex;align-items:center;margin-inline-start:auto;flex:none;gap:var(--u-4)}
 .set-fold__summary{font-family:var(--ui-font);font-size:var(--set-text-help);font-weight:var(--weight-regular);flex:none;white-space:nowrap;color:var(--muted)}
 .set-fold__summary:empty{display:none}
@@ -135,7 +135,7 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:end settingsRowBranch */
 
 /* generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-row__name{font-size:var(--set-text);font-weight:var(--set-row-name-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-row__name{font-family:var(--font);font-size:var(--set-text);font-weight:var(--set-row-name-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end controlsRowName */
 
 /* The actions of a plugin row stand in one line at the start of the action column, u-4 apart, as the design's .pl-go
@@ -170,7 +170,7 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:end settingsSetHead */
 
 /* generated:begin settingsSetTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-set__title{font-size:var(--set-text);font-weight:var(--weight-strong);overflow-wrap:anywhere;color:var(--fg)}
+.set-set__title{font-family:var(--font);font-size:var(--set-text);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;color:var(--fg)}
 /* generated:end settingsSetTitle */
 
 /* generated:begin settingsSetActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -202,7 +202,7 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:end settingsSetEditorSections */
 
 /* generated:begin settingsSetEditorName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.lab{font-size:var(--text-caption);font-weight:var(--set-row-name-weight);color:var(--fg)}
+.lab{font-family:var(--font);font-size:var(--text-caption);font-weight:var(--set-row-name-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);color:var(--fg)}
 /* generated:end settingsSetEditorName */
 
 /* generated:begin settingsAccount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -214,11 +214,11 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:end settingsAccountHead */
 
 /* generated:begin settingsAccountName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-account__name{font-family:var(--ui-mono-font);font-size:var(--set-text);color:var(--fg)}
+.set-account__name{font-family:var(--ui-mono-font);font-size:var(--set-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);color:var(--fg)}
 /* generated:end settingsAccountName */
 
 /* generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-account__kind{font-family:var(--ui-mono-font);font-size:var(--set-text-help);width:var(--set-account-kind-w);color:var(--muted)}
+.set-account__kind{font-family:var(--ui-mono-font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);width:var(--set-account-kind-w);color:var(--muted)}
 /* generated:end settingsAccountKind */
 
 /* generated:begin settingsAccountButtons by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -255,8 +255,8 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-plugin-row__lead{display:flex;min-width:0;align-items:center;gap:var(--set-plugin-lead-gap);flex:1 1 0;min-width:0;min-height:0}
 /* generated:end settingsPluginRow */
 /* generated:begin settingsPluginName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-button.set-button--name{display:flex;align-items:center;border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
-.set-button--name__label{font-size:var(--set-text);font-weight:var(--weight-strong);flex:none;white-space:nowrap}
+button.set-button--name{display:flex;align-items:center;font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
+.set-button--name__label{font-family:var(--font);font-size:var(--set-text);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
 button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end settingsPluginName */
 /* generated:begin settingsPluginPreviewRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -276,7 +276,7 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 
 /* The title of the browse card is bold, in the text size of the declared metric set-text (docs/spec/settings.md#plugins). */
 /* generated:begin settingsBrowseTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-browse-card__title{font-size:var(--set-text);font-weight:var(--set-browse-title-weight);margin:0;color:var(--fg)}
+.set-browse-card__title{font-family:var(--font);font-size:var(--set-text);font-weight:var(--set-browse-title-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);margin:0;color:var(--fg)}
 /* generated:end settingsBrowseTitle */
 
 /* The head of a plugin row is settingsPluginHead, the name line with its badges settingsPluginLab, and its name controlsRowName
@@ -290,14 +290,14 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 
 /* The meta line of a plugin (.pl-meta): 11px mono in fg3, one line. */
 /* generated:begin settingsPluginOperation by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-plugin-row__operation{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.set-plugin-row__operation{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;margin:0;color:var(--muted)}
 /* generated:end settingsPluginOperation */
 /* generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-plugin-meta{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--set-plugin-meta-gap) 0 0 0;margin:0;color:var(--muted)}
+.set-plugin-meta{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--set-plugin-meta-gap) 0 0 0;margin:0;color:var(--muted)}
 /* generated:end settingsPluginMeta */
 
 /* generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-group__note{font-size:var(--set-text-help);overflow-wrap:anywhere;padding:var(--set-desc-after-gap) 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
+.set-group__note{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;padding:var(--set-desc-after-gap) 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
 /* generated:end settingsSectionNote */
 
 /* generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -326,7 +326,7 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:end settingsPreviewBody */
 
 /* generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-preview__span{white-space:pre;color:var(--fg2)}
+.set-preview__span{font-family:var(--font);font-size:var(--size);line-height:var(--line-height);letter-spacing:var(--letter-spacing);white-space:pre;color:var(--fg2)}
 .set-preview__span[data-tone="bold"]{color:var(--fg);font-weight:var(--weight-strong)}
 .set-preview__span[data-tone="accent"]{color:var(--rail)}
 /* generated:end settingsPreviewSpan */
@@ -352,7 +352,7 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:end toastUndo */
 
 /* generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-toast__text{font-size:var(--set-text-help);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-toast__text{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end toastUndoText */
 
 /* generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -360,12 +360,12 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:end settingsMenuDot */
 
 /* generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-count{font-size:var(--set-text-help);flex:none;white-space:nowrap;color:var(--muted)}
+.set-count{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end settingsMenuCount */
 /* generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-button.set-back{display:flex;align-items:center;gap:var(--u-4);margin:0 0 var(--set-back-space);padding:var(--set-back-pad-y) 0;border:0;background:none;color:var(--rail);cursor:pointer}
+button.set-back{display:flex;align-items:center;gap:var(--u-4);margin:0 0 var(--set-back-space);font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:var(--set-back-pad-y) 0;border:0;background:none;color:var(--rail);cursor:pointer}
 button.set-back > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
-.set-back__label{font-size:var(--set-text-sm);flex:none;white-space:nowrap}
+.set-back__label{font-family:var(--font);font-size:var(--set-text-sm);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
 button.set-back:hover{text-decoration:underline}
 button.set-back:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end settingsBackLink */
@@ -373,9 +373,9 @@ button.set-back:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-menu{display:flex;flex-direction:column;gap:var(--set-menu-gap);flex:0 0 auto;padding:var(--set-menu-pad-y) var(--set-menu-pad-x);width:var(--set-menu-w);border-right:var(--bw) solid var(--rule);background:var(--card);height:var(--fill);min-height:0;overflow:auto}
 /* generated:end settingsMenu */
 /* generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-button.set-menu-item{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-4);padding:0 var(--u-4) 0 var(--set-menu-item-pad-start);width:var(--fill);border:0;background:none;border-radius:var(--set-r);height:var(--set-menu-item-h);box-sizing:border-box;color:var(--fg2);cursor:pointer}
+button.set-menu-item{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-4);font-family:var(--font);font-size:var(--size);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 var(--u-4) 0 var(--set-menu-item-pad-start);width:var(--fill);border:0;background:none;border-radius:var(--set-r);height:var(--set-menu-item-h);box-sizing:border-box;color:var(--fg2);cursor:pointer}
 button.set-menu-item > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
-.set-menu-item__label{font-size:var(--set-text);flex:none;white-space:nowrap}
+.set-menu-item__label{font-family:var(--font);font-size:var(--set-text);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
 .set-menu-item__end{display:flex;align-items:center;margin-inline-start:auto}
 button.set-menu-item:hover:not([data-on="true"]){color:var(--fg);background:var(--bg4)}
 button.set-menu-item[data-on="true"]{color:var(--fg);font-weight:var(--weight-strong);background:var(--acc-soft)}
@@ -383,7 +383,7 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
 /* generated:end settingsMenuItem */
 
 /* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-value{font-family:var(--ui-font);font-size:var(--set-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-value{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 .set-value--mono{font-size:var(--set-text-sm);font-family:var(--ui-mono-font)}
 /* generated:end controlsValue */
 
@@ -391,7 +391,7 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
    form keeps the end of the path, its file, in view (docs/spec/settings.md#text-layout). The rule stands after .set-caption, so the folder
    caption takes its size. */
 /* generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);overflow-wrap:anywhere;color:var(--muted)}
+.set-path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;color:var(--muted)}
 .set-path--elide{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
 /* generated:end controlsPath */
 
@@ -401,8 +401,8 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
 /* generated:end settingsSurface */
 
 /* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-button.set-overlay-toggle{font:inherit;letter-spacing:inherit;display:flex;align-items:center;padding:0 var(--u-4);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);height:var(--card-button);box-sizing:border-box;color:var(--fg);cursor:pointer}
-.set-overlay-toggle__label{font-size:var(--text-small);flex:none;white-space:nowrap}
+button.set-overlay-toggle{font:inherit;letter-spacing:inherit;display:flex;align-items:center;font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 var(--u-4);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);height:var(--card-button);box-sizing:border-box;color:var(--fg);cursor:pointer}
+.set-overlay-toggle__label{font-family:var(--font);font-size:var(--text-small);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
 button.set-overlay-toggle:hover{border-color:var(--rail)}
 button.set-overlay-toggle[aria-pressed="true"]{background:color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));border-color:var(--rail)}
 button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -439,7 +439,7 @@ textarea.set-input{display:block;height:auto;padding-top:var(--u-2);padding-bott
 /* generated:end controlsChip */
 
 /* generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-chip__text{font-family:var(--ui-font);font-size:var(--set-text-help);flex:none;white-space:nowrap;color:var(--fg)}
+.set-chip__text{font-family:var(--ui-font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--fg)}
 /* generated:end controlsChipText */
 
 /* generated:begin controlsChipRemove by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
@@ -449,7 +449,7 @@ button.set-chip__x:hover{color:var(--fg);background:var(--edge)}
 button.set-chip__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsChipRemove */
 /* generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-keys__label{font-family:var(--ui-font);font-size:var(--set-text-help);color:var(--muted)}
+.set-keys__label{font-family:var(--ui-font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);color:var(--muted)}
 /* generated:end controlsKeyText */
 /* generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-keys__item{display:flex;align-items:center}
@@ -458,7 +458,7 @@ button.set-chip__x:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .set-keys{display:flex;column-gap:var(--set-keys-gap-x);row-gap:var(--set-keys-gap-y);flex-wrap:wrap;margin:var(--u-4) 0 0 0;width:var(--fill)}
 /* generated:end controlsKeyLine */
 /* generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-choice__text{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--weight-medium);overflow-wrap:anywhere;color:var(--fg)}
+.set-choice__text{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--weight-medium);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;color:var(--fg)}
 /* generated:end controlsChoiceText */
 /* generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-choice__body{display:flex;flex-direction:column;gap:var(--u-2);flex:1 1 0;min-width:0;min-height:0}
@@ -475,25 +475,25 @@ button.set-chip__x:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end controlsFolder */
 
 /* generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-badge{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-2);padding:0 var(--set-badge-pad);border-radius:var(--set-r-pill);background:color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);height:var(--set-badge-h);box-sizing:border-box;justify-content:center;color:var(--fg2)}
+.set-badge{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-2);font-family:var(--font);font-weight:var(--weight-regular);letter-spacing:var(--letter-spacing);padding:0 var(--set-badge-pad);border-radius:var(--set-r-pill);background:color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);height:var(--set-badge-h);box-sizing:border-box;justify-content:center;color:var(--fg2)}
 .set-badge[data-tone="ok"]{background:color-mix(in srgb, var(--ok) var(--set-badge-mix), transparent);color:var(--ok)}
 .set-badge[data-tone="acc"]{background:color-mix(in srgb, var(--rail) var(--set-badge-mix), transparent);color:var(--rail)}
 .set-badge[data-tone="warn"]{background:color-mix(in srgb, var(--warn) var(--set-badge-mix), transparent);color:var(--warn)}
 .set-badge[data-tone="err"]{background:color-mix(in srgb, var(--no) var(--set-badge-mix), transparent);color:var(--no)}
 .set-badge[data-tone="neutral"]{background:color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);color:var(--fg2)}
 .set-badge > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
-.set-badge__text{font-family:var(--ui-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap}
+.set-badge__text{font-family:var(--ui-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
 .set-badge--chip{font-size:var(--set-text-chip-badge);height:var(--set-chip-badge-h);padding:0 var(--set-chip-badge-pad)}
 .set-badge.set-badge--chip > .set-badge__text{font-size:var(--set-text-chip-badge)}
 /* generated:end controlsBadge */
 
 /* generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-button.set-applied{display:flex;align-items:center;flex:0 0 auto;padding:0 var(--set-badge-pad);border:0;background:color-mix(in srgb, var(--warn) var(--set-badge-mix), transparent);border-radius:var(--set-r-pill);height:var(--set-badge-h);box-sizing:border-box;color:var(--warn);cursor:pointer}
-.set-applied__label{font-family:var(--ui-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap}
+button.set-applied{display:flex;align-items:center;flex:0 0 auto;font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 var(--set-badge-pad);border:0;background:color-mix(in srgb, var(--warn) var(--set-badge-mix), transparent);border-radius:var(--set-r-pill);height:var(--set-badge-h);box-sizing:border-box;color:var(--warn);cursor:pointer}
+.set-applied__label{font-family:var(--ui-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
 button.set-applied:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsAppliedMark */
 /* generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-keys__key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);flex:none;white-space:nowrap;padding:0 var(--u-2);border-radius:var(--set-r-in);border:var(--bw) solid var(--edge);color:var(--fg2)}
+.set-keys__key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;padding:0 var(--u-2);border-radius:var(--set-r-in);border:var(--bw) solid var(--edge);color:var(--fg2)}
 /* generated:end controlsKeyBox */
 
 /* generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
@@ -503,7 +503,7 @@ button.set-applied:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end controlsNumber */
 
 /* generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-button.set-step{font-family:var(--ui-font);font-size:var(--set-step-text);flex:none;white-space:nowrap;text-align:center;width:var(--w-step);border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
+button.set-step{font-family:var(--ui-font);font-size:var(--set-step-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;text-align:center;width:var(--w-step);border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
 button.set-step:hover:not(:disabled){color:var(--fg);background:var(--bg4)}
 button.set-step:disabled{opacity:var(--alpha-7);cursor:not-allowed}
 button.set-step:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -525,7 +525,7 @@ input.set-num:disabled{cursor:not-allowed}
 /* generated:end controlsStepUnit */
 
 /* generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-unit-in-text{font-family:var(--ui-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;padding:0 var(--u-4) 0 var(--set-unit-in-pad-start);color:var(--muted)}
+.set-unit-in-text{font-family:var(--ui-font);font-size:var(--set-text-xs);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;padding:0 var(--u-4) 0 var(--set-unit-in-pad-start);color:var(--muted)}
 /* generated:end controlsStepUnitText */
 
 /* generated:begin controlsSliderValueBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
@@ -543,7 +543,7 @@ input.set-num-box:disabled{cursor:not-allowed}
 /* generated:end controlsSliderValue */
 
 /* generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-unit{font-family:var(--ui-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;color:var(--muted)}
+.set-unit{font-family:var(--ui-font);font-size:var(--set-text-xs);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end controlsSliderUnit */
 
 /* generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
@@ -573,7 +573,7 @@ input.set-search-input:focus{outline:none}
 /* generated:end controlsSearchKey */
 
 /* generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-kbd__text{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);flex:none;white-space:nowrap;color:var(--muted)}
+.set-kbd__text{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end controlsSearchKeyText */
 
 /* generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
@@ -616,9 +616,9 @@ input.set-search-input:focus{outline:none}
 /* generated:begin settingsSideRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-side-row{display:flex;align-items:center;gap:var(--u-4);min-height:var(--set-side-row-min-h);padding:var(--set-side-pad-y) var(--set-side-pad-end) var(--set-side-pad-y) var(--set-side-pad-start);width:var(--fill)}
 .set-side-row__n{display:flex;width:var(--set-side-n);flex:0 0 auto}
-.set-side-row__number{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--muted)}
+.set-side-row__number{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--muted)}
 .set-side-row__name{display:flex;width:var(--set-side-name-w);flex:0 0 auto}
-.set-side-row__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--weight-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-side-row__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 .set-side-row__spare{display:flex;min-width:0;align-items:center;gap:var(--u-4);flex:1 1 0;min-width:0;min-height:0}
 .set-side-row__controls{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto}
 /* generated:end settingsSideRow */
@@ -626,7 +626,7 @@ input.set-search-input:focus{outline:none}
 .set-side__select{display:flex;flex-direction:column;flex:0 0 auto;width:var(--set-order-select-w)}
 /* generated:end settingsSideSelect */
 /* generated:begin settingsSideNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-side__note{font-size:var(--size-caption);flex:none;white-space:nowrap;color:var(--muted)}
+.set-side__note{font-family:var(--font);font-size:var(--size-caption);font-weight:var(--weight-regular);line-height:var(--line-caption);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end settingsSideNote */
 /* generated:begin settingsSideMoves by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-side__buttons{display:flex;align-items:center;flex:0 0 auto}
@@ -637,9 +637,9 @@ input.set-search-input:focus{outline:none}
 /* generated:end settingsThemeGrid */
 
 /* generated:begin settingsThemeSwatch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-button.set-theme{display:flex;flex-direction:column;align-items:center;gap:var(--theme-swatch-gap);padding:var(--theme-swatch-pad);width:var(--fill);border:var(--bw) solid transparent;background:none;border-radius:var(--theme-swatch-r);color:var(--fg2);cursor:pointer}
+button.set-theme{display:flex;flex-direction:column;align-items:center;gap:var(--theme-swatch-gap);font-family:var(--font);font-size:var(--size);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:var(--theme-swatch-pad);width:var(--fill);border:var(--bw) solid transparent;background:none;border-radius:var(--theme-swatch-r);color:var(--fg2);cursor:pointer}
 .set-theme__children{display:flex;flex-direction:column;align-self:stretch}
-.set-theme__label{font-family:var(--ui-mono-font);font-size:var(--set-text-xs)}
+.set-theme__label{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);line-height:var(--line-height);letter-spacing:var(--letter-spacing)}
 button.set-theme:hover:not(:disabled){background:var(--bg4)}
 button.set-theme[aria-checked="true"]{color:var(--fg);font-weight:var(--weight-strong);background:var(--acc-soft);border-color:var(--rail)}
 button.set-theme:disabled{opacity:var(--alpha-4);cursor:not-allowed}
@@ -672,16 +672,16 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 .set-status__row{display:flex;align-items:center;gap:var(--set-slider-gap);padding:var(--set-status-pad-y) var(--set-input-pad) var(--set-status-pad-y) var(--set-input-pad);width:var(--fill);background:var(--bg)}
 .set-status__row__badge{display:flex;width:var(--set-status-badge-w);flex:0 0 auto}
 .set-status__row__body{display:flex;flex-direction:column;min-width:0;flex:1 1 0;min-width:0;min-height:0}
-.set-status__row__title{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-row-name-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
-.set-status__row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.set-status__row__title{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-row-name-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-status__row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 /* generated:end settingsStatusRow */
 /* generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-order-row{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto;height:var(--set-order-row-h);padding:0 var(--set-order-pad-end) 0 var(--set-order-pad-start);width:var(--fill);border-top:var(--bw) solid var(--rule)}
 .set-order-row:first-child{border-top-style:none}
 .set-order-row__n{display:flex;width:var(--set-order-n);flex:0 0 auto}
-.set-order-row__number{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;width:var(--fill);color:var(--muted)}
+.set-order-row__number{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;width:var(--fill);color:var(--muted)}
 .set-order-row__name{display:flex;min-width:0;align-items:center;gap:var(--u-2);flex:1 1 0;min-width:0;min-height:0}
-.set-order-row__label{font-family:var(--ui-font);font-size:var(--set-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-order-row__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 .set-order-row__moves{display:flex;flex:0 0 auto}
 /* generated:end settingsOrderRow */
 /* generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -710,11 +710,11 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:end settingsPluginNeed */
 
 /* generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-need__name{font-size:var(--set-text-sm);margin:0;color:var(--fg2)}
+.set-need__name{font-family:var(--font);font-size:var(--set-text-sm);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);margin:0;color:var(--fg2)}
 /* generated:end settingsPluginNeedName */
 
 /* generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-foot__saved{font-size:var(--set-text-help);flex:none;white-space:nowrap;color:var(--muted)}
+.set-foot__saved{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end settingsFootSaved */
 
 /* generated:begin settingsToolSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -742,18 +742,18 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:end settingsPluginWarnMark */
 
 /* generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-plugin-warn__text{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--warn)}
+.set-plugin-warn__text{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;margin:0;color:var(--warn)}
 /* generated:end settingsPluginWarnText */
 
 /* generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-search__crumb{font-size:var(--set-text-help);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;color:var(--muted)}
+.set-search__crumb{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;color:var(--muted)}
 /* generated:end settingsSearchCrumb */
 
 /* generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-head__scope{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 /* generated:end settingsHeadScope */
 /* generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-head__folder{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.set-head__folder{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;margin:0;color:var(--muted)}
 /* generated:end settingsHeadFolder */
 
 /* generated:begin settingsBrowseHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -784,9 +784,9 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:end settingsPageHead */
 
 /* generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-button.set-btn{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-3);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}
+button.set-btn{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-3);font-family:var(--font);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}
 button.set-btn > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
-.set-btn__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-btn-weight);flex:none;white-space:nowrap}
+.set-btn__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-btn-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
 button.set-btn[data-variant="primary"]{color:var(--acc-fg);background:var(--rail);border-color:var(--rail)}
 button.set-btn[data-variant="ghost"]{color:var(--fg2);background:transparent;border-color:transparent}
 button.set-btn[data-variant="danger"]{color:var(--no);border-color:color-mix(in srgb, var(--no) var(--set-danger-edge-mix), var(--edge))}
@@ -830,7 +830,7 @@ button.set-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offs
 /* generated:end controlsHelpIcon */
 
 /* generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-help__text{overflow-wrap:anywhere;color:var(--no)}
+.set-help__text{font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;color:var(--no)}
 .set-help__text--warn{color:var(--warn)}
 /* generated:end controlsHelpText */
 

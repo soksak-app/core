@@ -80,7 +80,7 @@ func (s *Shell) workEmptyState(c *ui.Context, children func()) ui.Element {
 // from both sides, at the size setting in the muted color, its line line-height, with the margin of one line under it, showing text in the
 // color muted. It is no element.
 func (s *Shell) workEmptyLine(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(0, s.step("u-6"), 0, s.step("u-6")).Margin(0, 0, s.textBody(), 0).FillWidth().Shrink(0).TextAlign(ui.Center).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(0, s.step("u-6"), 0, s.step("u-6")).Margin(0, 0, s.textBody(), 0).FillWidth().Shrink(0).TextAlign(ui.Center).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end workEmptyLine
@@ -122,7 +122,7 @@ func (s *Shell) workPlaceholder(c *ui.Context, children func()) ui.Element {
 // workPlaceholderLine draws the reason line of the placeholder of a tab whose plugin is not loaded: a paragraph at the size setting in the
 // muted color, its line line-height, with the margin of one line under it, showing text in the color muted. It is no element.
 func (s *Shell) workPlaceholderLine(c *ui.Context, text string) {
-	ui.Text(c, text).Margin(0, 0, s.textBody(), 0).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Margin(0, 0, s.textBody(), 0).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end workPlaceholderLine

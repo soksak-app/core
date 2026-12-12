@@ -884,6 +884,12 @@ impl ChromeBellCount {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.bg)
             .pr(self.look.length("toast-more-pad-x"))
             .pl(self.look.length("toast-more-pad-x"))
@@ -1055,6 +1061,13 @@ impl ChromeSettingsChipOpen {
             .flex()
             .items_center()
             .gap(self.look.step("u-3"))
+            .text_size(px(self.look.size * self.look.frame))
+            .letter_spacing(
+                px(self.look.size * self.look.frame) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(px(self.look.size * self.look.frame)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .pr(self.look.step("u-6"))
             .pl(self.look.step("u-6"))
@@ -1083,6 +1096,12 @@ impl ChromeSettingsChipOpen {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.step("size-control"))
+                    .letter_spacing(
+                        self.look.step("size-control")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.step("line-control"))
+                    .font_weight(self.look.weight("weight-regular"))
                     .child(self.label.clone())
                     .test_text(self.label.clone()),
             );
@@ -1306,6 +1325,11 @@ impl ChromeBarAdd {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-title"))
+            .letter_spacing(
+                self.look.step("size-title") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.step("line-title"))
+            .font_weight(self.look.weight("weight-regular"))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
@@ -1726,6 +1750,9 @@ impl PickerHead {
                 self.look.text("text-caption-at-base")
                     * declarations().unit("section-tracking", "em"),
             )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .pt(self.look.step("u-2"))
             .pr(self.look.step("u-4"))
@@ -1852,6 +1879,13 @@ impl RenderOnce for PickerGroup {
                         .whitespace_nowrap()
                         .text_ellipsis()
                         .text_size(self.look.step("size-small"))
+                        .letter_spacing(
+                            self.look.step("size-small")
+                                * declarations().unit("letter-spacing", "em"),
+                        )
+                        .line_height(self.look.step("line-small"))
+                        .font_weight(self.look.weight("weight-regular"))
+                        .stack_font(&self.look.palette.font_token("font"))
                         .text_color(self.look.palette.muted)
                         .child(self.label.clone())
                         .test_text(self.label.clone()),
@@ -1979,6 +2013,13 @@ impl PickerItem {
             .flex()
             .items_center()
             .gap(self.look.step("u-4"))
+            .text_size(px(self.look.size * self.look.frame))
+            .letter_spacing(
+                px(self.look.size * self.look.frame) * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(px(self.look.size * self.look.frame)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .pt(self.look.step("u-3"))
             .pr(self.look.step("u-4"))
@@ -2037,6 +2078,13 @@ impl PickerItem {
                         .whitespace_nowrap()
                         .text_ellipsis()
                         .text_size(self.look.text("text-control-at-base"))
+                        .letter_spacing(
+                            self.look.text("text-control-at-base")
+                                * declarations().unit("letter-spacing", "em"),
+                        )
+                        .line_height(self.look.line(self.look.text("text-control-at-base")))
+                        .font_weight(self.look.weight("weight-regular"))
+                        .stack_font(&self.look.palette.font_token("font"))
                         .child(self.label.clone()),
                 )
                 .item(self.key.clone())
@@ -2048,6 +2096,13 @@ impl PickerItem {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-caption-at-base"))
+                    .letter_spacing(
+                        self.look.text("text-caption-at-base")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(self.look.text("text-caption-at-base")))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .text_color(self.look.palette.muted)
                     .pl(self.look.step("u-4"))
                     .child(self.mark.clone()),
@@ -2478,10 +2533,16 @@ impl RenderOnce for TooltipFrame {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
+                    .letter_spacing(
+                        self.look.text("text-small-at-base")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
                     .line_height(
                         self.look.text("text-small-at-base")
                             * declarations().number("line-height-tight"),
                     )
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .text_color(self.look.palette.fg)
                     .child(self.text.clone())
                     .test_text(self.text.clone()),

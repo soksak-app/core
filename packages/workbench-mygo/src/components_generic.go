@@ -51,7 +51,7 @@ func (s *Shell) genericText(c *ui.Context, name, text string, mono, accented boo
 	if accented {
 		color = s.palette.AccFg
 	}
-	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(font).FontSize(size).FontWeight(weight).TextColor(color)
+	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(font).FontSize(size).FixedLineHeight(s.step("line-small")).FontWeight(weight).LetterSpacing(size * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 }
 
 // generated:end genericText
@@ -108,7 +108,7 @@ func (s *Shell) genericElapsedText(c *ui.Context, name, label string, accented b
 	if accented {
 		color = s.palette.AccFg
 	}
-	ui.Text(at, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.step("size-small")).TextColor(color)
+	ui.Text(at, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 }
 
 // generated:end genericElapsedText
@@ -177,7 +177,7 @@ func (s *Shell) genericButton(c *ui.Context, name, command, label string, params
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textControl() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 	})
 	return button
 }
@@ -437,7 +437,7 @@ func (s *Shell) genericAvatar(c *ui.Context, text string) {
 	height := s.metrics.setBadgeH
 	pad := [4]float32{0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(s.palette.Bg4).Height(height).MinWidth(s.metrics.setBadgeH).Center().Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FixedLineHeight(height).TextColor(s.palette.Fg)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(height).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 	})
 }
 
@@ -469,7 +469,7 @@ func (s *Shell) genericChip(c *ui.Context, text string) {
 	height := s.metrics.setChipH
 	pad := [4]float32{0, s.step("u-4"), 0, s.step("u-4")}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRChip).Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Rule).Height(height).Center().Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).FixedLineHeight(height).TextColor(s.palette.Fg)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(height).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 	})
 }
 
@@ -531,7 +531,7 @@ func (s *Shell) genericBadge(c *ui.Context, text, tone string) {
 	height := s.metrics.setBadgeH
 	pad := [4]float32{0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Center().Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextXs).FixedLineHeight(height).TextColor(color)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextXs).FixedLineHeight(height).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 	})
 }
 
@@ -725,8 +725,8 @@ func (s *Shell) genericListSpace(c *ui.Context, height float32, children func())
 // items.
 func (s *Shell) genericCaretMirror(c *ui.Context, left, top float32, text, mark string, children func()) {
 	ui.Row(c).Absolute().Left(left).Top(top).Children(func() {
-		ui.Text(c, text).TextColor(s.palette.Fg)
-		ui.Text(c, mark).TextColor(s.palette.Fg)
+		ui.Text(c, text).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+		ui.Text(c, mark).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 		children()
 	})
 }

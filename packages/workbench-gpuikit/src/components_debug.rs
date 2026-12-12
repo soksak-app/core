@@ -159,6 +159,7 @@ pub fn debug_pane(
 
 // generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// DebugCaption is the caption that describes the list of the diagnostic files, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct DebugCaption {
@@ -179,7 +180,12 @@ impl DebugCaption {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(self.look.step("size-small"))
+            .letter_spacing(
+                self.look.step("size-small") * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.step("line-small"))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .pb(self.look.step("u-6"))
             .child(self.text)
@@ -237,6 +243,12 @@ impl DebugNote {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-small"))
+            .letter_spacing(
+                self.look.step("size-small") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.step("line-small"))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text.clone());
         match self.named {
@@ -285,6 +297,13 @@ impl DebugPath {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("text-control-at-base"))
+            .letter_spacing(
+                self.look.text("text-control-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-control-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -327,6 +346,13 @@ impl DebugTitle {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("text-control-at-base"))
+            .letter_spacing(
+                self.look.text("text-control-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-control-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg)
             .child(self.text)
     }
@@ -1243,7 +1269,6 @@ impl RenderOnce for DebugImage {
 
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// DebugFileText is the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while
 /// tail is set, showing text in the color fg. It is the element of its name.
 #[derive(IntoElement)]
@@ -1292,6 +1317,11 @@ impl DebugFileText {
         let text = div()
             .min_w_0()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
@@ -1376,6 +1406,10 @@ impl DebugLine {
             .flex_1()
             .min_w_0()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
@@ -1542,6 +1576,12 @@ impl DebugProgressText {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-small"))
+            .letter_spacing(
+                self.look.step("size-small") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.step("line-small"))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text)
     }

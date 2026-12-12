@@ -477,6 +477,9 @@ impl SidebarHeadOrder {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-caption"))
+            .letter_spacing(
+                self.look.step("size-caption") * declarations().unit("letter-spacing", "em"),
+            )
             .font_weight(self.look.weight("weight-strong"))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
@@ -531,6 +534,10 @@ impl SidebarHeadTitle {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.step("size-small"))
+            .letter_spacing(
+                self.look.step("size-small") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.step("line-small"))
             .font_weight(self.look.weight("weight-strong"))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
@@ -592,6 +599,10 @@ impl SidebarHeadLayout {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-control"))
+            .letter_spacing(
+                self.look.step("size-control") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.step("line-control"))
             .font_weight(self.look.weight("weight-strong"))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
@@ -845,6 +856,11 @@ impl SidebarNoSet {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(self.look.step("size-small"))
+            .letter_spacing(
+                self.look.step("size-small") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.step("line-small"))
+            .font_weight(self.look.weight("weight-regular"))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
@@ -1543,6 +1559,11 @@ impl SidebarEdgeButton {
             .items_center()
             .gap(self.look.step("u-2"))
             .group("sidebarEdgeButton")
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg3)
             .pr(self.look.step("u-4"))
             .pl(self.look.step("u-4"))
@@ -1576,6 +1597,13 @@ impl SidebarEdgeButton {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-caption-at-base"))
+                    .letter_spacing(
+                        self.look.text("text-caption-at-base")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
+                    .line_height(self.look.line(self.look.text("text-caption-at-base")))
+                    .font_weight(self.look.weight("weight-regular"))
+                    .stack_font(&self.look.palette.font_token("font"))
                     .when(&*self.side == "left", |text| {
                         text.children(self.label.chars().map(|c| div().child(c.to_string())))
                     })
@@ -1654,6 +1682,10 @@ impl SidebarSectionName {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("sidebar-section-at-base"))
+            .letter_spacing(
+                self.look.text("sidebar-section-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
             .line_height(self.look.line_up(
                 self.look.text("sidebar-section-at-base"),
                 "sidebar-section-line",
@@ -1835,6 +1867,10 @@ impl SidebarTab {
             .flex()
             .items_center()
             .flex_none()
+            .text_size(px(self.look.size))
+            .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
+            .line_height(self.look.line(px(self.look.size)))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .pt(declarations().length("sidebar-tab-pad-y"))
             .pr(declarations().length("sidebar-tab-pad-x"))
@@ -1878,6 +1914,10 @@ impl SidebarTab {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("sidebar-tab-text"))
+                    .letter_spacing(
+                        declarations().length("sidebar-tab-text")
+                            * declarations().unit("letter-spacing", "em"),
+                    )
                     .line_height(self.look.line_of(
                         declarations().length("sidebar-tab-text"),
                         "sidebar-section-line",

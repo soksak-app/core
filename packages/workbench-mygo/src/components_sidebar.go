@@ -79,7 +79,7 @@ func (s *Shell) sidebarHeadOrder(c *ui.Context, text string) {
 	height := s.metrics.orderBadgeMin
 	pad := [4]float32{0, s.step("u-2"), 0, s.step("u-2")}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.step("r-3")).Background(s.palette.AccSoft).Height(height).MinWidth(s.metrics.orderBadgeMin).Center().Children(func() {
-		ui.Text(c, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-caption")).FixedLineHeight(height).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+		ui.Text(c, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-caption")).FixedLineHeight(height).FontWeight(s.weight("weight-strong")).LetterSpacing(s.step("size-caption") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 	})
 }
 
@@ -90,7 +90,7 @@ func (s *Shell) sidebarHeadOrder(c *ui.Context, text string) {
 // sidebarHeadTitle draws the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in
 // an ellipsis where the head cuts it, showing text in the color fg2. It is no element.
 func (s *Shell) sidebarHeadTitle(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.step("size-small")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg2)
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-strong")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end sidebarHeadTitle
@@ -104,7 +104,7 @@ func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
+	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FixedLineHeight(s.step("line-control")).FontWeight(s.weight("weight-strong")).LetterSpacing(s.step("size-control") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarHeadLayout
@@ -151,7 +151,7 @@ func (s *Shell) sidebarFold(c *ui.Context, name, command, label, icon, item stri
 // sidebarNoSet draws the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen, showing
 // text in the color fg3. It is no element.
 func (s *Shell) sidebarNoSet(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")).Wrap().Font(s.fontStack("mono-system")).FontSize(s.step("size-small")).TextColor(s.palette.Fg3)
+	ui.Text(c, text).Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")).Wrap().Font(s.fontStack("mono-system")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarNoSet
@@ -317,10 +317,10 @@ func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, ite
 		ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 		if vertical {
 			for _, r := range label {
-				ui.Text(c, string(r)).SingleLine().FontSize(s.textCaption()).TextColor(color)
+				ui.Text(c, string(r)).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 			}
 		} else {
-			ui.Text(c, label).SingleLine().FontSize(s.textCaption()).TextColor(color)
+			ui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 		}
 	})
 	return button
@@ -333,7 +333,7 @@ func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, ite
 // sidebarSectionName draws the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing
 // text in the color fg3. It is the element name.
 func (s *Shell) sidebarSectionName(c *ui.Context, name, text, item string) {
-	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.textAt(s.metrics.sidebarSectionAtBase)).FixedLineHeight(s.lineUp(s.textAt(s.metrics.sidebarSectionAtBase), s.metrics.sidebarSectionLine)).FontWeight(int(s.options.Declared.ChromeNumber("sidebar-section-weight", ""))).TextColor(s.palette.Fg3)
+	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.textAt(s.metrics.sidebarSectionAtBase)).FixedLineHeight(s.lineUp(s.textAt(s.metrics.sidebarSectionAtBase), s.metrics.sidebarSectionLine)).FontWeight(int(s.options.Declared.ChromeNumber("sidebar-section-weight", ""))).LetterSpacing(s.textAt(s.metrics.sidebarSectionAtBase) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarSectionName
@@ -366,7 +366,7 @@ func (s *Shell) sidebarTab(c *ui.Context, name, command, label, item string, par
 	}
 	button.Background(background)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(lineBox(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(lineBox(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).LetterSpacing(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 	})
 	return button
 }

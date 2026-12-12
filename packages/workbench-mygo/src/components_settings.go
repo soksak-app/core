@@ -656,7 +656,7 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 // settingsPageTitle draws the title of the head of a settings page, the name of a plugin on its page, showing text in the color fg. It is
 // the element name.
 func (s *Shell) settingsPageTitle(c *ui.Context, name, text string) {
-	ui.Text(s.binder.Name(c, name, ""), text).Wrap().FontSize(s.metrics.setHeadTitle).FontWeight(int(s.options.Declared.ChromeNumber("set-head-title-weight", ""))).TextColor(s.palette.Fg).Role(ui.RoleHeading).Level(2)
+	ui.Text(s.binder.Name(c, name, ""), text).Wrap().Font(s.fontToken("font")).FontSize(s.metrics.setHeadTitle).FixedLineHeight(lineBox(s.metrics.setHeadTitle, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-head-title-weight", ""))).LetterSpacing(s.metrics.setHeadTitle * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg).Role(ui.RoleHeading).Level(2)
 }
 
 // generated:end settingsPageTitle
@@ -670,7 +670,7 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.metrics.setTextSm).FixedLineHeight(lineBox(s.metrics.setTextSm, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextSm * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPageDescription
@@ -680,7 +680,7 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 // settingsSectionNote draws the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps
 // within the reading width, showing text in the color muted. It is no element.
 func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsSectionNote
@@ -760,7 +760,7 @@ func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
 // set-text-xs in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element
 // name.
 func (s *Shell) settingsHeadFolder(c *ui.Context, name, text string) {
-	ui.Text(s.binder.Name(c, name, ""), pathBreaks(text)).Label(text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(s.binder.Name(c, name, ""), pathBreaks(text)).Label(text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsHeadFolder
@@ -769,7 +769,7 @@ func (s *Shell) settingsHeadFolder(c *ui.Context, name, text string) {
 // settingsMenuCount draws the plain count at the end of a menu item when no badge tone applies, the description text of the design
 // (.c-desc), showing text in the color muted. It is no element.
 func (s *Shell) settingsMenuCount(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end settingsMenuCount
@@ -779,7 +779,7 @@ func (s *Shell) settingsMenuCount(c *ui.Context, text string) {
 // settingsSearchCrumb draws the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on
 // one line that ends with an ellipsis, showing text in the color muted. It is no element.
 func (s *Shell) settingsSearchCrumb(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsSearchCrumb
@@ -789,7 +789,7 @@ func (s *Shell) settingsSearchCrumb(c *ui.Context, text string) {
 // settingsBrowseTitle draws the title of the card that opens Browse, at set-text in the weight set-browse-title-weight, showing text in the
 // color fg. It is no element.
 func (s *Shell) settingsBrowseTitle(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(s.metrics.setText).FontWeight(int(s.options.Declared.ChromeNumber("set-browse-title-weight", ""))).TextColor(s.palette.Fg).Role(ui.RoleParagraph)
+	ui.Text(c, text).Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-browse-title-weight", ""))).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsBrowseTitle
@@ -809,7 +809,7 @@ func (s *Shell) settingsBrowseText(c *ui.Context, items func()) {
 // settingsPluginWarnText draws the text of the warning of the row Requires, at set-text-help in the warn color, which wraps, showing text
 // in the color warn. It is no element.
 func (s *Shell) settingsPluginWarnText(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Warn).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Warn).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPluginWarnText
@@ -911,7 +911,7 @@ func (s *Shell) settingsPluginTool(c *ui.Context, items func()) {
 // settingsFootSaved draws the text of the line of saving, at set-text-help in the muted color on one line, showing text in the color muted.
 // It is no element.
 func (s *Shell) settingsFootSaved(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end settingsFootSaved
@@ -982,7 +982,7 @@ func (s *Shell) settingsThemeSwatch(c *ui.Context, name, command, label, item st
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
 		ui.Column(c).FillWidth().Children(children)
-		ui.Text(c, label).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FontWeight(weight).TextColor(color)
+		ui.Text(c, label).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(weight).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 	})
 	return button
 }
@@ -1044,7 +1044,7 @@ func (s *Shell) settingsPluginRemoval(c *ui.Context, buttons func()) {
 // settingsPluginNeedName draws the name of a required plugin in the row Requires, or the text None, at set-text-sm, showing text in the
 // color fg2. It is no element.
 func (s *Shell) settingsPluginNeedName(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+	ui.Text(c, text).Font(s.fontToken("font")).FontSize(s.metrics.setTextSm).FixedLineHeight(lineBox(s.metrics.setTextSm, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextSm * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPluginNeedName
@@ -1139,7 +1139,7 @@ func (s *Shell) settingsSetHead(c *ui.Context, children func()) {
 // settingsSetTitle draws the name of a set on its card in fg at weight 600, broken anywhere, showing text in the color fg. It is no
 // element.
 func (s *Shell) settingsSetTitle(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setText).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end settingsSetTitle
@@ -1219,7 +1219,7 @@ func (s *Shell) settingsSetEditorSections(c *ui.Context, children func()) {
 // settingsSetEditorName draws the name of a line of the set editor (.lab) in fg at the caption size and the row name weight, showing text
 // in the color fg. It is no element.
 func (s *Shell) settingsSetEditorName(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).TextColor(s.palette.Fg)
+	ui.Text(c, text).Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end settingsSetEditorName
@@ -1249,7 +1249,7 @@ func (s *Shell) settingsAccountHead(c *ui.Context, children func()) {
 // settingsAccountName draws the identifier of an account in the UI mono font at set-text in fg, showing text in the color fg. It is no
 // element.
 func (s *Shell) settingsAccountName(c *ui.Context, text string) {
-	ui.Text(c, text).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg)
+	ui.Text(c, text).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end settingsAccountName
@@ -1259,7 +1259,7 @@ func (s *Shell) settingsAccountName(c *ui.Context, text string) {
 // settingsAccountKind draws the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
 // shows the label of the kind as its tooltip, showing text in the color muted. It is no element.
 func (s *Shell) settingsAccountKind(c *ui.Context, text string) {
-	ui.Text(c, text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+	ui.Text(c, text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end settingsAccountKind
@@ -1348,7 +1348,7 @@ func (s *Shell) settingsPluginName(c *ui.Context, name, command, label, item str
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center)
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(s.metrics.setText).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+		ui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 	})
 	return button
 }
@@ -1375,7 +1375,7 @@ func (s *Shell) settingsPluginPreviewRow(c *ui.Context, label string, lead, chil
 // settingsPluginOperation draws the wrapped operation caption of a plugin row in muted help size, showing text in the color muted. It is no
 // element.
 func (s *Shell) settingsPluginOperation(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPluginOperation
@@ -1385,7 +1385,7 @@ func (s *Shell) settingsPluginOperation(c *ui.Context, text string) {
 // settingsPluginMeta draws the meta line of a plugin row, its category, its package or key and its version in the mono font on one line
 // that the row cuts with an ellipsis, showing text in the color muted. It is no element.
 func (s *Shell) settingsPluginMeta(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(s.metrics.setPluginMetaGap, 0, 0, 0).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(s.metrics.setPluginMetaGap, 0, 0, 0).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPluginMeta
@@ -1395,7 +1395,7 @@ func (s *Shell) settingsPluginMeta(c *ui.Context, text string) {
 // settingsMenuLabel draws the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names), showing
 // text in the color muted. It is no element.
 func (s *Shell) settingsMenuLabel(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(s.step("u-6"), s.metrics.setMenuItemPadStart, s.step("u-2"), s.metrics.setMenuItemPadStart).Wrap().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(s.step("u-6"), s.metrics.setMenuItemPadStart, s.step("u-2"), s.metrics.setMenuItemPadStart).Wrap().Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsMenuLabel
@@ -1581,7 +1581,7 @@ func (s *Shell) settingsPreviewSpan(c *ui.Context, text string, tone string) {
 	if tone == "accent" {
 		color = s.palette.Rail
 	}
-	ui.Text(c, text).SingleLine().FontWeight(weight).TextColor(color)
+	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(weight).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 }
 
 // generated:end settingsPreviewSpan
@@ -1959,10 +1959,10 @@ func (s *Shell) settingsSideList(c *ui.Context, label string, items func()) {
 func (s *Shell) settingsSideRow(c *ui.Context, name, item, number, label string, marks, controls, children func()) {
 	ui.Row(s.binder.Name(c, name, item)).MinHeight(float32(s.options.Declared.ChromeNumber("set-side-row-min-h", "px"))).Padding(float32(s.options.Declared.ChromeNumber("set-side-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-side-pad-end", "px")), float32(s.options.Declared.ChromeNumber("set-side-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-side-pad-start", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Role(ui.RoleListItem).Label(label).Children(func() {
 		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-side-n", "px"))).Shrink(0).Children(func() {
-			ui.Text(c, number).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Muted)
+			ui.Text(c, number).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 		})
 		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-side-name-w", "px"))).Shrink(0).Children(func() {
-			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 		})
 		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
 			marks()
@@ -1989,7 +1989,7 @@ func (s *Shell) settingsSideSelect(c *ui.Context, field func()) {
 // settingsSideNote draws the note of a side row, such as the note that a side shows only while its plugin has the focus, in the caption
 // size in muted, showing text in the color muted. It is no element.
 func (s *Shell) settingsSideNote(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.step("size-caption")).TextColor(s.palette.Muted)
+	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-caption") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end settingsSideNote
@@ -2704,7 +2704,7 @@ func (s *Shell) settingsBackLink(c *ui.Context, name, command, label, item, icon
 	hovered := button.Hovered()
 	button.Children(func() {
 		ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(s.palette.Rail)
-		labelText := ui.Text(c, label).SingleLine().FontSize(s.metrics.setTextSm).TextColor(s.palette.Rail)
+		labelText := ui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextSm).FixedLineHeight(lineBox(s.metrics.setTextSm, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextSm * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Rail)
 		if hovered {
 			labelText.Underline()
 		}
@@ -2743,7 +2743,7 @@ func (s *Shell) settingsMenuItem(c *ui.Context, name, command, label, item, icon
 	button.Background(background)
 	button.Children(func() {
 		ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(color)
-		ui.Text(c, label).SingleLine().FontSize(s.metrics.setText).FontWeight(weight).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(weight).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 		ui.Row(c).Margin(0, 0, 0, ui.Auto).AlignItems(ui.Center).Children(end)
 	})
 	return button
@@ -2827,8 +2827,8 @@ func (s *Shell) settingsStatusRow(c *ui.Context, name, item, title, path string,
 			badge()
 		})
 		ui.Column(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(func() {
-			ui.Text(c, title).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).TextColor(s.palette.Fg)
-			ui.Text(c, path).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+			ui.Text(c, title).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+			ui.Text(c, path).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 		})
 		children()
 	})
@@ -2844,10 +2844,10 @@ func (s *Shell) settingsStatusRow(c *ui.Context, name, item, title, path string,
 func (s *Shell) settingsOrderRow(c *ui.Context, name, item string, topLine float32, number, label string, marks, moves, children func()) {
 	ui.Row(s.binder.Name(c, name, item)).Height(float32(s.options.Declared.ChromeNumber("set-order-row-h", "px"))).Shrink(0).Padding(0, float32(s.options.Declared.ChromeNumber("set-order-pad-end", "px")), 0, float32(s.options.Declared.ChromeNumber("set-order-pad-start", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Rule).Role(ui.RoleListItem).Label(label).Children(func() {
 		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-order-n", "px"))).Shrink(0).Children(func() {
-			ui.Text(c, number).FillWidth().SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+			ui.Text(c, number).FillWidth().SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 		})
 		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(s.step("u-2")).Children(func() {
-			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg)
+			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 			marks()
 		})
 		ui.Row(c).Shrink(0).Children(func() {
@@ -2897,7 +2897,7 @@ func (s *Shell) settingsFold(c *ui.Context, name, command, label, chevron, summa
 		if expanded {
 			chevronIcon.Rotate(90)
 		}
-		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextSm).FontWeight(int(s.options.Declared.ChromeNumber("set-grp-t-weight", ""))).TextColor(s.palette.Fg)
+		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextSm).FixedLineHeight(lineBox(s.metrics.setTextSm, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-grp-t-weight", ""))).LetterSpacing(s.metrics.setTextSm * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 		ui.Row(c).Margin(0, 0, 0, ui.Auto).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
 			if !expanded && summary != "" {
 				ui.Text(c, summary).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FontWeight(s.weight("weight-regular")).TextColor(s.palette.Muted)

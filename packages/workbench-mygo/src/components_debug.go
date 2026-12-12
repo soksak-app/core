@@ -34,7 +34,7 @@ func (s *Shell) debugCard(c *ui.Context, name, label string, parts func()) {
 
 // debugCaption draws the caption that describes the list of the diagnostic files, showing text in the color muted. It is no element.
 func (s *Shell) debugCaption(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(0, 0, s.step("u-6"), 0).Wrap().FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).TextColor(s.palette.Muted)
+	ui.Text(c, text).Padding(0, 0, s.step("u-6"), 0).Wrap().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end debugCaption
@@ -58,7 +58,7 @@ func (s *Shell) debugNote(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.step("size-small")).TextColor(s.palette.Muted)
+	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end debugNote
@@ -68,7 +68,7 @@ func (s *Shell) debugNote(c *ui.Context, name, text string) {
 // debugPath draws the one-line name of a file in a file row or in the bar of a shown file or state file, cut with an ellipsis where its row
 // ends, showing text in the color fg. It is no element.
 func (s *Shell) debugPath(c *ui.Context, text string) {
-	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textControl() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end debugPath
@@ -78,7 +78,7 @@ func (s *Shell) debugPath(c *ui.Context, text string) {
 // debugTitle draws the title in the head of the debug card, cut with an ellipsis before the close button, showing text in the color fg. It
 // is no element.
 func (s *Shell) debugTitle(c *ui.Context, text string) {
-	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textControl() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end debugTitle
@@ -213,7 +213,7 @@ func (s *Shell) debugImage(c *ui.Context, name, label string, source ui.ImageSou
 // debugFileText draws the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while
 // tail is set, showing text in the color fg. It is the element name.
 func (s *Shell) debugFileText(c *ui.Context, name, text string, tail bool) ui.Element {
-	line := ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).TextColor(s.palette.Fg).Label(text)
+	line := ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg).Label(text)
 	if tail {
 		line.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})
 	}
@@ -236,7 +236,7 @@ func (s *Shell) debugLine(c *ui.Context, name, item, text string, context, selec
 	if context {
 		color = s.palette.Muted
 	}
-	return ui.Text(s.binder.Name(c, name, item), text).Grow(1).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).FontWeight(weight).TextColor(color).Label(text)
+	return ui.Text(s.binder.Name(c, name, item), text).Grow(1).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(weight).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color).Label(text)
 }
 
 // generated:end debugLine
@@ -275,7 +275,7 @@ func (s *Shell) debugProgress(c *ui.Context, children func()) {
 // debugProgressText draws the written and the total megabytes of a save of the logs folder, muted and small after its bar, showing text in
 // the color muted. It is no element.
 func (s *Shell) debugProgressText(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.step("size-small")).TextColor(s.palette.Muted)
+	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end debugProgressText

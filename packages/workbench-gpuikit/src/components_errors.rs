@@ -623,6 +623,7 @@ impl RenderOnce for ToastMark {
 
 // generated:begin toastTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ToastTitle is the title of a toast, which wraps, showing text in the color color. It is no element.
 #[derive(IntoElement)]
 pub struct ToastTitle {
@@ -646,7 +647,12 @@ impl ToastTitle {
         div()
             .min_w_0()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
             .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.color)
             .child(self.text)
     }
@@ -684,6 +690,12 @@ impl ToastText {
         div()
             .min_w_0()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .child(self.text)
     }
@@ -772,7 +784,12 @@ impl ToastAction {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
             .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.focus)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -1141,6 +1158,13 @@ impl ToastMore {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-caption-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(color)
             .pr(declarations().length("toast-more-pad-x"))
             .pl(declarations().length("toast-more-pad-x"))

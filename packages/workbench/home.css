@@ -20,7 +20,7 @@ body[data-screen="workspace"] .home-screen{display:none}
 .home__logo > svg{display:block;height:var(--home-brand-mark);width:auto}
 /* generated:end homeLogo */
 /* generated:begin homeQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home__question{font-size:var(--set-text);line-height:var(--line-height);color:var(--muted)}
+.home__question{font-family:var(--font);font-size:var(--set-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);color:var(--muted)}
 /* generated:end homeQuestion */
 /* generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home__search{display:flex;align-items:center;gap:var(--home-search-gap);height:var(--home-search-h);padding:0 var(--home-search-pad-end) 0 var(--home-search-pad-start);width:var(--fill);border:var(--bw) solid var(--edge);border-radius:var(--home-search-r);background:var(--bg)}
@@ -39,9 +39,9 @@ input.home__search-input:focus{outline:none}
 .home__actions{display:flex;gap:var(--home-acts-gap);flex-wrap:wrap}
 /* generated:end homeActions */
 /* generated:begin homeActionButton by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-button.home-action{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-3);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--home-acts-h);box-sizing:border-box;color:var(--fg);cursor:pointer}
+button.home-action{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-3);font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--home-acts-h);box-sizing:border-box;color:var(--fg);cursor:pointer}
 button.home-action > svg{width:var(--act-icon);height:var(--act-icon);flex:none}
-.home-action__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-btn-weight);flex:none;white-space:nowrap}
+.home-action__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-btn-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
 button.home-action.home-action--primary{color:var(--acc-fg);background:var(--rail);border-color:var(--rail)}
 button.home-action:hover{background:var(--bg4)}
 button.home-action.home-action--primary:hover{background:var(--rail)}
@@ -57,13 +57,13 @@ button.home-action:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .home__hint-pair{display:flex;align-items:center;gap:var(--home-kbd-gap)}
 /* generated:end homeFootKey */
 /* generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home__hint-key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);line-height:var(--line-height);flex:none;white-space:nowrap;padding:0 var(--home-kbd-pad-x);border-radius:var(--home-kbd-r);border:var(--bw) solid var(--edge);color:var(--fg2)}
+.home__hint-key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;padding:0 var(--home-kbd-pad-x);border-radius:var(--home-kbd-r);border:var(--bw) solid var(--edge);color:var(--fg2)}
 /* generated:end homeFootCap */
 /* generated:begin homeFootLabel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home__hint-label{font-size:var(--set-text-xs);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--muted)}
+.home__hint-label{font-family:var(--font);font-size:var(--set-text-xs);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end homeFootLabel */
 /* generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-group__title{font-size:var(--set-text-xs);font-weight:var(--home-group-weight);line-height:var(--line-height);padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted)}
+.home-group__title{font-family:var(--font);font-size:var(--set-text-xs);font-weight:var(--home-group-weight);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted)}
 /* generated:end homeGroupTitle */
 /* generated:begin homeRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-row{display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--u-6);min-height:var(--home-row-min-h);padding:var(--home-row-pad-y) var(--u-4) var(--home-row-pad-y) var(--u-6);cursor:pointer}
@@ -77,8 +77,8 @@ button.home-action:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end homeRowMain */
 
 /* generated:begin homeRowName by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-button.home-row__name{display:flex;align-items:center;gap:var(--home-name-gap);align-self:flex-start;border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
-.home-row__name__label{font-size:var(--home-name-text);font-weight:var(--weight-strong);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.home-row__name{display:flex;align-items:center;gap:var(--home-name-gap);font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);align-self:flex-start;border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
+.home-row__name__label{font-family:var(--font);font-size:var(--home-name-text);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-row__name__badge{display:flex;align-items:center;margin-inline-start:auto}
 button.home-row__name:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end homeRowName */
@@ -89,7 +89,7 @@ button.home-row__name:focus-visible{outline:var(--bw) solid var(--rail);outline-
 /* generated:end homeRowConfirm */
 
 /* generated:begin homeRowQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-row-confirm__question{font-size:var(--text-control);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.home-row-confirm__question{font-family:var(--font);font-size:var(--text-control);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end homeRowQuestion */
 
 /* generated:begin homeRowConfirmButtons by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
@@ -97,16 +97,16 @@ button.home-row__name:focus-visible{outline:var(--bw) solid var(--rail);outline-
 /* generated:end homeRowConfirmButtons */
 
 /* generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
+.home-row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
 /* generated:end homeRowPath */
 /* generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-row__missing{font-size:var(--size-caption);line-height:var(--line-caption);color:var(--muted)}
+.home-row__missing{font-family:var(--font);font-size:var(--size-caption);font-weight:var(--weight-regular);line-height:var(--line-caption);letter-spacing:var(--letter-spacing);color:var(--muted)}
 /* generated:end homeRowMissing */
 /* generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-row__meta{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}
 /* generated:end homeRowMeta */
 /* generated:begin homeRowMetaLine by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-row__meta-line{font-size:var(--set-text-help);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--fg3)}
+.home-row__meta-line{font-family:var(--font);font-size:var(--set-text-help);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end homeRowMetaLine */
 /* generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-row__actions{display:flex;gap:var(--home-ra-gap);flex:0 0 auto;opacity:0}
@@ -129,16 +129,16 @@ button.home-row__remove:focus-visible{outline:var(--bw) solid var(--rail);outlin
 .home-entry{display:flex;align-items:center;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill)}
 /* generated:end homeEntry */
 /* generated:begin homeEntryHint by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-entry__hint{font-size:var(--set-text);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--fg2)}
+.home-entry__hint{font-family:var(--font);font-size:var(--set-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--fg2)}
 /* generated:end homeEntryHint */
 /* generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-entry__value{font-family:var(--ui-mono-font);font-size:var(--set-text);line-height:var(--line-height);overflow-wrap:anywhere;color:var(--fg2)}
+.home-entry__value{font-family:var(--ui-mono-font);font-size:var(--set-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;color:var(--fg2)}
 /* generated:end homeEntryValue */
 /* generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-no-results{font-size:var(--set-text);line-height:var(--line-height);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill);color:var(--fg2)}
+.home-no-results{font-family:var(--font);font-size:var(--set-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill);color:var(--fg2)}
 /* generated:end homeNoResults */
 /* generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-clone-progress{font-family:var(--ui-mono-font);font-size:var(--set-text);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill);color:var(--fg2)}
+.home-clone-progress{font-family:var(--ui-mono-font);font-size:var(--set-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill);color:var(--fg2)}
 /* generated:end homeCloneProgress */
 /* generated:begin setupStatus by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .set-setups{display:flex;flex-direction:column}
@@ -147,7 +147,7 @@ button.home-row__remove:focus-visible{outline:var(--bw) solid var(--rail);outlin
 .set-actions{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap;margin:0 0 var(--set-actions-margin) 0}
 /* generated:end setupSummary */
 /* generated:begin projectMark by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.mark{font-size:var(--set-text-sm);font-weight:var(--mark-weight);padding:0;width:var(--mark);display:inline-block;height:var(--mark);line-height:var(--mark);text-align:center;border-radius:var(--mark-r);background:hsl(var(--hue) var(--mark-saturation) var(--mark-lightness));color:var(--mark-fg)}
+.mark{font-family:var(--font);font-size:var(--set-text-sm);font-weight:var(--mark-weight);letter-spacing:var(--letter-spacing);padding:0;width:var(--mark);display:inline-block;height:var(--mark);line-height:var(--mark);text-align:center;border-radius:var(--mark-r);background:hsl(var(--hue) var(--mark-saturation) var(--mark-lightness));color:var(--mark-fg)}
 /* generated:end projectMark */
 
 /* generated:begin projectColumn by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
@@ -190,5 +190,5 @@ button.home-row__remove:focus-visible{outline:var(--bw) solid var(--rail);outlin
 .set-setup{display:flex;flex-direction:column;align-items:flex-start;gap:var(--set-caption-gap);flex:1 1 0;min-width:0;min-height:0;padding:var(--u-4) 0}
 /* generated:end setupControl */
 /* generated:begin setupFile by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.set-setup__file{font-size:var(--text-small);overflow-wrap:anywhere;color:var(--muted)}
+.set-setup__file{font-family:var(--font);font-size:var(--text-small);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);overflow-wrap:anywhere;color:var(--muted)}
 /* generated:end setupFile */
