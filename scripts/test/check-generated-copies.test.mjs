@@ -172,3 +172,17 @@ test("each drawing site of the kit stylesheets stands in the generated block of 
   const rowWidth = javascriptRawFacts({ file: "row-width.js", text: `const x = ${JSON.stringify(ROW_WIDTH_RULES)};` }).drawing.map(({ where }) => where.replace(/^<file> /, ""));
   assert.deepEqual(hand, { [VIEW_UI_FILES.style]: rowWidth, [VIEW_UI_FILES.roomStyle]: [] });
 });
+
+// A property that a rule reads with a fallback is set at run time by the code that owns it, as the measured top of the frame of a modal,
+// and the fallback is the value before that; the kit declares only the values of the fallback (F1987-71.45).
+test("the kit declares the values of the fallback of a property that a rule reads with one, and not the property itself", () => {
+  const { properties } = kitStyle({
+    settingsCss: ".set-btn {\n  top: var(--set-btn-top, var(--space-1));\n}\n",
+    appCss: "",
+    chrome: { "space-1": "4px", "set-pop-gap": "4px", "set-pop-edge": "8px" },
+    tokens: new Set(),
+  });
+  assert.deepEqual([...properties], [["--space-1", "4px"]]);
+  assert.throws(() => kitStyle({ settingsCss: ".set-btn {\n  top: var(--set-btn-top);\n}\n", appCss: "", chrome: { "set-pop-gap": "4px", "set-pop-edge": "8px" }, tokens: new Set() }),
+    /the kit reads --set-btn-top, which is no theme token/);
+});
