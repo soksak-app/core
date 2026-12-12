@@ -1,5 +1,5 @@
 // Measures one screen of the workbench on every host against the page host (#F2181). Every request to an application goes through its sok:
-//   node scripts/measure-host-screens.mjs --out <folder> --screen <name> [--reference <host>] [--window <name>] <host>[@<window>] <config dir> <app bundle>...
+//   node scripts/measure-host-screens.mjs --out <folder> --screen <name> [--reference <host>] [--window <name>] [--again] <host>[@<window>] <config dir> <app bundle>...
 // The hosts show the same screen when it runs. For each host it waits until host.window reports the window settled, writes a capture
 // with `sok capture --covered`, reads the rect of every element of `sok exposures` at every index, on the window and on each surface
 // that core.grid (tabs) and core.sidebars (sections) name, and the text lines that the text recognition of the system finds in the
@@ -10,11 +10,11 @@
 // by more than 2 of 255 in a channel, or when it is missing on a host while another host has it; each mark names its cause class:
 // position/size, font/metric, color/token, missing/extra or rendering. It exits 1 when any cell or region is marked or a host cannot be
 // measured, 2 on wrong arguments.
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isProgram } from "./program.mjs";
 import { applicationExecutables, systemCommand } from "./platform/platform.js";
-import { PAGE_HOST, TOLERANCE_PT, pairTexts, rectBox, run, settled, sokOf, textKey } from "./measure-room-hosts.mjs";
+import { PAGE_HOST, TOLERANCE_PT, rectBox, run, sameText, settled, sokOf, textKey } from "./measure-room-hosts.mjs";
 
 export const COLOR_TOLERANCE = 2;
 export const CAUSES = ["position/size", "font/metric", "color/token", "missing/extra", "rendering"];
@@ -24,7 +24,7 @@ const round = (value) => Math.round(value * 10) / 10;
 
 /** The options of the command line: {out, screen, reference, window, hosts: [{host, config, app}]}; a wrong command line throws. */
 export function parseArguments(args) {
-  const options = { out: null, screen: null, reference: PAGE_HOST, window: "main", hosts: [] };
+  const options = { out: null, screen: null, reference: PAGE_HOST, window: "main", again: false, hosts: [] };
   const rest = [];
   for (let i = 0; i < args.length; i += 1) {
     const flag = { "--out": "out", "--screen": "screen", "--reference": "reference", "--window": "window" }[args[i]];
@@ -32,7 +32,8 @@ export function parseArguments(args) {
       if (args[i + 1] === undefined) throw new Error(`${args[i]} needs a value`);
       options[flag] = args[i + 1];
       i += 1;
-    } else if (args[i].startsWith("--")) throw new Error(`unknown option ${args[i]}`);
+    } else if (args[i] === "--again") options.again = true;
+    else if (args[i].startsWith("--")) throw new Error(`unknown option ${args[i]}`);
     else rest.push(args[i]);
   }
   if (!options.out) throw new Error("--out <folder> is required");
@@ -77,27 +78,50 @@ const overlapShare = (a, b) => {
   return w <= 0 || h <= 0 ? 0 : (w * h) / Math.min(area(a), area(b));
 };
 
+const lettersOf = (key) => key.slice("text: ".length).split(" #")[0];
+const centerGap = (a, b) => Math.hypot(a.x + a.w / 2 - (b.x + b.w / 2), a.y + a.h / 2 - (b.y + b.h / 2));
+
 /**
- * The rows of a host with each text that the reference does not have renamed to the key of the unpaired reference text whose
- * recognized box it overlaps most, by more than half of the smaller box, so a label that the recognition reads with a mark or a
- * neighbouring glyph on one host stays one row.
+ * The rows of a host with each text row keyed by the reference text that it is: the pairs of the same letters (or sameText, one
+ * letter off) are taken nearest first by the distance of their centers, so a misread occurrence does not shift the numbers of the
+ * others; a host text left over takes the key of the reference text left over whose recognized box it overlaps by more than half of
+ * the smaller box, so a label read with a mark or a neighbouring glyph stays one row. A host text paired with neither keeps its
+ * letters with its own number after the reference keys.
  */
 function placePairs(rows, referenceRows) {
-  const keys = new Set(referenceRows.map((row) => row.key));
-  const own = new Set(rows.map((row) => row.key));
-  const open = referenceRows.filter((row) => row.kind === "text" && !own.has(row.key));
-  const taken = new Set();
-  return rows.map((row) => {
-    if (row.kind !== "text" || keys.has(row.key)) return row;
-    let best = null, share = 0.5;
-    for (const candidate of open) {
-      if (taken.has(candidate.key)) continue;
-      const value = overlapShare(row.ocr ?? row.box, candidate.ocr ?? candidate.box);
-      if (value > share) { best = candidate; share = value; }
+  const texts = rows.filter((row) => row.kind === "text");
+  const references = referenceRows.filter((row) => row.kind === "text");
+  const placeOf = (row) => row.ocr ?? row.box;
+  const pairs = [];
+  for (const own of texts) {
+    for (const base of references) {
+      const a = lettersOf(own.key), b = lettersOf(base.key);
+      if (a === b || sameText(a, b)) pairs.push({ own, base, gap: centerGap(placeOf(own), placeOf(base)) + (a === b ? 0 : 0.01) });
     }
-    if (!best) return row;
-    taken.add(best.key);
-    return { ...row, key: best.key };
+  }
+  pairs.sort((x, y) => x.gap - y.gap);
+  const keyOf = new Map(), used = new Set();
+  for (const { own, base } of pairs) {
+    if (keyOf.has(own) || used.has(base.key)) continue;
+    keyOf.set(own, base.key); used.add(base.key);
+  }
+  for (const own of texts.filter((row) => !keyOf.has(row))) {
+    let best = null, share = 0.5;
+    for (const base of references.filter((row) => !used.has(row.key))) {
+      const value = overlapShare(placeOf(own), placeOf(base));
+      if (value > share) { best = base; share = value; }
+    }
+    if (best) { keyOf.set(own, best.key); used.add(best.key); }
+  }
+  const counts = new Map();
+  return rows.map((row) => {
+    if (row.kind !== "text") return row;
+    if (keyOf.has(row)) return { ...row, key: keyOf.get(row) };
+    const letters = lettersOf(row.key);
+    let n = counts.get(letters) ?? 1, key;
+    do { key = n === 1 ? `text: ${letters}` : `text: ${letters} #${n}`; n += 1; } while (used.has(key));
+    counts.set(letters, n); used.add(key);
+    return { ...row, key };
   });
 }
 
@@ -131,8 +155,7 @@ export function compareScreens(measured, reference, tolerance = TOLERANCE_PT, co
   const kinds = new Map();
   const paired = {};
   for (const host of [reference, ...hosts.filter((h) => h !== reference)]) {
-    paired[host] = pairTexts(measured[host].rows, new Set(order));
-    if (host !== reference) paired[host] = placePairs(paired[host], paired[reference]);
+    paired[host] = host === reference ? measured[host].rows : placePairs(measured[host].rows, paired[reference]);
     for (const row of paired[host]) if (!kinds.has(row.key)) { kinds.set(row.key, row.kind); order.push(row.key); }
   }
   const byKey = Object.fromEntries(hosts.map((host) => [host, new Map(paired[host].map((row) => [row.key, row]))]));
@@ -377,18 +400,24 @@ async function main(argv) {
   }
   const folder = join(options.out, options.screen);
   mkdirSync(folder, { recursive: true });
-  const measured = {};
+  let measured = {};
   const errors = {};
-  for (const target of options.hosts) {
-    try {
-      measured[target.host] = await measureScreen(target, { folder });
-    } catch (error) {
-      errors[target.host] = error.message;
-      measured[target.host] = { rows: [], missing: {}, failed: "host not measured" };
+  if (options.again) {
+    // --again compares the rows that the last measurement of the screen stored again, without asking the hosts.
+    ({ measured } = JSON.parse(readFileSync(join(folder, "measure.json"), "utf8")));
+  } else {
+    for (const target of options.hosts) {
+      try {
+        measured[target.host] = await measureScreen(target, { folder });
+      } catch (error) {
+        errors[target.host] = error.message;
+        measured[target.host] = { rows: [], missing: {}, failed: "host not measured" };
+      }
     }
   }
   const base0 = measured[options.reference];
   for (const host of Object.keys(measured).filter((h) => h !== options.reference && measured[h].png && base0.png)) {
+    measured[host].rows = measured[host].rows.filter((row) => !row.unread);
     try { measured[host].rows.push(...await unreadInk(measured[host], unreadBoxes(base0.rows, measured[host].rows), folder, host)); } catch (error) { errors[host] = error.message; }
   }
   for (const [host, text] of Object.entries(errors)) process.stderr.write(`measure-host-screens: ${host}: ${text}\n`);
@@ -403,7 +432,7 @@ async function main(argv) {
     }
   }
   const counts = Object.fromEntries(comparison.hosts.filter((h) => h !== options.reference).map((host) => [host, causeCounts(comparison, regions, host)]));
-  writeFileSync(join(folder, "measure.json"), `${JSON.stringify({ screen: options.screen, hosts: options.hosts.map(({ host, app, window }) => ({ host, app, window, scale: measured[host].scale ?? null })), errors, counts, ...comparison, regions }, null, 2)}\n`);
+  writeFileSync(join(folder, "measure.json"), `${JSON.stringify({ screen: options.screen, hosts: options.hosts.map(({ host, app, window }) => ({ host, app, window, scale: measured[host].scale ?? null })), errors, counts, ...comparison, regions, measured }, null, 2)}\n`);
   writeFileSync(join(folder, "measure.md"), markdownReport(options.screen, comparison, regions, errors));
   const regionCount = Object.values(regions).reduce((sum, list) => sum + list.length, 0);
   process.stdout.write(`measure-host-screens: ${options.screen}: ${comparison.rows.length} rows, ${comparison.findings} marked cells, ${regionCount} regions, ${Object.keys(errors).length} hosts not measured: ${join(folder, "measure.md")}\n`);

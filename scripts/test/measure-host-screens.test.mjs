@@ -167,3 +167,8 @@ test("a text of a host pairs with the nearest reference text of the same letters
   assert.equal(comparison.rows[0].cells.mygo.read, "hostdlff");
   assert.equal(comparison.rows[1].cells.mygo.marked, false);
 });
+
+test("--again compares the stored rows of the screen without asking the hosts", () => {
+  assert.equal(parseArguments(["--out", "o", "--screen", "s", "--again", "tauriv2", "c", "a"]).again, true);
+  assert.equal(parseArguments(["--out", "o", "--screen", "s", "tauriv2", "c", "a"]).again, false);
+});
