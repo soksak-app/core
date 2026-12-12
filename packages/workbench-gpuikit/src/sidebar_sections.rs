@@ -42,7 +42,7 @@ pub struct ShownSet {
 /// DrawnSidebar is a sidebar of the shown space: its id, `left`, `right`, `top`, `bottom` or `<card>:<side>`, whether it is a window
 /// sidebar, its side, the card and the active tab whose surface its sections follow, the plugin whose override chose the set of a
 /// window sidebar, the set that it shows or None, the ids of the sections of that set in order, missing ones included, the sections
-/// that loaded plugins declare, the selected tab of a `tabs` set, the status text of a card sidebar, whether the frame draws it,
+/// that loaded plugins declare, the selected tab of a `tabs` set, whether the frame draws it,
 /// which a switch off or a fullscreen card denies a window sidebar, and whether its sections show, which a folded side denies.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawnSidebar {
@@ -56,7 +56,6 @@ pub struct DrawnSidebar {
     pub order: Vec<String>,
     pub sections: Vec<DrawnSection>,
     pub tab: Option<String>,
-    pub status: Option<String>,
     pub drawn: bool,
     pub open: bool,
 }
@@ -118,10 +117,8 @@ impl DrawnSidebar {
             "rect": rect,
             "sections": sections,
         });
-        if !self.window {
-            entry["status"] = json!(self.status);
-            entry["notice"] = Value::Null;
-        }
+        // No sidebar draws a status line, so no entry has a status or a notice field
+        // ([override context](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)).
         entry
     }
 }
@@ -200,16 +197,6 @@ impl Model {
                     .or_else(|| sections.first().map(|drawn| drawn.section.id.clone()))
             })
             .flatten();
-        let status = (!window)
-            .then(|| {
-                let title = shown.as_ref().map(|set| set.title.as_str());
-                // default: each of the four sides has a side name.
-                let name = side_name(side).unwrap_or_default();
-                // default: a card side shows a set, as card_sides_at presents it.
-                let title = title.unwrap_or_default();
-                Some(format!("{name} 사이드바 · {title}"))
-            })
-            .flatten();
         DrawnSidebar {
             sidebar,
             window,
@@ -221,7 +208,6 @@ impl Model {
             order,
             sections,
             tab,
-            status,
             drawn,
             open,
         }

@@ -400,7 +400,8 @@ pub struct Notices {
     pub entries: Vec<Notice>,
     pub shown: Option<String>,
     pub lines: Vec<Line>,
-    /// sidebar_lines holds the sidebar notices that the status lines of the sidebars show, in the order of their arrival.
+    /// sidebar_lines holds the shown sidebar notices, in the order of their arrival; no sidebar draws a status line, so they show as
+    /// toasts of card sidebars and in the center ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
     pub sidebar_lines: Vec<SidebarLine>,
     pub apps: Vec<AppToast>,
     /// timers holds the timer of each shown notice, which its toast and its status line count from
@@ -1210,8 +1211,8 @@ impl Model {
             .find_map(|line| Some((line, self.notices.entry(&line.id)?)))
     }
 
-    /// sidebar_line returns the notice that the status line of the sidebar sidebar shows, the newest shown notice whose source is that
-    /// sidebar, as the page's sidebarLineOf finds it ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+    /// sidebar_line returns the newest shown notice whose source is the sidebar sidebar, which no status line draws
+    /// ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
     pub fn sidebar_line(&self, sidebar: &str) -> Option<&Notice> {
         self.notices
             .sidebar_lines
@@ -1221,7 +1222,7 @@ impl Model {
             .find_map(|line| self.notices.entry(&line.id))
     }
 
-    /// give_sidebar_notice shows notice on the status line of its sidebar and keeps it in the center, and returns the id of its entry.
+    /// give_sidebar_notice shows notice for its sidebar and keeps it in the center, and returns the id of its entry.
     /// An occurrence of the key of an entry of the same sidebar merges into it and becomes the newest notice of the sidebar. A notice of
     /// a card sidebar is a toast while its card does not have the focus; the notice of a window sidebar is never a toast
     /// ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
@@ -1264,8 +1265,8 @@ impl Model {
             card: notice.card.clone(),
             after,
         });
-        // A new showing takes the toast that its place gives, as a card status line takes it: a card sidebar's warning or error
-        // while its card lacks the focus, and never the notice of a window sidebar; the line runs the timer of a status line
+        // A new showing takes the toast that its place gives: a card sidebar's warning or error while its card lacks the focus, and
+        // never the notice of a window sidebar; the shown notice runs the timer of a status line
         // ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
         let toasted = notice
             .card
@@ -1281,8 +1282,8 @@ impl Model {
         Ok(id)
     }
 
-    /// withdraw_sidebar_notice removes the sidebar notice id from its status line and the toasts and marks its entry read, as a
-    /// withdrawn origin does; it returns whether a status line showed the notice
+    /// withdraw_sidebar_notice removes the shown sidebar notice id and its toast and marks its entry read, as a withdrawn origin
+    /// does; it returns whether the notice showed
     /// ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
     pub fn withdraw_sidebar_notice(&mut self, id: &str) -> bool {
         let before = self.notices.sidebar_lines.len();

@@ -23,7 +23,6 @@ use crate::{
     components_controls::{
         Badge, Choice, ControlsOverlayToggle, ControlsSegmented, Tone, choosing,
     },
-    components_sidebar::SidebarStatus,
     declarations::declarations,
     layout::head::{
         ChoicesFit, HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold, fold_with_choices,
@@ -2737,13 +2736,13 @@ impl RenderOnce for CardButton {
 //
 // The room below the card header holds the left and the right sidebar, which run to the bottom edge of the card, and between them
 // the content column of the top sidebar, the content, the bottom sidebar and the content footer. An open side draws its set area
-// and its status line `core.card.sidebar.status`, and every side draws its grip `core.card.sidebar.grip` on its inner edge, which a
+// to the bottom edge of the card with no status line, and every side draws its grip `core.card.sidebar.grip` on its inner edge, which a
 // press folds or opens and a drag sizes; a folded side keeps only the divider width and draws three dots at its centre. The measures
-// and colours are the tokens of the page workbench (`.card-sidebar`, `.card-sidebar__grip` and `.card-sidebar__status` of
+// and colours are the tokens of the page workbench (`.card-sidebar` and `.card-sidebar__grip` of
 // packages/workbench/app.css).
 
 /// SideColumn is one side of a content card as it draws: the card and the side, whether it is folded and whether for lack of space,
-/// its extent in the card, the text of its status line, the press that folds or opens it, the handler that sizes it and the minimum
+/// its extent in the card, the press that folds or opens it, the handler that sizes it and the minimum
 /// and maximum size of a side, and the set of the sections that it shows.
 #[derive(IntoElement)]
 pub struct SideColumn {
@@ -2754,17 +2753,14 @@ pub struct SideColumn {
     folded: bool,
     auto: bool,
     extent: Pixels,
-    status: SharedString,
     toggle: Press,
     size: Amount,
     limits: (f64, f64),
     set: Option<AnyElement>,
-    notice: Option<(SharedString, AnyElement)>,
 }
 
 impl SideColumn {
-    /// new returns the side side of the card card, folded or open at the extent extent in points, whose status line shows status,
-    /// whose press runs toggle and whose drag runs size with a size within limits.
+    /// new returns the side side of the card card, folded or open at the extent extent in points, whose press runs toggle and whose drag runs size with a size within limits.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         binder: &Rc<Binder>,
@@ -2772,7 +2768,6 @@ impl SideColumn {
         (card, side): (impl Into<SharedString>, &'static str),
         (folded, auto): (bool, bool),
         extent: f64,
-        status: impl Into<SharedString>,
         (toggle, size): (Press, Amount),
         limits: (f64, f64),
     ) -> Self {
@@ -2784,20 +2779,11 @@ impl SideColumn {
             folded,
             auto,
             extent: px(extent as f32),
-            status: status.into(),
             toggle,
             size,
             limits,
             set: None,
-            notice: None,
         }
-    }
-
-    /// notice gives the notice line that the status line of the side shows in place of its status text, with the title of its notice,
-    /// which labels the status line as the page labels its footer ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
-    pub fn notice(mut self, notice: Option<(SharedString, AnyElement)>) -> Self {
-        self.notice = notice;
-        self
     }
 
     /// set gives the set of the sections that the side shows, which an open side draws in its set area and a folded side keeps
@@ -2820,32 +2806,6 @@ impl SideColumn {
             (false, true) => format!("눌러 {name} 사이드바 펼치기"),
             (false, false) => format!("끌어 크기 바꾸기 · 눌러 {name} 사이드바 접기"),
         }
-    }
-
-    /// status_line draws the status line that ends an open side, the generated sidebarStatus of the side `<card>:<side>` that holds the
-    /// text of its side and its set as the generated cardStatusText in the muted colour, or in place of it the notice line of the side.
-    fn status_line(&mut self) -> impl IntoElement {
-        let notice = self.notice.take();
-        let p = &self.look.palette;
-        let (label, part) = match notice {
-            Some((title, line)) => (title, line),
-            None => (
-                self.status.clone(),
-                CardStatusText::new(self.status.clone(), p.muted, self.look.unframed())
-                    .into_any_element(),
-            ),
-        };
-        SidebarStatus::new(
-            &self.binder,
-            "core.card.sidebar.status",
-            label,
-            format!("{}:{}", self.card, self.side),
-            p.bw,
-            // The status line is drawn for an open side; a folded side draws none (SideColumn), so the line passes no fold.
-            false,
-            self.look.unframed(),
-        )
-        .part(part)
     }
 
     /// grip draws the grip of the side on its inner edge, the generated sidebarGrip keyed by the side `<card>:<side>`: a press folds or
@@ -2907,7 +2867,6 @@ impl RenderOnce for SideColumn {
             .children(content)
             .into_any_element()
         });
-        let status = (!self.folded).then(|| self.status_line().into_any_element());
         let grip = self.grip().into_any_element();
         // The place of the side is the layout of the card; its look is the generated sidebarCard, which fills it (F1987-42.16).
         let column: Div = div().flex_shrink_0().flex().map(|column| match self.side {
@@ -2938,7 +2897,6 @@ impl RenderOnce for SideColumn {
             .child(
                 crate::components_sidebar::SidebarCard::new(self.folded, self.side, self.look.unframed())
                     .children(set)
-                    .children(status)
                     .children(hidden)
                     .child(grip),
             )
@@ -2946,8 +2904,8 @@ impl RenderOnce for SideColumn {
 }
 
 /// sided draws the room of a content card below its header with the sides of the card: the left and the right side run to the bottom
-/// edge of the card, and the content column between them holds the top side, the body, the bottom side and the content footer, so the
-/// status lines of the left and right sides and the content footer lie in one band at the bottom edge. The element tree holds the
+/// edge of the card, and the content column between them holds the top side, the body, the bottom side and the content footer, and no
+/// side draws a status line. The element tree holds the
 /// body, then the sides in the workbench order top, bottom, left, right whatever order they were shown in, then the footer, as the
 /// page holds them ([example model](../../../docs/spec/example-model.md#example-model)): each side and the footer stand in their
 /// places out of the flow, and the body keeps the room that they leave.

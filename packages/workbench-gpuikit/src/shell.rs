@@ -7139,20 +7139,13 @@ impl Shell {
             focus.insert(id, handle);
         }
         self.toast_focus = focus;
-        // The sidebar status lines hold their notices as the card status lines do.
+        // The card status lines hold their notices; no sidebar draws a status line.
         let lines: Vec<String> = self
             .model
             .notices
             .lines
             .iter()
             .map(|line| line.id.clone())
-            .chain(
-                self.model
-                    .notices
-                    .sidebar_lines
-                    .iter()
-                    .map(|line| line.id.clone()),
-            )
             .collect();
         self.line_pointer.retain(|id| lines.contains(id));
         let mut focus = HashMap::with_capacity(lines.len());
