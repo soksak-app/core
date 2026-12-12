@@ -9,6 +9,8 @@
 //! The page and the workbench of the mygo host run the same cases
 //! ([workbench cases](../../../docs/spec/host-contract.md#workbench-cases)).
 
+#[path = "support/tooltip.rs"]
+mod tooltip_place;
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
 #[path = "support/roles.rs"]
@@ -1316,6 +1318,12 @@ fn the_button_of_a_fullscreen_empty_card_is_disabled_with_the_reason_of_the_layo
             .and_then(|snapshot| snapshot.disabled())
     });
     assert_eq!(disabled, Some(true), "the button is disabled");
+    let look = cx
+        .update(|_, cx| shell.read(cx).model().look())
+        .expect("the look of the window")
+        .expect("the applied settings")
+        .content()
+        .expect("the look of the content");
     let at = button.center();
     cx.simulate_mouse_move(at, None, gpui_kit::Modifiers::none());
     cx.executor()
@@ -1328,7 +1336,7 @@ fn the_button_of_a_fullscreen_empty_card_is_disabled_with_the_reason_of_the_layo
         test_support::texts(window)
             .into_iter()
             .filter(|text| {
-                text.visible() && text.bounds().origin == at + gpui_kit::point(px(1.), px(1.))
+                text.visible() && text.bounds().origin == tooltip_place::text_at(at, &look)
             })
             .map(|text| text.text().to_string())
             .collect()

@@ -2,6 +2,8 @@
 //! its activity as its accessible name and its tooltip ([drawing](../../../docs/spec/activity.md#drawing)).
 
 // Each test crate uses a part of the shared window support.
+#[path = "support/tooltip.rs"]
+mod tooltip_place;
 #[allow(dead_code)]
 #[path = "support/window.rs"]
 mod window;
@@ -106,7 +108,9 @@ fn an_activity_icon_carries_the_name_of_its_activity(app: &mut TestAppContext) {
             window.draw(cx).clear(cx);
             test_support::texts(window)
                 .into_iter()
-                .filter(|text| text.visible() && text.bounds().origin == at + point(px(1.), px(1.)))
+                .filter(|text| {
+                    text.visible() && text.bounds().origin == tooltip_place::text_at(at, &look())
+                })
                 .map(|text| text.text().to_string())
                 .collect()
         });
