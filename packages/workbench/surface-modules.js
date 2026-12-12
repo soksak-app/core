@@ -1,5 +1,5 @@
 import { createSurfaceContext, releaseSurfaceReady } from "@soksak/plugin-api";
-import { native, nativeModal, onSurfacePrepared, surfaces as hostSurfaces, surfaceContextRuntime, sendViewSidecar } from "./host.js";
+import { dataFileCall, native, nativeModal, onSurfacePrepared, surfaces as hostSurfaces, surfaceContextRuntime, sendViewSidecar } from "./host.js";
 import { closeDialog, openDialog } from "./dialogs.js";
 import { surfaceErrorText } from "./surface-status.js";
 import { markViewSurface, registry } from "./exposure.js";
@@ -662,7 +662,9 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
   // The data files of the plugin of the view: dataFileAppend, dataFileRead and dataFileRemove go to the host with the surface of the view
   // (data-files.js, docs/spec/native-surfaces.md#data-files). A surface that keeps an entry in the tab state store keeps tab files too: a tab,
   // a modal or a section whose declaration holds unload, and a tab overlay that declares state; a dialog and a service keep neither.
-  const filesOf = (id, keeps) => createDataFiles(id, (name, payload) => scoped.native.call(name, payload), keeps,
+  // The files of the view itself go through its scoped call; the tab files of a spec surface that its service names go with the surface of
+  // that spec surface, which the scoped call would replace with the service.
+  const filesOf = (id, keeps) => createDataFiles(id, (name, payload) => (id === surface.surfaceId ? scoped.native.call(name, payload) : dataFileCall(name, payload)), keeps,
     // default: a page whose tab files are not open has no move of a folder to wait for.
     () => tabFilesStore()?.ready(id) ?? Promise.resolve());
   // A service names the tab files of a spec surface of its plugin, which keeps them while its tab state lives
