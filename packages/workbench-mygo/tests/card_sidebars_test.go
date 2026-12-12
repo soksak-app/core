@@ -954,7 +954,7 @@ func TestCoreSidebarsReportsTheSideOfACardWithItsSetAndItsSections(t *testing.T)
 		return map[string]any{"id": id, "name": name, "surfaceId": space + "/" + card + ":left/" + id, "surface": tab, "height": height}
 	}
 	left := map[string]any{"sidebar": card + ":left", "set": "fixture-list", "layout": "list", "orientation": "vertical",
-		"status": "왼쪽 사이드바 · Fixture list", "notice": nil, "tab": nil, "card": card, "surface": tab, "placement": "card",
+		"tab": nil, "card": card, "surface": tab, "placement": "card",
 		"plugin": nil, "side": nil, "sections": []any{section("fixture-parts.marks", "표시", "fill"), section("fixture-parts.notes", "메모", float64(80))}}
 	reported := func() []any {
 		sidebars := []any{}

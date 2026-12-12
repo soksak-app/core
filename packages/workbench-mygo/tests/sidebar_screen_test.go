@@ -219,7 +219,7 @@ func dragDivider(t *testing.T, frame workbench.SidebarFrame, section string) []c
 
 func listOf(sections ...workbench.SidebarSection) workbench.SidebarFrame {
 	return workbench.SidebarFrame{
-		Sidebar: "left", Space: "spc-1", Layout: "list", Set: "set-1", Orientation: "vertical", Side: "left", Status: "s", Sections: sections,
+		Sidebar: "left", Space: "spc-1", Layout: "list", Set: "set-1", Orientation: "vertical", Side: "left", Sections: sections,
 	}
 }
 
