@@ -439,8 +439,8 @@ fn an_add_with_a_key_stores_the_key_after_the_record_and_a_remove_deletes_it() {
     );
 }
 
-/// The row of a provider account draws the key badge, the masked key field with 설정 and 지우기, one model row per mapping row with
-/// its alias, its model field and its remove button titled `<n>번 줄 제거`, the error line under a row, and + 모델, and no button of a
+/// The row of a provider account draws the key badge, the masked key field with the Set and Clear buttons, one model row per mapping row with
+/// its alias, its model field and its remove button titled the remove label of row n, the error line under a row, and the add model button, and no button of a
 /// login; the row New account draws the masked key field only while its select names a provider.
 #[test]
 fn the_row_of_a_provider_account_draws_the_key_and_the_model_rows() {

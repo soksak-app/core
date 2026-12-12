@@ -2436,11 +2436,11 @@ fn account_lists(
 }
 
 /// provided returns the key and the model mapping of the account id of plugin of a custom provider of the status row row
-/// ([plugin page](../../../docs/spec/plugins.md#model-mapping)): the masked key field `<id> API 키`, whose Enter runs core.accounts.key-set
-/// with the typed text as 설정 does and empties the field, 지우기, and one row per row of the mapping whose alias is a select of the four
+/// ([plugin page](../../../docs/spec/plugins.md#model-mapping)): the masked key field the API key label of the account, whose Enter runs core.accounts.key-set
+/// with the typed text as the Set button does and empties the field, the Clear button, and one row per row of the mapping whose alias is a select of the four
 /// aliases for interface claude and a text field otherwise, whose model is a text field, each running core.accounts.model-set with the
 /// row number and both values when it reports its text, whose remove button runs core.accounts.model-remove, and whose error line
-/// stands under it; + 모델 runs core.accounts.model-add.
+/// stands under it; the add model button runs core.accounts.model-add.
 fn provided<'a>(
     draw: &Draw,
     (plugin, id): (&str, &str),
