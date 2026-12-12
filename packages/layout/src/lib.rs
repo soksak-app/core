@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use taffy::prelude::*;
+use taffy::style::Overflow;
+use taffy::{LayoutInput, LayoutOutput};
 
 /// Size is the size of a node on one axis: a fixed length, its content, or a share of a weight of the room that its holder leaves on
 /// its main axis.
@@ -128,26 +130,26 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
     // A fill on the main axis of the holder grows from basis 0 by its weight; a fill across it stretches (align-self stretch).
     let main_size = if along_row { node.width } else { node.height };
     let (grow, basis) = match (holder, main_size) {
-        (Some(_), Size::Fill(weight)) => (weight, Dimension::Length(0.)),
-        _ => (0., Dimension::Auto),
+        (Some(_), Size::Fill(weight)) => (weight, Dimension::length(0.)),
+        _ => (0., Dimension::auto()),
     };
     let length = |size: Size, main: bool| match size {
-        Size::Px(px) => Dimension::Length(px),
+        Size::Px(px) => Dimension::length(px),
         // The root fills its seat; a fill on the main axis is its basis and grow; a fill across is the stretch of align-self.
-        Size::Fill(_) if holder.is_none() => Dimension::Percent(1.),
-        Size::Fill(_) if !main => Dimension::Auto,
-        _ => Dimension::Auto,
+        Size::Fill(_) if holder.is_none() => Dimension::percent(1.),
+        Size::Fill(_) if !main => Dimension::auto(),
+        _ => Dimension::auto(),
     };
     let cross_fill = match (holder, if along_row { node.height } else { node.width }) {
-        (Some(_), Size::Fill(_)) => Some(AlignSelf::Stretch),
+        (Some(_), Size::Fill(_)) => Some(AlignSelf::STRETCH),
         _ => None,
     };
     let align = |cross: &str| -> Result<AlignItems, String> {
         Ok(match cross {
-            "start" => AlignItems::FlexStart,
-            "center" => AlignItems::Center,
-            "end" => AlignItems::FlexEnd,
-            "stretch" => AlignItems::Stretch,
+            "start" => AlignItems::FLEX_START,
+            "center" => AlignItems::CENTER,
+            "end" => AlignItems::FLEX_END,
+            "stretch" => AlignItems::STRETCH,
             other => {
                 return Err(format!(
                     "{}: cross {other} is not start, center, end or stretch",
@@ -158,8 +160,8 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
     };
     let anchored = node.anchor.as_ref();
     let inset = |edge: &str| match anchored {
-        Some(anchor) if anchor.edge == edge => LengthPercentageAuto::Length(anchor.offset),
-        _ => LengthPercentageAuto::Auto,
+        Some(anchor) if anchor.edge == edge => LengthPercentageAuto::length(anchor.offset),
+        _ => LengthPercentageAuto::auto(),
     };
     if let Some(anchor) = anchored
         && !["top", "bottom", "left", "right"].contains(&anchor.edge.as_str())
@@ -213,29 +215,29 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
             height: length(node.height, !along_row),
         },
         min_size: taffy::Size {
-            width: Dimension::Length(node.min[0]),
-            height: Dimension::Length(node.min[1]),
+            width: Dimension::length(node.min[0]),
+            height: Dimension::length(node.min[1]),
         },
         max_size: taffy::Size {
-            width: Dimension::Auto,
-            height: Dimension::Auto,
+            width: Dimension::auto(),
+            height: Dimension::auto(),
         },
         padding: taffy::Rect {
-            left: LengthPercentage::Length(left),
-            right: LengthPercentage::Length(right),
-            top: LengthPercentage::Length(top),
-            bottom: LengthPercentage::Length(bottom),
+            left: LengthPercentage::length(left),
+            right: LengthPercentage::length(right),
+            top: LengthPercentage::length(top),
+            bottom: LengthPercentage::length(bottom),
         },
         margin: taffy::Rect::zero(),
         border: taffy::Rect::zero(),
         gap: taffy::Size {
-            width: LengthPercentage::Length(node.gap),
-            height: LengthPercentage::Length(node.gap),
+            width: LengthPercentage::length(node.gap),
+            height: LengthPercentage::length(node.gap),
         },
-        align_items: Some(align(&node.cross)?),
+        align_items: align(&node.cross)?,
         align_self: cross_fill,
-        justify_content: Some(JustifyContent::FlexStart),
-        align_content: Some(AlignContent::FlexStart),
+        justify_content: JustifyContent::FLEX_START,
+        align_content: AlignContent::FLEX_START,
         ..Style::default()
     })
 }
@@ -280,6 +282,8 @@ fn build(
 /// solve returns the rectangle of each node of the input by its id, relative to the seat, or the refusal of a node that is no layout.
 pub fn solve(input: &Input) -> Result<BTreeMap<String, Rect>, String> {
     let mut taffy: TaffyTree<Leaf> = TaffyTree::new();
+    // The engine rounds nothing; a host rounds to its device pixels only when it paints (docs/spec/spec-layout.md#the-solver).
+    taffy.disable_rounding();
     let mut ids = Vec::new();
     let root = build(&mut taffy, &input.tree, None, &input.measure, &mut ids)?;
     let seat = taffy::Size {
@@ -287,13 +291,13 @@ pub fn solve(input: &Input) -> Result<BTreeMap<String, Rect>, String> {
         height: AvailableSpace::Definite(input.seat.h),
     };
     taffy
-        .compute_layout_with_measure(root, seat, |known, _available, _node, leaf, _style| {
+        .compute_layout_with_measure(root, seat, |input: LayoutInput, _node, leaf, _style| {
             // A leaf takes its measured content, or the size that its holder gives it on an axis.
             let size = leaf.map_or([0., 0.], |leaf| leaf.size);
-            taffy::Size {
-                width: known.width.unwrap_or(size[0]),
-                height: known.height.unwrap_or(size[1]),
-            }
+            LayoutOutput::from_outer_size(taffy::Size {
+                width: input.known_dimensions.width.unwrap_or(size[0]),
+                height: input.known_dimensions.height.unwrap_or(size[1]),
+            })
         })
         .map_err(|error| error.to_string())?;
     let mut rects = BTreeMap::new();
@@ -328,7 +332,7 @@ fn place(
             w: layout.size.width,
             h: layout.size.height,
             content: if scrolls {
-                layout.content_size.height
+                layout.scrollable_overflow_rect.bottom
             } else {
                 0.
             },
