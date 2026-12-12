@@ -18,9 +18,11 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     components::{FrameLook, Palette, read_font_families},
     components_binder::Root,
-    components_cards::{CardBody, CardSpecSurface},
+    components_cards::CardBody,
     components_spec::{SpecDispatcher, SpecPress},
     components_spec_kinds::generated_spec_kinds,
+    components_spec_place::SpecRects,
+    spec_host::spec_root,
     spec_surface::SpecSurface,
 };
 
@@ -39,6 +41,7 @@ struct SpecSeat {
     binder: Rc<Binder>,
     surface: SpecSurface,
     dispatcher: SpecDispatcher,
+    rects: SpecRects,
     w: f32,
     h: f32,
 }
@@ -47,13 +50,14 @@ impl Render for SpecSeat {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tree = self.surface.tree();
         let drawn = self.dispatcher.draw("tab-1", &tree, window, cx);
+        // The layout engine places the drawn tree in the generated root of a spec surface, as Shell::spec_draw seats it.
         Root::new(self.binder.clone()).child(
             div()
                 .w(px(self.w))
                 .h(px(self.h))
                 .flex()
                 .flex_col()
-                .child(CardBody::new().child(CardSpecSurface::new(look()).children(drawn))),
+                .child(CardBody::new().child(spec_root(drawn, tree, look(), self.rects.clone()))),
         )
     }
 }
@@ -79,7 +83,8 @@ fn rects(app: &mut TestAppContext, spec: &Value, w: f32, h: f32) -> BTreeMap<Str
         read_font_families(cx);
     });
     let binder = Rc::new(Binder::default());
-    let mut surface = SpecSurface::new("probe", "tab-1", &spec.to_string(), DEFAULT_UI_CAPS).unwrap();
+    let mut surface =
+        SpecSurface::new("probe", "tab-1", &spec.to_string(), DEFAULT_UI_CAPS).unwrap();
     surface.offer(
         "ui.state",
         json!({"surface": "tab-1", "revision": 1, "state": {}, "lists": {}}),
@@ -87,16 +92,26 @@ fn rects(app: &mut TestAppContext, spec: &Value, w: f32, h: f32) -> BTreeMap<Str
     );
     surface.frame();
     let press = SpecPress::new(|_, _, _, _, _, _| {});
+    let rects = SpecRects::default();
     let dispatcher = SpecDispatcher::new(
         "gpuikit",
         Rc::new(|_| {}),
         vec![generated_spec_kinds(binder.clone(), look(), press)],
-    );
+    )
+    .placed(rects.clone());
     let (_, cx): (_, &mut VisualTestContext) = app.add_window_view({
-        let binder = binder.clone();
-        move |_, _| SpecSeat { binder, surface, dispatcher, w, h }
+        let (binder, rects) = (binder.clone(), rects.clone());
+        move |_, _| SpecSeat {
+            binder,
+            surface,
+            dispatcher,
+            rects,
+            w,
+            h,
+        }
     });
-    for _ in 0..3 {
+    // The first frame gives the root its seat and the leaves their sizes, the next frames place the tree at the rects of the engine.
+    for _ in 0..4 {
         cx.run_until_parked();
         cx.update(|window, cx| {
             window.refresh();
@@ -149,7 +164,9 @@ fn the_spec_layout_cases_place_each_named_node(app: &mut TestAppContext) {
                 };
                 let got = key(*rect, k);
                 if (got - expected).abs() > tolerance {
-                    failures.push(format!("{name}: {node} {k} = {got}, want {expected} (rect {rect:?})"));
+                    failures.push(format!(
+                        "{name}: {node} {k} = {got}, want {expected} (rect {rect:?})"
+                    ));
                 }
             }
         }

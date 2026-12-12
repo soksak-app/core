@@ -59,6 +59,9 @@ pub struct SpecDispatcher {
     report: Rc<dyn Fn(String)>,
     kinds: HashMap<String, SpecDrawer>,
     gaps: RefCell<BTreeSet<String>>,
+    /// rects is the placement of the surface that the dispatcher draws, whose boxes it wraps each drawn node in
+    /// ([placement](../../../docs/spec/spec-layout.md#placement)); none draws the nodes unplaced.
+    rects: Option<crate::components_spec_place::SpecRects>,
 }
 
 impl SpecDispatcher {
@@ -74,7 +77,14 @@ impl SpecDispatcher {
             report,
             kinds,
             gaps: RefCell::default(),
+            rects: None,
         }
+    }
+
+    /// placed returns the dispatcher that wraps each drawn node in a box that the layout engine places at rects.
+    pub fn placed(mut self, rects: crate::components_spec_place::SpecRects) -> Self {
+        self.rects = Some(rects);
+        self
     }
 
     /// drawer_of returns the drawer of kind, or records kind as a gap of surface.
@@ -109,7 +119,18 @@ impl SpecDispatcher {
             .filter_map(|node| {
                 let draw = self.drawer_of(surface, &node.kind)?;
                 let children = self.draw(surface, &node.children, window, cx);
-                Some(draw(node, children, window, cx))
+                let element = draw(node, children, window, cx);
+                // The box of the drawn node, which the layout engine places at its rect.
+                Some(match &self.rects {
+                    Some(rects) => crate::components_spec_place::SpecPlaced::new(
+                        node.path.clone(),
+                        &node.kind,
+                        element,
+                        rects.clone(),
+                    )
+                    .into_any_element(),
+                    None => element,
+                })
             })
             .collect()
     }
@@ -262,7 +283,11 @@ pub fn spec_slider(
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<SliderState> {
-    let (min, max, value) = (spec_number(n, min), spec_number(n, max), spec_number(n, value));
+    let (min, max, value) = (
+        spec_number(n, min),
+        spec_number(n, max),
+        spec_number(n, value),
+    );
     // A step that the node gives no positive number for is 1, the step of the range without a step.
     let step = match spec_number(n, step) {
         step if step > 0.0 => step,
@@ -281,8 +306,12 @@ pub fn spec_slider(
             });
             let dragged: Rc<Cell<Option<i64>>> = Rc::default();
             let subscription = cx.subscribe_in(&state, window, {
-                let (press, expose, item, dragged) =
-                    (press.clone(), n.expose.clone(), n.item.clone(), dragged.clone());
+                let (press, expose, item, dragged) = (
+                    press.clone(),
+                    n.expose.clone(),
+                    n.item.clone(),
+                    dragged.clone(),
+                );
                 move |_, _, event: &SliderEvent, window, cx| match event {
                     SliderEvent::Change(moved) => dragged.set(Some(moved.end().round() as i64)),
                     SliderEvent::Release(released) => {
@@ -672,9 +701,16 @@ impl SpecLength {
 
 /// spec_axis reads one axis of the size prop of n: a number is px, a string fill is the fill, and null or a missing axis is the content.
 fn spec_axis(n: &SpecDrawn, prop: &str, at: usize) -> SpecLength {
-    match n.props.get(prop).and_then(Value::as_array).and_then(|size| size.get(at)) {
+    match n
+        .props
+        .get(prop)
+        .and_then(Value::as_array)
+        .and_then(|size| size.get(at))
+    {
         Some(value) if value.as_str() == Some("fill") => SpecLength::Fill,
-        Some(value) => value.as_f64().map_or(SpecLength::Content, |value| SpecLength::Px(value as f32)),
+        Some(value) => value
+            .as_f64()
+            .map_or(SpecLength::Content, |value| SpecLength::Px(value as f32)),
         None => SpecLength::Content,
     }
 }
@@ -1113,20 +1149,18 @@ pub fn spec_list(
         return list_box(children.into_iter().map(row).collect());
     };
     let id = format!("spec-list {} {}", list.surface, list.id);
-    let kept = window.use_keyed_state(ElementId::Name(id.into()), cx, |_, _| {
-        SpecListKept {
-            scroll: ScrollHandle::new(),
-            from: 0,
-            count: 0,
-            length: 0,
-            before: 0.0,
-            after: 0.0,
-            row: 0.0,
-            at_end: true,
-            reported: None,
-            heights: HashMap::new(),
-            keys: HashMap::new(),
-        }
+    let kept = window.use_keyed_state(ElementId::Name(id.into()), cx, |_, _| SpecListKept {
+        scroll: ScrollHandle::new(),
+        from: 0,
+        count: 0,
+        length: 0,
+        before: 0.0,
+        after: 0.0,
+        row: 0.0,
+        at_end: true,
+        reported: None,
+        heights: HashMap::new(),
+        keys: HashMap::new(),
     });
     // default: a list node always holds its from and its length, whole numbers that the surface wrote.
     let count_of = |prop: &str| {
@@ -1232,8 +1266,14 @@ pub fn spec_list(
     // The rows scroll in the generated scroll box of the list between the generated spaces of the rows before and after them, as the page
     // and mygo draw a List; the scroll keeps its position in the scroll handle of the list, which its keyed state holds.
     crate::components_generic::GenericListScroll::new(&scroll, look)
-        .child(crate::components_generic::GenericListSpace::new(px(before), look))
+        .child(crate::components_generic::GenericListSpace::new(
+            px(before),
+            look,
+        ))
         .child(list_box(rows))
-        .child(crate::components_generic::GenericListSpace::new(px(after), look))
+        .child(crate::components_generic::GenericListSpace::new(
+            px(after),
+            look,
+        ))
         .into_any_element()
 }

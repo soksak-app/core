@@ -265,10 +265,13 @@ impl Model {
 /// that fills the seat, so a Column of fill in the tree takes the height that its siblings leave, as the page and mygo draw the root
 /// ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
 pub fn spec_root(
-    nodes: impl IntoIterator<Item = impl IntoElement>,
+    nodes: Vec<gpui_kit::AnyElement>,
+    tree: Vec<crate::spec_surface::SpecDrawn>,
     look: crate::components::FrameLook,
+    rects: crate::components_spec_place::SpecRects,
 ) -> impl IntoElement {
-    crate::components_cards::CardSpecSurface::new(look).children(nodes)
+    // The generated root of a spec surface, placed by the layout engine: it fills its seat and places each drawn node at its rect.
+    crate::components_spec_place::CardSpecPlaced::new(nodes, tree, look, rects)
 }
 
 /// spec_layer_part returns the part that draws tree, the drawn tree of the spec layer layer, at the frame of the layer, an object of the

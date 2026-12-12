@@ -3301,6 +3301,8 @@ pub struct Shell {
     spec_answers: Rc<RefCell<Vec<(Call, Result<Value, Refusal>)>>>,
     /// spec_gaps holds the kinds that no generated component draws, which the dispatcher reports and the window shows once.
     spec_gaps: Rc<RefCell<Vec<String>>>,
+    /// spec_rects holds the placement of each spec surface by its id, the rects of the layout engine that its boxes stand at.
+    spec_rects: BTreeMap<String, crate::components_spec_place::SpecRects>,
     /// element_focus is the focus handle of the element that takes the keyboard in the next frame, which `core.focus.set` asks
     /// for ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     element_focus: Option<FocusHandle>,
@@ -3389,6 +3391,7 @@ impl Shell {
             spec_services: HashMap::new(),
             spec_answers: Rc::default(),
             spec_gaps: Rc::default(),
+            spec_rects: BTreeMap::new(),
             spec_data_watches: HashSet::new(),
             request_watches: HashSet::new(),
             choice_watches: HashSet::new(),
@@ -12320,16 +12323,20 @@ impl Shell {
                 }
             },
         );
-        let dispatcher = SpecDispatcher::new(
-            "gpuikit",
-            report,
-            vec![generated_spec_kinds(binder, look, press)],
-        );
         let mut drawn = BTreeMap::new();
         for id in ids {
             if let Some(tree) = self.spec.tree(&id) {
+                // The layout engine places each drawn node of the surface at its rect in the seat of the root
+                // ([placement](../../../docs/spec/spec-layout.md#placement)).
+                let rects = self.spec_rects.entry(id.clone()).or_default().clone();
+                let dispatcher = SpecDispatcher::new(
+                    "gpuikit",
+                    report.clone(),
+                    vec![generated_spec_kinds(binder.clone(), look, press.clone())],
+                )
+                .placed(rects.clone());
                 let nodes = dispatcher.draw(&id, &tree, window, cx);
-                drawn.insert(id, Drawn::of(spec_root(nodes, look)));
+                drawn.insert(id, Drawn::of(spec_root(nodes, tree, look, rects)));
             }
         }
         drawn

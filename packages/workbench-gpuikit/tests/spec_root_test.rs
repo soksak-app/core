@@ -20,6 +20,7 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_spec::{SpecDispatcher, SpecPress},
     components_spec_kinds::generated_spec_kinds,
+    components_spec_place::SpecRects,
     spec_host::spec_root,
     spec_surface::SpecSurface,
 };
@@ -40,18 +41,19 @@ struct Seat {
     binder: Rc<Binder>,
     surface: SpecSurface,
     dispatcher: SpecDispatcher,
+    rects: SpecRects,
 }
 
 impl Render for Seat {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tree = self.surface.tree();
         let nodes = self.dispatcher.draw("tab-1", &tree, window, cx);
-        Root::new(self.binder.clone()).child(
-            div()
-                .w(px(SEAT.0))
-                .h(px(SEAT.1))
-                .child(spec_root(nodes, look())),
-        )
+        Root::new(self.binder.clone()).child(div().w(px(SEAT.0)).h(px(SEAT.1)).child(spec_root(
+            nodes,
+            tree,
+            look(),
+            self.rects.clone(),
+        )))
     }
 }
 
@@ -66,7 +68,8 @@ fn bounds(app: &mut TestAppContext, name: &str) -> Option<Bounds<Pixels>> {
         {"kind": "Column", "props": {"fill": true, "scroll": "y", "band": "lines"}, "children": [{"kind": "Text", "props": {"text": "아직 대화가 없습니다."}}]},
         {"kind": "Column", "props": {"band": "foot"}, "children": [{"kind": "Button", "expose": "room.send", "props": {"label": "전송"}}]}]});
     let binder = Rc::new(Binder::default());
-    let mut surface = SpecSurface::new("probe", "tab-1", &spec.to_string(), DEFAULT_UI_CAPS).unwrap();
+    let mut surface =
+        SpecSurface::new("probe", "tab-1", &spec.to_string(), DEFAULT_UI_CAPS).unwrap();
     surface.offer(
         "ui.state",
         json!({"surface": "tab-1", "revision": 1, "state": {}, "lists": {}}),
@@ -74,16 +77,24 @@ fn bounds(app: &mut TestAppContext, name: &str) -> Option<Bounds<Pixels>> {
     );
     surface.frame();
     let press = SpecPress::new(|_, _, _, _, _, _| {});
+    let rects = SpecRects::default();
     let dispatcher = SpecDispatcher::new(
         "gpuikit",
         Rc::new(|_| {}),
         vec![generated_spec_kinds(binder.clone(), look(), press)],
-    );
+    )
+    .placed(rects.clone());
     let (_, cx): (_, &mut VisualTestContext) = app.add_window_view({
-        let binder = binder.clone();
-        move |_, _| Seat { binder, surface, dispatcher }
+        let (binder, rects) = (binder.clone(), rects.clone());
+        move |_, _| Seat {
+            binder,
+            surface,
+            dispatcher,
+            rects,
+        }
     });
-    for _ in 0..3 {
+    // The first frame gives the root its seat and the leaves their sizes, the next frames place the tree at the rects of the engine.
+    for _ in 0..4 {
         cx.run_until_parked();
         cx.update(|window, cx| {
             window.refresh();
