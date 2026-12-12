@@ -2397,15 +2397,19 @@ fn account_lists(
                     match typed_key {
                         // The add takes the typed key, once, and empties the field; an empty field adds the account without a key.
                         Some(state) => {
-                            let entered = draw.entry(add, params, "key");
-                            let bare = draw.press(add, json!({"plugin": plugin, "id": id, "kind": kind}));
+                            let (shell, command) = (draw.shell.clone(), add.to_string());
                             Rc::new(move |window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
                                 let typed = state.read(cx).value();
                                 state.update(cx, |state, cx| state.set_value("", window, cx));
-                                match typed.is_empty() {
-                                    true => bare(window, cx),
-                                    false => entered(typed, window, cx),
+                                let mut params = params.clone();
+                                if !typed.is_empty() {
+                                    params["key"] = json!(typed.as_ref());
                                 }
+                                // default: a shell that ended has no account to add.
+                                drop(shell.update(cx, |shell, cx| {
+                                    shell.perform(&command, &params, cx);
+                                    cx.notify();
+                                }));
                             }) as Press
                         }
                         None => draw.press(add, params),
