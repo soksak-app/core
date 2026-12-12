@@ -20,6 +20,7 @@ impl AssetSource for TestIconAssets {
     }
 }
 
+// contract: gpuikit.workbench.assets-serve-the-workbench-source
 #[test]
 fn the_workbench_asset_source_serves_a_declared_icon() {
     let assets = WorkbenchAssets::new(Box::new(TestIconAssets));

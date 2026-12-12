@@ -243,7 +243,15 @@ impl Model {
             "core.group.leader" => return self.lead(&text("card")?, plane),
             "core.group.menu" => return self.group_menu(&text("group")?, binder, plane),
             "core.group.dissolve" => return self.dissolve_group(&text("group")?, plane),
-            "core.tab.close" => return self.close_tab(&text("tab")?, binder, plane),
+            "core.tab.close" => {
+                let tab = text("tab")?;
+                // A tab that the window closed answers closed, as core.layout.close does: a second press on the × of the tab
+                // names a tab that is no longer in the plane (F2004).
+                if self.closed_tabs.contains(&tab) {
+                    return Ok(json!({"closed": true}));
+                }
+                return self.close_tab(&tab, binder, plane);
+            }
             "core.card.add-tab" => {
                 return self.add_tab(
                     &text("card")?,
@@ -1331,6 +1339,7 @@ impl Model {
         let reasons = self.memory_reasons(tab)?;
         let held = self.held_tabs().into_iter().find(|held| held["id"] == tab)
             .ok_or_else(|| format!("tab {tab} is no tab of window {}", self.window))?;
+        // default: a tab record without a plugin matches no loaded plugin, so its menu has no layer item.
         let plugin = held["plugin"].as_str().unwrap_or_default();
         let presents_layer = self.plugins.iter().any(|loaded| loaded.id == plugin
             && loaded.presentations.iter().any(|presentation| presentation == "layer"));

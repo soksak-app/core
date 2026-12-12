@@ -115,6 +115,16 @@ export function mountPlacedSections(ids) {
   }
 }
 
+/**
+ * The drawn spec sections as candidates of a commit: a spec section is drawn by the page in the body of its section and has no seat in the
+ * compositor record, as a spec tab has none, so the commit retains it by this list (docs/spec/spec-renderer.md#seats-without-a-view).
+ */
+export function drawnSpecSections() {
+  return [...drawn.values()].flatMap((record) => record.entries)
+    .filter((entry) => entry.surface.composition?.kind === "spec" && !unloaded.has(entry.surface.surfaceId))
+    .map((entry) => ({ id: entry.surface.surfaceId, plugin: entry.surface.pluginId, surface: entry.surface }));
+}
+
 /** The unloaded section surfaces as candidates of a commit: they have no seat, and the memory saver keeps their state. */
 export function unloadedSections() {
   return [...unloaded].map((id) => ({ id, plugin: drawnEntry(id).surface.pluginId, surface: drawnEntry(id).surface }));

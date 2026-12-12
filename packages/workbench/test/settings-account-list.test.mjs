@@ -131,8 +131,8 @@ test("the source of a login is the element core.settings-tab.account-source of i
   assert.equal(source.textContent, "환경 인증");
 });
 
-// Custom providers (F2176-2, docs/spec/plugins.md#custom-providers): a provider account shows its key state, a masked key field with 설정 and
-// 지우기 in place of the login, and its model rows with + and remove; the new account row lists the providers after the kinds.
+// Custom providers (F2176-2, docs/spec/plugins.md#custom-providers): a provider account shows its key state, a masked key field with the Set and
+// Clear buttons in place of the login, and its model rows with + and remove; the new account row lists the providers after the kinds.
 const PROVIDERS = [
   { id: "mesh-claude", label: "AI Mesh (Claude Code)", interface: "claude", base: "https://ai-mesh.24x365.online" },
   { id: "mesh-codex", label: "AI Mesh (Codex)", interface: "codex", base: "https://ai-mesh.24x365.online" },

@@ -628,7 +628,7 @@ fn core_tab_keep_sets_the_mark_kept_once_per_change(app: &mut TestAppContext) {
     assert!(!window.reasons("a2").contains(&"kept"));
 }
 
-/// The request `core.tab.menu` opens the context menu with the keep item and, for a plugin that declares layer, the `레이어로` item.
+/// The request `core.tab.menu` opens the context menu with the keep item and, for a plugin that declares layer, the layer item.
 /// A tab that can never unload still gets its declared layer item; the keep item remains absent.
 #[gpui_kit::test]
 fn core_tab_menu_offers_a_layer_item_for_a_declared_layer_plugin(app: &mut TestAppContext) {

@@ -85,21 +85,30 @@ impl DrawnSidebar {
 
     /// status returns the entry of the sidebar in `core.sidebars`, with rect, the rectangle of its set: a card sidebar reports its
     /// status text and its notice, and a window sidebar has neither member.
-    pub fn status(&self, rect: Value) -> Value {
+    pub fn status(
+        &self,
+        rect: Value,
+        spec_surfaces: &std::collections::BTreeMap<String, (String, Option<String>)>,
+    ) -> Value {
         let sections: Vec<Value> = self
             .sections
             .iter()
             .map(|drawn| {
+                let mounted = spec_surfaces.get(&drawn.surface_id);
+                let phase = mounted.map(|(_, error)| match error {
+                    Some(_) => "error",
+                    None => "ready",
+                });
                 json!({
                     "id": drawn.section.id,
                     "name": drawn.section.name,
                     "surfaceId": drawn.surface_id,
                     "surface": self.surface,
                     "height": drawn.section.height.value(),
-                    // The section view mounts by the placement of its seat, which the host reports (F1798-1-6).
-                    "mounted": false,
-                    "phase": null,
-                    "error": null,
+                    // A view mounts by its seat placement; a spec mounts as soon as its spec loads.
+                    "mounted": mounted.is_some_and(|(_, error)| error.is_none()),
+                    "phase": phase,
+                    "error": mounted.and_then(|(_, error)| error.as_deref()),
                     "clipped": false,
                 })
             })
@@ -379,6 +388,7 @@ impl Model {
         &self,
         binder: &Binder,
         plane: Option<Size<Pixels>>,
+        spec_surfaces: &std::collections::BTreeMap<String, (String, Option<String>)>,
     ) -> Result<Value, String> {
         let sidebars = self.drawn_sidebars(plane)?;
         Ok(Value::Array(
@@ -390,7 +400,7 @@ impl Model {
                         .reported(SET_RECT, &sidebar.sidebar)
                         // default: the set of a folded side has no place, as the page reports the box of a set that it does not lay out.
                         .unwrap_or_else(|| json!({"x": 0., "y": 0., "w": 0., "h": 0.}));
-                    sidebar.status(rect)
+                    sidebar.status(rect, spec_surfaces)
                 })
                 .collect(),
         ))
@@ -437,7 +447,57 @@ impl Model {
     }
 }
 
-/// height_of returns the height of a section body in a `list` set: the points of a section with a number, or None for a fill section.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_spec_section_is_mounted_when_its_surface_spec_mounted() {
+        let sidebar = DrawnSidebar {
+            sidebar: "main:right".into(),
+            window: false,
+            side: "right",
+            card: Some("main".into()),
+            surface: Some("tab-room".into()),
+            plugin: None,
+            set: Some(ShownSet {
+                id: "clubhouse.room".into(),
+                title: "Room".into(),
+                layout: "list".into(),
+            }),
+            order: vec!["clubhouse.members".into()],
+            sections: vec![DrawnSection {
+                section: Section {
+                    id: "clubhouse.members".into(),
+                    name: "Members".into(),
+                    composition: json!({"kind": "spec", "ui": "members"}),
+                    height: SectionHeight::Fill,
+                    caption: false,
+                },
+                plugin: "clubhouse".into(),
+                surface_id: "spc-1/main:right/clubhouse.members".into(),
+            }],
+            tab: None,
+            status: Some("Right sidebar · Room".into()),
+            drawn: true,
+            open: true,
+        };
+        let id = sidebar.sections[0].surface_id.clone();
+        let ready = sidebar.status(json!({}), &[(id.clone(), ("clubhouse".into(), None))].into());
+        assert_eq!(ready["sections"][0]["mounted"], true);
+        assert_eq!(ready["sections"][0]["phase"], "ready");
+        assert_eq!(ready["sections"][0]["error"], Value::Null);
+
+        let failed = sidebar.status(
+            json!({}),
+            &[(id, ("clubhouse".into(), Some("spec unavailable".into())))].into(),
+        );
+        assert_eq!(failed["sections"][0]["mounted"], false);
+        assert_eq!(failed["sections"][0]["phase"], "error");
+        assert_eq!(failed["sections"][0]["error"], "spec unavailable");
+    }
+}
+
 pub fn height_of(section: &Section) -> Option<f32> {
     match section.height {
         SectionHeight::Points(points) => Some(points as f32),

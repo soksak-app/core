@@ -53,3 +53,16 @@ test("the body of a spec section of a manifest is no native surface seat", () =>
   assert.equal(body.dataset.nativeSurface, undefined, "the body of a spec section of a manifest is a native surface seat");
   container.remove();
 });
+
+// A spec section has no seat in the compositor record, as a spec tab has none, so the commit keeps it among the surfaces that it
+// retains, or the release of the surfaces outside retain disposes it right after its mount: the room card of tauriv2 reported the
+// members section mounted while core.surfaces and core.ui.load held no such surface and its body stayed empty (#F2181).
+test("the drawn spec sections are listed for the commit to retain, and a view section is not", async () => {
+  const { drawnSpecSections } = await import("../sidebar-sections.js");
+  const container = document.createElement("div");
+  document.body.append(container);
+  drawSet(container, "left", { id: "both", title: "Both", layout: "list", sections: ["probe.tree", "probe.members"] }, context);
+  assert.deepEqual(drawnSpecSections().map(({ id, plugin }) => [id, plugin]), [["spc-dddddd/left/probe.members", "probe"]]);
+  assert.equal(drawnSpecSections()[0].surface.composition.kind, "spec");
+  container.remove();
+});

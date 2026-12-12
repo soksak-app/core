@@ -247,3 +247,7 @@ fn paint(shadow: HWND, width: i32, height: i32, scale: f64) -> Result<(), String
     }
     .map_err(|e| format!("UpdateLayeredWindow: {e}"))
 }
+
+#[cfg(test)]
+#[path = "surface_shadow_test.rs"]
+mod tests;

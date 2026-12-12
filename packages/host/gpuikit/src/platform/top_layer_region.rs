@@ -48,3 +48,7 @@ pub(crate) fn region(items: &[TopLayerItem], scale: f64, inset: f64) -> Vec<Rows
     }
     rects
 }
+
+#[cfg(test)]
+#[path = "top_layer_region_test.rs"]
+mod top_layer_region_test;

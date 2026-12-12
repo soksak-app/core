@@ -332,6 +332,7 @@ fn a_forward_carries_its_origin_as_an_id() {
 /// A forward of a status of a spec surface names the service with `served`, and the `exposure-request` that the host sends to the
 /// service carries `served` on, so the service answers the status of that spec surface; a forward without `served` sends none
 /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface), F2175).
+// contract: view.exposure.forward-carries-served
 #[test]
 fn a_forward_of_a_served_status_carries_served_to_the_service() {
     let served: exposure::Forward = serde_json::from_value(json!({"id": 1, "surface": "service/main/probe", "served": "tab-spec1",

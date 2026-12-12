@@ -2392,8 +2392,9 @@ impl RenderOnce for SidebarWindow {
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarHead is the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its
-/// set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host: a row, recorded as the
-/// element of its name keyed by its item with the role status and the label label. Its children are its items.
+/// set and the fold control in one line that is cut at its end, named by the label of the window sidebar of its side
+/// (docs/spec/external-sidebars.md) in every host: a row, recorded as the element of its name keyed by its item with the role status and
+/// the label label. Its children are its items.
 #[derive(IntoElement)]
 pub struct SidebarHead {
     binder: Rc<Binder>,
@@ -2405,7 +2406,7 @@ pub struct SidebarHead {
 }
 
 impl SidebarHead {
-    /// new returns the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host of the element name name.
+    /// new returns the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by the label of the window sidebar of its side (docs/spec/external-sidebars.md) in every host of the element name name.
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,

@@ -218,6 +218,7 @@ func TestTheHostKeysADialogSurfaceByItsStartValue(t *testing.T) {
 
 // setDialogBackground carries the radius of the blur, scrim-blur of the design in px: an open dialog needs a positive radius, and the
 // host keeps the last radius for its native blur (docs/spec/hosts.md#native-views).
+// contract: modal.workbench-dialog.background-carries-the-radius
 func TestADialogBackgroundCarriesTheRadius(t *testing.T) {
 	var request DialogBackground
 	if err := json.Unmarshal([]byte(`{"enabled": true, "radius": 3}`), &request); err != nil || !request.Enabled || request.Radius != 3 {

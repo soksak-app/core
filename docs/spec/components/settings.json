@@ -1983,7 +1983,7 @@
     {
       "name": "settingsAccountModels",
       "family": "settings",
-      "summary": "the model mapping of an account of a custom provider, one column of its rows and the button + 모델 u-2 apart, at the start of the column",
+      "summary": "the model mapping of an account of a custom provider, one column of its rows and the add model button u-2 apart, at the start of the column",
       "element": null,
       "role": null,
       "params": [

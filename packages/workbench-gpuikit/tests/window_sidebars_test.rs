@@ -11,6 +11,7 @@ mod plugin_state;
 mod roles;
 
 use std::{
+    path::PathBuf,
     rc::Rc,
     sync::{Arc, Mutex},
 };
@@ -320,22 +321,50 @@ fn a_plane_that_draws_no_sidebar_from_the_minimum_skips_the_side_and_shows_the_r
     );
 }
 
+/// A temporary plugin release folder used by a spec section fixture.
+struct PluginFolder(PathBuf);
+
+impl Drop for PluginFolder {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).expect("the temporary plugin folder");
+    }
+}
+
 /// section_model returns the window of [model] with the plugin fixture-parts, whose fill section marks has a caption, and whose left
 /// side shows the list set s2 of that section.
-fn section_model() -> Model {
+fn section_model() -> (Model, PluginFolder) {
     let environment = json!({"workspace": {"focus": "a", "grid": {
         "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
     let manifests = vec![
         json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
         json!({"id": "fixture-parts", "name": "Parts", "sections": [
-            {"id": "fixture-parts.marks", "name": "표시", "composition": {"kind": "view", "page": "ui/marks.html"}, "height": "fill", "caption": true},
-        ]}),
+            {"id": "fixture-parts.marks", "name": "표시", "composition": {"kind": "spec", "ui": "members"}, "height": "fill", "caption": true},
+        ], "ui": {"vocabulary": "1.0", "surfaces": {"members": {"spec": "ui/members.json"}}}, "service": {"page": "service.html"}}),
     ];
     let mut model = model();
     model.plugins = Model::declared("main", &environment, &manifests)
         .expect("the declared model")
         .plugins;
+    let id = "s1/left/fixture-parts.marks";
+    model.spec_surfaces.insert(id.into(), ("fixture-parts".into(), None));
+    let plugin_folder = PluginFolder(std::env::temp_dir().join(format!(
+        "soksak-window-sidebar-spec-{}-{}",
+        std::process::id(),
+        uuid::Uuid::new_v4()
+    )));
+    let spec_file = plugin_folder.0.join("ui/members.json");
+    std::fs::create_dir_all(spec_file.parent().expect("the spec parent"))
+        .expect("the spec folder");
+    std::fs::write(
+        &spec_file,
+        r#"{"kind":"Text","expose":"fixture-parts.member","props":{"text":"Parts"}}"#,
+    )
+    .expect("the section spec");
+    model.plugin_folders.insert(
+        "fixture-parts".into(),
+        plugin_folder.0.to_string_lossy().into_owned(),
+    );
     model.common.insert(
         "sets".into(),
         json!([{"id": "s2", "title": "Parts", "sections": ["fixture-parts.marks"], "layout": "list"}]),
@@ -344,7 +373,7 @@ fn section_model() -> Model {
         "links".into(),
         json!([{"place": "left", "plugin": null, "set": "s2"}]),
     );
-    model
+    (model, plugin_folder)
 }
 
 /// sidebars returns core.sidebars.
@@ -359,15 +388,43 @@ fn sidebars(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     .expect("the status core.sidebars")
 }
 
-/// A window sidebar draws the sections of its set below its head with the same set component as a card sidebar: the caption and the
-/// body of each section, whose body is the slot of its section surface `<space>/left/<section>`, and core.sidebars reports it without
-/// a status line. A switch that hides the sidebar keeps the section surface with a hidden seat of no area
-/// ([sections](../../../docs/spec/plugins.md#sections), [section seats](../../../docs/spec/native-surfaces.md#section-seats)).
+/// A window sidebar reports its spec section mounted when the spec loads; spec sections draw in the native renderer and do not use a
+/// view seat ([sections](../../../docs/spec/plugins.md#sections),
+/// [spec surfaces](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
 #[test]
 fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its_switch_hides_it() {
     let mut app = TestAppContext::single();
-    let (binder, shell, cx, made) = open(&mut app, section_model(), 1200.);
+    let (model, _plugin_folder) = section_model();
+    let (binder, shell, cx, made) = open(&mut app, model, 1200.);
     let surface = "s1/left/fixture-parts.marks";
+    let service = json!({
+        "surface": "service/main/fixture-parts",
+        "plugin": "fixture-parts",
+        "generation": 1,
+        "id": 1,
+        "command": "ui.on",
+        "params": {},
+    });
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&service, cx)));
+    redraw(cx);
+    let state_call = json!({
+        "surface": "service/main/fixture-parts",
+        "plugin": "fixture-parts",
+        "generation": 1,
+        "id": 2,
+        "command": "ui.state",
+        "params": {"surface": surface, "revision": 1, "state": {}, "lists": {}},
+    });
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&state_call, cx)));
+    redraw(cx);
+    assert!(
+        made.lock().unwrap().iter().any(|(name, argument)| {
+            name == "viewReply"
+                && argument["id"] == 2
+                && argument["result"]["outcome"] == "applied"
+        }),
+        "the service state mounted the spec tree"
+    );
     let mut reported = sidebars(&shell, cx);
     reported[0]
         .as_object_mut()
@@ -379,24 +436,46 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
             "sidebar": "left", "set": "s2", "layout": "list", "orientation": "vertical", "tab": null, "card": null,
             "surface": null, "placement": "window", "plugin": null, "side": "left",
             "sections": [{"id": "fixture-parts.marks", "name": "표시", "surfaceId": surface, "surface": null,
-                "height": "fill", "mounted": false, "phase": null, "error": null, "clipped": false}],
+                "height": "fill", "mounted": true, "phase": "ready", "error": null, "clipped": false}],
         }])
     );
-    assert_eq!(drawn(&binder, "core.sidebar.section.header"), 1);
-    let head = binder
-        .tree()
-        .into_iter()
-        .find(|element| element.name == "core.sidebar.head")
+    let tree = binder.tree();
+    let bounds = |name: &str, item: &str| {
+        tree.iter()
+            .find(|element| element.name == name && element.item.as_ref() == item)
+            .and_then(|element| element.bounds)
+            .unwrap_or_else(|| panic!("no bounds for {name} item {item}"))
+    };
+    let member = tree
+        .iter()
+        .find(|element| element.name == "fixture-parts.member")
         .and_then(|element| element.bounds)
-        .expect("the head of the left sidebar");
-    let slot = cx
-        .update(|_, cx| shell.read(cx).surfaces().lines())
-        .into_iter()
-        .find(|slot| slot.surface.as_ref() == surface)
-        .expect("the slot of the section surface");
+        .unwrap_or_else(|| {
+            panic!(
+                "no bounds for fixture-parts.member; tree={:?}",
+                tree.iter()
+                    .map(|element| (element.name.to_string(), element.item.to_string(), element.bounds))
+                    .collect::<Vec<_>>()
+            )
+        });
+    let head = bounds("core.sidebar.head", "left");
+    let sidebar = bounds("core.card", "left");
     assert!(
-        slot.bounds.origin.y > head.origin.y + head.size.height,
-        "the section stands below the head and its caption"
+        member.origin.y > head.origin.y + head.size.height,
+        "the spec section stands below the sidebar head: member={member:?}, head={head:?}"
+    );
+    assert!(
+        member.origin.x >= sidebar.origin.x
+            && member.origin.y >= sidebar.origin.y
+            && member.origin.x + member.size.width <= sidebar.origin.x + sidebar.size.width
+            && member.origin.y + member.size.height <= sidebar.origin.y + sidebar.size.height,
+        "the spec element lies inside the sidebar: member={member:?}, sidebar={sidebar:?}"
+    );
+    assert_eq!(drawn(&binder, "core.sidebar.section.header"), 1);
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().spec_surfaces.get(surface).cloned()),
+        Some(("fixture-parts".into(), None)),
+        "the section spec has mounted successfully"
     );
     cx.update(|_, cx| {
         shell.update(cx, |shell, cx| {
@@ -406,36 +485,21 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
     });
     redraw(cx);
     assert_eq!(sidebars(&shell, cx), json!([]));
-    let last = made
-        .lock()
-        .unwrap()
-        .iter()
-        .rev()
-        .find(|(name, _)| name == "syncSurfaces")
-        .map(|(_, request)| request.clone())
-        .expect("a placement");
-    let seat = last["surfaces"]
-        .as_array()
+    let hidden_member = binder
+        .tree()
         .into_iter()
-        .flatten()
-        .find(|entry| entry["id"] == surface)
-        .cloned()
-        .unwrap_or_else(|| panic!("the placement holds no seat of {surface}: {last}"));
+        .find(|element| element.name == "fixture-parts.member");
+    let hidden_member_bounds = hidden_member.as_ref().and_then(|element| element.bounds);
+    assert!(
+        hidden_member_bounds.is_none_or(|bounds| {
+            bounds.size.width == px(0.) || bounds.size.height == px(0.)
+        }),
+        "the hidden section spec is not drawn: {hidden_member_bounds:?}"
+    );
     assert_eq!(
-        [
-            &seat["visible"],
-            &seat["x"],
-            &seat["y"],
-            &seat["w"],
-            &seat["h"]
-        ],
-        [
-            &json!(false),
-            &json!(0.),
-            &json!(0.),
-            &json!(0.),
-            &json!(0.)
-        ]
+        cx.update(|_, cx| shell.read(cx).model().spec_surfaces.get(surface).cloned()),
+        Some(("fixture-parts".into(), None)),
+        "the hidden section spec remains mounted"
     );
     assert_eq!(failures(&shell, cx), []);
 }

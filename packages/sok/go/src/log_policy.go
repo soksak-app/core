@@ -56,10 +56,11 @@ func DefaultLogPolicy() LogPolicy {
 // workbench.fixture.step, the steps of the fixture of a window check; and host.clone.start, host.clone.line and host.clone.end,
 // the records of a clone of the import form, which a diagnostic build keeps so that the event log holds every clone; and
 // native.app.activated and native.app.deactivated, the only record of which application took the front from the application and
-// when, which a window check that needs the application in the background names in its failure.
+// when, which a window check that needs the application in the background names in its failure; and workbench.session.open and
+// workbench.session.end, the only record of when an owned session began and which reason ended it.
 func PassesEveryGate(event string) bool {
 	switch event {
-	case "workbench.start", "page.start", "workbench.log.clock", "page.log.clock", "host.stall", "host.stall.sampled", "host.stall.dump", "host.stall.settle", "host.crash.found", "host.clone.start", "host.clone.line", "host.clone.end", "host.view.killed", "host.test.start", "host.test.end", "workbench.fixture.step", "native.app.activated", "native.app.deactivated":
+	case "workbench.start", "page.start", "workbench.log.clock", "page.log.clock", "host.stall", "host.stall.sampled", "host.stall.dump", "host.stall.settle", "host.crash.found", "host.clone.start", "host.clone.line", "host.clone.end", "host.view.killed", "host.test.start", "host.test.end", "workbench.fixture.step", "native.app.activated", "native.app.deactivated", "workbench.session.open", "workbench.session.end":
 		return true
 	}
 	return false

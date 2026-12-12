@@ -37,6 +37,7 @@ impl TopLayerItem {
 
 /// takes_input_field tells whether the field input of an item leaves the item taking input, which the status does not write.
 fn takes_input_field(input: &Option<bool>) -> bool {
+    // default: a field without input takes input, as takes_input reads it.
     input.unwrap_or(true)
 }
 

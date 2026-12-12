@@ -32,7 +32,7 @@ test("the status bar draws one plugin icon and activity for each layer", () => {
     ["editor-b", "failed"],
     ["terminal-c", "attention"],
   ]);
-  // The button is named by the name of its activity and its title, the names of docs/spec/activity.md#drawing: running is 실행 중.
+  // The button is named by the name of its activity and its title, the names of docs/spec/activity.md#drawing, which the assertion below spells.
   assert.deepEqual(icons.map((icon) => icon.getAttribute("aria-label")), ["실행 중 Browser", "실패 Editor", "응답 대기 Terminal"]);
   // The icon of the activity stands immediately before the title, as in every holder of an activity (docs/spec/activity.md#drawing).
   assert.deepEqual(icons.map((icon) => icon.querySelector(".statusbar__layer__label").previousElementSibling?.dataset.expose), Array(3).fill("core.activity.layer"));

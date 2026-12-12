@@ -1556,11 +1556,12 @@ test("every named gpuikit text part lists the control of its name and its text",
 });
 
 // A part placed over its parent at an anchor of its box, with offsets of the scale or chrome metrics, means one placement on every host
-// (F1987-14.00); the model is in the comment of PLACE_ANCHORS of the generator.
+// (F1987-14.00); the model is in the comment of PLACE_ANCHORS of the generator. A mygo row of no align stretches its items as the page
+// does (F2183).
 test("a row of place stands over its parent at its anchor and offsets, and a row of stage anchors its placed items, on every host", () => {
   const [corner] = readSpec({ components: [bareRow({ place: { anchor: "top-right", x: "toast-right", y: "u-2" } })] }, DECLARATION);
   assert.match(writerOf("page", 1)(corner), /^\.sample-tools\{display:flex;position:absolute;top:var\(--u-2\);right:var\(--toast-right\)\}$/m);
-  assert.match(writerOf("mygo")(corner), /ui\.Row\(c\)\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.Right\(s\.metrics\.toastRight\)/);
+  assert.match(writerOf("mygo")(corner), /ui\.Row\(c\)\.AlignItems\(ui\.Stretch\)\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.Right\(s\.metrics\.toastRight\)/);
   assert.match(rustTokens(writerOf("gpuikit")(corner)), /div\(\)\.flex\(\)\.absolute\(\)\.top\(self\.look\.step\("u-2"\)\)\.right\(self\.look\.length\("toast-right"\)\)/);
   // Over the window, the page places the part fixed; mygo and gpuikit place it over the window root that the caller draws it in.
   const [fixed] = readSpec({ components: [bareRow({ place: { anchor: "bottom-left", over: "window" } })] }, DECLARATION);
@@ -1595,7 +1596,7 @@ test("a row of level stands in its named level over its siblings and the window,
   assert.equal(generator.LAYERS.rail, 3);
   assert.deepEqual(Object.keys(generator.LAYERS), ["base", "raised", "grip", "rail", "divider", "drop", "popup", "focus", "toast", "notice", "modal"]);
   assert.match(writerOf("page", 1)(rail), /^\.sample-tools\{display:flex;position:absolute;inset:0;z-index:3\}$/m);
-  assert.match(writerOf("mygo")(rail), /ui\.Row\(c\)\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)\.ZIndex\(3\)/);
+  assert.match(writerOf("mygo")(rail), /ui\.Row\(c\)\.AlignItems\(ui\.Stretch\)\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)\.ZIndex\(3\)/);
   // GPUI has no z-index: a level inside the parent stays there in the order its holder gives (F1987-14.10).
   assert.match(rustTokens(writerOf("gpuikit")(rail)), /div\(\)\.flex\(\)\.absolute\(\)\.inset_0\(\)\.children\(self\.children\)/);
   const [modal] = readSpec({ components: [bareRow({ place: { anchor: "center", over: "window" }, level: "modal" })] }, DECLARATION);

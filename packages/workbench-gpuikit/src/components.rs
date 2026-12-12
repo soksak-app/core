@@ -152,6 +152,7 @@ pub fn project_tint(record: &Value) -> Option<Rgba> {
     record
         .get("color")
         .and_then(Value::as_str)
+        // silent: a stored color that is no hex color draws the project without a tint, as the page.
         .and_then(|color| hex(color).ok())
 }
 
@@ -864,6 +865,7 @@ impl FontStack {
                 generic => (Some(generic.to_string()), None),
             };
             let name = match generic {
+                // default: the match above gives a named family whenever it gives no generic family.
                 None => SharedString::from(named.unwrap_or_default()),
                 Some(generic) => match declarations().generic_font(&generic) {
                     Some(declared) => {
@@ -895,6 +897,7 @@ impl FontStack {
     /// which falls back to system-ui.
     pub fn declared(stack: &str) -> Self {
         // A stack that names no family draws the generic system-ui and queues its error once.
+        // default: draw_error reports the refused stack once, and the stack draws system-ui.
         Self::read(stack).unwrap_or_else(|error| {
             draw_error(format!("workbench.json: {error}"));
             // invariant: system-ui is a generic family that read takes.

@@ -13,7 +13,8 @@ import { timed, trace } from "./performance.js";
 import { emitEvent } from "./page-log.js";
 import {
   EXPOSE_KINDS, EXPOSURE_ERRORS, ExposureError, METHOD_KINDS, inertRefusal, surfaceDocumentEntry, declarationKey, declarationMap,
-  LAYER_FRAME_ELEMENTS, exposureEntries, isCommandCaller, replyPayload, secretParamsShown, validateExposes, validateExposureFile,
+  LAYER_FRAME_ELEMENTS, actOn, elementRect, exposureEntries, isCommandCaller, replyPayload, secretParamsShown, validateExposes,
+  validateExposureFile,
 } from "@soksak/plugin-api";
 
 /**
@@ -136,6 +137,8 @@ export function createRegistry({ call = null, report = null } = {}) {
     elementPlace: () => null,
     // default: without a modal source no element is inert. It takes null for the document of a surface.
     elementInert: () => false,
+    // default: without a spec host the window draws no spec surface, so no element is one of a spec surface.
+    specElements: () => null,
     // default: without a dialog source the window shows no dialog, so no command is refused behind one (docs/spec/plugins.md#dialogs).
     dialogRefusal: () => null,
     // default: without the workbench of a window the snapshot has no layout, no plugin and no surface.
@@ -404,6 +407,12 @@ export function createRegistry({ call = null, report = null } = {}) {
       following.get(key).external = true;
       return null;
     }
+    // Core answers the elements of a mounted spec surface from its drawn tree, as no surface document registers them
+    // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+    if (kind === "element" && (method === "element.rect" || method === "element.act")) {
+      const spec = options.specElements(name, requested);
+      if (spec !== null) return specElementAnswer(method, name, spec, params);
+    }
     const surface = pick(kind, name, requested);
     if (method === "element.act" && options.elementInert(null, surface)) throw inertRefusal(name);
     if (method === "status.get") return recordedRead(name, requested, surface, () => forward(surface, method, params, origin));
@@ -418,6 +427,23 @@ export function createRegistry({ call = null, report = null } = {}) {
       if (following.get(key) === watch) following.delete(key);
       throw error;
     }
+  }
+
+  /**
+   * The answer of element.rect or element.act on the drawn elements {surface, plugin, inert, elements} of a spec surface, the element of
+   * the index of the request, the first without one: an act on an inert surface is refused as core.ui.field.set refuses it.
+   */
+  function specElementAnswer(method, name, { surface, plugin, inert, elements }, params) {
+    const index = params.index === undefined ? 0 : params.index;
+    if (!Number.isInteger(index) || index < 0) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "index must be a non-negative integer");
+    const element = elements[index];
+    if (!element) {
+      throw new ExposureError(EXPOSURE_ERRORS.unregistered, index === 0 ? `element ${name} has no element` : `element ${name} has no element at index ${index}`);
+    }
+    if (method === "element.rect") return { ...elementRect(element), document: { x: 0, y: 0 } };
+    if (inert) throw new ExposureError(EXPOSURE_ERRORS.failed, `element ${name} of ${surface} is inert: the service of ${plugin} is not running`);
+    if (options.elementInert(null, surface)) throw inertRefusal(name);
+    return actOn(element, params);
   }
 
   /**
