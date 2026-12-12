@@ -1468,11 +1468,15 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 					found = append(found, control.Name)
 				}
 			}
-			// A segment is its box and one choice entry per value; every other form is one entry followed by the parts of its component: the
-			// value text of a Select, the value field of a Slider, and the box and the value field of a Number (docs/spec/settings.md#controls).
-			parts := map[string][]string{"select": {"core.settings-tab.select-value"}, "slider": {"core.settings-tab.number-value"},
+			// A segment is its box and one choice entry per value; a Slider lists its number box before the control and value field, as the
+			// Number component of the design declares the box around its value (docs/spec/settings.md#controls).
+			parts := map[string][]string{"select": {"core.settings-tab.select-value"},
 				"stepper": {"core.settings-tab.stepper", "core.settings-tab.number-value"}}
-			ok := slices.Equal(found, append([]string{form.name}, parts[form.kind]...))
+			want := append([]string{form.name}, parts[form.kind]...)
+			if form.kind == "slider" {
+				want = []string{"core.settings-tab.number-box", form.name, "core.settings-tab.number-value"}
+			}
+			ok := slices.Equal(found, want)
 			if form.kind == "segment" {
 				ok = len(found) >= 3 && found[0] == "core.settings-tab.segmented"
 				for _, name := range found[1:] {
