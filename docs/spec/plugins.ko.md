@@ -371,10 +371,10 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 
 **기록.** plugin key `accounts`의 값은 다른 member가 없는 `{id, kind}`의 배열이며, 계정이 추가된 순서다.
 
-- `id`는 계정을 추가할 때 사람이 입력하는 식별자다. `^[a-z0-9_-]{1,40}$` 형식이고, 어떤 기록도, plugin data folder의 `accounts/`의 어떤 folder도 갖지 않은 것이다. 기록이 없는 folder는 지운 계정의 login을 가지고 있을 수 있기 때문이다. `id`는 행이 보이는 계정의 이름이고 바뀌지 않으므로, plugin의 기록은 계정을 `id`로 가리키고 home은 경로를 유지한다.
+- `id`는 계정을 추가할 때 사람이 입력하는 식별자다. `^[a-z0-9_-]{1,40}$` 형식이고, plugin의 어떤 기록도 갖지 않은 것이다. `id`는 행이 보이는 계정의 이름이고 바뀌지 않으므로, plugin의 기록은 계정을 `id`로 가리키고 home은 경로를 유지한다. shared root에 있는 그 식별자의 home은 거부하지 않고 다시 쓴다([계정 home](#계정-home)).
 - `kind`는 선언된 종류다.
 
-다른 형식의 기록은 error display를 통해 `plugin <id> data accounts: <reason>`로 page를 실패시킨다. 계정의 home은 plugin data folder의 folder `accounts/<id>`다. workbench는 계정을 저장하기 전에 mode 0700으로 그것을 만들고, 계정과 함께 지운다. CLI가 home에 login을 두며, core는 token을 갖지 않는다.
+다른 형식의 기록은 error display를 통해 `plugin <id> data accounts: <reason>`로 page를 실패시킨다. 계정의 home은 folder `<shared root>/<plugin id>/<id>`이며, 사람의 모든 soksak 애플리케이션이 이것을 쓴다([계정 home](#계정-home)).
 
 **프로그램.** workbench는 설정 탭을 위해 surface와 project 없이 `accounts`의 프로그램을 실행한다. host 명령 `accountRun`([계정 실행](native-surfaces.ko.md#계정-실행))으로, 인자 `<kind>`와 home의 절대 경로 `<home>`을 주고, plugin data folder를 작업 folder로 쓴다.
 
@@ -386,20 +386,32 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 
 **Plugin page.** plugin page는 머리 아래, 그룹 설정 위에 그룹 계정을 계정 목록의 [control](settings.ko.md#컨트롤)로 보인다.
 
-- 기록 순서로 계정마다 행 하나: monospace의 식별자, 종류 값(종류의 label은 툴팁), login, 그리고 `usage` 항목마다 줄 하나. login은 `until`이 `null`이 아니면 `· <until>까지`가 붙은 `로그인됨`, 그 뒤 `source`가 `null`이 아니면 `· <source>`가 붙는다, `로그인 안 됨`, login이 실행되는 동안 `로그인 중`, 또는 `null`의 `-`다. usage 줄은 `<label> <used>%`이고, `resets`가 `null`이 아니면 `· <resets> 초기화`가 붙는다. 마지막 `status` 실행이 실패한 행은 그 실패의 text를 label 아래 error 줄로 보인다.
+- 기록 순서로 계정마다 행 하나: monospace의 식별자, 종류 값(종류의 label은 툴팁), login, 그리고 `usage` 항목마다 줄 하나. login은 `until`이 `null`이 아니면 `· <until>까지`가 붙은 `로그인됨`(`<until>`은 `until`의 시각을 시스템의 지역 시간대로 `YYYY. MM. DD. HH:mm` 형식, 즉 24시간제, 연도를 뺀 모든 칸 두 자리, 초 없이 쓴 글이다. 예: `2026. 12. 26. 04:24`, [공유 case](cases/account-times.json)), 그 뒤 `source`가 `null`이 아니면 `· <source>`가 붙는다, `로그인 안 됨`, login이 실행되는 동안 `로그인 중`, 또는 `null`의 `-`다. usage 줄은 `<label> <used>%`이고, `resets`가 `null`이 아니면 `· <resets> 초기화`가 붙는다. `<resets>`는 `resets`의 시각을 `<until>`과 같은 형식으로 쓴 글이다. 마지막 `status` 실행이 실패한 행은 그 실패의 text를 label 아래 error 줄로 보인다.
 - 행의 버튼: login `false`의 로그인, login이 실행되는 동안의 취소, login `true`의 로그아웃, 그리고 제목이 `<id> 계정 제거`인 아이콘 전용 ghost 닫기 버튼이다. 이 버튼은 글 `삭제`를 대신해 계정을 지운다(docs/spec/settings.md#controls). 계정에는 이름 바꾸기가 없다. 식별자가 그 이름이다.
 - 행 새 계정: 식별자 field, label로 보이는 종류 select, 버튼 추가. 추가는 식별자가 비었거나 `id` 형식이 아닌 동안 비활성이다. 형식 밖의 식별자는 field 아래에 `소문자, 숫자, _ - 만 쓸 수 있다.` 줄을, 기록이 가진 식별자는 `이미 있는 식별자다.` 줄을 warn icon과 함께 오류 표시 경로로 보인다.
-- field의 글자는 설정 탭이 가진다. 식별자 field는 `core.settings-tab.account-id {id}`를, select는 처음 선언된 종류에서 시작하는 `core.settings-tab.account-kind {kind}`를 실행하고, 추가는 그 값으로 `core.accounts.add`를 실행한다. 끝난 추가는 식별자를 비우고, 다른 page도 그것을 비운다. 창은 card의 사본을 native view에 그리고, 사본의 field는 글자가 바뀔 때, 곧 Enter나 focus를 잃을 때 글자를 보내므로 글자는 다음 버튼을 누르기 전에 온다.
+- field의 글자는 설정 탭이 가진다. 식별자 field는 `core.settings-tab.account-id {id}`를, select는 처음 선언된 종류에서 시작하는 `core.settings-tab.account-kind {kind}`를 실행하고, 추가는 그 값으로 `core.accounts.add`를 실행한다. 끝난 추가는 기록이 저장된 뒤, 그 기록을 그리기 전에 식별자를 비운다. 그래서 어떤 그림도 새 기록을 그 식별자가 이미 쓰인 것으로 보이지 않고, 거절된 추가는 식별자를 남긴다([공유 case](cases/account-add-draft.json)). 다른 page도 식별자를 비운다. 창은 card의 사본을 native view에 그리고, 사본의 field는 글자가 바뀔 때, 곧 Enter나 focus를 잃을 때 글자를 보내므로 글자는 다음 버튼을 누르기 전에 온다.
 - 누른 버튼의 명령이 실패하면 place `settings <plugin>`의 error display에 그 error가 보인다.
 
 **명령.** 각 버튼은 core 명령을 실행한다. 각 명령은 저장된 값을 base로 plugin key를 바꾸고([plugin data](#plugin-데이터)), 다른 창이 먼저 저장했으면 `runtime.data.change`의 한도까지 다시 읽는다.
 
-- `core.accounts.add {plugin, id, kind}`는 home을 만들고 계정을 기록 끝에 더하며 `{id}`로 답한다.
-- `core.accounts.remove {plugin, id}`, 먼저 home에서 `logout` 프로그램을 실행하고 exit 0 뒤에 record와 home을 지운다. 실패한 `logout`은 둘 다 남기고 그 오류를 보인다, `core.accounts.login {plugin, id}`, `core.accounts.login-cancel {plugin, id}`, `core.accounts.logout {plugin, id}`는 `null`로 답한다.
-- 거부: `plugin <plugin> declares no accounts`, `^[a-z0-9_-]{1,40}$` 형식 밖의 `id`에 `소문자, 숫자, _ - 만 쓸 수 있다.`, 기록이나 `accounts/`의 folder가 가진 `id`에 `이미 있는 식별자다.`, `account kind <kind> is not declared by <plugin>`, `account <id> is not defined`, login이 실행되는 동안의 login, logout, 삭제에 `the login of account <id> is running`, 취소에 `no login of account <id> is running`.
+- `core.accounts.add {plugin, id, kind}`는 home을 만들거나 다시 쓰고 계정을 기록 끝에 더하며 `{id}`로 답한다.
+- `core.accounts.remove {plugin, id}`, 먼저 home에서 `logout` 프로그램을 실행하고 exit 0 뒤에 record를 지우며 home은 남긴다. 실패한 `logout`은 record를 남기고 그 오류를 보인다, `core.accounts.login {plugin, id}`, `core.accounts.login-cancel {plugin, id}`, `core.accounts.logout {plugin, id}`는 `null`로 답한다.
+- 거부: `plugin <plugin> declares no accounts`, `^[a-z0-9_-]{1,40}$` 형식 밖의 `id`에 `소문자, 숫자, _ - 만 쓸 수 있다.`, 기록이 가진 `id`에 `이미 있는 식별자다.`, 다른 종류의 home의 거부([계정 home](#계정-home)), `account kind <kind> is not declared by <plugin>`, `account <id> is not defined`, login이 실행되는 동안의 login, logout, 삭제에 `the login of account <id> is running`, 취소에 `no login of account <id> is running`.
 - status `core.accounts`는 `{plugins: [{plugin, accounts: [{id, kind, login, source, until, usage, running, error}]}]}`이다. `accounts`를 선언한 로드된 plugin마다 항목 하나가 있고, plugin id 순서다. 에이전트 연동 page 또는 `accounts`가 있는 plugin의 page가 보이는 동안 이 항목들을 가지며, 그 밖에는 `null`이다. plugin의 계정은 그 plugin의 page 또는 에이전트 연동 page가 나타날 때 읽는다. `running`은 login이 실행되는 동안 `true`이고, `login`, `source`, `until`, `usage`는 첫 `status` 실행 전까지 `null`, `null`, `null`, `[]`이다. `error`는 계정의 마지막 `status` 실행이 실패한 text, 또는 상태를 읽은 실행 뒤 `null`이다.
 
 이유: 행 동작이 있는 계정 목록은 설정 형식이 다루지 않는 유일한 plugin 설정이고, login이 있는 CLI를 실행하는 모든 plugin이 필요로 하므로 core가 한 번 정하고, 각 CLI를 아는 부분은 plugin이 프로그램에 둔다. plugin은 설정 탭에서 코드를 실행하지 않으므로, CLI가 필요한 동작은 선언된 프로그램이다. CLI가 login을 home 경로에 묶을 수 있고 plugin의 기록이 계정을 가리키므로 `id`는 바뀌지 않고 계정의 이름이 되며, design은 따로 이름을 두지 않고 사람이 입력한 식별자를 보인다. owner의 열린 실행 수에 한도가 있으므로 plugin의 실행은 차례로 이어진다.
+
+### 계정 home
+
+계정의 home은 folder `<shared root>/<plugin id>/<id>`다. 사람의 folder 하나를 모든 soksak 애플리케이션이 쓰므로, 한 애플리케이션에서 한 login은 같은 shared root를 쓰는 다른 애플리케이션과 test instance 모두에서 유효하다. CLI가 home에 login을 두며, core는 token을 갖지 않는다.
+
+- shared root는 시스템 user data folder의 folder `soksak/accounts`다: macOS는 `~/Library/Application Support/soksak/accounts`, Linux는 `$XDG_DATA_HOME/soksak/accounts`이며 `XDG_DATA_HOME`이 없거나 비었거나 상대 경로면 `~/.local/share`를 쓰고, Windows는 `%APPDATA%\soksak\accounts`다. 애플리케이션 process의 환경 변수 `SOKSAK_ACCOUNTS_DIR`가 shared root를 대신하므로, test나 harness는 자기 folder에 home을 둔다. 절대 경로가 아닌 값은 home의 각 host 명령을 `SOKSAK_ACCOUNTS_DIR <value> is not an absolute path`로 실패시킨다.
+- 추가는 home과 그 위의 없는 folder를 mode 0700으로 만들고, 그 안에 file `.soksak-account.json` `{"format": 1, "kind": "<kind>"}`를 쓴다. home이 이미 있으면 그 file이 같은 종류를 가리킬 때 다시 쓰므로, 다른 애플리케이션이 한 login이 곧바로 유효하다. 빈 home은 그 file을 받는다. file이 다른 종류를 가리키는 home은 `the home of account <id> holds an account of kind <kind>`로, file은 있고 `.soksak-account.json`이 없는 home은 `the home of account <id> records no kind`로, 다른 형식의 file은 `account home <id>: .soksak-account.json is not {format: 1, kind}`로 추가를 거부한다.
+- plugin의 view는 자기 home들의 folder `<shared root>/<plugin id>`를 시작 값 `accountsFolder`로 읽는다([시작 값](native-surfaces.ko.md#view-표면)). 그래서 페이지는 계정의 home을 host가 계정 program에 넘기는 경로인 `<accountsFolder>/<id>`로 부른다.
+- 삭제는 계정의 `logout` 프로그램이 exit 0으로 끝난 뒤 그 애플리케이션의 record만 지운다. 다른 애플리케이션이 아직 쓸 수 있으므로 home은 남으며, 사람이 file system에서 home을 지운다.
+- 이전 버전의 home은 각 애플리케이션 configuration directory의 plugin data folder에 있는 folder `accounts/<id>`다. workbench는 창에서 plugin의 home을 처음 읽을 때 그 plugin의 기록을 넘기고, host는 shared root에 그 식별자의 home이 없으면 각 기록의 folder `accounts/<id>`를 shared root로 옮긴다: 같은 volume에서는 rename, 아니면 folder는 mode 0700으로, regular file은 그 mode로, symbolic link는 그대로 복사한 뒤 원본을 지운다. 옮긴 home은 기록의 종류로 `.soksak-account.json`과 mode 0700을 받고, host는 `host.account.home.moved`를 쓴다. 두 folder가 모두 있으면 계정은 shared root의 home을 쓰고, data folder의 folder는 남으며, host는 이유와 함께 `host.account.home.kept`를 쓴다.
+
+이유: plugin data folder는 애플리케이션 하나의 configuration directory에 속하므로, 그곳의 home은 애플리케이션과 test instance마다 새 login이 필요했다. user data folder는 애플리케이션이 사람을 위해 두는 data의 자리로 각 시스템이 정한 곳이고, `soksak`는 product의 모든 애플리케이션이 함께 쓰는 하나의 이름이다. 종류 file은 다시 쓰기를 안전하게 한다: 다른 종류의 home은 다른 CLI의 login을 가지므로, 추가는 그 안에서 CLI를 실행하지 않고 그 종류를 알린다. 다른 애플리케이션의 기록이 아직 그 home을 가리키므로 삭제는 home을 남긴다. 옮기기는 shared root가 생기기 전에 사람이 한 login을 지키며, repository가 사람 대신 옮길 수 없는 것이다. 기록만이 종류를 알려 주므로 기록이 가리키는 folder만 옮긴다.
 
 ## 프로젝트 데이터
 per-key 형식은 코어가 소유한 file 안의 값마다 형태를 정하며, 다른 형태의 값은 변환되지 않고 거부된다([저장 데이터 형식](installation.ko.md#저장-데이터-형식)).

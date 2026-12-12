@@ -1,6 +1,6 @@
 //! The accounts of the plugins that declare `accounts` ([accounts](../../../docs/spec/plugins.md#accounts)): the records of the plugin
 //! key `accounts`, which the window reads from the plugin keys of the workspace snapshot and stores through the workspace operation
-//! `pluginData` against the value that it read, the homes `accounts/<id>` of the data folder of the plugin, and the runs of the
+//! `pluginData` against the value that it read, the homes `<shared root>/<plugin>/<id>` that every application uses, and the runs of the
 //! declared programs `status`, `login` and `logout` through `accountRun`. The status `core.accounts` reports the accounts while the
 //! settings tab shows the agents page.
 
@@ -33,7 +33,7 @@ pub const LABEL_MAX: usize = 40;
 /// ID_FORM is the line that an identifier outside the form `^[a-z0-9_-]{1,40}$` shows.
 pub const ID_FORM: &str = "소문자, 숫자, _ - 만 쓸 수 있다.";
 
-/// ID_HELD is the line that an identifier that a record or a folder of `accounts/` holds shows.
+/// ID_HELD is the line that an identifier that a record holds shows.
 pub const ID_HELD: &str = "이미 있는 식별자다.";
 
 /// CHANGE_READS is the number of reads after which a change of the records fails, the limit of `runtime.data.change`.
@@ -542,22 +542,18 @@ fn records_of(
     Ok(records.clone())
 }
 
-/// homes returns the folder `accounts/` of the data folder of plugin and the names of its folders, which `accountHomes` answers.
-pub fn homes(calls: &Calls, plugin: &str) -> Result<(String, Vec<String>), String> {
-    let answer = calls("accountHomes", json!({"plugin": plugin}))?;
+/// homes returns the folder of the homes of the plugin of store in the shared root, which `accountHomes` answers after it moved the
+/// homes of an earlier version that the records of store name into the shared root
+/// ([account homes](../../../docs/spec/plugins.md#account-homes)).
+pub fn homes(calls: &Calls, store: &Store) -> Result<String, String> {
+    let answer = calls(
+        "accountHomes",
+        json!({"plugin": store.plugin, "accounts": store.records}),
+    )?;
     let folder = answer["folder"]
         .as_str()
         .ok_or_else(|| format!("accountHomes answered {answer}, which has no folder"))?;
-    let names = answer["names"]
-        .as_array()
-        .and_then(|names| {
-            names
-                .iter()
-                .map(|name| name.as_str().map(str::to_string))
-                .collect()
-        })
-        .ok_or_else(|| format!("accountHomes answered {answer}, which has no names"))?;
-    Ok((folder.to_string(), names))
+    Ok(folder.to_string())
 }
 
 /// change stores the records that next makes from the stored records of store through `workspace pluginData` with the records that
@@ -737,27 +733,56 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
     Ok(state)
 }
 
+/// usage_line writes a usage entry `{label, used, resets}` of the state of an account as its line of the account row, `<label> <used>%`
+/// with `· <resets>` and the word of a reset when resets is not null, in zone ([accounts](../../../docs/spec/plugins.md#accounts)).
+pub fn usage_line(usage: &Value, zone: &jiff::tz::TimeZone) -> String {
+    // default: a usage entry passed read_status, whose label is a text.
+    let mut line = format!(
+        "{} {}%",
+        usage["label"].as_str().unwrap_or_default(),
+        usage["used"]
+    );
+    if let Some(resets) = usage["resets"].as_str() {
+        line.push_str(&format!(" · {} 초기화", instant_text(resets, zone)));
+    }
+    line
+}
+
+/// instant_text writes text, an ISO 8601 instant of an account row (the until of a login or the resets of a usage line), in zone (shared
+/// cases `docs/spec/cases/account-times.json`, [accounts](../../../docs/spec/plugins.md#accounts)): `YYYY. MM. DD. HH:mm` with a 24-hour
+/// clock, every field of two digits but the year, and no seconds, as the design writes `2026. 12. 26. 04:24`. The status program
+/// printed an instant that is_instant took, so jiff reads it as is_instant does.
+pub fn instant_text(text: &str, zone: &jiff::tz::TimeZone) -> String {
+    match instant(text) {
+        Some(moment) => moment
+            .to_zoned_datetime(zone.clone())
+            .strftime("%Y. %m. %d. %H:%M")
+            .to_string(),
+        // default: is_instant refused every other text before the state was kept, so no row reaches here; the text stays as it was
+        // printed.
+        None => text.to_string(),
+    }
+}
+
 /// is_instant returns whether value is an ISO 8601 text of an instant: a date, a time of minutes with optional seconds and a fraction of
 /// any number of digits, and `Z` or an offset of less than 24 hours, which names a time of the calendar. jiff reads the date, the time
 /// and the offset as a timestamp and refuses a date or a time that the calendar does not hold; it reads at most nine digits of a
 /// fraction, which ISO 8601 and RFC 3339 do not bound, so the digits after the ninth, which name no nanosecond, are not given to it.
 fn is_instant(value: &Value) -> bool {
-    let Some(text) = value.as_str() else {
-        return false;
-    };
+    value.as_str().and_then(instant).is_some()
+}
+
+/// instant reads text as is_instant tells it: the ISO 8601 form, with the digits of a fraction after the ninth left out.
+fn instant(text: &str) -> Option<jiff::Timestamp> {
     let form = regex::Regex::new(
         r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$",
     )
     // invariant: a constant pattern, which the tests of this module compile.
     .expect("the instant pattern");
-    let Some(found) = form.captures(text) else {
-        return false;
-    };
+    let found = form.captures(text)?;
     let time = match found[1].split_once('.') {
         Some((whole, fraction)) => format!("{whole}.{}", &fraction[..fraction.len().min(9)]),
         None => found[1].to_string(),
     };
-    format!("{time}{}", &found[2])
-        .parse::<jiff::Timestamp>()
-        .is_ok()
+    format!("{time}{}", &found[2]).parse::<jiff::Timestamp>().ok()
 }
