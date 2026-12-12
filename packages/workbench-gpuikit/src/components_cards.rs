@@ -28,7 +28,7 @@ use crate::{
     layout::head::{
         ChoicesFit, HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold, fold_with_choices,
     },
-    plane_drag::{DividerDrag, DividerHold, HeaderDrag, HeaderHold},
+    plane_drag::{DividerDrag, DividerHold, HeaderDrag, HeaderHold, TabDrag, TabHold},
     settings_controls::{Command, Gesture, Gestures},
     surfaces::{Slot, SurfaceSlots},
 };
@@ -1570,9 +1570,10 @@ impl TabMenu {
 /// inside the padding tab-pad-y and tab-pad-x, cut at tab-max-w, and the close control CardTabClose after the name; it shows its whole name
 /// or its tip as its tooltip. The tab in front takes fg at alpha-2 as its fill and fg as its text; a tab behind has fg2, and fg while the
 /// pointer stands on it. The icon of its activity stands before the name. The active tab of the focused card draws its border, the border
-/// width of the theme in focus, over the tab, so it takes no room from the name, and reports it in `ring`. A tab that its head does not
-/// show is recorded out of the layout with its close control, and the active tab of a head that shows one tab shrinks to the room of the
-/// head.
+/// width of the theme in focus, over the tab, so it takes no room from the name, and reports it in `ring`. A press and drag of the tab
+/// carries its drag command as a TabDrag, which its hold starts, and the release completes the command with the target of the drop; a
+/// dragged tab stands at tab-dragging-opacity. A tab that its head does not show is recorded out of the layout with its close control, and
+/// the active tab of a head that shows one tab shrinks to the room of the head.
 #[derive(IntoElement)]
 pub struct CardTab {
     binder: Rc<Binder>,
@@ -1587,6 +1588,8 @@ pub struct CardTab {
     commands: crate::settings_controls::Gestures,
     close: Option<Press>,
     menu: Option<TabMenu>,
+    hold: Option<TabHold>,
+    dragging: bool,
     shown: bool,
     shrinks: bool,
 }
@@ -1612,6 +1615,8 @@ impl CardTab {
             commands: crate::settings_controls::Gestures::default(),
             close: None,
             menu: None,
+            hold: None,
+            dragging: false,
             shown: true,
             shrinks: false,
         }
@@ -1699,6 +1704,26 @@ impl CardTab {
         self.menu = Some(menu);
         self
     }
+
+    /// drag_command makes a drag of the tab run command, with the target of the drop.
+    pub fn drag_command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Drag, command);
+        self
+    }
+
+    /// on_hold makes the start of a drag of the tab run hold with the drag.
+    pub fn on_hold(mut self, hold: TabHold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
+
+    /// dragging marks the tab that a drag carries, which stands at tab-dragging-opacity.
+    pub fn dragging(mut self, dragging: bool) -> Self {
+        self.dragging = dragging;
+        self
+    }
 }
 
 impl RenderOnce for CardTab {
@@ -1760,6 +1785,18 @@ impl RenderOnce for CardTab {
         });
         let press = self.press.clone();
         let ring = self.on && self.focused;
+        let drag = self
+            .commands
+            .get(crate::settings_controls::Gesture::Drag)
+            .cloned()
+            .zip(self.hold.clone());
+        // GPUI starts a drag only past its threshold: the tab keeps where the pointer went down, from frame to frame, for the hold.
+        let pressed = window.use_keyed_state(
+            ElementId::Name(format!("core.card.tab/{}/pressed", self.key).into()),
+            cx,
+            |_, _| std::cell::Cell::new(Point::<Pixels>::default()),
+        );
+        let down = pressed.clone();
         let tab = div()
             .id(ElementId::Name(
                 format!("core.card.tab/{}", self.key).into(),
@@ -1782,6 +1819,9 @@ impl RenderOnce for CardTab {
             .when(self.on, |tab| {
                 tab.bg(mix(p.fg, d.number("alpha-2"), transparent()))
             })
+            .when(self.dragging, |tab| {
+                tab.opacity(d.number("tab-dragging-opacity"))
+            })
             .on_hover(on_hover)
             .tipped(
                 // default: a tab without its own tooltip shows its title.
@@ -1789,7 +1829,25 @@ impl RenderOnce for CardTab {
                 self.look,
             )
             .when_some(press, |tab, press| {
-                tab.on_click(move |_, window, cx| press(window, cx))
+                tab.on_click(move |_, window, cx| {
+                    // The release of a drag is no press of the tab.
+                    if cx.has_active_drag() {
+                        return;
+                    }
+                    press(window, cx)
+                })
+            })
+            .on_mouse_down(MouseButton::Left, move |event, _, cx| {
+                down.read(cx).set(event.position)
+            })
+            .when_some(drag, |tab, (command, hold)| {
+                tab.on_drag(TabDrag { command }, move |drag, _, window, cx| {
+                    let at = pressed.read(cx).get();
+                    hold(drag, at, window, cx);
+                    // The tab stays at its place while it is dragged, and the drop preview shows where it goes, so the pointer
+                    // carries no view.
+                    cx.new(|_| EmptyView)
+                })
             })
             .when_some(self.menu, |tab, menu| {
                 tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
@@ -2324,8 +2382,8 @@ type DragPoint = Rc<dyn Fn(f64, f64, &mut Window, &mut App)>;
 /// DragRelease takes the end of the drag of a group header: a release on the stage (true) or outside it (false).
 type DragRelease = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
-/// dragged gives the stage the handlers of the drag of a group header and of a divider: each move of the pointer while a [HeaderDrag]
-/// is active runs to with the point in plane points, and while a [DividerDrag] is active along with the point along its axis in the
+/// dragged gives the stage the handlers of the drag of a group header, of a tab and of a divider: each move of the pointer while a
+/// [HeaderDrag] or a [TabDrag] is active runs to with the point in plane points, and while a [DividerDrag] is active along with the point along its axis in the
 /// stage, wherever the pointer is, and the release of the left button runs release.
 pub fn dragged(stage: Div, drag: StageDrag) -> Div {
     let StageDrag {
@@ -2337,7 +2395,14 @@ pub fn dragged(stage: Div, drag: StageDrag) -> Div {
     let outside = release.clone();
     let number = |pixels: Pixels| f64::from(f32::from(pixels));
     stage
-        .on_drag_move::<HeaderDrag>(move |event, window, cx| {
+        .on_drag_move::<HeaderDrag>({
+            let to = to.clone();
+            move |event, window, cx| {
+                let point = event.event.position - event.bounds.origin;
+                to(number(point.x - inset), number(point.y - inset), window, cx);
+            }
+        })
+        .on_drag_move::<TabDrag>(move |event, window, cx| {
             let point = event.event.position - event.bounds.origin;
             to(number(point.x - inset), number(point.y - inset), window, cx);
         })
