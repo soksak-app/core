@@ -172,3 +172,19 @@ test("--again compares the stored rows of the screen without asking the hosts", 
   assert.equal(parseArguments(["--out", "o", "--screen", "s", "--again", "tauriv2", "c", "a"]).again, true);
   assert.equal(parseArguments(["--out", "o", "--screen", "s", "tauriv2", "c", "a"]).again, false);
 });
+
+test("a host text with one letter more or less pairs with the reference text near it, and the same letters far away do not pair", () => {
+  const comparison = compareScreens({
+    tauriv2: { rows: [
+      { key: "text: hostdiff", kind: "text", text: "hostdiff", ocr: box(186, 12, 70, 10), box: box(186.5, 12, 69.5, 9.5) },
+      { key: "text: 카드1", kind: "text", text: "카드 1", ocr: box(100, 744, 32, 10), box: box(100, 744, 32, 10) },
+    ] },
+    gpuikit: { rows: [
+      { key: "text: hostdiffx", kind: "text", text: "hostdiff ×", ocr: box(186, 12, 70, 10), box: box(186.5, 12, 69.5, 9.5) },
+      { key: "text: 카드1", kind: "text", text: "카드 1", ocr: box(600, 300, 32, 10), box: box(600, 300, 32, 10) },
+    ] },
+  }, "tauriv2");
+  assert.deepEqual(comparison.rows.map((row) => row.key), ["text: hostdiff", "text: 카드1", "text: 카드1 #2"]);
+  assert.equal(comparison.rows[0].cells.gpuikit.marked, false);
+  assert.equal(comparison.rows[1].cells.gpuikit.missing, true);
+});
