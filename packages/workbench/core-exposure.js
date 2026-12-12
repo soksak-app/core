@@ -1232,7 +1232,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // The view of a surface draws the layer frame in its document, and core registers its elements under that surface, because a
   // surface does not register a core element itself (docs/spec/exposure.md#surface-documents).
   registry.command("core.exposure.register", ({ kind, name }, { caller }) => {
-    if (caller?.kind !== "surface") throw new Error("core.exposure.register is run by the view of a surface");
+    if (caller?.kind !== "surface") throw new Error("core.exposure.register requires the surface of its caller");
     registry.registeredCore({ surface: caller.surface, kind, name });
     return null;
   });
