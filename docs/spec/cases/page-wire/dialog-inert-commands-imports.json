@@ -1,0 +1,7 @@
+{
+  "name": "dialog-inert-commands-imports",
+  "description": "The tests of dialog-inert-commands.test.mjs import the modules of the page while this case is selected; the page sends no call while it imports them.",
+  "replay": true,
+  "variables": {},
+  "steps": []
+}

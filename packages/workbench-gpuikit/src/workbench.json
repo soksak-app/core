@@ -1384,7 +1384,7 @@
     "card-head-gap": "8px",
     "card-head-pad": "10px",
     "card-tab-at-base": "11.5",
-    "card-tab-font": "mono-system",
+    "card-tab-font": "sans-system",
     "card-tabs-gap": "3px",
     "card-button": "20px",
     "card-icon": "14px",

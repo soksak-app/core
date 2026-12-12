@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-12
+- F2007-2: After a stored add the web workbench empties the identifier of the new account line before it draws the new record, so it no longer records the error that the identifier is held.
+- F2007-1: An account row of every workbench (web, mygo and gpuikit) writes the end of its login in the local time zone as the design does, `2026. 12. 26. 04:24까지`, instead of the raw ISO 8601 text of the status program, and writes the reset of a usage line the same way.
 - F1982-1: Darwin layer hosts keep layer and raise order inside the surface container without losing keyboard focus. Native, page, Go and Rust host tests pass, and `check.sh` passes for the branch revision.
 - F1982-2: AppKit clears a layer shadow's opacity when its surface becomes visible. The Darwin host reapplies shadow opacity after the visibility update; the native container test verifies it.
 - F2169: The layout probe fixture declares its layer presentation. The new four-host e2e checks the layer lifecycle, card and grid state, drag target and stable surface marker. Fixture and host-parity unit tests pass; running the real-host check remains pending a rebuilt fixture registry and fixture installation.
@@ -114,6 +116,8 @@
 - F1989: The status bar items `StatusText` and `StatusButton` of the gpuikit workbench are written from the component spec `docs/spec/components.json`, with the style chains that they had.
 - F1988: The status bar items `statusText` and `statusButton` of the mygo workbench are written from the component spec `docs/spec/components.json`, with the builder chains that they had.
 - F1987: The status bar items `statusText` and `statusButton` of the page are written from the component spec `docs/spec/components.json` by `scripts/generate-components.mjs`, and `make check-generated-copies` fails when a generated block of a component file differs from the spec.
+- F2002-2: The start values of a view carry `accountsFolder`, the folder `<shared root>/<plugin>` of the account homes of its plugin, so a plugin names the home of an account as the host does.
+- F2002: The home of an account of a plugin is `<shared root>/<plugin>/<id>`, one folder that every soksak application and test instance uses, so a login made in one application holds in the others: the shared root is `soksak/accounts` of the user data folder of the system, or `SOKSAK_ACCOUNTS_DIR`; an add reuses a home of the same kind and refuses a home of another kind with that kind; a removal keeps the home; and the first read of the homes of a plugin in a window moves the homes of the data folder that the records name into the shared root.
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.
 - F1972: `core.session.open` takes the input `{steer, sendNow?}` that each agent CLI declares, `core.session.submit` is renamed `core.session.send`, which types the steer input after the paste, and the new `core.session.sendnow` types the sendNow input, so a program takes a line at once with its own key.
 - F1970: A layout command refuses a second tab for a session that another tab shows before the layout changes, so no tab stays without its terminal.

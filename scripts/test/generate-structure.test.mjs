@@ -411,7 +411,7 @@ test("a state takes a background and a border of a theme color, and the look of 
 
 test("the page draws the background and the border of a state, and a part of a border state keeps a transparent line", () => {
   const on = css(read(flagged("active", { color: "fg", background: "bg4", border: "line2" }))).split("\n");
-  assert.ok(on.includes("button.sample-button{flex:none;white-space:nowrap;border:var(--bw) solid transparent;background:none;padding:0;color:var(--muted);cursor:pointer}"), on.join("\n"));
+  assert.ok(on.includes("button.sample-button{font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;border:var(--bw) solid transparent;background:none;padding:0;color:var(--muted);cursor:pointer}"), on.join("\n"));
   assert.ok(on.includes("button.sample-button[data-active]{color:var(--fg);background:var(--bg4);border-color:var(--line2)}"), on.join("\n"));
   const hover = css(read(hovered({ background: "bg4" }))).split("\n");
   assert.ok(hover.includes("button.sample-button:hover{background:var(--bg4)}"), hover.join("\n"));
@@ -776,24 +776,24 @@ test("the page appends a span of each child to the button and draws the row of t
   assert.ok(factory.includes("  el.append(labelEl, markEl);\n"), factory);
   assert.ok(!factory.includes("el.textContent"), factory);
   const rules = css(read(entry())).split("\n");
-  assert.ok(rules[0].startsWith("button.sample-entry{display:flex;align-items:center;gap:var(--u-4);padding:var(--u-3) var(--u-4);"), rules.join("\n"));
-  assert.ok(rules.includes(".sample-entry__label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"), rules.join("\n"));
-  assert.ok(rules.includes(".sample-entry__mark{font-size:var(--text-small);color:var(--muted);margin-inline-start:auto}"), rules.join("\n"));
+  assert.ok(rules[0].startsWith("button.sample-entry{display:flex;align-items:center;gap:var(--u-4);font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:var(--u-3) var(--u-4);"), rules.join("\n"));
+  assert.ok(rules.includes(".sample-entry__label{font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"), rules.join("\n"));
+  assert.ok(rules.includes(".sample-entry__mark{font-family:var(--font);font-size:var(--text-small);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);color:var(--muted);margin-inline-start:auto}"), rules.join("\n"));
 });
 
 test("mygo draws the row of the button on the pressed element and a ui.Text of each child in the color of the button", () => {
   const drawn = go(read(entry()));
   assert.ok(drawn.includes('.AlignItems(ui.Center).Gap(s.step("u-4")).Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4"))'), drawn);
-  assert.ok(drawn.includes('\t\tui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).TextColor(s.palette.Fg)\n'), drawn);
-  assert.ok(drawn.includes("\t\tui.Text(c, mark).Margin(0, 0, 0, ui.Auto).FontSize(s.textSmall()).TextColor(s.palette.Muted)\n"), drawn);
+  assert.ok(drawn.includes('\t\tui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)\n'), drawn);
+  assert.ok(drawn.includes('\t\tui.Text(c, mark).Margin(0, 0, 0, ui.Auto).Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)\n'), drawn);
 });
 
 test("gpuikit draws the row of the button and a div of each child in the button", () => {
   const drawn = squeezed(rust(read(entry())));
   assert.ok(drawn.includes('.flex().items_center().gap(self.look.step("u-4"))'), drawn);
   // The formatter breaks a child wider than a chain item one call a line, with a trailing comma after the last call.
-  assert.ok(drawn.includes(".child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(self.label.clone()).test_text(self.label.clone()),)"), drawn);
-  assert.ok(drawn.includes('.child(div().ml_auto().text_size(self.look.text("text-small-at-base")).text_color(self.look.palette.muted).child(self.mark.clone()),)'), drawn);
+  assert.ok(drawn.includes('.child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().text_size(px(self.look.size)).letter_spacing(px(self.look.size)*declarations().unit("letter-spacing","em"),).line_height(self.look.line(px(self.look.size))).font_weight(self.look.weight("weight-regular")).stack_font(&self.look.palette.font_token("font")).child(self.label.clone()).test_text(self.label.clone()),)'), drawn);
+  assert.ok(drawn.includes('.child(div().ml_auto().text_size(self.look.text("text-small-at-base")).letter_spacing(self.look.text("text-small-at-base")*declarations().unit("letter-spacing","em"),).line_height(self.look.line(self.look.text("text-small-at-base"))).font_weight(self.look.weight("weight-regular")).stack_font(&self.look.palette.font_token("font")).text_color(self.look.palette.muted).child(self.mark.clone()),)'), drawn);
   assert.ok(drawn.includes(".text_color(self.look.palette.fg)"), drawn);
 });
 
@@ -1224,7 +1224,7 @@ test("a modifier draws its text size over a look of a scale size on every host",
     params: [{ name: "text", kind: "text" }, { name: "help", kind: "flag" }], parts: { kind: "text", text: "text" },
     look: { scale: "text-caption-at-base", wrap: "anywhere", color: "muted" }, states: [],
     modifiers: [{ modifier: "help", look: { size: "set-text-help" } }], behaviors: [], targets: { page: { class: "sample-caption" } } });
-  assert.match(css(caption), /\.sample-caption\{font-size:var\(--text-caption\);[^}]*\}\n\.sample-caption--help\{font-size:var\(--set-text-help\)\}/);
+  assert.match(css(caption), /\.sample-caption\{font-family:var\(--font\);font-size:var\(--text-caption\);font-weight:var\(--weight-regular\);line-height:var\(--line-height\);letter-spacing:var\(--letter-spacing\);[^}]*\}\n\.sample-caption--help\{font-size:var\(--set-text-help\)\}/);
   const method = go(caption);
   assert.match(method, /\tsize := s\.textCaption\(\)\n\tif help \{\n\t\tsize = s\.metrics\.setTextHelp\n\t\}/, method);
   assert.equal(method.match(/\.FontSize\(/g).length, 1, method);
@@ -1246,7 +1246,7 @@ test("a modifier of a text cuts it to one line by its wrap on every host", () =>
   // The text runs left to right in a run of its own, so a box cut at its start keeps the order of the text; the whole text is the title.
   assert.match(page(component), /el\.classList\.toggle\("sample-path--elide", elide\);[\s\S]*const run = doc\.createElement\("bdi"\);/);
   const method = go(component);
-  assert.match(method, /\tline := ui\.Text\(s\.binder\.Name\(c, name, ""\), text\)\.TextColor\(s\.palette\.Muted\)[^\n]*\n\tif elide \{\n\t\tline\.SingleLine\(\)\.Ellipsis\("…"\)\.EllipsisStart\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\} else \{\n\t\tline\.Wrap\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\}/, method);
+  assert.match(method, /\tline := ui\.Text\(s\.binder\.Name\(c, name, ""\), text\)\.Font\(s\.fontToken\("font"\)\)\.FontSize\(s\.textBody\(\)\)[^\n]*\.TextColor\(s\.palette\.Muted\)[^\n]*\n\tif elide \{\n\t\tline\.SingleLine\(\)\.Ellipsis\("…"\)\.EllipsisStart\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\} else \{\n\t\tline\.Wrap\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\}/, method);
   const rustText = rust(component);
   assert.match(rustText, /\.when\(self\.elide, \|text\| \{?\s*text\.min_w_0\(\)\s*\.overflow_hidden\(\)\s*\.whitespace_nowrap\(\)\s*\.text_ellipsis_start\(\)/, rustText);
   assert.throws(() => read({ ...path, modifiers: [{ modifier: "elide", look: { wrap: "wrap" } }] }), /the modifier elide wrap wrap is no wrap that cuts a text to one line/);

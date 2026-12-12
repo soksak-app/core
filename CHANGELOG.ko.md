@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-12
+- F2007-2: web 작업대가 추가를 저장한 뒤 새 기록을 그리기 전에 새 계정 줄의 식별자를 비우므로, 이미 있는 식별자라는 오류를 더는 기록하지 않는다.
+- F2007-1: 모든 작업대(web, mygo, gpuikit)의 계정 행이 로그인 만료 시각을 status 프로그램의 ISO 8601 원문 대신 디자인처럼 지역 시간으로 `2026. 12. 26. 04:24까지`라고 쓰고, usage 줄의 초기화 시각도 같은 형식으로 쓴다.
 - F1982-1: Darwin layer host가 surface container 안에서 layer와 raise 순서를 지키고, 순서 조정 뒤에도 keyboard focus를 유지한다. Native, page, Go, Rust host test와 branch revision의 `check.sh`가 통과한다.
 - F1982-2: AppKit은 surface를 보일 때 layer shadow의 opacity를 지운다. Darwin host는 visibility update 뒤 shadow opacity를 다시 설정하고, native container test가 이를 확인한다.
 - F2169: layout probe fixture가 layer presentation을 선언한다. 새 4-host e2e는 layer lifecycle, card와 grid 상태, drag target, surface marker 유지를 확인한다. Fixture와 host parity unit test는 통과했고, 실제 host 검사는 fixture registry를 다시 만들고 fixture를 설치한 뒤 실행해야 한다.
@@ -114,6 +116,8 @@
 - F1989: gpuikit workbench의 상태 줄 항목 `StatusText`와 `StatusButton`은 component spec `docs/spec/components.json`에서 쓰이고, style chain은 전과 같다.
 - F1988: mygo workbench의 상태 줄 항목 `statusText`와 `statusButton`은 component spec `docs/spec/components.json`에서 쓰이고, builder chain은 전과 같다.
 - F1987: page의 상태 줄 항목 `statusText`와 `statusButton`은 component spec `docs/spec/components.json`에서 `scripts/generate-components.mjs`가 쓰고, `make check-generated-copies`는 component file의 생성 block이 spec과 다르면 실패한다.
+- F2002-2: view의 시작 값이 자기 plugin의 계정 home folder `<shared root>/<plugin>`인 `accountsFolder`를 담으므로, plugin은 host와 같은 경로로 계정의 home을 부른다.
+- F2002: plugin 계정의 home은 모든 soksak 애플리케이션과 test instance가 쓰는 folder 하나 `<shared root>/<plugin>/<id>`이므로, 한 애플리케이션에서 한 login이 다른 애플리케이션에서도 유효하다. shared root는 시스템 user data folder의 `soksak/accounts` 또는 `SOKSAK_ACCOUNTS_DIR`이다. 추가는 같은 종류의 home을 다시 쓰고 다른 종류의 home은 그 종류와 함께 거부하며, 삭제는 home을 남기고, 창에서 plugin의 home을 처음 읽을 때 기록이 가리키는 data folder의 home을 shared root로 옮긴다.
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.
 - F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.
 - F1970: layout command가 다른 탭이 보이는 세션의 두 번째 탭을 layout이 바뀌기 전에 거절하므로, terminal 없는 탭이 남지 않는다.

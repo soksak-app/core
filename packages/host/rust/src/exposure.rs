@@ -1287,11 +1287,25 @@ fn notify_changed(window: &Window, request: &Changed, value: &RawValue) {
 #[derive(Deserialize)]
 pub struct Forward {
     surface: String,
+    /// The spec surface whose status the service `surface` registered, which the service reads to answer for that surface
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)); None for an entry of the surface itself.
+    #[serde(default)]
+    served: Option<String>,
     method: String,
     #[serde(default)]
     params: Value,
     #[serde(default)]
     origin: Option<u64>,
+}
+
+/// The event `exposure-request` of the forward request with the relay id id: `{id, surface, method, params}`, with `served` when the
+/// forward names a spec surface of the service.
+pub fn forward_event(request: &Forward, id: u64) -> Value {
+    let mut event = json!({"id": id, "surface": request.surface, "method": request.method, "params": request.params});
+    if let Some(served) = &request.served {
+        event["served"] = json!(served);
+    }
+    event
 }
 
 /// Sends a request to the document of a surface and waits for its reply. A request of a page that the host asked to
@@ -1385,10 +1399,7 @@ pub fn workbench_forward(window: &Window, request: Forward) -> Result<Box<RawVal
                     json!({"id": id, "surface": request.surface, "method": request.method}),
                 );
                 window
-                    .emit(
-                        "exposure-request",
-                        json!({"id": id, "surface": request.surface, "method": request.method, "params": request.params}),
-                    )
+                    .emit("exposure-request", forward_event(&request, id))
                     .map_err(|error| error.to_string())
             },
         )

@@ -112,7 +112,7 @@ func TestGenericRowOfWrapKeepsItsButtonWholeAtANarrowWidth(t *testing.T) {
 		t.Fatalf("the stop button ends at %v, past the column at %v", button.X+button.W, row.X+row.W)
 	}
 	unbounded := ui.NewTester(func(c *ui.Context) {
-		s.genericRow(c, func() { s.genericButton(c, "room.stop", "", "대화 멈추기", nil, false, "default") }, false)
+		s.genericRow(c, func() { s.genericButton(c, "room.stop", "", "대화 멈추기", nil, false, "default") }, false, "none")
 	}, 400, 400)
 	unbounded.Frame()
 	for _, node := range unbounded.ElementTree() {

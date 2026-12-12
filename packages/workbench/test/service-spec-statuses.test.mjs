@@ -12,7 +12,7 @@ const dom = new JSDOM("<body></body>", { url: "https://example.test/" });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 // The trace module reads the wire when it is imported, so the registry is imported while a case without calls is selected.
-const imports = selectPageWire("exposure-none-exposure");
+const imports = selectPageWire("service-spec-statuses-imports");
 const { createRegistry } = await import("../exposure.js");
 await imports.finish();
 

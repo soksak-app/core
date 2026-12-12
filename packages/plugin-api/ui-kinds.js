@@ -18,10 +18,10 @@ export const Divider = kind("Divider");
 /** The time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form time, the clock time of the start after its first hour. */
 export const ElapsedText = kind("ElapsedText");
 
-/** A horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap. */
+/** A horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot. */
 export const Row = container("Row");
 
-/** A vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props. */
+/** A vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot. */
 export const Column = container("Column");
 
 /** A push button of a spec surface: its label in an edged box, filled with the accent for the tone accent. */
