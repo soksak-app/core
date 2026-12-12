@@ -347,6 +347,28 @@ fn the_generic_families_take_the_families_that_gpui_resolves() {
     );
 }
 
+/// A generic family of CSS takes the family that `genericFonts` of `workbench.json` declares for the platform, the family that WebKit
+/// draws for it there, so `ui-monospace` draws the system mono font on macOS as the page workbench does, not the mono family of
+/// gpui-base (Menlo). The text system lists no family whose name starts with a dot, so a declared generic family counts as held
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set), F2165).
+#[cfg(target_os = "macos")]
+#[test]
+fn a_generic_family_takes_the_family_that_the_spec_declares_for_the_platform() {
+    let table = workbench()["genericFonts"]["darwin"].clone();
+    let declared = |generic: &str| table[generic].as_str().unwrap().to_string();
+    assert_eq!(declared("ui-monospace"), ".AppleSystemUIFontMonospaced");
+    let mono = FontStack::read(declarations().token("ui-mono-font")).unwrap();
+    assert_eq!(mono.families()[0].to_string(), declared("ui-monospace"));
+    assert_eq!(
+        chosen(&mono, &["SF Mono", "Menlo"]).0,
+        declared("ui-monospace")
+    );
+    for generic in ["monospace", "system-ui", "sans-serif", "ui-serif", "serif"] {
+        let stack = FontStack::read(generic).unwrap();
+        assert_eq!(stack.families()[0].to_string(), declared(generic), "{generic}");
+    }
+}
+
 /// A stack of which the text system holds no family takes its first family, which the text system of GPUI replaces with its own
 /// fallback stack and logs.
 #[test]
