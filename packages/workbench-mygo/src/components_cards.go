@@ -71,7 +71,7 @@ func (s *Shell) cardStatus(c *ui.Context, name, item string, height float32, chi
 // cardStatusText draws the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
 // it, showing text in the color color. It is no element.
 func (s *Shell) cardStatusText(c *ui.Context, text string, color ui.Color) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(color)
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 }
 
 // generated:end cardStatusText
@@ -557,7 +557,7 @@ func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, acc
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).TextColor(s.palette.Fg)
+		ui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textControl() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 	})
 	return button
 }
@@ -677,7 +677,7 @@ func (s *Shell) layerDropTarget(c *ui.Context, name, label string, children func
 func (s *Shell) planeDropLabel(c *ui.Context, text string) {
 	pad := [4]float32{s.step("u-2"), float32(s.options.Declared.ChromeNumber("drop-label-pad-x", "px")), s.step("u-2"), float32(s.options.Declared.ChromeNumber("drop-label-pad-x", "px"))}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.step("r-2")).Background(s.palette.Bg).Border(s.palette.BorderWidth, s.palette.Rail).Children(func() {
-		ui.Text(c, text).IgnoreInput(true).SingleLine().FontWeight(s.weight("weight-strong")).TextColor(s.palette.Rail)
+		ui.Text(c, text).IgnoreInput(true).SingleLine().Font(s.fontToken("font")).FontSize(float32(s.settings.Value("size").(float64))).FixedLineHeight(lineBox(float32(s.settings.Value("size").(float64)), s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Rail)
 	})
 }
 
@@ -697,7 +697,7 @@ func (s *Shell) layerChipGhost(c *ui.Context, name, label, title, grip string, c
 		}
 		row.Children(func() {
 			ui.Icon(c, s.declaredIcon(grip, "design")).Size(s.metrics.setTextHelp, s.metrics.setTextHelp).TextColor(s.palette.Muted)
-			ui.Text(c, title).SingleLine().FontSize(s.metrics.setTextXs).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+			ui.Text(c, title).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 			children()
 		})
 	})
@@ -902,7 +902,7 @@ func (s *Shell) cardTabClose(c *ui.Context, name, command, label, item, title, a
 	}
 	button.Background(background)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(s.textSmall()).FixedLineHeight(s.lineUp(s.textSmall(), s.metrics.lineHeightTight)).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(s.lineUp(s.textSmall(), s.metrics.lineHeightTight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 	})
 	return button
 }

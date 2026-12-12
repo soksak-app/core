@@ -140,7 +140,7 @@ func (s *Shell) toastMark(c *ui.Context, icon, kind string, turning bool) ui.Ele
 
 // toastTitle draws the title of a toast, which wraps, showing text in the color color. It is no element.
 func (s *Shell) toastTitle(c *ui.Context, text string, color ui.Color) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(color)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 }
 
 // generated:end toastTitle
@@ -149,7 +149,7 @@ func (s *Shell) toastTitle(c *ui.Context, text string, color ui.Color) {
 
 // toastText draws the text of a toast, which wraps, showing text in the color fg2. It is no element.
 func (s *Shell) toastText(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.textSmall()).TextColor(s.palette.Fg2)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end toastText
@@ -162,7 +162,7 @@ func (s *Shell) toastAction(c *ui.Context, name, command, text, item string, par
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textSmall()).FontWeight(s.weight("weight-strong"))
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Focus)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Focus)
 	})
 	return button
 }
@@ -232,7 +232,7 @@ func (s *Shell) toastMore(c *ui.Context, name, command, text, tone string, param
 	s.partFocus(button, button.FocusVisible(), s.metrics.toastLineH)
 	button.Padding(0, s.metrics.toastMorePadX, 0, s.metrics.toastMorePadX).Background(fill)
 	button.Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(color)
+		ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 	})
 	return button
 }

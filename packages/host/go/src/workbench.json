@@ -1253,6 +1253,7 @@
     "bar-tab-radius": "5px",
     "line-height": "1.45",
     "section-tracking": ".04em",
+    "letter-spacing": "0em",
     "r-sm-ratio": ".75",
     "pixel": "1px",
     "rename-selection-mix": "35%",

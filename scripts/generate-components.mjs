@@ -81,6 +81,8 @@ function typedLook(look = {}, held = []) {
 /** The typography keys that a state or a modifier of a component sets on its holder, which a text child takes from the holder. */
 const heldTypeKeys = (component) => [...(component.states ?? []), ...(component.modifiers ?? [])]
   .flatMap((each) => Object.keys(each.look ?? {})).filter((key) => TYPE_KEYS.includes(key));
+/** The typography of a holder that a text child of look draws: the holder keys under its own, without the keys that the holder changes. */
+const childTypeLook = (holder, look, held) => typedLook({ ...Object.fromEntries(Object.entries(holder ?? {}).filter(([key]) => !held.includes(key))), ...look }, held);
 // The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values,
 // F1987-61.04): half-gap is half the gap setting, half the border width at the seam; gutter is the whole gap between two cards, twice the
 // half gap; and bw-back is the border width back, a negative margin by which a card stands over the line of the card before it. app.css
@@ -10996,7 +10998,7 @@ function pageChildRules(component, list, selector, row, holder = row ? typeOf(co
         + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round${tone === null ? "" : `;color:${tone}`}}`);
       continue;
     }
-    const childLook = child.kind === "text" ? typedLook({ ...holder, ...child.look }, held) : child.look;
+    const childLook = child.kind === "text" ? childTypeLook(holder, child.look, held) : child.look;
     const own = [...pageDeclarations(component, childLook), ...(tint(child.look.color) === null ? [] : [`color:${tint(child.look.color)}`]),
       ...(child.place === "end" ? ["margin-inline-start:auto"] : [])];
     if (own.length > 0) rules.push(`.${childClass(component, child)}{${own.join(";")}}`);
@@ -11238,8 +11240,11 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (font !== undefined) chain += `.Font(${font})`;
   else if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   else if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
+  else if (look.fontToken !== undefined) chain += `.Font(s.fontToken(${JSON.stringify(look.fontToken)}))`;
+  // The size setting is the text size of the body, which the shell reads from its settings (F1987-73).
+  const sizeOf = (value) => (isSizeSetting(value) ? scaled('float32(s.settings.Value("size").(float64))') : length(value));
   // A modifier of the size gives the text size in the variable size, and the line follows it.
-  if (look.size !== undefined) chain += `.FontSize(${size ?? length(look.size)})`;
+  if (look.size !== undefined) chain += `.FontSize(${size ?? sizeOf(look.size)})`;
   // A modifier of the size gives the size of a scale look in the variable size too (F1987-9.23).
   if (look.scale !== undefined) chain += `.FontSize(${size ?? scaled(goScale(look.scale))})`;
   // The line of a box of a height is the height, which the method holds in height (F1987-6.23).
@@ -11247,7 +11252,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${length(look.line)})`;
   else if (look.line !== undefined) {
     // The line of a scale multiplies the text size of the shell at that step.
-    const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : length(look.size));
+    const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : sizeOf(look.size));
     // A chrome line other than line-height is a line of whole points (the caption line of the design), rounded up (lineUp).
     // A chrome line at a scale step rounds up (lineUp), as the caption of a section takes it; a line at a fixed size is the line box of the
     // page, its whole points rounded down (lineBox, F1987-58.06).
@@ -11257,7 +11262,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
   // The tracking is its em share of the text size, as CSS letter-spacing of an em length.
   if (look.tracking !== undefined) {
-    const base = size ?? (look.scale !== undefined ? scaled(`s.text${goName(scaleStep(look.scale), true)}()`) : length(look.size));
+    const base = size ?? (look.scale !== undefined ? scaled(`s.text${goName(scaleStep(look.scale), true)}()`) : sizeOf(look.size));
     chain += `.LetterSpacing(${base} * float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.tracking)}, "em")))`;
   }
   return chain;
@@ -12226,8 +12231,8 @@ function goRow(component) {
   const items = list === undefined ? (head === undefined ? children : `func() {\n\t\t${head}()\n\t\t${children}()\n\t}`)
     : look.wrap?.basis !== undefined ? `func() {\n\t\tbasis := ${length(look.wrap.basis)}\n${list.flatMap((child) => (child.kind === "slot"
       ? [`\t\tfor _, item := range ${child.children} {`, `\t\t\t${basisBox}.Children(item)`, "\t\t}"]
-      : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item }), "\t\t})"])).join("\n")}\n\t}`
-    : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item })).join("\n")}\n\t}`;
+      : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item, holder: typeOf(look.text) }), "\t\t})"])).join("\n")}\n\t}`
+    : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item, holder: typeOf(look.text) })).join("\n")}\n\t}`;
   if (pressedRow || into !== undefined || framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || grouped || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
   else if (scrollX) chain = `${end}${scroller}.Children(func() {\n\t\t${chain}.FillHeight().Children(${items})\n\t})`;
@@ -12301,7 +12306,7 @@ function goChildLines(component, child, indent, context) {
       + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.justify === undefined ? "" : `.Justify(${JUSTIFIES[look.justify].mygo})`}`
       + `${look.gap === undefined ? "" : goGapChain(look, length)}${role}`;
     const base = child.look ?? {};
-    const inner = child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context));
+    const inner = child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, { ...context, holder: { ...context.holder, ...typeOf(child.look?.text) } }));
     // A nested row that a breakpoint of its row changes is made in the look of the range that the width of the row is in, its own look
     // under the look of the range: an item that is fixed takes no growth, and a width replaces its width (F1987-31.09).
     const ranges = breakpointRanges(component.look ?? {});
@@ -12318,7 +12323,7 @@ function goChildLines(component, child, indent, context) {
     return [`${indent}var ${local} ui.Element`, `${indent}${branches.join(" else ")} else {\n${indent}\t${local} = ${made(undefined)}\n${indent}}`, `${indent}${local}.Children(func() {`, ...inner, `${indent}})`];
   }
   const textOf = (text) => `ui.Text(${goChildAt(child, item)}, ${text})`
-    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, child.look.weight === undefined ? weightValue : undefined, context.sized, undefined, framed)}`
+    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, childTypeLook(context.holder, child.look, heldTypeKeys(component)), child.look.weight === undefined ? weightValue : undefined, context.sized, undefined, framed)}`
     + `.TextColor(${tint(child.look.color)})`;
   // A text while vertical draws one character per line, as the label of a left or right edge does (F1987-42.20).
   if (context.vertical !== undefined) return [`${indent}if ${context.vertical} {`, `${indent}\tfor _, r := range ${child.text} {`, `${indent}\t\t${textOf("string(r)")}`, `${indent}\t}`,
@@ -12625,7 +12630,7 @@ function goTextMethod(component) {
   // The svg child of a button is as wide as the slot of a modifier, and a named one is labelled by the text of the button.
   // A modifier that writes vertical is chosen by its condition, which the variable vertical holds in the Go method (F1987-42.20).
   const writing = overs.some((each) => each.state === undefined && each.look.writing !== undefined);
-  const context = { colorValue, weightValue, framed, item, sized: sized ? sizeName : undefined, svgWidth: slotted.length > 0 ? "slot" : undefined, svgLabel: text.name,
+  const context = { colorValue, weightValue, framed, item, holder: typeOf(look), sized: sized ? sizeName : undefined, svgWidth: slotted.length > 0 ? "slot" : undefined, svgLabel: text.name,
     vertical: writing ? "vertical" : undefined };
   const iconLine = (child, indent = "\t\t") => goChildLines(component, child, indent, context)[0];
   // A named child is drawn under its element name, bound apart by the item of the button (F1987-6.35).
@@ -12656,7 +12661,7 @@ function goTextMethod(component) {
   const shown = look.breaks === "keep" ? `keptLines(${text.name})` : look.breaks === "path" ? `pathBreaks(${text.name})` : text.name;
   // A path drawn with its break marks is named by the path itself, so the element tree reads the text that was given (F1987-25.51).
   const pathLabel = look.breaks === "path" ? `.Label(${text.name})` : "";
-  const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${pathLabel}${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, textLook, weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${pathLabel}${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, typedLook(textLook, heldTypeKeys(component)), weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
     // (F1987-6.26).
@@ -12887,7 +12892,9 @@ function goTextMethod(component) {
       const box = `ui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)})${fill}${edge}${sized}${tip}${goSelf(look)}${grouped}`;
       // A text of children lays them in a row of the box at the center across, with the gap of the look, as a button of children does
       // (F1987-30.06).
-      if (childrenOf(component) !== undefined) lines.push(`\t${box}.Row().AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}.Children(func() {`, ...bodyLinesPlain(), "\t})");
+      // The box of a text of children states the typography of the part, which its texts take where they name none (F1987-73).
+      const typed = goText(component, typeOf(typedLook(look, heldTypeKeys(component))), weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed);
+      if (childrenOf(component) !== undefined) lines.push(`\t${box}${typed}.Row().AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}.Children(func() {`, ...bodyLinesPlain(), "\t})");
       else if (aligned.length === 0) lines.push(`\t${box}.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
       else lines.push(`\tbox := ${box}`, ...alignLines("box"), "\tbox.Children(func() {", `\t\t${textLine("c")}`, "\t})");
     }

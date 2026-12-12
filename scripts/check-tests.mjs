@@ -8233,7 +8233,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-5-1-11",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "FontSize(textSize).FontWeight(int(s.options.Declared.ChromeNumber(\"set-btn-weight\", \"\")))" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "FontSize(textSize).FixedLineHeight(lineBox(textSize, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber(\"set-btn-weight\", \"\")))" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_button_text_size_test.go", id: "TestTheSettingsTextsHaveTheDesignSizes" },
@@ -8603,7 +8603,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-23-13",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).TextColor(s.palette.Fg3)" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight(\"weight-regular\")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber(\"letter-spacing\", \"em\"))).TextColor(s.palette.Fg3)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_path_text_test.go", id: "TestTheHomeRowPathIsDrawnAtTheDesignSize" },

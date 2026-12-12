@@ -4,7 +4,7 @@
 /** The stylesheet of the kit, which createUi adopts in the document or the shadow root of a view. */
 export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-link) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-focus-ring: 3px;
   --weight-regular: 400;
@@ -31,7 +31,7 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 
 /* generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-caption, .set-caption--help) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-text-help: 11.5px;
   --text-base: 13;
@@ -70,7 +70,7 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 
 /* generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-group__name) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-grp-indent: 2px;
   --set-grp-t-gap: 2px;
@@ -96,7 +96,7 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 
 /* generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-group__desc) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-grp-d-gap: 8px;
   --set-grp-indent: 2px;
@@ -157,7 +157,7 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 :where(.set-fold, .set-fold__label, .set-fold__end, .set-fold__summary) {
   --field-h: 28px;
   --fill: 100%;
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-focus-ring: 3px;
   --set-grp-indent: 2px;
@@ -511,7 +511,7 @@ button.set-fold:focus-visible {
 
 /* generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-row__name) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-row-name-weight: 550;
   --set-text: 12.5px;
@@ -554,7 +554,7 @@ button.set-fold:focus-visible {
 
 /* generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-toast__text) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-text-help: 11.5px;
   --weight-regular: 400;
@@ -577,7 +577,7 @@ button.set-fold:focus-visible {
 
 /* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-value, .set-value--mono) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-text: 12.5px;
   --set-text-sm: 12px;
@@ -607,7 +607,7 @@ button.set-fold:focus-visible {
 
 /* generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-path, .set-path--elide) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-text-xs: 11px;
   --ui-mono-font: ui-monospace,"SF Mono","JetBrains Mono","D2Coding",Menlo,Consolas,monospace;
@@ -661,7 +661,7 @@ button.set-fold:focus-visible {
 /* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-overlay-toggle, .set-overlay-toggle__label) {
   --card-button: 20px;
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --mix-3: 25%;
   --r-2: max(0px, calc(var(--r) - 4px));
@@ -915,7 +915,7 @@ textarea.set-input {
 
 /* generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-chip__text) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-text-help: 11.5px;
   --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
@@ -976,7 +976,7 @@ button.set-chip__x:focus-visible {
 
 /* generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-keys__label) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-text-help: 11.5px;
   --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
@@ -1020,7 +1020,7 @@ button.set-chip__x:focus-visible {
 
 /* generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-choice__text) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-text: 12.5px;
   --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
@@ -1095,7 +1095,7 @@ button.set-chip__x:focus-visible {
 
 /* generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-badge, .set-badge__text, .set-badge--chip) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-badge-h: 20px;
   --set-badge-mix: 15%;
@@ -1183,7 +1183,7 @@ button.set-chip__x:focus-visible {
 
 /* generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-keys__key) {
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-r-in: 4px;
   --set-text-kbd: 10.5px;
@@ -1379,7 +1379,7 @@ button.set-chip__x:focus-visible {
   --alpha-2: 15%;
   --button-sm-h: 24px;
   --field-h: 28px;
-  --letter-spacing: 0;
+  --letter-spacing: 0em;
   --line-height: 1.45;
   --set-btn-pad: 12px;
   --set-btn-sm-pad: 8px;

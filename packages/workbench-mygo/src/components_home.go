@@ -34,7 +34,7 @@ func (s *Shell) homeLogo(c *ui.Context, icon, label string) ui.Element {
 
 // homeQuestion draws the question of the launcher, where to start, muted at set-text, showing text in the color muted. It is no element.
 func (s *Shell) homeQuestion(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Muted)
+	ui.Text(c, text).Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end homeQuestion
@@ -112,7 +112,7 @@ func (s *Shell) homeActionButton(c *ui.Context, name, command, label, icon strin
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
 		ui.Icon(c, s.declaredIcon(icon, "home")).Size(s.metrics.actIcon, s.metrics.actIcon).TextColor(color)
-		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(int(s.options.Declared.ChromeNumber("set-btn-weight", ""))).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("set-btn-weight", ""))).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 	})
 	return button
 }
@@ -134,7 +134,7 @@ func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {
 // homeGroupTitle draws the title of a group of rows in the project list, Pinned or Recent, showing text in the color muted. It is no
 // element.
 func (s *Shell) homeGroupTitle(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(s.metrics.homeGroupPadTop, s.metrics.homeGroupPadX, s.metrics.homeGroupPadBottom, s.metrics.homeGroupPadX).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("home-group-weight", ""))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Padding(s.metrics.homeGroupPadTop, s.metrics.homeGroupPadX, s.metrics.homeGroupPadBottom, s.metrics.homeGroupPadX).Font(s.fontToken("font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("home-group-weight", ""))).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end homeGroupTitle
@@ -179,7 +179,7 @@ func (s *Shell) homeEntry(c *ui.Context, items func()) {
 
 // homeEntryHint draws the hint of the row of a typed path, on one line, showing text in the color fg2. It is no element.
 func (s *Shell) homeEntryHint(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end homeEntryHint
@@ -189,7 +189,7 @@ func (s *Shell) homeEntryHint(c *ui.Context, text string) {
 // homeEntryValue draws the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the
 // whole value stays readable, showing text in the color fg2. It is no element.
 func (s *Shell) homeEntryValue(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end homeEntryValue
@@ -203,7 +203,7 @@ func (s *Shell) homeNoResults(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Padding(s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX, s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX).FillWidth().FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+	ui.Text(at, text).Padding(s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX, s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX).FillWidth().Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end homeNoResults
@@ -217,7 +217,7 @@ func (s *Shell) homeCloneProgress(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Padding(s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX, s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX).FillWidth().SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+	ui.Text(at, text).Padding(s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX, s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX).FillWidth().SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end homeCloneProgress
@@ -305,7 +305,7 @@ func (s *Shell) homeRowMissing(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).TextColor(s.palette.Muted)
+	ui.Text(at, text).Wrap().Font(s.fontToken("font")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-caption") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end homeRowMissing
@@ -351,7 +351,7 @@ func (s *Shell) homeRowName(c *ui.Context, name, command, label, item string, pa
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).ShowChildren().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("home-name-gap", "px"))).AlignSelf(ui.Start)
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.homeNameText).FixedLineHeight(lineBox(s.metrics.homeNameText, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.metrics.homeNameText).FixedLineHeight(lineBox(s.metrics.homeNameText, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.metrics.homeNameText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 		ui.Row(c).Margin(0, 0, 0, ui.Auto).AlignItems(ui.Center).Children(badge)
 	})
 	return button
@@ -378,7 +378,7 @@ func (s *Shell) homeRowConfirm(c *ui.Context, children func(), separated bool) {
 // homeRowQuestion draws the removal question of a project row: its name and that the folder stays, in fg on one line cut with an ellipsis,
 // showing text in the color fg. It is no element.
 func (s *Shell) homeRowQuestion(c *ui.Context, text string) {
-	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textControl() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end homeRowQuestion
@@ -398,7 +398,7 @@ func (s *Shell) homeRowConfirmButtons(c *ui.Context, buttons func()) {
 // homeRowPath draws the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its
 // tooltip, showing text in the color fg3. It is the element name.
 func (s *Shell) homeRowPath(c *ui.Context, name, text string) {
-	ui.Text(s.binder.Name(c, name, ""), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).TextColor(s.palette.Fg3).Tooltip(text)
+	ui.Text(s.binder.Name(c, name, ""), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3).Tooltip(text)
 }
 
 // generated:end homeRowPath
@@ -418,7 +418,7 @@ func (s *Shell) homeRowMeta(c *ui.Context, lines func()) {
 // homeRowMetaLine draws a line of the meta of a project row, the space count or the day of the last opening, on one line, showing text in
 // the color fg3. It is no element.
 func (s *Shell) homeRowMetaLine(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).TextColor(s.palette.Fg3)
+	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end homeRowMetaLine
@@ -530,7 +530,7 @@ func (s *Shell) homeFootKey(c *ui.Context, items func()) {
 func (s *Shell) homeFootCap(c *ui.Context, text string) {
 	pad := [4]float32{0, s.metrics.homeKbdPadX, 0, s.metrics.homeKbdPadX}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.homeKbdR).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
-		ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextKbd).FixedLineHeight(lineBox(s.metrics.setTextKbd, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+		ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextKbd).FixedLineHeight(lineBox(s.metrics.setTextKbd, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextKbd * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 	})
 }
 
@@ -540,7 +540,7 @@ func (s *Shell) homeFootCap(c *ui.Context, text string) {
 
 // homeFootLabel draws the label of a key hint of the home footer, on one line, showing text in the color muted. It is no element.
 func (s *Shell) homeFootLabel(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).TextColor(s.palette.Muted)
+	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end homeFootLabel
@@ -646,7 +646,7 @@ func (s *Shell) projectMark(c *ui.Context, text, id string) {
 	height := float32(s.options.Declared.ChromeNumber("mark", "px"))
 	pad := [4]float32{0, 0, 0, 0}
 	ui.Box(c).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(float32(s.options.Declared.ChromeNumber("mark-r", "px"))).Background(hueColor(id, s.chromePercent("mark-saturation"), s.chromePercent("mark-lightness"))).Height(height).Width(float32(s.options.Declared.ChromeNumber("mark", "px"))).Center().Children(func() {
-		ui.Text(c, text).FontSize(s.metrics.setTextSm).FixedLineHeight(height).FontWeight(int(s.options.Declared.ChromeNumber("mark-weight", ""))).TextColor(ui.Hex(s.options.Declared.ChromeValue("mark-fg")))
+		ui.Text(c, text).Font(s.fontToken("font")).FontSize(s.metrics.setTextSm).FixedLineHeight(height).FontWeight(int(s.options.Declared.ChromeNumber("mark-weight", ""))).LetterSpacing(s.metrics.setTextSm * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(ui.Hex(s.options.Declared.ChromeValue("mark-fg")))
 	})
 }
 
@@ -826,7 +826,7 @@ func (s *Shell) setupControl(c *ui.Context, items func()) {
 // setupFile draws the file of a setup part under its state, muted at the small text, which wraps anywhere, showing text in the color muted.
 // It is no element.
 func (s *Shell) setupFile(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end setupFile
