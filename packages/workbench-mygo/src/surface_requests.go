@@ -287,6 +287,10 @@ func (r *Registry) applyRegistration(event SurfaceRegistered) error {
 	if event.Served != "" && (event.Kind != "status" || table.links.Kind(event.Surface) != "service") {
 		return fmt.Errorf("only a service registers a status on a served surface")
 	}
+	// The elements of the layer frame of a view are registered by core, through RegisteredCore (core.exposure.register).
+	if event.Kind == "element" && layerFrameElements[event.Name] {
+		return fmt.Errorf("core element %s must be registered by core", event.Name)
+	}
 	if !r.isDeclared(event.Kind, event.Name) || !registeredBySurface(event.Kind, event.Name) {
 		return fmt.Errorf("surface %s registered undeclared %s %s", event.Surface, event.Kind, event.Name)
 	}
@@ -311,6 +315,32 @@ func (r *Registry) applyRegistration(event SurfaceRegistered) error {
 	}
 	owners := slices.DeleteFunc(table.owners[key], func(surface string) bool { return surface == owner })
 	table.owners[key] = append(owners, owner)
+	return nil
+}
+
+// RegisteredCore records an element of the layer frame of a view, an element of the core declaration that core draws in the document
+// of the view, under the surface of that view (core.exposure.register, docs/spec/exposure.md#surface-documents). Any other name is
+// refused, so a surface reaches no other core entry this way.
+func (r *Registry) RegisteredCore(surface, kind, name string) error {
+	if surface == "" {
+		return fmt.Errorf("a core registration names its surface")
+	}
+	if kind != "element" || !layerFrameElements[name] {
+		return fmt.Errorf("core does not register %s %s for a surface", kind, name)
+	}
+	r.mu.Lock()
+	if !r.declared.Elements[name] {
+		r.mu.Unlock()
+		return fmt.Errorf("core registered undeclared %s %s", kind, name)
+	}
+	key := declarationKey(kind, name)
+	owners := slices.DeleteFunc(r.surfaces.owners[key], func(owner string) bool { return owner == surface })
+	r.surfaces.owners[key] = append(owners, surface)
+	observers := slices.Clone(r.surfaces.observers)
+	r.mu.Unlock()
+	for _, observer := range observers {
+		r.reattach(observer)
+	}
 	return nil
 }
 

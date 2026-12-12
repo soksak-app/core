@@ -104,6 +104,54 @@
           "result": "$any"
         }
       ]
+    },
+    {
+      "name": "view.exposure-register.core-records-a-layer-head-element",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.exposure.register",
+          "params": {
+            "kind": "element",
+            "name": "core.layer.chip"
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "view.exposure-register.refuses-another-core-element",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.exposure.register",
+          "params": {
+            "kind": "element",
+            "name": "core.card"
+          },
+          "error": "invalid params for core.exposure.register"
+        }
+      ]
+    },
+    {
+      "name": "view.exposure-register.refuses-a-caller-without-a-surface",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.exposure.register",
+          "params": {
+            "kind": "element",
+            "name": "core.layer.chip"
+          },
+          "error": "core.exposure.register requires the surface of its caller"
+        }
+      ]
     }
   ]
 }

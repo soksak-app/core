@@ -6370,6 +6370,18 @@ impl Shell {
                         code: registry::INVALID_PARAMS,
                         message,
                     })
+                } else if call.command == ShellCommand::ExposureRegister.name() {
+                    // Core records an element of the layer frame under the view that draws it, with the generation of its
+                    // document, so the end of that document ends it ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
+                    view_calls::core_registration(&call, self.model.surface_kind(&call.surface))
+                        .map(|registration| {
+                            if !self.model.registrations.contains(&registration) {
+                                self.model.registrations.push(registration);
+                            }
+                            cx.notify();
+                            Value::Null
+                        })
+                        .map_err(view_calls::failed)
                 } else {
                     let (command, params) = (call.command.clone(), call.params.clone());
                     let caller = Caller {
@@ -10326,6 +10338,9 @@ impl Shell {
                 self.write_role(command, tab, request, Some(role), None, cx);
                 Ok(())
             }
+            // A view runs core.exposure.register through its view call, which records the registration with the generation of
+            // its document; any other caller has no view document to register for.
+            ShellCommand::ExposureRegister => Err(format!("{command} requires the surface of its caller")),
             // default: the declared schema requires a text tab.
             ShellCommand::TabRead => self
                 .model

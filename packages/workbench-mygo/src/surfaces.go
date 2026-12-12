@@ -29,6 +29,11 @@ var frameElements = map[string]bool{"core.modal.place": true, "core.modal.places
 	"core.layer.chip": true, "core.layer.move": true, "core.layer.resize": true, "core.layer.home": true, "core.layer.hide": true, "core.layer.off": true,
 	"core.tab.overlay": true}
 
+// layerFrameElements are the elements of the layer head, which core registers for the view that draws them with
+// core.exposure.register; a surface does not register them itself (packages/plugin-api/surface-document.js).
+var layerFrameElements = map[string]bool{"core.layer.chip": true, "core.layer.move": true, "core.layer.resize": true, "core.layer.home": true,
+	"core.tab.overlay": true, "core.layer.hide": true, "core.layer.off": true}
+
 // surfaceDeclaration is the composition of a view that the page of the view reads.
 type surfaceDeclaration struct {
 	Kind     string            `json:"kind"`

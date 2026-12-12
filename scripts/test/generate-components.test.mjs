@@ -1039,10 +1039,10 @@ test("settingsPluginOperation and settingsSetRowsCard are complete generated com
   const operationCss = writerOf("page", 1)(operation);
   assert.match(operationCss, /font-size:var\(--set-text-help\)/);
   assert.match(operationCss, /overflow-wrap:anywhere/);
-  assert.match(operationCss, /color:var\(--fg3\)/);
+  assert.match(operationCss, /color:var\(--muted\)/);
   assert.match(writerOf("page")(operation), /textContent = text/);
-  assert.match(writerOf("mygo")(operation), /FontSize\(s\.metrics\.setTextHelp\)\.TextColor\(s\.palette\.Fg3\)/);
-  assert.match(rustTokens(writerOf("gpuikit")(operation)), /\.text_size\(declarations\(\)\.length\("set-text-help"\)\)\.text_color\(self\.look\.palette\.fg3\)/);
+  assert.match(writerOf("mygo")(operation), /FontSize\(s\.metrics\.setTextHelp\)\.TextColor\(s\.palette\.Muted\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(operation)), /\.text_size\(declarations\(\)\.length\("set-text-help"\)\)\.text_color\(self\.look\.palette\.muted\)/);
 
   const rowsCard = repositorySpec().find((component) => component.name === "settingsSetRowsCard");
   const rowsCss = writerOf("page", 1)(rowsCard);

@@ -126,7 +126,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "sidebar-head"
+          "class": "sidebar-head",
+          "tag": "header"
         }
       }
     },

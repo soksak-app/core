@@ -13,7 +13,7 @@ import { timed, trace } from "./performance.js";
 import { emitEvent } from "./page-log.js";
 import {
   EXPOSE_KINDS, EXPOSURE_ERRORS, ExposureError, METHOD_KINDS, inertRefusal, surfaceDocumentEntry, declarationKey, declarationMap,
-  exposureEntries, isCommandCaller, replyPayload, secretParamsShown, validateExposes, validateExposureFile,
+  LAYER_FRAME_ELEMENTS, exposureEntries, isCommandCaller, replyPayload, secretParamsShown, validateExposes, validateExposureFile,
 } from "@soksak/plugin-api";
 
 /**
@@ -36,6 +36,9 @@ const CORE_CALLER = Object.freeze({ kind: "core" });
 const byAttribute = (name) => () => [...document.querySelectorAll(`[data-expose="${name}"]`)];
 
 const ownerOf = (name) => name.slice(0, name.indexOf("."));
+
+/** Whether kind and name are an element of the layer frame, which core registers for the view that draws it. */
+const layerFrameEntry = (kind, name) => kind === "element" && LAYER_FRAME_ELEMENTS.includes(name);
 
 /** Whether the name of kind is registered by a surface document: a plugin name or a core entry of a surface document. */
 const surfaceName = (name, kind) => ownerOf(name) !== "core" || surfaceDocumentEntry(name, kind);
@@ -886,6 +889,8 @@ export function createRegistry({ call = null, report = null } = {}) {
       if (served !== undefined && (kind !== "status" || typeof served !== "string" || options.surfaceKind(surface) !== "service")) {
         throw new Error("only a service registers a status on a served surface");
       }
+      // The elements of the layer frame of a view are registered by core, through registeredCore (core.exposure.register).
+      if (layerFrameEntry(kind, name)) throw new Error(`core element ${name} must be registered by core`);
       const key = declarationKey(kind, name);
       if (!declared.has(key) || !surfaceName(name, kind)) {
         throw new Error(`surface ${surface} registered undeclared ${kind} ${name}`);
@@ -915,6 +920,24 @@ export function createRegistry({ call = null, report = null } = {}) {
       owners.delete(owner);
       owners.set(owner, kind);
       registrationTrace("registered", owner, { kind, name });
+      registrationChanged();
+    },
+
+    /**
+     * Records an element of the layer frame of a view, an element of the core declaration that core draws in the document of the
+     * view, under the surface of that view (core.exposure.register, docs/spec/exposure.md#surface-documents). Any other name is
+     * refused, so a surface reaches no other core entry this way.
+     */
+    registeredCore({ surface, kind, name }) {
+      if (typeof surface !== "string" || surface === "") throw new Error("a core registration names its surface");
+      if (!layerFrameEntry(kind, name)) throw new Error(`core does not register ${kind} ${name} for a surface`);
+      const key = declarationKey(kind, name);
+      if (!coreDeclared.has(key)) throw new Error(`core registered undeclared ${kind} ${name}`);
+      if (!surfaces.has(key)) surfaces.set(key, new Map());
+      const owners = surfaces.get(key);
+      owners.delete(surface);
+      owners.set(surface, kind);
+      registrationTrace("registered", surface, { kind, name, core: true });
       registrationChanged();
     },
 
