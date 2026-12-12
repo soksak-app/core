@@ -150,3 +150,20 @@ test("a text that a host did not read is looked up by its ink at the place of th
   const host = [{ key: "text: 무", kind: "text", text: "무", ocr: box(540, 295, 30, 14), box: box(540, 295, 30, 14) }];
   assert.deepEqual(unreadBoxes(reference, host), [{ key: "text: 새창", box: box(1151, 744, 39, 10) }]);
 });
+
+test("a text of a host pairs with the nearest reference text of the same letters, so a misread occurrence does not shift the others", () => {
+  const comparison = compareScreens({
+    tauriv2: { rows: [
+      { key: "text: hostdiff", kind: "text", text: "hostdiff", ocr: box(186, 12, 70, 10), box: box(186.5, 12, 69.5, 9.5) },
+      { key: "text: hostdiff #2", kind: "text", text: "hostdiff", ocr: box(25, 118, 58, 10), box: box(25.5, 118, 57.5, 10) },
+    ] },
+    mygo: { rows: [
+      { key: "text: hostdiff", kind: "text", text: "hostdiff", ocr: box(25, 118, 58, 10), box: box(25.5, 118, 57.5, 10) },
+      { key: "text: hostdlff", kind: "text", text: "hostdlff", ocr: box(186, 13, 70, 10), box: box(186.5, 13.5, 69.5, 9.5) },
+    ] },
+  }, "tauriv2");
+  assert.deepEqual(comparison.rows.map((row) => row.key), ["text: hostdiff", "text: hostdiff #2"]);
+  assert.deepEqual(comparison.rows[0].cells.mygo.delta, { y: 1.5 });
+  assert.equal(comparison.rows[0].cells.mygo.read, "hostdlff");
+  assert.equal(comparison.rows[1].cells.mygo.marked, false);
+});
