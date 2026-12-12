@@ -754,6 +754,10 @@
           "kind": "flag"
         },
         {
+          "name": "strong",
+          "kind": "flag"
+        },
+        {
           "name": "regular",
           "kind": "flag"
         }
@@ -773,6 +777,12 @@
           "modifier": "help",
           "look": {
             "size": "set-text-help"
+          }
+        },
+        {
+          "modifier": "strong",
+          "look": {
+            "weight": "weight-strong"
           }
         },
         {

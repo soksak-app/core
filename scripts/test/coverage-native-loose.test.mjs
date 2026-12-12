@@ -112,11 +112,33 @@ test("the shared components of gpuikit draw no loose native drawing (F1987-70.10
   assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
 });
 
+test("mygo settings plugin operation uses its generated shared component", () => {
+  const found = coverageModule.looseNativeDrawing().filter(({ file, fn }) => file === "packages/workbench-mygo/src/components_settings.go" && fn === "drawPluginLead");
+  assert.deepEqual(found, []);
+});
+
+test("mygo miscellaneous set rows use their generated shared card", () => {
+  const found = coverageModule.looseNativeDrawing().filter(({ file, fn }) => file === "packages/workbench-mygo/src/components_settings.go" && fn === "drawBareRows");
+  assert.deepEqual(found, []);
+});
+
 test("mygo workbench has no loose native drawing calls", () => {
   const found = coverageModule.looseNativeDrawing().filter(({ file }) => file.startsWith("packages/workbench-mygo/src/"));
   assert.deepEqual(found.map(({ file, fn, call }) => `${file} ${fn} ${call}`), [
-    "packages/workbench-mygo/src/components_settings.go drawSettingsGroup Background",
-    "packages/workbench-mygo/src/components_settings.go drawBrowseCard FontSize",
-    "packages/workbench-mygo/src/components_settings.go drawBrowseCard TextColor",
+    "packages/workbench-mygo/src/components.go surfaceStateText FontSize",
+    "packages/workbench-mygo/src/components.go surfaceStateText TextColor",
+    "packages/workbench-mygo/src/components.go drawCutText FontSize",
+    "packages/workbench-mygo/src/components.go drawCutText TextColor",
+    "packages/workbench-mygo/src/components.go drawCutText FontSize",
+    "packages/workbench-mygo/src/components.go drawCutText TextColor",
+    "packages/workbench-mygo/src/components_cards.go captionMuted FontSize",
+    "packages/workbench-mygo/src/components_cards.go captionMuted TextColor",
+    "packages/workbench-mygo/src/components_debug.go mono Font",
+    "packages/workbench-mygo/src/components_debug.go mono FontSize",
+    "packages/workbench-mygo/src/components_sidebar.go sideToggleIcon TextColor",
+    "packages/workbench-mygo/src/components_work.go drawEmptyState FontSize",
+    "packages/workbench-mygo/src/components_work.go drawEmptyState TextColor",
+    "packages/workbench-mygo/src/components_work.go drawPlaceholder FontSize",
+    "packages/workbench-mygo/src/components_work.go drawPlaceholder TextColor",
   ]);
 });

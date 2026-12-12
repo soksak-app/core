@@ -393,17 +393,19 @@ ELEMENTS.set("sok-toast-undo-text", (Base) => class extends Base {
 // generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-caption>: one line of muted help text that wraps anywhere. */
 ELEMENTS.set("sok-controls-caption", (Base) => class extends Base {
-  static observedAttributes = ["text", "help", "regular"];
+  static observedAttributes = ["text", "help", "strong", "regular"];
   static required = [];
   // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   get help() { return this.hasAttribute("help"); }
   set help(value) { this.toggleAttribute("help", Boolean(value)); }
+  get strong() { return this.hasAttribute("strong"); }
+  set strong(value) { this.toggleAttribute("strong", Boolean(value)); }
   get regular() { return this.hasAttribute("regular"); }
   set regular(value) { this.toggleAttribute("regular", Boolean(value)); }
   draw(doc) {
-    const el = shapes.formCaption(doc, { text: this.text, help: this.help, regular: this.regular });
+    const el = shapes.formCaption(doc, { text: this.text, help: this.help, strong: this.strong, regular: this.regular });
     return el;
   }
 });

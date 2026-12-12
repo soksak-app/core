@@ -391,10 +391,13 @@ func (s *Shell) toastUndoText(c *ui.Context, text string) {
 // generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsCaption draws one line of muted help text that wraps anywhere, showing text in the color muted. It is no element.
-func (s *Shell) controlsCaption(c *ui.Context, text string, help, regular bool) {
+func (s *Shell) controlsCaption(c *ui.Context, text string, help, strong, regular bool) {
 	weight, size := s.weight("weight-regular"), s.textCaption()
 	if help {
 		size = s.metrics.setTextHelp
+	}
+	if strong {
+		weight = s.weight("weight-strong")
 	}
 	if regular {
 		weight = s.weight("weight-regular")

@@ -98,7 +98,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.toastUndoText(c, specText(n, "text"))
 	}
 	kinds["controlsCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.controlsCaption(c, specText(n, "text"), specFlag(n, "help"), specFlag(n, "regular"))
+		s.controlsCaption(c, specText(n, "text"), specFlag(n, "help"), specFlag(n, "strong"), specFlag(n, "regular"))
 	}
 	kinds["controlsPath"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsPath(c, specText(n, "text"), specFlag(n, "elide"))
@@ -714,6 +714,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPluginMeta"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginMeta(c, specText(n, "text"))
 	}
+	kinds["settingsPluginOperation"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginOperation(c, specText(n, "text"))
+	}
 	kinds["settingsPluginList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginList(c, children)
 	}
@@ -752,6 +755,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["settingsSetConfirm"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetConfirm(c, children)
+	}
+	kinds["settingsSetRowsCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetRowsCard(c, children)
 	}
 	kinds["settingsSetEditor"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetEditor(c, children)
@@ -1234,6 +1240,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsSection"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "summary", Kind: "text", Required: true}}
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsPluginOperation"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsPluginName"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsPluginPreviewRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}

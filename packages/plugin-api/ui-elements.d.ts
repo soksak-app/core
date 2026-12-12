@@ -213,6 +213,7 @@ declare global {
 export interface SokControlsCaptionElement extends HTMLElement {
   text: string;
   help: boolean;
+  strong: boolean;
   regular: boolean;
 }
 declare global {

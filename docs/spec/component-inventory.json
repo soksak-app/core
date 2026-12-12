@@ -7982,6 +7982,35 @@
       ]
     },
     {
+      "name": "settingsPluginOperation",
+      "family": "settings",
+      "summary": "the wrapped operation caption of a plugin row in muted help size",
+      "spec": "settingsPluginOperation",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-plugin-row__operation"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginOperationElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginOperation"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPluginOperation"
+        }
+      ]
+    },
+    {
       "name": "settingsPluginActions",
       "family": "settings",
       "summary": "the actions of a plugin row: dependency install, update, held operation, enable switch, open button",
@@ -8857,6 +8886,35 @@
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
           "symbol": "SettingsSetList"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetRowsCard",
+      "family": "settings",
+      "summary": "a run of miscellaneous rows on the Sets page, clipped in the card color and rail border",
+      "spec": "settingsSetRowsCard",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-set-rows"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetRowsCardElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetRowsCard"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetRowsCard"
         }
       ]
     },

@@ -302,7 +302,7 @@ func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane
 				s.settingsPluginMeta(c, row.description)
 			}
 			if row.operation != "" {
-				ui.Text(c, row.operation).Wrap().FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+				s.settingsPluginOperation(c, row.operation)
 			}
 		})
 	}
@@ -385,22 +385,19 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		// The caption grows from the size of its text and shrinks to the room of its row, where its text wraps; a zero basis would be
 		// its height in a column.
 		if control.strong {
-			// The name of a set card (.set-set__title in .set-set__head): the text color at weight 600, which wraps anywhere.
 			box.Shrink(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-				// The name is 12.5 points, the .set-n of the design, which inherits the size of the tab (set-text).
-				ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(s.settingsText("set-text")).FontWeight(600).TextColor(s.palette.Fg)
+				s.settingsSetTitle(c, control.Label)
 			})
 			return
 		}
 		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			// The usage line of a set card keeps the weight 600 of its name line (.set-n).
 			if control.nameLine {
-				ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(pane.helpSize).TextColor(s.palette.Muted).FontWeight(600)
+				s.controlsCaption(c, control.Label, true, true, false)
 				return
 			}
 			// Every other caption is controlsCaption of the spec: the caption at --text-caption in muted, and the help caption, the .c-desc
 			// of the design, at set-text-help (F1987-9.24).
-			s.controlsCaption(c, control.Label, control.helpText, false)
+			s.controlsCaption(c, control.Label, control.helpText, false, false)
 		})
 	case controlFolder:
 		// The folder control is controlsFolder of the spec: the path controlsPath, which wraps anywhere, and the browse button
@@ -1092,6 +1089,16 @@ func (s *Shell) settingsSetList(c *ui.Context, items func()) {
 
 // generated:end settingsSetList
 
+// generated:begin settingsSetRowsCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetRowsCard draws a run of miscellaneous rows on the Sets page, clipped in the card color and rail border: a row of no element
+// name, and rows draws its items.
+func (s *Shell) settingsSetRowsCard(c *ui.Context, rows func()) {
+	ui.Column(c).FillWidth().Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rail).Radius(float32(s.options.Declared.ChromeNumber("r-sm-ratio", "px"))).Clip().Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, s.palette.Rule).Children(rows)
+}
+
+// generated:end settingsSetRowsCard
+
 // generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsSetCard draws the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and
@@ -1362,6 +1369,16 @@ func (s *Shell) settingsPluginPreviewRow(c *ui.Context, label string, lead, chil
 }
 
 // generated:end settingsPluginPreviewRow
+
+// generated:begin settingsPluginOperation by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginOperation draws the wrapped operation caption of a plugin row in muted help size, showing text in the color fg3. It is no
+// element.
+func (s *Shell) settingsPluginOperation(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg3).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsPluginOperation
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -1662,7 +1679,7 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			}
 			// The box draws the line between two of its items; a holder of rows draws the lines between its own rows.
 			rule := func() {
-				ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
+				s.controlsStepRule(c, func() {})
 			}
 			draw := func() {
 				for index := 0; index < len(rows); {
@@ -1779,12 +1796,8 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 				end++
 			}
 			run := rows[index:end]
-			// A run of other rows stands in one box of the rail line; its rows are rows of a box, with a rule line between two of them.
-			ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rail).Radius(pane.boxR).Background(s.palette.Card).Clip().Children(func() {
-				for at, row := range run {
-					if at > 0 {
-						ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
-					}
+			s.settingsSetRowsCard(c, func() {
+				for _, row := range run {
 					s.drawBoxRow(c, row, pane, inner)
 				}
 			})
@@ -2066,7 +2079,7 @@ func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, topLine float32, pa
 	}
 	marks := func() {
 		if row.note != "" {
-			ui.Text(c, row.note).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+			s.settingsSideNote(c, row.note)
 		}
 		for _, control := range row.controls {
 			if control.kind == controlBadge || control.kind == controlMark {
@@ -2309,7 +2322,7 @@ func (s *Shell) drawBrowseCard(c *ui.Context, row settingsRow, pane settingsPane
 		s.settingsBrowseBox(c, func() {
 			s.settingsBrowseText(c, func() {
 				s.settingsBrowseTitle(c, row.name)
-				ui.Text(c, row.description).Wrap().LineHeight(pane.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+				s.controlsCaption(c, row.description, false, false, false)
 			})
 			for _, control := range row.controls {
 				s.drawControl(c, control, pane)
@@ -2581,7 +2594,9 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 		}
 		// The failure of the last status run is the error line of the row: a status text in the error color.
 		if row.error != "" {
-			ui.Text(c, row.error).Wrap().TextColor(s.palette.No).Role(ui.RoleStatus).Label(row.error)
+			s.controlsHelpLine(c, "core.settings-tab.text-error", control.item(), func() {
+				s.controlsHelpText(c, row.error, false)
+			}, true)
 		}
 		for _, line := range row.usage {
 			s.controlsCaption(c, line, false, false)
