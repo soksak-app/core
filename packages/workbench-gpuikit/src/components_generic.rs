@@ -1458,6 +1458,7 @@ impl RenderOnce for GenericTextArea {
             .when(focused, |field| field.shadow(ring))
             .pt(self.look.step("u-3"))
             .pb(self.look.step("u-3"))
+            .line_height(gpui_kit::relative(declarations().number("line-height")))
             .child(
                 div()
                     .grid()

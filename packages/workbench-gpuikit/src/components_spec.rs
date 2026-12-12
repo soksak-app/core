@@ -1111,7 +1111,7 @@ pub fn spec_list(
         return list_box(children.into_iter().map(row).collect());
     };
     let id = format!("spec-list {} {}", list.surface, list.id);
-    let kept = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, _| {
+    let kept = window.use_keyed_state(ElementId::Name(id.into()), cx, |_, _| {
         SpecListKept {
             scroll: ScrollHandle::new(),
             from: 0,
@@ -1227,19 +1227,11 @@ pub fn spec_list(
     if changed || !list.scroll.is_empty() {
         window.request_animation_frame();
     }
-    // The rows scroll in the generated scroll box of the list, keyed by the list, which keeps its position in the scroll of the list.
-    div()
-        .id(ElementId::Name(id.into()))
-        .flex()
-        .flex_col()
-        .flex_1()
-        .min_w_0()
-        .min_h_0()
-        .child(
-            crate::components_generic::GenericListScroll::new(&scroll, look)
-                .child(div().flex_none().h(px(before)))
-                .child(list_box(rows))
-                .child(div().flex_none().h(px(after))),
-        )
+    // The rows scroll in the generated scroll box of the list between the generated spaces of the rows before and after them, as the page
+    // and mygo draw a List; the scroll keeps its position in the scroll handle of the list, which its keyed state holds.
+    crate::components_generic::GenericListScroll::new(&scroll, look)
+        .child(crate::components_generic::GenericListSpace::new(px(before), look))
+        .child(list_box(rows))
+        .child(crate::components_generic::GenericListSpace::new(px(after), look))
         .into_any_element()
 }

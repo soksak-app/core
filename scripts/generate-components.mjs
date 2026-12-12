@@ -13884,7 +13884,9 @@ function rustFieldComponent(component) {
       "                    }),",
       "            );",
     ] : multi ? [
-      ...(component.parts.lines.padding === undefined ? [] : [`            .pt(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`, `            .pb(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`]),
+      ...(component.parts.lines.padding === undefined ? [] : [`            .pt(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`, `            .pb(self.look.step(${JSON.stringify(component.parts.lines.padding)}))`,
+        // Its lines stand at the line height of the chrome, as the page writes textarea line-height (F2183).
+        "            .line_height(gpui_kit::relative(declarations().number(\"line-height\")))"]),
       "            .child(",
       "                div()",
       "                    .grid()",

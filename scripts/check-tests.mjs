@@ -165,6 +165,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/soksak/scripts/mutate.mjs",
     "packages/soksak/scripts/workspace-copy.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
+  lane("spec layout check", "js-ts", ["scripts/check-spec-layout.mjs"], ["scripts/test/check-spec-layout.test.mjs"]),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
   lane("card and sidebar parts of the component inventory", "declaration", ["docs/spec/component-inventory.json"], ["scripts/test/components-card.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("gpuikit layer order", "js-ts", ["scripts/check-layer-order.mjs"], ["scripts/test/check-layer-order.test.mjs"]),
