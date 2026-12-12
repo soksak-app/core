@@ -1,6 +1,6 @@
 # 기능 상태
 
-- [~] F2042-5-4 — P1: item이 빈 gpuikit macOS 최상위 층의 GPUI window와 drawable을 해제하고, item이 오면 다시 열며, top-layer facts는 유지한다. 근거: r9-gpuikit은 top layer에 전체 window drawable 3개, main window에 3개를 가지며 각각 2400 × 1520 BGRA, 14.2 MB다. top layer를 만들지 않은 r10-gpuikit에는 3개가 있다. Red: 실행 안 됨. 첫 시도는 test를 찾지 못했고, 이후 focused runner는 여유 공간 12 GB로 거부했다. Green: 실행 안 됨. runner는 여유 공간 12 GB로 거부했다. 구현: F2042-5-4로 commit했다. 남은 것: 여유 공간이 13 GB 이상일 때 focused test 네 개와 `check.sh`를 다시 실행한다. [최상위 층](spec/native-surfaces.ko.md#최상위-층)을 본다.
+- [o] F2042-5-4 — P1: item이 빈 gpuikit macOS 최상위 층의 GPUI window와 drawable을 해제하고, item이 오면 다시 열며, top-layer facts는 유지한다. 근거: r9-gpuikit은 최상위 층에 전체 창 drawable 3개, 주 창에 3개를 가지며 각각 2400 × 1520 BGRA, 14.2 MB이다. 최상위 층이 없는 r10-gpuikit은 3개이다. Red: 889ac5dba0에서 `empty_items_with_a_view_release_the_layer_window`의 `rtest.sh`가 exit 101로 실패했다. Green: a752d781b5에서 `platform::darwin::top_layer::tests`의 판단 테스트 4개가 4개 모두 통과하고(exit 0) `check.sh`가 exit 0이다. 남은 것: 빌드한 앱에서 대화상자가 닫힌 뒤의 drawable 수. [최상위 층](spec/native-surfaces.ko.md#최상위-층)을 본다.
 
 - [~] F2042-5-3 — P1: macOS에서 gpuikit과 mygo native app process footprint를 비교한다. 의도한 기준 조건: 같은 build d4c15b3c42, idle terminal tab 하나, `footprint -p`, `vmmap --summary`, `tools/mem-hosts.py r9 gpuikit mygo`로 측정한다. 아래 live snapshot 주의점 때문에 snapshot 상태가 그 기준과 일치한다고 확인되지는 않았다. 남은 것: live drawable과 GPU-private memory를 귀속하고 malloc 및 vt 소유자를 찾는다. 수정에는 tracked Red test와 조건을 맞춘 측정이 필요하다.
 

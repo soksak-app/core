@@ -431,6 +431,20 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2042-5-4",
+    implementation: [
+      { file: "packages/host/gpuikit/src/platform/darwin/top_layer.rs", symbol: "fn next_step(view_present: bool, opening: bool, items_empty: bool) -> Step {" },
+    ],
+    tests: [
+      { file: "packages/host/gpuikit/src/platform/darwin/top_layer.rs", id: "empty_items_with_a_view_release_the_layer_window" },
+      { file: "packages/host/gpuikit/src/platform/darwin/top_layer.rs", id: "items_without_a_view_or_pending_open_open_the_layer_window" },
+      { file: "packages/host/gpuikit/src/platform/darwin/top_layer.rs", id: "items_during_an_open_keep_the_pending_window" },
+      { file: "packages/host/gpuikit/src/platform/darwin/top_layer.rs", id: "empty_items_without_a_view_keep_the_layer_closed" },
+    ],
+    expected: "An empty gpuikit top layer on macOS releases its GPUI window and its drawables, opens it again with the next item, and keeps its facts.",
+    levels: ["unit"],
+  },
+  {
     id: "F2165",
     implementation: [
       { file: "packages/workbench-gpuikit/src/components.rs", symbol: "Some(generic) => match declarations().generic_font(&generic) {" },
