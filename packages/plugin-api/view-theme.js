@@ -87,6 +87,6 @@ export const DEFAULT_THEME = Object.freeze({ scheme: "dark", tokens: Object.free
   "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
   "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
   "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-  "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+  "--card-tab-font-stack": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
   "--size": "13px"
 }) });
