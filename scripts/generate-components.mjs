@@ -6604,7 +6604,8 @@ function pageViewFrameRules(component) {
   const body = ["position:fixed", "box-sizing:border-box", "margin:0", "width:auto", "height:auto", `top:${length(top)}`, `left:${length(side)}`,
     `right:${length(side)}`, `bottom:${length(bottom)}`, "overflow:hidden",
     ...(card === undefined ? [] : [`background:${cssColor(card.fill)}`, `border:var(--bw) solid ${cssColor(card.border)}`, "border-top:0",
-      `border-radius:${card.corners.map(length).join(" ")}`])];
+      // The card is the containing block of a fixed element of the page of the view, which stays inside the card.
+      `border-radius:${card.corners.map(length).join(" ")}`, "transform:translateZ(0)"])];
   return [
     `${component.parts.host}{position:fixed;display:block;z-index:${LAYERS[order]};top:0;left:0;right:0}`,
     ...(dim === undefined ? [] : [`${root}{background:rgb(0 0 0 / var(--${dim}))}`]),
