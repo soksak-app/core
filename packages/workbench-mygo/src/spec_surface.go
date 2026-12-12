@@ -1590,6 +1590,8 @@ func (d *SpecDispatcher) Draw(s *Shell, c *ui.Context, surface string, nodes []S
 		}
 		children := node.Children
 		draw(s, c, node, func() { d.Draw(s, c, surface, children) })
+		// The box of the drawn node is the outermost element that its drawer built, which the layout engine places (spec_place.go).
+		s.spec.boxesOf(surface).record(node.Path, node.Kind, c.Last())
 	}
 }
 

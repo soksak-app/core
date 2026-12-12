@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -53,6 +54,16 @@ type specHost struct {
 	// drew since the last specFrame, whose others forget their view.
 	lists      map[string]*specListKept
 	listsDrawn map[string]bool
+	// layout is the engine that places the drawn nodes, layoutKinds its kinds table, and boxes the box of each drawn node and part of the
+	// draw of each surface under way by its path (spec_place.go); spaceHeights holds the height of each space of a windowed list by surface
+	// and path, and layoutReported the refusals of the engine that a report named.
+	layout         *LayoutEngine
+	layoutKinds    specLayoutKinds
+	boxes          map[string]*specBoxes
+	spaceHeights   map[string]float32
+	layoutReported map[string]bool
+	// placed is the rects of the engine of the last placement, by path, which a check compares with the drawn boxes.
+	placed map[string]LayoutEngineRect
 }
 
 // specListKept is the scroll of a drawn list, which its scroll container keeps, and the geometry of its last frame: its drawn rows, its
@@ -132,8 +143,32 @@ func (s *Shell) specs() *specHost {
 				}
 			}}}
 		s.spec.dispatcher = NewSpecDispatcher("mygo", s.options.Report, generatedSpecKinds())
+		s.spec.boxes, s.spec.spaceHeights, s.spec.layoutReported = map[string]*specBoxes{}, map[string]float32{}, map[string]bool{}
+		s.spec.layout, s.spec.layoutKinds = s.newSpecLayout()
 	}
 	return s.spec
+}
+
+// newSpecLayout runs the module of the layout engine of the options and reads its kinds table; without a module, or with one that does
+// not run, it reports the failure and the tree stands unplaced.
+func (s *Shell) newSpecLayout() (*LayoutEngine, specLayoutKinds) {
+	if len(s.options.Layout) == 0 {
+		return nil, specLayoutKinds{}
+	}
+	engine, err := NewLayoutEngine(context.Background(), s.options.Layout)
+	if err == nil {
+		var table []byte
+		if table, err = engine.Kinds(context.Background()); err == nil {
+			var kinds specLayoutKinds
+			if kinds, err = readSpecLayoutKinds(table); err == nil {
+				return engine, kinds
+			}
+		}
+	}
+	if s.options.Report != nil {
+		s.options.Report("the layout engine of spec surfaces: " + err.Error())
+	}
+	return nil, specLayoutKinds{}
 }
 
 // specUIOf returns the key of ui.surfaces that the spec composition of held names, and false for any other surface.
@@ -356,10 +391,52 @@ func (s *Shell) drawSpec(c *ui.Context, id string) bool {
 		return false
 	}
 	s.spec.drawn[id] = true
-	// The tree stands in the generated root of a spec surface, which fills its seat, so a Column of fill in it takes the height that
-	// its siblings leave (docs/spec/spec-renderer.md#seats-without-a-view, F2183).
-	s.cardSpecSurface(c, func() { s.spec.dispatcher.Draw(s, c, id, surface.Tree()) })
+	// The tree stands in the generated root of a spec surface, which fills its seat; the layout engine places each drawn node at its rect
+	// in the seat that the root had at the last frame (docs/spec/spec-layout.md#placement, F2183).
+	tree := surface.Tree()
+	boxes := &specBoxes{elements: map[string]specBox{}}
+	s.spec.boxes[id] = boxes
+	s.cardSpecSurface(c, func() { s.spec.dispatcher.Draw(s, c, id, tree) })
+	root := c.Last()
+	delete(s.spec.boxes, id)
+	seat := root.LayoutBounds()
+	if s.spec.layout == nil || seat.W == 0 && seat.H == 0 {
+		// The first frame has no seat yet: the next frame places the tree.
+		if s.options.Invalidate != nil {
+			s.options.Invalidate()
+		}
+		return true
+	}
+	spaces := map[string]float32{}
+	for path, box := range boxes.elements {
+		if box.kind == "genericListSpace" {
+			spaces[path] = s.spec.spaceHeights[id+"\x00"+path]
+		}
+	}
+	if err := s.specPlace(s.spec.layout, s.spec.layoutKinds, tree, boxes, seat, spaces); err != nil {
+		s.reportSpecLayout(id, err)
+	}
 	return true
+}
+
+// boxesOf is the boxes of the draw of the surface under way, none outside a draw of it.
+func (h *specHost) boxesOf(surface string) *specBoxes {
+	if h == nil {
+		return nil
+	}
+	return h.boxes[surface]
+}
+
+// reportSpecLayout reports the refusal of the layout engine of the surface id once per text.
+func (s *Shell) reportSpecLayout(id string, err error) {
+	text := "ui " + id + ": " + err.Error()
+	if s.spec.layoutReported[text] {
+		return
+	}
+	s.spec.layoutReported[text] = true
+	if s.options.Report != nil {
+		s.options.Report(text)
+	}
 }
 
 // specElementOf returns the mounted spec surface whose tree declares the element name, or nil.
@@ -778,6 +855,14 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 		box(func() {})
 		return
 	}
+	// The scroll, the spaces, the list and the row of each child are boxes of the layout engine at the paths of the parts of the list
+	// (spec_place.go); the spaces measure the height of the rows that they stand for.
+	boxes := s.spec.boxesOf(n.List.Surface)
+	space := func(path string, height float32) {
+		s.genericListSpace(c, height, func() {})
+		boxes.record(path, "genericListSpace", c.Last())
+		s.spec.spaceHeights[n.List.Surface+"\x00"+path] = height
+	}
 	key := n.List.Surface + "\x00" + n.List.ID
 	if s.spec.lists == nil {
 		s.spec.lists, s.spec.listsDrawn = map[string]*specListKept{}, map[string]bool{}
@@ -798,6 +883,7 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 				kept.keys[kept.from+i] = child.Item
 			}
 			element := row(c.Key(rowKey), func() { s.spec.dispatcher.Draw(s, c, n.List.Surface, []SpecDrawn{child}) })
+			boxes.record(fmt.Sprintf("%s/row/%d", n.Path, i), "genericListRow", element)
 			// The bounds of the last frame of the row box, 0 before its first frame.
 			if height := element.LayoutBounds().H; height > 0 && !child.Empty && child.Item != "" && kept.heights[child.Item] != height {
 				kept.heights[child.Item] = height
@@ -819,10 +905,12 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 	kept.before, kept.after = placed.Before, placed.After
 	// The rows scroll in the generated scroll box of the list, which keeps its position in the scroll of the list.
 	s.genericListScroll(c, func() {
-		s.genericListSpace(c, kept.before, func() {})
+		space(n.Path+"/before", kept.before)
 		box(rows)
-		s.genericListSpace(c, kept.after, func() {})
+		boxes.record(n.Path, n.Kind, c.Last())
+		space(n.Path+"/after", kept.after)
 	}, &kept.scroll)
+	boxes.record(n.Path+"/scroll", "genericListScroll", c.Last())
 	// The view of the last frame, from the scroll that the container wrote and the heights that its rows measured; a list of no last
 	// frame has no bounds and shows its drawn rows.
 	view := specListRows(SpecListHeights{Heights: heights(), From: kept.from, Count: kept.count, Top: kept.scroll.Y, Viewport: viewport})

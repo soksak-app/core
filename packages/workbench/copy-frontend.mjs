@@ -10,7 +10,8 @@
 // marked (view root) below, and environment.json names no runtime.
 //
 //   <output>/                        files of the workbench package
-//   <output>/layout.wasm             the layout engine of spec surfaces (packages/layout), the module of --layout
+//   <output>/layout.wasm             the layout engine of spec surfaces (packages/layout), the module of --layout, which a main page
+//                                    requires and the view root of a native host that runs it (mygo) takes
 //   <output>/modules/<package.json name>/   the files of soksak and plugin-api (view root)
 //   <output>/runtime/                 runtime directory of environment.json without its platform folder, and the files of
 //                                     platform/<system>/ of that folder for the system that stages (platform/platform.js)
@@ -140,7 +141,8 @@ function enabledInstalledPlugins(configuration) {
 const environment = validateEnvironment(readJson(join(app, ENVIRONMENT)));
 if (noMainPage && environment.runtime !== undefined) throw new Error("--no-main-page refuses the runtime of environment.json");
 if (!noMainPage && environment.runtime === undefined) throw new Error("a main page requires runtime in environment.json");
-if (!noMainPage && (layout === undefined || !existsSync(resolve(app, layout)))) throw new Error(`a main page requires --layout, the module of the layout engine (make build-layout-wasm), not ${layout}`);
+if (!noMainPage && layout === undefined) throw new Error("a main page requires --layout, the module of the layout engine (make build-layout-wasm)");
+if (layout !== undefined && !existsSync(resolve(app, layout))) throw new Error(`--layout ${layout} is missing: make build-layout-wasm builds the module of the layout engine`);
 if (!noMainPage && !existsSync(join(app, environment.runtime, "index.js"))) throw new Error(`${environment.runtime}/index.js is missing`);
 
 rmSync(target, { recursive: true, force: true });
@@ -148,9 +150,6 @@ mkdirSync(target, { recursive: true });
 
 if (!noMainPage) {
   copyPackage(workbench, target);
-  // The page places spec surfaces with the one layout engine, the module of packages/layout that make build-layout-wasm builds, beside
-  // spec-place.js (docs/spec/spec-layout.md, F2183).
-  copyFileSync(resolve(app, layout), join(target, "layout.wasm"));
   // background.js runs in every web document and reads no module, so the staged copy declares the chrome metric it reads.
   writeFileSync(join(target, "background.js"), backgroundScript(readFileSync(join(workbench, "background.js"), "utf8")));
   const pagePath = join(target, "index.html");
@@ -179,6 +178,9 @@ if (!noMainPage) {
     for (const file of STAGED.diagnostics) copyFileSync(join(workbench, file), join(target, file));
   }
 }
+// The page and a native host that runs the module (mygo, through wazero) place spec surfaces with the one layout engine, the module of
+// packages/layout that make build-layout-wasm builds; the page loads it beside spec-place.js (docs/spec/spec-layout.md, F2183).
+if (layout !== undefined) copyFileSync(resolve(app, layout), join(target, "layout.wasm"));
 writeFileSync(join(target, ENVIRONMENT), `${JSON.stringify(environment, null, 2)}\n`);
 // The core targets are computed from the staged files, so the list names only files that the staged frontend holds.
 const coreTargets = new Set(viewCoreTargets((name, file) => {

@@ -20,6 +20,7 @@ type LayoutEngine struct {
 	alloc   api.Function
 	solve   api.Function
 	free    api.Function
+	kinds   api.Function
 }
 
 // LayoutAnswer is the answer of one solve: the rect of each node by its id, or the refusal of the input.
@@ -36,6 +37,8 @@ type LayoutEngineRect struct {
 	W       float32 `json:"w"`
 	H       float32 `json:"h"`
 	Content float32 `json:"content"`
+	// Inset is the border width on the left and the top side of the node, inside which the boxes of its children are placed.
+	Inset [2]float32 `json:"inset"`
 }
 
 // NewLayoutEngine instantiates the module wasm of the layout engine.
@@ -47,10 +50,11 @@ func NewLayoutEngine(ctx context.Context, wasm []byte) (*LayoutEngine, error) {
 		return nil, fmt.Errorf("the layout engine module: %w", err)
 	}
 	engine := &LayoutEngine{runtime: runtime, module: module,
-		alloc: module.ExportedFunction("soksak_layout_alloc"), solve: module.ExportedFunction("soksak_layout_solve"), free: module.ExportedFunction("soksak_layout_free")}
-	if engine.alloc == nil || engine.solve == nil || engine.free == nil {
+		alloc: module.ExportedFunction("soksak_layout_alloc"), solve: module.ExportedFunction("soksak_layout_solve"), free: module.ExportedFunction("soksak_layout_free"),
+		kinds: module.ExportedFunction("soksak_layout_kinds")}
+	if engine.alloc == nil || engine.solve == nil || engine.free == nil || engine.kinds == nil {
 		runtime.Close(ctx)
-		return nil, fmt.Errorf("the layout engine module exports no soksak_layout_alloc, soksak_layout_solve or soksak_layout_free")
+		return nil, fmt.Errorf("the layout engine module exports no soksak_layout_alloc, soksak_layout_solve, soksak_layout_free or soksak_layout_kinds")
 	}
 	return engine, nil
 }
@@ -88,4 +92,22 @@ func (e *LayoutEngine) Solve(ctx context.Context, input any) (LayoutAnswer, erro
 		err = fmt.Errorf("soksak_layout_free: %w", freeErr)
 	}
 	return answer, err
+}
+
+// Kinds returns the kinds table that the engine embeds (packages/layout/kinds.json), the JSON text {generated, kinds}.
+func (e *LayoutEngine) Kinds(ctx context.Context) ([]byte, error) {
+	packed, err := e.kinds.Call(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("soksak_layout_kinds: %w", err)
+	}
+	at, length := uint32(packed[0]>>32), uint32(packed[0])
+	out, ok := e.module.Memory().Read(at, length)
+	if !ok {
+		return nil, fmt.Errorf("the kinds table of %d bytes at %d is outside the memory of the module", length, at)
+	}
+	table := append([]byte(nil), out...)
+	if _, err := e.free.Call(ctx, uint64(at), uint64(length)); err != nil {
+		return nil, fmt.Errorf("soksak_layout_free: %w", err)
+	}
+	return table, nil
 }

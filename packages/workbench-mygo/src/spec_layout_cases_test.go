@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -11,15 +12,15 @@ import (
 )
 
 // The mygo replay of the shared placement cases of a spec surface (docs/spec/cases/spec-layout.json, F2183): each case is seated in the
-// slot of a tab, as surfaces.go seats a spec surface, and each named node must stand at the rect of its case within the tolerance. The
-// page and gpuikit replay the same file.
+// slot of a tab, as surfaces.go seats a spec surface; the layout engine places the drawn tree (spec_place.go), and each named node must
+// stand at the rect of its case within the tolerance. The page and gpuikit replay the same file. This test spawns cargo.
 
 type specLayoutCases struct {
 	Tolerance float32 `json:"tolerance"`
 	Cases     []struct {
-		Name string          `json:"name"`
-		Size struct{ W, H float32 } `json:"size"`
-		Spec json.RawMessage `json:"spec"`
+		Name  string                                `json:"name"`
+		Size  struct{ W, H float32 }                `json:"size"`
+		Spec  json.RawMessage                       `json:"spec"`
 		Rects map[string]map[string]json.RawMessage `json:"rects"`
 	} `json:"cases"`
 }
@@ -70,6 +71,8 @@ func TestSpecLayoutCases(t *testing.T) {
 	for _, each := range file.Cases {
 		t.Run(each.Name, func(t *testing.T) {
 			s := narrowShell(t)
+			// The layout engine places the drawn tree, as the app gives it the staged module (docs/spec/spec-layout.md#placement).
+			s.options.Layout = layoutWasm(t)
 			s.binder = NewBinder(NewRegistry(s.options.Declared), nil)
 			s.binder.Route(probeRoute{})
 			surface, err := NewSpecSurface("probe", "tab-1", each.Spec, sok.DefaultUICaps)
@@ -86,10 +89,17 @@ func TestSpecLayoutCases(t *testing.T) {
 					surfaceSlot(c, "tab-1", func() { s.drawSpec(c, "tab-1") })
 				})
 			}, int(each.Size.W)+40, int(each.Size.H)+40)
+			// The first frame gives the root its seat, the second places the tree at the rects of the engine in it.
 			tester.Frame()
 			tester.Frame()
+			tester.Frame()
+			if s.spec.layout == nil {
+				t.Fatal("the spec host runs no layout engine")
+			}
 			rects := map[string]ui.Rect{}
 			specLayoutRects(tester.ElementTree(), slot, rects)
+			// Each named node stands at the rect that the engine gave it, exactly: the engine is the only geometry of a spec node.
+			t.Logf("engine rects %v", specLayoutDump(s.spec.placed))
 			defer func() {
 				if t.Failed() {
 					t.Logf("slot %+v rects %+v", slot, rects)
@@ -134,4 +144,19 @@ func TestSpecLayoutCases(t *testing.T) {
 			}
 		})
 	}
+}
+
+// specLayoutDump is the rects of the engine in the order of their paths, as path x y w h.
+func specLayoutDump(rects map[string]LayoutEngineRect) string {
+	paths := make([]string, 0, len(rects))
+	for path := range rects {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	out := ""
+	for _, path := range paths {
+		r := rects[path]
+		out += fmt.Sprintf("\n  %q %v %v %v %v", path, r.X, r.Y, r.W, r.H)
+	}
+	return out
 }

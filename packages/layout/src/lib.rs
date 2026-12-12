@@ -65,6 +65,9 @@ pub struct Node {
     pub axis: String,
     #[serde(default)]
     pub padding: [f32; 4],
+    /// The border width on the left and the top side, part of the padding, which the answer gives as the inset of the node.
+    #[serde(default)]
+    pub inset: [f32; 2],
     #[serde(default)]
     pub gap: f32,
     #[serde(default = "start")]
@@ -102,6 +105,14 @@ pub struct Rect {
     pub w: f32,
     pub h: f32,
     pub content: f32,
+    /// The border width on the left and the top side of a node of a drawn tree, inside which a host places the boxes of its children:
+    /// a host box is placed relative to the box of its holder inside the border of the holder (docs/spec/spec-layout.md#placement).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub inset: [f32; 2],
+}
+
+fn is_zero(inset: &[f32; 2]) -> bool {
+    *inset == [0., 0.]
 }
 
 /// Input is one call of the engine: the layout tree, the size of its seat and the content size [w, h] of each leaf by its id.
@@ -259,7 +270,7 @@ fn build(
     node: &Node,
     holder: Option<&Node>,
     measures: &BTreeMap<String, [f32; 2]>,
-    ids: &mut Vec<(NodeId, String)>,
+    ids: &mut Vec<(NodeId, String, [f32; 2])>,
 ) -> Result<NodeId, String> {
     let style = style_of(node, holder)?;
     let id = if node.children.is_empty() {
@@ -282,7 +293,7 @@ fn build(
             .new_with_children(style, &children)
             .map_err(|error| error.to_string())?
     };
-    ids.push((id, node.id.clone()));
+    ids.push((id, node.id.clone(), node.inset));
     Ok(id)
 }
 
@@ -326,14 +337,14 @@ fn place(
     x: f32,
     y: f32,
     rects: &mut BTreeMap<String, Rect>,
-    ids: &[(NodeId, String)],
+    ids: &[(NodeId, String, [f32; 2])],
 ) -> Result<(), String> {
     let layout = taffy.layout(node).map_err(|error| error.to_string())?;
     let (at_x, at_y) = (x + layout.location.x, y + layout.location.y);
-    let name = ids
+    let (name, inset) = ids
         .iter()
-        .find(|(id, _)| *id == node)
-        .map(|(_, name)| name.clone())
+        .find(|(id, _, _)| *id == node)
+        .map(|(_, name, inset)| (name.clone(), *inset))
         .unwrap_or_default(); // default: every built node has its id
     let scrolls = taffy
         .style(node)
@@ -351,6 +362,7 @@ fn place(
             } else {
                 0.
             },
+            inset,
         },
     );
     for child in taffy.children(node).map_err(|error| error.to_string())? {
@@ -537,12 +549,18 @@ fn node_of(
             padding[at] = length(side)?;
         }
     }
+    let mut inset = [0f32; 2];
     if let Some(sides) = look.border {
         for (at, drawn) in sides.iter().enumerate() {
             if *drawn {
                 padding[at] += border;
             }
         }
+        // The border is on the top side (0) and the left side (3) of the order top, right, bottom, left.
+        inset = [
+            if sides[3] { border } else { 0. },
+            if sides[0] { border } else { 0. },
+        ];
     }
     let axis = look.axis.clone().unwrap_or_else(|| "row".into()); // default: a look of no direction is a row, as the page writes it
     let along_row = holder_axis == Some("row");
@@ -583,6 +601,7 @@ fn node_of(
         id: drawn.path.clone(),
         axis: axis.clone(),
         padding,
+        inset,
         gap: look
             .gap
             .as_deref()

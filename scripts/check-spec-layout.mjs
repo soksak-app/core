@@ -20,6 +20,7 @@ export const RENDERERS = Object.freeze([
   "packages/workbench/spec-place.js",
   "packages/workbench-mygo/src/spec_surface.go",
   "packages/workbench-mygo/src/spec_host.go",
+  "packages/workbench-mygo/src/spec_place.go",
   "packages/workbench-gpuikit/src/spec_surface.rs",
   "packages/workbench-gpuikit/src/components_spec.rs",
 ]);
@@ -36,6 +37,9 @@ export const LAYOUT_CALLS = Object.freeze({
  * no place of its own: it holds a native part of its host that no component spec can describe.
  */
 export const ADAPTERS = Object.freeze({
+  "packages/workbench-mygo/src/spec_place.go": Object.freeze({
+    specPlaceAt: "puts the element that each drawn node built in the absolute box of its rect of the engine, the only geometry a spec node gets on mygo; it lays out no flex",
+  }),
   "packages/workbench/spec-place.js": Object.freeze({
     clearWritten: "clears the size of the rect that the last placement wrote on a box, so a leaf is measured at the box of its component",
     measureLeaves: "frees each leaf of the engine from its holder in a box of its own content width, or of the width of its rect, to read the box that its component draws (docs/spec/spec-layout.md#leaves)",
