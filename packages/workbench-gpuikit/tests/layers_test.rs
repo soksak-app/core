@@ -450,11 +450,14 @@ fn pressing_a_status_layer_button_shows_and_hides_its_layer(app: &mut TestAppCon
         assert_eq!(layers(&shell, cx)[0]["shown"], false, "pressing the shown layer hides it");
         break;
     }
-    let button = binder.tree().into_iter().find(|element| element.name.starts_with("core.statusbar.layer")).expect("the hidden layer button");
-    let press = button.press.expect("the layer button has a press handler");
-    cx.update(|window, cx| press(window, cx));
-    redraw(cx);
-    assert_eq!(layers(&shell, cx)[0]["shown"], true, "pressing the hidden layer shows it");
+    // The hidden layer is idle, so it folds into the 대기 button of its room and has no button of its own
+    // ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+    let tree = binder.tree();
+    assert!(!tree.iter().any(|element| element.name == "core.statusbar.layer"), "the hidden idle layer keeps its button");
+    assert!(
+        tree.iter().any(|element| element.name == "core.statusbar.waiting" && element.item == "a"),
+        "the hidden idle layer folds into the 대기 button of its room"
+    );
 }
 
 #[gpui_kit::test]
@@ -876,7 +879,8 @@ fn the_waiting_button_of_a_room_lists_its_idle_layers_and_a_pick_shows_one(app: 
     assert_eq!(picker["title"], "대기 1");
     assert_eq!(picker["items"].as_array().map(Vec::len), Some(1), "one item: {picker}");
     assert_eq!(picker["items"][0]["key"], "a1");
-    assert_eq!(picker["items"][0]["name"], "Board");
+    // An item is named by the title of its layer or else its plugin, as the layer button is.
+    assert_eq!(picker["items"][0]["name"], "board");
     assert!(
         binder.tree().iter().any(|element| element.name == "core.statusbar.waiting-item" && element.item == "a1"),
         "the item of the menu has the element core.statusbar.waiting-item"
