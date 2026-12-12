@@ -132,6 +132,11 @@ test("a typeof test of a key property is not a key comparison", () => {
   assert.deepEqual([...keyComparisons(source)], ["enter"]);
 });
 
+test("a key field of an object that is no keyboard event is not a key comparison", () => {
+  const source = 'return account.key === "set" ? ok : none;\nif (keyEvent.key === "Escape") close();\nif (e.key === "Tab") next();';
+  assert.deepEqual([...keyComparisons(source)].sort(), ["escape", "tab"]);
+});
+
 test("a code comparison of a letter key is the key of that letter", () => {
   const source = 'if (event.code === "KeyB" && !event.shiftKey) return "left";';
   assert.deepEqual([...keyComparisons(source)], ["b"]);
