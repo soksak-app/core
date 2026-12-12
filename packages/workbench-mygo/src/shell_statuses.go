@@ -566,15 +566,15 @@ func (s *Shell) surfacePhase(id string) map[string]any {
 	return map[string]any{"phase": phase, "error": nil}
 }
 
-// sectionProgress is the state of a section surface in core.sidebars. A section is mounted once its view answered, and a view that
-// stopped is no longer mounted. A section without a surface has no phase.
+// sectionProgress is the state of a section surface in core.sidebars. A view is mounted once it answered, and a spec once its spec
+// mounted. A stopped view is no longer mounted. A section without a surface has no phase.
 func (s *Shell) sectionProgress(id string) SectionProgress {
 	if s.surfaces.held[id] == nil {
 		return SectionProgress{}
 	}
 	phase, reason := s.surfaceProgress(id)
 	_, stopped := s.surfaces.stopped(id)
-	return SectionProgress{Mounted: s.surfaces.views[id] != nil && !stopped, Phase: &phase, Error: nullable(reason)}
+	return SectionProgress{Mounted: (s.surfaces.views[id] != nil || s.specMountedSurface(id)) && !stopped, Phase: &phase, Error: nullable(reason)}
 }
 
 // registerStatuses adds the statuses of the shell.
