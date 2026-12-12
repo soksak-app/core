@@ -471,11 +471,19 @@ fn the_row_of_a_provider_account_draws_the_key_and_the_model_rows() {
             .collect()
     };
     assert!(texts("core.settings-tab.account-state").iter().any(|text| text == "키 없음"));
-    assert!(
-        texts("core.settings-tab.account-model-remove").iter().any(|text| text.contains("2번 줄 제거")),
-        "{:?}",
-        texts("core.settings-tab.account-model-remove")
-    );
+    // An icon-only button states its title as its accessible label, which the binder does not record as a text.
+    let buttons: Vec<String> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        gpui_kit::base::test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::Button))
+            .filter_map(|snapshot| snapshot.label().map(str::to_string))
+            .collect()
+    });
+    for title in ["1번 줄 제거", "2번 줄 제거"] {
+        assert!(buttons.iter().any(|label| label == title), "{title} is not among {buttons:?}");
+    }
     assert!(
         texts("core.settings-tab.text-error").iter().any(|text| text.contains("이미 있는 별칭이다.")),
         "{:?}",
