@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-12
+- F1982-1: Darwin layer hosts keep layer and raise order inside the surface container without losing keyboard focus. Native, page, Go and Rust host tests pass, and `check.sh` passes for the branch revision.
+- F1982-2: AppKit clears a layer shadow's opacity when its surface becomes visible. The Darwin host reapplies shadow opacity after the visibility update; the native container test verifies it.
 - F2169: The layout probe fixture declares its layer presentation. The new four-host e2e checks the layer lifecycle, card and grid state, drag target and stable surface marker. Fixture and host-parity unit tests pass; running the real-host check remains pending a rebuilt fixture registry and fixture installation.
 - F2042-5-4: The top-layer specification states that gpuikit macOS releases the GPUI window and its full-window drawables while the layer is empty, reopens it for the next item, and retains its facts. Other hosts keep their existing layer lifetime.
 - Retired checklist entry `F1987-71.47`: the parity chain line gave this identifier to its item of the notice entry text, and the view theme of the plugin kit is tracked as F1987-71.48.
