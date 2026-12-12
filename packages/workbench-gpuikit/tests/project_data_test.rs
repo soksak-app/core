@@ -225,3 +225,36 @@ fn the_params_of_a_call_are_read_or_refused_with_the_texts_of_the_contract() {
         );
     }
 }
+
+/// A key with `"scope": "plugin"` belongs to the plugin, not to a project: a read answers the entry that `plugin-data.json` holds, the
+/// workspace snapshot member `pluginData`, in every project, and the default while it holds none; the project record never holds it
+/// ([plugin data](../../../docs/spec/plugins.md#plugin-data), F2175). The agents plugin keeps its accounts so, and a read of the project
+/// record answered no account, so `agents.definition.define` refused the account that core.accounts.add stored.
+#[test]
+fn a_plugin_key_is_read_from_the_plugin_data_in_every_project() {
+    let agents = json!({
+        "id": "agents", "name": "Agents", "mark": "A", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}},
+        "data": {"accounts": {"schema": {"type": "array"}, "default": [], "scope": "plugin"}},
+    });
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model = Model::declared("main", &environment, &[agents]).expect("the declared model");
+    model.projects = vec![Project {
+        id: "p".to_string(),
+        title: "p".to_string(),
+        root: "/projects/p".to_string(),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({"plugins": {"agents": {"accounts": {"format": 1, "value": [{"id": "in-project", "kind": "claude"}]}}}}),
+    }];
+    assert_eq!(model.data_value("runtime.data.get", "p", "agents", "accounts"), Ok(json!([])));
+    let accounts = json!([{"id": "shared-claude", "kind": "claude"}]);
+    model.plugin_data = Ok(json!({"agents": {"accounts": {"format": 1, "value": accounts}}}).as_object().unwrap().clone());
+    assert_eq!(model.data_value("runtime.data.get", "p", "agents", "accounts"), Ok(accounts));
+    model.plugin_data = Err("plugin-data.json: refused".to_string());
+    assert_eq!(
+        model.data_value("runtime.data.get", "p", "agents", "accounts"),
+        Err("plugin-data.json: refused".to_string())
+    );
+}
