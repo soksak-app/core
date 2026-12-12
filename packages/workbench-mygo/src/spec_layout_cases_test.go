@@ -104,21 +104,23 @@ func TestSpecLayoutCases(t *testing.T) {
 			if len(s.spec.placed) == 0 {
 				t.Fatal("the engine placed no node")
 			}
-			for path, box := range s.spec.lastBoxes["tab-1"].elements {
+			// The boxes are those that the last frame laid out, which the draw of the frame after it reads; the tester draws one more
+			// frame so the last placement is laid out.
+			tester.Frame()
+			drawn := s.spec.lastDrawn["tab-1"]
+			for path, box := range drawn {
 				want, ok := s.spec.placed[path]
 				if !ok {
 					t.Errorf("%s (%s) is drawn but not placed by the engine", path, box.kind)
 					continue
 				}
-				got := box.element.LayoutBounds()
-				root := s.spec.placed[""]
-				if got.X-slot.X != want.X-root.X || got.Y-slot.Y != want.Y-root.Y || got.W != want.W || got.H != want.H {
-					t.Errorf("%s (%s) stands at %v %v %v %v, the engine gives %v %v %v %v", path, box.kind, got.X-slot.X, got.Y-slot.Y, got.W, got.H, want.X, want.Y, want.W, want.H)
+				if got := box.rect; got.X != want.X || got.Y != want.Y || got.W != want.W || got.H != want.H {
+					t.Errorf("%s (%s) stands at %v %v %v %v, the engine gives %v %v %v %v", path, box.kind, got.X, got.Y, got.W, got.H, want.X, want.Y, want.W, want.H)
 				}
 			}
 			// The rects of each case, and the drawn box of each, go to build/spec-layout/mygo-<case>.txt, which git ignores, for the
 			// comparison with the page; a failure logs them.
-			specLayoutWrite(t, each.Name, s.spec.placed, s.spec.lastBoxes["tab-1"], slot)
+			specLayoutWrite(t, each.Name, s.spec.placed, drawn)
 			if t.Failed() {
 				t.Logf("engine rects %v", specLayoutDump(s.spec.placed))
 			}
@@ -184,7 +186,7 @@ func specLayoutDump(rects map[string]LayoutEngineRect) string {
 }
 
 // specLayoutWrite writes the rect of the engine and the drawn box of each placed path of the case name to build/spec-layout.
-func specLayoutWrite(t *testing.T, name string, rects map[string]LayoutEngineRect, boxes *specBoxes, slot ui.Rect) {
+func specLayoutWrite(t *testing.T, name string, rects map[string]LayoutEngineRect, drawn map[string]specDrawnBox) {
 	t.Helper()
 	paths := make([]string, 0, len(rects))
 	for path := range rects {
@@ -195,9 +197,9 @@ func specLayoutWrite(t *testing.T, name string, rects map[string]LayoutEngineRec
 	for _, path := range paths {
 		r := rects[path]
 		line := fmt.Sprintf("%q engine %v %v %v %v", path, r.X, r.Y, r.W, r.H)
-		if box, ok := boxes.elements[path]; ok {
-			b := box.element.LayoutBounds()
-			line += fmt.Sprintf(" mygo %v %v %v %v %s", b.X-slot.X, b.Y-slot.Y, b.W, b.H, box.kind)
+		if box, ok := drawn[path]; ok {
+			b := box.rect
+			line += fmt.Sprintf(" mygo %v %v %v %v %s", b.X, b.Y, b.W, b.H, box.kind)
 		}
 		out += line + "\n"
 	}

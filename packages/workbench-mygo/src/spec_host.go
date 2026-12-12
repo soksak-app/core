@@ -65,7 +65,7 @@ type specHost struct {
 	// placed is the rects of the engine of the last placement, by path, and lastBoxes the boxes of the last draw of each surface, which a
 	// check compares.
 	placed    map[string]LayoutEngineRect
-	lastBoxes map[string]*specBoxes
+	lastDrawn map[string]map[string]specDrawnBox
 }
 
 // specListKept is the scroll of a drawn list, which its scroll container keeps, and the geometry of its last frame: its drawn rows, its
@@ -145,7 +145,7 @@ func (s *Shell) specs() *specHost {
 				}
 			}}}
 		s.spec.dispatcher = NewSpecDispatcher("mygo", s.options.Report, generatedSpecKinds())
-		s.spec.boxes, s.spec.lastBoxes, s.spec.spaceHeights, s.spec.layoutReported = map[string]*specBoxes{}, map[string]*specBoxes{}, map[string]float32{}, map[string]bool{}
+		s.spec.boxes, s.spec.lastDrawn, s.spec.spaceHeights, s.spec.layoutReported = map[string]*specBoxes{}, map[string]map[string]specDrawnBox{}, map[string]float32{}, map[string]bool{}
 		s.spec.layout, s.spec.layoutKinds = s.newSpecLayout()
 	}
 	return s.spec
@@ -401,8 +401,15 @@ func (s *Shell) drawSpec(c *ui.Context, id string) bool {
 	s.cardSpecSurface(c, func() { s.spec.dispatcher.Draw(s, c, id, tree) })
 	root := c.Last()
 	delete(s.spec.boxes, id)
-	s.spec.lastBoxes[id] = boxes
 	seat := root.LayoutBounds()
+	// The boxes of the last frame of each placed path, where the layout placed them, relative to the seat, which a check compares with
+	// the rects of the engine; an element is of this pass only, so the check reads these numbers.
+	drawnAt := map[string]specDrawnBox{}
+	for path, box := range boxes.elements {
+		b := box.element.LayoutBounds()
+		drawnAt[path] = specDrawnBox{kind: box.kind, rect: ui.Rect{X: b.X - seat.X, Y: b.Y - seat.Y, W: b.W, H: b.H}}
+	}
+	s.spec.lastDrawn[id] = drawnAt
 	if s.spec.layout == nil || seat.W == 0 && seat.H == 0 {
 		// The first frame has no seat yet: the next frame places the tree.
 		if s.options.Invalidate != nil {
@@ -420,6 +427,12 @@ func (s *Shell) drawSpec(c *ui.Context, id string) bool {
 		s.reportSpecLayout(id, err)
 	}
 	return true
+}
+
+// specDrawnBox is the box of the last frame of a placed path, relative to the seat, with its kind.
+type specDrawnBox struct {
+	kind string
+	rect ui.Rect
 }
 
 // boxesOf is the boxes of the draw of the surface under way, none outside a draw of it.
