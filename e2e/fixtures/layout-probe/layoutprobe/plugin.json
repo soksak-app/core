@@ -4,6 +4,7 @@
   "maker": "soksak fixtures",
   "description": "Window check fixture that reports its tab reports, start values, surface size and a document region, opens .lprobe files, and declares sections, settings and a right sidebar override.",
   "surface": {
+    "presentations": ["tab", "layer"],
     "params": { "type": "object", "properties": { "path": { "type": "string" } } },
     "opens": { "extensions": ["lprobe"] },
     "composition": {
