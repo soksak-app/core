@@ -108,6 +108,7 @@ func sameSurface(t *testing.T, name, moment string, surface *sok.UISurface, want
 	}
 }
 
+// contract: sok.ui-protocol.replays-the-cases
 func TestUIProtocolReadsTheCaseTable(t *testing.T) {
 	var table uiProtocolCases
 	if err := json.Unmarshal(readSpecFile(t, "cases", "plugin-ui-protocol.json"), &table); err != nil {
@@ -146,6 +147,7 @@ func TestUIProtocolReadsTheCaseTable(t *testing.T) {
 	}
 }
 
+// contract: sok.ui-protocol.holds-the-values-of-the-spec
 func TestUIProtocolHoldsTheValuesOfThePluginUISpec(t *testing.T) {
 	var values struct {
 		Vocabulary string `json:"vocabulary"`

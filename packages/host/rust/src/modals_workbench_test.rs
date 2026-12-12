@@ -50,6 +50,7 @@ fn ending_a_workbench_dialog_preserves_a_current_native_dialog_background() {
 
 // setDialogBackground carries the radius of the blur, scrim-blur of the design in px: an open dialog needs a positive radius, and
 // the overlay keeps the last radius for the native blur of the window (docs/spec/hosts.md#gpuikit-decisions).
+// contract: modal.workbench-dialog.background-carries-the-radius
 #[test]
 fn a_dialog_background_carries_the_radius() {
     let request: super::DialogBackground =
