@@ -130,8 +130,8 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 				return
 			}
 			ui.Row(c).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, s.designIcon("badge-warn")).Size(s.textCaption(), s.textCaption()).Shrink(0).TextColor(s.palette.Warn)
-				ui.Text(c, row.warn).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Warn)
+				s.controlsHelpIcon(c, "badge-warn", "warn")
+				s.controlsHelpText(c, row.warn, true)
 			})
 		})
 	}, func() {}, row.indent)

@@ -26584,7 +26584,7 @@ const FEATURE_LINKS = [
       { file: "packages/sok/go/src/manifest.go", symbol: `warnIf, hasWarnIf := item["warnIf"]` },
       { file: "packages/sok/rust/src/manifest.rs", symbol: 'let has_warn_if = item.get("warnIf").is_some();' },
       { file: "packages/workbench/settings-declared.js", symbol: "function warnMarks(item) {" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.warn)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.controlsHelpText(c, row.warn, true)" },
     ],
     tests: [
       { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation ${testCase.id}" },
