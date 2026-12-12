@@ -431,6 +431,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2174-1",
+    implementation: [
+      { file: "packages/workbench/sidebar-edges.js", symbol: "export function createSidebarEdges(stage, { appliedPatch, links, value }) {" },
+      { file: "packages/workbench/group-cards.js", symbol: "function createGroupCard(id) {" },
+      { file: "scripts/check-components.mjs", symbol: "export function auditRepository(root = ROOT) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/sidebar-edges.test.mjs", id: "an edge shows only for a hidden side that has a choice, and never on the project home or in the settings tab" },
+      { file: "packages/workbench/test/sidebar-edges.test.mjs", id: "the generated edge keeps its hidden attribute over its flex box" },
+      { file: "scripts/test/components-card-b.test.mjs", id: "the frame and the body of a group card are the generated groupCard with its focus mark in the three workbenches" },
+    ],
+    expected: "The page creates no element and writes no look outside a component of the component set, and one object has one component.",
+    levels: ["unit"],
+  },
+  {
     id: "F2067",
     implementation: [
       { file: "packages/workbench/notices.js", symbol: "  const originShows = new Map();" },

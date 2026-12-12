@@ -30,7 +30,13 @@ test("an edge shows only for a hidden side that has a choice, and never on the p
   const links = [{ place: "left", plugin: null, set: "fixture-set" }, { place: "window-top", plugin: "fixture", set: "fixture-set" }];
   const visible = { left: false, right: false, top: false, bottom: false };
   const edges = createSidebarEdges(document.getElementById("edges"), { appliedPatch, links: () => links, value: (side) => visible[side] });
-  const shown = () => [...document.querySelectorAll(".sidebar-edge")].filter((edge) => edge.style.display !== "none").map((edge) => edge.dataset.side);
+  // An edge that does not apply is hidden by its hidden attribute, which the generated rule .sidebar-edge[hidden] keeps over the flex
+  // box of the edge; the page writes no display of its own (F2174-1).
+  const shown = () => {
+    const all = [...document.querySelectorAll(".sidebar-edge")];
+    assert.deepEqual(all.map((edge) => edge.style.display), all.map(() => ""), "the page writes the display of an edge");
+    return all.filter((edge) => !edge.hidden).map((edge) => edge.dataset.side);
+  };
   edges.draw(false);
   assert.deepEqual(shown(), ["left", "top"], "a hidden side with a general or a plugin choice shows its edge");
   visible.left = true;
@@ -38,4 +44,9 @@ test("an edge shows only for a hidden side that has a choice, and never on the p
   assert.deepEqual(shown(), ["top"], "a shown side has no edge");
   edges.draw(true);
   assert.deepEqual(shown(), [], "no edge while the project home or the settings tab is in front");
+});
+
+test("the generated edge keeps its hidden attribute over its flex box", () => {
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  assert.ok(css.includes(".sidebar-edge[hidden]{display:none}"), "app.css has no generated rule .sidebar-edge[hidden]");
 });
