@@ -773,6 +773,31 @@ fn secret_delete(app: AppHandle, webview: Webview, window: Window, plugin: Argum
     soksak_host::secret::delete(&soksak_host::secret_service(&app)?, &plugin, &key)
 }
 
+/// Writes the key of an account of a custom provider into the keychain (docs/spec/native-surfaces.md#account-runs). The value is not
+/// written to the application log, and a value that is not a non-empty text is refused.
+#[tauri::command]
+fn account_key_set(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, id: Argument<String>, value: Argument<serde_json::Value>) -> Result<(), String> {
+    soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "accountKeySet")?;
+    let (Argument(plugin), Argument(id), Argument(value)) = (plugin, id, value);
+    soksak_host::secret::account_key_set(&soksak_host::secret_service(&app)?, &plugin, &id, &value)
+}
+
+/// Returns the key of an account of a custom provider, to the main webview only, as secret_get does.
+#[tauri::command]
+fn account_key_get(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, id: Argument<String>) -> Result<soksak_host::secret::SecretValue, String> {
+    soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "accountKeyGet")?;
+    let (Argument(plugin), Argument(id)) = (plugin, id);
+    soksak_host::secret::account_key_get(&soksak_host::secret_service(&app)?, &plugin, &id)
+}
+
+/// Removes the key of an account of a custom provider from the keychain. Removing a missing item succeeds.
+#[tauri::command]
+fn account_key_delete(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, id: Argument<String>) -> Result<(), String> {
+    soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "accountKeyDelete")?;
+    let (Argument(plugin), Argument(id)) = (plugin, id);
+    soksak_host::secret::account_key_delete(&soksak_host::secret_service(&app)?, &plugin, &id)
+}
+
 /// Receives the reply of a document to a request that the host sent.
 #[tauri::command]
 fn exposure_reply(webview: Webview, request: Argument<String>) -> Result<(), String> {

@@ -38,6 +38,7 @@ const COMMAND = {
   setTheme: "set_theme",
   setMenuLanguage: "set_menu_language",
   secretSet: "secret_set", secretGet: "secret_get", secretDelete: "secret_delete",
+  accountKeySet: "account_key_set", accountKeyGet: "account_key_get", accountKeyDelete: "account_key_delete",
   theme: "theme",
 
   overlayShow: "overlay_show",
@@ -147,6 +148,9 @@ const ARG = {
   secretSet: (request) => ({ plugin: request.plugin, key: request.key, value: request.value }),
   secretGet: (request) => ({ plugin: request.plugin, key: request.key }),
   secretDelete: (request) => ({ plugin: request.plugin, key: request.key }),
+  accountKeySet: (request) => ({ plugin: request.plugin, id: request.id, value: request.value }),
+  accountKeyGet: (request) => ({ plugin: request.plugin, id: request.id }),
+  accountKeyDelete: (request) => ({ plugin: request.plugin, id: request.id }),
   overlayShow: (v) => ({ request: v }),
   topLayerDraw: (v) => ({ request: v }),
   overlayPlace: (v) => ({ request: v }),
