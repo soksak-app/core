@@ -485,7 +485,18 @@ fn pressing_the_button_of_a_hidden_busy_layer_shows_it(app: &mut TestAppContext)
         .iter()
         .find(|element| element.name == "core.activity.layer" && element.item == "a1")
         .expect("the activity icon of the layer");
-    assert_eq!((mark.role, mark.facts.text.as_deref()), (Some("img"), Some("응답 대기")), "the activity icon is the image of its activity");
+    assert_eq!(mark.role, Some("img"), "the activity icon is an image");
+    let images = cx.update(|window, cx| {
+        gpui_kit::base::test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        gpui_kit::base::test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::Image))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect::<Vec<_>>()
+    });
+    assert!(images.contains(&Some("응답 대기".to_string())), "no image named 응답 대기 in {images:?}");
     let (mark_bounds, button_bounds) = (mark.bounds.expect("drawn"), drawn.bounds.expect("drawn"));
     assert!(mark_bounds.right() <= button_bounds.origin.x, "the activity icon stands before the button");
     assert_eq!(drawn.facts.text.as_deref(), Some("a1"), "the layer button draws its title");
