@@ -431,6 +431,24 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2161",
+    implementation: [
+      { file: "packages/workbench/exposure.js", symbol: "registeredCore({ surface, kind, name }) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.exposure.register\"" },
+      { file: "packages/plugin-api/view.js", symbol: "calls.request(\"core.exposure.register\", { kind, name })" },
+      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "func (r *Registry) RegisteredCore(surface, kind, name string) error {" },
+      { file: "packages/workbench-gpuikit/src/view_calls.rs", symbol: "pub fn core_registration(call: &Call, kind_of_surface: SurfaceKind) -> Result<Registration, String> {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/layer-frame.test.mjs", id: "core registers layer head elements instead of asking the tab surface to register core names" },
+      { file: "packages/workbench/test/exposure.test.mjs", id: "a tab surface cannot register core layer elements and the core layer frame owns their registration" },
+      { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestCoreRegistersTheLayerFrameElementsOfATabSurface" },
+      { file: "packages/workbench-gpuikit/tests/shell_test.rs", id: "core_registers_the_layer_head_elements_of_a_tab_view" },
+    ],
+    expected: "A tab view asks core with core.exposure.register for the seven elements of the layer head, core records them under the view surface on every workbench, and a surface registration of a layer head element is refused, so opening a tab logs no refused core name.",
+    levels: ["unit"],
+  },
+  {
     id: "F2160",
     implementation: [
       { file: "packages/workbench/dormant-surface.js", symbol: "return isLayerTab(tab) ? 20 : 10;" },
