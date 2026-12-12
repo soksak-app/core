@@ -215,12 +215,12 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
             height: length(node.height, !along_row),
         },
         min_size: taffy::Size {
-            width: Dimension::length(node.min[0]),
-            height: Dimension::length(node.min[1]),
+            width: LengthPercentageAuto::length(node.min[0]),
+            height: LengthPercentageAuto::length(node.min[1]),
         },
         max_size: taffy::Size {
-            width: Dimension::auto(),
-            height: Dimension::auto(),
+            width: LengthPercentageAuto::auto(),
+            height: LengthPercentageAuto::auto(),
         },
         padding: taffy::Rect {
             left: LengthPercentage::length(left),
