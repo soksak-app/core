@@ -67,6 +67,16 @@ test("surface sync declarations use a request-local table and preserve view star
     "a request without views still carries its required empty declaration table");
 });
 
+test("a spec composition carries no view start values or declarations", () => {
+  const normalized = surfaceSyncRequestWithDeclarationTable({
+    surfaces: [{ id: "spec", composition: { kind: "spec", ui: "room" }, start: { params: null, declarations: {} } }],
+  }, new Map());
+  assert.deepEqual(normalized.request.surfaces[0].start, undefined,
+    "the host wire request strips view-only start values from a spec composition");
+  assert.deepEqual(normalized.request.declarations, []);
+  assert.deepEqual(normalized.starts, new Map());
+});
+
 test("the difference of two surface sync requests names each changed value up to its limit", { timeout: 5000 }, () => {
   const before = { settled: false, titlebar: 40, surfaces: [{ id: "a", x: 1, y: 348.4 }, { id: "b", x: 2, y: 3 }] };
   const after = { settled: false, titlebar: 40, surfaces: [{ id: "a", x: 1, y: 348.40625 }, { id: "b", x: 2, y: 3, z: 1 }] };

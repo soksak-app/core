@@ -4,7 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-12
+- F1982-1: Darwin layer host가 surface container 안에서 layer와 raise 순서를 지키고, 순서 조정 뒤에도 keyboard focus를 유지한다. Native, page, Go, Rust host test와 branch revision의 `check.sh`가 통과한다.
+- F1982-2: AppKit은 surface를 보일 때 layer shadow의 opacity를 지운다. Darwin host는 visibility update 뒤 shadow opacity를 다시 설정하고, native container test가 이를 확인한다.
 - F2169: layout probe fixture가 layer presentation을 선언한다. 새 4-host e2e는 layer lifecycle, card와 grid 상태, drag target, surface marker 유지를 확인한다. Fixture와 host parity unit test는 통과했고, 실제 host 검사는 fixture registry를 다시 만들고 fixture를 설치한 뒤 실행해야 한다.
+- F2042-5-4: 최상위 층 명세는 층이 비어 있는 동안 gpuikit macOS가 GPUI window와 전체 window drawable을 해제하고, 다음 item에 다시 열며, facts를 유지한다고 정한다. 다른 host의 기존 층 수명은 바뀌지 않는다.
 - 체크리스트 항목 `F1987-71.47` 폐기: parity chain line이 이 식별자를 notice entry text 항목에 주었으므로, plugin kit의 view theme은 F1987-71.48로 추적한다.
 
 ## 2026-12-09

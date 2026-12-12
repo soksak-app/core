@@ -320,6 +320,15 @@ test("a handed-over preparation sends no cancel and only a failed or cancelled n
   await wire.finish();
 });
 
+test("a spec composition has no view start in the host wire request", async () => {
+  const { surfaceSyncRequestWithDeclarationTable } = await import("../surface-sync-request.js");
+  const normalized = surfaceSyncRequestWithDeclarationTable({
+    surfaces: [{ id: "spec", composition: { kind: "spec", ui: "room" } }],
+  }, new Map());
+  assert.deepEqual(normalized.request.surfaces, [{ id: "spec", composition: { kind: "spec", ui: "room" } }]);
+  assert.deepEqual(normalized.request.declarations, []);
+});
+
 test("a view surface carries its start values in the preparation and a surface without them carries none", async (t) => {
   const wire = selectPageWire("host-chrome-start-values");
   wire.declareReply("compositionDeclare", DECLARED);

@@ -694,15 +694,33 @@ func (r *Registry) RunUI(name string, params json.RawMessage, owner string, from
 	r.Reply("command.run", request, nil, answer)
 }
 
-// specRoute is what the binder asks of the spec surfaces of its window: whether a name is an element of one, and the run of its press.
+// specRoute is what the binder asks of the spec surfaces of its window: whether a name is an element of one, whether an undeclared name
+// belongs to one, and the run of its press.
 type specRoute interface {
 	specDeclares(name string) bool
+	specInvalidName(name string) bool
 	specPress(name, item string, params any) bool
 }
 
 // specDeclares reports whether a mounted spec surface declares the element name.
 func (s *Shell) specDeclares(name string) bool {
-	return s.spec != nil && s.spec.elements.Declares(name)
+	return s != nil && s.spec != nil && s.spec.elements.Declares(name)
+}
+
+// specInvalidName reports an element name that belongs to a mounted spec surface but is not declared by it. It records each name once.
+func (s *Shell) specInvalidName(name string) bool {
+	if s == nil || s.spec == nil || s.spec.elements.Declares(name) {
+		return false
+	}
+	for id, surface := range s.spec.surfaces {
+		if surface.ownsElement(name) {
+			if surface.specError(name, "ui "+id+": element name "+name+" is not declared") {
+				s.fail(fmt.Errorf("ui %s: element name %s is not declared", id, name))
+			}
+			return true
+		}
+	}
+	return false
 }
 
 // registerSpecCommands registers core.ui.field.set, which sets the draft of a drawn text field of a mounted spec surface as typing does

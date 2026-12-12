@@ -31,7 +31,16 @@ spec surface에는 view가 없다. window가 tab, layer, tab overlay, section의
 
 ## Spec surface의 element
 
-renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mount될 때 그 surface에 등록하고 unmount될 때 지운다. service는 아무것도 등록하지 않는다([service](plugins.ko.md#services)). spec surface의 element는 그 event slot의 선언된 command를 해석된 params로 command registry를 통해 실행한다. window snapshot은 spec surface의 element를 surface마다 한 group으로, 그려진 element만 나열한다. list의 window 밖 row는 item이 없다.
+renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mount될 때 그 surface에 등록하고 unmount될 때 지운다. service는 아무것도 등록하지 않는다([service](plugins.ko.md#services)). Node 이름은 `expose`다. Generated kind가 이름 있는 part를 그리면 `<expose>.<suffix>` 이름도 그 surface에 등록한다. Generator는 모든 host가 공유하는 한 표를 component spec의 element param과 part에서 만든다.
+
+| Kind | Part suffix |
+| --- | --- |
+| `Select` | `current`, `option` |
+| `ChoiceGroup`, `noticeFilter`, `settingsBrowseCategory`, `controlsSegmented` | `choice` |
+| `controlsSelect` | `current`, `option` |
+| `TextArea` | node에 `suggest`가 있을 때만 `suggest` |
+
+Spec surface의 element는 그 event slot의 선언된 command를 해석된 params로 command registry를 통해 실행한다. window snapshot은 spec surface의 element를 surface마다 한 group으로, 그려진 element만 나열한다. list의 window 밖 row는 item이 없다.
 
 ## 로컬 입력
 

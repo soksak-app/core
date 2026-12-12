@@ -50,6 +50,7 @@ struct Layer {
     items: Vec<TopLayerItem>,
     view: Option<usize>,
     gpui: Option<gpui::AnyWindowHandle>,
+    opening: bool,
 }
 
 /// The layers by their handle, which counts from 1.
@@ -77,30 +78,65 @@ impl TopLayerPlatform for DarwinTopLayer {
                     items: Vec::new(),
                     view: None,
                     gpui: None,
+                    opening: true,
                 },
             );
             handle
         };
-        crate::service::post(Box::new(move |cx: &mut gpui::App| open(handle, cx)))?;
+        if let Err(error) =
+            crate::service::post(Box::new(move |cx: &mut gpui::App| open(handle, cx)))
+        {
+            layers().1.remove(&handle);
+            return Err(error);
+        }
         Ok(handle)
     }
 
     /// Gives the view of the layer the items, on the main thread, where AppKit asks its hit test.
     fn set_top_layer_items(&self, layer: Handle, items: &[TopLayerItem]) -> Result<(), String> {
-        let view = {
+        let (step, view, gpui) = {
             let mut layers = layers();
             let held = layers.1.get_mut(&layer).ok_or("the top layer is closed")?;
             held.items = items.to_vec();
-            held.view
+            let step = next_step(held.view.is_some(), held.opening, held.items.is_empty());
+            if step == Step::Open {
+                held.opening = true;
+            }
+            (step, held.view, held.gpui)
         };
-        if let Some(view) = view {
-            let numbers = numbers(items);
-            crate::service::post(Box::new(move |_: &mut gpui::App| {
-                // SAFETY: the view lives in its window until the destruction, which runs on this thread after this task.
-                unsafe {
-                    sp_top_view_set_items(view as *mut c_void, numbers.as_ptr(), numbers.len() / 5)
+        match step {
+            Step::Release => {
+                let (Some(view), Some(gpui)) = (view, gpui) else {
+                    return Err("the top layer view has no GPUI window".to_string());
+                };
+                remove_view(view, gpui)?;
+                let mut layers = layers();
+                if let Some(held) = layers.1.get_mut(&layer) {
+                    held.view = None;
+                    held.gpui = None;
                 }
-            }))?;
+            }
+            Step::Open => {
+                if let Err(error) =
+                    crate::service::post(Box::new(move |cx: &mut gpui::App| open(layer, cx)))
+                {
+                    if let Some(held) = layers().1.get_mut(&layer) {
+                        held.opening = false;
+                    }
+                    return Err(error);
+                }
+            }
+            Step::Keep => {
+                if let Some(view) = view {
+                    let numbers = numbers(items);
+                    crate::service::post(Box::new(move |_: &mut gpui::App| {
+                        // SAFETY: the view lives in its window until the destruction, which runs on this thread after this task.
+                        unsafe {
+                            sp_top_view_set_items(view as *mut c_void, numbers.as_ptr(), numbers.len() / 5)
+                        }
+                    }))?;
+                }
+            }
         }
         Ok(())
     }
@@ -115,14 +151,61 @@ impl TopLayerPlatform for DarwinTopLayer {
             return Ok(());
         };
         if let (Some(view), Some(gpui)) = (held.view, held.gpui) {
-            crate::service::post(Box::new(move |cx: &mut gpui::App| {
-                // SAFETY: the view is alive in the GPUI window that holds it until the removal below.
-                unsafe { sp_top_view_remove(view as *mut c_void) };
-                // default: a layer that already ended needs no removal.
-                let _ = gpui.update(cx, |_, window, _| window.remove_window());
-            }))?;
+            remove_view(view, gpui)?;
         }
         Ok(())
+    }
+}
+
+/// Removes the adopted view and its GPUI window on the main thread.
+fn remove_view(view: usize, gpui: gpui::AnyWindowHandle) -> Result<(), String> {
+    crate::service::post(Box::new(move |cx: &mut gpui::App| {
+        // SAFETY: the view is alive in the GPUI window that holds it until the removal below.
+        unsafe { sp_top_view_remove(view as *mut c_void) };
+        // default: a layer that already ended needs no removal.
+        let _ = gpui.update(cx, |_, window, _| window.remove_window());
+    }))
+}
+
+/// The resource operation for a layer after an item update or an open completes.
+#[derive(Debug, Eq, PartialEq)]
+enum Step {
+    Open,
+    Release,
+    Keep,
+}
+
+/// Decides whether the platform resources need to open, release, or remain for the current layer state.
+fn next_step(view_present: bool, opening: bool, items_empty: bool) -> Step {
+    match (view_present, opening, items_empty) {
+        (true, _, true) => Step::Release,
+        (false, false, false) => Step::Open,
+        _ => Step::Keep,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Step, next_step};
+
+    #[test]
+    fn empty_items_with_a_view_release_the_layer_window() {
+        assert_eq!(next_step(true, false, true), Step::Release);
+    }
+
+    #[test]
+    fn items_without_a_view_or_pending_open_open_the_layer_window() {
+        assert_eq!(next_step(false, false, false), Step::Open);
+    }
+
+    #[test]
+    fn items_during_an_open_keep_the_pending_window() {
+        assert_eq!(next_step(false, true, false), Step::Keep);
+    }
+
+    #[test]
+    fn empty_items_without_a_view_keep_the_layer_closed() {
+        assert_eq!(next_step(false, false, true), Step::Keep);
     }
 }
 
@@ -176,14 +259,28 @@ fn open(handle: Handle, cx: &mut gpui::App) {
                 .ok_or("the top layer closed as it opened")?;
             held.view = Some(view as usize);
             held.gpui = Some(gpui_window);
-            held.items.clone()
+            held.opening = false;
+            let step = next_step(true, held.opening, held.items.is_empty());
+            (step, held.items.clone())
         };
-        let numbers = numbers(&items);
+        let numbers = numbers(&items.1);
         // SAFETY: the view lies in the window, on the main thread, which runs this task.
         unsafe { sp_top_view_set_items(view, numbers.as_ptr(), numbers.len() / 5) };
+        if items.0 == Step::Release {
+            let gpui_window = {
+                let mut layers = layers();
+                let held = layers.1.get_mut(&handle).expect("the top layer was just set");
+                held.view = None;
+                held.gpui.take().expect("the GPUI window was just set")
+            };
+            remove_view(view as usize, gpui_window)?;
+        }
         Ok(())
     });
     if let Err(error) = placed {
+        if let Some(held) = layers().1.get_mut(&handle) {
+            held.opening = false;
+        }
         soksak_host::application_log::log_error("top layer", error);
     }
 }

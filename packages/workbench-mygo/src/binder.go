@@ -41,6 +41,9 @@ func (b *Binder) Route(spec specRoute) { b.spec = spec }
 // specElement reports whether name is an element of a spec surface of the window.
 func (b *Binder) specElement(name string) bool { return b.spec != nil && b.spec.specDeclares(name) }
 
+// specInvalidName reports whether name belongs to a spec surface but is not declared by it.
+func (b *Binder) specInvalidName(name string) bool { return b.spec != nil && b.spec.specInvalidName(name) }
+
 // Watched gives the presses in element, a root of the workbench or an overlay, to the pointer sequence of the window.
 func (b *Binder) Watched(element ui.Element) ui.Element {
 	if b.pointer == nil {

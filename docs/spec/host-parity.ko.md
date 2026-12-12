@@ -81,6 +81,38 @@ spec의 component는 아래 field를 가진다. reader는 다른 field, 모르�
 - **mygo.** `components_<family>.go`에 있는 Shell의 draw method `<name>`. element name, press의 command, text, color를 받는다. press는 element의 role과 label을 가진 `binder.Press`이고, optional element name은 비어 있지 않을 때 `binder.Name`이다. press의 method는 눌리는 element를 돌려주어, 호출하는 쪽이 그 shrink를 정하거나 menu의 기준으로 삼는다. look은 `ui.Text`의 builder chain이다: `wrap: none`은 `SingleLine`, `font`는 그 metric의 chrome 값, `size`는 shell의 chrome metric, `line`은 그 배수에서 size의 line box, token은 palette의 색이다. `weight`는 `FontWeight`, `scale`은 그 단계의 shell 글자 크기(`textCaption`, `textSmall`), `wrap: wrap`은 `Wrap`, `mono`는 font catalog의 `mono-system` stack, box는 글을 감싸고 padding, radius, background를 가진 `ui.Box`다. hover는 눌리는 element의 `Hovered` state이며, 색을 정하고 글에 밑줄을 긋는다. row는 호출하는 쪽의 size를 가진 `ui.Row`이고, 자기 이름의 element이며 그 이름을 label로, role group을 가지고, `children` 함수가 항목을 그린다. element name이 없는 row는 role과 label이 없는 context의 `ui.Row`이고, fixed row는 `Shrink(0)`을 가지며(`ui.Row`는 따로 정하지 않으면 1만큼 줄어든다), frame의 row는 길이를 `frameLength`로 읽는다. element name이 없는 글은 context의 `ui.Text`이다. space는 shell에서 아무것도 읽지 않으므로 method가 아닌 함수다.
 - **gpuikit.** `components_<family>.rs`의 component `<Name>`, 한 번 render하는 struct다. `new`는 binder와 element name, text, color, frame look을 받고, optional element name은 builder `named`, press는 builder `on_press`다. `Bound`가 role, text, 그리고 press가 있으면 press가 없는 동안의 disabled state와 함께 기록하는 `div`를 render한다. press는 div에 element name과 text로 만든 id와 click을 준다. look은 style chain이다: `wrap: none`은 `flex_none`과 `whitespace_nowrap`, `size`는 선언된 length, `line`은 frame look의 line, token은 그 palette의 색이다. `weight`는 `font_weight`, `scale`은 `text-<scale>-at-base`에서 frame look의 text, `wrap: wrap`은 호출 없음(div는 줄을 바꾼다), `mono`는 `mono-system`의 font stack, box는 글을 감싸고 radius와 fill을 가진 padding된 `div`다. hover는 div의 `hover` style이다. row는 page가 `part`나 `ParentElement`로 더하는 children을 가진다. element name이 없는 row와 글은 binder와 이름을 갖지 않고 `Bound` 없이 자기 `div`를 돌려주며, frame의 row는 chrome metric을 frame look의 `length`로 읽는데, 이것은 `step`처럼 frame 배율을 곱한다. 그리고 space는 div가 늘어나는(`flex_1`) unit struct다. GPUI는 접근성 tree를 `Bound`가 아니라 div에서 읽는다(`Div::a11y_role`은 element가 정한 role만 알린다, gpui-pre 0.3.15 `src/elements/div.rs:2007-2013`). gpui-base의 `Button`이 자기 div에 role과 label을 정하듯, element name과 role을 가진 part의 div는 `components.rs`의 `accessible`이다. 이것은 div에 `Bound`가 기록하는 role, 접근성 이름으로 그 text(row는 element name), 그리고 test의 접근성 조회를 위한 관측을 주고, `Bound`가 기록하는 사실도 거기에 적는다: pressed나 checked flag는 `toggled`의 `aria_toggled`, expanded flag는 `aria_expanded`, heading은 `aria_level`이다. spec이 주고 target이 물려받지 않는 chrome font는 `mono_font`가 `ui-mono-font`를 그리듯 그 metric의 선언된 stack에 대한 `stack_font`다. 모든 text와 button part는 보여 주는 글을 gpui-base의 `test_text`로 기록하고, `test-support` feature가 없는 build는 이것을 빼므로, test는 손으로 쓴 글을 읽듯 generated part의 글을 읽고 호출하는 쪽은 글을 붙이지 않는다. text snapshot은 글을 그리는 자리의 bounds를 가진다: `render`가 비공개 `drawn`으로 part를 그리고 part에 글을 기록하며, button of children은 대신 그 글의 text child에 기록한다. row의 text child가 그렇게 하는 것과 같다. 글을 숨기는 button(`textAs`)은 part에 기록한다.
 
+### 줄 상자 안의 글자 기준선
+
+| Region | Tauri/Wails y rows | mygo y rows | gpuikit y rows |
+|---|---:|---:|---:|
+| `titlebar-SOKSOK` | `25-50` / `25-50` | `24-49` | `24-49` |
+| `projtab-text` | `10-43` / `10-43` | `-` | `10-49` |
+| `projtab-add` | `14-55` / `14-55` | `38-40` | `-` |
+| `space-label` | `94-118` / `94-118` | `94-117` | `93-117` |
+| `space-add` | `100-116` / `100-116` | `100-116` | `99-115` |
+| `sbhead-badge` | `185-199` / `185-199` | `184-199` | `184-199` |
+| `sbhead-title` | `180-201` / `180-201` | `183-203` | `181-202` |
+| `sbhead-layout` | `-` / `-` | `-` | `-` |
+| `tree-root` | `236-258` / `236-258` | `236-260` | `236-260` |
+| `tree-git` | `284-308` / `284-308` | `284-308` | `284-308` |
+| `tree-soksak` | `325-347` / `325-347` | `325-347` | `325-347` |
+| `bookmarks-empty` | `1130-1151` / `1130-1151` | `1130-1151` | `1130-1151` |
+| `cardtab-handle` | `185-198` / `185-198` | `184-197` | `184-197` |
+| `cardtab-text` | `169-212` / `169-212` | `169-212` | `169-212` |
+| `cardtool-plus` | `182-201` / `182-201` | `181-200` | `181-200` |
+| `cardtool-split` | `180-203` / `180-203` | `179-202` | `179-202` |
+| `rhead` | `182-201` / `182-201` | `183-202` | `182-201` |
+| `noset-1` | `238-257` / `238-257` | `239-258` | `238-257` |
+| `noset-2` | `270-289` / `270-289` | `271-290` | `270-289` |
+| `term-prompt` | `-` / `-` | `-` | `-` |
+| `card-footer` | `-` / `-` | `-` | `-` |
+| `status-left` | `1488-1510` / `1488-1510` | `1488-1510` | `1487-1509` |
+| `status-right` | `1488-1509` / `1488-1509` | `1488-1509` | `1487-1508` |
+
+Rows are inclusive device-pixel ink bounds from `r10-ink.txt`; `-` means the crop contains no detected ink. Tauri and Wails agree in every populated row.
+
+모든 text writer는 CSS half-leading 규칙으로 baseline을 놓고, ascent와 descent는 해당 font의 metric에서 읽는다: 줄 상자 위에서 `(line − (ascent + descent)) / 2 + ascent`. 줄 상자 자체는 선언된 line height를 쓴다. 측정된 규칙은 CSS half-leading으로 고정 line height를 먼저 내린 다음 절대 baseline을 가장 가까운 device pixel로 한 번 snap하는 것이며, 정확히 절반인 경우 양의 무한대 방향으로 둔다. 대표 `core.statusbar.home` 글자가 알려진 font 기준이다: `.AppleSystemUIFontMonospaced` 11 px, line-height 1.45(15.95 px를 15 px로 내림), CoreText ascent 8.4702 px, descent 2.5298 px로 baseline offset은 10.4702 px다. 측정된 line-box 시작 y=741 px에서 절대 baseline은 1502.9404 device px이며 1503으로 snap된다. Capture는 잉크가 있는 모든 행에서 Tauri와 Wails가 일치함을 보이고 수정 전 mygo와 gpuikit의 차이를 표에 기록한다. 다만 각 행의 font metric과 line-box 시작점을 각각 수치로 증명하지는 않으므로, 대표 예시 외 행마다 식을 수치로 재구성했다고 주장하지 않는다. 현재 mygo CoreText adapter는 최근접이 아니라 `ceil`을 쓰고, GPUI는 y의 절반을 0 방향 tie로 양자화한다. ascent, descent, half-leading을 따로 반올림하지 않는다. 이 규칙은 개별 component가 아니라 모든 host의 모든 text part에 적용한다.
+
 생성된 block은 주석 줄 `generated:begin <name>`으로 시작해 `generated:end <name>` 줄로 끝나며, 주석 문법은 그 file의 것을 따른다. 그래서 block 밖의 글은 손으로 쓴 채 남는다. 새 component는 이 두 줄로 block의 자리를 한 번 표시하고, `node scripts/generate-components.mjs`가 모든 block을 쓴다. `make check-generated-copies`는 각 block을 지금 writer가 주는 것과 비교하고, 다른 block, 없는 block, spec의 component를 이름하지 않는 block에서 실패한다.
 
 plugin surface의 vocabulary에 더한 kind는 fixture `docs/spec/cases/ui-kinds/<kind>.json`을 가진다: 각 case는 part 하나와, host(page, mygo, gpuikit)마다 그 writer가 내는 조각, 또는 reader의 거부다. `node scripts/check-ui-kinds.mjs`는 한 process 안에서 모든 case를 writer에 대어 읽고, 빠진 조각, 빠진 host, 다른 거부를 실패로 낸다.

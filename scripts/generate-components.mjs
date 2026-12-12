@@ -18013,7 +18013,9 @@ export function rustSpecArg(component, name, type) {
   if (type === "impl Into<SharedString>") {
     // An item is the key of the row of the node, whatever its parameter is named, as the page reads it (F1987-27.68).
     if (name === "item" || specParam(component, rustCamel(name))?.kind === "item") return "n.item.clone()";
-    if (rustCamel(name) === ownElement(component)) return "n.expose.clone()";
+    if (rustCamel(name) === ownElement(component)) {
+      return specParam(component, rustCamel(name))?.optional === true ? "spec_own(n).unwrap_or_default()" : "n.expose.clone()";
+    }
     if (component.params.some((param) => param.name === rustCamel(name) && param.kind === "element")) return `spec_name(n, ${prop})`;
     // A text of the clock is the label that the host draws from its frame clock (F1987-6.98).
     if (specParam(component, rustCamel(name))?.clock === true) return "spec_clock(n, window, cx)";
@@ -18067,7 +18069,13 @@ export function rustSpecArg(component, name, type) {
 function rustSpecBuilder(component, method, name, type) {
   // A builder of an element (part, the count of a bell) takes a child that a spec node gives as its children, not as a prop.
   if (method === "part") return null;
-  if (method === "named") return { call: ".named(&binder, n.expose.clone())" };
+  if (method === "named") {
+    const element = ownElement(component);
+    const optionalName = specParam(component, element)?.optional === true;
+    return optionalName
+      ? { optional: "spec_own(n)", apply: "part.named(&binder, value)" }
+      : { call: ".named(&binder, n.expose.clone())" };
+  }
   if (method === "on_press") return { call: `.on_press(spec_press(&press, n, ${JSON.stringify(specEvent(component))}))` };
   // spec_choose returns the press of a value (spec_surface.rs), which on_choose takes.
   if (method === "on_choose") return { call: ".on_choose(spec_choose(&press, n))" };
@@ -18127,7 +18135,9 @@ function rustSpecCall(component) {
     if (builder === null) continue;
     if (builder.each !== undefined) each.push(builder.each);
     else if (builder.call !== undefined) calls.push(builder.call);
-    else optional.push(`let part = match ${builder.optional} { Some(value) => part.${method}(value), None => part };`);
+    else optional.push(builder.apply === undefined
+      ? `let part = match ${builder.optional} { Some(value) => part.${method}(value), None => part };`
+      : `let part = match ${builder.optional} { Some(value) => ${builder.apply}, None => part };`);
   }
   if (new RegExp(`^impl ParentElement for ${type} \\{`, "m").test(text)) calls.push(".children(children)");
   const created = `${path}::new(${args.join(", ")})`;
@@ -18264,6 +18274,38 @@ function pageSpecCall(component) {
   return call;
 }
 
+function specParts(components) {
+  return Object.fromEntries(components.flatMap((component) => {
+    const own = ownElement(component);
+    const parts = component.params.filter((param) => param.kind === "element" && param.name !== own).map((param) => specPropName(component, param.name));
+    if (component.parts.suggest !== undefined) parts.push("suggest");
+    return parts.length === 0 ? [] : [[specKindName(component), parts]];
+  }));
+}
+
+/** The part element suffixes that a spec node of each generated kind draws. */
+function specPartsLines(components, language) {
+  const parts = specParts(components);
+  if (language === "mygo") return [
+    "// generatedSpecParts gives the element suffixes that the generated drawer of each kind draws.",
+    "var generatedSpecParts = map[string][]string{",
+    ...Object.entries(parts).map(([kind, suffixes]) => `\t${JSON.stringify(kind)}: {${suffixes.map(JSON.stringify).join(", ")}},`),
+    "}", "",
+  ];
+  if (language === "gpuikit") return [
+    "/// generated_spec_parts gives the element suffixes that the generated drawer of each kind draws.",
+    "pub fn generated_spec_parts(kind: &str) -> &'static [&'static str] {", "    match kind {",
+    ...Object.entries(parts).map(([kind, suffixes]) => `        ${JSON.stringify(kind)} => &[${suffixes.map(JSON.stringify).join(", ")}],`),
+    "        _ => &[],", "    }", "}", "",
+  ];
+  return [
+    "/** The element suffixes that the generated drawer of each kind draws. */",
+    "export const generatedSpecParts = Object.freeze({",
+    ...Object.entries(parts).map(([kind, suffixes]) => `  ${JSON.stringify(kind)}: ${JSON.stringify(suffixes)},`),
+    "});", "",
+  ];
+}
+
 /** The text of spec-kinds.js: the import of each factory from the page file of its family and one drawer per component. */
 function pageSpecKinds(components) {
   const calls = components.map((component) => [component, pageSpecCall(component)]);
@@ -18307,7 +18349,7 @@ function pageSpecKinds(components) {
     " */",
     "export const generatedSpecKinds = () => ({");
   for (const [component, call] of calls) lines.push(`  ${JSON.stringify(specKindName(component))}: (doc, n, children, ctx) => ${call},`);
-  lines.push("});", ...provideLines, "");
+  lines.push("});", ...provideLines, "", ...specPartsLines(components, "page"));
   return lines.join("\n");
 }
 
@@ -18380,8 +18422,8 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
   for (const component of drawn) {
     goLines.push(`\tkinds[${JSON.stringify(specKindName(component))}] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {`, `\t\t${goSpecCall(component)}`, "\t}");
   }
-  goLines.push("\treturn kinds", "}", "",
-    "// generatedSpecProps is the props of each generated component that a spec node of its kind must hold or that name a theme token: a",
+  goLines.push("\treturn kinds", "}", "", ...specPartsLines(drawn, "mygo"),
+    "// generatedSpecProps is the props of each generated component by the surface spec.",
     "// param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
     "func generatedSpecProps() map[string][]SpecProp {", "\tprops := map[string][]SpecProp{}");
   for (const component of drawn) {
@@ -18413,6 +18455,9 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "\treturn false", "}", "");
   const rustLines = [`// ${SPEC_KIND_HEADER}`, "", "use std::{collections::BTreeMap, rc::Rc};", "", "use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Rgba, Window};", "",
     "use crate::binder::Binder;", "use crate::components::FrameLook;", "use crate::spec_surface::*;", "",
+    "/// spec_own is the element name of n, or None when it has no name.",
+    "fn spec_own(n: &SpecDrawn) -> Option<gpui_kit::SharedString> {",
+    "    (!n.expose.is_empty()).then(|| n.expose.clone().into())", "}", "",
     "/// generated_spec_kinds is the drawer of each generated component by its name: the kinds that a spec surface draws",
     "/// (docs/spec/spec-renderer.md), with the binder of the elements, the look of the frame and the press that runs an event of a node.",
     "#[rustfmt::skip]",
@@ -18429,7 +18474,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     const [window, cx] = call.includes("window, cx") ? ["window", "cx"] : ["_window", "_cx"];
     rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}SpecDrawer::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) });`);
   }
-  rustLines.push("    kinds", "}", "",
+  rustLines.push("    kinds", "}", "", ...specPartsLines(drawn, "gpuikit"),
     "/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:",
     "/// a param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
     "#[rustfmt::skip]",
