@@ -44,5 +44,5 @@ test("mygo draws debugTimelineRow aligned at its start", () => {
 test("gpuikit draws DebugTimelineRow with no hand row box", () => {
   const rust = read("packages/workbench-gpuikit/src/components_debug.rs");
   assert.match(rust, /pub struct DebugTimelineRow \{/);
-  assert.match(rust, /\) -> impl IntoElement \{\n    let color = if row\.context \{ style\.muted \} else \{ style\.fg \};\n    DebugTimelineRow::new\(style\.look\.unframed\(\)\)/);
+  assert.match(rust, /pub fn debug_timeline_row\([\s\S]*?\) -> impl IntoElement \{\n    DebugTimelineRow::new\(style\.look\.unframed\(\)\)/);
 });
