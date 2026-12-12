@@ -17,6 +17,7 @@
     "./log-policy.mjs": "./log-policy.mjs",
     "./view-calls.mjs": "./view-calls.mjs",
     "./design-rects.mjs": "./design-rects.mjs",
+    "./element-presence.mjs": "./element-presence.mjs",
     "./view-metrics.mjs": "./view-metrics.mjs",
     "./order-names.mjs": "./order-names.mjs",
     "./accessibility.mjs": "./accessibility.mjs",

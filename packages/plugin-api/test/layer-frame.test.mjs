@@ -61,15 +61,17 @@ const press = async (view, el) => {
 };
 const pointer = (view, el, type, init) => el.dispatchEvent(new view.window.MouseEvent(type, { bubbles: true, ...init }));
 
-test("the view bridge installs the layer head when core.layers lists its tab", { timeout: 5000 }, async () => {
+test("core registers layer head elements instead of asking the tab surface to register core names", { timeout: 5000 }, async () => {
   const { view } = await open({ install: false });
   void view.bridge;
   await view.settled();
-  const registered = view.calls.filter(({ command, params }) => command === "runtime.native.call" && params.name === "registered"
-    && params.payload.kind === "element").map(({ params }) => params.payload.name);
+  const registrations = view.calls.filter(({ command }) => command === "core.exposure.register")
+    .map(({ params }) => params);
   for (const name of ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide", "core.layer.off"]) {
-    assert.ok(registered.includes(name), `${name} was not registered by the bridge`);
+    assert.ok(registrations.some(({ kind, name: registered }) => kind === "element" && registered === name), `${name} was not registered through core`);
   }
+  assert.deepEqual(view.calls.filter(({ command, params }) => command === "runtime.native.call" && params.name === "registered"
+    && params.payload.kind === "element" && params.payload.name.startsWith("core.")), [], "the tab surface registered core elements");
   assert.ok(headOf(view), "the view bridge did not install the layer head");
   await view.close();
 });

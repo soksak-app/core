@@ -15,7 +15,7 @@ import { createPluginRuntime } from "./plugin-runtime.js";
 import { createEventBatcher } from "./log-batch.js";
 import { createSurfaceCompositionController } from "./surface-composition.js";
 import { applyTheme, createExpose } from "./index.js";
-import { observeSurfaceDocument, surfaceDocumentEntry } from "./surface-document.js";
+import { LAYER_FRAME_ELEMENTS, observeSurfaceDocument, surfaceDocumentEntry } from "./surface-document.js";
 import { focusedExposure } from "./focus.js";
 import { FRAMES_STYLE } from "./ui-frames-style.js";
 import { dialogFrameApply, frameSheetElement } from "./ui-frames.js";
@@ -798,7 +798,11 @@ export function createViewBridge({ handler, report }) {
     const view = window;
     const state = observeSurfaceDocument(view);
     const expose = coreExpose = createExpose({
-      register: exposure.register,
+      // Core registers the elements of the layer frame for this view: a surface does not register a core element of the layer frame
+      // itself, so the view asks core with the command core.exposure.register (docs/spec/exposure.md#surface-documents).
+      register: (kind, name, options) => (kind === "element" && LAYER_FRAME_ELEMENTS.includes(name)
+        ? calls.request("core.exposure.register", { kind, name })
+        : exposure.register(kind, name, options)),
       // Each reply of a core entry is held until the page took it, so a press of a frame control runs its command after the reply
       // of the element request that pressed it (modal-frame.js, layer-frame.js).
       reply: (id, payload) => {

@@ -964,6 +964,35 @@
       }
     },
     {
+      "name": "settingsPluginOperation",
+      "family": "settings",
+      "summary": "the wrapped operation caption of a plugin row in muted help size",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "anywhere",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row__operation"
+        }
+      }
+    },
+    {
       "name": "settingsPluginList",
       "family": "settings",
       "summary": "the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box",
@@ -1470,6 +1499,48 @@
       "targets": {
         "page": {
           "class": "set-confirm"
+        }
+      }
+    },
+    {
+      "name": "settingsSetRowsCard",
+      "family": "settings",
+      "summary": "a run of miscellaneous rows on the Sets page, clipped in the card color and rail border",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "rows",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "rows"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rail"
+        },
+        "radius": "r-sm-ratio",
+        "background": "card",
+        "clip": true,
+        "container": true,
+        "between": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set-rows"
         }
       }
     },

@@ -93,6 +93,8 @@ impl Host {
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             "workspace"
                 if argument["kind"] == "tabSession" && self.unreadable.load(Ordering::SeqCst) =>
             {
@@ -174,7 +176,7 @@ impl Host {
             .iter()
             .filter(|(name, _)| name == "log")
             .flat_map(|(_, argument)| {
-                argument["request"]["events"]
+                argument["events"]
                     .as_array()
                     .cloned()
                     .unwrap_or_default()
@@ -192,7 +194,7 @@ impl Host {
             .iter()
             .filter(|(name, _)| name == "log")
             .flat_map(|(_, argument)| {
-                argument["request"]["events"]
+                argument["events"]
                     .as_array()
                     .cloned()
                     .unwrap_or_default()

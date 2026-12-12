@@ -208,7 +208,7 @@ impl Host {
             // The event writer of the workbench delivers its batches through log, which the host answers with null; events_test
             // checks them, so the calls of the host leave them out and keep the policies that the window sends.
             if name == "log" && argument["action"] != "policy" {
-                let events = argument["request"]["events"].as_array().cloned();
+                let events = argument["events"].as_array().cloned();
                 host.recorded.lock().expect("the recorded errors").extend(
                     events
                         .unwrap_or_default()
@@ -302,7 +302,7 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update, of the plugin state, of the notification state, of the role status, of the tab
+    /// of the system, of the application update, of the plugin state, of the window controls, of the notification state, of the role status, of the tab
     /// state store and of the folders of the tab files and the theme placement that the shell makes when the window opens, the tellings of the diagnostic settings, the
     /// layout requests of the frames, which a shown error changes too because an error toast is an item of the top layer
     /// ([top layer](../../../docs/spec/native-surfaces.md#top-layer)) and which [placed](Self::placed) returns, and the checks of the
@@ -318,6 +318,7 @@ impl Host {
                     && name != "notificationState"
                     && name != "pluginsState"
                     && name != "sidecarsOutdated"
+                    && name != "windowControls"
                     && name != "notificationState"
                     && name != "setTheme"
                     && name != "log"
@@ -3911,7 +3912,8 @@ fn a_change_of_the_text_size_scales_the_chrome_of_the_window() {
 /// `appUpdateState` ([application update](../../../docs/spec/installation.md#application-update)), and the plugin state through
 /// `pluginsState` and the outdated sidecars through `sidecarsOutdated` for the plugin state
 /// ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)), and the role status through
-/// `workspace rolesStatus` ([role status](../../../docs/spec/agent-roles.md#role-status)), and the tab state store through `workspace
+/// `workspace rolesStatus` ([role status](../../../docs/spec/agent-roles.md#role-status)), the window controls through `windowControls`
+/// for `core.chrome` ([hosts](../../../docs/spec/hosts.md)), and the tab state store through `workspace
 /// tabState` and the folders of the tab files through `workspace tabFiles`, which the reconcile at load reads
 /// ([persistence](../../../docs/spec/projects.md#persistence)).
 #[test]
@@ -3936,6 +3938,7 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
             ("notificationState".to_string(), Value::Null),
             ("pluginsState".to_string(), Value::Null),
             ("sidecarsOutdated".to_string(), Value::Null),
+            ("windowControls".to_string(), Value::Null),
             ("workspace".to_string(), json!({"kind": "rolesStatus"})),
             ("workspace".to_string(), json!({"kind": "tabFiles"})),
             ("workspace".to_string(), json!({"kind": "tabState"})),
@@ -6189,4 +6192,61 @@ fn the_start_and_the_close_of_a_tab_remove_its_tab_state() {
         ],
         "the close of a1 removes its entry and the entry of its tab overlay"
     );
+}
+
+/// A tab view does not register an element of the layer head through `registered`: core registers it for the view with
+/// `core.exposure.register`, under the surface of the view, and refuses any other core element
+/// ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
+#[test]
+fn core_registers_the_layer_head_elements_of_a_tab_view() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.native.call",
+            json!({"name": "registered", "payload": {"kind": "element", "name": "core.layer.chip"}})
+        ),
+        Err("core element core.layer.chip must be registered by core".to_string())
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "core.exposure.register",
+            json!({"kind": "element", "name": "core.layer.chip"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "core.exposure.register",
+            json!({"kind": "element", "name": "core.card"})
+        ),
+        Err("invalid params for core.exposure.register".to_string())
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 1, "method": "status.get", "params": {"name": "core.surfaces"}}),
+    );
+    let (_, reply) = sent(&host).pop().expect("the reply of core.surfaces");
+    let a1 = reply["result"]
+        .as_array()
+        .expect("the surfaces")
+        .iter()
+        .find(|entry| entry["surface"] == "a1")
+        .cloned()
+        .expect("the surface a1");
+    assert_eq!(a1["exposes"], json!(["element core.layer.chip"]), "{reply}");
 }

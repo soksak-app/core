@@ -2,7 +2,7 @@
 // release that it pins: answerViewCall of this package receives the options that createTestHost builds, from in-memory parts that the
 // fixtures define, and the host events of the view reach the view through the subscriptions of createViewSubscriptions.
 // The module is not a page module: the page imports no part of it (PAGE_IMPORTS of index.js).
-import { checkProjectData, checkTabParams, declarationKey, declarationMap, EXPOSE_KINDS, modulePath, resolveContributions, sameJson } from "./index.js";
+import { checkProjectData, checkTabParams, declarationKey, declarationMap, EXPOSE_KINDS, LAYER_FRAME_ELEMENTS, modulePath, resolveContributions, sameJson } from "./index.js";
 import { coreExposure } from "./exposure-check.js";
 import { checkViewFocus, isOverlaySurface, pluginNativeGate } from "./view-answer.js";
 import { createViewSubscriptions } from "./view-events.js";
@@ -512,6 +512,14 @@ export function createTestHost(fixtures) {
     emitEvent: (level, event, fields) => { observed.events.push({ level, event, fields }); },
     runCore: (name, params, cids) => {
       observed.commands.push({ name, params, cids });
+      // Core registers an element of the layer frame for the view, as the workbench does (docs/spec/exposure.md#surface-documents).
+      if (name === "core.exposure.register" && at("commands", name) === undefined) {
+        if (params?.kind !== "element" || !LAYER_FRAME_ELEMENTS.includes(params?.name)) {
+          return track(Promise.reject(new Error(`core does not register ${params?.kind} ${params?.name} for a surface`)));
+        }
+        observed.document.push({ name: "exposureRegisterCore", payload: { kind: params.kind, name: params.name } });
+        return track(Promise.resolve(null));
+      }
       return route(`command.${name}`, at("commands", name), [params, cids]);
     },
     runOwned: (name, params, owner, cids, chosen, caller) => {

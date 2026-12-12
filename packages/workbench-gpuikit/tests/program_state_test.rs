@@ -115,7 +115,7 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                 "sidecarsRetain" => Ok(json!({"closed": 0})),
                 // The event writer of the workbench delivers its batches through log, which the host answers with null.
                 "log" => {
-                    let events = argument["request"]["events"]
+                    let events = argument["events"]
                         .as_array()
                         .cloned()
                         .unwrap_or_default();

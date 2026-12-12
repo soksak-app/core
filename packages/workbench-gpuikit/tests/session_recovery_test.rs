@@ -469,7 +469,7 @@ fn the_window_adopts_the_sessions_at_its_start_and_then_retains() {
     let calls: Calls = Arc::new(move |name, argument| {
         let mut host = shared.lock().expect("the host");
         if name == "log" {
-            let events = argument["request"]["events"].as_array().cloned();
+            let events = argument["events"].as_array().cloned();
             // default: a batch without events adds none.
             host.events.extend(events.unwrap_or_default());
             return Ok(Value::Null);

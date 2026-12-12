@@ -84,18 +84,26 @@ struct Window<'a> {
     shell: Entity<Shell>,
     published: Arc<Mutex<Vec<Value>>>,
     logged: Arc<Mutex<Vec<Value>>>,
+    forwards: Arc<Mutex<Vec<Value>>>,
     cx: &'a mut VisualTestContext,
 }
 
 /// open opens a window of 1200 by 800 whose shell shows the model of the tests and whose host answers the appearance dark, keeps
-/// each `projectActivity` call and each event of the batches of `log`, answers null to every other call, and draws a frame.
+/// each `projectActivity` call, each `exposureForward` call, which it answers with the result null, and each event of the batches of
+/// `log`, answers null to every other call, and draws a frame.
 fn open(app: &mut TestAppContext) -> Window<'_> {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let published = Arc::new(Mutex::new(Vec::new()));
     let logged = Arc::new(Mutex::new(Vec::new()));
+    let forwards = Arc::new(Mutex::new(Vec::new()));
     let (shell, cx) = app.add_window_view({
-        let (binder, published, logged) = (binder.clone(), published.clone(), logged.clone());
+        let (binder, published, logged, forwards) = (
+            binder.clone(),
+            published.clone(),
+            logged.clone(),
+            forwards.clone(),
+        );
         move |window, cx| {
             let calls = Arc::new(move |name: &str, argument: Value| match name {
                 _ if roles::is_read(name, &argument) => Ok(roles::status()),
@@ -109,8 +117,10 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                     published.lock().expect("the publications").push(argument);
                     Ok(Value::Null)
                 }
+                // The event writer of the workbench delivers its batches as `log {action: "batch", events}`
+                // ([writers](../../../docs/spec/logging.md#writers)).
                 "log" => {
-                    let events = argument["request"]["events"]
+                    let events = argument["events"]
                         .as_array()
                         .cloned()
                         .unwrap_or_default();
@@ -118,6 +128,11 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                     Ok(Value::Null)
                 }
                 "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+                // A view answers each status request that the window forwards to it.
+                "exposureForward" => {
+                    forwards.lock().expect("the forwards").push(argument);
+                    Ok(json!({"result": null}))
+                }
                 _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
             });
             Shell::new(binder, model(), calls, window, cx)
@@ -130,6 +145,7 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
         shell,
         published,
         logged,
+        forwards,
         cx,
     }
 }
@@ -155,6 +171,20 @@ impl Window<'_> {
     /// status delivers value, the value of the status status of the surface of tab.
     fn status(&mut self, tab: &str, status: &str, value: Value) {
         self.update(|shell, cx| shell.activity_status(tab, status, &value, cx));
+    }
+
+    /// native sends the view call `runtime.native.call` of the host call name with payload from the view of the surface of tab, a
+    /// tab of termprobe, as the view of a tab sends it ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    fn native(&mut self, tab: &str, id: u64, name: &str, payload: Value) {
+        let call = json!({"surface": tab, "plugin": "termprobe", "generation": 1, "id": id,
+            "command": "runtime.native.call", "params": {"name": name, "payload": payload}});
+        self.update(|shell, cx| shell.view_call(&call, cx));
+        redraw(self.cx);
+    }
+
+    /// forwarded takes the arguments of the `exposureForward` calls that the host received since the last take.
+    fn forwarded(&self) -> Vec<Value> {
+        std::mem::take(&mut *self.forwards.lock().expect("the forwards"))
     }
 
     /// late returns the fields of each event `workbench.status.late` that the host received through `log`.
@@ -491,4 +521,54 @@ fn a_group_with_a_running_tab_shows_the_icon_in_its_header(app: &mut TestAppCont
     window.status("t1", "termprobe.activity", Value::Null);
     window.record(json!({"revision": 2, "projects": {}}));
     assert_eq!(window.icons("core.activity.group"), 0);
+}
+
+/// The window follows each status that declares activity on the surface of each tab of its projects: when the view of a tab
+/// registers such a status, the window forwards `status.watch` of it to that view, and each value that the view sends is the value
+/// of the status on the tab, which the window reports in `core.activity`, publishes and draws before the tab, the space tab and the
+/// project tab ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab), [drawing](../../../docs/spec/activity.md#drawing)).
+#[gpui_kit::test]
+fn the_window_follows_the_activity_status_that_the_surface_of_a_tab_registers(
+    app: &mut TestAppContext,
+) {
+    let mut window = open(app);
+    window.forwarded();
+    window.native(
+        "t1",
+        1,
+        "registered",
+        json!({"kind": "status", "name": "termprobe.activity"}),
+    );
+    assert_eq!(
+        window.forwarded(),
+        [json!({"surface": "t1", "method": "status.watch",
+            "params": {"name": "termprobe.activity", "surface": "t1"}})],
+        "the window watches the registered activity status on the surface of the tab"
+    );
+    window.native(
+        "t1",
+        2,
+        "changed",
+        json!({"name": "termprobe.activity", "value": "idle", "version": 1}),
+    );
+    assert_eq!(window.failures(), Vec::<(String, String)>::new());
+    assert_eq!(
+        window.activity(),
+        json!({"projects": {}, "tabs": {"t1": "idle"}})
+    );
+    let spaces = json!({"s1": {"activity": "idle", "cards": {"a": "idle"}, "groups": {"g": "idle"}}});
+    assert_eq!(
+        window.published(),
+        [json!({"id": "p", "spaces": spaces})]
+    );
+    window.record(json!({"revision": 1, "projects": {
+        "p": {"activity": "idle", "spaces": spaces},
+    }}));
+    for name in [
+        "core.activity.project",
+        "core.activity.space",
+        "core.activity.tab",
+    ] {
+        assert_eq!(window.icons(name), 1, "the window draws one {name}");
+    }
 }

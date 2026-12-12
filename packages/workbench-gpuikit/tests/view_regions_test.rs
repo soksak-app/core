@@ -87,6 +87,8 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext, Rec
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             "viewSourceOrigins" => Ok(json!({"views": {"a1": 2}})),
             "documentSubscribe" => Ok(json!({"handle": 4})),
             "documentGo" => Ok(json!(true)),
@@ -166,7 +168,7 @@ fn error_records(shell: &Entity<Shell>, cx: &mut VisualTestContext, record: &Rec
     let mut records: Vec<Value> = calls(record, "log")
         .into_iter()
         .flat_map(|argument| {
-            argument["request"]["events"]
+            argument["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()

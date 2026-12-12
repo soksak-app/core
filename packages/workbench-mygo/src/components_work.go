@@ -74,6 +74,17 @@ func (s *Shell) workEmptyState(c *ui.Context, children func()) ui.Element {
 
 // generated:end workEmptyState
 
+// generated:begin workEmptyLine by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// workEmptyLine draws the line of the empty state of an empty card: a paragraph across the body that keeps its height, centered, u-6 in
+// from both sides, at the size setting in the muted color, its line line-height, with the margin of one line under it, showing text in the
+// color muted. It is no element.
+func (s *Shell) workEmptyLine(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(0, s.step("u-6"), 0, s.step("u-6")).Margin(0, 0, s.textBody(), 0).FillWidth().Shrink(0).TextAlign(ui.Center).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end workEmptyLine
+
 // drawEmptyState draws the empty state in the body of the empty card id (docs/spec/example-model.md#empty-card): the line above the button
 // that adds a tab, in the look of the placeholder. The column stacks its children from the bottom and wraps, and the button comes first, so the line
 // stands above the button while both fit and a body too low for both wraps the line into a second column outside the body, which clips it,
@@ -91,8 +102,7 @@ func (s *Shell) drawEmptyState(c *ui.Context, id string) {
 			button := s.cardButton(c, "core.card.empty-add", "core.card.empty-add", state.Action, id, title, "", cardParam{Card: id}, !state.Enabled, false, false).Shrink(0)
 			s.anchored("core.card.empty-add/"+id, button)
 		})
-		ui.Text(c, state.Line).FillWidth().Shrink(0).PaddingX(s.metrics.space3).TextAlign(ui.Center).LineHeight(s.metrics.lineHeight).
-			Margin(0, 0, s.textBody(), 0).FontSize(s.textBody()).TextColor(s.palette.Muted)
+		s.workEmptyLine(c, state.Line)
 	}).Fill()
 }
 
@@ -107,11 +117,21 @@ func (s *Shell) workPlaceholder(c *ui.Context, children func()) ui.Element {
 
 // generated:end workPlaceholder
 
+// generated:begin workPlaceholderLine by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// workPlaceholderLine draws the reason line of the placeholder of a tab whose plugin is not loaded: a paragraph at the size setting in the
+// muted color, its line line-height, with the margin of one line under it, showing text in the color muted. It is no element.
+func (s *Shell) workPlaceholderLine(c *ui.Context, text string) {
+	ui.Text(c, text).Margin(0, 0, s.textBody(), 0).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end workPlaceholderLine
+
 // drawPlaceholder draws the placeholder of a tab whose plugin is not loaded: the line of its reason, and under it the action button
 // when there is one (button is nil without an action). The line is a paragraph with the margin of one line under it, as the page has.
 func (s *Shell) drawPlaceholder(c *ui.Context, line string, button func()) {
 	s.workPlaceholder(c, func() {
-		ui.Text(c, line).Margin(0, 0, s.textBody(), 0).LineHeight(s.metrics.lineHeight).FontSize(s.textBody()).TextColor(s.palette.Muted)
+		s.workPlaceholderLine(c, line)
 		if button != nil {
 			button()
 		}

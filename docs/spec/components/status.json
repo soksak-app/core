@@ -535,6 +535,46 @@
       }
     },
     {
+      "name": "workPlaceholderLine",
+      "family": "status",
+      "summary": "the reason line of the placeholder of a tab whose plugin is not loaded: a paragraph at the size setting in the muted color, its line line-height, with the margin of one line under it",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size",
+        "line": "line-height",
+        "margin": [
+          "u-0",
+          "u-0",
+          "size",
+          "u-0"
+        ],
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "files": {
+        "page": "components-card.js",
+        "mygo": "components_work.go",
+        "gpuikit": "components_work.rs"
+      },
+      "targets": {
+        "page": {
+          "class": "work-placeholder__line"
+        }
+      }
+    },
+    {
       "name": "workEmptyState",
       "family": "status",
       "summary": "the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low",
@@ -570,6 +610,53 @@
       "targets": {
         "page": {
           "class": "work-empty"
+        }
+      }
+    },
+    {
+      "name": "workEmptyLine",
+      "family": "status",
+      "summary": "the line of the empty state of an empty card: a paragraph across the body that keeps its height, centered, u-6 in from both sides, at the size setting in the muted color, its line line-height, with the margin of one line under it",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size",
+        "line": "line-height",
+        "margin": [
+          "u-0",
+          "u-0",
+          "size",
+          "u-0"
+        ],
+        "padding": [
+          "u-0",
+          "u-6"
+        ],
+        "width": "fill",
+        "fixed": true,
+        "textAlign": "center",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "files": {
+        "page": "components-card.js",
+        "mygo": "components_work.go",
+        "gpuikit": "components_work.rs"
+      },
+      "targets": {
+        "page": {
+          "class": "work-empty__line"
         }
       }
     }

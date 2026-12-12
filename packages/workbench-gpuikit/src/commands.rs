@@ -138,6 +138,7 @@ named! {
         TabRole = "core.tab.role",
         TabRoleConfirm = "core.tab.role.confirm",
         TabRead = "core.tab.read",
+        ExposureRegister = "core.exposure.register",
     }
 }
 

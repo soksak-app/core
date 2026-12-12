@@ -494,6 +494,45 @@ pub const KINDS: [(&str, &str); 3] = [
     ("element", "element"),
 ];
 
+/// LAYER_FRAME_ELEMENTS are the elements of the layer head, which core registers for the view that draws them with
+/// `core.exposure.register`; a surface does not register them itself through `registered`
+/// ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
+pub const LAYER_FRAME_ELEMENTS: [&str; 7] = [
+    "core.layer.chip",
+    "core.layer.move",
+    "core.layer.resize",
+    "core.layer.home",
+    "core.tab.overlay",
+    "core.layer.hide",
+    "core.layer.off",
+];
+
+/// core_registration reads the params `{kind, name}` of the core command `core.exposure.register` of call, a view whose surface has
+/// the kind kind_of_surface, and returns the registration that core records for that view: only an element of the layer frame, and
+/// not for a service, which presents nothing ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
+pub fn core_registration(call: &Call, kind_of_surface: SurfaceKind) -> Result<Registration, String> {
+    let (Some(kind), Some(entry)) = (call.params["kind"].as_str(), call.params["name"].as_str()) else {
+        return Err(format!(
+            "core.exposure.register requires {{kind, name}} as texts, not {}",
+            call.params
+        ));
+    };
+    if kind != "element" || !LAYER_FRAME_ELEMENTS.contains(&entry) {
+        return Err(format!("core does not register {kind} {entry} for a surface"));
+    }
+    if kind_of_surface == SurfaceKind::Service {
+        return Err(format!(
+            "core.exposure.register element {entry} is not served to a service"
+        ));
+    }
+    Ok(Registration {
+        surface: call.surface.clone(),
+        generation: call.generation,
+        kind: kind.to_string(),
+        name: entry.to_string(),
+    })
+}
+
 /// DOCUMENT_COMMANDS are the core document commands that a view registers through `registered`
 /// ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
 pub const DOCUMENT_COMMANDS: [&str; 2] = ["core.surface.hit", "core.surface.clock"];
@@ -705,6 +744,10 @@ pub fn registration(
         return Err(format!(
             "view call registered: command {entry} is registered through runtime.command.register"
         ));
+    }
+    // The elements of the layer frame of a view are registered by core, through core.exposure.register.
+    if kind == "element" && LAYER_FRAME_ELEMENTS.contains(&entry) {
+        return Err(format!("core element {entry} must be registered by core"));
     }
     if !declares(declarations, declared, entry) {
         return Err(format!(
