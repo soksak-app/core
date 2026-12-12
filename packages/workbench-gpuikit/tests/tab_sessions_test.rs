@@ -93,6 +93,8 @@ impl Host {
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             "workspace"
                 if argument["kind"] == "tabSession" && self.unreadable.load(Ordering::SeqCst) =>
             {

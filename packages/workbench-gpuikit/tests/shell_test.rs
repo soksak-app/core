@@ -302,7 +302,7 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update, of the plugin state, of the notification state, of the role status, of the tab
+    /// of the system, of the application update, of the plugin state, of the window controls, of the notification state, of the role status, of the tab
     /// state store and of the folders of the tab files and the theme placement that the shell makes when the window opens, the tellings of the diagnostic settings, the
     /// layout requests of the frames, which a shown error changes too because an error toast is an item of the top layer
     /// ([top layer](../../../docs/spec/native-surfaces.md#top-layer)) and which [placed](Self::placed) returns, and the checks of the
@@ -318,6 +318,7 @@ impl Host {
                     && name != "notificationState"
                     && name != "pluginsState"
                     && name != "sidecarsOutdated"
+                    && name != "windowControls"
                     && name != "notificationState"
                     && name != "setTheme"
                     && name != "log"
@@ -3911,7 +3912,8 @@ fn a_change_of_the_text_size_scales_the_chrome_of_the_window() {
 /// `appUpdateState` ([application update](../../../docs/spec/installation.md#application-update)), and the plugin state through
 /// `pluginsState` and the outdated sidecars through `sidecarsOutdated` for the plugin state
 /// ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)), and the role status through
-/// `workspace rolesStatus` ([role status](../../../docs/spec/agent-roles.md#role-status)), and the tab state store through `workspace
+/// `workspace rolesStatus` ([role status](../../../docs/spec/agent-roles.md#role-status)), the window controls through `windowControls`
+/// for `core.chrome` ([hosts](../../../docs/spec/hosts.md)), and the tab state store through `workspace
 /// tabState` and the folders of the tab files through `workspace tabFiles`, which the reconcile at load reads
 /// ([persistence](../../../docs/spec/projects.md#persistence)).
 #[test]
@@ -3936,6 +3938,7 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
             ("notificationState".to_string(), Value::Null),
             ("pluginsState".to_string(), Value::Null),
             ("sidecarsOutdated".to_string(), Value::Null),
+            ("windowControls".to_string(), Value::Null),
             ("workspace".to_string(), json!({"kind": "rolesStatus"})),
             ("workspace".to_string(), json!({"kind": "tabFiles"})),
             ("workspace".to_string(), json!({"kind": "tabState"})),
