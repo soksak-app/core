@@ -102,6 +102,7 @@ fn the_work_status_bar_is_the_bar_of_its_spec(app: &mut TestAppContext) {
                 theme: "midnight".into(),
                 mode: "dark".into(),
                 settings_key: shortcut_hint("core.settings.open").into(),
+                layers: Vec::new(),
             };
             let commands = commands.clone();
             let press = move |command: &str| -> Press {

@@ -74,7 +74,7 @@ function layerBar() {
   globalThis.document = document;
   const root = document.getElementById("bar");
   const bound = [];
-  const bind = (element, command, params) => bound.push([element.dataset.key ?? element.dataset.expose, command, params]);
+  const bind = (element, command, params) => { bound.push([element.dataset.key ?? element.dataset.expose, command, params]); };
   const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "" }), bind });
   bar.draw(true);
   return { root, bound, icons: createLayerStatusIcons(root, bind) };
@@ -101,4 +101,18 @@ test("the status bar keeps its layer buttons while no layer changes", () => {
   const first = root.querySelector('[data-expose="core.statusbar.layer"]');
   icons.draw(layers.map((layer) => ({ ...layer })));
   assert.equal(root.querySelector('[data-expose="core.statusbar.layer"]'), first, "the bar drew a layer button again without a change");
+});
+
+test("pressing a status layer button binds show when hidden and hide when shown", () => {
+  const { root, bound, icons } = layerBar();
+  icons.draw([
+    { tab: "hidden-tab", plugin: "alpha", title: "Hidden", icon: "", activity: "idle", shown: false },
+    { tab: "shown-tab", plugin: "beta", title: "Shown", icon: "", activity: "running", shown: true },
+  ]);
+  const buttons = [...root.querySelectorAll('[data-expose="core.statusbar.layer"]')];
+  assert.deepEqual(buttons.map((button) => button.getAttribute("aria-pressed")), ["false", "true"]);
+  assert.deepEqual(bound.slice(-2), [
+    ["hidden-tab", "core.layer.show", { tab: "hidden-tab" }],
+    ["shown-tab", "core.layer.hide", { tab: "shown-tab" }],
+  ]);
 });
