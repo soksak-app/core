@@ -473,6 +473,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2167",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/layers.rs", symbol: ".and_then(|layout| layout.get_mut(\"layers\"))" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/layers_test.rs", id: "opening_a_project_without_loose_layers_stores_no_member_layers" },
+    ],
+    expected: "A window that opens a project whose spaces store no layers without a home closes its layers without writing the member layers, so the stored layout keeps no null member and checkStoredLayers accepts it.",
+    levels: ["unit"],
+  },
+  {
     id: "F2166",
     implementation: [
       { file: "packages/window-check/element-presence.mjs", symbol: "export const SIZE_TOLERANCE = 1;" },

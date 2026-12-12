@@ -767,3 +767,28 @@ fn a_press_on_a_layer_below_another_gives_it_the_next_raise(app: &mut TestAppCon
         "core.layers does not keep the order of the places"
     );
 }
+
+/// A window that opens a project whose spaces store no layers without a home closes its layers and writes no member `layers`: a
+/// read of a member that may be absent never stores it, and the stored layout stays valid (checkStoredLayers refuses a null).
+#[test]
+fn opening_a_project_without_loose_layers_stores_no_member_layers() {
+    let mut model = model();
+    model.open.clear();
+    model.shown = None;
+    let opened = soksak_workbench_gpuikit::projects::Opened {
+        kept: None,
+        local: true,
+        released: None,
+        at: 1.0,
+        stamped: Ok(()),
+    };
+    model.take_opened("p", opened).expect("the project p opens");
+    let layout = &model.projects[0].record["spaces"][0]["layout"];
+    assert_eq!(layout.get("layers"), None, "the stored layout {layout}");
+    let plugins: Vec<soksak_workbench_gpuikit::layout::stored::LoadedPlugin> = ["board", "plain"]
+        .iter()
+        .map(|id| soksak_workbench_gpuikit::layout::stored::LoadedPlugin { id: id.to_string(), surface: true })
+        .collect();
+    soksak_workbench_gpuikit::layout::stored::check_stored_layout(layout, &plugins)
+        .expect("the stored layout is valid");
+}
