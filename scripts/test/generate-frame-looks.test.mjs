@@ -110,3 +110,16 @@ test("a view frame of no body lengths writes only the dim of its root and its ho
   assert.throws(() => read(viewFrame({ order: "top", dim: "scrim-alpha", card: { fill: "bg", border: "edge", corners: ["u-0", "u-0", "u-0", "u-0"] } })),
     /a view frame of no body has no card/);
 });
+
+// The theme of a view is the scheme and the theme tokens that the host sends, which a view sets on the root of its document because it
+// does not inherit the stylesheet of the main page (F1987-71.47). A part of the kind theme writes the Apply that sets them, so no hand code of
+// the kit sets a style of the root; it has no rule and no native writer, and it is of the family frames.
+test("a theme part writes the Apply that sets the scheme and the theme tokens on a root", () => {
+  const theme = { name: "probeTheme", family: "frames", summary: "the theme of a probe view", element: null, role: null, params: [],
+    parts: { kind: "theme" }, look: {}, states: [], behaviors: [], targets: { page: { class: "sok-probe-theme" } } };
+  const js = write("page", "js")(read(theme));
+  assert.match(js, /export function probeThemeApply\(root, \{ scheme, tokens \}\) \{\n {2}root\.style\.colorScheme = scheme;\n {2}for \(const \[token, value\] of Object\.entries\(tokens\)\) root\.style\.setProperty\(token, value\);\n {2}return root;\n\}/);
+  assert.equal(write("page", "css")(read(theme)), "");
+  assert.throws(() => read({ ...theme, family: "menu" }), /a theme part is of the family frames/);
+  assert.throws(() => read({ ...theme, look: { fill: "bg" } }), /a theme part has no look/);
+});
