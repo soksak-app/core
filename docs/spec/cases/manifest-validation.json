@@ -21698,7 +21698,7 @@
         "mark": "P",
         "icon": "<svg></svg>",
         "ui": {
-          "vocabulary": 1.0,
+          "vocabulary": 1,
           "surfaces": {
             "room": {
               "spec": "ui/room.json"
@@ -22691,6 +22691,1590 @@
         "ui/components.json",
         "service.html"
       ]
+    },
+    {
+      "id": "accounts.providers.accepted",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "haiku",
+                  "model": "claude-haiku-4.5"
+                }
+              ]
+            },
+            {
+              "id": "mesh-codex",
+              "label": "Mesh Codex",
+              "interface": "codex",
+              "base": "https://ai-mesh.24x365.online"
+            }
+          ]
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ]
+    },
+    {
+      "id": "accounts.providers.members",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "haiku",
+                  "model": "claude-haiku-4.5"
+                }
+              ]
+            }
+          ],
+          "extra": 1
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts must be {kinds, programs}"
+    },
+    {
+      "id": "accounts.providers.form",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": {
+            "id": "mesh-claude"
+          }
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts providers must be a list of {id, label, interface, base, models?}"
+    },
+    {
+      "id": "accounts.providers.id",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "Mesh-Claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "haiku",
+                  "model": "claude-haiku-4.5"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider Mesh-Claude is not of the form [a-z][a-z0-9-]*"
+    },
+    {
+      "id": "accounts.providers.repeats",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "haiku",
+                  "model": "claude-haiku-4.5"
+                }
+              ]
+            },
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Codex",
+              "interface": "codex",
+              "base": "https://ai-mesh.24x365.online"
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-claude repeats or names a kind"
+    },
+    {
+      "id": "accounts.providers.names-kind",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "haiku",
+                  "model": "claude-haiku-4.5"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider claude repeats or names a kind"
+    },
+    {
+      "id": "accounts.providers.label",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "haiku",
+                  "model": "claude-haiku-4.5"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-claude label must be the label of a kind"
+    },
+    {
+      "id": "accounts.providers.interface",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Claude",
+              "interface": "unknown",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "haiku",
+                  "model": "claude-haiku-4.5"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-claude interface unknown is not a declared kind"
+    },
+    {
+      "id": "accounts.providers.base",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "http://gateway/",
+              "models": [
+                {
+                  "alias": "haiku",
+                  "model": "claude-haiku-4.5"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-claude base must be an http or https address without a trailing slash"
+    },
+    {
+      "id": "accounts.providers.models.form",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": {}
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-claude models must be a list of {alias, model}"
+    },
+    {
+      "id": "accounts.providers.models.alias-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "",
+                  "model": "m"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-claude models row 1: 별칭을 입력한다."
+    },
+    {
+      "id": "accounts.providers.models.alias-repeats",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "haiku",
+                  "model": "m"
+                },
+                {
+                  "alias": "haiku",
+                  "model": "n"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-claude models row 2: 이미 있는 별칭이다."
+    },
+    {
+      "id": "accounts.providers.models.claude-alias",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-claude",
+              "label": "Mesh Claude",
+              "interface": "claude",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "codex",
+                  "model": "m"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-claude models row 1: opus, sonnet, haiku, fast 중 하나다."
+    },
+    {
+      "id": "accounts.providers.models.alias-whitespace",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-codex",
+              "label": "Mesh Codex",
+              "interface": "codex",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "my alias",
+                  "model": "m"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-codex models row 1: 별칭에 공백을 쓸 수 없다."
+    },
+    {
+      "id": "accounts.providers.models.model-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-codex",
+              "label": "Mesh Codex",
+              "interface": "codex",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "default",
+                  "model": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-codex models row 1: 모델을 입력한다."
+    },
+    {
+      "id": "accounts.providers.models.model-whitespace",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "Claude"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          },
+          "providers": [
+            {
+              "id": "mesh-codex",
+              "label": "Mesh Codex",
+              "interface": "codex",
+              "base": "https://ai-mesh.24x365.online",
+              "models": [
+                {
+                  "alias": "default",
+                  "model": "my model"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ],
+      "error": "plugin probe: accounts provider mesh-codex models row 1: 모델을 입력한다."
     }
   ]
 }

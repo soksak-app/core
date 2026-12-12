@@ -798,6 +798,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsAccountKindBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsAccountKindBox(c, children)
 	}
+	kinds["settingsAccountKey"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountKey(c, children)
+	}
+	kinds["settingsAccountModels"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountModels(c, children)
+	}
+	kinds["settingsAccountModel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountModel(c, n.Expose, n.Item, specText(n, "label"), children)
+	}
 	kinds["settingsSetNew"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetNew(c, children)
 	}
@@ -1267,6 +1276,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsAccount"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsAccountName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsAccountKind"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsAccountModel"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsPluginNeedName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsThemeSwatch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsThemePreview"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}, {Name: "edge", Kind: "color", Required: true}}

@@ -59,6 +59,29 @@ func TestTheTranscriptWritesASecretValueAsTheSecretMark(t *testing.T) {
 	}
 }
 
+// The key of an account of a custom provider is a secret value: accountKeySet carries it and accountKeyGet answers it
+// (docs/spec/native-surfaces.md#account-runs).
+func TestTheTranscriptWritesTheAccountKeyAsTheSecretMark(t *testing.T) {
+	var lines []string
+	var sent []func()
+	transcript := NewTranscript(func(line string, done func()) {
+		lines = append(lines, line)
+		sent = append(sent, done)
+	})
+	transcript.Set(true)
+	transcript.Record("accountKeySet", map[string]string{"plugin": "agents", "id": "mesh", "value": "fake-key-0000"}, nil, nil)
+	transcript.Record("accountKeyGet", map[string]string{"plugin": "agents", "id": "mesh"}, map[string]any{"found": true, "value": "fake-key-0000"}, nil)
+	sent[0]()
+	sent[1]()
+	want := []string{
+		`host accountKeySet {"id":"mesh","plugin":"agents","value":"<secret>"} -> null`,
+		`host accountKeyGet {"id":"mesh","plugin":"agents"} -> {"found":true,"value":"<secret>"}`,
+	}
+	if !slices.Equal(lines, want) {
+		t.Fatalf("the transcript sent %q, want %q", lines, want)
+	}
+}
+
 // The env member of the open body of an owned session is a secret value, so a sidecar request line writes it as the secret mark
 // (docs/spec/persistent-services.md#owned-session-messages).
 func TestTheTranscriptWritesTheEnvOfAnOwnedSessionOpenAsTheSecretMark(t *testing.T) {

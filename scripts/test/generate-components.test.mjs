@@ -18,10 +18,7 @@ const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
 
 test("the generated blocks of every workbench are what the components spec gives", () => {
-  assert.deepEqual(componentFindings(), [
-    "packages/workbench-mygo/src/components_bars.go: the generated block statusBar differs from docs/spec/components/status.json; node scripts/generate-components.mjs writes it",
-    "packages/workbench-gpuikit/src/components_bars.rs: the generated block statusBar differs from docs/spec/components/status.json; node scripts/generate-components.mjs writes it",
-  ]);
+  assert.deepEqual(componentFindings(), []);
 });
 
 // The spec is one file for each family, so the workers of two families write two files (F1987).
