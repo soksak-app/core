@@ -29,8 +29,8 @@ test("the page draws the bar and the choice row from the spec", () => {
   assert.match(css, /generated:begin debugBar[^\n]*\n\.dbg-card__bar\{[^}]*position:sticky;top:0;z-index:1;min-height:var\(--dbg-row-h\)/);
   assert.match(css, /generated:begin debugChoiceRow[^\n]*\n\.dbg-card__choice\{/);
   const js = read("packages/workbench/components-debug.js");
-  assert.match(js, /debugBarElement\(bar\)/);
-  assert.match(js, /debugChoiceRowElement\(el\.querySelector\("\.dbg-card__choice"\)\)/);
+  assert.match(js, /debugBarApply\(bar\)/);
+  assert.match(js, /debugChoiceRowApply\(el\.querySelector\("\.dbg-card__choice"\)\)/);
 });
 
 test("mygo draws debugBar and debugChoiceRow", () => {
