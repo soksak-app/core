@@ -1158,36 +1158,41 @@ fn a_card_tab_shows_its_whole_name_and_its_close_mark_shows_its_action_as_toolti
     );
 }
 
-/// The active tab of the focused card draws its border in the focus color, and a tab behind or a tab of a card without the focus
-/// draws none, as the page draws `.card[data-focused=true] .tab[data-active=true]`; each tab reports for its key whether it draws
-/// the border in `ring` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+/// Only the card shows the focus: a tab takes no focus of its card and draws no border in the focus color, and every active tab
+/// draws the design `.tab.on` of Main.dc.html, a border of the theme width in rule inside the tab on bg; a tab reports no `ring`
+/// ([card tabs](../../../docs/spec/example-model.md#card-tabs), F2177-1, which supersedes F1798-405).
 #[gpui_kit::test]
-fn the_active_tab_of_the_focused_card_draws_the_focus_border(app: &mut TestAppContext) {
-    let (binder, _, _) = draw_page(app, (0, 900.), move |binder, _| {
-        [
-            ("t1", true, true),
-            ("t2", false, true),
-            ("t3", true, false),
-            ("t4", false, false),
-        ]
-        .map(|(key, on, focused)| {
-            CardTab::new(binder, key, key, look())
-                .on(on)
-                .focused(focused)
-                .into_any_element()
-        })
-        .into()
+fn the_active_tab_of_the_focused_card_draws_no_focus_border(app: &mut TestAppContext) {
+    let (binder, _, cx) = draw_page(app, (0, 900.), move |binder, _| {
+        [("t1", true), ("t2", false)]
+            .map(|(key, on)| {
+                CardTab::new(binder, key, key, look())
+                    .on(on)
+                    .into_any_element()
+            })
+            .into()
     });
-    let rings = ["t1", "t2", "t3", "t4"].map(|key| {
-        binder
+    for key in ["t1", "t2"] {
+        let ring = binder
             .reported("core.card.tab", key)
-            .unwrap_or_else(|| panic!("the tab {key} reports its border"))["ring"]
-            .clone()
-    });
-    assert_eq!(
-        rings,
-        [json!(true), json!(false), json!(false), json!(false)],
-        "only the active tab of the focused card draws the focus border"
+            .and_then(|report| report.get("ring").cloned());
+        assert_eq!(ring, None, "the tab {key} reports a focus border");
+    }
+    let p = look().palette;
+    let quads = cx.update(|window, _| window.painted_quads());
+    let (focus, rule, bg): (Hsla, Hsla, Hsla) = (p.focus.into(), p.rule.into(), p.bg.into());
+    assert!(
+        !quads.iter().any(|quad| quad.border_color == focus && quad.border_widths.left.0 > 0.),
+        "a tab draws a border in the focus color"
+    );
+    let ruled: Vec<_> = quads
+        .iter()
+        .filter(|quad| quad.border_color == rule && quad.border_widths.left.0 > 0.)
+        .collect();
+    assert_eq!(ruled.len(), 1, "the one active tab draws no border in rule: {ruled:?}");
+    assert!(
+        quads.iter().any(|quad| quad.background.as_solid() == Some(bg) && quad.bounds == ruled[0].bounds),
+        "the active tab draws no fill bg under its rule border"
     );
 }
 
