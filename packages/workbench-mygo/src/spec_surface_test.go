@@ -774,11 +774,11 @@ func (r *declaredSpecRoute) specInvalidName(name string) bool {
 	if r.names[name] { return false }
 	for prefix := range r.names {
 		if strings.HasPrefix(name, prefix+".") {
-		if !r.invalid[name] {
-			r.invalid[name] = true
-			r.reported = append(r.reported, name)
-		}
-		return true
+			if !r.invalid[name] {
+				r.invalid[name] = true
+				r.reported = append(r.reported, name)
+			}
+			return true
 		}
 	}
 	return false
