@@ -261,10 +261,11 @@ impl Model {
     }
 }
 
-/// spec_root returns the root of the drawn tree nodes of a spec surface in its seat: the nodes of the tree stand in the room of the seat
-/// as in a box that fills it ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
-pub fn spec_root(nodes: Vec<gpui_kit::AnyElement>, _look: crate::components::FrameLook) -> impl IntoElement {
-    crate::components::fill(nodes)
+/// spec_root returns the root of the drawn tree nodes of a spec surface in its seat: the generated component cardSpecSurface, a column
+/// that fills the seat, so a Column of fill in the tree takes the height that its siblings leave, as the page and mygo draw the root
+/// ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
+pub fn spec_root(nodes: Vec<gpui_kit::AnyElement>, look: crate::components::FrameLook) -> impl IntoElement {
+    crate::components_cards::CardSpecSurface::new(look).children(nodes)
 }
 
 /// spec_layer_part returns the part that draws tree, the drawn tree of the spec layer layer, at the frame of the layer, an object of the
