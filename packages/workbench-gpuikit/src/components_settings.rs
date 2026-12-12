@@ -8441,10 +8441,33 @@ pub struct Account {
     source: Option<SharedString>,
     usage: Vec<SharedString>,
     error: Option<AnyElement>,
+    provided: Option<Provided>,
     on_login: Press,
     on_cancel: Press,
     on_logout: Press,
     on_remove: Press,
+}
+
+/// Provided is what the row of an account of a custom provider draws in place of its login: whether the keychain holds its key (None
+/// before the first read), its masked key field with the handlers of Set and Clear, the rows of its model mapping and the handler of +
+/// 모델 ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
+pub struct Provided {
+    pub key: Option<bool>,
+    pub field: AnyElement,
+    pub on_set: Press,
+    pub on_clear: Press,
+    pub models: Vec<ModelRow>,
+    pub on_add: Press,
+}
+
+/// ModelRow is one row of a model mapping: its row number from 1, its alias control (a select or a field), its model field, the handler
+/// of its remove button and the error line under it.
+pub struct ModelRow {
+    pub row: usize,
+    pub alias: AnyElement,
+    pub model: AnyElement,
+    pub on_remove: Press,
+    pub error: Option<AnyElement>,
 }
 
 impl Account {
@@ -8469,6 +8492,7 @@ impl Account {
             source: None,
             usage: Vec::new(),
             error: None,
+            provided: None,
             on_login,
             on_cancel,
             on_logout,
@@ -8505,6 +8529,96 @@ impl Account {
         self.error = Some(error.into_any_element());
         self
     }
+
+    /// provided makes the row the row of an account of a custom provider, which shows its key and its model mapping in place of its login.
+    pub fn provided(mut self, provided: Provided) -> Self {
+        self.provided = Some(provided);
+        self
+    }
+}
+
+/// provider_parts draws the key and the model mapping of an account of a custom provider: the generated SettingsAccountKey with the
+/// masked field and the buttons 설정 (primary, sm, core.settings-tab.account-key-set) and 지우기 (sm, core.settings-tab.account-key-clear),
+/// then the generated SettingsAccountModels with one generated SettingsAccountModel per row (core.settings-tab.account-model, item the row
+/// number), whose alias stands in SettingsAccountKindBox, then its model field and its icon-only ghost close button titled `<n>번 줄 제거`
+/// (core.settings-tab.account-model-remove), each followed by its error line, and last the button + 모델 (sm, icon settings-plus,
+/// core.settings-tab.account-model-add) ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
+fn provider_parts(
+    binder: &Rc<Binder>,
+    look: &Look,
+    id: &SharedString,
+    provided: Provided,
+) -> (AnyElement, AnyElement) {
+    let frame = look.unframed();
+    let button = |name: &str, label: String, item: SharedString, icon: Option<&str>, variant: &str| {
+        controls::ControlsButton::new(
+            binder,
+            name,
+            label,
+            item,
+            "",
+            icon.map(SharedString::from),
+            false,
+            false,
+            false,
+            variant.to_string(),
+            "sm",
+            look.unframed(),
+        )
+    };
+    let key = SettingsAccountKey::new(frame)
+        .part(provided.field)
+        .part(
+            button("core.settings-tab.account-key-set", "설정".into(), id.clone(), None, "primary")
+                .on_press(provided.on_set),
+        )
+        .part(
+            button("core.settings-tab.account-key-clear", "지우기".into(), id.clone(), None, "secondary")
+                .on_press(provided.on_clear),
+        );
+    let mut models = SettingsAccountModels::new(frame);
+    for row in provided.models {
+        let item: SharedString = format!("{id}:{}", row.row).into();
+        let remove = controls::ControlsButton::new(
+            binder,
+            "core.settings-tab.account-model-remove",
+            format!("{}번 줄 제거", row.row),
+            item.clone(),
+            "",
+            Some("settings-close".into()),
+            true,
+            false,
+            false,
+            "ghost",
+            "sm",
+            look.unframed(),
+        )
+        .on_press(row.on_remove);
+        models = models.part(
+            SettingsAccountModel::new(
+                binder,
+                "core.settings-tab.account-model",
+                item,
+                format!("{}번 줄", row.row),
+                frame,
+            )
+            .part(SettingsAccountKindBox::new(frame).part(row.alias))
+            .part(row.model)
+            .part(remove),
+        );
+        models = models.children(row.error);
+    }
+    let models = models.part(
+        button(
+            "core.settings-tab.account-model-add",
+            "+ 모델".into(),
+            id.clone(),
+            Some("settings-plus"),
+            "secondary",
+        )
+        .on_press(provided.on_add),
+    );
+    (key.into_any_element(), models.into_any_element())
 }
 
 /// account_row draws one account, the design's .set-account: the element core.settings-tab.account with the role group, a column of
@@ -8518,11 +8632,17 @@ impl Account {
 fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
     let frame = look.unframed();
     let id = account.id;
-    let (state, tone) = match (account.running, account.login) {
-        (true, _) => ("로그인 중", controls::Tone::Acc),
-        (false, Some(true)) => ("로그인됨", controls::Tone::Ok),
-        (false, Some(false)) => ("로그인 안 됨", controls::Tone::Neutral),
-        (false, None) => ("-", controls::Tone::Neutral),
+    // An account of a custom provider shows the key badge in place of the login: 키 설정됨 (ok) for a stored key and 키 없음 (neutral)
+    // otherwise ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
+    let (state, tone) = match (&account.provided, account.running, account.login) {
+        (Some(provided), _, _) => match provided.key {
+            Some(true) => ("키 설정됨", controls::Tone::Ok),
+            _ => ("키 없음", controls::Tone::Neutral),
+        },
+        (None, true, _) => ("로그인 중", controls::Tone::Acc),
+        (None, false, Some(true)) => ("로그인됨", controls::Tone::Ok),
+        (None, false, Some(false)) => ("로그인 안 됨", controls::Tone::Neutral),
+        (None, false, None) => ("-", controls::Tone::Neutral),
     };
     let button = |name: &str, label: &str, size: &str, press: Press| {
         controls::ControlsButton::new(
@@ -8541,7 +8661,11 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
         )
         .on_press(press)
     };
+    let parts = account
+        .provided
+        .map(|provided| provider_parts(binder, look, &id, provided));
     let session = match (account.running, account.login) {
+        _ if parts.is_some() => None,
         (true, _) => Some(button(
             "core.settings-tab.account-login-cancel",
             "취소",
@@ -8603,6 +8727,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
             .into_iter()
             .map(|line| controls::Caption::new(line, *look)),
     )
+    .children(parts.map(|(key, models)| [key, models]).into_iter().flatten())
     .part(
         SettingsAccountButtons::new(frame).children(session).part(
             controls::ControlsButton::new(
@@ -8650,6 +8775,8 @@ pub struct NewAccount {
     pub on_kind: Change<SharedString>,
     pub error: Option<SharedString>,
     pub add: Option<Press>,
+    /// key is the masked key field core.settings-tab.account-new-key, shown while the select names a custom provider.
+    pub key: Option<AnyElement>,
 }
 
 /// account_new draws the form of a new account, the design's .set-account--new: u-4 apart, the identifier field, which the page
@@ -8702,6 +8829,7 @@ pub fn account_new(
                         .on_choose(controls::choosing(form.on_kind)),
                     ),
                 )
+                .children(form.key)
                 .part(match form.add {
                     Some(press) => add.on_press(press),
                     None => add,

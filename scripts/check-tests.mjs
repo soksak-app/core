@@ -3053,7 +3053,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/settings-secret.js", symbol: "async function stored({ plugin, key }) {" },
       { file: "packages/workbench-mygo/src/owned_sessions_shell.go", symbol: "func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, answer func(error)) {" },
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func sessionSecrets(raw json.RawMessage) ([]sessionSecret, error) {" },
-      { file: "packages/workbench-gpuikit/src/owned_sessions.rs", symbol: "fn checked_secrets(secrets: &Value) -> Result<Vec<(String, String, String)>, String> {" },
+      { file: "packages/workbench-gpuikit/src/owned_sessions.rs", symbol: "fn checked_secrets(secrets: &Value) -> Result<Vec<Item>, String> {" },
       { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "fn run_session_secrets(" },
     ],
     tests: [
