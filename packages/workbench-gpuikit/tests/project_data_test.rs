@@ -258,3 +258,36 @@ fn a_plugin_key_is_read_from_the_plugin_data_in_every_project() {
         Err("plugin-data.json: refused".to_string())
     );
 }
+
+/// A write of a plugin key is the workspace operation `pluginData {plugin, key, entry}` of `plugin-data.json`, not a patch of the
+/// project record, and the window holds the entry with its plugin keys until the store answers
+/// ([plugin data](../../../docs/spec/plugins.md#plugin-data), F2175).
+#[test]
+fn a_write_of_a_plugin_key_stores_the_plugin_data() {
+    let agents = json!({
+        "id": "agents", "name": "Agents", "mark": "A", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}},
+        "data": {"account-folder": {"schema": {"type": ["string", "null"]}, "default": null, "scope": "plugin"}},
+    });
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model = Model::declared("main", &environment, &[agents]).expect("the declared model");
+    model.projects = vec![Project {
+        id: "p".to_string(),
+        title: "p".to_string(),
+        root: "/projects/p".to_string(),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({}),
+    }];
+    model.plugin_data = Ok(Map::new());
+    let write = model
+        .data_write("runtime.data.set", "p", "agents", "account-folder", json!("/homes"))
+        .expect("the write of a plugin key");
+    assert_eq!(
+        write.request,
+        json!({"kind": "pluginData", "plugin": "agents", "key": "account-folder", "entry": {"format": 1, "value": "/homes"}})
+    );
+    assert_eq!(model.projects[0].record, json!({}), "the write of a plugin key changed the project record");
+    assert_eq!(model.data_value("runtime.data.get", "p", "agents", "account-folder"), Ok(json!("/homes")));
+}
