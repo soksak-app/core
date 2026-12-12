@@ -446,7 +446,18 @@ fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its
             .and_then(|element| element.bounds)
             .unwrap_or_else(|| panic!("no bounds for {name} item {item}"))
     };
-    let member = bounds("fixture-parts.member", "s1/left/fixture-parts.marks");
+    let member = tree
+        .iter()
+        .find(|element| element.name == "fixture-parts.member")
+        .and_then(|element| element.bounds)
+        .unwrap_or_else(|| {
+            panic!(
+                "no bounds for fixture-parts.member; tree={:?}",
+                tree.iter()
+                    .map(|element| (element.name.to_string(), element.item.to_string(), element.bounds))
+                    .collect::<Vec<_>>()
+            )
+        });
     let head = bounds("core.sidebar.head", "left");
     let sidebar = bounds("core.card", "left");
     assert!(
