@@ -642,6 +642,15 @@ export PKG_CONFIG_PATH := $(CURDIR)/packages/native/build
 export MACOSX_DEPLOYMENT_TARGET = $(MACOS_MINIMUM)
 
 
+# Builds the one layout engine of spec surfaces (packages/layout, docs/spec/spec-layout.md) for wasm32 and stages it as
+# build/layout/soksak_layout.wasm, which the page serves and mygo runs with wazero; gpuikit links the crate natively. The module is built,
+# never committed (F2183).
+.PHONY: build-layout-wasm
+build-layout-wasm: check-cargo
+	@$(CARGO) build --release --locked -p soksak-layout --lib --target wasm32-unknown-unknown
+	@mkdir -p build/layout
+	@target=$(cargo-target) && cp "$$target/wasm32-unknown-unknown/release/soksak_layout.wasm" build/layout/soksak_layout.wasm
+
 build-native:
 	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)
 
