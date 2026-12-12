@@ -620,6 +620,11 @@ fn node_of(
     })
 }
 
+/// on_grid is length up to the next 1/64 of a point, the LayoutUnit of Chrome; a length on the grid stays.
+pub fn on_grid(length: f32) -> f32 {
+    (length * 64.).ceil() / 64.
+}
+
 /// solve_drawn returns the rect of each node of the drawn tree of a host by its path: the drawn roots stand in the generated root of a
 /// spec surface (cardSpecSurface), a column that fills the seat.
 pub fn solve_drawn(input: &DrawnInput) -> Result<BTreeMap<String, Rect>, String> {
@@ -634,7 +639,12 @@ pub fn solve_drawn(input: &DrawnInput) -> Result<BTreeMap<String, Rect>, String>
         windowed: false,
     };
     let tree = node_of(&with_parts(&root, &kinds), &kinds, &input.lengths, None)?;
-    let mut measure = input.measure.clone();
+    // Step 0: each measured size of a leaf stands on the grid of the LayoutUnit of Chrome, the next 1/64 of a point up, on every host.
+    let mut measure: BTreeMap<String, [f32; 2]> = input
+        .measure
+        .iter()
+        .map(|(path, size)| (path.clone(), size.map(on_grid)))
+        .collect();
     // A leaf the host gives no box has none.
     fn fill_missing(node: &Node, measure: &mut BTreeMap<String, [f32; 2]>) {
         if node.leaf {
