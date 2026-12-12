@@ -53,9 +53,12 @@ test("the status bar and the status line of the project home are bars of statusB
   assert.deepEqual(bars.map((bar) => [bar.name, bar.element]), [["workStatusBar", "core.statusbar"], ["homeStatusBar", "core.home.status"]]);
   const [work, home] = bars;
   assert.deepEqual(work.slots.map((slot) => slot.name ?? slot.part), ["core.statusbar.home", "core.statusbar.project", "core.statusbar.cards",
-    "core.statusbar.theme", "core.statusbar.layer", "core.statusbar.waiting", "statusSpacer", "statusText"]);
+    "core.statusbar.theme", "core.statusbar.layer", "core.statusbar.fold", "core.statusbar.waiting", "statusSpacer", "statusText"]);
+  // The layer buttons that the room of the bar does not hold fold into its fold buttons, a slot of each over the list value folds
+  // (docs/spec/plugins.md#layers, Status bar overflow drawing).
+  assert.equal(work.slots[5].each, "folds");
   // The idle layers of a room fold into its waiting button, a slot of each over the list value rooms (docs/spec/plugins.md#layers).
-  assert.equal(work.slots[5].each, "rooms");
+  assert.equal(work.slots[6].each, "rooms");
   // The layer buttons repeat over the list value layers, one of each layer of the shown space (F1983-2).
   assert.equal(work.slots[4].each, "layers");
   assert.deepEqual(home.slots.map((slot) => slot.name ?? slot.part), ["core.home.status.projects", "statusText", "core.home.status.open",
@@ -112,7 +115,8 @@ test("every workbench draws the status bar only in the generated block of status
   const [state] = coverage({ parts: inventory.parts.filter((part) => part.name === "statusBar") }, read);
   assert.deepEqual(state.hosts, { page: "spec", mygo: "spec", gpuikit: "spec", plugin: "none" }, JSON.stringify(state.hand));
   assert.doesNotMatch(read("packages/workbench/index.html"), /statusbar\.js/, "the page still composes the bar by hand");
-  assert.match(read("packages/workbench-mygo/src/statusbar.go"), /s\.workStatusBar\(c, width, height, topLine, workStatusBarValues\{/);
+  // mygo gives the bar the layer buttons and the fold buttons that the room of the bar holds, so it builds the values before the draw.
+  assert.match(read("packages/workbench-mygo/src/statusbar.go"), /values := workStatusBarValues\{[^]*s\.workStatusBar\(c, width, height, topLine, values\)/);
   assert.match(read("packages/workbench-gpuikit/src/chrome.rs"), /work_status_bar\(/);
 });
 
@@ -157,7 +161,11 @@ test("the layer buttons of the status bar are a slot of each in the page, mygo a
     "\t\t\t\tlabel = entry.plugin",
     "\t\t\t}",
   ].join("\n")), go);
-  assert.ok(go.includes('s.statusLayerIcon(c, "core.statusbar.layer", command, label, entry.icon, "0 0 16 16", entry.tab, activity, map[string]string{"tab": entry.tab}, entry.shown)'), go);
+  assert.ok(go.includes('s.statusLayerIcon(c, "core.statusbar.layer", command, label, entry.icon, "0 0 16 16", entry.tab, activity, map[string]string{"tab": entry.tab}, entry.shown, form)'), go);
+  // Each fold button is the anchor of the menu of its layers, keyed by its kind.
+  assert.ok(go.includes('s.anchored("core.statusbar.fold/"+entry.kind, s.statusFold(c, "core.statusbar.fold", "core.layers.folded", entry.label, entry.kind, map[string]string{"kind": entry.kind}, entry.attention))'), go);
+  assert.ok(go.indexOf("range values.layers") < go.indexOf("range values.folds") && go.indexOf("range values.folds") < go.indexOf("range values.rooms"),
+    "the fold buttons stand after the layer buttons and before the waiting buttons");
   assert.ok(go.indexOf("range values.layers") < go.indexOf("statusSpacer(c)"), "the layer buttons stand before the spacer");
   const rust = writer("gpuikit", "rust")(statusBar());
   assert.ok(rust.includes("    pub layers: Vec<WorkStatusBarLayersItem>,"), rust);
