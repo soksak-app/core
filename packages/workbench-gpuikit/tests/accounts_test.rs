@@ -855,7 +855,7 @@ fn a_request_of_an_add_answers_the_id_or_the_error_at_the_place_of_the_plugin() 
 }
 
 /// The identifier of the row New account around an add, the shared cases `docs/spec/cases/account-add-draft.json`
-/// ([accounts](../../../docs/spec/plugins.md#accounts)): the field reports the identifier, 추가 runs the add, a finished add empties
+/// ([accounts](../../../docs/spec/plugins.md#accounts)): the field reports the identifier, the Add button runs the add, a finished add empties
 /// the identifier, so the row shows no error line for the record that it stored, and a refused add keeps the identifier.
 #[test]
 fn the_identifier_of_the_row_new_account_around_an_add_follows_the_shared_cases() {

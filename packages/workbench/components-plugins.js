@@ -134,7 +134,7 @@ export function plugAccountKey(children) {
   return el;
 }
 
-/** The model mapping of a provider account, settingsAccountModels: its rows and the button + 모델 (docs/spec/plugins.md#model-mapping). */
+/** The model mapping of a provider account, settingsAccountModels: its rows and the add model button (docs/spec/plugins.md#model-mapping). */
 export function plugAccountModels(children) {
   const el = settingsAccountModelsElement(document);
   el.append(...children);

@@ -18436,9 +18436,8 @@ export function rustSpecArg(component, name, type) {
   if (type === "impl Into<SharedString>") {
     // An item is the key of the row of the node, whatever its parameter is named, as the page reads it (F1987-27.68).
     if (name === "item" || specParam(component, rustCamel(name))?.kind === "item") return "n.item.clone()";
-    if (rustCamel(name) === ownElement(component)) {
-      return specParam(component, rustCamel(name))?.optional === true ? "spec_own(n).unwrap_or_default()" : "n.expose.clone()";
-    }
+    // An optional own name is the empty name when the node has none, which n.expose already is.
+    if (rustCamel(name) === ownElement(component)) return "n.expose.clone()";
     if (component.params.some((param) => param.name === rustCamel(name) && param.kind === "element")) return `spec_name(n, ${prop})`;
     // A text of the clock is the label that the host draws from its frame clock (F1987-6.98).
     if (specParam(component, rustCamel(name))?.clock === true) return "spec_clock(n, window, cx)";

@@ -101,7 +101,7 @@ export function value({ text, mono = false }) {
 }
 
 /**
- * The head of a search result, the page head settingsPageHead of the spec: the title “<query>” 찾기, the count line as its description, and
+ * The head of a search result, the page head settingsPageHead of the spec: the title that names the query as searched, the count line as its description, and
  * the scope segment or the badge that the caller passes (docs/spec/settings.md#search).
  */
 export function searchHead({ query, countLine, scope }) {
@@ -1826,7 +1826,7 @@ export function settingsAccountKeyApply(root) {
 // generated:end settingsAccountKey
 
 // generated:begin settingsAccountModels by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the model mapping of an account of a custom provider, one column of its rows and the button + 모델 u-2 apart, at the start of the column in the document doc and returns it. */
+/** Creates the div of the model mapping of an account of a custom provider, one column of its rows and the add model button u-2 apart, at the start of the column in the document doc and returns it. */
 export function settingsAccountModelsElement(doc) {
   return settingsAccountModelsApply(doc.createElement("div"));
 }
