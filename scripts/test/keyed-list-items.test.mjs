@@ -160,29 +160,18 @@ test("a generic choice group and a generic select key their radios, box, value a
   assert.match(surface, /shown\.dataset\.key = n\.item;/);
 });
 
-test("the sidebar notice line exposes core.card.notice keyed by its sidebar on every host", () => {
-  // A sidebar notice shows in the form of the card status line: mygo and gpuikit draw the notice line of a card, the generated
-  // noticeCardLine, with the sidebar as its item (F1987-33.23).
-  assert.match(mygo("notice_center_draw.go"), /s\.noticeCardLine\(c, "core\.card\.notice", item,/);
-  assert.match(mygo("sidebar_screen.go"), /s\.drawNoticeLine\(c, frame\.Sidebar, /);
-  assert.match(gpuikit("cards.rs"), /draw\.model\.sidebar_line\(&key\)[\s\S]*?notice_card\(\s*draw,\s*key\.clone\(\),/);
-  // The page keys the notice line of a sidebar by the sidebar, the item that mygo and gpuikit give it.
-  assert.match(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
-});
-
-test("gpuikit draws the notice line of a card sidebar from the notices that its model holds per sidebar", () => {
-  // The page paints sidebarLineOf(sidebar) into the footer and mygo draws sidebarNotice(frame.Sidebar); gpuikit holds the shown
-  // sidebar notices per sidebar and its side column draws sidebar_notice_line in its status line, keyed by `<card>:<side>`.
+test("no host draws a sidebar notice line, because no sidebar has a status line", () => {
+  // A sidebar notice shows on no status line: a card sidebar ends in its set (docs/spec/notifications.md#sidebar-notice).
+  assert.doesNotMatch(mygo("sidebar_screen.go"), /s\.drawNoticeLine\(c, frame\.Sidebar, /);
+  assert.doesNotMatch(gpuikit("cards.rs"), /sidebar_line\(/);
+  assert.doesNotMatch(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
+  assert.doesNotMatch(page("notices.js"), /sidebarLineOf/);
+  // Only a card notice takes a line on the page; gpuikit keeps the shown sidebar notices for their toasts and the center.
+  assert.match(page("notices.js"), /if \(source\.kind === "card"\) slotFor\(notice, "line", lineMs\(kind\)\);/);
   const notices = gpuikit("notices.rs");
   assert.match(notices, /pub sidebar_lines: Vec<SidebarLine>/);
   assert.match(notices, /pub fn give_sidebar_notice\(/);
-  assert.match(notices, /pub fn sidebar_line\(&self, sidebar: &str\)/);
-  const cards = gpuikit("cards.rs");
-  assert.match(cards, /\.sidebar_line\(&key\)/);
-  assert.match(cards, /notice_card\(\s*draw,\s*key\.clone\(\),/);
-  const column = gpuikit("components_cards.rs");
-  const line = column.slice(column.indexOf("fn status_line("), column.indexOf("\n    }\n", column.indexOf("fn status_line(")));
-  assert.match(line, /self\.notice/);
+  assert.doesNotMatch(gpuikit("components_cards.rs"), /fn status_line\(/);
 });
 
 test("the sidebar status row is a status and its notice line is a status on every host", () => {
@@ -210,13 +199,12 @@ test("gpuikit gives, times, toasts and holds sidebar notices as page and mygo do
   assert.match(missing, /플러그인이 꺼져 있어 섹션 \{count\}개를 못 보여 준다\./);
   assert.match(missing, /플러그인을 불러오지 못해 섹션 \{count\}개를 못 보여 준다\./);
   assert.match(gpuikit("shell.rs"), /self\.model\.show_missing_sidebar_notices\(self\.plane\)/);
-  // Timers: the sidebar lines run in the card line timers.
+  // Timers: the shown sidebar notices run in the card line timers.
   const toasts = gpuikit("toasts.rs");
   assert.match(toasts, /self\.notices\.sidebar_lines\.iter\(\)\.filter_map\(\|line\| \{/);
   assert.match(toasts, /self\.notices\.sidebar_lines\.retain\(\|shown\| shown\.id != id\)/);
   // Toast: a card sidebar's toast carries its card, which gives it Go to card (core.card.focus).
   assert.match(toasts, /card: line\.card\.clone\(\),\n\s*\};\n\s*\(line\.after, 1, self\.arrival\(&line\.id\), toast\)/);
-  // Hold: the sidebar notice line is held by the line hold of its notice, and the shell tracks the pointer and focus of each sidebar line.
-  assert.match(gpuikit("cards.rs"), /\.hold\(draw\.line_hold\(&entry\.id\)\)[\s\S]{0,200}sidebar_notice_line\(/);
-  assert.match(gpuikit("shell.rs"), /\.chain\(\s*self\.model\s*\.notices\s*\.sidebar_lines\s*\.iter\(\)\s*\.map\(\|line\| line\.id\.clone\(\)\),?\s*\)/);
+  // Hold: no sidebar draws a notice line, so the shell tracks the pointer and focus of the card lines only.
+  assert.doesNotMatch(gpuikit("shell.rs"), /\.chain\(\s*self\.model\s*\.notices\s*\.sidebar_lines\s*\.iter\(\)\s*\.map\(\|line\| line\.id\.clone\(\)\),?\s*\)/);
 });
