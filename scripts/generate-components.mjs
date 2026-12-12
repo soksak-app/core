@@ -11264,7 +11264,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
   // The tracking is its em share of the text size, as CSS letter-spacing of an em length.
   if (look.tracking !== undefined) {
-    const base = size ?? (look.scale !== undefined ? scaled(`s.text${goName(scaleStep(look.scale), true)}()`) : sizeOf(look.size));
+    // The base is the text size that FontSize draws: a text step of the shell, or the chrome metric at the base size (goScale).
+    const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : sizeOf(look.size));
     chain += `.LetterSpacing(${base} * float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.tracking)}, "em")))`;
   }
   return chain;

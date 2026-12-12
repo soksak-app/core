@@ -338,7 +338,7 @@ func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, ite
 // sidebarSectionName draws the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing
 // text in the color fg3. It is the element name.
 func (s *Shell) sidebarSectionName(c *ui.Context, name, text, item string) {
-	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.textAt(s.metrics.sidebarSectionAtBase)).FixedLineHeight(s.lineUp(s.textAt(s.metrics.sidebarSectionAtBase), s.metrics.sidebarSectionLine)).FontWeight(int(s.options.Declared.ChromeNumber("sidebar-section-weight", ""))).LetterSpacing(s.textSidebarSection() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
+	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.textAt(s.metrics.sidebarSectionAtBase)).FixedLineHeight(s.lineUp(s.textAt(s.metrics.sidebarSectionAtBase), s.metrics.sidebarSectionLine)).FontWeight(int(s.options.Declared.ChromeNumber("sidebar-section-weight", ""))).LetterSpacing(s.textAt(s.metrics.sidebarSectionAtBase) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarSectionName
