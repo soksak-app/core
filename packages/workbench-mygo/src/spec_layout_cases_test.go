@@ -90,6 +90,11 @@ func TestSpecLayoutCases(t *testing.T) {
 			tester.Frame()
 			rects := map[string]ui.Rect{}
 			specLayoutRects(tester.ElementTree(), slot, rects)
+			defer func() {
+				if t.Failed() {
+					t.Logf("slot %+v rects %+v", slot, rects)
+				}
+			}()
 			for name, want := range each.Rects {
 				got, ok := rects[name]
 				if !ok {

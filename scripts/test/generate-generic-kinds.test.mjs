@@ -148,7 +148,9 @@ test("the layout grid of a List wraps its rows into lines on every host", () => 
   const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_generic.rs"), "utf8");
   const css = readFileSync(join(REPOSITORY, "packages/workbench/app.css"), "utf8");
   assert.match(css, /\.spec-list\[data-layout="grid"\]\{flex-direction:row;flex-wrap:wrap;align-items:flex-start\}/);
-  assert.match(go, /\tif layout == "grid" \{\n\t\trow = ui\.Row\(c\)\.Wrap\(\)\n\t\}/);
+  // The row is created once, as a row for the grid and else as a column, since a mygo element is a child of its holder from its creation
+  // (F2183); the modifier then wraps it.
+  assert.match(go, /\tvar row ui\.Element\n\tif layout == "grid" \{\n\t\trow = ui\.Row\(c\)\n\t\} else \{\n\t\trow = ui\.Column\(c\)\n\t\}\n\tif layout == "grid" \{\n\t\trow\.Row\(\)\.Wrap\(\)\n\t\}/);
   assert.match(rust, /\.when\(&\*self\.layout == "grid", \|row\| row\.flex_row\(\)\.flex_wrap\(\)\)/);
 });
 

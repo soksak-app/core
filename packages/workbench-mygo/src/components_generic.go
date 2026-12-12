@@ -147,9 +147,11 @@ func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, 
 	align = s.choiceOr("genericColumn", "align", align, "stretch", "stretch", "start", "center", "end")
 	scroll = s.choiceOr("genericColumn", "scroll", scroll, "none", "none", "y")
 	band = s.choiceOr("genericColumn", "band", band, "none", "none", "head", "lines", "foot")
-	row := ui.Column(c).Gap(s.step("u-3"))
+	var row ui.Element
 	if scroll == "y" {
 		row = ui.Scroll(c).Column().Gap(s.step("u-3"))
+	} else {
+		row = ui.Column(c).Gap(s.step("u-3"))
 	}
 	if align == "start" {
 		row.AlignItems(ui.Start)
@@ -698,9 +700,11 @@ func (s *Shell) genericRichText(c *ui.Context, blocks []genericRichTextBlock, on
 // grid: a row of no element name, and children draws its items.
 func (s *Shell) genericList(c *ui.Context, children func(), layout string) {
 	layout = s.choiceOr("genericList", "layout", layout, "column", "column", "grid")
-	row := ui.Column(c)
+	var row ui.Element
 	if layout == "grid" {
-		row = ui.Row(c).Wrap()
+		row = ui.Row(c)
+	} else {
+		row = ui.Column(c)
 	}
 	if layout == "grid" {
 		row.Row().Wrap()

@@ -502,8 +502,10 @@ func (s *Shell) sidebarSet(c *ui.Context, name, item, label string, width, heigh
 	if name != "" {
 		at = s.binder.Name(c, name, item)
 	}
-	row := sizeAxes(ui.Scroll(at), width, height).Grow(1).Shrink(1).Role(ui.RoleGroup).Label(label)
+	var row ui.Element
 	if horizontalList {
+		row = sizeAxes(ui.Scroll(at), width, height).Grow(1).Shrink(1).Role(ui.RoleGroup).Label(label)
+	} else {
 		row = sizeAxes(ui.Scroll(at), width, height).Grow(1).Shrink(1).Role(ui.RoleGroup).Label(label)
 	}
 	if horizontalList {

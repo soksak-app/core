@@ -12427,12 +12427,18 @@ function goRow(component) {
     const goAlign = { start: "ui.Start", center: "ui.Center", end: "ui.End" };
     // An overlay block declares row outside its callback, so it assigns the row once within it (F1987-36.11).
     const overlayRow = component.place?.over === "window";
-    let opened = scrolls.length === 0 ? (overlayRow ? chain : `row := ${chain}`)
-      : `row ${overlayRow ? "=" : ":="} ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
-    if (flows.length > 0 && look.direction === "column") {
-      const horizontal = look.scroll === true ? chain.replace(/^ui\.Scroll\(c\)/, "ui.Scroll(c).Row()") : chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)");
-      opened += `\n\tif ${flows.map((each) => each.go).join(" || ")} {\n\t\trow = ${horizontal}${flows.some((each) => each.look.flow === "wrap") ? ".Wrap()" : ""}\n\t}`;
-    }
+    // A row of a scroll modifier is created once, as a scroll or as its plain row: a ui element is a child of its holder from its
+    // creation, so a row created and then replaced would stand as an empty child of the holder, one gap and one item more (F2183).
+    // A row of a scroll or a flow modifier is created once, as its scroll, its row of the flow or its plain row: a ui element is a
+    // child of its holder from its creation, so a row created and then replaced would stand as an empty child of the holder, one item
+    // and one gap more (F2183). A flow modifier turns the direction of the row it creates with Row; the loop below draws its wrap.
+    const branches = [
+      ...(scrolls.length === 0 ? [] : [[scrolls.map((each) => each.go).join(" || "), chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)]]),
+      ...(flows.length === 0 || look.direction !== "column" || overlayRow ? []
+        : [[flows.map((each) => each.go).join(" || "), look.scroll === true ? chain.replace(/^ui\.Scroll\(c\)/, "ui.Scroll(c).Row()") : chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)")]]),
+    ];
+    let opened = branches.length === 0 ? (overlayRow ? chain : `row := ${chain}`)
+      : `${overlayRow ? "" : "var row ui.Element\n\t"}${branches.map(([test, made], at) => `${at === 0 ? "if" : " else if"} ${test} {\n\t\trow = ${made}\n\t}`).join("")} else {\n\t\trow = ${chain}\n\t}`;
     chain = opened;
     for (const each of modified) {
       const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : []),
