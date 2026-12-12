@@ -395,6 +395,31 @@
           "notices": [
             {
               "id": "notice-1",
+              "kind": "success",
+              "title": "끝났습니다",
+              "text": "",
+              "source": {
+                "kind": "card",
+                "card": "card-test",
+                "tab": "probe-surface",
+                "plugin": "probe",
+                "label": "label probe-surface"
+              },
+              "actions": [
+                {
+                  "label": "중지",
+                  "command": "probe.stop",
+                  "params": {
+                    "job": 1
+                  }
+                }
+              ],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
               "kind": "error",
               "title": "방 실행 실패",
               "text": "SNAPSHOT_FAILED: rollback snapshot cannot be captured",
@@ -406,7 +431,7 @@
                 "label": "label tab-spec2"
               },
               "actions": [],
-              "at": "$notice-at-1",
+              "at": "$notice-at-2",
               "count": 1,
               "read": false
             }
@@ -450,7 +475,7 @@
         "name": "viewReply",
         "payload": {
           "id": 110,
-          "result": "notice-1",
+          "result": "notice-2",
           "page": "$generated-1",
           "generation": 1,
           "surface": "service/main/fixture-unload"
@@ -618,6 +643,31 @@
           "notices": [
             {
               "id": "notice-1",
+              "kind": "success",
+              "title": "끝났습니다",
+              "text": "",
+              "source": {
+                "kind": "card",
+                "card": "card-test",
+                "tab": "probe-surface",
+                "plugin": "probe",
+                "label": "label probe-surface"
+              },
+              "actions": [
+                {
+                  "label": "중지",
+                  "command": "probe.stop",
+                  "params": {
+                    "job": 1
+                  }
+                }
+              ],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
               "kind": "error",
               "title": "방 실행 실패",
               "text": "SNAPSHOT_FAILED: rollback snapshot cannot be captured",
@@ -629,7 +679,7 @@
                 "label": "label tab-spec2"
               },
               "actions": [],
-              "at": "$notice-at-1",
+              "at": "$notice-at-2",
               "count": 1,
               "read": true
             }
@@ -673,18 +723,23 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "9792e658-f4e4-4bd6-8593-eb98dae55c88",
+      "example": "c6df866f-3d0c-49ff-91ff-7c41c48b45c5",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-12-12T22:40:33.021+09:00",
+      "example": "2026-12-12T22:47:30.830+09:00",
       "source": "page"
     },
     "notices-bytes": {
       "type": "number",
       "example": 2,
       "source": "host"
+    },
+    "notice-at-2": {
+      "type": "string",
+      "example": "2026-12-12T22:47:31.569+09:00",
+      "source": "page"
     }
   }
 }
