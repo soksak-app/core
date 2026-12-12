@@ -6,11 +6,11 @@
 /* generated:end modalHead */
 
 /* generated:begin modalTitle by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
-.sok-modal__title{font-size:var(--size-base);font-weight:var(--weight-strong);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.sok-modal__title{font-family:var(--font);font-size:var(--size-base);font-weight:var(--weight-strong);line-height:var(--line-base);letter-spacing:var(--letter-spacing);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end modalTitle */
 
 /* generated:begin modalWaiting by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
-.sok-modal__waiting{font-size:var(--set-text-sm);flex:none;white-space:nowrap;color:var(--muted)}
+.sok-modal__waiting{font-family:var(--font);font-size:var(--set-text-sm);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end modalWaiting */
 
 /* generated:begin modalPlaces by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
@@ -18,7 +18,7 @@
 /* generated:end modalPlaces */
 
 /* generated:begin modalPlacesCaption by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
-.sok-modal__caption{font-size:var(--set-text-sm);flex:none;white-space:nowrap;padding:0 var(--u-2) 0 0;color:var(--muted)}
+.sok-modal__caption{font-family:var(--font);font-size:var(--set-text-sm);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;padding:0 var(--u-2) 0 0;color:var(--muted)}
 /* generated:end modalPlacesCaption */
 
 /* generated:begin layerHead by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
@@ -37,7 +37,7 @@
 /* generated:end layerChipIcon */
 
 /* generated:begin layerChipTitle by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
-.sok-layer__title{font-size:var(--set-text-xs);font-weight:var(--weight-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.sok-layer__title{font-family:var(--font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end layerChipTitle */
 
 /* generated:begin layerMove by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */

@@ -10939,8 +10939,11 @@ const pageFocus = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) s
  * The rules of a list of nested parts under the selector of their holder: each child draws in its own look, a text or an icon in its color,
  * else that of the button, or fg in a row, which has no color (F1987-18.00); a nested row lays its own list by its look.
  */
-function pageChildRules(component, list, selector, row) {
+function pageChildRules(component, list, selector, row, holder = row ? typeOf(component.look.text) : typeOf(component.look)) {
   const rules = [];
+  // A text child draws the whole typography of its holder and its own look, so the page fills no gap with the default of the browser
+  // (F1987-73); a key that a state or a modifier of the holder sets stays open, so the text takes it from the holder.
+  const held = heldTypeKeys(component);
   // A child in the color of the tone inherits it from the part, whose rule of each value of the tone sets it (F1987-30.06).
   const toned = (value) => component.params.some((item) => item.name === value && item.kind === "tone");
   const tint = (value) => (toned(value) ? null : pageColor(component, value) ?? (row ? "var(--fg)" : null));
@@ -10955,7 +10958,8 @@ function pageChildRules(component, list, selector, row) {
         ...(look.justify === undefined ? [] : [`justify-content:${JUSTIFIES[look.justify].page}`]),
         ...pageGaps(look), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
         ...(look.grow === true ? ["flex:1 1 0", "min-width:0", "min-height:0"] : []), ...(look.wrap === true ? ["flex-wrap:wrap"] : [])];
-      rules.push(`.${childClass(component, child)}{${out.join(";")}}`, ...pageChildRules(component, child.children, `.${childClass(component, child)}`, true));
+      rules.push(`.${childClass(component, child)}{${out.join(";")}}`, ...pageChildRules(component, child.children, `.${childClass(component, child)}`, true,
+        { ...holder, ...typeOf(look.text) }));
       continue;
     }
     // An icon child is the svg of the button at the size of its look, which keeps its size in the row.
@@ -10992,7 +10996,8 @@ function pageChildRules(component, list, selector, row) {
         + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round${tone === null ? "" : `;color:${tone}`}}`);
       continue;
     }
-    const own = [...pageDeclarations(component, child.look), ...(tint(child.look.color) === null ? [] : [`color:${tint(child.look.color)}`]),
+    const childLook = child.kind === "text" ? typedLook({ ...holder, ...child.look }, held) : child.look;
+    const own = [...pageDeclarations(component, childLook), ...(tint(child.look.color) === null ? [] : [`color:${tint(child.look.color)}`]),
       ...(child.place === "end" ? ["margin-inline-start:auto"] : [])];
     if (own.length > 0) rules.push(`.${childClass(component, child)}{${own.join(";")}}`);
   }
@@ -11008,7 +11013,8 @@ function pageTextRules(component) {
   const row = children === undefined ? [] : [...(component.look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:flex", ...(component.look.direction === "column" ? ["flex-direction:column"] : []), "align-items:center", ...(component.look.fixed === true ? ["flex:0 0 auto"] : []),
     ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`]),
     ...(component.look.after === undefined ? [] : [`margin:0 0 ${pageLength(component.look.after)}`])];
-  const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
+  // A text or a button draws its whole typography (F1987-73), and so does each of its text children.
+  const declarations = [...row, ...pageDeclarations(component, typedLook(lookOf(component, "page"), heldTypeKeys(component))), ...pageBox(component, component.look)];
   // The browser gives h<level> and p a margin, and mygo and gpuikit draw no space around a text, so a heading and a paragraph take none.
   if (["heading", "paragraph"].includes(component.role) || component.targets.page.tag === "pre") declarations.push("margin:0");
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a

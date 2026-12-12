@@ -4,10 +4,18 @@
 /** The stylesheet of the kit, which createUi adopts in the document or the shadow root of a view. */
 export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-link) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-focus-ring: 3px;
+  --weight-regular: 400;
 }
 
 .set-link {
+  font-family: var(--font);
+  font-size: var(--size);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   overflow-wrap: anywhere;
   text-decoration: underline;
   color: var(--rail);
@@ -23,6 +31,8 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 
 /* generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-caption, .set-caption--help) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-text-help: 11.5px;
   --text-base: 13;
   --text-caption: calc(var(--size) * var(--text-caption-at-base) / var(--text-base));
@@ -30,7 +40,10 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 }
 
 .set-caption {
+  font-family: var(--font);
   font-size: var(--text-caption);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   overflow-wrap: anywhere;
   margin: 0;
   color: var(--muted);
@@ -57,6 +70,8 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 
 /* generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-group__name) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-grp-indent: 2px;
   --set-grp-t-gap: 2px;
   --set-grp-t-weight: 650;
@@ -64,8 +79,11 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 }
 
 .set-group__name {
+  font-family: var(--font);
   font-size: var(--set-text-sm);
   font-weight: var(--set-grp-t-weight);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -78,14 +96,21 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 
 /* generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-group__desc) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-grp-d-gap: 8px;
   --set-grp-indent: 2px;
   --set-text-help: 11.5px;
   --w-reading: 600px;
+  --weight-regular: 400;
 }
 
 .set-group__desc {
+  font-family: var(--font);
   font-size: var(--set-text-help);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   overflow-wrap: anywhere;
   padding: 0 0 var(--set-grp-d-gap) var(--set-grp-indent);
   max-width: var(--w-reading);
@@ -132,6 +157,8 @@ export const UI_STYLE = `/* generated:begin controlsLink by scripts/generate-com
 :where(.set-fold, .set-fold__label, .set-fold__end, .set-fold__summary) {
   --field-h: 28px;
   --fill: 100%;
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-focus-ring: 3px;
   --set-grp-indent: 2px;
   --set-grp-t-weight: 650;
@@ -150,6 +177,11 @@ button.set-fold {
   display: flex;
   align-items: center;
   gap: var(--u-2);
+  font-family: var(--font);
+  font-size: var(--size);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   padding: 0 var(--u-4) 0 var(--set-grp-indent);
   width: var(--fill);
   border: 0;
@@ -177,6 +209,8 @@ button.set-fold[aria-expanded="true"] > svg {
   font-family: var(--ui-font);
   font-size: var(--set-text-sm);
   font-weight: var(--set-grp-t-weight);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -477,13 +511,18 @@ button.set-fold:focus-visible {
 
 /* generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-row__name) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-row-name-weight: 550;
   --set-text: 12.5px;
 }
 
 .set-row__name {
+  font-family: var(--font);
   font-size: var(--set-text);
   font-weight: var(--set-row-name-weight);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -515,11 +554,18 @@ button.set-fold:focus-visible {
 
 /* generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-toast__text) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-text-help: 11.5px;
+  --weight-regular: 400;
 }
 
 .set-toast__text {
+  font-family: var(--font);
   font-size: var(--set-text-help);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -531,15 +577,21 @@ button.set-fold:focus-visible {
 
 /* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-value, .set-value--mono) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-text: 12.5px;
   --set-text-sm: 12px;
   --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
   --ui-mono-font: ui-monospace,"SF Mono","JetBrains Mono","D2Coding",Menlo,Consolas,monospace;
+  --weight-regular: 400;
 }
 
 .set-value {
   font-family: var(--ui-font);
   font-size: var(--set-text);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -555,13 +607,19 @@ button.set-fold:focus-visible {
 
 /* generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-path, .set-path--elide) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-text-xs: 11px;
   --ui-mono-font: ui-monospace,"SF Mono","JetBrains Mono","D2Coding",Menlo,Consolas,monospace;
+  --weight-regular: 400;
 }
 
 .set-path {
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-xs);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   overflow-wrap: anywhere;
   color: var(--muted);
 }
@@ -603,6 +661,8 @@ button.set-fold:focus-visible {
 /* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-overlay-toggle, .set-overlay-toggle__label) {
   --card-button: 20px;
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --mix-3: 25%;
   --r-2: max(0px, calc(var(--r) - 4px));
   --set-focus-ring: 3px;
@@ -610,6 +670,7 @@ button.set-fold:focus-visible {
   --text-small: calc(var(--size) * var(--text-small-at-base) / var(--text-base));
   --text-small-at-base: 11;
   --u-4: 8px;
+  --weight-regular: 400;
 }
 
 button.set-overlay-toggle {
@@ -617,6 +678,11 @@ button.set-overlay-toggle {
   letter-spacing: inherit;
   display: flex;
   align-items: center;
+  font-family: var(--font);
+  font-size: var(--size);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   padding: 0 var(--u-4);
   border: var(--bw) solid var(--edge);
   background: var(--bg);
@@ -628,7 +694,11 @@ button.set-overlay-toggle {
 }
 
 .set-overlay-toggle__label {
+  font-family: var(--font);
   font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   flex: none;
   white-space: nowrap;
 }
@@ -845,13 +915,19 @@ textarea.set-input {
 
 /* generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-chip__text) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-text-help: 11.5px;
   --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --weight-regular: 400;
 }
 
 .set-chip__text {
   font-family: var(--ui-font);
   font-size: var(--set-text-help);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   flex: none;
   white-space: nowrap;
   color: var(--fg);
@@ -900,13 +976,19 @@ button.set-chip__x:focus-visible {
 
 /* generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-keys__label) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-text-help: 11.5px;
   --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --weight-regular: 400;
 }
 
 .set-keys__label {
   font-family: var(--ui-font);
   font-size: var(--set-text-help);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   color: var(--muted);
 }
 /* generated:end controlsKeyText */
@@ -938,6 +1020,8 @@ button.set-chip__x:focus-visible {
 
 /* generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-choice__text) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-text: 12.5px;
   --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
   --weight-medium: 550;
@@ -947,6 +1031,8 @@ button.set-chip__x:focus-visible {
   font-family: var(--ui-font);
   font-size: var(--set-text);
   font-weight: var(--weight-medium);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   overflow-wrap: anywhere;
   color: var(--fg);
 }
@@ -1009,6 +1095,8 @@ button.set-chip__x:focus-visible {
 
 /* generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-badge, .set-badge__text, .set-badge--chip) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-badge-h: 20px;
   --set-badge-mix: 15%;
   --set-badge-pad: 7px;
@@ -1020,6 +1108,7 @@ button.set-chip__x:focus-visible {
   --set-text-xs: 11px;
   --u-2: 4px;
   --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --weight-regular: 400;
   --weight-strong: 600;
 }
 
@@ -1028,6 +1117,9 @@ button.set-chip__x:focus-visible {
   align-items: center;
   flex: 0 0 auto;
   gap: var(--u-2);
+  font-family: var(--font);
+  font-weight: var(--weight-regular);
+  letter-spacing: var(--letter-spacing);
   padding: 0 var(--set-badge-pad);
   border-radius: var(--set-r-pill);
   background: color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);
@@ -1072,6 +1164,8 @@ button.set-chip__x:focus-visible {
   font-family: var(--ui-font);
   font-size: var(--set-text-xs);
   font-weight: var(--weight-strong);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   flex: none;
   white-space: nowrap;
 }
@@ -1089,15 +1183,21 @@ button.set-chip__x:focus-visible {
 
 /* generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 :where(.set-keys__key) {
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-r-in: 4px;
   --set-text-kbd: 10.5px;
   --u-2: 4px;
   --ui-mono-font: ui-monospace,"SF Mono","JetBrains Mono","D2Coding",Menlo,Consolas,monospace;
+  --weight-regular: 400;
 }
 
 .set-keys__key {
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-kbd);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   flex: none;
   white-space: nowrap;
   padding: 0 var(--u-2);
@@ -1279,6 +1379,8 @@ button.set-chip__x:focus-visible {
   --alpha-2: 15%;
   --button-sm-h: 24px;
   --field-h: 28px;
+  --letter-spacing: 0;
+  --line-height: 1.45;
   --set-btn-pad: 12px;
   --set-btn-sm-pad: 8px;
   --set-btn-weight: 500;
@@ -1292,6 +1394,7 @@ button.set-chip__x:focus-visible {
   --set-text-sm: 12px;
   --u-3: 6px;
   --ui-font: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --weight-regular: 400;
 }
 
 button.set-btn {
@@ -1299,6 +1402,10 @@ button.set-btn {
   align-items: center;
   flex: 0 0 auto;
   gap: var(--u-3);
+  font-family: var(--font);
+  font-weight: var(--weight-regular);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   padding: 0 var(--set-btn-pad);
   border: var(--bw) solid var(--edge);
   background: var(--card);
@@ -1320,6 +1427,8 @@ button.set-btn > svg {
   font-family: var(--ui-font);
   font-size: var(--set-text);
   font-weight: var(--set-btn-weight);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
   flex: none;
   white-space: nowrap;
 }
