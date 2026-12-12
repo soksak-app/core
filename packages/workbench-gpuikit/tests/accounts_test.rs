@@ -887,7 +887,23 @@ fn the_identifier_of_the_row_new_account_around_an_add_follows_the_shared_cases(
                     .map(|id| json!({"id": id, "kind": "claude"}))
                     .collect(),
             ));
-            held.folders = texts(&item["homes"]);
+            held.homes = item["homes"]
+                .as_array()
+                .expect("the homes")
+                .iter()
+                .map(|home| {
+                    (
+                        home["id"]
+                            .as_str()
+                            .expect("the identifier of a home")
+                            .to_string(),
+                        home["kind"]
+                            .as_str()
+                            .expect("the kind of a home")
+                            .to_string(),
+                    )
+                })
+                .collect();
         }
         let (shell, binder, cx) = opened(&mut app, host.clone());
         agents(&shell, cx);
