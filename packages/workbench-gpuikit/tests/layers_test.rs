@@ -477,6 +477,18 @@ fn pressing_the_button_of_a_hidden_busy_layer_shows_it(app: &mut TestAppContext)
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.activity_event("a1", "@scope/vt", &json!("attention"), cx)));
     redraw(cx);
     assert_eq!(layers(&shell, cx)[0]["activity"], "attention", "the layer takes the activity of its tab");
+    // The button draws its title, and the icon of its activity stands before it, an image named by the activity
+    // ([drawing](../../../docs/spec/activity.md#drawing)).
+    let tree = binder.tree();
+    let drawn = button(&binder).expect("the hidden layer of attention has a button of its own");
+    let mark = tree
+        .iter()
+        .find(|element| element.name == "core.activity.layer" && element.item == "a1")
+        .expect("the activity icon of the layer");
+    assert_eq!((mark.role, mark.facts.text.as_deref()), (Some("img"), Some("응답 대기")), "the activity icon is the image of its activity");
+    let (mark_bounds, button_bounds) = (mark.bounds.expect("drawn"), drawn.bounds.expect("drawn"));
+    assert!(mark_bounds.right() <= button_bounds.origin.x, "the activity icon stands before the button");
+    assert_eq!(drawn.facts.text.as_deref(), Some("a1"), "the layer button draws its title");
     for shown in [true, false] {
         let press = button(&binder).expect("the hidden layer of attention has a button of its own").press.expect("a press handler");
         cx.update(|window, cx| press(window, cx));

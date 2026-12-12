@@ -52,6 +52,16 @@ func TestPressingTheButtonOfAHiddenBusyLayerShowsIt(t *testing.T) {
 	if len(layers) != 1 || layers[0]["shown"] != false || layers[0]["activity"] != "attention" {
 		t.Fatalf("core.layers is %v, want the hidden layer of attention", layers)
 	}
+	// The button draws the declared icon of its plugin and its title, and the icon of its activity stands before it, an image named by
+	// the activity (docs/spec/activity.md#drawing).
+	button, _ := exposedNode(r.f.tester.ElementTree(), "core.statusbar.layer", surface)
+	mark, ok := exposedNode(r.f.tester.ElementTree(), "core.activity.layer", surface)
+	if !ok || mark.Label != "응답 대기" || mark.Bounds.X+mark.Bounds.W > button.Bounds.X {
+		t.Fatalf("the activity icon of the layer is %+v, want the image 응답 대기 before the button at %v", mark, button.Bounds.X)
+	}
+	if !strings.Contains(button.Text, "textprobe") {
+		t.Fatalf("the layer button draws %q, want its title", button.Text)
+	}
 	r.f.click("core.statusbar.layer", surface)
 	if layers := status[[]map[string]any](t, r.f, "core.layers"); len(layers) != 1 || layers[0]["shown"] != true {
 		t.Fatalf("pressing the button of the hidden layer did not show it: %v", layers)
