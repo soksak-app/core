@@ -134,3 +134,46 @@ real apps stay within 0.5 pt by the F2181 tool.
 Order: write docs/spec/spec-layout.md and its cases, then the JS
 solver, then Go and Rust, then switch the room (clubhouse ui/room.json:
 the composer is anchor bottom of the root), then the components.
+
+## 6. Revision: one engine, one implementation
+
+Section 5 gives three ports checked by cases: still three
+implementations. The engine is one crate, used native and as wasm.
+
+Crate `packages/layout` (Rust, no GPUI): `solve(tree, seat, measures)
+-> rects`, one call. It wraps taffy at the version gpuikit already
+lays out with (Cargo.lock: taffy 0.15.1, used by gpui-pre 0.3.15 and
+gpui-fast 0.1.20), so gpuikit's own engine and ours are one engine.
+The input is the numeric layout of spec-layout.md (every field
+explicit, mapped 1:1 to taffy styles with no taffy default left).
+
+Hosts:
+- gpuikit links the crate natively.
+- page: the same crate built for wasm32-unknown-unknown, one exported
+  call over a byte buffer (JSON in, rects out), no per-node JS calls;
+  preferred to npm taffy-layout 4.1.1, whose API we do not control.
+- mygo: the same .wasm run by wazero (pure Go, Apache-2.0, no deps),
+  so no cgo.
+Every host places each node absolutely at its rect; no host flex for
+spec surfaces.
+
+Text, phase 2: measures come from the crate too, one shaper with the
+same bundled font files: cosmic-text 0.19 (MIT/Apache, pure Rust,
+shaping and line layout, runs in wasm32). Phase 1 keeps the
+`measures` input from the host, shaped so phase 2 drops it.
+
+Cases: spec-layout-solver.json. Native and wasm must give bit-equal
+rects (exact equality). Then the F2181 tool on the four apps.
+
+Dependency checks done offline against the local caches (2026-12-13):
+- taffy 0.15.1: in the cargo registry cache, MIT, rust-version 1.71,
+  deps serde, slotmap, smallvec (all cached).
+- cosmic-text 0.19.0 and swash 0.2.10: in the cargo registry cache.
+- rustup target wasm32-unknown-unknown: installed.
+- wazero: NOT in the Go module cache. It needs one fetch
+  (`go mod download github.com/tetratelabs/wazero@v1.12.0`) before the
+  mygo host can build offline; then it is vendored by the go.sum.
+
+The ports of section 5 (spec-layout.js, spec_layout.go,
+spec_layout.rs) were built before this revision was written; they are
+replaced by the crate and deleted when the hosts switch.

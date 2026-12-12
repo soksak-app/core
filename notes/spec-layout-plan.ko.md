@@ -63,3 +63,14 @@ set-badge-h 20)로 계산하고 호스트는 0.5pt 안에서 비교한다.
 solver를 docs/spec/spec-layout.md에 단계별로 정의하고 JS, Go, Rust에 같게
 구현한다. 호스트 입력은 텍스트 측정뿐이고, 각 노드를 계산된 rect에 절대
 배치한다.
+
+## 6. 개정: 엔진 하나, 구현 하나
+
+영문판 6절 요약: 세 이식(5절)은 여전히 구현 셋이다. Rust crate
+`packages/layout` 하나가 gpuikit이 이미 쓰는 taffy 0.15.1을 감싸 tree, seat,
+측정으로 rect를 한 번에 준다. gpuikit은 native로, page는 wasm32로(브라우저),
+mygo는 같은 .wasm을 wazero로(cgo 없음)쓴다. 모든 호스트는 rect에 절대 배치한다.
+텍스트는 2단계에서 cosmic-text 0.19와 같은 폰트로 crate 안에서 잰다. native와
+wasm은 비트 단위로 같아야 한다. 오프라인 확인: taffy 0.15.1, cosmic-text 0.19.0,
+swash, wasm32 target은 있음. wazero는 Go 모듈 캐시에 없어 한 번 받아야 한다.
+5절의 세 이식은 이 개정이 도착하기 전에 만든 것이며 crate로 대체한 뒤 지운다.
