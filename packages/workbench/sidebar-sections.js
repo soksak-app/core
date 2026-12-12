@@ -283,9 +283,11 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       const surfaceId = sectionSurfaceId(space, sidebar, section.id);
       // default: a window sidebar has no card (docs/spec/native-surfaces.md#view-surfaces).
       const start = { id: section.id, sidebar, card: context.card ?? null };
-      const body = parts.setBody({ surfaceId, plugin: section.plugin, name: section.name, composition: section.composition });
+      // The composition is a member of the surface of the section, as environment.js registers a section of a manifest.
+      const sectionSurface = section.surface(surfaceId, start);
+      const body = parts.setBody({ surfaceId, plugin: section.plugin, name: section.name, composition: sectionSurface.composition });
       const entry = { section, element, header: null, tab: null, body,
-        surface: section.surface(surfaceId, start), mount: null, mounted: false, phase: null, error: null };
+        surface: sectionSurface, mount: null, mounted: false, phase: null, error: null };
       // An unloaded section has no seat while it is hidden, also in the set that holds it next (unloadSections).
       if (unloaded.has(surfaceId)) delete entry.body.dataset.nativeSurface;
       const params = { sidebar, section: section.id };

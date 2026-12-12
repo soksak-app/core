@@ -1635,6 +1635,86 @@ fn a_request_for_an_entry_of_a_view_goes_to_the_view_and_returns_its_reply() {
     );
 }
 
+/// A status of a spec tab is registered by the service of its plugin with `served`, and the spec tab has no view of its own. A
+/// view that watches that status on the spec tab is followed through the service: the window forwards `status.watch` to the service
+/// with `served`, the same as a request of a client, and the host refuses no missing surface
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+// contract: service.records-spec-statuses-with-the-service
+#[test]
+fn a_watch_of_a_status_of_a_spec_tab_is_forwarded_to_its_service() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "spec", "ui": "main"}},
+        "ui": {"surfaces": {"main": {"spec": "ui/main.json", "state": {}}}},
+        "service": {"page": "service.html"},
+        "exposes": {"status": [{"name": "notes.members"}]}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+        }
+    }
+    model.projects = vec![shown];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    let service = ("service/main/notes", "notes");
+    assert_eq!(
+        call_from(
+            &shell,
+            cx,
+            &host,
+            service,
+            1,
+            "runtime.native.call",
+            json!({"name": "registered", "payload": {"kind": "status", "name": "notes.members", "surface": "a1"}})
+        ),
+        Ok(Value::Null)
+    );
+    host.answer("exposureForward", json!({"result": null}));
+    assert_eq!(
+        call_from(
+            &shell,
+            cx,
+            &host,
+            service,
+            2,
+            "runtime.status.watch",
+            json!({"name": "notes.members", "surface": "a1"})
+        ),
+        Ok(Value::Null)
+    );
+    redraw(cx);
+    cx.run_until_parked();
+    let watches: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, argument)| name == "exposureForward" && argument["method"] == "status.watch")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        watches,
+        [json!({"surface": "service/main/notes", "served": "a1", "method": "status.watch",
+                "params": {"name": "notes.members", "surface": "a1"}})],
+        "the watch of the spec tab goes to the service that registered its status"
+    );
+    let status_errors: Vec<Value> = recorded_errors(&host)
+        .into_iter()
+        .filter(|error| error["where"] == "status notes.members")
+        .collect();
+    assert_eq!(status_errors, Vec::<Value>::new());
+}
+
 /// A view reports through `tab.modified` whether its tab holds changes that are not saved, which `core.grid` reports for the tab, and
 /// a value that is not true or false is refused and changes nothing ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
 #[test]
