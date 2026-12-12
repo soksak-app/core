@@ -76,7 +76,8 @@ test("a view frame writes its host over the window, the body inset below the hea
   const modal = write("page", "css")(read(viewFrame({ top: "set-card-top", side: "u-8", bottom: "u-8", order: "modal", dim: "scrim-alpha",
     card: { fill: "bg", border: "edge", corners: ["u-0", "u-0", "set-box-r", "set-box-r"] } })));
   assert.match(modal, /^:root\.sok-probe\{background:rgb\(0 0 0 \/ var\(--scrim-alpha\)\)\}$/m);
-  assert.match(modal, /left:var\(--u-8\);right:var\(--u-8\);bottom:var\(--u-8\);overflow:hidden;background:var\(--bg\);border:var\(--bw\) solid var\(--edge\);border-top:0;border-radius:0 0 var\(--set-box-r\) var\(--set-box-r\)\}$/m);
+  // The card of a modal is the containing block of a fixed element of the page of the view, so the page stays inside the card.
+  assert.match(modal, /left:var\(--u-8\);right:var\(--u-8\);bottom:var\(--u-8\);overflow:hidden;background:var\(--bg\);border:var\(--bw\) solid var\(--edge\);border-top:0;border-radius:0 0 var\(--set-box-r\) var\(--set-box-r\);transform:translateZ\(0\)\}$/m);
   // Apply marks the root of the document of the view, and unmarks it when the frame leaves, so the body of a tab is the body again.
   const js = write("page", "js")(read(viewFrame({ top: "u-0", side: "u-0", bottom: "u-0", order: "modal" })));
   assert.match(js, /export function probeFrameElement\(doc\) \{\n {2}return doc\.createElement\("sok-probe-frame"\);/);
