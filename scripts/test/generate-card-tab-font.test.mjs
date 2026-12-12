@@ -26,9 +26,10 @@ test("the Go writer of a card tab measures and draws it in the font of card-tab-
 });
 
 test("the Rust writer of a card tab draws and measures its name in the font of card-tab-font", () => {
-  const rust = block("packages/workbench-gpuikit/src/components_cards.rs").replace(/\s+/g, " ");
-  assert.equal(rust.split('let font = FontStack::declared(declarations().font_stack(declarations().token("card-tab-font")));').length - 1, 2,
+  // rustfmt breaks the lines, so the code is read without its white space and the trailing comma of a broken call.
+  const rust = block("packages/workbench-gpuikit/src/components_cards.rs").replace(/\s+/g, "").replaceAll(",)", ")");
+  assert.equal(rust.split('letfont=crate::components::FontStack::declared(declarations().font_stack(declarations().token("card-tab-font")));').length - 1, 2,
     "the width and the render of the tab do not both take the font of card-tab-font");
-  assert.match(rust, /let run = crate::components::stack_run\(&font, window, text\.len\(\)\);/);
-  assert.match(rust, /\.truncate\(\) \.stack_font\(&font\) \.text_size\(size\)/);
+  assert.match(rust, /letrun=crate::components::stack_run\(&font,window,text\.len\(\)\);/);
+  assert.match(rust, /\.truncate\(\)\.stack_font\(&font\)\.text_size\(size\)/);
 });

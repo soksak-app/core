@@ -8042,7 +8042,7 @@ function rustTab(component) {
     "    fn width(&self, window: &Window) -> f64 {",
     `        let size = self.look.text(${q(look.text)});`,
     // The name is measured in the font that it is drawn in, the font of card-tab-font (#F2181).
-    "        let font = FontStack::declared(declarations().font_stack(declarations().token(\"card-tab-font\")));",
+    "        let font = crate::components::FontStack::declared(declarations().font_stack(declarations().token(\"card-tab-font\")));",
     "        let text = |text: &str| {",
     "            let run = crate::components::stack_run(&font, window, text.len());",
     "            let line = window.text_system().layout_line(text, size, &[run], None);",
@@ -8174,7 +8174,7 @@ function rustTab(component) {
     "        let d = declarations();",
     "        let p = self.look.palette;",
     `        let size = self.look.text(${q(look.text)});`,
-    "        let font = FontStack::declared(declarations().font_stack(declarations().token(\"card-tab-font\")));",
+    "        let font = crate::components::FontStack::declared(declarations().font_stack(declarations().token(\"card-tab-font\")));",
     "        let (hover, on_hover) = hovered(",
     "            ElementId::Name(format!(\"core.card.tab/{}/hover\", self.key).into()),",
     "            window,",
