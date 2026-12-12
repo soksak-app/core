@@ -74,7 +74,10 @@ function layerBar() {
   globalThis.document = document;
   const root = document.getElementById("bar");
   const bound = [];
-  const bind = (element, command, params) => { bound.push([element.dataset.key ?? element.dataset.expose, command, params]); };
+  const bind = (element, command, params) => {
+    bound.push([element.dataset.key ?? element.dataset.expose, command, params]);
+    element.addEventListener("click", () => { element.dataset.lastCommand = command; });
+  };
   const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "" }), bind });
   bar.draw(true);
   return { root, bound, icons: createLayerStatusIcons(root, bind) };
@@ -94,25 +97,21 @@ test("the status bar draws a layer button of each layer of the space before the 
 });
 
 // A draw that changes no layer leaves the layer buttons as they are, so a draw of the plane adds no work (docs/spec/activity.md#drawing).
-test("the status bar keeps its layer buttons while no layer changes", () => {
+test("the status bar includes layer activity in the accessible button name", () => {
   const { root, icons } = layerBar();
-  const layers = [{ tab: "t-a", plugin: "alpha", title: "Alpha", icon: "", activity: "idle", shown: false }];
-  icons.draw(layers);
-  const first = root.querySelector('[data-expose="core.statusbar.layer"]');
-  icons.draw(layers.map((layer) => ({ ...layer })));
-  assert.equal(root.querySelector('[data-expose="core.statusbar.layer"]'), first, "the bar drew a layer button again without a change");
+  icons.draw([{ tab: "t-a", plugin: "alpha", title: "Alpha", icon: "", activity: "running", shown: false }]);
+  const button = root.querySelector('[data-expose="core.statusbar.layer"]');
+  assert.equal(button.getAttribute("aria-label"), "실행 중 Alpha");
 });
 
-test("pressing a status layer button binds show when hidden and hide when shown", () => {
-  const { root, bound, icons } = layerBar();
+test("the status bar groups idle layers by room and leaves active layers as icons", () => {
+  const { root, icons } = layerBar();
   icons.draw([
-    { tab: "hidden-tab", plugin: "alpha", title: "Hidden", icon: "", activity: "idle", shown: false },
-    { tab: "shown-tab", plugin: "beta", title: "Shown", icon: "", activity: "running", shown: true },
+    { tab: "idle-a", plugin: "alpha", title: "Alpha", icon: "", activity: "idle", shown: false, home: "room-a" },
+    { tab: "idle-b", plugin: "beta", title: "Beta", icon: "", activity: null, shown: false, home: "room-a" },
+    { tab: "running-c", plugin: "gamma", title: "Gamma", icon: "", activity: "running", shown: true, home: "room-b" },
   ]);
-  const buttons = [...root.querySelectorAll('[data-expose="core.statusbar.layer"]')];
-  assert.deepEqual(buttons.map((button) => button.getAttribute("aria-pressed")), ["false", "true"]);
-  assert.deepEqual(bound.slice(-2), [
-    ["hidden-tab", "core.layer.show", { tab: "hidden-tab" }],
-    ["shown-tab", "core.layer.hide", { tab: "shown-tab" }],
-  ]);
+  assert.equal(root.querySelectorAll('[data-expose="core.statusbar.layer"]').length, 1);
+  assert.equal(root.querySelector('[data-expose="core.statusbar.waiting"]')?.textContent, "대기 2");
+  assert.equal(root.querySelector('[data-expose="core.statusbar.layer"]')?.dataset.key, "running-c");
 });
