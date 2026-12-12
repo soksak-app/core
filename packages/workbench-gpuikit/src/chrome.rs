@@ -1,7 +1,7 @@
 //! The chrome bar and the status bar of a window ([window tools](../../../docs/spec/external-sidebars.md#window-tools),
 //! [status bar](../../../docs/spec/external-sidebars.md#status-bar)): the page composes them from the title bar and bar components.
 
-use gpui_kit::{AnyElement, IntoElement, ParentElement, Pixels, Styled, div, px};
+use gpui_kit::{IntoElement, Pixels, px};
 use serde_json::json;
 
 use crate::{
@@ -10,7 +10,7 @@ use crate::{
     components_cards::TabRenameField,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
-        ChromeToolSeparator, ChromeTools, SettingsChip, chrome_height,
+        ChromeToolSeparator, ChromeTools, ProjectTabs, SettingsChip, chrome_height,
     },
     components_home::{ProjectTab, ProjectTabClose},
     declarations::declarations,
@@ -35,8 +35,11 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = draw.frame;
     let screen = model.screen();
-    let mut tabs: Vec<AnyElement> = Vec::new();
-    let mut tools: Vec<AnyElement> = Vec::new();
+    // The project tabs are the row ProjectTabs of docs/spec/components/menu.json, which takes the room of the bar that is left and
+    // stands its tabs and the add button tabs-gap apart, as the page fills its .tabs row; the project home hides it.
+    let mut tabs = ProjectTabs::new(screen == Screen::Home, look);
+    // The tools take the push of the project home, the screen of body[data-screen=home] of the page.
+    let mut tools = ChromeTools::new(screen == Screen::Home, look);
     let mut bar = ChromeBar::new(
         draw.binder,
         "core.chrome.bar",
@@ -55,26 +58,12 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
         .on_press(draw.press("core.projects.browse", json!({}))),
     );
     if screen != Screen::Home && project_tabs_place(draw) == "top" {
-        for tab in bar_tabs(draw) {
-            bar = bar.part(tab);
-        }
-        tabs.push(
+        tabs = tabs.children(bar_tabs(draw)).part(
             ChromeBarAdd::new(draw.binder, "core.project-tab.add", "+", "project", look)
-                .on_press(draw.press("core.projects.browse", json!({})))
-                .into_any_element(),
+                .on_press(draw.press("core.projects.browse", json!({}))),
         );
     }
-    // The project tabs take the room of the bar that is left, tabs-gap apart.
-    let mut bar = bar.part(
-        div()
-            .flex()
-            .items_center()
-            .flex_1()
-            .min_w_0()
-            .overflow_hidden()
-            .gap(look.length("tabs-gap"))
-            .children(tabs),
-    );
+    let mut bar = bar.part(tabs);
     if model.settings.open {
         bar = bar.part(
             SettingsChip::new(
@@ -97,7 +86,7 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
             let Some(on) = value.as_bool() else {
                 panic!("the applied setting {side} of the {scope} scope is no boolean: {value}")
             };
-            tools.push(
+            tools = tools.part(
                 ChromeSwitch::new(
                     draw.binder,
                     name,
@@ -109,14 +98,13 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
                 .on_press(draw.press(
                     "core.settings.change",
                     json!({"key": side, "value": !on, "scope": scope}),
-                ))
-                .into_any_element(),
+                )),
             );
         }
-        tools.push(ChromeToolSeparator::new(look).into_any_element());
+        tools = tools.part(ChromeToolSeparator::new(look));
     }
     if screen != Screen::Settings {
-        tools.push(
+        tools = tools.part(
             ChromeAct::new(
                 draw.binder,
                 "core.chrome.settings",
@@ -124,8 +112,7 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
                 "settings",
                 look,
             )
-            .on_press(draw.press("core.settings.open", json!({})))
-            .into_any_element(),
+            .on_press(draw.press("core.settings.open", json!({}))),
         );
     }
     // The bell is the last element of the title bar, ChromeBell of docs/spec/components/menu.json, pressed while the notice center is
@@ -146,14 +133,11 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
     } else {
         ""
     };
-    tools.push(match unread {
-        0 => bell.into_any_element(),
-        unread => bell
-            .count(ChromeBellCount::new(tone, unread.to_string(), look))
-            .into_any_element(),
-    });
-    // The tools take the push of the project home, the screen of body[data-screen=home] of the page.
-    bar.part(ChromeTools::new(screen == Screen::Home, look).children(tools))
+    let bell = match unread {
+        0 => bell,
+        unread => bell.count(ChromeBellCount::new(tone, unread.to_string(), look)),
+    };
+    bar.part(tools.part(bell))
 }
 
 /// bell_title is the name and the tooltip of the bell: the notice center, with the number of the unread notices while there are some.
