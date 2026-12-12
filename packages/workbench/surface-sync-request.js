@@ -19,8 +19,8 @@ export function surfaceSyncRequestWithDeclarationTable(request, heldStarts) {
   const indexes = new Map();
   const starts = new Map();
   const surfaces = request.surfaces.map((surface) => {
-    if (surface?.composition?.kind !== "view" || !surface.start
-        || !Object.hasOwn(surface.start, "declarations")) return surface;
+    if (surface?.composition?.kind !== "view") return withoutStart(surface);
+    if (!surface.start || !Object.hasOwn(surface.start, "declarations")) return surface;
     if (surface.start.declarations === null || typeof surface.start.declarations !== "object"
         || Array.isArray(surface.start.declarations)) {
       throw new TypeError(`surface ${surface.id} declarations are not an object`);

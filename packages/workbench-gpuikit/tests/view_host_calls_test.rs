@@ -357,6 +357,29 @@ fn a_view_runs_a_declared_program() {
 
 /// A view runs a command of its plugin on a named surface of the plugin: the window delivers it to the view of that surface with the
 /// calling view as the caller and answers the call with the reply of that view. A command of another plugin, a call without a
+#[test]
+fn a_status_watch_of_a_spec_tab_is_accepted_for_its_plugin() {
+    use soksak_workbench_gpuikit::{
+        placement::Held,
+        status_watches::{self, Owner},
+    };
+    let surface = "tab-room";
+    let mut held = Held::default();
+    held.starts.insert(surface.into(), json!({"params":null,"origin":{"directory":null},"project":{"id":"p","root":"/p"},"section":null,"dialog":null}));
+    let params = json!({"name":"probe.members","surface":surface});
+    assert_eq!(
+        status_watches::named_surface(
+            &params,
+            "probe",
+            &Owner::Plugin("probe".into()),
+            &held,
+            |plugin, surface| plugin == "probe" && surface == "tab-room",
+        ),
+        Ok(Some(surface.into())),
+        "a spec tab is held in starts but has no native seat in held.surfaces"
+    );
+}
+
 /// surface and a surface that is not a surface of the plugin are refused.
 #[test]
 fn a_view_runs_a_command_of_its_plugin_on_a_named_surface() {

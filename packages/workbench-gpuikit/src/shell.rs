@@ -8136,7 +8136,13 @@ impl Shell {
     fn status_watch(&mut self, call: &Call) -> Result<(), String> {
         let name = status_watches::name(&call.command, &call.params)?;
         let owner = self.model.watched_status(&call.plugin, name)?;
-        let named = status_watches::named_surface(&call.params, &call.plugin, &owner, &self.held)?;
+        let named = status_watches::named_surface(
+            &call.params,
+            &call.plugin,
+            &owner,
+            &self.held,
+            |plugin, surface| self.model.is_spec_surface(plugin, surface),
+        )?;
         let core = owner == Owner::Core;
         // A core status of a surface has no value without one, so its watch is refused before any read, and a refused watch leaves
         // no watcher ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).

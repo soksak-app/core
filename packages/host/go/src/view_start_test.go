@@ -440,16 +440,20 @@ func TestAViewWithoutStartKeepsTheValuesThatTheHostHolds(t *testing.T) {
 	s := &Surfaces{}
 	held := ViewStart{Params: json.RawMessage(`{"path":"/work/held"}`)}
 	s.viewRecords().track("probe", nil, "probe", "ui/page.html", true).start = held
-	got, err := s.viewStartOf(Surface{ID: "probe"})
+	spec := Surface{ID: "spec", Layer: 10, Visible: true, Plugin: "probe", Composition: SurfaceComposition{Kind: "spec", UI: "room"}, Rect: Rect{W: 10, H: 10}}
+	if got, err := s.viewStartOf(spec); err != nil || got.Params != nil {
+		t.Fatalf("spec surface start: %+v, %v, want no view start", got, err)
+	}
+	got, err := s.viewStartOf(Surface{ID: "probe", Composition: SurfaceComposition{Kind: "view"}})
 	if err != nil || string(got.Params) != string(held.Params) {
 		t.Fatalf("held start values: %q, %v, want %q", got.Params, err, held.Params)
 	}
 	next := ViewStart{Params: json.RawMessage(`{"path":"/work/next"}`)}
-	got, err = s.viewStartOf(Surface{ID: "probe", Start: &next})
+	got, err = s.viewStartOf(Surface{ID: "probe", Composition: SurfaceComposition{Kind: "view"}, Start: &next})
 	if err != nil || string(got.Params) != string(next.Params) {
 		t.Fatalf("start values of the request: %q, %v, want %q", got.Params, err, next.Params)
 	}
-	_, err = s.viewStartOf(Surface{ID: "other"})
+	_, err = s.viewStartOf(Surface{ID: "other", Composition: SurfaceComposition{Kind: "view"}})
 	if want := `surface "other": view start is missing`; err == nil || err.Error() != want {
 		t.Fatalf("a view without held start values: %v, want %q", err, want)
 	}
