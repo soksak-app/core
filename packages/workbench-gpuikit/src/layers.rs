@@ -593,7 +593,9 @@ impl Model {
     /// one. The ghost copies the chip, which names the tab by its plugin before the tab reports a title.
     pub fn layer_drop_drawing(&self) -> Option<LayerDropDrawing> {
         let drag = self.layer_drag.as_ref()?;
+        // silent: a dragged layer that the shown space no longer holds has no drop drawing.
         let layer = self.shown_layer(&drag.tab).ok()?;
+        // default: a tab that reported no title is named by its plugin, as the chip names it.
         let title = self.labels.get(layer.id()).cloned().unwrap_or_else(|| {
             // default: a tab record without a plugin is named by the empty text, as the chip names it.
             layer.tab["plugin"].as_str().unwrap_or_default().to_string()

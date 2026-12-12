@@ -567,9 +567,10 @@ func (o *OwnedSessions) Start(caller, session string, answer func(error)) {
 }
 
 // sessionSecret is an item of core.session.secrets: the variable Name of the session environment and the secret setting Plugin.Key whose
-// stored value it takes.
+// stored value it takes, or, when Account is not empty, the key of the account Account of a custom provider of Plugin
+// (docs/spec/plugins.md#custom-providers).
 type sessionSecret struct {
-	Name, Plugin, Key string
+	Name, Plugin, Key, Account string
 }
 
 // sessionSecrets checks the secrets of core.session.secrets before any request: a non-empty array of {name, plugin, key}, each name a
@@ -591,7 +592,7 @@ func sessionSecrets(raw json.RawMessage) ([]sessionSecret, error) {
 		}
 		var unknown []string
 		for key := range object {
-			if key != "name" && key != "plugin" && key != "key" {
+			if key != "name" && key != "plugin" && key != "key" && key != "account" {
 				unknown = append(unknown, key)
 			}
 		}
@@ -599,16 +600,27 @@ func sessionSecrets(raw json.RawMessage) ([]sessionSecret, error) {
 			sort.Strings(unknown)
 			return nil, fmt.Errorf("core.session.secrets secrets[%d] has unknown member %s", index, unknown[0])
 		}
-		plugin, _ := object["plugin"].(string) // silent: a plugin that is not a text is the empty text, which the next check refuses.
-		key, _ := object["key"].(string)       // silent: a key that is not a text is the empty text, which the next check refuses.
-		if plugin == "" || key == "" {
+		// An item names a secret setting by key or the key of an account of a custom provider by account, never both
+		// (docs/spec/plugins.md#owned-sessions).
+		_, keyed := object["key"]
+		_, accounted := object["account"]
+		if keyed == accounted {
+			return nil, fmt.Errorf("core.session.secrets secrets[%d] must name a key or an account", index)
+		}
+		plugin, _ := object["plugin"].(string)   // silent: a plugin that is not a text is the empty text, which the next check refuses.
+		key, _ := object["key"].(string)         // silent: a key that is not a text is the empty text, which the next check refuses.
+		account, _ := object["account"].(string) // silent: an account that is not a text is the empty text, which the next check refuses.
+		if accounted && (plugin == "" || account == "") {
+			return nil, fmt.Errorf("core.session.secrets secrets[%d] plugin and account must be non-empty texts", index)
+		}
+		if keyed && (plugin == "" || key == "") {
 			return nil, fmt.Errorf("core.session.secrets secrets[%d] plugin and key must be non-empty texts", index)
 		}
 		if names[name] {
 			return nil, fmt.Errorf("core.session.secrets secret %s is given twice", name)
 		}
 		names[name] = true
-		secrets = append(secrets, sessionSecret{Name: name, Plugin: plugin, Key: key})
+		secrets = append(secrets, sessionSecret{Name: name, Plugin: plugin, Key: key, Account: account})
 	}
 	return secrets, nil
 }

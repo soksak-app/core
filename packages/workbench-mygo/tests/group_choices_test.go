@@ -278,7 +278,7 @@ func (f *tabShell) headerOverlaps(id string) ([]string, any) {
 		}
 	}
 	walk(tree)
-	// A group card has no acts in core.grid, so the stage is read from the header: the menu stage draws the button 카드 도구 of the
+	// A group card has no acts in core.grid, so the stage is read from the header: the menu stage draws the card tools button of the
 	// card, the bar stage draws the buttons in a row without it (docs/spec/groups.md#owned-groups).
 	for _, node := range exposedNodesOf(tree, "core.card.tools") {
 		if node.Key.(workbench.Exposed).Item == id && node.Bounds.W > 0 {

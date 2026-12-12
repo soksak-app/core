@@ -2139,11 +2139,9 @@ export const PENDING_FINDINGS = [
     reason: "The Windows modules of the gpuikit and Tauri adapters and the start scripts of each system that the Windows line brought at its merge into the gpuikit line get their tests and counterparts in the Windows work, which runs them on Windows.",
     findings: [
       "packages/host/tauriv2/tests/platform/windows/scheme_test: no counterpart in packages/host/wailsv3",
-      "packages/host/gpuikit/src/platform/windows/page: no counterpart in packages/host/wailsv3",
       "packages/host/gpuikit/src/platform/windows/menu: no counterpart in packages/host/wailsv3",
       "packages/host/gpuikit/src/platform/windows/menu_bar: no counterpart in packages/host/wailsv3",
       "packages/host/gpuikit/src/platform/windows/panels: no counterpart in packages/host/wailsv3",
-      "packages/host/gpuikit/tests/platform/windows/page_test: no counterpart in packages/host/wailsv3",
       "apps/wailsv3/runtime/start.js: no counterpart in apps/tauriv2",
       "apps/tauriv2/runtime/platform/darwin/start.js: no counterpart in apps/wailsv3",
       "apps/tauriv2/runtime/platform/linux/start.js: no counterpart in apps/wailsv3",

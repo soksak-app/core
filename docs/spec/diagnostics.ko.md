@@ -111,6 +111,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Windows의 Rust host가 page가 정한 title bar의 점에 대한 hit test에 답하지 못한다 | `error host title bar: <error>` |
 | Windows의 Rust host가 resize, DPI 변경, 새 child window 뒤에 창의 window button을 배치하지 못한다 | `error host window buttons: <error>` |
 | GPUI host가 여는 window의 main web view를 만들 수 없다 | `error host new window: <error>` |
+| GPUI host가 main page 없는 window의 background가 바뀐 뒤 그 window의 frame 요청을 main thread에 보낼 수 없다 | `error host window background: <error>` |
 | GPUI host가 window의 resize, move, key, close notification을 관찰할 수 없다 | `error host frontend: window events: <error>` |
 | GPUI host가 system의 GPUI application을 시작할 수 없다: Linux에서 DISPLAY가 X11 display를 가리키지 않거나 GTK가 그 display에서 시작하지 않는다 | `error host application: <error>`, 그리고 process는 status 1로 끝난다 |
 | Linux에서 GPUI host가 자기 X connection의 event를 읽거나 그 listener를 main thread에서 실행할 수 없다 | `error host window events: <error>` |

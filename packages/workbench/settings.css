@@ -233,6 +233,18 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-account-new__kind{display:flex;flex-direction:column;width:var(--set-account-kind-w)}
 /* generated:end settingsAccountKindBox */
 
+/* generated:begin settingsAccountKey by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account-key{display:flex;align-items:center;gap:var(--u-4);width:var(--fill)}
+/* generated:end settingsAccountKey */
+
+/* generated:begin settingsAccountModels by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account-models{display:flex;flex-direction:column;align-items:flex-start;gap:var(--u-2);width:var(--fill)}
+/* generated:end settingsAccountModels */
+
+/* generated:begin settingsAccountModel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account-model{display:flex;align-items:center;gap:var(--u-2);width:var(--fill)}
+/* generated:end settingsAccountModel */
+
 /* The line of the button New set is a block, in which the button keeps its own width at the start, as the design's div around it
    (docs/spec/settings.md#sidebar-sets). */
 /* generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */

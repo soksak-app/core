@@ -486,6 +486,17 @@ func (s *Shell) layoutPluginOf(surface string) string {
 	return ""
 }
 
+// accountKeyConsumed refuses the item of the key of the account of a custom provider of plugin before any read: a caller that is not a
+// surface of plugin, which is the consumer of the key, an account that is not a record of plugin and an account of a kind
+// (docs/spec/plugins.md#owned-sessions).
+func (s *Shell) accountKeyConsumed(plugin, account, surface string) error {
+	if s.surfacePlugin(surface) != plugin {
+		return fmt.Errorf("account %s/%s is read by %s only", plugin, account, plugin)
+	}
+	_, err := s.accounts.provided(plugin, account, noKey)
+	return err
+}
+
 // addSessionSecrets runs core.session.secrets for the caller surface: the consumer of secret settings adds them to the environment of a
 // deferred session that has not started, also of a session that another surface owns (docs/spec/plugins.md#owned-sessions). The refusals
 // come in the order of the form, the session and each setting, before any keychain read; the shell then reads each value itself, and a
@@ -502,7 +513,11 @@ func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, 
 		return
 	}
 	for _, secret := range secrets {
-		if err := s.secretConsumed(secret.Plugin, secret.Key, surface); err != nil {
+		check := s.secretConsumed
+		if secret.Account != "" {
+			check = s.accountKeyConsumed
+		}
+		if err := check(secret.Plugin, secret.Account+secret.Key, surface); err != nil {
 			answer(err)
 			return
 		}
@@ -515,6 +530,24 @@ func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, 
 			return
 		}
 		secret := secrets[index]
+		if secret.Account != "" {
+			// The key of an account is read with accountKeyGet and goes only into the env message (docs/spec/plugins.md#custom-providers).
+			s.accounts.storedKey(secret.Plugin, secret.Account, func(value string, found bool, err error) {
+				// The host answers a keychain failure with account key <id>: <reason>, which names the account and holds no value, and the
+				// page passes it as it comes (packages/workbench/owned-sessions.js).
+				if err != nil {
+					answer(err)
+					return
+				}
+				if !found {
+					answer(fmt.Errorf("account %s/%s has no stored key for variable %s", secret.Plugin, secret.Account, secret.Name))
+					return
+				}
+				env = append(env, map[string]string{"name": secret.Name, "value": value})
+				next(index + 1)
+			})
+			return
+		}
 		s.secretStored(secret.Plugin, secret.Key, func(value string, found bool, err error) {
 			if err != nil {
 				answer(err)

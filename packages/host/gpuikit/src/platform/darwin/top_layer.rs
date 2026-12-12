@@ -185,29 +185,8 @@ fn next_step(view_present: bool, opening: bool, items_empty: bool) -> Step {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{Step, next_step};
-
-    #[test]
-    fn empty_items_with_a_view_release_the_layer_window() {
-        assert_eq!(next_step(true, false, true), Step::Release);
-    }
-
-    #[test]
-    fn items_without_a_view_or_pending_open_open_the_layer_window() {
-        assert_eq!(next_step(false, false, false), Step::Open);
-    }
-
-    #[test]
-    fn items_during_an_open_keep_the_pending_window() {
-        assert_eq!(next_step(false, true, false), Step::Keep);
-    }
-
-    #[test]
-    fn empty_items_without_a_view_keep_the_layer_closed() {
-        assert_eq!(next_step(false, false, true), Step::Keep);
-    }
-}
+#[path = "top_layer_test.rs"]
+mod top_layer_test;
 
 /// Opens the unshown GPUI window of the layer handle, unless the layer closed meanwhile, moves its view into the window of the
 /// layer and gives it the items given so far.

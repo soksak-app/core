@@ -170,3 +170,115 @@ func (h *Host) SecretDelete(ctx context.Context, reqJSON json.RawMessage) error 
 	}
 	return secretDelete(h.secretService(), req.Plugin, req.Key)
 }
+
+// AccountKeyRequest names the account of a custom provider of a plugin and carries the value of a set. Value stays raw, so a value that
+// is not a text takes the refusal of the account key and never the argument error, which would describe it.
+type AccountKeyRequest struct {
+	Plugin string          `json:"plugin"`
+	ID     string          `json:"id"`
+	Value  json.RawMessage `json:"value,omitempty"`
+}
+
+// accountKeyAccount returns the account of the keychain item of the key of the account id of plugin, `<plugin>/account/<id>`, which no
+// secret setting names because a setting key holds no `/` (docs/spec/plugins.md#custom-providers). The plugin and the id are checked as
+// accountHomeCreate checks them.
+func accountKeyAccount(plugin, id string) (string, error) {
+	if !accountPluginIdentifier.MatchString(plugin) {
+		return "", fmt.Errorf("account home: plugin %s is not a plugin identifier", plugin)
+	}
+	if !accountIdentifier.MatchString(id) {
+		return "", fmt.Errorf("account home %s is not an account identifier", id)
+	}
+	return plugin + "/account/" + id, nil
+}
+
+// accountKeyFailure is the answer of a keychain failure for the key of the account id; the reason of the store never holds the value.
+func accountKeyFailure(id string, err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("account key %s: %w", id, err)
+}
+
+// accountKeySet, accountKeyGet and accountKeyDelete reach the keychain on the main thread, as secretSet does, after the checks of the
+// plugin, the id and the value on the calling goroutine (docs/spec/native-surfaces.md#account-runs).
+func accountKeySet(service, plugin, id string, raw json.RawMessage) error {
+	account, err := accountKeyAccount(plugin, id)
+	if err != nil {
+		return err
+	}
+	var value string
+	if len(raw) == 0 || json.Unmarshal(raw, &value) != nil || value == "" {
+		return fmt.Errorf("account key %s: the value is not a non-empty text", id)
+	}
+	_, err = mainThreadResult(func() (struct{}, error) {
+		current, err := platform.Current()
+		if err != nil {
+			return struct{}{}, err
+		}
+		return struct{}{}, current.SecretSet(service, account, []byte(value))
+	})
+	return accountKeyFailure(id, err)
+}
+
+func accountKeyGet(service, plugin, id string) (SecretValue, error) {
+	account, err := accountKeyAccount(plugin, id)
+	if err != nil {
+		return SecretValue{}, err
+	}
+	stored, err := mainThreadResult(func() (SecretValue, error) {
+		current, err := platform.Current()
+		if err != nil {
+			return SecretValue{}, err
+		}
+		value, found, err := current.SecretGet(service, account)
+		if err != nil {
+			return SecretValue{}, err
+		}
+		return SecretValue{Found: found, Value: string(value)}, nil
+	})
+	return stored, accountKeyFailure(id, err)
+}
+
+func accountKeyDelete(service, plugin, id string) error {
+	account, err := accountKeyAccount(plugin, id)
+	if err != nil {
+		return err
+	}
+	_, err = mainThreadResult(func() (struct{}, error) {
+		current, err := platform.Current()
+		if err != nil {
+			return struct{}{}, err
+		}
+		return struct{}{}, current.SecretDelete(service, account)
+	})
+	return accountKeyFailure(id, err)
+}
+
+// AccountKeySet stores the key of an account of a custom provider for the workbench page; a view cannot send it, because
+// surfaceHostCalls does not name it (docs/spec/native-surfaces.md#account-runs).
+func (h *Host) AccountKeySet(ctx context.Context, reqJSON json.RawMessage) error {
+	req, err := argument[AccountKeyRequest]("request", reqJSON)
+	if err != nil {
+		return err
+	}
+	return accountKeySet(h.secretService(), req.Plugin, req.ID, req.Value)
+}
+
+// AccountKeyGet answers whether the key of an account of a custom provider is stored, and its value, to the workbench page only.
+func (h *Host) AccountKeyGet(ctx context.Context, reqJSON json.RawMessage) (SecretValue, error) {
+	req, err := argument[AccountKeyRequest]("request", reqJSON)
+	if err != nil {
+		return SecretValue{}, err
+	}
+	return accountKeyGet(h.secretService(), req.Plugin, req.ID)
+}
+
+// AccountKeyDelete removes the key of an account of a custom provider; a missing item is not an error.
+func (h *Host) AccountKeyDelete(ctx context.Context, reqJSON json.RawMessage) error {
+	req, err := argument[AccountKeyRequest]("request", reqJSON)
+	if err != nil {
+		return err
+	}
+	return accountKeyDelete(h.secretService(), req.Plugin, req.ID)
+}

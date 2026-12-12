@@ -222,37 +222,64 @@ pub struct Sent {
     pub reply: Result<Value, String>,
 }
 
-/// SecretsSend is a checked `core.session.secrets`: each variable with the secret setting whose value the window reads for it, in
-/// their order, and the session request whose env message carries the variables. The values are read in the work of the request and
-/// go only into that message; the window keeps none ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
+/// Secret is what a variable of `core.session.secrets` reads: a declared secret setting, or the key of an account of a custom provider
+/// of a plugin ([custom providers](../../../docs/spec/plugins.md#custom-providers)).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Secret {
+    Setting(SecretKey),
+    Account { plugin: String, account: String },
+}
+
+/// SecretsSend is a checked `core.session.secrets`: each variable with the secret whose value the window reads for it, in their order,
+/// and the session request whose env message carries the variables. The values are read in the work of the request and go only into
+/// that message; the window keeps none ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SecretsSend {
-    pub secrets: Vec<(String, SecretKey)>,
+    pub secrets: Vec<(String, Secret)>,
     pub send: SessionSend,
 }
 
 impl SecretsSend {
-    /// send reads each value with the host call `secretGet` in order and sends the variables in the env message of the request. A
-    /// failed read fails with `secret <plugin>.<key>: <text>` and a key without a stored value with `secret <plugin>.<key> has no
-    /// stored value for variable <name>`, and either sends nothing.
+    /// send reads each value in order, a setting with the host call `secretGet` and the key of an account with `accountKeyGet`, and
+    /// sends the variables in the env message of the request. A failed read fails with `secret <plugin>.<key>: <text>` or `account key
+    /// <id>: <text>`, a setting without a stored value with `secret <plugin>.<key> has no stored value for variable <name>` and an account
+    /// without a stored key with `account <plugin>/<id> has no stored key for variable <name>`, and each sends nothing.
     pub fn send(&self, calls: &Calls) -> Sent {
         let refused = |error: String| Sent {
             listened: false,
             reply: Err(error),
         };
         let mut env = Vec::with_capacity(self.secrets.len());
-        for (name, key) in &self.secrets {
-            let read = calls("secretGet", json!({"plugin": key.plugin, "key": key.key}))
-                .and_then(|answer| secrets::stored_value(&answer));
-            let value = match read {
-                Ok(Some(value)) => value,
-                Ok(None) => {
-                    return refused(format!(
-                        "{} has no stored value for variable {name}",
-                        key.place()
-                    ));
+        for (name, secret) in &self.secrets {
+            let value = match secret {
+                Secret::Setting(key) => {
+                    let read = calls("secretGet", json!({"plugin": key.plugin, "key": key.key}))
+                        .and_then(|answer| secrets::stored_value(&answer));
+                    match read {
+                        Ok(Some(value)) => value,
+                        Ok(None) => {
+                            return refused(format!(
+                                "{} has no stored value for variable {name}",
+                                key.place()
+                            ));
+                        }
+                        Err(error) => return refused(format!("{}: {error}", key.place())),
+                    }
                 }
-                Err(error) => return refused(format!("{}: {error}", key.place())),
+                Secret::Account { plugin, account } => {
+                    // The host answers its own failure as `account key <id>: <reason>`, which names no value.
+                    let read = calls("accountKeyGet", json!({"plugin": plugin, "id": account}))
+                        .and_then(|answer| secrets::stored_value(&answer));
+                    match read {
+                        Ok(Some(value)) => value,
+                        Ok(None) => {
+                            return refused(format!(
+                                "account {plugin}/{account} has no stored key for variable {name}"
+                            ));
+                        }
+                        Err(error) => return refused(error),
+                    }
+                }
             };
             env.push(json!({"name": name, "value": value}));
         }
@@ -264,11 +291,18 @@ impl SecretsSend {
     }
 }
 
-/// checked_secrets returns the items `(name, plugin, key)` of the secrets of `core.session.secrets`, a non-empty array of `{name,
-/// plugin, key}`, or refuses its first failing item with the text of [owned sessions](../../../docs/spec/plugins.md#owned-sessions),
+/// Item is a checked item of `core.session.secrets`: a declared secret setting `{name, plugin, key}` or the key of an account `{name,
+/// plugin, account}`.
+enum Item {
+    Setting(String, String, String),
+    Account(String, String, String),
+}
+
+/// checked_secrets returns the items of the secrets of `core.session.secrets`, a non-empty array of `{name, plugin, key}` or `{name,
+/// plugin, account}`, or refuses its first failing item with the text of [owned sessions](../../../docs/spec/plugins.md#owned-sessions),
 /// in the order and with the texts of checkSecrets of packages/workbench/owned-sessions.js. A refusal names a variable by its name and
 /// never states a value.
-fn checked_secrets(secrets: &Value) -> Result<Vec<(String, String, String)>, String> {
+fn checked_secrets(secrets: &Value) -> Result<Vec<Item>, String> {
     let items = secrets
         .as_array()
         .filter(|items| !items.is_empty())
@@ -287,7 +321,7 @@ fn checked_secrets(secrets: &Value) -> Result<Vec<(String, String, String)>, Str
             })?;
         if let Some(unknown) = item.as_object().and_then(|item| {
             item.keys()
-                .filter(|key| !["name", "plugin", "key"].contains(&key.as_str()))
+                .filter(|key| !["name", "plugin", "key", "account"].contains(&key.as_str()))
                 .min()
         }) {
             return Err(format!(
@@ -295,15 +329,35 @@ fn checked_secrets(secrets: &Value) -> Result<Vec<(String, String, String)>, Str
             ));
         }
         let text = |member: &str| item[member].as_str().filter(|text| !text.is_empty());
-        let (Some(plugin), Some(key)) = (text("plugin"), text("key")) else {
+        // An item names a secret setting by key or the key of an account of a custom provider by account.
+        let has = |member: &str| item.get(member).is_some();
+        if has("key") == has("account") {
             return Err(format!(
-                "core.session.secrets secrets[{index}] plugin and key must be non-empty texts"
+                "core.session.secrets secrets[{index}] must name a key or an account"
             ));
+        }
+        let checked_item = match has("account") {
+            true => {
+                let (Some(plugin), Some(account)) = (text("plugin"), text("account")) else {
+                    return Err(format!(
+                        "core.session.secrets secrets[{index}] plugin and account must be non-empty texts"
+                    ));
+                };
+                Item::Account(name.to_string(), plugin.to_string(), account.to_string())
+            }
+            false => {
+                let (Some(plugin), Some(key)) = (text("plugin"), text("key")) else {
+                    return Err(format!(
+                        "core.session.secrets secrets[{index}] plugin and key must be non-empty texts"
+                    ));
+                };
+                Item::Setting(name.to_string(), plugin.to_string(), key.to_string())
+            }
         };
         if !names.insert(name) {
             return Err(format!("core.session.secrets secret {name} is given twice"));
         }
-        checked.push((name.to_string(), plugin.to_string(), key.to_string()));
+        checked.push(checked_item);
     }
     Ok(checked)
 }
@@ -532,13 +586,33 @@ impl Model {
         }
         let secrets = items
             .into_iter()
-            .map(|(name, setting, key)| {
-                let key = secrets::secret_key(
-                    &self.plugin_settings,
-                    &json!({"plugin": setting, "key": key}),
-                )?;
-                secrets::check_reader(&key, plugin)?;
-                Ok((name, key))
+            .map(|item| match item {
+                Item::Setting(name, setting, key) => {
+                    let key = secrets::secret_key(
+                        &self.plugin_settings,
+                        &json!({"plugin": setting, "key": key}),
+                    )?;
+                    secrets::check_reader(&key, plugin)?;
+                    Ok((name, Secret::Setting(key)))
+                }
+                // The key of an account is read by its own plugin only, as a secret setting is read by its consumer; an account
+                // that no record holds and an account of a kind are refused before any read.
+                Item::Account(name, owner, account) => {
+                    if plugin != Some(owner.as_str()) {
+                        return Err(format!("account {owner}/{account} is read by {owner} only"));
+                    }
+                    let records = self.account_records(&owner)?;
+                    let record = records
+                        .iter()
+                        .find(|record| record["id"] == account.as_str())
+                        .ok_or_else(|| format!("account {account} is not defined"))?;
+                    // default: account records passed the record check, which requires a text kind.
+                    let kind = record["kind"].as_str().unwrap_or_default();
+                    if self.account_plugin(&owner)?.provider(kind).is_none() {
+                        return Err(format!("account {account} has no key, it logs in"));
+                    }
+                    Ok((name, Secret::Account { plugin: owner, account }))
+                }
             })
             .collect::<Result<_, String>>()?;
         // The env message goes in the order of the session requests, so a start that the owner asks while the values are read reaches

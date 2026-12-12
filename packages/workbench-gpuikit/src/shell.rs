@@ -85,7 +85,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
-    spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part},
+    spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part, spec_root},
     spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
@@ -2479,16 +2479,16 @@ impl Model {
 
 /// AccountRead is the answer of the host calls of an account command: the state that a status run read for an account of a plugin,
 /// or its failure, None when no status run follows the command, or the failure of the command.
-type AccountRead = Result<Option<(String, String, Result<Value, String>)>, String>;
+type AccountRead = Result<Option<(String, String, accounts::Read)>, String>;
 
 /// AccountReads is the answer of the status runs of the accounts of a plugin: the state or the failure of each account, or the
 /// failure of the read.
-type AccountReads = Result<Vec<(String, String, Result<Value, String>)>, String>;
+type AccountReads = Result<Vec<(String, String, accounts::Read)>, String>;
 
 /// take_account keeps the state that the host calls of an account command read, and fails with the failure of the command.
 fn take_account(model: &mut Model, answer: AccountRead) -> Result<(), String> {
     if let Some((plugin, id, read)) = answer? {
-        model.take_account_state(&plugin, &id, read);
+        model.take_read(&plugin, &id, read);
     }
     Ok(())
 }
@@ -2511,6 +2511,7 @@ fn press_key(draw: &Draw) -> impl Fn(&Keystroke, bool, &mut Window, &mut App) ->
             cx.notify();
             true
         });
+        // default: shell_gone reports the gone shell, and the key is not taken.
         ran.unwrap_or_else(|error| {
             shell_gone(format!("the shell of the drawn window is gone: {error}"));
             false
@@ -2637,6 +2638,10 @@ pub struct Fields {
     pub settings_secrets: HashMap<String, FieldState>,
     /// account_ids holds the identifier field of the row New account of each plugin that declares accounts, by its plugin.
     pub account_ids: HashMap<String, FieldState>,
+    /// account_fields holds the masked key field of each account of a custom provider (`key:<plugin>/<id>`), the key field of the
+    /// row New account of each plugin (`new-key:<plugin>`), and the alias and model fields of each row of a model mapping
+    /// (`alias:<plugin>/<id>:<row>` and `model:<plugin>/<id>:<row>`), by those names.
+    pub account_fields: HashMap<String, FieldState>,
     /// set_title is the name field of the editor of the edited set ([set editor](../../../docs/spec/settings.md#set-editor)).
     pub set_title: FieldState,
     pub rename: FieldState,
@@ -3416,6 +3421,7 @@ impl Shell {
                 settings_searches: HashMap::new(),
                 settings_secrets: HashMap::new(),
                 account_ids: HashMap::new(),
+                account_fields: HashMap::new(),
                 set_title: FieldState::new(window, cx),
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
@@ -4170,31 +4176,50 @@ impl Shell {
         self.accounts_shown = shown;
     }
 
-    /// read_accounts runs the `status` program of each account of plugin, one run after the other, and keeps the state that each run
-    /// read or its failure, which the row of the account shows; reads that change no row draw nothing.
+    /// read_accounts reads each account of plugin, one after the other: it runs the `status` program of an account of a kind, and reads
+    /// whether the keychain holds the key of an account of a custom provider with `accountKeyGet`, which runs no account program
+    /// ([custom providers](../../../docs/spec/plugins.md#custom-providers)). It keeps what each read found or its failure, which the row
+    /// of the account shows; reads that change no row draw nothing.
     fn read_accounts(&mut self, plugin: &str, cx: &mut Context<Self>) {
         let store = match self.model.account_store(plugin) {
             Ok(store) => store,
             Err(error) => return self.model.fail(&format!("settings {plugin}"), error),
         };
-        let reads: Vec<(String, String, u64)> = store
+        let reads: Vec<(String, String, Option<u64>)> = store
             .records
             .iter()
             .map(|record| {
                 // default: account records passed the record check, which requires a text id and kind.
                 let text = |key: &str| record[key].as_str().unwrap_or_default().to_string();
-                (text("id"), text("kind"), self.model.next_account_run())
+                let kind = text("kind");
+                let run = match store.declared.provider(&kind) {
+                    Some(_) => None,
+                    None => Some(self.model.next_account_run()),
+                };
+                (text("id"), kind, run)
             })
             .collect();
         self.read_in_order(
             "accounts",
             &format!("settings {plugin}"),
             move |calls| {
-                let folder = accounts::homes(calls, &store)?;
+                // The folder of the homes is read only for a status run, which an account of a kind needs.
+                let folder = match reads.iter().any(|(_, _, run)| run.is_some()) {
+                    true => Some(accounts::homes(calls, &store)?),
+                    false => None,
+                };
                 Ok(reads
                     .into_iter()
                     .map(|(id, kind, run)| {
-                        let read = accounts::status_of(calls, &store, &folder, (&id, &kind, run));
+                        let read = match (run, &folder) {
+                            (Some(run), Some(folder)) => accounts::Read::State(accounts::status_of(
+                                calls,
+                                &store,
+                                folder,
+                                (&id, &kind, run),
+                            )),
+                            _ => accounts::Read::Key(accounts::key_found(calls, &store.plugin, &id)),
+                        };
                         (store.plugin.clone(), id, read)
                     })
                     .collect::<Vec<_>>())
@@ -4202,7 +4227,7 @@ impl Shell {
             |model, answer: AccountReads| {
                 let mut changed = false;
                 for (plugin, id, read) in answer? {
-                    changed |= model.take_account_state(&plugin, &id, read);
+                    changed |= model.take_read(&plugin, &id, read);
                 }
                 Ok(changed)
             },
@@ -4227,13 +4252,147 @@ impl Shell {
         let plugin = match &operation {
             AccountOperation::Add { plugin, .. }
             | AccountOperation::Remove { plugin, .. }
+            | AccountOperation::KeySet { plugin, .. }
+            | AccountOperation::KeyClear { plugin, .. }
+            | AccountOperation::Models { plugin, .. }
             | AccountOperation::Login { plugin, .. }
             | AccountOperation::Cancel { plugin, .. }
             | AccountOperation::Logout { plugin, .. } => plugin.clone(),
         };
         let store = self.model.account_store(&plugin)?;
         match operation {
-            AccountOperation::Add { plugin, id, kind } => {
+            AccountOperation::Add {
+                plugin,
+                id,
+                kind,
+                provider: Some(provider),
+                key,
+            } => {
+                // An account of a custom provider takes the models of its provider and no key in its record; its key goes to the
+                // keychain after the record, so a key never stands without its account, and no account program runs for it.
+                self.call_in_order(
+                    "accounts",
+                    &place.clone(),
+                    move |calls| {
+                        calls(
+                            "accountHomeCreate",
+                            json!({"plugin": plugin, "id": id, "kind": kind}),
+                        )?;
+                        accounts::change(calls, &store, |records| {
+                            if records.iter().any(|record| record["id"] == id.as_str()) {
+                                return Err(accounts::ID_HELD.to_string());
+                            }
+                            let mut next = records.to_vec();
+                            next.push(json!({"id": id, "kind": kind, "models": provider.models}));
+                            Ok(Some(next))
+                        })?;
+                        if let Some(value) = &key {
+                            calls(
+                                "accountKeySet",
+                                json!({"plugin": plugin, "id": id, "value": value}),
+                            )?;
+                        }
+                        let read = accounts::Read::Key(accounts::key_found(calls, &plugin, &id));
+                        Ok(Some((plugin, id, read)))
+                    },
+                    move |model, answer: AccountRead| {
+                        if let Ok(Some((plugin, id, _))) = &answer {
+                            model.answers.insert(answered, json!({"id": id}));
+                            if let Some(fields) = model.accounts.new.get_mut(plugin) {
+                                fields.id.clear();
+                            }
+                        }
+                        take_account(model, answer)
+                    },
+                    cx,
+                );
+            }
+            AccountOperation::Remove {
+                plugin,
+                id,
+                provided: true,
+                ..
+            } => {
+                // An account of a custom provider has no logout: the record goes, the home stays in the shared root, and then the
+                // key goes.
+                self.call_in_order(
+                    "accounts",
+                    &place,
+                    move |calls| {
+                        accounts::change(calls, &store, |records| {
+                            let next: Vec<Value> = records
+                                .iter()
+                                .filter(|record| record["id"] != id.as_str())
+                                .cloned()
+                                .collect();
+                            Ok((next.len() != records.len()).then_some(next))
+                        })?;
+                        calls("accountKeyDelete", json!({"plugin": plugin, "id": id}))?;
+                        Ok((plugin, id))
+                    },
+                    move |model, removed: Result<(String, String), String>| {
+                        let (plugin, id) = removed?;
+                        model.forget_account(&plugin, &id);
+                        Ok(())
+                    },
+                    cx,
+                );
+            }
+            AccountOperation::KeySet { plugin, id, value } => {
+                self.call_in_order(
+                    "accounts",
+                    &place,
+                    move |calls| {
+                        calls(
+                            "accountKeySet",
+                            json!({"plugin": plugin, "id": id, "value": value}),
+                        )?;
+                        Ok(Some((plugin, id, accounts::Read::Key(Ok(true)))))
+                    },
+                    take_account,
+                    cx,
+                );
+            }
+            AccountOperation::KeyClear { plugin, id } => {
+                self.call_in_order(
+                    "accounts",
+                    &place,
+                    move |calls| {
+                        calls("accountKeyDelete", json!({"plugin": plugin, "id": id}))?;
+                        Ok(Some((plugin, id, accounts::Read::Key(Ok(false)))))
+                    },
+                    take_account,
+                    cx,
+                );
+            }
+            AccountOperation::Models { id, change, .. } => {
+                self.call_in_order(
+                    "accounts",
+                    &place,
+                    move |calls| {
+                        accounts::change(calls, &store, |records| {
+                            let mut next = records.to_vec();
+                            let record = next
+                                .iter_mut()
+                                .find(|record| record["id"] == id.as_str())
+                                .ok_or_else(|| format!("account {id} is not defined"))?;
+                            // default: a provider record passed the record check, which requires its models.
+                            let models = record["models"].as_array().cloned().unwrap_or_default();
+                            // A row that another window removed since the check is refused as the check refuses it.
+                            let changed = change
+                                .apply(&models)
+                                .ok_or_else(|| format!("account {id} has no models row {}", change.row()))?;
+                            record["models"] = json!(changed);
+                            Ok(Some(next))
+                        })
+                    },
+                    |_, changed: Result<(), String>| changed,
+                    cx,
+                );
+            }
+            AccountOperation::Add {
+                plugin, id, kind, ..
+            } => {
                 let run = self.model.next_account_run();
                 self.call_in_order(
                     "accounts",
@@ -4254,7 +4413,12 @@ impl Shell {
                             Ok(Some(next))
                         })?;
                         let folder = accounts::homes(calls, &store)?;
-                        let read = accounts::status_of(calls, &store, &folder, (&id, &kind, run));
+                        let read = accounts::Read::State(accounts::status_of(
+                            calls,
+                            &store,
+                            &folder,
+                            (&id, &kind, run),
+                        ));
                         Ok(Some((plugin, id, read)))
                     },
                     move |model, answer: AccountRead| {
@@ -4271,7 +4435,9 @@ impl Shell {
                 );
             }
             AccountOperation::Logout { plugin, id, kind }
-            | AccountOperation::Remove { plugin, id, kind } => {
+            | AccountOperation::Remove {
+                plugin, id, kind, ..
+            } => {
                 let (logout, status) =
                     (self.model.next_account_run(), self.model.next_account_run());
                 let remove = command == "core.accounts.remove";
@@ -4292,12 +4458,16 @@ impl Shell {
                             // A logout that fails keeps the record, and the row shows its error until a status run.
                             return match remove {
                                 true => Err(error),
-                                false => Ok(Some((plugin, id, Err(error)))),
+                                false => Ok(Some((plugin, id, accounts::Read::State(Err(error))))),
                             };
                         }
                         if !remove {
-                            let read =
-                                accounts::status_of(calls, &store, &folder, (&id, &kind, status));
+                            let read = accounts::Read::State(accounts::status_of(
+                                calls,
+                                &store,
+                                &folder,
+                                (&id, &kind, status),
+                            ));
                             return Ok(Some((plugin, id, read)));
                         }
                         accounts::change(calls, &store, |records| {
@@ -4336,7 +4506,7 @@ impl Shell {
                         Some(reason) => Err(format!("account {id}: {program} {reason}")),
                         None => accounts::status_of(&calls, &store, &folder, (&id, &kind, status)),
                     };
-                    Ok(Some((plugin, id, read)))
+                    Ok(Some((plugin, id, accounts::Read::State(read))))
                 };
                 let task = cx.spawn(async move |shell, cx| {
                     let answer = cx.background_executor().spawn(async move { work() }).await;
@@ -9432,6 +9602,7 @@ impl Shell {
     fn strip_index(&self, x: f64) -> Option<usize> {
         let dragging = self.model.dragging.as_ref()?;
         let card = dragging.strip()?;
+        // silent: a plane without a layout tree has no tab strip, so the drag targets no strip index.
         let tree = self.model.plane_tree(self.plane).ok()?;
         let origin = cards::drawn_plane(&self.binder).map_or(0., |plane| f64::from(f32::from(plane.origin.x)));
         let data = crate::card_commands::card_data_of(&tree, card);
@@ -10475,6 +10646,12 @@ impl Shell {
                 // default: the declared schema requires a boolean keep, checked before dispatch.
                 params["keep"].as_bool().unwrap_or_default(),
             ),
+            // The menu of the idle layers of a room opens under its 대기 button, which the last frame drew
+            // ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+            ShellCommand::LayersWaiting => self
+                .model
+                .waiting_layers(params["room"].as_str(), &self.binder)
+                .map(|_| cx.notify()),
             ShellCommand::TabMenu => {
                 // default: the declared schema requires a text tab, checked before dispatch.
                 let tab = params["tab"].as_str().unwrap_or_default();
@@ -11854,7 +12031,7 @@ fn read_status(
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.rail" => Some(cards::rail(model, binder, plane)),
-        "core.sidebars" => Some(model.sidebars_status(binder, plane)),
+        "core.sidebars" => Some(model.sidebars_status(binder, plane, &model.spec_surfaces)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
         "core.plugin-categories" => Some(Ok(model.plugin_categories())),
         "core.plugin.open-calls" => Some(Ok(model.processes.open_calls())),
@@ -12137,7 +12314,7 @@ impl Shell {
         for id in ids {
             if let Some(tree) = self.spec.tree(&id) {
                 let nodes = dispatcher.draw(&id, &tree, window, cx);
-                drawn.insert(id, Drawn::of(fill(nodes)));
+                drawn.insert(id, Drawn::of(spec_root(nodes, look)));
             }
         }
         drawn
@@ -12346,6 +12523,13 @@ impl Render for Shell {
                     .entry(key)
                     .or_insert_with(|| FieldState::new(window, cx));
             }
+            // The key, alias and model fields of the accounts of custom providers keep their text across frames.
+            for name in settings_tab_view::account_field_names(model) {
+                self.fields
+                    .account_fields
+                    .entry(name)
+                    .or_insert_with(|| FieldState::new(window, cx));
+            }
             // The identifier field of the row New account shows the identifier that the model keeps, which a finished add and another
             // page clear; a typed text is already the kept one and is not set again, so the cursor stays where it is.
             for plugin in model.account_plugins() {
@@ -12539,7 +12723,9 @@ pub fn shell_gone(text: String) {
 /// stored settings give none.
 pub fn default_look() -> Applied {
     let d = declarations();
+    // default: a setting that workbench.json declares no default for takes the built-in default.
     let text = |key: &str, fallback: &str| d.default(key).as_str().unwrap_or(fallback).to_string();
+    // default: a setting that workbench.json declares no default for takes the built-in default.
     let number = |key: &str, fallback: f64| d.default(key).as_f64().unwrap_or(fallback) as f32;
     Applied {
         theme: text("theme", "midnight"),
