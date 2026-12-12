@@ -217,5 +217,15 @@ name = "session_program_cases_test"
 path = "tests/session_program_cases_test.rs"
 harness = false
 
+[[test]]
+name = "settings_tab_commands_cases_test"
+path = "tests/settings_tab_commands_cases_test.rs"
+harness = false
+
+[[test]]
+name = "grid_size_cases_test"
+path = "tests/grid_size_cases_test.rs"
+harness = false
+
 [lints]
 workspace = true
