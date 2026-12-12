@@ -829,6 +829,9 @@ pub fn read_font_families(cx: &App) {
 #[derive(Clone, Debug, PartialEq)]
 pub struct FontStack {
     families: Vec<SharedString>,
+    /// systems are the families of the stack that `genericFonts` names for a system font generic family (`system-ui`, its aliases
+    /// and `ui-*`), whose system cascade covers every character, so the families after them in the stack draw none, as in WebKit.
+    systems: Vec<SharedString>,
 }
 
 impl FontStack {
@@ -841,6 +844,7 @@ impl FontStack {
         })?;
         let typography = TypographyTokens::default();
         let mut families: Vec<SharedString> = Vec::new();
+        let mut systems: Vec<SharedString> = Vec::new();
         for family in parsed {
             let (generic, named) = match &family {
                 FontFamily::Named(name) => match name.as_str() {
@@ -853,7 +857,13 @@ impl FontStack {
             let name = match generic {
                 None => SharedString::from(named.unwrap_or_default()),
                 Some(generic) => match declarations().generic_font(&generic) {
-                    Some(declared) => SharedString::from(declared.to_string()),
+                    Some(declared) => {
+                        let declared = SharedString::from(declared.to_string());
+                        if is_system_generic(&generic) && !systems.contains(&declared) {
+                            systems.push(declared.clone());
+                        }
+                        declared
+                    }
                     None => match generic.as_str() {
                         "monospace" | "ui-monospace" => typography.mono.clone(),
                         "sans-serif" | "ui-sans-serif" | "system-ui" | "-apple-system"
@@ -869,7 +879,7 @@ impl FontStack {
         if families.is_empty() {
             return Err(format!("the font stack {stack:?} names no family"));
         }
-        Ok(Self { families })
+        Ok(Self { families, systems })
     }
 
     /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration,
@@ -890,7 +900,9 @@ impl FontStack {
 
     /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
     /// holds, with the sans family of gpui-base and the families that `genericFonts` names for the platform held always (the text
-    /// system lists no system family whose name starts with a dot), and the held families after it. A stack without a held family takes its
+    /// system lists no system family whose name starts with a dot), and the held families after it; a system font of `genericFonts`
+    /// takes no fallbacks, because its system cascade draws every character, as WebKit draws `ui-monospace,D2Coding` as
+    /// `ui-monospace` alone. A stack without a held family takes its
     /// first family, which GPUI replaces with its own fallback stack and logs.
     pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
         let sans = TypographyTokens::default().sans;
@@ -902,6 +914,9 @@ impl FontStack {
         let Some(at) = self.families.iter().position(is_held) else {
             return (self.families[0].clone(), FontFallbacks::default());
         };
+        if self.systems.contains(&self.families[at]) {
+            return (self.families[at].clone(), FontFallbacks::default());
+        }
         let fallbacks = self.families[at + 1..]
             .iter()
             .filter(|family| is_held(family))
@@ -926,11 +941,20 @@ pub fn mono_font() -> FontStack {
     FontStack::declared(declarations().token("ui-mono-font"))
 }
 
+/// is_system_generic reports whether generic names the system font of CSS Fonts 4 (`system-ui`, its WebKit and Blink aliases and the
+/// `ui-*` families), whose system cascade WebKit and mygo use for every character (`systemCascade` of the Core Text system of mygo).
+fn is_system_generic(generic: &str) -> bool {
+    matches!(
+        generic,
+        "system-ui" | "-apple-system" | "BlinkMacSystemFont" | "ui-monospace" | "ui-sans-serif" | "ui-serif" | "ui-rounded"
+    )
+}
+
 /// unresolved returns the error of the stack stack that names the generic family generic, which neither `genericFonts` for the
 /// platform nor GPUI resolves.
 fn unresolved(stack: &str, generic: &str) -> String {
     format!(
-        "the font stack {stack:?} names the generic family {generic}, which GPUI resolves on no platform"
+        "the font stack {stack:?} names the generic family {generic}, which neither genericFonts for this platform nor GPUI resolves"
     )
 }
 
