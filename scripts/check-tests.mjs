@@ -550,6 +550,29 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2177-1",
+    implementation: [
+      { file: "packages/workbench/components-card.js", symbol: "body.append(cardSet());" },
+      { file: "packages/workbench-gpuikit/src/view_exposure.rs", symbol: "fn forward_target(" },
+      { file: "packages/workbench-gpuikit/src/sidebar_sections.rs", symbol: "pub fn window_set_sides(" },
+      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "func (s *Sidebars) SetSides(focused FocusedSurface) []string" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-focus-border.test.mjs", id: "the active tab of the focused card draws no focus border, and every active tab draws the rule border on bg" },
+      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "a side whose links give no set for the focused card holds no window sidebar" },
+      { file: "packages/workbench/test/card-sidebar-sides.test.mjs", id: "a card draws a sidebar on each side without a status line, and a folded side hides its set" },
+      { file: "packages/workbench-mygo/tests/tab_focus_border_test.go", id: "TestTheActiveTabOfTheFocusedCardDrawsNoFocusBorder" },
+      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestASideWithoutASetForTheFocusedCardHoldsNoWindowSidebar" },
+      { file: "packages/workbench-mygo/tests/card_sidebars_test.go", id: "TestACardSidebarDrawsNoStatusLine" },
+      { file: "packages/workbench-gpuikit/tests/components_cards_test.rs", id: "the_active_tab_of_the_focused_card_draws_no_focus_border" },
+      { file: "packages/workbench-gpuikit/tests/view_exposure_test.rs", id: "the_window_answers_an_element_of_a_mounted_spec_surface" },
+      { file: "packages/workbench-gpuikit/tests/window_sidebars_test.rs", id: "a_side_without_a_set_for_the_focused_card_holds_no_window_sidebar" },
+      { file: "packages/workbench-gpuikit/tests/card_sidebars_test.rs", id: "a_card_draws_the_controls_and_grips_of_its_sides_and_no_status_line" },
+    ],
+    expected: "The page, mygo and gpuikit draw the focus on the card only, draw no status line on a card sidebar, hold no window sidebar without a set for the focused card, and gpuikit answers the elements of a spec tab.",
+    levels: ["unit"],
+  },
+  {
     id: "F2174-1",
     implementation: [
       { file: "packages/workbench/sidebar-edges.js", symbol: "export function createSidebarEdges(stage, { appliedPatch, links, value }) {" },
