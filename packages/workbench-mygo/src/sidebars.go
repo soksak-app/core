@@ -377,6 +377,18 @@ func (s *Sidebars) Sides() []string {
 	return sides
 }
 
+// SetSides returns the sides of Sides whose links give a set for the focused surface: only those hold a window sidebar, so a side of
+// no set takes no room of the plane and draws nothing (docs/spec/external-sidebars.md#fixed-placement-and-persistence).
+func (s *Sidebars) SetSides(focused FocusedSurface) []string {
+	sides := []string{}
+	for _, side := range s.Sides() {
+		if set, _ := s.windowSet(side, focused); set != nil {
+			sides = append(sides, side)
+		}
+	}
+	return sides
+}
+
 // windowSet returns the set that the fixed sidebar of side shows and the plugin whose override chose it. The link of the focused
 // plugin goes before the general choice, and a plugin that is not loaded chooses no content (docs/spec/plugins.md).
 func (s *Sidebars) windowSet(side string, focused FocusedSurface) (*SidebarSet, string) {

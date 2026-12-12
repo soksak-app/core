@@ -307,9 +307,35 @@ impl Model {
         )
     }
 
+    /// window_set_sides returns the sides of [Model::window_sidebar_sides] whose links give a set for the focused card of the shown
+    /// space: only those hold a window sidebar, so a side of no set takes no room of the plane and draws nothing
+    /// ([fixed placement](../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)).
+    pub fn window_set_sides(&self, plane: Option<Size<Pixels>>) -> Result<Vec<String>, String> {
+        let space = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .and_then(|space| space["id"].as_str())
+            .map(str::to_string);
+        let Some(space) = space else {
+            return Ok(Vec::new());
+        };
+        let tree = self.plane_tree(plane)?;
+        let focused = self.focused(&tree);
+        Ok(self
+            .window_sidebar_sides()
+            .into_iter()
+            .filter(|side| {
+                SIDES
+                    .into_iter()
+                    .find(|known| known == side)
+                    .is_some_and(|side| self.window_sidebar(&space, side, &focused, false).set.is_some())
+            })
+            .collect())
+    }
+
     /// drawn_sidebars returns the sidebars of the shown space on the plane of the size plane in workbench order: the window sidebars
     /// and the sides of each content card that the plane draws, in the order of the cards and of the sides top, bottom, left and
-    /// right, then each window sidebar of a side with a choice that the frame does not draw, because its switch is off or a fullscreen
+    /// right, then each window sidebar of a side with a set that the frame does not draw, because its switch is off or a fullscreen
     /// card hides it. A window that shows no work screen or no space, or has drawn no plane, has no sidebar.
     pub fn drawn_sidebars(&self, plane: Option<Size<Pixels>>) -> Result<Vec<DrawnSidebar>, String> {
         let space = self
@@ -359,7 +385,7 @@ impl Model {
                 ));
             }
         }
-        for side in self.window_sidebar_sides() {
+        for side in self.window_set_sides(plane)? {
             let Some(side) = SIDES.into_iter().find(|known| *known == side) else {
                 continue;
             };

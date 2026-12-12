@@ -1536,12 +1536,14 @@ function settle() {
   // A change of the layout ends the preview of a drag: the release runs its command from the layout that it finds then.
   previewed = null;
   closePicker("settled");
-  // The sides that have a choice hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
+  // The sides whose links give a set hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
   // A plane that has had no size, adopted while the settings tab or the project home is in front, has no room for a sidebar, so the
   // arrangement only removes the sidebars of sides without a choice, and the others wait until the view gives the grid the size of
   // the shown plane (onChange with the reason resize).
   unsized = !(grid.width > 0 && grid.height > 0);
-  arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
+  // A side holds its sidebar only while its links give a set for the focused card: a side of no set takes no room and draws nothing
+  // (docs/spec/external-sidebars.md#fixed-placement-and-persistence).
+  arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).filter(item => item.set !== null).map(item => item.id),
     windowSidebars, value("sidebarWidth"), value("sidebarMinWidth"), side => value(side));
   // The window sidebars change the tree through the layout library, so the heads follow its boxes again.
   tree.reframe();

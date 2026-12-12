@@ -1,5 +1,5 @@
 //! The fixed window sidebars of the shown space ([fixed placement and persistence](../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)):
-//! after each frame the window arranges the sidebars of the sides that have a choice and whose switch is on in the order of
+//! after each frame the window arranges the sidebars of the sides whose links give a set and whose switch is on in the order of
 //! `sidebarOrder`, at the size of the plane that the frame drew, and stores the layout and the size records of `windowSidebars`
 //! of the space when the arrangement changed them.
 
@@ -90,7 +90,8 @@ impl Model {
     fn arrange_shown(&mut self, plane: Size<Pixels>) -> Result<bool, String> {
         let mut tree = self.plane_tree(Some(plane))?;
         let order = self.window_sidebar_order();
-        let chosen = self.window_sidebar_sides();
+        // A side holds its sidebar only while its links give a set for the focused card.
+        let chosen = self.window_set_sides(Some(plane))?;
         let shown: Vec<String> = SIDES
             .iter()
             .filter(|side| self.applied(side).0 == true)
