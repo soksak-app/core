@@ -522,6 +522,9 @@ function specTabOf(plugin, id) {
       if (entry.descriptor.unload) tabStates().cacheLabel(id, plugin, text);
     },
     keep: (reason, on) => reportKeep(id, reason, on),
+    // The error and the notices of the spec tab, which its service shows as a view shows those of its tab (docs/spec/plugins.md#tab-reports).
+    error: (text) => reportError(id, text),
+    notify: (fields) => reportNotice(id, fields, plugin),
     project: () => viewStartProjectOf(id),
   };
 }

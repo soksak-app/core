@@ -71,6 +71,21 @@ function slotSurface(slot) {
   return surface;
 }
 
+/**
+ * The spec surfaces that the plane shows: a spec surface is drawn by the page in its slot, so the slot names its surface without
+ * data-native-surface and no host placement holds it (docs/spec/plugin-ui.md). The memory saver reads them as shown tabs.
+ */
+export function shownSpecSurfaces() {
+  const shown = [];
+  for (const slot of plane.querySelectorAll("[data-native-surface-id]:not([data-native-surface])")) {
+    const surface = slotSurfaces.get(slot);
+    if (surface?.composition?.kind === "spec" && surface.surfaceId === slot.dataset.nativeSurfaceId && effectiveVisible(slot)) {
+      shown.push(surface.surfaceId);
+    }
+  }
+  return shown;
+}
+
 /** Element of the card that owns the slot: the ancestor that has the data-card-id the plane wrote. */
 const cardEl = (slot) => slot.closest("[data-card-id]");
 

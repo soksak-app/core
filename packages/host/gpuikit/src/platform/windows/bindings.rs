@@ -453,25 +453,19 @@ fn dispatch(
         "account_homes" => {
             let request: soksak_host::account_run::HomesCall = argument(method, "request", body)?;
             soksak_host::account_run::homes(
+                &soksak_host::account_run::root_of(window.app_handle())?,
                 &window.state::<WindowSidecars>().config_directory(),
                 &request.plugin,
+                &request.accounts,
             )?
         }
         "account_home_create" => {
             let request: soksak_host::account_run::HomeCall = argument(method, "request", body)?;
             soksak_host::account_run::create(
-                &window.state::<WindowSidecars>().config_directory(),
+                &soksak_host::account_run::root_of(window.app_handle())?,
                 &request.plugin,
                 &request.id,
-            )?;
-            Value::Null
-        }
-        "account_home_remove" => {
-            let request: soksak_host::account_run::HomeCall = argument(method, "request", body)?;
-            soksak_host::account_run::remove(
-                &window.state::<WindowSidecars>().config_directory(),
-                &request.plugin,
-                &request.id,
+                &request.kind,
             )?;
             Value::Null
         }
@@ -561,6 +555,39 @@ fn dispatch(
             let plugin: String = argument(method, "plugin", body)?;
             let key: String = argument(method, "key", body)?;
             soksak_host::secret::delete(&soksak_host::secret_service(app)?, &plugin, &key)?;
+            Value::Null
+        }
+        // The key of an account of a custom provider, served to the main webview only, as the secret calls are
+        // (docs/spec/native-surfaces.md#account-runs).
+        "account_key_set" => {
+            exposure::authorize_main_caller(webview.label(), window.label(), "accountKeySet")?;
+            let plugin: String = argument(method, "plugin", body)?;
+            let id: String = argument(method, "id", body)?;
+            let value: Value = argument(method, "value", body)?;
+            soksak_host::secret::account_key_set(
+                &soksak_host::secret_service(app)?,
+                &plugin,
+                &id,
+                &value,
+            )?;
+            Value::Null
+        }
+        "account_key_get" => {
+            exposure::authorize_main_caller(webview.label(), window.label(), "accountKeyGet")?;
+            let plugin: String = argument(method, "plugin", body)?;
+            let id: String = argument(method, "id", body)?;
+            serde_json::to_value(soksak_host::secret::account_key_get(
+                &soksak_host::secret_service(app)?,
+                &plugin,
+                &id,
+            )?)
+            .map_err(|error| error.to_string())?
+        }
+        "account_key_delete" => {
+            exposure::authorize_main_caller(webview.label(), window.label(), "accountKeyDelete")?;
+            let plugin: String = argument(method, "plugin", body)?;
+            let id: String = argument(method, "id", body)?;
+            soksak_host::secret::account_key_delete(&soksak_host::secret_service(app)?, &plugin, &id)?;
             Value::Null
         }
         "exposure_reply" => {

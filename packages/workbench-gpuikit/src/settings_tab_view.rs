@@ -9,17 +9,18 @@ use gpui_kit::{IntoElement, SharedString};
 use serde_json::{Value, json};
 
 use crate::{
-    accounts::{ID_MAX, is_account_id},
+    accounts::{CLAUDE_ALIASES, ID_MAX, is_account_id},
     binder::Press,
     components::Palette,
     components_controls::{
         Badge, Button, Caption, Choice, ControlsButton, ControlsFolder, ControlsPath,
         ControlsSegmented, ControlsSelect, ControlsToggle, Number, Search, SelectOption, Slider,
-        Text, Tone, Variant, choosing,
+        FieldState, Text, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
-        Account, BackLink, BrowseHead, KeyPair, Line, MenuGroup, MenuItem, NewAccount, OrderItem,
+        Account, BackLink, BrowseHead, KeyPair, Line, MenuGroup, MenuItem, ModelRow, NewAccount,
+        OrderItem, Provided,
         PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone, ScopeMark, SetCard,
         SetEditor, SettingsBrowseColumn, SettingsPane, SettingsPluginActions, SettingsPluginNeed,
         SettingsPluginNeedName, SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote,
@@ -437,6 +438,28 @@ pub fn text_keys(model: &Model, secret: bool) -> Vec<String> {
                 .map(|key| format!("{}{key}", shown.prefix))
         })
         .collect()
+}
+
+/// account_field_names returns the name of each field of the accounts of custom providers that the shown pages draw, whose state the
+/// window keeps: the key field of each such account, the key field of the row New account of each plugin, and the alias and model
+/// fields of each row of a model mapping (Fields::account_fields).
+pub fn account_field_names(model: &Model) -> Vec<String> {
+    let mut names = Vec::new();
+    for plugin in model.shown_account_plugins() {
+        names.push(format!("new-key:{plugin}"));
+        let Ok(rows) = model.account_rows(&plugin) else {
+            continue;
+        };
+        for row in rows.iter().filter(|row| !row["provider"].is_null()) {
+            let id = text(&row["id"]);
+            names.push(format!("key:{plugin}/{id}"));
+            for line in 1..=row["models"].as_array().map_or(0, Vec::len) {
+                names.push(format!("alias:{plugin}/{id}:{line}"));
+                names.push(format!("model:{plugin}/{id}:{line}"));
+            }
+        }
+    }
+    names
 }
 
 /// search_commands returns the command of each Search item of the shown plugin page, which keys its field.
@@ -2230,14 +2253,16 @@ fn account_lists(
                     .map_or(plugin.as_str(), |loaded| loaded.name.as_str()),
                 false => "",
             };
-            let label = |kind: &str| {
-                declared
-                    .kinds
-                    .iter()
-                    .find(|(value, _)| value == kind)
-                    .map_or(kind, |(_, label)| label.as_str())
-                    .to_string()
+            let label = |kind: &str| declared.label(kind).to_string();
+            // A field of an account of a custom provider, which the shell makes before the frame draws it.
+            let account_field = |name: String| match draw.fields.account_fields.get(&name) {
+                Some(field) => field,
+                // invariant: the shell makes each field of account_field_names before the frame draws it.
+                None => panic!("the window keeps no account field {name}"),
             };
+            // The until and the resets of an account are written in the time zone of the system (docs/spec/plugins.md#accounts).
+            // default: jiff answers UTC for a system that names no time zone.
+            let zone = jiff::tz::TimeZone::system();
             let rows = match model.account_rows(&plugin) {
                 Ok(rows) => rows
                     .iter()
@@ -2260,17 +2285,13 @@ fn account_lists(
                             account = account.running();
                         }
                         if let Some(until) = row["until"].as_str() {
-                            account = account.until(until.to_string());
+                            account = account.until(crate::accounts::instant_text(until, &zone));
                         }
                         if let Some(source) = row["source"].as_str() {
                             account = account.source(source.to_string());
                         }
                         for usage in row["usage"].as_array().into_iter().flatten() {
-                            let mut line = format!("{} {}%", text(&usage["label"]), usage["used"]);
-                            if let Some(resets) = usage["resets"].as_str() {
-                                line.push_str(&format!(" · {resets} 초기화"));
-                            }
-                            account = account.usage(line);
+                            account = account.usage(crate::accounts::usage_line(usage, &zone));
                         }
                         if let Some(error) = row["error"].as_str() {
                             account = account.error(field_error(
@@ -2278,6 +2299,15 @@ fn account_lists(
                                 &draw.look,
                                 id.clone(),
                                 error.to_string(),
+                            ));
+                        }
+                        if let Some(provider) = declared.provider(&kind) {
+                            account = account.provided(provided(
+                                draw,
+                                (&plugin, &id),
+                                provider.interface == "claude",
+                                row,
+                                &account_field,
                             ));
                         }
                         account
@@ -2330,11 +2360,29 @@ fn account_lists(
                 // invariant: the records of the plugin read above, or the row returned with their error before this line.
                 Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
+            // While the select names a custom provider, the row takes its key in a masked field, whose text is the key of the add.
+            let key = declared.provider(&kind).map(|_| {
+                Text::new(
+                    draw.binder,
+                    "core.settings-tab.account-new-key",
+                    account_field(format!("new-key:{plugin}")).state(),
+                    draw.look,
+                )
+                .key(plugin.clone())
+                .masked()
+                .label("API 키")
+                .into_any_element()
+            });
+            let typed_key = declared
+                .provider(&kind)
+                .map(|_| account_field(format!("new-key:{plugin}")).state().clone());
             let form = NewAccount {
                 plugin: plugin.clone().into(),
                 kinds: declared
                     .kinds
                     .iter()
+                    .map(|(value, label)| (value, label))
+                    .chain(declared.providers.iter().map(|provider| (&provider.id, &provider.label)))
                     .map(|(value, label)| SelectOption {
                         value: value.clone().into(),
                         text: label.clone().into(),
@@ -2346,10 +2394,32 @@ fn account_lists(
                     json!({"plugin": plugin}),
                     "kind",
                 ),
-                add: (is_account_id(&id) && error.is_none())
-                    .then(|| draw.press(add, json!({"plugin": plugin, "id": id, "kind": kind}))),
+                add: (is_account_id(&id) && error.is_none()).then(|| {
+                    let params = json!({"plugin": plugin, "id": id, "kind": kind});
+                    match typed_key {
+                        // The add takes the typed key, once, and empties the field; an empty field adds the account without a key.
+                        Some(state) => {
+                            let (shell, command) = (draw.shell.clone(), add.to_string());
+                            Rc::new(move |window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                                let typed = state.read(cx).value();
+                                state.update(cx, |state, cx| state.set_value("", window, cx));
+                                let mut params = params.clone();
+                                if !typed.is_empty() {
+                                    params["key"] = json!(typed.as_ref());
+                                }
+                                // default: a shell that ended has no account to add.
+                                drop(shell.update(cx, |shell, cx| {
+                                    shell.perform(&command, &params, cx);
+                                    cx.notify();
+                                }));
+                            }) as Press
+                        }
+                        None => draw.press(add, params),
+                    }
+                }),
                 kind: kind.into(),
                 error: error.map(SharedString::from),
+                key,
             };
             let list = account_list(
                 draw.binder,
@@ -2363,6 +2433,155 @@ fn account_lists(
             ))
         })
         .collect()
+}
+
+/// provided returns the key and the model mapping of the account id of plugin of a custom provider of the status row row
+/// ([plugin page](../../../docs/spec/plugins.md#model-mapping)): the masked key field `<id> API 키`, whose Enter runs core.accounts.key-set
+/// with the typed text as 설정 does and empties the field, 지우기, and one row per row of the mapping whose alias is a select of the four
+/// aliases for interface claude and a text field otherwise, whose model is a text field, each running core.accounts.model-set with the
+/// row number and both values when it reports its text, whose remove button runs core.accounts.model-remove, and whose error line
+/// stands under it; + 모델 runs core.accounts.model-add.
+fn provided<'a>(
+    draw: &Draw,
+    (plugin, id): (&str, &str),
+    claude: bool,
+    row: &Value,
+    field: &dyn Fn(String) -> &'a FieldState,
+) -> Provided {
+    let own = json!({"plugin": plugin, "id": id});
+    let key = field(format!("key:{plugin}/{id}")).state().clone();
+    let entered = draw.entry("core.accounts.key-set", own.clone(), "value");
+    let send = {
+        let key = key.clone();
+        Rc::new(move |window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+            let typed = key.read(cx).value();
+            key.update(cx, |key, cx| key.set_value("", window, cx));
+            entered(typed, window, cx);
+        })
+    };
+    let submit = send.clone();
+    let masked = Text::new(draw.binder, "core.settings-tab.account-key", &key, draw.look)
+        .key(id.to_string())
+        .masked()
+        .label(format!("{id} API 키"))
+        .on_submit(Rc::new(move |_, window, cx| submit(window, cx)))
+        .into_any_element();
+    let rows = row["models"].as_array().cloned().unwrap_or_default();
+    let models = rows
+        .iter()
+        .enumerate()
+        .map(|(index, line)| {
+            let number = index + 1;
+            let (alias, model) = (text(&line["alias"]).to_string(), text(&line["model"]).to_string());
+            let alias_state = field(format!("alias:{plugin}/{id}:{number}")).state();
+            let model_state = field(format!("model:{plugin}/{id}:{number}")).state();
+            // A field reports its text with the other value of its row, which the record holds until the field reports.
+            let set = |alias: Option<String>, model: Option<String>| {
+                let shell = draw.shell.clone();
+                let own = json!({"plugin": plugin, "id": id, "row": number});
+                let (kept_alias, kept_model) = (alias, model);
+                Rc::new(move |typed: SharedString, _: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                    let mut params = own.clone();
+                    params["alias"] = json!(kept_alias.clone().unwrap_or_else(|| typed.to_string()));
+                    params["model"] = json!(kept_model.clone().unwrap_or_else(|| typed.to_string()));
+                    let ran = shell.update(cx, |shell, cx| {
+                        shell.perform("core.accounts.model-set", &params, cx);
+                        cx.notify();
+                    });
+                    // default: a shell that ended has no account to change.
+                    drop(ran);
+                }) as crate::binder::Text
+            };
+            let alias_control = match claude {
+                true => {
+                    // default: an alias that is not one of the four is shown as its own option, so its error line names it.
+                    let mut options: Vec<SelectOption> = CLAUDE_ALIASES
+                        .iter()
+                        .map(|value| SelectOption {
+                            value: (*value).into(),
+                            text: (*value).into(),
+                            hint: None,
+                        })
+                        .collect();
+                    if !alias.is_empty() && !CLAUDE_ALIASES.contains(&alias.as_str()) {
+                        options.push(SelectOption {
+                            value: alias.clone().into(),
+                            text: alias.clone().into(),
+                            hint: None,
+                        });
+                    }
+                    let now = match alias.is_empty() {
+                        true => CLAUDE_ALIASES[0].to_string(),
+                        false => alias.clone(),
+                    };
+                    ControlsSelect::new(
+                        draw.binder,
+                        "core.settings-tab.account-model-alias",
+                        "core.settings-tab.account-model-alias",
+                        "core.settings-tab.select-value",
+                        options,
+                        draw.look.unframed(),
+                    )
+                    .item(format!("{id}:{number}"))
+                    .now(now)
+                    .label("별칭")
+                    .on_choose(choosing(set(None, Some(model.clone()))))
+                    .into_any_element()
+                }
+                false => {
+                    let changed = set(None, Some(model.clone()));
+                    Text::new(draw.binder, "core.settings-tab.account-model-alias", &alias_state, draw.look)
+                        .key(format!("{id}:{number}"))
+                        .mono()
+                        .value(alias.clone())
+                        .placeholder("별칭")
+                        .on_submit(changed)
+                        .into_any_element()
+                }
+            };
+            // The model field reports with the alias that the row shows: the shown option of a select, which is the first alias
+            // while the row holds none.
+            let shown_alias = match (claude, alias.is_empty()) {
+                (true, true) => CLAUDE_ALIASES[0].to_string(),
+                _ => alias.clone(),
+            };
+            let model_control =
+                Text::new(draw.binder, "core.settings-tab.account-model-name", &model_state, draw.look)
+                    .key(format!("{id}:{number}"))
+                    .mono()
+                    .value(model.clone())
+                    .placeholder("모델")
+                    .on_submit(set(Some(shown_alias), None))
+                    .into_any_element();
+            let error = line["error"].as_str().map(|error| {
+                field_error(
+                    draw.binder,
+                    &draw.look,
+                    format!("account-model:{id}:{number}"),
+                    error.to_string(),
+                )
+                .into_any_element()
+            });
+            ModelRow {
+                row: number,
+                alias: alias_control,
+                model: model_control,
+                on_remove: draw.press(
+                    "core.accounts.model-remove",
+                    json!({"plugin": plugin, "id": id, "row": number}),
+                ),
+                error,
+            }
+        })
+        .collect();
+    Provided {
+        key: row["key"].as_str().map(|key| key == "set"),
+        field: masked,
+        on_set: send,
+        on_clear: draw.press("core.accounts.key-clear", own.clone()),
+        models,
+        on_add: draw.press("core.accounts.model-add", own),
+    }
 }
 
 /// SideList is what one sidebar Order edits: the setting of its order, the place prefix of its set selects (None for an Order without

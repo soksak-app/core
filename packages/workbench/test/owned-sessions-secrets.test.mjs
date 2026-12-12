@@ -92,6 +92,21 @@ const secrets = createSecretSettings({
   surfacePlugin: (surface) => ({ [OWNER]: SESSION, [CONSUMER_SURFACE]: CONSUMER })[surface] ?? null,
   changed: () => {},
 });
+// The account keys of the shared cases (docs/spec/plugins.md#custom-providers): each read of accountKeyGet is recorded as <plugin>/account/<id>.
+const accountKeys = {
+  check: ({ plugin, account }, surface) => {
+    const surfaceOf = { [OWNER]: SESSION, [CONSUMER_SURFACE]: CONSUMER }[surface] ?? null;
+    if (surfaceOf !== plugin) throw new Error(`account ${plugin}/${account} is read by ${plugin} only`);
+    const record = CASES.accounts.find((item) => item.id === account);
+    if (record === undefined) throw new Error(`account ${account} is not defined`);
+    if (record.provider === null) throw new Error(`account ${account} has no key, it logs in`);
+  },
+  stored: async ({ plugin, account }) => {
+    keychainCalls.push(`${plugin}/account/${account}`);
+    const answer = CASES.accountKeys[`${plugin}/account/${account}`] ?? { found: false, value: "" };
+    return answer.found ? answer.value : null;
+  },
+};
 const CALLERS = { owner: OWNER, consumer: CONSUMER_SURFACE };
 const SIZE = { width: 640, height: 384, scale: 2 };
 let started = false;
@@ -115,7 +130,7 @@ for (const kase of CASES.cases) {
     assert.equal(started, kase.started, "a case without started follows a case that started ses-1");
     keychainCalls.length = 0;
     sentBefore = wire.calls.length;
-    const answer = owned.addSessionSecrets(kase.params, CALLERS[kase.caller], secrets);
+    const answer = owned.addSessionSecrets(kase.params, CALLERS[kase.caller], secrets, accountKeys);
     if (kase.error === null) assert.deepEqual(await answer, {});
     else await assert.rejects(answer, { message: kase.error });
     assert.deepEqual(keychainCalls, kase.reads);
@@ -136,7 +151,7 @@ test("no call of the page other than the env message holds the value", async () 
   await flushEvents();
   // Not the status, not an event, not a log record.
   const holders = wire.calls.filter((call) => !(call.name === "sidecarSend" && call.payload?.body?.operation === "env") &&
-    JSON.stringify(call).includes(VALUE));
+    (JSON.stringify(call).includes(VALUE) || JSON.stringify(call).includes(CASES.accountKeys["keys/account/mesh"].value)));
   assert.deepEqual(holders.map(({ name }) => name), []);
   assert.equal(JSON.stringify(owned.ownedSessionsState()).includes(VALUE), false);
   await wire.finish();

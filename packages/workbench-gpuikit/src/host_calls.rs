@@ -201,25 +201,19 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     ("accountHomes", |window, argument| {
         let request: account_run::HomesCall = take("request", &argument)?;
         account_run::homes(
+            &account_run::root_of(window.app_handle())?,
             &window.state::<WindowSidecars>().config_directory(),
             &request.plugin,
+            &request.accounts,
         )
     }),
     ("accountHomeCreate", |window, argument| {
         let request: account_run::HomeCall = take("request", &argument)?;
         account_run::create(
-            &window.state::<WindowSidecars>().config_directory(),
+            &account_run::root_of(window.app_handle())?,
             &request.plugin,
             &request.id,
-        )
-        .map(|()| Value::Null)
-    }),
-    ("accountHomeRemove", |window, argument| {
-        let request: account_run::HomeCall = take("request", &argument)?;
-        account_run::remove(
-            &window.state::<WindowSidecars>().config_directory(),
-            &request.plugin,
-            &request.id,
+            &request.kind,
         )
         .map(|()| Value::Null)
     }),
@@ -422,6 +416,25 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
         let service = soksak_host::secret_service(window.app_handle())?;
         secret::delete(&service, &request.plugin, &request.key).map(|()| Value::Null)
     }),
+    // The key of an account of a custom provider, which the host serves to the main page only, as the secret calls
+    // (docs/spec/native-surfaces.md#account-runs).
+    ("accountKeySet", |window, argument| {
+        let request: AccountKeyRequest = take("request", &argument)?;
+        let service = soksak_host::secret_service(window.app_handle())?;
+        // default: a call without a value is refused by the host as a value that is not a non-empty text.
+        let value = request.value.unwrap_or(Value::Null);
+        secret::account_key_set(&service, &request.plugin, &request.id, &value).map(|()| Value::Null)
+    }),
+    ("accountKeyGet", |window, argument| {
+        let request: AccountKeyRequest = take("request", &argument)?;
+        let service = soksak_host::secret_service(window.app_handle())?;
+        secret::account_key_get(&service, &request.plugin, &request.id).map(|value| json!(value))
+    }),
+    ("accountKeyDelete", |window, argument| {
+        let request: AccountKeyRequest = take("request", &argument)?;
+        let service = soksak_host::secret_service(window.app_handle())?;
+        secret::account_key_delete(&service, &request.plugin, &request.id).map(|()| Value::Null)
+    }),
     ("sidecarSend", |window, argument| {
         let request: SendRequest = take("request", &argument)?;
         let data = windows::window_data(window)?;
@@ -621,6 +634,16 @@ struct SecretRequest {
     plugin: String,
     key: String,
     value: Option<String>,
+}
+
+/// AccountKeyRequest is the argument of the account key calls: the plugin, the identifier of its account and, for `accountKeySet`,
+/// the value.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AccountKeyRequest {
+    plugin: String,
+    id: String,
+    value: Option<Value>,
 }
 
 /// SendRequest is the argument of `sidecarSend`: the sidecar, the surface whose message it is, the body as the JSON text that the

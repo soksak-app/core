@@ -2,8 +2,8 @@ import { SECRET_MARK } from "@soksak/plugin-api";
 
 // The members of host calls that carry a secret value (docs/spec/logging.md, docs/spec/settings.md#secret-settings): each path names a
 // member from the payload or the answer of a call; the member at the end of a path is replaced, and the others are the objects that hold it.
-const SECRET_PAYLOAD_PATHS = { secretSet: [["value"]], sidecarSend: [["body", "env"]], viewSidecarSend: [["body", "env"]] };
-const SECRET_ANSWER_PATHS = { secretGet: [["value"]] };
+const SECRET_PAYLOAD_PATHS = { secretSet: [["value"]], accountKeySet: [["value"]], sidecarSend: [["body", "env"]], viewSidecarSend: [["body", "env"]] };
+const SECRET_ANSWER_PATHS = { secretGet: [["value"]], accountKeyGet: [["value"]] };
 
 /** The value with the member at path replaced by SECRET_MARK, when each object of the path has the member. */
 const markAt = (value, path) => {

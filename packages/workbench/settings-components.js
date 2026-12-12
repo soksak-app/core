@@ -1812,6 +1812,48 @@ export function settingsAccountKindBoxApply(root) {
 }
 // generated:end settingsAccountKindBox
 
+// generated:begin settingsAccountKey by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the key of an account of a custom provider: its masked field, which fills the line, and its buttons Set and Clear u-4 apart, centred on one line in the document doc and returns it. */
+export function settingsAccountKeyElement(doc) {
+  return settingsAccountKeyApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountKey on root, an element that the caller holds, and returns root. */
+export function settingsAccountKeyApply(root) {
+  root.className = "set-account-key";
+  return root;
+}
+// generated:end settingsAccountKey
+
+// generated:begin settingsAccountModels by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the model mapping of an account of a custom provider, one column of its rows and the button + 모델 u-2 apart, at the start of the column in the document doc and returns it. */
+export function settingsAccountModelsElement(doc) {
+  return settingsAccountModelsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountModels on root, an element that the caller holds, and returns root. */
+export function settingsAccountModelsApply(root) {
+  root.className = "set-account-models";
+  return root;
+}
+// generated:end settingsAccountModels
+
+// generated:begin settingsAccountModel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one row of the model mapping of an account (.set-account-model): its alias select or field in settingsAccountKindBox, its model field, which fills the line, and its remove button u-2 apart, centred on one line, named by its element and its row number, a group labelled by label in the document doc and returns it. */
+export function settingsAccountModelElement(doc, { name, label = "" } = {}) {
+  return settingsAccountModelApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of settingsAccountModel on root, an element that the caller holds, and returns root. */
+export function settingsAccountModelApply(root, { name, label = "" } = {}) {
+  root.className = "set-account-model";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end settingsAccountModel
+
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide in the document doc and returns it. */
 export function settingsPluginActionsElement(doc) {

@@ -41,6 +41,12 @@ func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithTheShortcutsBelow(t *testing.
 	pairs := [][2]string{{platformKey("⌘B", "Ctrl+B"), " 왼쪽"}, {platformKey("⌥⌘B", "Ctrl+Alt+B"), " 오른쪽"}, {platformKey("⇧⌘J", "Ctrl+Shift+J"), " 위"},
 		{platformKey("⌘J", "Ctrl+J"), " 아래"}}
 	bottom := card.Bounds.Y + card.Bounds.H
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pad, _ := declared.Metric("u-2")
+	keyPad, border := float32(pad), f.palette().BorderWidth
 	var previous ui.Rect
 	for index, pair := range pairs {
 		key, ok := textNodeOf(group.Children, pair[0])
@@ -51,17 +57,21 @@ func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithTheShortcutsBelow(t *testing.
 		if !ok {
 			t.Fatalf("the label %q of the key %s is not drawn", pair[1], pair[0])
 		}
-		if label.Bounds.X != key.Bounds.X+key.Bounds.W {
-			t.Fatalf("the label of %s starts at %v, want right after its key box at %v", pair[0], label.Bounds.X, key.Bounds.X+key.Bounds.W)
+		// The key is the text inside its box (controlsKeyBox of docs/spec/components/controls.json, the design .lay-cap kbd): the box pads
+		// it by u-2 inside a border of bw on each side, and the label starts right after the box.
+		boxEnd := key.Bounds.X + key.Bounds.W + keyPad + border
+		if label.Bounds.X != boxEnd {
+			t.Fatalf("the label of %s starts at %v, want right after its key box at %v", pair[0], label.Bounds.X, boxEnd)
 		}
 		if index == 0 {
-			if got := min(key.Bounds.Y, label.Bounds.Y) - bottom; got != 8 {
-				t.Fatalf("the shortcut line is %v under the card, want u-4 (8)", got)
+			// The key box, the tallest item of the line, is its top: its border of bw stands above the key text.
+			if got := key.Bounds.Y - border - bottom; got != 8 {
+				t.Fatalf("the key box of the shortcut line is %v under the card, want u-4 (8)", got)
 			}
-		} else if got := key.Bounds.X - (previous.X + previous.W); got != 14 {
-			t.Fatalf("the key %s is %v after the previous pair, want set-keys-gap-x (14)", pair[0], got)
+		} else if got := key.Bounds.X - keyPad - border - (previous.X + previous.W); got != 14 {
+			t.Fatalf("the key box of %s is %v after the previous pair, want set-keys-gap-x (14)", pair[0], got)
 		}
-		previous = ui.Rect{X: key.Bounds.X, Y: label.Bounds.Y, W: key.Bounds.W + label.Bounds.W, H: label.Bounds.H}
+		previous = ui.Rect{X: label.Bounds.X, Y: label.Bounds.Y, W: label.Bounds.W, H: label.Bounds.H}
 	}
 }
 

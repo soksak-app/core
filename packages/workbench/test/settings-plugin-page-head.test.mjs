@@ -98,5 +98,5 @@ test("the back link is the design link with the left icon in the accent color", 
     "background:none"]) {
     assert.ok(rule.includes(declaration), `.set-back declares ${declaration}`);
   }
-  assert.match(css, /\n\.set-back__label\{font-size:var\(--set-text-sm\)/);
+  assert.match(css, /\n\.set-back__label\{font-family:var\(--ui-font\);font-size:var\(--set-text-sm\)/);
 });

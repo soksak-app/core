@@ -78,7 +78,7 @@ test("the row 필요 of a plugin page before installation is the line settingsPl
   generated("settingsPluginNeedName", ".set-need__name");
   assert.match(blockOf(CSS, "settingsPluginNeeds"), /\.set-needs\{display:flex;align-items:center;gap:var\(--u-4\);flex-wrap:wrap\}/);
   assert.match(blockOf(CSS, "settingsPluginNeed"), /\.set-need\{display:flex;align-items:center;gap:var\(--u-2\)\}/);
-  assert.match(blockOf(CSS, "settingsPluginNeedName"), /font-size:var\(--set-text-sm\);margin:0;color:var\(--fg2\)/);
+  assert.match(blockOf(CSS, "settingsPluginNeedName"), /font-size:var\(--set-text-sm\);font-weight:var\(--weight-regular\);line-height:var\(--line-height\);letter-spacing:var\(--letter-spacing\);margin:0;color:var\(--fg2\)/);
   const plugins = read("packages/workbench/components-plugins.js");
   assert.ok(!plugins.includes("function plugNeeds(") && !plugins.includes("function plugNeed("), "the page keeps plugNeeds or plugNeed");
   const page = read("packages/workbench/settings-plugins.js");

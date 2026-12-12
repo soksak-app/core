@@ -1,0 +1,745 @@
+{
+  "name": "view-calls-service-tab-reports",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "start": "start-5e2d65a1",
+  "steps": [
+    {
+      "call": {
+        "name": "compositionDeclare",
+        "payload": {
+          "plugin": "fixture-unload",
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html",
+            "regions": [],
+            "overlays": []
+          },
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 100,
+          "command": "tab.error",
+          "params": {
+            "surface": "tab-spec2",
+            "text": "방을 열지 못했습니다 · git: not a repository"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 100,
+          "result": null,
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 101,
+          "command": "tab.error",
+          "params": {
+            "surface": "tab-spec2",
+            "text": null
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 101,
+          "result": null,
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 102,
+          "command": "tab.error",
+          "params": {
+            "surface": "tab-spec2"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 102,
+          "error": {
+            "code": -32000,
+            "message": "view call tab.error takes only surface and text"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 103,
+          "command": "tab.error",
+          "params": {
+            "surface": "tab-spec2",
+            "text": "x",
+            "where": "room"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 103,
+          "error": {
+            "code": -32000,
+            "message": "view call tab.error takes only surface and text"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 104,
+          "command": "tab.error",
+          "params": {
+            "surface": "tab-spec2",
+            "text": "실패"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 104,
+          "result": null,
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 105,
+          "command": "tab.error",
+          "params": {
+            "surface": "tab-spec2",
+            "text": ""
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 105,
+          "error": {
+            "code": -32000,
+            "message": "a tab error must be 1 to 1024 characters without control characters, or null"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 106,
+          "command": "tab.error",
+          "params": {
+            "surface": "tab-spec2",
+            "text": "a\u0007b"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 106,
+          "error": {
+            "code": -32000,
+            "message": "a tab error must be 1 to 1024 characters without control characters, or null"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 107,
+          "command": "tab.error",
+          "params": {
+            "surface": "tab-none",
+            "text": "x"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 107,
+          "error": {
+            "code": -32000,
+            "message": "ui tab-none: not a mounted spec surface of fixture-unload"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 108,
+          "command": "tab.error",
+          "params": {
+            "surface": "tab-spec2",
+            "text": null
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 108,
+          "result": null,
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 109,
+          "command": "tab.error",
+          "params": "실패"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 109,
+          "error": {
+            "code": -32000,
+            "message": "view call tab.error is not served to a service"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 110,
+          "command": "tab.notify",
+          "params": {
+            "surface": "tab-spec2",
+            "kind": "error",
+            "title": "방 실행 실패",
+            "text": "SNAPSHOT_FAILED: rollback snapshot cannot be captured"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "success",
+              "title": "끝났습니다",
+              "text": "",
+              "source": {
+                "kind": "card",
+                "card": "card-test",
+                "tab": "probe-surface",
+                "plugin": "probe",
+                "label": "label probe-surface"
+              },
+              "actions": [
+                {
+                  "label": "중지",
+                  "command": "probe.stop",
+                  "params": {
+                    "job": 1
+                  }
+                }
+              ],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "방 실행 실패",
+              "text": "SNAPSHOT_FAILED: rollback snapshot cannot be captured",
+              "source": {
+                "kind": "card",
+                "card": "card-test",
+                "tab": "tab-spec2",
+                "plugin": "fixture-unload",
+                "label": "label tab-spec2"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "card card-test",
+                "text": "SNAPSHOT_FAILED: rollback snapshot cannot be captured"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 110,
+          "result": "notice-2",
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 111,
+          "command": "tab.notify",
+          "params": {
+            "surface": "tab-spec2",
+            "kind": "info",
+            "title": "x",
+            "level": 1
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 111,
+          "error": {
+            "code": -32000,
+            "message": "a notice takes only kind, title, text, action and system; found level"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 112,
+          "command": "tab.notify",
+          "params": {
+            "surface": "tab-spec2",
+            "kind": "loud",
+            "title": "x"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 112,
+          "error": {
+            "code": -32000,
+            "message": "a notice kind must be success, info, warning, error or progress"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 113,
+          "command": "tab.notify",
+          "params": {
+            "surface": "tab-none",
+            "kind": "info",
+            "title": "x"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 113,
+          "error": {
+            "code": -32000,
+            "message": "ui tab-none: not a mounted spec surface of fixture-unload"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "service/main/fixture-unload",
+          "plugin": "fixture-unload",
+          "generation": 1,
+          "id": 114,
+          "command": "tab.notify",
+          "params": {
+            "kind": "info",
+            "title": "x"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 114,
+          "error": {
+            "code": -32000,
+            "message": "view call tab.notify is not served to a service"
+          },
+          "page": "$generated-1",
+          "generation": 1,
+          "surface": "service/main/fixture-unload"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "success",
+              "title": "끝났습니다",
+              "text": "",
+              "source": {
+                "kind": "card",
+                "card": "card-test",
+                "tab": "probe-surface",
+                "plugin": "probe",
+                "label": "label probe-surface"
+              },
+              "actions": [
+                {
+                  "label": "중지",
+                  "command": "probe.stop",
+                  "params": {
+                    "job": 1
+                  }
+                }
+              ],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "방 실행 실패",
+              "text": "SNAPSHOT_FAILED: rollback snapshot cannot be captured",
+              "source": {
+                "kind": "card",
+                "card": "card-test",
+                "tab": "tab-spec2",
+                "plugin": "fixture-unload",
+                "label": "label tab-spec2"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "c6df866f-3d0c-49ff-91ff-7c41c48b45c5",
+      "source": "page"
+    },
+    "notice-at-1": {
+      "type": "string",
+      "example": "2026-12-12T22:47:30.830+09:00",
+      "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    },
+    "notice-at-2": {
+      "type": "string",
+      "example": "2026-12-12T22:47:31.569+09:00",
+      "source": "page"
+    }
+  }
+}
