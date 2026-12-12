@@ -2,26 +2,31 @@
 // (alloc, solve, free over one byte buffer) for the page and mygo, which call the module the same way.
 
 /**
- * Returns the solver of the module of bytes wasm: solve(input) gives {rects} or {error} of the input {tree, seat, measure}, exactly as the
- * native crate gives them.
+ * Returns the solver of the module of bytes wasm: solve(input) gives {rects} or {error} of the input {tree, seat, measure} or
+ * {drawn, seat, lengths, measure}, exactly as the native crate gives them, and kinds is the kinds table of the engine.
  */
 export async function layoutEngine(wasm) {
   const { instance } = await WebAssembly.instantiate(wasm, {});
-  const { memory, soksak_layout_alloc: alloc, soksak_layout_solve: run, soksak_layout_free: free } = instance.exports;
+  const { memory, soksak_layout_alloc: alloc, soksak_layout_solve: run, soksak_layout_free: free, soksak_layout_kinds: table } = instance.exports;
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
+  /** The JSON value of the bytes at the packed (place << 32) | length, which it frees. */
+  const answerOf = (packed) => {
+    const at = Number(packed >> 32n);
+    const length = Number(packed & 0xffffffffn);
+    const answer = JSON.parse(decoder.decode(new Uint8Array(memory.buffer, at, length)));
+    free(at, length);
+    return answer;
+  };
   return {
+    /** The kinds table that the engine embeds (packages/layout/kinds.json): the look of each kind, whether it holds children. */
+    kinds: answerOf(table()).kinds,
     solve(input) {
       const bytes = encoder.encode(JSON.stringify(input));
       const place = alloc(bytes.length);
       new Uint8Array(memory.buffer, place, bytes.length).set(bytes);
       // The answer is packed as (place << 32) | length in a 64-bit integer, a BigInt of the host.
-      const packed = run(place, bytes.length);
-      const at = Number(packed >> 32n);
-      const length = Number(packed & 0xffffffffn);
-      const answer = JSON.parse(decoder.decode(new Uint8Array(memory.buffer, at, length)));
-      free(at, length);
-      return answer;
+      return answerOf(run(place, bytes.length));
     },
   };
 }

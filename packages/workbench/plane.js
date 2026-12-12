@@ -4619,10 +4619,10 @@ export function dragLayer({ tab: id, x, y, phase }) {
   // The drop target is the whole card that the tab joins: the drop preview below the surfaces, which core.drag reports, and the dashed
   // target with its label and the chip ghost at the point, which the top layer draws above them (F1982-3).
   const rect = card === null ? null : tree.rect(card);
-  drawDrop(rect ?? undefined);
+  drawDrop(rect ?? undefined); // default: no target rectangle means no drop preview bounds.
   // The ghost copies the chip, which names the tab by its plugin before the tab reports a title (docs/spec/plugins.md#layers).
   const layer = layerOf(id);
-  drawLayerDrop(rect, { x, y, title: tabLabel(id) ?? layer.tab.plugin });
+  drawLayerDrop(rect, { x, y, title: tabLabel(id) ?? layer.tab.plugin }); // default: until a title arrives, use the plugin id.
   dragChanged();
   return { tab: id, card };
 }
@@ -4642,13 +4642,13 @@ export function showLayer({ tab: id }, shown) {
  */
 export function openWaitingLayers({ room }) {
   const idle = foldLayers(layersState()).rooms.find((each) => each.room === room)?.layers;
-  if (idle === undefined) throw new Error(`room ${room ?? "null"} holds no idle layer of window ${nameOfWindow()}`);
+  if (idle === undefined) throw new Error(`room ${room ?? "null"} holds no idle layer of window ${nameOfWindow()}`); // default: null names layers whose home is absent.
   // The button of the room is the waiting button of the status bar, keyed by its room; the room null has no key.
-  const anchor = [...document.querySelectorAll('[data-expose="core.statusbar.waiting"]')].find((button) => (button.dataset.key ?? null) === room);
-  if (!anchor) throw new Error(`the status bar draws no 대기 button of room ${room ?? "null"}`);
+  const anchor = [...document.querySelectorAll('[data-expose="core.statusbar.waiting"]')].find((button) => (button.dataset.key ?? null) === room); // default: a button without data-key anchors the null room.
+  if (!anchor) throw new Error(`the status bar draws no 대기 button of room ${room ?? "null"}`); // default: null names the no-home room.
   if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
   // Each item is the layer, named by its title or else its plugin, with the icon of its plugin, as the layer button draws it.
-  const items = idle.map((layer) => ({ key: layer.tab, expose: "core.statusbar.waiting-item", name: layer.title ?? layer.plugin, mark: "",
+  const items = idle.map((layer) => ({ key: layer.tab, expose: "core.statusbar.waiting-item", name: layer.title ?? layer.plugin, mark: "", // default: use the plugin name before a layer title arrives.
     svg: hasPlugin(layer.plugin) ? plugin(layer.plugin).svg : "", active: false }));
   openLayer(anchor, `대기 ${idle.length}`, items, (tab) => run("core.layer.show", { tab }), "left");
   return null;

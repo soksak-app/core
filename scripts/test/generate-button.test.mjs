@@ -70,7 +70,7 @@ test("the page sets an optional title and aria-label only while they are given, 
   const rules = writerOf("page", 1)(component);
   const rule = rules.split("\n").find((line) => line.startsWith("button.sample-button{"));
   assert.ok(rule.includes("justify-content:center"), rule);
-  assert.ok(rules.includes(".sample-button__label{font-size:var(--text-control);line-height:var(--line-height);"), rules);
+  assert.ok(rules.includes(".sample-button__label{font-family:var(--font);font-size:var(--text-control);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap"), rules);
   assert.ok(rules.includes("button.sample-button:disabled{opacity:var(--alpha-4);cursor:not-allowed}"), rules);
   assert.ok(rules.includes("button.sample-button:focus-visible{"), rules);
 });

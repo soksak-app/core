@@ -8,6 +8,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as generator from "../generate-components.mjs";
 import { coverage } from "../component-coverage.mjs";
+import { findFallbacks } from "../check-fallbacks.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
@@ -179,4 +180,12 @@ test("the layer buttons of the status bar are a slot of each in the page, mygo a
     '        let params = serde_json::json!({"tab": entry.tab.clone()});',
   ].join("\n")), rust);
   assert.ok(rust.indexOf("for entry in values.layers") < rust.indexOf("bar.part(StatusSpacer)"), "the layer buttons stand before the spacer");
+});
+
+// A slot of each defaults the fields that an item may lack; the page writer states the reason of each default, as the fallback audit
+// (scripts/check-fallbacks.mjs) asks of product code.
+test("the page draw of a slot of each states the reason of each default it writes", () => {
+  const page = writer("page", "js")(statusBar());
+  const found = findFallbacks(["packages/workbench/components-bars.js"], () => page);
+  assert.deepEqual(found.map(({ line, pattern }) => `${line} ${pattern}`), []);
 });

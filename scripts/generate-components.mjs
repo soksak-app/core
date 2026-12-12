@@ -4315,6 +4315,7 @@ function pageEachTemplate(pieces) {
 function pageEachSlot(slot, before) {
   const { of, each } = slot;
   const options = [];
+  const defaulted = { lone: false, chain: false };
   if (slot.name !== undefined) options.push(`name: ${JSON.stringify(slot.name)}`);
   for (const param of of.params.filter((item) => item.kind !== "element")) {
     if (param.kind === "flag") {
@@ -4324,14 +4325,23 @@ function pageEachSlot(slot, before) {
     const chain = eachChain(slot, param);
     // A field alone is a text of the caller, which may give none (null or undefined) for an empty text.
     const lone = chain.length === 1 && chain[0].length === 1 && chain[0][0].value !== undefined;
-    if (chain.length > 0) options.push(`${param.name}: ${lone ? `${pageEachTemplate(chain[0])} ?? ""` : chain.map(pageEachTemplate).join(" || ")}`);
+    if (chain.length === 0) continue;
+    if (lone) defaulted.lone = true;
+    if (chain.length > 1) defaulted.chain = true;
+    options.push(`${param.name}: ${lone ? `${pageEachTemplate(chain[0])} ?? ""` : chain.map(pageEachTemplate).join(" || ")}`);
   }
+  // The reasons of the defaults of the options, which the fallback audit asks of product code (scripts/check-fallbacks.mjs).
+  const reasons = [
+    ...(defaulted.lone ? ["a field that an item lacks is the empty text"] : []),
+    ...(defaulted.chain ? ["an empty template gives way to the next one of its binding"] : []),
+  ];
   const lines = [
     `      const ${each}Next = JSON.stringify(${each}.map((entry) => [${eachFields(slot).map((field) => `entry.${field}`).join(", ")}]));`,
     `      if (${each}Next !== ${each}Key) {`,
     `        ${each}Key = ${each}Next;`,
     `        for (const part of ${each}Drawn) part.remove();`,
     `        ${each}Drawn = ${each}.map((entry) => {`,
+    ...(reasons.length === 0 ? [] : [`          // default: ${reasons.join("; ")}.`]),
     `          const part = ${of.name}Element(doc, { ${options.join(", ")} });`,
   ];
   if (slot.mark !== undefined) {
@@ -4344,6 +4354,7 @@ function pageEachSlot(slot, before) {
     const name = hidden ? `(${label}?.textContent ?? part.title)` : `${label}.textContent`;
     lines.push(
       `          const ${label} = part.children[${text}]${hidden ? " ?? null" : ""};`,
+      "          // default: an item without an activity draws no activity icon.",
       `          drawActivity(part, ${label}, ${activity} || null, ${JSON.stringify(slot.mark.name)});`,
       `          part.setAttribute("aria-label", ${activity} ? \`\${declaration.activities[${activity}]} \${${name}}\` : ${name});`,
     );
@@ -4351,6 +4362,8 @@ function pageEachSlot(slot, before) {
   if (slot.command !== undefined) {
     const command = slot.command.when === undefined ? JSON.stringify(slot.command.then)
       : `entry.${slot.command.when} ? ${JSON.stringify(slot.command.then)} : ${JSON.stringify(slot.command.else)}`;
+    const optional = slot.command.params.some(([, pieces]) => eachOptional(slot, pieces) !== undefined);
+    if (optional) lines.push("          // default: an optional field that an item lacks or leaves empty is sent as null.");
     lines.push(`          bind(part, ${command}, { ${slot.command.params.map(([key, pieces]) => `${key}: ${eachOptional(slot, pieces) === undefined ? pageEachTemplate(pieces) : `${pageEachTemplate(pieces)} || null`}`).join(", ")} });`);
   }
   lines.push(
@@ -7940,7 +7953,8 @@ function goTab(component) {
     "\tm := s.metrics",
     "\tname := s.tabName(tab)",
     "\tline := lineBox(size, m.lineHeight)",
-    "\tfamily := s.fontFamily()",
+    // The tab takes the font of card-tab-font, as the page draws .tab in --card-tab-font-stack (#F2181).
+    "\tfamily := s.metrics.cardTabFont",
     "\tmark := textWidth(c, tabCloseMark, size, family)",
     `\tpadY, padX, gap, xPad := ${length(look.padY)}, ${length(look.padX)}, ${length(look.gap)}, m.tabXPad`,
     "\tholder := ui.Box(c.Key(\"tab-\" + tab.ID)).Shrink(0)",
@@ -8066,8 +8080,10 @@ function rustTab(component) {
     `    /// close control at their text widths, at most ${look.maxWidth}.`,
     "    fn width(&self, window: &Window) -> f64 {",
     `        let size = self.look.text(${q(look.text)});`,
+    // The name is measured in the font that it is drawn in, the font of card-tab-font (#F2181).
+    "        let font = crate::components::FontStack::declared(declarations().font_stack(declarations().token(\"card-tab-font\")));",
     "        let text = |text: &str| {",
-    "            let run = window.text_style().to_run(text.len());",
+    "            let run = crate::components::stack_run(&font, window, text.len());",
     "            let line = window.text_system().layout_line(text, size, &[run], None);",
     "            // A text element lays out at the whole points above the width of its line.",
     "            f64::from(f32::from(line.width.ceil()))",
@@ -8191,6 +8207,7 @@ function rustTab(component) {
     "        let d = declarations();",
     "        let p = self.look.palette;",
     `        let size = self.look.text(${q(look.text)});`,
+    "        let font = crate::components::FontStack::declared(declarations().font_stack(declarations().token(\"card-tab-font\")));",
     "        let (hover, on_hover) = hovered(",
     "            ElementId::Name(format!(\"core.card.tab/{}/hover\", self.key).into()),",
     "            window,",
@@ -8296,6 +8313,7 @@ function rustTab(component) {
     "                div()",
     "                    .min_w(px(0.))",
     "                    .truncate()",
+    "                    .stack_font(&font)",
     "                    .text_size(size)",
     "                    .line_height(line)",
     "                    .text_color(color)",
@@ -10641,6 +10659,67 @@ export const LAYOUT = Object.freeze({
   // its caller, so it keeps its size in a box of flex-shrink 0 (rustItems) while the modifier holds.
   scroll: Object.freeze({ y: { page: ["overflow-y:auto", "min-height:0"], pageItems: ["flex-shrink:0"], go: [".MinHeight(0)"], rust: [".overflow_y_scroll()", ".min_h_0()"], rustItems: [".flex_shrink_0()"] } }),
 });
+
+/**
+ * The layout of a holder look for the one layout engine (packages/layout, docs/spec/spec-layout.md, F2183): the fields of the look that
+ * place its children, as token names that the host resolves to lengths. A holder that leaves a field out has its documented value: axis
+ * row unless the direction is column, gap and padding none, cross stretch (the page default align-items) unless an align names it.
+ */
+function engineLook(look) {
+  const out = {};
+  if (look.direction !== undefined) out.axis = look.direction === "column" ? "column" : "row";
+  if (look.gap !== undefined) out.gap = look.gap;
+  if (look.padding !== undefined) out.padding = paddingSides(look.padding);
+  const border = look.border === undefined ? undefined : typeof look.border === "object" ? look.border.sides ?? ["top", "right", "bottom", "left"] : look.sides ?? ["top", "right", "bottom", "left"];
+  if (border !== undefined) out.border = BORDER_SIDES.map((side) => border.includes(side));
+  else if (look.sides !== undefined) out.border = BORDER_SIDES.map((side) => look.sides.includes(side));
+  if (look.align !== undefined) out.cross = look.align;
+  if (look.grow === true || look.flex === "auto") out.grow = true;
+  if (look.width === "fill") out.width = "fill";
+  if (look.fillHeight === true) out.height = "fill";
+  if (look.scroll === "y" || look.scroll === true) out.scroll = "y";
+  if (look.minHeight !== undefined) out.minHeight = look.minHeight;
+  if (look.minWidth !== undefined) out.minWidth = look.minWidth;
+  if (look.flow === "row" || look.flow === "wrap") out.axis = "row";
+  if (look.flow === "wrap") out.wrap = true;
+  return out;
+}
+
+/**
+ * The kinds table of the layout engine: for each spec-drawn kind, whether it is a holder of children or a leaf, the layout of its look,
+ * and the layout of each modifier under its prop and value. The crate embeds it and solves the drawn tree of any host with it.
+ */
+export function engineKinds(components) {
+  const kinds = {};
+  for (const component of components.filter(SPEC_DRAWN_FAMILIES)) {
+    const holder = component.parts.kind === "row";
+    const params = new Map(component.params.map((param) => [param.name, param.prop ?? param.name]));
+    // A list draws each child in the row of its parts, a holder of its own look (genericListRow): the engine places that row too.
+    kinds[specKindName(component)] = {
+      holder,
+      look: { axis: "row", cross: "stretch", ...engineLook(component.look ?? {}) },
+      // The parts that every host draws around the children of a list (specList): each child in a row of its parts, and a windowed
+      // list in its scroll between the spaces of the rows before and after the drawn rows (genericListSpace).
+      ...(typeof component.parts.rows === "string" ? { rows: component.parts.rows } : {}),
+      ...(typeof component.parts.scroll === "string" ? { scroll: component.parts.scroll, space: "genericListSpace" } : {}),
+      modifiers: (component.modifiers ?? []).map((modifier) => ({ prop: params.get(modifier.modifier) ?? modifier.modifier, ...(modifier.value === undefined ? {} : { value: modifier.value }),
+        look: engineLook(modifier.look) })).filter((modifier) => Object.keys(modifier.look).length > 0),
+    };
+  }
+  // The parts that a drawer draws around its children, as the scroll, the rows and the spaces of a windowed list (genericListScroll,
+  // genericListRow, genericListSpace), are placed by the engine too: the host sends each under the name of its component.
+  for (const component of components.filter(SPEC_DRAWN_FAMILIES)) {
+    for (const name of Object.values(component.parts)) {
+      const part = typeof name === "string" ? components.find((each) => each.name === name) : undefined;
+      if (part === undefined || kinds[part.name] !== undefined) continue;
+      kinds[part.name] = { holder: part.parts.kind === "row", look: { axis: "row", cross: "stretch", ...engineLook(part.look ?? {}) }, modifiers: [] };
+    }
+  }
+  // The space before and after the drawn rows of a windowed list is a box of a fixed height that the host gives as its measure.
+  const space = components.find((each) => each.name === "genericListSpace");
+  if (space !== undefined) kinds[space.name] = { holder: false, look: { axis: "row", cross: "stretch" }, modifiers: [] };
+  return kinds;
+}
 
 /** The layout row of the key and value of a modifier, or undefined for a key that is no layout key. */
 const layoutOf = (key, value) => LAYOUT[key]?.[String(value)];
@@ -18550,6 +18629,8 @@ export function rustSpecArg(component, name, type) {
   if (name === "id" && component.parts.kind === "rich") return "n.path.clone()";
   if (type === "impl Into<SharedString>" && component.parts.kind === "field" && rustCamel(name) === component.parts.value) return "n.draft.clone()";
   if (type === "impl Into<SharedString>") {
+    // An optional element name is absent as None, not an empty string; its caller decides whether to add the named builder.
+    if (rustCamel(name) === ownElement(component) && specParam(component, rustCamel(name))?.optional === true) return "spec_own(n).unwrap_or_default()";
     // An item is the key of the row of the node, whatever its parameter is named, as the page reads it (F1987-27.68).
     if (name === "item" || specParam(component, rustCamel(name))?.kind === "item") return "n.item.clone()";
     // An optional own name is the empty name when the node has none, which n.expose already is.
@@ -19010,6 +19091,9 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     const node = /\bn\b/.test(call) ? "n" : "_n";
     // A drawer of a field reads the window and the app, which keep the input state of the field.
     const [window, cx] = call.includes("window, cx") ? ["window", "cx"] : ["_window", "_cx"];
+    // The Rust drawer represents an absent optional element name by an empty string at the component constructor.
+    const optionalOwn = specParam(component, ownElement(component))?.optional === true;
+    if (optionalOwn) rustLines.push(`    // default: a component with no optional element name is constructed with an empty name.`);
     rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}SpecDrawer::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) });`);
   }
   rustLines.push("    kinds", "}", "", ...specPartsLines(drawn, "gpuikit"),
@@ -19048,7 +19132,9 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "// PaletteColor is a color of the theme that a part of the set draws, as a color prop of a spec node names it.", "type PaletteColor = ui.Color", "",
     "// SpecTextKey is a key that a text field of the set takes, which the suggestion list of a spec text area reads.", "type SpecTextKey = ui.TextKey", ""];
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
-    [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n") };
+    [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n"),
+    // The kinds table of the one layout engine, which the crate embeds (packages/layout, F2183).
+    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, kinds: engineKinds(components) }, null, 1)}\n` };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */

@@ -20,10 +20,15 @@ function fixtureApp(t) {
   const app = mkdtempSync(join(tmpdir(), "soksak-stage-"));
   t.after(() => rmSync(app, { recursive: true, force: true }));
   cpSync(fileURLToPath(new URL("fixtures/stage-app/", import.meta.url)), app, { recursive: true });
+  // Staging copies the module of the layout engine as bytes, so the fixture holds bytes of its own in its place.
+  writeFileSync(join(app, "layout.wasm"), "layout engine module");
   return app;
 }
 
-const stage = (app, ...flags) => execFileSync(process.execPath, [STAGE, "out", ...flags], { cwd: app, encoding: "utf8" });
+/** The option of the module of the layout engine that every staging of a main page takes. */
+const LAYOUT = ["--layout", "layout.wasm"];
+
+const stage = (app, ...flags) => execFileSync(process.execPath, [STAGE, "out", ...(flags.includes("--no-main-page") ? [] : LAYOUT), ...flags], { cwd: app, encoding: "utf8" });
 
 test("a staged frontend without --diagnostics has an empty diagnostics module and no diagnostic code", (t) => {
   const app = fixtureApp(t);
@@ -94,7 +99,7 @@ test("an application without a main page keeps the diagnostic view observer with
 
 test("staging a main page requires the runtime of the application", (t) => {
   const app = viewRootApp(t);
-  assert.throws(() => execFileSync(process.execPath, [STAGE, "out"], { cwd: app, stdio: "pipe" }),
+  assert.throws(() => execFileSync(process.execPath, [STAGE, "out", ...LAYOUT], { cwd: app, stdio: "pipe" }),
     (error) => /a main page requires runtime in environment.json/.test(error.stderr.toString()));
 });
 
@@ -177,7 +182,7 @@ test("an application without a host stages the enabled installed plugins as a ho
   assert.equal(readFileSync(join(app, "out/shared/probe.language/@scope/library.js"), "utf8"), "export const library = 1;\n");
   stage(app, "--installed", configuration, "--diagnostics");
   assert.deepEqual(JSON.parse(readFileSync(join(app, "out/installed-plugins.json"), "utf8")).plugins[1].diagnostics, DIAGNOSTICS);
-  assert.throws(() => execFileSync(process.execPath, [STAGE, "out", "--installed", join(configuration, "missing")], { cwd: app, stdio: "pipe" }),
+  assert.throws(() => execFileSync(process.execPath, [STAGE, "out", ...LAYOUT, "--installed", join(configuration, "missing")], { cwd: app, stdio: "pipe" }),
     /installed\.json does not exist; install plugins with sok first/);
 });
 
@@ -212,7 +217,7 @@ test("staging reads the installed state format that sok writes and refuses every
   assert.equal(JSON.parse(readFileSync(join(app, "out/installed-plugins.json"), "utf8")).plugins.length, 2);
   for (const format of [1, 2, 4]) {
     writeFileSync(file, JSON.stringify({ ...installed, format }));
-    assert.throws(() => execFileSync(process.execPath, [STAGE, "out", "--installed", configuration], { cwd: app, stdio: "pipe" }),
+    assert.throws(() => execFileSync(process.execPath, [STAGE, "out", ...LAYOUT, "--installed", configuration], { cwd: app, stdio: "pipe" }),
       new RegExp(`installed\\.json: format ${format} is not 3, the format that sok writes`));
   }
 });
@@ -224,7 +229,7 @@ test("staging refuses an installed.json entry that holds package", (t) => {
   const installed = JSON.parse(readFileSync(file, "utf8"));
   installed.plugins.alpha.package = "plugin-alpha";
   writeFileSync(file, JSON.stringify(installed));
-  assert.throws(() => execFileSync(process.execPath, [STAGE, "out", "--installed", configuration], { cwd: app, stdio: "pipe" }),
+  assert.throws(() => execFileSync(process.execPath, [STAGE, "out", ...LAYOUT, "--installed", configuration], { cwd: app, stdio: "pipe" }),
     (error) => error.stderr.toString().includes(`${file}: plugins/installed.json alpha: unknown field package`));
 });
 
@@ -316,7 +321,7 @@ test("staging takes the modules of the staging system from the platform folder o
 test("staging refuses a runtime whose platform folder has no folder of the staging system", (t) => {
   const app = platformRuntimeApp(t);
   rmSync(join(app, "runtime/platform", system), { recursive: true });
-  const run = spawnSync(process.execPath, [STAGE, "out"], { cwd: app, encoding: "utf8" });
+  const run = spawnSync(process.execPath, [STAGE, "out", ...LAYOUT], { cwd: app, encoding: "utf8" });
   assert.notEqual(run.status, 0, "staging succeeded without the folder of the system");
   assert.match(run.stderr, new RegExp(`has no folder for ${system}`));
 });
@@ -324,7 +329,7 @@ test("staging refuses a runtime whose platform folder has no folder of the stagi
 test("staging refuses a module of the system folder whose path the runtime also holds", (t) => {
   const app = platformRuntimeApp(t);
   writeFileSync(join(app, "runtime/start.js"), "export default {};\n");
-  const run = spawnSync(process.execPath, [STAGE, "out"], { cwd: app, encoding: "utf8" });
+  const run = spawnSync(process.execPath, [STAGE, "out", ...LAYOUT], { cwd: app, encoding: "utf8" });
   assert.notEqual(run.status, 0, "staging succeeded with two sources of runtime/start.js");
   assert.match(run.stderr, /are both staged at runtime[\\/]start\.js/);
 });
@@ -346,7 +351,21 @@ function workbenchWithout(t, file) {
 test("staging fails on a page that reaches a file that is not staged, and names the file", (t) => {
   const app = fixtureApp(t);
   const workbench = workbenchWithout(t, "head-fit.js");
-  const run = spawnSync(process.execPath, [join(workbench, "copy-frontend.mjs"), "out"], { cwd: app, encoding: "utf8" });
+  const run = spawnSync(process.execPath, [join(workbench, "copy-frontend.mjs"), "out", ...LAYOUT], { cwd: app, encoding: "utf8" });
   assert.notEqual(run.status, 0, "staging succeeded without a file that a page reaches");
   assert.match(run.stderr, /plane\.js imports \.\/head-fit\.js, which is not staged/);
+});
+
+test("staging a main page without the module of the layout engine fails and names --layout", (t) => {
+  const app = fixtureApp(t);
+  const run = spawnSync(process.execPath, [STAGE, "out"], { cwd: app, encoding: "utf8" });
+  assert.notEqual(run.status, 0, "staging succeeded without the layout engine of the page");
+  assert.match(run.stderr, /a main page requires --layout, the module of the layout engine/);
+});
+
+test("a staged main page holds the module of the layout engine beside spec-place.js", (t) => {
+  const app = fixtureApp(t);
+  stage(app);
+  assert.equal(readFileSync(join(app, "out/layout.wasm"), "utf8"), "layout engine module");
+  assert.ok(existsSync(join(app, "out/spec-place.js")));
 });

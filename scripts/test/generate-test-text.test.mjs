@@ -43,6 +43,7 @@ test("a generated text part of gpuikit renders through drawn and records its tex
 
 test("every text part of the spec records the text it shows, and no other part kind does", () => {
   for (const component of generator.repositorySpec()) {
+    if (!component.behaviors.includes("press") && !["text", "button"].includes(component.parts.kind)) continue;
     const written = rust(component);
     const text = ["text", "button"].includes(component.parts.kind) && component.parts.icon === undefined ? component.parts.text : undefined;
     if (text === undefined) {

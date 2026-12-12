@@ -139,7 +139,7 @@ test("the page draws the icon of a child into the button before its label and th
     assert.ok(rules[0].includes(declaration), `${declaration}\n${rules[0]}`);
   }
   assert.ok(rules.includes("button.sample-chip > svg{width:var(--act-icon);height:var(--act-icon);flex:none}"), rules.join("\n"));
-  assert.ok(rules.includes(".sample-chip__label{font-family:var(--ui-mono-font);font-size:var(--size-control);flex:none;white-space:nowrap}"), rules.join("\n"));
+  assert.ok(rules.includes(".sample-chip__label{font-family:var(--ui-mono-font);font-size:var(--size-control);font-weight:var(--weight-regular);line-height:var(--line-control);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}"), rules.join("\n"));
   assert.ok(rules.includes("button.sample-chip[data-active]{color:var(--fg)}"), rules.join("\n"));
 });
 
@@ -149,7 +149,7 @@ test("mygo draws the icon of a child in the color of the button and the height a
   assert.ok(drawn.includes('\tbutton.Height(s.frameLength(s.step("line-base") + 2*s.step("u-1")))\n'), drawn);
   assert.ok(drawn.includes("\tbutton.Border(s.palette.BorderWidth, edge)\n"), drawn);
   assert.ok(drawn.includes('\t\tui.Icon(c, s.declaredIcon(icon, "act")).Size(s.frameLength(s.metrics.actIcon), s.frameLength(s.metrics.actIcon)).TextColor(color)\n'), drawn);
-  assert.ok(drawn.includes('\t\tui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.frameLength(s.step("size-control"))).TextColor(color)\n'), drawn);
+  assert.ok(drawn.includes('\t\tui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.frameLength(s.step("size-control"))).FixedLineHeight(s.frameLength(s.step("line-control"))).FontWeight(s.weight("weight-regular")).LetterSpacing(s.frameLength(s.step("size-control")) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)\n'), drawn);
 });
 
 test("gpuikit draws the icon of a child in the color of the states and the height and the edge of the look", () => {

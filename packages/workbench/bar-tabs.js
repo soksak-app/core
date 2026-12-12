@@ -31,7 +31,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     if (rename && renaming?.kind === rename.kind && renaming.id === rename.id) return renameField();
     // A tab is a chip of the spec: spaceTab in the row of the spaces, projectColumnTab in the column of the project tabs and projectTab
     // in the title bar and in the row under the work area. The project color is the background of the tab in front.
-    const shown = { name: expose, text, on, tint: dot ?? "" };
+    const shown = { name: expose, text, on, tint: dot ?? "" }; // default: a project tab without a color has no tint.
     const el = chip === "space" ? spaceTabElement(document, shown) : chip === "column" ? projectColumnTabElement(document, shown) : projectTabElement(document, shown);
     const name = el.firstElementChild;
     drawActivity(el, name, activity.activity, activity.expose);

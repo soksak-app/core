@@ -263,9 +263,7 @@ fn a_folded_set_records_its_elements_without_bounds() {
         hidden_set(
             binder,
             "left",
-            [
-                hidden_section_header(binder, "left/files").into_any_element(),
-            ],
+            [hidden_section_header(binder, "left/files").into_any_element()],
         )
         .into_any_element()
     });

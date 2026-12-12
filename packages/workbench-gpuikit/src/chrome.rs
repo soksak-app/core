@@ -257,16 +257,14 @@ fn status_layers(
         .iter()
         .filter_map(|kept| shown.iter().find(|layer| layer.id() == kept.tab))
         .map(|layer| {
-            // default: a tab without a text plugin names no plugin, so it finds no icon and draws its empty title.
-            let plugin = layer.tab["plugin"].as_str().unwrap_or_default();
+            let plugin = layer.tab["plugin"].as_str().unwrap_or_default(); // default: a tab without plugin metadata has an empty plugin id.
             let icon = model
                 .plugins
                 .iter()
                 .find(|each| each.id == plugin)
                 .and_then(|each| each.icon.as_deref())
                 .map(crate::components::plugin_icon)
-                // default: a plugin that declares no icon, or is not loaded, draws the empty icon, as its tab does.
-                .unwrap_or_default();
+                .unwrap_or_default(); // default: an unloaded plugin or one without an icon has an empty glyph.
             WorkStatusBarLayersItem {
                 tab: layer.id().to_string().into(),
                 plugin: plugin.to_string().into(),
@@ -274,12 +272,10 @@ fn status_layers(
                     .labels
                     .get(layer.id())
                     .cloned()
-                    // default: a layer whose view reported no title draws the empty title, which the bar replaces with its plugin.
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: a layer without a reported title shows no title text.
                     .into(),
                 icon: icon.into(),
-                // default: a layer whose tab reports no activity draws the empty activity, which the bar draws as idle.
-                activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
+                activity: model.tab_activity_of(layer.id()).unwrap_or("").into(), // default: absent activity means no activity mark.
                 shown: layer.shown,
                 form: SharedString::default(),
             }
@@ -289,8 +285,7 @@ fn status_layers(
         .rooms
         .iter()
         .map(|room| WorkStatusBarRoomsItem {
-            // default: the room None of the layers without a home has the empty key, which keys its waiting button with no item.
-            room: room.room.clone().unwrap_or_default().into(),
+            room: room.room.clone().unwrap_or_default().into(), // default: layers with no home share the empty item key.
             count: room.layers.len(),
         })
         .collect();

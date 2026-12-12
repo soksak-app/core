@@ -143,8 +143,8 @@ type OverflowLayer struct {
 	Icon     float64 `json:"icon"`
 }
 
-// DrawnLayer is a drawn item of the layer buttons: the button of Tab in the form Form (title, short or icon), the running fold of the tabs Fold,
-// or the attention and running lump of the tabs Lump with the count Attention of attention.
+// DrawnLayer is a drawn item of the layer buttons: the button of Tab in the form Form (title, short or icon), the progress button +N of the
+// tabs Fold, or the check button A · +B of the tabs Lump with the count Attention of attention.
 type DrawnLayer struct {
 	Tab       string
 	Form      string
@@ -170,7 +170,7 @@ func attentionLayer(layer OverflowLayer) bool {
 
 // OverflowLayers returns the drawn items of the layer buttons of the status bar for its room (docs/spec/plugins.md#layers, Status bar
 // overflow): layers keep a button of their own in the order of core.layers, room is the width that the other items leave, gap the gap
-// between two items, and fold the width of the running fold; the attention and running lump is the last step, drawn whatever its
+// between two items, and fold the width of the progress button +N; the check button A · +B is the last step, drawn whatever its
 // width. Each step is taken only while the step before does not fit.
 func OverflowLayers(layers []OverflowLayer, room, gap, fold float64) []DrawnLayer {
 	// The buttons stand in the order of their priority, and in the order of core.layers within one priority.
@@ -212,8 +212,8 @@ func OverflowLayers(layers []OverflowLayer, room, gap, fold float64) []DrawnLaye
 			return drawn(forms)
 		}
 	}
-	// The buttons that need no person, from the lowest priority up, show their icons, then fold into the running fold; a button of
-	// attention keeps its elided title.
+	// The buttons that need no person, from the lowest priority up, show their icons, then fold into the progress button +N; a button
+	// of attention keeps its elided title.
 	rest := []int{}
 	for index, layer := range sorted {
 		if !attentionLayer(layer) {

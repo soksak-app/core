@@ -63,8 +63,7 @@ pub fn fold_layers(layers: &[FoldableLayer]) -> Folded {
 
 /// room_name returns the text of a room in a refusal: its home, or `null` for the layers without a home.
 pub fn room_name(room: Option<&str>) -> &str {
-    // default: the room None is the room of the layers without a home, which a refusal names null.
-    room.unwrap_or("null")
+    room.unwrap_or("null") // default: layers without a home are named as the null room in refusals.
 }
 
 /// OverflowLayer is a layer button that keeps a button of its own, with the widths of its button with its full title, its elided title
@@ -78,8 +77,8 @@ pub struct OverflowLayer {
     pub icon: f64,
 }
 
-/// Drawn is a drawn item of the layer buttons: the button of a tab in its form (`title`, `short` or `icon`), the running fold of its tabs, or the
-/// attention and running lump of every tab with the count of attention.
+/// Drawn is a drawn item of the layer buttons: the button of a tab in its form (`title`, `short` or `icon`), the progress button +N of its
+/// tabs, or the check button A · +B of every tab with the count of attention.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Drawn {
     Button { tab: String, form: &'static str },
@@ -92,8 +91,7 @@ fn priority(layer: &OverflowLayer) -> usize {
     ["attention", "running", "failed"]
         .iter()
         .position(|activity| layer.activity.as_deref() == Some(activity))
-        // default: an activity that is none of attention, running and failed, or none, has the lowest priority, 3.
-        .unwrap_or(3)
+        .unwrap_or(3) // default: other or absent activity has the lowest priority.
 }
 
 /// attention returns whether the layer button needs the person.
@@ -112,9 +110,9 @@ fn width(layer: &OverflowLayer, form: &str) -> f64 {
 
 /// overflow_layers returns the drawn items of the layer buttons of the status bar for its room
 /// ([layers](../../../docs/spec/plugins.md#layers), Status bar overflow): layers keep a button of their own in the order of
-/// `core.layers`, room is the width that the other items leave, gap the gap between two items, and fold the width of the button
-/// the running fold; the attention and running lump is the last step, drawn whatever its width. Each step is taken only while the
-/// step before does not fit.
+/// `core.layers`, room is the width that the other items leave, gap the gap between two items, and fold the width of the progress
+/// button +N; the check button A · +B is the last step, drawn whatever its width. Each step is taken only while the step before does
+/// not fit.
 pub fn overflow_layers(layers: &[OverflowLayer], room: f64, gap: f64, fold: f64) -> Vec<Drawn> {
     // The buttons stand in the order of their priority, and in the order of `core.layers` within one priority.
     let mut sorted = layers.to_vec();
@@ -141,8 +139,8 @@ pub fn overflow_layers(layers: &[OverflowLayer], room: f64, gap: f64, fold: f64)
             return drawn(&vec![form; sorted.len()]);
         }
     }
-    // The buttons that need no person, from the lowest priority up, show their icons, then fold into the running
-    // fold; a button of attention keeps its elided title.
+    // The buttons that need no person, from the lowest priority up, show their icons, then fold into the progress button +N; a button
+    // of attention keeps its elided title.
     let rest: Vec<usize> = (0..sorted.len())
         .filter(|index| !attention(&sorted[*index]))
         .collect();

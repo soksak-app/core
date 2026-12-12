@@ -398,7 +398,7 @@
     {
       "name": "statusWaiting",
       "family": "status",
-      "summary": "the waiting button of the idle layers of one room in the status bar, its word and their count, whose press opens the list of them",
+      "summary": "the button of the idle layers of one room in the status bar, the waiting label and their count, whose press opens the list of them",
       "element": "name",
       "role": "button",
       "params": [

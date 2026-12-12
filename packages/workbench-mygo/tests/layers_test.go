@@ -611,8 +611,8 @@ func TestAPressOnALayerBelowAnotherGivesItTheNextRaise(t *testing.T) {
 	}
 }
 
-// An idle layer folds into the waiting button of its room, whose press opens the menu of the idle layers of the room; a pick shows the layer,
-// and a room without an idle layer is refused (docs/spec/plugins.md#layers, Status bar).
+// An idle layer folds into the waiting button of its room, whose press opens the menu of the idle layers of the room; a pick shows the
+// layer, and a room without an idle layer is refused (docs/spec/plugins.md#layers, Status bar).
 func TestTheWaitingButtonOfARoomListsItsIdleLayersAndAPickShowsOne(t *testing.T) {
 	f := layerApp(t)
 	f.command("core.layer.place", map[string]any{"tab": "tab-aaaaaa", "shown": false})

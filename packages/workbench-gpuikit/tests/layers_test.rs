@@ -869,8 +869,8 @@ fn opening_a_project_without_loose_layers_stores_no_member_layers() {
 }
 
 /// The shared cases of the folding of the layers of the status bar (`docs/spec/cases/layer-status.json`,
-/// [layers](../../../docs/spec/plugins.md#layers)): fold_layers gives the layers that keep a button of their own and the waiting rooms of the
-/// idle layers, as the page and mygo do.
+/// [layers](../../../docs/spec/plugins.md#layers)): fold_layers gives the layers that keep a button of their own and the waiting rooms
+/// of the idle layers, as the page and mygo do.
 // contract: layer-status.every-case
 #[test]
 fn every_case_of_layer_status_folds_the_layers_of_the_status_bar() {

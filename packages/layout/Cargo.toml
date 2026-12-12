@@ -1,6 +1,6 @@
 [package]
 name = "soksak-layout"
-version = "0.1.0"
+version = "0.0.77"
 edition = "2024"
 license = "MIT"
 description = "The one layout engine of spec surfaces: taffy at the version that gpui lays out with, native and as wasm32"

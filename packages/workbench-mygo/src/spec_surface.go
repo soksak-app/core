@@ -1750,7 +1750,7 @@ func specAxis(n SpecDrawn, prop string, axis int) float32 {
 	if fill, ok := size[axis].(string); ok && fill == "fill" {
 		return sizeFill
 	}
-	length, _ := specNumber(size[axis])
+	length, _ := specNumber(size[axis]) // default: a nonnumeric axis is content-sized and contributes zero.
 	return float32(length)
 }
 

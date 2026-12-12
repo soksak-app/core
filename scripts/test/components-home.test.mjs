@@ -84,7 +84,7 @@ test("mygo draws homeRowMissing at the caption steps of size and line, muted, wr
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).TextColor(s.palette.Muted)
+	ui.Text(at, text).Wrap().Font(s.fontToken("font")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-caption") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }`;
   assert.deepEqual(goStatements(blockOf(MYGO, "homeRowMissing")), goStatements(want));
   const go = read(MYGO);
@@ -130,7 +130,10 @@ impl HomeRowMissing {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.step("size-caption"))
+            .letter_spacing(self.look.step("size-caption") * declarations().unit("letter-spacing", "em"))
             .line_height(self.look.step("line-caption"))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.muted)
             .child(self.text.clone());
         match self.named {
@@ -208,8 +211,8 @@ test("mygo draws the group title and the lines that stand in for the rows from t
     assert.notEqual(block, "", `${MYGO} has no generated block ${name}`);
     assert.equal(go.includes(hand), false, `mygo keeps ${hand}`);
   }
-  assert.match(blockOf(MYGO, "homeGroupTitle"), /ui\.Text\(c, text\)\.Padding\(s\.metrics\.homeGroupPadTop, s\.metrics\.homeGroupPadX, s\.metrics\.homeGroupPadBottom, s\.metrics\.homeGroupPadX\)\.FontSize\(s\.metrics\.setTextXs\)\.FixedLineHeight\(lineBox\(s\.metrics\.setTextXs, s\.metrics\.lineHeight\)\)\.FontWeight\(int\(s\.options\.Declared\.ChromeNumber\("home-group-weight", ""\)\)\)\.TextColor\(s\.palette\.Muted\)/);
-  assert.match(blockOf(MYGO, "homeNoResults"), /\.FontSize\(s\.metrics\.setText\)\.FixedLineHeight\(lineBox\(s\.metrics\.setText, s\.metrics\.lineHeight\)\)\.TextColor\(s\.palette\.Fg2\)/);
+  assert.match(blockOf(MYGO, "homeGroupTitle"), /ui\.Text\(c, text\)\.Padding\(s\.metrics\.homeGroupPadTop, s\.metrics\.homeGroupPadX, s\.metrics\.homeGroupPadBottom, s\.metrics\.homeGroupPadX\)\.Font\(s\.fontToken\("font"\)\)\.FontSize\(s\.metrics\.setTextXs\)\.FixedLineHeight\(lineBox\(s\.metrics\.setTextXs, s\.metrics\.lineHeight\)\)\.FontWeight\(int\(s\.options\.Declared\.ChromeNumber\("home-group-weight", ""\)\)\)\.LetterSpacing\(s\.metrics\.setTextXs \* float32\(s\.options\.Declared\.ChromeNumber\("letter-spacing", "em"\)\)\)\.TextColor\(s\.palette\.Muted\)/);
+  assert.match(blockOf(MYGO, "homeNoResults"), /\.Font\(s\.fontToken\("font"\)\)\.FontSize\(s\.metrics\.setText\)\.FixedLineHeight\(lineBox\(s\.metrics\.setText, s\.metrics\.lineHeight\)\)\.FontWeight\(s\.weight\("weight-regular"\)\)\.LetterSpacing\(s\.metrics\.setText \* float32\(s\.options\.Declared\.ChromeNumber\("letter-spacing", "em"\)\)\)\.TextColor\(s\.palette\.Fg2\)/);
   assert.match(blockOf(MYGO, "homeCloneProgress"), /\.SingleLine\(\)\.Ellipsis\("…"\)\.MinWidth\(0\)\.Shrink\(1\)\.Font\(s\.options\.Declared\.ChromeValue\("ui-mono-font"\)\)/);
   const page = read("packages/workbench-mygo/src/home_page.go");
   assert.match(page, /s\.homeGroupTitle\(c, "고정"\)/);
@@ -225,8 +228,10 @@ test("gpuikit draws the group title and the lines that stand in for the rows fro
   }
   const title = rustTokens(blockOf(GPUIKIT, "homeGroupTitle"));
   assert.ok(title.includes(rustTokens(`.text_size(declarations().length("set-text-xs"))
+    .letter_spacing(declarations().length("set-text-xs") * declarations().unit("letter-spacing", "em"))
     .line_height(self.look.line(declarations().length("set-text-xs")))
     .font_weight(FontWeight(declarations().number("home-group-weight")))
+    .stack_font(&self.look.palette.font_token("font"))
     .text_color(self.look.palette.muted)
     .pt(declarations().length("home-group-pad-top"))`)), title);
   const progress = rustTokens(blockOf(GPUIKIT, "homeCloneProgress"));
