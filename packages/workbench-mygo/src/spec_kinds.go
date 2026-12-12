@@ -1104,7 +1104,18 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	return kinds
 }
 
-// generatedSpecProps is the props of each generated component that a spec node of its kind must hold or that name a theme token: a
+// generatedSpecParts gives the element suffixes that the generated drawer of each kind draws.
+var generatedSpecParts = map[string][]string{
+	"controlsSegmented": {"choice"},
+	"controlsSelect": {"option", "current"},
+	"ChoiceGroup": {"choice"},
+	"Select": {"option", "current"},
+	"TextArea": {"suggest"},
+	"noticeFilter": {"choice"},
+	"settingsBrowseCategory": {"choice"},
+}
+
+// generatedSpecProps is the props of each generated component by the surface spec.
 // param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).
 func generatedSpecProps() map[string][]SpecProp {
 	props := map[string][]SpecProp{}

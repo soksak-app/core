@@ -378,6 +378,20 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds
 }
 
+/// generated_spec_parts gives the element suffixes that the generated drawer of each kind draws.
+pub fn generated_spec_parts(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "controlsSegmented" => &["choice"],
+        "controlsSelect" => &["option", "current"],
+        "ChoiceGroup" => &["choice"],
+        "Select" => &["option", "current"],
+        "TextArea" => &["suggest"],
+        "noticeFilter" => &["choice"],
+        "settingsBrowseCategory" => &["choice"],
+        _ => &[],
+    }
+}
+
 /// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:
 /// a param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).
 #[rustfmt::skip]

@@ -705,6 +705,15 @@ func (s *SpecSurface) problem(text string) {
 	}
 }
 
+func (s *SpecSurface) specError(name, text string) bool {
+	if !s.ownsElement(name) {
+		return false
+	}
+	before := len(s.problems)
+	s.problem(text)
+	return len(s.problems) != before
+}
+
 // Problems are the errors of drawing so far, each once, in their order.
 func (s *SpecSurface) Problems() []string { return slices.Clone(s.problems) }
 
@@ -1261,6 +1270,44 @@ func (s *SpecSurface) ServiceEnded() (string, string) {
 	return "ui " + s.plugin, "the service of " + s.plugin + " ended; its screens wait for it to start again"
 }
 
+// ownsElement reports whether name is based on an expose in this spec, including an undeclared part name.
+func (s *SpecSurface) ownsElement(name string) bool {
+	var walk func(node *specNode) bool
+	walk = func(node *specNode) bool {
+		if node == nil {
+			return false
+		}
+		if node.Expose != "" {
+			for i := 0; i < len(name); i++ {
+				if name[i] != '.' || name[:i] != node.Expose {
+					continue
+				}
+				suffix := name[i+1:]
+				for _, part := range generatedSpecParts[node.Kind] {
+					if suffix == part {
+						return true
+					}
+				}
+				if suffix == "suggest" && node.Suggest != nil {
+					return true
+				}
+			}
+		}
+		for i := range node.Children {
+			if walk(&node.Children[i]) {
+				return true
+			}
+		}
+		for _, chosen := range node.Cases {
+			if walk(&chosen) {
+				return true
+			}
+		}
+		return walk(node.Item) || walk(node.Default)
+	}
+	return walk(&s.spec)
+}
+
 // Elements are the element names that the spec declares, sorted, which core registers for the surface.
 func (s *SpecSurface) Elements() []string {
 	names := map[string]bool{}
@@ -1271,10 +1318,12 @@ func (s *SpecSurface) Elements() []string {
 		}
 		if node.Expose != "" {
 			names[node.Expose] = true
-		}
-		// The rows of the suggestion list of a text widget are its element <expose>.suggest, the item of each row key.
-		if node.Expose != "" && node.Suggest != nil {
-			names[specSuggestName(node.Expose)] = true
+			for _, suffix := range generatedSpecParts[node.Kind] {
+				if suffix == "suggest" && node.Suggest == nil {
+					continue
+				}
+				names[node.Expose+"."+suffix] = true
+			}
 		}
 		for i := range node.Children {
 			walk(&node.Children[i])

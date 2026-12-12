@@ -763,10 +763,26 @@ func TestSpecElementsIncludeSelectAndChoiceParts(t *testing.T) {
 	}
 }
 
-type declaredSpecRoute struct{ names map[string]bool }
+type declaredSpecRoute struct {
+	names map[string]bool
+	invalid map[string]bool
+	reported []string
+}
 
 func (r declaredSpecRoute) specDeclares(name string) bool { return r.names[name] }
-func (r declaredSpecRoute) specInvalidName(string) bool { return false }
+func (r *declaredSpecRoute) specInvalidName(name string) bool {
+	if r.names[name] { return false }
+	for prefix := range r.names {
+		if strings.HasPrefix(name, prefix+".") {
+		if !r.invalid[name] {
+			r.invalid[name] = true
+			r.reported = append(r.reported, name)
+		}
+		return true
+		}
+	}
+	return false
+}
 func (r declaredSpecRoute) specPress(string, string, any) bool { return true }
 
 func TestSpecSelectDrawsThroughBinderWithSurfaceNames(t *testing.T) {
@@ -788,11 +804,11 @@ func TestSpecSelectDrawsThroughBinderWithSurfaceNames(t *testing.T) {
 	}
 	s := narrowShell(t)
 	s.binder = NewBinder(NewRegistry(s.options.Declared), nil)
-	names := make(map[string]bool)
+	route := &declaredSpecRoute{names: make(map[string]bool)}
 	for _, name := range surface.Elements() {
-		names[name] = true
+		route.names[name] = true
 	}
-	s.binder.Route(declaredSpecRoute{names: names})
+	s.binder.Route(route)
 	dispatcher := NewSpecDispatcher("mygo", func(string) {}, generatedSpecKinds())
 	tester := ui.NewTester(func(c *ui.Context) {
 		dispatcher.Draw(s, c, "tab-1", surface.Tree())
@@ -802,6 +818,9 @@ func TestSpecSelectDrawsThroughBinderWithSurfaceNames(t *testing.T) {
 	if len(tester.ElementTree()) == 0 {
 		t.Fatal("Select was not drawn")
 	}
+	if len(route.reported) != 0 {
+		t.Fatalf("invalid names %v", route.reported)
+	}
 }
 
 func TestBinderNameFallsBackForUndeclaredSpecNamesButKeepsCorePanic(t *testing.T) {
@@ -810,7 +829,7 @@ func TestBinderNameFallsBackForUndeclaredSpecNamesButKeepsCorePanic(t *testing.T
 		t.Fatal(err)
 	}
 	binder := NewBinder(NewRegistry(declared), nil)
-	route := declaredSpecRoute{names: map[string]bool{"probe.select": true}}
+	route := &declaredSpecRoute{names: map[string]bool{"probe.select": true}, invalid: make(map[string]bool)}
 	binder.Route(route)
 	var panicked any
 	tester := ui.NewTester(func(c *ui.Context) {
@@ -820,6 +839,9 @@ func TestBinderNameFallsBackForUndeclaredSpecNamesButKeepsCorePanic(t *testing.T
 	tester.Frame()
 	if panicked != nil {
 		t.Fatalf("plugin part name panicked: %v", panicked)
+	}
+	if !reflect.DeepEqual(route.reported, []string{"probe.select.missing"}) {
+		t.Fatalf("reported names %v", route.reported)
 	}
 	tester = ui.NewTester(func(c *ui.Context) {
 		defer func() { panicked = recover() }()
