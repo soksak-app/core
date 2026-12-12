@@ -100,6 +100,31 @@ fn height(app: &mut TestAppContext, draft: &str) -> Pixels {
     bounds(app, spec, draft, WIDTH, "room.input").size.height
 }
 
+#[gpui_kit::test]
+fn a_generic_text_without_expose_draws_without_an_element_name(app: &mut TestAppContext) {
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
+    let binder = Rc::new(Binder::default());
+    let (_, cx): (_, &mut VisualTestContext) = app.add_window_view({
+        let binder = binder.clone();
+        move |_, _| {
+            Root::new(binder.clone()).child(
+                soksak_workbench_gpuikit::components_generic::GenericText::new(
+                    "room", false, false, "default", "default", "regular", look(),
+                ).named(&binder, ""),
+            )
+        }
+    });
+    for _ in 0..3 {
+        cx.run_until_parked();
+        cx.update(|window, cx| { window.refresh(); window.draw(cx).clear(cx) });
+    }
+    assert!(binder.tree().iter().all(|element| !element.name.is_empty()), "the unnamed text was recorded as an exposed element");
+    assert!(soksak_workbench_gpuikit::components::take_draw_errors().is_empty(), "an empty expose must not be reported as undeclared");
+}
+
 /// A TextArea of rows whose draft is empty is as high as its whole hint wrapped at its width, as a draft of that text makes it
 /// (F2150.1).
 #[gpui_kit::test]

@@ -124,6 +124,48 @@ fn a_spec_surface_resolves_slots_when_switch_and_format() {
 }
 
 #[test]
+fn a_spec_text_without_expose_draws_without_an_element_name() {
+    use gpui_kit::{IntoElement, TestAppContext, VisualTestContext, Window, div, px};
+    use soksak_workbench_gpuikit::{
+        binder::Binder,
+        components::{FrameLook, Palette, read_font_families},
+        components_binder::Root,
+        components_spec::{SpecDispatcher, SpecPress},
+        components_spec_kinds::generated_spec_kinds,
+        spec_surface::{SpecDrawn, SpecSurface},
+    };
+    use std::rc::Rc;
+
+    struct Page {
+        binder: Rc<Binder>,
+        surface: SpecSurface,
+        dispatcher: SpecDispatcher,
+    }
+    impl gpui_kit::Render for Page {
+        fn render(&mut self, window: &mut Window, cx: &mut gpui_kit::Context<Self>) -> impl IntoElement {
+            let tree = self.surface.tree();
+            let elements = self.dispatcher.draw("tab-room", &tree, window, cx);
+            Root::new(self.binder.clone()).child(div().w(px(100.)).children(elements))
+        }
+    }
+    let mut app = TestAppContext::single();
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
+    let binder = Rc::new(Binder::default());
+    let surface = SpecSurface::new("probe", "tab-room", r#"{"kind":"Column","children":[{"kind":"Text","props":{"text":"room"}}]}"#, soksak_sok::ui_protocol::DEFAULT_UI_CAPS).expect("spec fixture");
+    let look = FrameLook { palette: Palette::declared("midnight", "dark").unwrap(), size: 13., frame: 1. };
+    let dispatcher = SpecDispatcher::new("gpuikit", Rc::new(|_| {}), vec![generated_spec_kinds(binder.clone(), look, SpecPress::new(|_, _, _, _, _, _| {}))]);
+    let (_, cx): (_, &mut VisualTestContext) = app.add_window_view(move |_, _| Page { binder: binder.clone(), surface, dispatcher });
+    for _ in 0..3 {
+        cx.run_until_parked();
+        cx.update(|window, cx| { window.refresh(); window.draw(cx).clear(cx) });
+    }
+    assert!(binder.tree().iter().all(|element| !element.name.is_empty()), "the empty expose was registered as an element name");
+}
+
+#[test]
 fn a_spec_surface_applies_once_per_frame_in_arrival_order() {
     let mut surface = room();
     let answers = Rc::default();
