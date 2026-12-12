@@ -25,7 +25,14 @@ type secretsCaseFile struct {
 		Consumer string `json:"consumer"`
 	} `json:"settings"`
 	Keychain map[string]json.RawMessage `json:"keychain"`
-	Cases    []secretsCase              `json:"cases"`
+	// Accounts are the account records of keys, and AccountKeys the answer of accountKeyGet for each keys/account/<id>.
+	Accounts []struct {
+		ID       string  `json:"id"`
+		Kind     string  `json:"kind"`
+		Provider *string `json:"provider"`
+	} `json:"accounts"`
+	AccountKeys map[string]json.RawMessage `json:"accountKeys"`
+	Cases       []secretsCase              `json:"cases"`
 }
 
 // secretsCase is one request of core.session.secrets and its answer.
@@ -95,6 +102,11 @@ func secretsPluginsOf(t *testing.T, file secretsCaseFile) string {
 		"dependencies": {"` + sessionSidecar + `": "1.0.0"}, "sessions": true}},
 	{"id": "keys", "package": "@scope/plugin-keys", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "keys", "name": "Keys", "description": "keys", "mark": "k", "icon": "<path d=\"M1 1h14\"/>",
 		"surface": {"composition": {"kind": "view", "page": "ui/index.html"}},
+		"programs": {"account": {"program": "plugin:bin/account.mjs", "args": [{"pattern": "[a-z-]+"}, {"pattern": "/.+"}]}},
+		"data": {"accounts": {"schema": {"type": "array"}, "default": [], "scope": "plugin"}},
+		"accounts": {"kinds": [{"value": "claude", "label": "Claude Code"}], "programs": {"status": "account", "login": "account", "logout": "account"},
+			"providers": [{"id": "mesh-claude", "label": "Mesh Claude", "interface": "claude", "base": "https://gateway.example"},
+				{"id": "mesh-codex", "label": "Mesh Codex", "interface": "claude", "base": "https://gateway.example"}]},
 		"settings": ` + string(sections) + `}}
 ]}`
 }
@@ -138,8 +150,37 @@ func secretsShell(t *testing.T, file secretsCaseFile) (*tabShell, *ownedHost, *s
 		}
 		return answer, nil
 	}
+	// accountKeyGet answers the account keys of the case file, and its reads are recorded as keys/account/<id>.
+	extra["accountKeyGet"] = func(_ context.Context, argument json.RawMessage) (any, error) {
+		var call map[string]string
+		if err := json.Unmarshal(argument, &call); err != nil {
+			return nil, err
+		}
+		item := call["plugin"] + "/account/" + call["id"]
+		keychain.mu.Lock()
+		keychain.reads = append(keychain.reads, item)
+		keychain.mu.Unlock()
+		entry, held := file.AccountKeys[item]
+		if !held {
+			return map[string]any{"found": false, "value": ""}, nil
+		}
+		var answer map[string]any
+		if err := json.Unmarshal(entry, &answer); err != nil {
+			return nil, err
+		}
+		return answer, nil
+	}
+	records := make([]map[string]any, 0, len(file.Accounts))
+	for _, account := range file.Accounts {
+		record := map[string]any{"id": account.ID, "kind": account.Kind}
+		if account.Provider != nil {
+			record["models"] = []any{}
+		}
+		records = append(records, record)
+	}
 	stored := &storedHost{installed: secretsPluginsOf(t, file), extra: extra,
-		projects: []map[string]any{gridProject(oneCard(tab("tab-owner", "term"), tab("tab-keys", "keys")))}}
+		pluginData: map[string]map[string]any{"keys": {"accounts": map[string]any{"format": 1, "value": records}}},
+		projects:   []map[string]any{gridProject(oneCard(tab("tab-owner", "term"), tab("tab-keys", "keys")))}}
 	f := newTabShell(t, stored)
 	f.open(t)
 	for _, params := range []string{plainOpenParams, `{"plugin":"term","params":{},"size":{"width":640,"height":384,"scale":2},"env":[{"name":"API_TOKEN","value":"open-value"}],"deferred":true}`} {
@@ -221,7 +262,8 @@ func TestSessionSecretsRefusesTheShapeOfItsDeclaration(t *testing.T) {
 		{`{"session":"ses-missing"}`, "command core.session.secrets: parameter secrets is required"},
 		{`{"session":"ses-missing","secrets":{"name":"A"}}`, "invalid params for core.session.secrets"},
 		{`{"session":"ses-missing","secrets":[null]}`, "invalid params for core.session.secrets"},
-		{`{"session":"ses-missing","secrets":[{"name":"A","plugin":"keys"}]}`, "invalid params for core.session.secrets"},
+		{`{"session":"ses-missing","secrets":[{"name":"A","key":"token"}]}`, "invalid params for core.session.secrets"},
+		{`{"session":"ses-missing","secrets":[{"name":"A","plugin":"keys","account":7}]}`, "invalid params for core.session.secrets"},
 	} {
 		if _, err := runOn(t, f, "core.session.secrets", "tab-keys", c.params); err == nil || err.Error() != c.refusal {
 			t.Fatalf("core.session.secrets %s: error = %v, want %q", c.params, err, c.refusal)

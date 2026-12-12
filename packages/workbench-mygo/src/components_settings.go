@@ -431,6 +431,20 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	}
 }
 
+// keyDraftParams returns the parameters of the add of a provider account: the parameters of its command and the typed text of the key
+// field of the row as key, none while the field is empty; the draft goes, so the window keeps no key (docs/spec/plugins.md#accounts).
+func (s *Shell) keyDraftParams(control *SettingsControl) map[string]any {
+	sent := make(map[string]any, len(control.Command.Params)+1)
+	for name, value := range control.Command.Params {
+		sent[name] = value
+	}
+	if typed := s.settingsState.drafts[control.keyDraft]; typed != "" {
+		sent["key"] = typed
+	}
+	delete(s.settingsState.drafts, control.keyDraft)
+	return sent
+}
+
 // draftParams returns the parameters of a command that sends the typed text of the field of its item as value, and removes the draft from
 // the page, so the typed text is not kept after the command runs (docs/spec/settings.md#secret-settings).
 func (s *Shell) draftParams(control *SettingsControl) map[string]any {
@@ -465,6 +479,11 @@ func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
 	}
 	if control.draftValue {
 		params = func() map[string]any { return s.draftParams(control) }
+	}
+	// The button 추가 of a provider sends the typed text of the key field of its row as key, and no key while the field is empty; the
+	// draft goes when the command runs, so the window keeps no key (docs/spec/plugins.md#accounts).
+	if control.keyDraft != "" {
+		params = func() map[string]any { return s.keyDraftParams(control) }
 	}
 	// An icon-only button has no visible label, so its label is its tip (docs/spec/settings.md#pages).
 	tip := ""
@@ -2525,6 +2544,14 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 				s.controlsHelpText(c, message, false)
 			}, message != "")
 		}
+		// The key field of the row 새 계정 keeps its text as the key that 추가 sends; Enter runs the add as the button does, and the draft goes
+		// with it (docs/spec/plugins.md#accounts).
+		if control.draftKey {
+			if field.Submitted() && !control.blocked {
+				s.binder.run(control.Command.Name, s.keyDraftParams(control))
+			}
+			return
+		}
 		if drafted && (field.Submitted() || (!control.masked && !field.Focused())) {
 			// A value that the validate line rejects is not stored, as the web Text does: the draft stays with its line and no command runs
 			// (docs/spec/settings.md#controls).
@@ -2631,6 +2658,34 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 		}
 		for _, line := range row.usage {
 			s.controlsCaption(c, line, false, false, false)
+		}
+		// The key of an account of a custom provider and its model rows are the generated settingsAccountKey, settingsAccountModels and
+		// settingsAccountModel; the alias of a row stands in settingsAccountKindBox, and the error line of a row under it
+		// (docs/spec/plugins.md#accounts).
+		if row.key != nil {
+			s.settingsAccountKey(c, func() {
+				for _, item := range row.key {
+					s.drawControl(c, item, pane)
+				}
+			})
+		}
+		if row.models != nil {
+			s.settingsAccountModels(c, func() {
+				for _, line := range row.models.rows {
+					s.settingsAccountModel(c, line.row.Name, line.row.item(), line.row.Label, func() {
+						s.settingsAccountKindBox(c, func() { s.drawControl(c, line.alias, pane) })
+						s.drawControl(c, line.model, pane)
+						s.drawControl(c, line.remove, pane)
+					})
+					if line.error != "" {
+						s.controlsHelpLine(c, "core.settings-tab.text-error", line.errorKey, func() {
+							s.controlsHelpIcon(c, "badge-warn", "no")
+							s.controlsHelpText(c, line.error, false)
+						}, true)
+					}
+				}
+				s.drawControl(c, row.models.add, pane)
+			})
 		}
 		s.settingsAccountButtons(c, func() {
 			for _, item := range row.controls {
