@@ -72,7 +72,7 @@ test("a badge of the page is a span with its tone as a data attribute and a rule
     "}",
   ].join("\n"));
   assert.equal(writerOf("page", 1)(component), [
-    ".sample-badge{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);min-width:var(--notice-glyph);"
+    ".sample-badge{font-family:var(--font);font-size:var(--text-caption);font-weight:var(--weight-regular);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);min-width:var(--notice-glyph);"
       + "display:inline-block;height:var(--notice-glyph);line-height:var(--notice-glyph);text-align:center;border-radius:var(--toast-more-pad-x);"
       + "background:var(--focus);color:var(--bg)}",
     '.sample-badge[data-tone="problem"]{background:var(--no)}',
@@ -95,7 +95,7 @@ test("a badge of mygo is a box of the fill of its tone that centers its text at 
     "\tpad := [4]float32{0, s.frameLength(s.metrics.toastMorePadX), 0, s.frameLength(s.metrics.toastMorePadX)}",
     "\tui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.frameLength(s.metrics.toastMorePadX)).Background(fill).Height(height)."
       + "MinWidth(s.frameLength(s.metrics.noticeGlyph)).Center().Children(func() {",
-    "\t\tui.Text(c, text).SingleLine().FontSize(s.frameLength(s.textCaption())).FixedLineHeight(height).TextColor(s.palette.Bg)",
+    "\t\tui.Text(c, text).SingleLine().Font(s.fontToken(\"font\")).FontSize(s.frameLength(s.textCaption())).FixedLineHeight(height).FontWeight(s.weight(\"weight-regular\")).LetterSpacing(s.frameLength(s.textCaption()) * float32(s.options.Declared.ChromeNumber(\"letter-spacing\", \"em\"))).TextColor(s.palette.Bg)",
     "\t})",
     "}",
   ].join("\n"));
@@ -105,6 +105,7 @@ test("a badge of mygo is a box of the fill of its tone that centers its text at 
 test("a badge of gpuikit is a div of the fill of its tone that centers its text with the lengths of the frame look", () => {
   const [component] = readOne(sampleBadge());
   assert.equal(writerOf("gpuikit")(component), [
+    "use crate::components::StackFont as _;",
     "/// SampleBadge is a sample count badge, showing text in the color bg, in the tone of tone. It is no element.",
     "#[derive(IntoElement)]",
     "pub struct SampleBadge {",
@@ -137,6 +138,12 @@ test("a badge of gpuikit is a div of the fill of its tone that centers its text 
     "            .flex_none()",
     "            .whitespace_nowrap()",
     '            .text_size(self.look.text("text-caption-at-base"))',
+    "            .letter_spacing(",
+    '                self.look.text("text-caption-at-base")',
+    '                    * declarations().unit("letter-spacing", "em"),',
+    "            )",
+    '            .font_weight(self.look.weight("weight-regular"))',
+    '            .stack_font(&self.look.palette.font_token("font"))',
     "            .text_color(self.look.palette.bg)",
     '            .pr(self.look.length("toast-more-pad-x"))',
     '            .pl(self.look.length("toast-more-pad-x"))',
