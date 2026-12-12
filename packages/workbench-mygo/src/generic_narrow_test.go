@@ -128,10 +128,12 @@ func TestGenericRowOfWrapKeepsItsButtonWholeAtANarrowWidth(t *testing.T) {
 // set-text 12.5, the line 1.45 and u-3 of 6.
 func TestGenericTextAreaOfRowsHasTheLinesAndThePaddingOfThePage(t *testing.T) {
 	s := narrowShell(t)
+	// A column wide enough that the hint of the probe is one line.
+	const width float32 = 600
 	draft := ""
 	var field ui.Rect
 	tester := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Width(600).Children(func() {
+		ui.Column(c).Width(width).Children(func() {
 			s.genericTextArea(c, "room.input", &draft, "메시지", false, 2, 8).AfterLayout(func(r ui.Rect) { field = r })
 		})
 	}, 800, 400)
