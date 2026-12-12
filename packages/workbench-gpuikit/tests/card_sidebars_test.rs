@@ -449,20 +449,24 @@ fn a_card_draws_the_controls_and_grips_of_its_sides_and_no_status_line() {
         drawn(&binder, "core.card.sidebar.status").is_empty(),
         "a side ends in a status line"
     );
-    let bottom = |name: &str, key: Option<&str>| {
+    let bounds = |name: &str, key: Option<&str>| {
         binder
             .tree()
             .into_iter()
             .find(|element| element.name == name && key.is_none_or(|key| element.item.as_ref() == key))
             .and_then(|element| element.bounds)
-            .map(|bounds| bounds.origin.y + bounds.size.height)
             .unwrap_or_else(|| panic!("no {name}"))
     };
     let p = soksak_workbench_gpuikit::declarations::declarations();
+    let (set, card, head) = (
+        bounds("core.sidebar", Some("main:left")),
+        bounds("core.card", None),
+        bounds("core.card.header", None),
+    );
     assert_eq!(
-        bottom("core.sidebar", Some("main:left")),
-        bottom("core.card", None) - p.length("bw"),
-        "the set of the left side does not reach the bottom edge of the card"
+        set.origin.y + set.size.height,
+        card.origin.y + card.size.height - p.length("bw"),
+        "the set {set:?} of the left side does not reach the bottom edge of the card {card:?} below its header {head:?}"
     );
     let divider = 6.;
     let top = grips
@@ -489,9 +493,8 @@ fn a_card_draws_the_controls_and_grips_of_its_sides_and_no_status_line() {
 }
 
 /// The set of each side keeps the divider free on the inner edge of its side, the holder margin of sidebarSet in sidebarCard
-/// (docs/spec/components/sidebar.json, F1987-54.01), as the page writes `.card-sidebar[data-side=…] > .set`: the set of a left or right
-/// side ends at the band of its grip, the set of a bottom side starts below it, and the set of a top side ends the divider above its
-/// status line, which stands between the set and the grip in the column of the side.
+/// (docs/spec/components/sidebar.json, F1987-54.01), as the page writes `.card-sidebar[data-side=…] > .set`: the set of a left, right
+/// or top side ends at the band of its grip and the set of a bottom side starts below it; no side draws a status line between them.
 #[test]
 fn the_set_of_each_side_stops_before_the_band_of_its_grip() {
     let mut app = TestAppContext::single();
@@ -516,13 +519,11 @@ fn the_set_of_each_side_stops_before_the_band_of_its_grip() {
         let key = format!("main:{side}");
         let set = bounds("core.sidebar", &key);
         let grip = bounds("core.card.sidebar.grip", &key);
-        let status = bounds("core.card.sidebar.status", &key);
-        // The inner edge of the set and the edge of what follows it on that side: the band of the grip, which is the divider wide and
-        // takes the margin of the set, or, on a top side, the status line, which the margin of the set keeps the divider below the set.
+        // The inner edge of the set and the edge of the band of the grip, which is the divider wide and takes the margin of the set.
         let (set_edge, next_edge) = match side {
             "left" => (set.origin.x + set.size.width, grip.origin.x),
             "right" => (set.origin.x, grip.origin.x + grip.size.width),
-            "top" => (set.origin.y + set.size.height + px(6.), status.origin.y),
+            "top" => (set.origin.y + set.size.height, grip.origin.y),
             _ => (set.origin.y, grip.origin.y + grip.size.height),
         };
         assert_eq!(set_edge, next_edge, "the set of the {side} side keeps the divider on its inner edge");
@@ -591,7 +592,7 @@ fn core_sidebars_reports_the_side_of_a_card_with_its_set_and_its_sections() {
     };
     let left = json!({
         "sidebar": "main:left", "set": "fixture-list", "layout": "list", "orientation": "vertical",
-        "status": "왼쪽 사이드바 · Fixture list", "notice": null, "tab": null, "card": "main", "surface": "tab-aaaaa1",
+        "tab": null, "card": "main", "surface": "tab-aaaaa1",
         "placement": "card", "plugin": null, "side": null,
         "sections": [section(MARKS, "표시", json!("fill")), section(NOTES, "메모", json!(80))],
     });
