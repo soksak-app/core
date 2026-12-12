@@ -190,7 +190,7 @@ fn errors(record: &Record) -> Vec<Value> {
         .iter()
         .filter(|(name, _)| name == "log")
         .flat_map(|(_, argument)| {
-            argument["request"]["events"]
+            argument["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()

@@ -147,6 +147,8 @@ fn open(
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+        // The tab files that the window lists when it opens are none.
+        "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
         _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let (shell, cx) = app.add_window_view({
@@ -182,6 +184,8 @@ fn open_sent(
                     .push(argument.clone());
                 Ok(json!({"ticket": 1, "placements": []}))
             }
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
@@ -1766,6 +1770,8 @@ fn open_written(
                 Ok(json!(true))
             }
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
@@ -2986,6 +2992,8 @@ fn open_recorded(
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            // The tab files that the window lists when it opens are none.
+            "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
             _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
@@ -3082,7 +3090,7 @@ fn a_status_watch_holds_its_values_while_a_group_header_is_dragged() {
         .iter()
         .filter(|(name, _)| name == "log")
         .flat_map(|(_, argument)| {
-            argument["request"]["events"]
+            argument["events"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default()

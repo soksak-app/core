@@ -148,7 +148,7 @@ fn open_model(app: &mut TestAppContext, model: Model) -> Window<'_> {
                 }
                 "log" => {
                     let mut events = host.events.lock().expect("the events");
-                    for event in argument["request"]["events"].as_array().into_iter().flatten() {
+                    for event in argument["events"].as_array().into_iter().flatten() {
                         // default: a logged event names itself.
                         let named = event["event"].as_str().unwrap_or_default().to_string();
                         events.push((named, event["fields"].clone()));
