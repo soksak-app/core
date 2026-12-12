@@ -53,7 +53,9 @@ test("the status bar and the status line of the project home are bars of statusB
   assert.deepEqual(bars.map((bar) => [bar.name, bar.element]), [["workStatusBar", "core.statusbar"], ["homeStatusBar", "core.home.status"]]);
   const [work, home] = bars;
   assert.deepEqual(work.slots.map((slot) => slot.name ?? slot.part), ["core.statusbar.home", "core.statusbar.project", "core.statusbar.cards",
-    "core.statusbar.theme", "statusSpacer", "statusText"]);
+    "core.statusbar.theme", "core.statusbar.layer", "statusSpacer", "statusText"]);
+  // The layer buttons repeat over the list value layers, one of each layer of the shown space (F1983-2).
+  assert.equal(work.slots[4].each, "layers");
   assert.deepEqual(home.slots.map((slot) => slot.name ?? slot.part), ["core.home.status.projects", "statusText", "core.home.status.open",
     "core.home.status.plugins", "core.home.status.back", "statusSpacer", "core.home.status.new"]);
   // The plugin counts show once the window has read them, and the button back while the window has a work screen to return to.
@@ -110,4 +112,61 @@ test("every workbench draws the status bar only in the generated block of status
   assert.doesNotMatch(read("packages/workbench/index.html"), /statusbar\.js/, "the page still composes the bar by hand");
   assert.match(read("packages/workbench-mygo/src/statusbar.go"), /s\.workStatusBar\(c, width, height, topLine, workStatusBarValues\{/);
   assert.match(read("packages/workbench-gpuikit/src/chrome.rs"), /work_status_bar\(/);
+});
+
+// A slot of each repeats its part over a list value of the bar, one part of each item in the order of the list (F1983-2): the layer
+// buttons of the status bar, each its title or else its plugin, the icon of its plugin, the command core.layer.hide while it is shown and
+// core.layer.show while it is hidden with the params {tab}, and its activity or else idle, the icon of the activity before it.
+test("a slot of each reads a list value and refuses one that names no list or no field", () => {
+  const layers = { name: "items", kind: "list", fields: [{ name: "key", kind: "text" }, { name: "on", kind: "flag" }] };
+  const each = { part: "statusLayerIcon", each: "items", name: "core.sample.item", label: "{key}", icon: "", item: "{key}", pressed: "{on}",
+    command: { when: "on", then: "core.sample.off", else: "core.sample.on" }, params: { key: "{key}" } };
+  const [bar] = generator.readSpec(withBars(sample([counted, each], [{ name: "count", kind: "number" }, layers])), DECLARATION)
+    .find((component) => component.name === "statusBar").bars;
+  assert.equal(bar.slots[1].each, "items");
+  const refused = [
+    [{ ...each, each: "count" }, /repeats over count, which is no list of the bar/],
+    [{ ...each, label: "{other}" }, /names other, which is no field of the list items/],
+    [{ ...each, pressed: "{key}" }, /names no flag field of the list items/],
+    [{ ...each, command: undefined }, /presses statusLayerIcon and needs a command/],
+  ];
+  for (const [slot, error] of refused) {
+    assert.throws(() => generator.readSpec(withBars(sample([counted, slot], [{ name: "count", kind: "number" }, layers])), DECLARATION), error);
+  }
+  assert.throws(() => generator.readSpec(withBars(sample([{ ...counted, text: "{items}" }], [{ name: "count", kind: "number" }, layers])), DECLARATION),
+    /shows the list items, which only a slot of each repeats|is read by no slot/);
+});
+
+test("the layer buttons of the status bar are a slot of each in the page, mygo and gpuikit", () => {
+  const page = writer("page", "js")(statusBar());
+  assert.ok(page.includes('const part = statusLayerIconElement(doc, { name: "core.statusbar.layer", label: entry.title || entry.plugin, icon: entry.icon ?? "",'), page);
+  assert.ok(page.includes('drawActivity(part, labelText, entry.activity || null, "core.activity.layer");'), page);
+  assert.ok(page.includes('bind(part, entry.shown ? "core.layer.hide" : "core.layer.show", { tab: entry.tab });'), page);
+  assert.ok(page.includes("root.insertBefore(part, slots[4]);"), "the layer buttons stand before the spacer");
+  const go = writer("mygo", "go")(statusBar());
+  assert.ok(go.includes("\tlayers      []workStatusBarLayersItem\n"), go);
+  assert.ok(go.includes([
+    "\t\tfor _, entry := range values.layers {",
+    "\t\t\tif entry.activity != \"\" {",
+    "\t\t\t\ts.drawActivity(c, \"core.activity.layer\", entry.tab, entry.activity, s.metrics.statusbarText)",
+    "\t\t\t}",
+    "\t\t\tlabel := entry.title",
+    "\t\t\tif label == \"\" {",
+    "\t\t\t\tlabel = entry.plugin",
+    "\t\t\t}",
+  ].join("\n")), go);
+  assert.ok(go.includes('s.statusLayerIcon(c, "core.statusbar.layer", command, label, entry.icon, "0 0 16 16", entry.tab, activity, map[string]string{"tab": entry.tab}, entry.shown)'), go);
+  assert.ok(go.indexOf("range values.layers") < go.indexOf("statusSpacer(c)"), "the layer buttons stand before the spacer");
+  const rust = writer("gpuikit", "rust")(statusBar());
+  assert.ok(rust.includes("    pub layers: Vec<WorkStatusBarLayersItem>,"), rust);
+  assert.ok(rust.includes("    for entry in values.layers {"), rust);
+  assert.ok(rust.includes([
+    "        let command = if entry.shown {",
+    '            "core.layer.hide"',
+    "        } else {",
+    '            "core.layer.show"',
+    "        };",
+    '        let params = serde_json::json!({"tab": entry.tab.clone()});',
+  ].join("\n")), rust);
+  assert.ok(rust.indexOf("for entry in values.layers") < rust.indexOf("bar.part(StatusSpacer)"), "the layer buttons stand before the spacer");
 });

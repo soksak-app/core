@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 
-import { createLayerStatusIcons, createWorkStatusBar } from "../components-bars.js";
+import { createWorkStatusBar } from "../components-bars.js";
 import { shortcutText } from "../settings-components.js";
 import { platformKey } from "./support/platform-keys.mjs";
 
@@ -17,7 +17,7 @@ function build(values) {
   const root = document.getElementById("bar");
   const bar = createWorkStatusBar(root, {
     values: () => ({ project: values.project?.title ?? "", cards: values.cards, theme: values.theme, mode: values.mode,
-      settingsKey: shortcutText("core.settings.open") ?? "" }),
+      settingsKey: shortcutText("core.settings.open") ?? "", layers: [] }),
     bind: () => {},
   });
   const texts = () => [...root.querySelectorAll(".statusbar__item")].filter((item) => !item.hidden).map((item) => item.textContent);
@@ -78,9 +78,11 @@ function layerBar() {
     bound.push([element.dataset.key ?? element.dataset.expose, command, params]);
     element.addEventListener("click", () => { element.dataset.lastCommand = command; });
   };
-  const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "" }), bind });
+  // The layers are the list value layers of the bar, which each draw reads.
+  let layers = [];
+  const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "", layers }), bind });
   bar.draw(true);
-  return { root, bound, icons: createLayerStatusIcons(root, bind) };
+  return { root, bound, icons: { draw(next) { layers = next; bar.draw(true); } } };
 }
 
 test("the status bar draws a layer button of each layer of the space before the key hint", () => {
