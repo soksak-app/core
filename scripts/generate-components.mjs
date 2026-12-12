@@ -12847,8 +12847,10 @@ function goRow(component) {
     const goAlign = { start: "ui.Start", center: "ui.Center", end: "ui.End" };
     // An overlay block declares row outside its callback, so it assigns the row once within it (F1987-36.11).
     const overlayRow = component.place?.over === "window";
+    // Each ui.Row(c) and ui.Column(c) of mygo adds a node to its parent, so a row that may scroll builds one of the two chains, never
+    // both: a plain row built before its scroll row stays an empty child that takes one more gap of the parent (#F2181).
     let opened = scrolls.length === 0 ? (overlayRow ? chain : `row := ${chain}`)
-      : `row ${overlayRow ? "=" : ":="} ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
+      : `${overlayRow ? "" : "var row ui.Element\n\t"}if ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t} else {\n\t\trow = ${chain}\n\t}`;
     if (flows.length > 0 && look.direction === "column") {
       const horizontal = look.scroll === true ? chain.replace(/^ui\.Scroll\(c\)/, "ui.Scroll(c).Row()") : chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)");
       opened += `\n\tif ${flows.map((each) => each.go).join(" || ")} {\n\t\trow = ${horizontal}${flows.some((each) => each.look.flow === "wrap") ? ".Wrap()" : ""}\n\t}`;

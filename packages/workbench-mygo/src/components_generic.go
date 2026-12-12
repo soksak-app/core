@@ -147,9 +147,11 @@ func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, 
 	align = s.choiceOr("genericColumn", "align", align, "stretch", "stretch", "start", "center", "end")
 	scroll = s.choiceOr("genericColumn", "scroll", scroll, "none", "none", "y")
 	band = s.choiceOr("genericColumn", "band", band, "none", "none", "head", "lines", "foot")
-	row := ui.Column(c).Gap(s.step("u-3"))
+	var row ui.Element
 	if scroll == "y" {
 		row = ui.Scroll(c).Column().Gap(s.step("u-3"))
+	} else {
+		row = ui.Column(c).Gap(s.step("u-3"))
 	}
 	if align == "start" {
 		row.AlignItems(ui.Start)
