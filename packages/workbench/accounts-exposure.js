@@ -38,6 +38,11 @@ export function installAccountsExposure({ showError, changed }) {
   registry.command("core.accounts.login", (params) => accounts.login(params));
   registry.command("core.accounts.login-cancel", (params) => accounts.loginCancel(params));
   registry.command("core.accounts.logout", (params) => accounts.logout(params));
+  registry.command("core.accounts.key-set", (params) => accounts.keySet(params));
+  registry.command("core.accounts.key-clear", (params) => accounts.keyClear(params));
+  registry.command("core.accounts.model-add", (params) => accounts.modelAdd(params));
+  registry.command("core.accounts.model-set", (params) => accounts.modelSet(params));
+  registry.command("core.accounts.model-remove", (params) => accounts.modelRemove(params));
   onDataChange((project, plugin, key) => {
     if (project === null && key === "accounts" && pluginAccounts(plugin)?.accounts) for (const fn of [...listeners]) fn();
   });

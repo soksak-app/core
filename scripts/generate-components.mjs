@@ -567,7 +567,9 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // sides names the sides of the border of the look that the row draws under the modifier in place of the sides of the look, as the
 // column of the project tabs at the right draws its line on its left edge (F1987-34.16).
 // gesture: the cursor of the gesture of the value, as each edge of a layer shows the resize of its side (F1987-71.42).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "flex", "shrink", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "padStart", "flow", "radius", "shadow", "gridRow", "gridColumn", "gesture", ...ROW_BOUND_KEYS]);
+// padding: the padding of one to four sides, steps of the scale or chrome metrics, as the look takes it, which a band of a generic Row or
+// Column draws (F2177).
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "flex", "shrink", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "padStart", "padding", "flow", "radius", "shadow", "gridRow", "gridColumn", "gesture", ...ROW_BOUND_KEYS]);
 
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
@@ -3726,6 +3728,13 @@ export function readSpec(spec, declaration) {
           }
         }
         if (modifier.look.dashed !== undefined && modifier.look.dashed !== true) refuse(name, `${where} dashed is not true`);
+        // A padding of a modifier holds one to four sides, each u-0, a step u- of the scale or a chrome metric (F2177).
+        if (modifier.look.padding !== undefined) {
+          if (!Array.isArray(modifier.look.padding) || modifier.look.padding.length < 1 || modifier.look.padding.length > 4) refuse(name, `${where} padding holds one to four sides`);
+          for (const side of modifier.look.padding) {
+            if (side !== "u-0" && !(typeof side === "string" && ((steps.has(side) && side.startsWith("u-")) || Object.hasOwn(chrome, side)))) refuse(name, `${where} padding ${side} is no step u- of the scale and no chrome metric`);
+          }
+        }
         // opacity, a chrome ratio, fades the row; strike strikes its text through in a color; padEnd, a chrome metric, is its end padding,
         // as a chip of a missing plugin and a removable chip draw (F1987-25.24); padStart is its start padding over the padding of every
         // breakpoint, as a sub row starts further in at every width (F1987-31.16).
@@ -11546,6 +11555,7 @@ function pagePartRulesOf(component) {
       // The sides of a modifier draw the line of the look on those sides alone.
       sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
+      padding: () => `padding:${value.map(pageSide).join(" ")}`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}`,
       margin: () => `margin:${value.map(pageSide).join(" ")}`, flex: () => "flex:1 1 auto",
       shrink: () => `${value === "width" || value === "both" ? "min-width:0" : ""}${value === "both" ? ";" : ""}${value === "height" || value === "both" ? "min-height:0" : ""}`,
@@ -12844,6 +12854,8 @@ function goRow(component) {
         ...(each.look.opacity === undefined ? [] : [`.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.opacity)}, "")))`]),
         ...(each.look.strike === undefined ? [] : [`.Strikethrough().DecorationColor(${goColor(component, each.look.strike)})`]),
         ...(each.look.padEnd === undefined ? [] : [`.PaddingEnd(${goLength(each.look.padEnd, look.frame === true)})`]),
+        // A padding of a modifier sets its four sides over the padding of the look (F2177).
+        ...(each.look.padding === undefined ? [] : [`.Padding(${paddingSides(each.look.padding).map((step) => (step === "u-0" ? "0" : goLength(step, look.frame === true))).join(", ")})`]),
         ...(each.look.margin === undefined ? [] : [`.Margin(${paddingSides(each.look.margin).map((step) => (step === "u-0" ? "0" : goLength(step, look.frame === true))).join(", ")})`]),
         ...(each.look.hidden === true ? [".Hidden(true)"] : []),
         // A holder pushes the row to the end of its line, as the page writes margin-left:auto (F1987-51.03).
@@ -16234,6 +16246,8 @@ function rustRowText(component) {
       ...(each.look.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(each.look.opacity)}))`]),
       ...(each.look.strike === undefined ? [] : [".line_through()", `.text_decoration_color(${rustColor(component, each.look.strike, "p")})`]),
       ...(each.look.padEnd === undefined ? [] : [`.pr(${rowLength(each.look.padEnd)})`]),
+      // A padding of a modifier sets its four sides over the padding of the look (F2177).
+      ...(each.look.padding === undefined ? [] : paddingSides(each.look.padding).map((side, at) => `.${["pt", "pr", "pb", "pl"][at]}(${side === "u-0" ? "gpui_kit::px(0.)" : rowLength(side)})`)),
       // A margin of a modifier sets each of its sides, as the shorthand of the page and Margin of mygo do: a side at 0 undoes the push of
       // the look, as the card tools after the overlay toggles take no free room (F1987-46.2).
       ...(each.look.margin === undefined ? [] : paddingSides(each.look.margin).flatMap((side, at) => (side === "u-0" ? (at === 3 && look.push === "end" ? [".ml(gpui_kit::px(0.))"] : [])

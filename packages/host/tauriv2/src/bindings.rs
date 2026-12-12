@@ -564,34 +564,32 @@ fn account_run_cancel(
     Ok(())
 }
 
-/// Answers the folder accounts/ of the data folder of a plugin and the names of its folders.
+/// Moves the homes of an earlier version of the records of a plugin into the shared root and answers the folder of the homes of
+/// the plugin there (docs/spec/plugins.md#account-homes).
 #[tauri::command]
 fn account_homes(
     window: Window,
     request: Argument<soksak_host::account_run::HomesCall>,
 ) -> Result<serde_json::Value, String> {
     let Argument(request) = request;
-    soksak_host::account_run::homes(&window.state::<WindowSidecars>().config_directory(), &request.plugin)
+    let root = soksak_host::account_run::root_of(window.app_handle())?;
+    soksak_host::account_run::homes(
+        &root,
+        &window.state::<WindowSidecars>().config_directory(),
+        &request.plugin,
+        &request.accounts,
+    )
 }
 
-/// Creates the home of an account of a plugin.
+/// Creates or reuses the home of an account of a plugin in the shared root.
 #[tauri::command]
 fn account_home_create(
     window: Window,
     request: Argument<soksak_host::account_run::HomeCall>,
 ) -> Result<(), String> {
     let Argument(request) = request;
-    soksak_host::account_run::create(&window.state::<WindowSidecars>().config_directory(), &request.plugin, &request.id)
-}
-
-/// Removes the home of an account of a plugin with its content.
-#[tauri::command]
-fn account_home_remove(
-    window: Window,
-    request: Argument<soksak_host::account_run::HomeCall>,
-) -> Result<(), String> {
-    let Argument(request) = request;
-    soksak_host::account_run::remove(&window.state::<WindowSidecars>().config_directory(), &request.plugin, &request.id)
+    let root = soksak_host::account_run::root_of(window.app_handle())?;
+    soksak_host::account_run::create(&root, &request.plugin, &request.id, &request.kind)
 }
 
 /// Appends the text of a view call to a data file of the plugin of its surface (docs/spec/native-surfaces.md#data-files). The file
@@ -771,6 +769,31 @@ fn secret_delete(app: AppHandle, webview: Webview, window: Window, plugin: Argum
     soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "secretDelete")?;
     let (Argument(plugin), Argument(key)) = (plugin, key);
     soksak_host::secret::delete(&soksak_host::secret_service(&app)?, &plugin, &key)
+}
+
+/// Writes the key of an account of a custom provider into the keychain (docs/spec/native-surfaces.md#account-runs). The value is not
+/// written to the application log, and a value that is not a non-empty text is refused.
+#[tauri::command]
+fn account_key_set(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, id: Argument<String>, value: Argument<serde_json::Value>) -> Result<(), String> {
+    soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "accountKeySet")?;
+    let (Argument(plugin), Argument(id), Argument(value)) = (plugin, id, value);
+    soksak_host::secret::account_key_set(&soksak_host::secret_service(&app)?, &plugin, &id, &value)
+}
+
+/// Returns the key of an account of a custom provider, to the main webview only, as secret_get does.
+#[tauri::command]
+fn account_key_get(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, id: Argument<String>) -> Result<soksak_host::secret::SecretValue, String> {
+    soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "accountKeyGet")?;
+    let (Argument(plugin), Argument(id)) = (plugin, id);
+    soksak_host::secret::account_key_get(&soksak_host::secret_service(&app)?, &plugin, &id)
+}
+
+/// Removes the key of an account of a custom provider from the keychain. Removing a missing item succeeds.
+#[tauri::command]
+fn account_key_delete(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, id: Argument<String>) -> Result<(), String> {
+    soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "accountKeyDelete")?;
+    let (Argument(plugin), Argument(id)) = (plugin, id);
+    soksak_host::secret::account_key_delete(&soksak_host::secret_service(&app)?, &plugin, &id)
 }
 
 /// Receives the reply of a document to a request that the host sent.

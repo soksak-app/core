@@ -1,6 +1,8 @@
 //! The keychain store of the secret settings (docs/spec/settings.md#secret-settings). The item of a plugin and a key is the
 //! generic password of the service of the configuration directory (`service_of`) with the account `<plugin>/<key>`. A plugin id or a key that does not match its form is
-//! refused before the keychain is called, and the refusal names the argument and never the value.
+//! refused before the keychain is called, and the refusal names the argument and never the value. The key of an account of a custom
+//! provider is the item of the same service with the account `<plugin>/account/<id>` (docs/spec/plugins.md#custom-providers), which no
+//! secret setting names because a setting key holds no `/`.
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
@@ -112,6 +114,71 @@ pub fn delete(service: &str, plugin: &str, key: &str) -> Result<(), String> {
     platform::current()?
         .secret_delete(service, &account)
         .map_err(|error| format!("secret {account}: {error}"))
+}
+
+/// The form of an account identifier, which accountHomeCreate checks (`account_run`): 1 to 40 of `[a-z0-9_-]`
+/// (docs/spec/plugins.md#accounts).
+static ACCOUNT_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[a-z0-9_-]{1,40}$").expect("account id pattern"));
+
+/// Returns the account of the keychain item of the key of the account id of plugin, `<plugin>/account/<id>`. A plugin or an id
+/// outside its form is refused with the text of accountHomeCreate before the keychain is called
+/// (docs/spec/native-surfaces.md#account-runs).
+pub fn account_key_account(plugin: &str, id: &str) -> Result<String, String> {
+    if !PLUGIN_ID.is_match(plugin) {
+        return Err(format!(
+            "account home: plugin {plugin} is not a plugin identifier"
+        ));
+    }
+    if !ACCOUNT_ID.is_match(id) {
+        return Err(format!("account home {id} is not an account identifier"));
+    }
+    Ok(format!("{plugin}/account/{id}"))
+}
+
+/// Writes value, the key of the account id of plugin, replacing an earlier key. A value that is not a non-empty text is refused,
+/// and a keychain failure is answered with `account key <id>: <reason>`; neither holds the value.
+pub fn account_key_set(
+    service: &str,
+    plugin: &str,
+    id: &str,
+    value: &serde_json::Value,
+) -> Result<(), String> {
+    let account = account_key_account(plugin, id)?;
+    let value = value
+        .as_str()
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| format!("account key {id}: the value is not a non-empty text"))?;
+    platform::current()?
+        .secret_set(service, &account, value.as_bytes())
+        .map_err(|error| format!("account key {id}: {error}"))
+}
+
+/// Returns the key of the account id of plugin, with found false and the empty text when no item exists.
+pub fn account_key_get(service: &str, plugin: &str, id: &str) -> Result<SecretValue, String> {
+    let account = account_key_account(plugin, id)?;
+    let stored = platform::current()?
+        .secret_get(service, &account)
+        .map_err(|error| format!("account key {id}: {error}"))?;
+    match stored {
+        None => Ok(SecretValue {
+            found: false,
+            value: String::new(),
+        }),
+        Some(bytes) => {
+            let value = String::from_utf8(bytes)
+                .map_err(|_| format!("account key {id}: the stored value is not UTF-8"))?;
+            Ok(SecretValue { found: true, value })
+        }
+    }
+}
+
+/// Removes the key of the account id of plugin. Removing a missing item succeeds.
+pub fn account_key_delete(service: &str, plugin: &str, id: &str) -> Result<(), String> {
+    let account = account_key_account(plugin, id)?;
+    platform::current()?
+        .secret_delete(service, &account)
+        .map_err(|error| format!("account key {id}: {error}"))
 }
 
 #[cfg(test)]

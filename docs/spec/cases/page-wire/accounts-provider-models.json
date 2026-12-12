@@ -1,0 +1,7 @@
+{
+  "name": "accounts-provider-models",
+  "description": "The rows of the model mapping of a custom provider account change in its record and make no host call.",
+  "replay": false,
+  "reason": "The model mapping changes plugin data only, which the page keeps; no host call is made.",
+  "steps": []
+}

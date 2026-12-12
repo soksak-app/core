@@ -1474,7 +1474,12 @@ impl SpecSurface {
         fn walk(node: &SpecNode, names: &mut BTreeSet<String>) {
             if !node.expose.is_empty() {
                 names.insert(node.expose.clone());
+                // A TextArea draws the part suggest only when the node has a suggest (docs/spec/spec-renderer.md#elements-of-a-spec-surface),
+                // as the page and mygo register it.
                 for suffix in generated_spec_parts(node.kind.as_str()) {
+                    if *suffix == "suggest" && node.suggest.is_none() {
+                        continue;
+                    }
                     names.insert(format!("{}.{}", node.expose, suffix));
                 }
             }

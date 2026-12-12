@@ -59,7 +59,7 @@ test("a side list row has the columns, height, padding, separator and text of th
   assert.equal(ruleOf(".set-side-row"), "display:flex;align-items:center;gap:var(--u-4);min-height:var(--set-side-row-min-h);"
     + "padding:var(--set-side-pad-y)var(--set-side-pad-end)var(--set-side-pad-y)var(--set-side-pad-start);width:var(--fill)");
   assert.equal(ruleOf(".set-side-row__n"), "display:flex;width:var(--set-side-n);flex:00auto");
-  assert.equal(ruleOf(".set-side-row__number"), "font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--muted)");
+  assert.equal(ruleOf(".set-side-row__number"), "font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--muted)");
   assert.equal(ruleOf(".set-side-row__name"), "display:flex;width:var(--set-side-name-w);flex:00auto");
   assert.match(ruleOf(".set-side-row__label"), /font-size:var\(--set-text\);font-weight:var\(--weight-strong\);/);
   assert.equal(ruleOf(".set-side__select"), "display:flex;flex-direction:column;flex:00auto;width:var(--set-order-select-w)");

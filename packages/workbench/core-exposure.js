@@ -67,6 +67,7 @@ import { PLACEMENT_LAST, placementLast } from "./page-layout.js";
 import { errorToasts } from "./shown-errors.js";
 import { layoutTabs } from "./layout-tree.js";
 import { windowSidebar } from "./window-sidebars.js";
+import { accounts } from "./accounts-exposure.js";
 import { bindShown, cardFramesRedrawn, checkShowOwnedSession, refuseShownSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, sendNowOwnedSession, sendOwnedSession, startOwnedSession, addSessionSecrets } from "./owned-sessions.js";
 
 /* Receivers of the watched core statuses. */
@@ -1149,7 +1150,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.session.open", (params, { surface }) => openOwnedSession(params, surface));
   registry.command("core.session.start", (params, { surface }) => startOwnedSession(params, surface));
   // The core reads the secret settings of the consumer itself, so their values go only to the sidecar of the session (F1968).
-  registry.command("core.session.secrets", (params, { surface }) => addSessionSecrets(params, surface, secrets));
+  // The key of an account of a custom provider is read for its own plugin, the plugin of the caller surface.
+  const sessionKeys = { check: (item, surface) => accounts.sessionKeys.check(item, surfacePlugin(surface)), stored: accounts.sessionKeys.stored };
+  registry.command("core.session.secrets", (params, { surface }) => addSessionSecrets(params, surface, secrets, sessionKeys));
   registry.command("core.session.resize", (params, { surface }) => resizeOwnedSession(params, surface));
   registry.command("core.session.end", (params, { surface }) => endOwnedSession(params, surface));
   registry.command("core.session.input", (params, { surface }) => inputOwnedSession(params, surface));

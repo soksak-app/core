@@ -1,0 +1,40 @@
+{
+  "description": "The text of an instant that an account row shows (docs/spec/plugins.md#accounts): the until of a login before 까지 and the resets of a usage line before 초기화. Each case names the ISO 8601 instant that the status program printed, the IANA time zone that the system runs in, and the text of that instant in the zone, YYYY. MM. DD. HH:mm with a 24-hour clock, every field of two digits but the year, and no seconds, as the design docs/design/settings-projects-plugins.html writes 2026. 12. 26. 04:24. The page, the mygo workbench and the gpuikit workbench write each until and each resets with this text.",
+  "cases": [
+    {
+      "instant": "2026-12-25T19:24:15.278Z",
+      "zone": "Asia/Seoul",
+      "text": "2026. 12. 26. 04:24"
+    },
+    {
+      "instant": "2027-01-05T17:30:15.278Z",
+      "zone": "Asia/Seoul",
+      "text": "2027. 01. 06. 02:30"
+    },
+    {
+      "instant": "2026-12-01T09:00:00+09:00",
+      "zone": "Asia/Seoul",
+      "text": "2026. 12. 01. 09:00"
+    },
+    {
+      "instant": "2026-12-01T09:00:00+09:00",
+      "zone": "UTC",
+      "text": "2026. 12. 01. 00:00"
+    },
+    {
+      "instant": "2026-03-08T10:30Z",
+      "zone": "America/New_York",
+      "text": "2026. 03. 08. 06:30"
+    },
+    {
+      "instant": "2026-12-31T15:00:00Z",
+      "zone": "Asia/Seoul",
+      "text": "2027. 01. 01. 00:00"
+    },
+    {
+      "instant": "2026-12-25T19:24:59.999Z",
+      "zone": "Asia/Seoul",
+      "text": "2026. 12. 26. 04:24"
+    }
+  ]
+}

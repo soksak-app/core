@@ -20,7 +20,6 @@
   --sidebar-head-font-size:calc(var(--size) * var(--sidebar-head-at-base) / var(--text-base));
   --bar-tab-font-size:calc(var(--size) * var(--bar-tab-at-base) / var(--text-base));
   --card-tab-font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
-  --letter-spacing:0;
 
 
   /* Radius scale. There are five rounded boxes and three values. The card is the base and the others derive
@@ -998,6 +997,9 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-row{display:flex;align-items:center;gap:var(--u-3)}
 .spec-row.spec-row--wrap{flex-wrap:wrap}
+.spec-row[data-band="head"]{padding:var(--u-4) var(--u-6);border-color:var(--rule);border-width:0 0 var(--bw) 0;border-style:solid}
+.spec-row[data-band="lines"]{padding:var(--u-6) var(--set-plugin-row-pad-x);background:var(--bg1)}
+.spec-row[data-band="foot"]{padding:var(--u-4) var(--set-input-pad);border-color:var(--rule);border-width:var(--bw) 0 0 0;border-style:solid}
 /* generated:end genericRow */
 
 /* generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
@@ -1007,6 +1009,9 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 .spec-column[data-align="end"]{align-items:flex-end}
 .spec-column[data-scroll="y"]{overflow-y:auto;min-height:0}
 .spec-column.spec-column--fill{flex:1 1 0;min-width:0;min-height:0}
+.spec-column[data-band="head"]{padding:var(--u-4) var(--u-6);border-color:var(--rule);border-width:0 0 var(--bw) 0;border-style:solid}
+.spec-column[data-band="lines"]{padding:var(--u-6) var(--set-plugin-row-pad-x);background:var(--bg1)}
+.spec-column[data-band="foot"]{padding:var(--u-4) var(--set-input-pad);border-color:var(--rule);border-width:var(--bw) 0 0 0;border-style:solid}
 /* generated:end genericColumn */
 
 /* generated:begin genericButton by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
@@ -1045,7 +1050,7 @@ button.spec-button:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end genericSelect */
 
 /* generated:begin genericTextArea by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
-.spec-textarea{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
+.spec-textarea{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);width:var(--fill);min-width:0;color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
 .spec-textarea::placeholder{color:var(--muted)}
 textarea.spec-textarea{display:block;height:auto;padding-top:var(--u-3);padding-bottom:var(--u-3);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}
 textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * var(--line-box) + var(--u-3) + var(--u-3) + var(--bw) + var(--bw))}
@@ -1263,7 +1268,7 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 
 /* generated:end topLayerSheet */
 /* generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
-.spec-surface{display:flex;flex-direction:column}
+.spec-surface{display:flex;flex-direction:column;width:var(--fill);height:var(--fill)}
 /* generated:end cardSpecSurface */
 /* generated:begin genericSuggestAnchor by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-suggest-anchor{position:fixed;display:flex}

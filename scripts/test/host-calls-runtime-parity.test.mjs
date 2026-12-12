@@ -13,6 +13,10 @@ const SECRET_CALLS = [
   ["secretSet", "secret_set"],
   ["secretGet", "secret_get"],
   ["secretDelete", "secret_delete"],
+  // The key of an account of a custom provider (docs/spec/native-surfaces.md#account-runs).
+  ["accountKeySet", "account_key_set"],
+  ["accountKeyGet", "account_key_get"],
+  ["accountKeyDelete", "account_key_delete"],
 ];
 
 const mapsSecretCalls = (runtime) => {
