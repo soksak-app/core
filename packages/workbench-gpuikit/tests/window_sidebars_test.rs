@@ -501,69 +501,53 @@ fn the_window_sidebars_stand_in_the_reading_order_of_their_places() {
     );
 }
 
-/// A window sidebar that shows no set shows in its set area where a set is chosen, the generated `SidebarNoSet`, and keeps the order
-/// badge of its head, as its side keeps its place in `sidebarOrder`
-/// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
+/// A side whose links give no set for the focused card holds no window sidebar: a plugin window link of another plugin than the one of
+/// the focused card leaves the left side without a set, so the window draws no sidebar there, the card a takes the whole plane and
+/// `core.sidebars` reports no left sidebar, as the room design shows no window sidebar beside the room card
+/// ([fixed placement](../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)).
 #[test]
-fn a_window_sidebar_without_a_set_shows_where_a_set_is_chosen() {
+fn a_side_without_a_set_for_the_focused_card_holds_no_window_sidebar() {
     let (mut app, fonts) = fonts::app(&[]);
     let mut model = model();
     model.common.insert(
         "links".into(),
         json!([{"place": "window-left", "plugin": "other", "set": "s1"}]),
     );
-    let (_, _, _, _) = open(&mut app, model, 1200.);
-    assert!(
-        fonts.laid("세트 없음 — 설정 › 작업 공간에서 고른다"),
-        "the left sidebar without a set does not show where a set is chosen"
-    );
-    assert!(fonts.laid("왼쪽"), "the head shows the side name");
-}
-
-/// A window sidebar that shows no set, such as the sidebar of a plugin window link while the focused card belongs to another plugin,
-/// is reported with the set null, no sections and its rectangle: the set area below its head, as page and mygo report it
-/// ([external sidebars](../../../docs/spec/external-sidebars.md)).
-#[test]
-fn a_window_sidebar_without_a_set_reports_the_rectangle_of_its_set_area() {
-    let mut app = TestAppContext::single();
-    let mut model = model();
-    model.common.insert(
-        "links".into(),
-        json!([{"place": "window-left", "plugin": "other", "set": "s1"}]),
-    );
     let (binder, shell, cx, _) = open(&mut app, model, 1200.);
-    let reported = sidebars(&shell, cx);
-    let left = reported
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|sidebar| sidebar["sidebar"] == "left")
-        .cloned()
-        .unwrap_or_else(|| panic!("core.sidebars reports no left sidebar: {reported}"));
-    assert_eq!(
-        (&left["set"], &left["layout"], &left["sections"]),
-        (&Value::Null, &Value::Null, &json!([])),
-        "the left sidebar shows no set"
+    assert!(
+        !fonts.laid("세트 없음 — 설정 › 작업 공간에서 고른다"),
+        "the window shows where a set is chosen"
     );
-    let head = binder
+    let heads = binder
         .tree()
         .into_iter()
-        .find(|element| element.name == "core.sidebar.head")
-        .and_then(|element| element.bounds)
-        .expect("the head of the left sidebar");
-    let rect = &left["rect"];
-    assert_eq!(
-        [&rect["x"], &rect["y"], &rect["w"]],
-        [
-            &json!(f32::from(head.origin.x)),
-            &json!(f32::from(head.origin.y + head.size.height)),
-            &json!(f32::from(head.size.width))
-        ],
-        "the set area stands below the head: {left}"
-    );
+        .filter(|element| element.name == "core.sidebar.head")
+        .count();
+    assert_eq!(heads, 0, "the left side without a set draws a head");
+    let reported = sidebars(&shell, cx);
     assert!(
-        rect["h"].as_f64().is_some_and(|h| h > 0.),
-        "the set area has a height: {left}"
+        reported
+            .as_array()
+            .into_iter()
+            .flatten()
+            .all(|sidebar| sidebar["sidebar"] != "left"),
+        "core.sidebars reports the left side without a set: {reported}"
+    );
+    let card = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.card")
+        .and_then(|element| element.bounds)
+        .expect("the card a");
+    let stage = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.plane")
+        .and_then(|element| element.bounds)
+        .expect("the plane");
+    assert_eq!(
+        card.origin.x, stage.origin.x,
+        "the card a does not start at the left edge of the plane"
     );
 }
 

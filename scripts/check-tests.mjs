@@ -2760,11 +2760,11 @@ const FEATURE_LINKS = [
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarNoSet\"," }],
     tests: [
       { file: "scripts/test/components-card.test.mjs", id: "a window sidebar of no set shows the generated sidebarNoSet in the three workbenches" },
-      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "core.sidebars reports a window sidebar that shows no set with its rectangle and a null set" },
-      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestCoreSidebarsReportsAWindowSidebarThatShowsNoSet" },
-      { file: "packages/workbench-gpuikit/tests/window_sidebars_test.rs", id: "a_window_sidebar_without_a_set_shows_where_a_set_is_chosen" },
+      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "a side whose links give no set for the focused card holds no window sidebar" },
+      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestASideWithoutASetForTheFocusedCardHoldsNoWindowSidebar" },
+      { file: "packages/workbench-gpuikit/tests/window_sidebars_test.rs", id: "a_side_without_a_set_for_the_focused_card_holds_no_window_sidebar" },
     ],
-    expected: "A window sidebar of no set keeps the order badge and the side name in its head, shows no layout word, and shows in its set area the generated sidebarNoSet of docs/spec/components/sidebar.json, 세트 없음 — 설정 › 작업 공간에서 고른다 in size-small of the mono font in fg3 with the padding u-3 u-4, in the page, mygo and gpuikit.",
+    expected: "The generated sidebarNoSet of docs/spec/components/sidebar.json stays in the component set, and a side whose links give no set for the focused card draws no window sidebar in the page, mygo and gpuikit (F2177-1).",
     levels: ["unit"],
   },
   {
@@ -9567,10 +9567,10 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/sidebar-sections.js", symbol: "drawn.set(container, { container, sidebar, key: null, set: null, layout: null, context, entries: [] });" },
     ],
     tests: [
-      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestCoreSidebarsReportsAWindowSidebarThatShowsNoSet" },
-      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "core.sidebars reports a window sidebar that shows no set with its rectangle and a null set" },
+      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestASideWithoutASetForTheFocusedCardHoldsNoWindowSidebar" },
+      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "a side whose links give no set for the focused card holds no window sidebar" },
     ],
-    expected: "core.sidebars reports a fixed window sidebar that shows no set with a null set and layout, no sections and its rectangle in both workbenches.",
+    expected: "A side whose links give no set for the focused card holds no window sidebar, so core.sidebars reports none of it in both workbenches (F2177-1 supersedes the report of a window sidebar of no set).",
     levels: ["unit"],
   },
   {
