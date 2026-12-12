@@ -83,6 +83,8 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
             "appearance" => Ok(json!({"mode": "dark"})),
             // The tab state store that the window reads when it opens is empty.
             "workspace" if args["kind"] == "tabState" => Ok(Value::Null),
+            // The listing of the tab file folders that the window reconciles when it opens holds none; it is a read, no write.
+            "workspace" if args["kind"] == "tabFiles" => Ok(json!([])),
             "workspace" => {
                 writes.lock().expect("the writes").push(args);
                 Ok(Value::Null)
