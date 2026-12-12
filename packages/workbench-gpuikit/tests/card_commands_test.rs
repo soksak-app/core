@@ -3433,3 +3433,52 @@ fn a_press_of_a_tab_without_a_move_selects_it_and_moves_nothing() {
     assert_eq!(stored_card(&stored["state"]["root"], "a").expect("the card a")["data"]["activeId"], "a2");
     assert_eq!(status(&shell, cx, "core.drag"), Value::Null);
 }
+
+/// A drag of a tab onto the tab strip of another card reports the zone strip with the tab index of the point, and the release moves
+/// the tab into that card at that index, active in its focused card. A drag that the pointer releases outside the stage is cancelled:
+/// `core.drag` ends and the layout keeps its cards ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping), F2168).
+#[test]
+fn a_drag_of_a_tab_drops_on_a_tab_strip_at_its_index_and_a_release_outside_cancels_it() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1400.);
+    let before = layout(&shell, cx);
+    let from = tab_point(&binder, "tab a2");
+    let over = tab_point(&binder, "tab b1");
+    drag(cx, from, point(over.x - px(40.), over.y));
+    let outside = point(px(2.), px(2.));
+    cx.simulate_mouse_move(outside, MouseButton::Left, Modifiers::none());
+    redraw(cx);
+    cx.simulate_mouse_up(outside, MouseButton::Left, Modifiers::none());
+    redraw(cx);
+    assert_eq!(status(&shell, cx, "core.drag"), Value::Null, "the cancel left a drag");
+    let mut kept = layout(&shell, cx);
+    let mut was = before.clone();
+    // The press selects the dragged tab, which is no change of the arrangement.
+    for stored in [&mut kept, &mut was] {
+        stored["state"]["root"]["kids"][0]["node"]["data"]["activeId"] = Value::Null;
+    }
+    assert_eq!(kept["state"], was["state"], "a release outside the stage changed the layout");
+
+    let from = tab_point(&binder, "tab a2");
+    let over = tab_point(&binder, "tab b1");
+    let before_b1 = point(over.x - px(20.), over.y);
+    drag(cx, from, before_b1);
+    let dragged = status(&shell, cx, "core.drag");
+    assert_eq!(
+        dragged["target"],
+        json!({"card": "b", "zone": "strip", "index": 0}),
+        "the drag over the tab strip of b before b1: {dragged}"
+    );
+    cx.simulate_mouse_up(before_b1, MouseButton::Left, Modifiers::none());
+    redraw(cx);
+    let stored = layout(&shell, cx);
+    let (tabs, active) = tabs_of(&stored, "b");
+    assert_eq!(
+        tabs.iter().map(|(id, _, _)| id.as_str()).collect::<Vec<_>>(),
+        vec!["a2", "b1"],
+        "the drop put a2 at index 0 of b: {stored}"
+    );
+    assert_eq!(active, "a2");
+    assert_eq!(stored["focusedId"], "b");
+    assert_eq!(failures(&shell, cx), Vec::new(), "the drop showed an error");
+}
