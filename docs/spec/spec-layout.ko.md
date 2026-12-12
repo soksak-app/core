@@ -53,7 +53,28 @@ rectangle이 정해진 각 holder는 다음 단계로 children을 배치하고, 
 
 모든 숫자는 frame factor 1의 window point다. solver는 반올림하지 않으며 host는 칠할 때만 device pixel로 반올림한다.
 
+## Drawn tree
+
+host는 engine에 layout node가 아니라 drawn tree를 보낸다. 각 drawn node의 kind, path, props, children, seat, kinds table
+(`packages/layout/kinds.json`, generator가 각 component의 look과 modifier로 쓴다)이 이름 붙인 각 token의 point 길이, 각 leaf의 box다.
+engine은 각 kind의 look과 prop이 성립하는 modifier의 look을 읽고, border가 있는 각 변의 padding에 border 폭 `bw`를 더하고, root들을
+생성된 root `cardSpecSurface`에 놓는다. List는 각 child를 `<path>/row/<index>`의 row part에 넣는다. windowed list는
+`<path>/scroll`의 scroll 안에서, 그리지 않은 앞뒤 row의 space `<path>/before`, `<path>/after` 사이에 선다.
+
+### Leaves
+
+leaf의 box는 그 생성 component가 그리는 box다. host는 leaf의 element를 holder에서 떼어 자기 content 폭에서 크기를 읽는다. leaf는
+holder가 내준 폭보다 넓지 않으므로 host는 rectangle 폭에서 다시 재고, 거기서 높이가 바뀌면(감긴 text, 여러 줄 field) 다시 푼다.
+windowed list의 space는 그것이 대신하는 row들의 높이를 갖는다.
+
+### Placement
+
+각 host는 모든 node를 holder box 기준, holder border 안쪽의 rectangle 자리에 absolute box로 그리고, 어떤 node도 자기 flex로 배치하지
+않는다. `scripts/check-spec-layout.mjs`는 이름 붙인 adapter 밖 renderer의 layout 호출을 거절한다. scroll `y` holder는 content 높이의
+space를 가져 content가 scroll된다.
+
 ## Cases
 
-`cases/spec-layout.json`은 각 case를 spec tree, seat 크기, 각 text의 측정 크기(`measure`), 이름 붙은 node의 기대 rectangle로 갖는다.
-JavaScript, Go, Rust solver는 이 rectangle을 정확히 내고, 각 host는 자기 측정으로 계산된 rectangle에 tree를 그려 0.5 point 안에서 낸다.
+`cases/spec-layout-solver.json`은 layout node를, `cases/spec-layout-drawn.json`은 drawn tree를 seat, 측정, 기대 rectangle과 함께
+갖는다. native crate, page module, mygo module은 이를 정확히 낸다. `cases/spec-layout.json`은 각 case를 spec tree, seat 크기, 이름 붙은
+node의 기대 rectangle로 갖고, 각 host는 자기 측정으로 engine rectangle에 tree를 그려 0.5 point 안에서 낸다.

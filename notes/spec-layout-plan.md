@@ -177,3 +177,26 @@ Dependency checks done offline against the local caches (2026-12-13):
 The ports of section 5 (spec-layout.js, spec_layout.go,
 spec_layout.rs) were built before this revision was written; they are
 replaced by the crate and deleted when the hosts switch.
+
+### 6.1 Step 4 design: the crate takes the drawn tree
+
+If each host turned its drawn nodes into layout nodes, that builder would
+be three implementations again. So:
+- The generator writes one table, `packages/layout/kinds.json`, from the
+  look and the modifiers of every spec-drawn component: a holder kind
+  (parts row) gives axis, gap, padding (plus the border width on its
+  sides), cross, grow, width fill, fillHeight, min sizes and scroll, and
+  each modifier the same fields under its prop and value; every other
+  kind is a leaf.
+- The crate embeds the table and solves the drawn tree directly:
+  `solve_drawn({drawn, seat, lengths, measure})`. The drawn tree is the
+  `SpecDrawn` of each host (kind, props, children); lengths are the
+  token values (u-k, chrome metrics, bw) the host resolves already by
+  generated code; measure is the box size of each leaf by its path.
+- Phase 1 leaf measure is the box of the leaf as its generated component
+  draws it (a text, a button with its padding, a field). Phase 2 moves
+  text shaping into the crate and the leaf measures with it.
+- Each host draws each node absolutely at its rect: one absolute box
+  per drawn node with the generated component inside it at the rect
+  size; check-spec-layout then refuses any flex call in the spec
+  renderers, only the absolute box adapter is named.

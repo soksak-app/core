@@ -43,6 +43,8 @@
     "spec-host.js",
     "spec-kinds.js",
     "spec-surface.js",
+    "spec-place.js",
+    "layout-engine.js",
     "page-identity.js",
     "shortcuts.json",
       "shortcut-conditions.js",

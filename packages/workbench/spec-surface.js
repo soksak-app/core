@@ -5,6 +5,7 @@
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api";
 import { generatedSpecParts, provideSpecContexts } from "./spec-kinds.js";
+import { specBox } from "./spec-place.js";
 import { genericCaretMirrorElement, genericCaretMirrorPlace, genericListScrollElement, genericListSpaceElement, genericListSpacePlace, genericSuggestPlace } from "./components-generic.js";
 
 /** The kind of the empty row that stands for a row of the window that core does not hold. */
@@ -851,6 +852,8 @@ export class SpecDispatcher {
       }
       const children = this.draw(doc, surface, node.children, ctx);
       const el = drawer(doc, node, children, ctx);
+      // The box of each drawn node, which the layout engine places at its rect (spec-place.js).
+      specBox(ctx.boxes, node.path, node.kind, el);
       specMarks(el, node, ctx);
       elements.push(el);
     }
@@ -1229,6 +1232,9 @@ export const specStickEnd = (n, atEnd) => n.list?.stick === "end" && atEnd;
 export function specList(ctx, n, box, children, row) {
   const boxes = children.map((child) => specParent(row(), [child]));
   for (const each of boxes) box.append(each);
+  // The list and the row of each child are boxes of the layout engine, at the paths of its parts (spec-place.js).
+  specBox(ctx.boxes, n.path, n.kind, box);
+  boxes.forEach((each, i) => specBox(ctx.boxes, `${n.path}/row/${i}`, "genericListRow", each));
   if (n.list == null || ctx.listDrawn === undefined) return box;
   const doc = box.ownerDocument;
   const kept = ctx.listKept(n);
@@ -1242,6 +1248,7 @@ export function specList(ctx, n, box, children, row) {
   // The space of the rows before and after the window is a generated space of their height on each side of box.
   const before = genericListSpaceElement(doc);
   const after = genericListSpaceElement(doc);
+  // The spaces are leaves of the layout engine of the height of their rows.
   const place = (top, viewport) => {
     const rows = specListRows({ heights: heights(), from, count, top, viewport });
     genericListSpacePlace(before, { height: rows.before });
@@ -1252,6 +1259,9 @@ export function specList(ctx, n, box, children, row) {
   // The rows scroll in the generated scroll box of the list.
   const scroller = genericListScrollElement(doc);
   scroller.append(before, box, after);
+  specBox(ctx.boxes, `${n.path}/scroll`, "genericListScroll", scroller);
+  specBox(ctx.boxes, `${n.path}/before`, "genericListSpace", before);
+  specBox(ctx.boxes, `${n.path}/after`, "genericListSpace", after);
   const report = () => {
     const rows = specListRows({ heights: heights(), from, count, top: scroller.scrollTop, viewport: scroller.clientHeight });
     ctx.listView(n, { row: rows.estimate, first: rows.first, visible: rows.visible, atEnd: rows.atEnd }, scroller.scrollTop);
@@ -1264,6 +1274,8 @@ export function specList(ctx, n, box, children, row) {
       if (!children[i].empty && key !== undefined && each.offsetHeight > 0) kept.heights.set(key, each.offsetHeight);
     });
     const rows = place(kept.top, scroller.clientHeight);
+    // The spaces took the measured rows, so the engine places the tree again before the scroll is set.
+    ctx.place?.();
     const to = ctx.scrollRequest(n);
     if (to === "start") scroller.scrollTop = 0;
     else if (to === "end" || specStickEnd(n, kept.atEnd)) scroller.scrollTop = Math.max(scroller.scrollHeight - scroller.clientHeight, rows.endTop);

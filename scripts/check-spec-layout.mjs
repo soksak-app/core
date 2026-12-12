@@ -17,6 +17,7 @@ const ROOT = urlPath(new URL("../", import.meta.url));
 export const RENDERERS = Object.freeze([
   "packages/workbench/spec-surface.js",
   "packages/workbench/spec-host.js",
+  "packages/workbench/spec-place.js",
   "packages/workbench-mygo/src/spec_surface.go",
   "packages/workbench-mygo/src/spec_host.go",
   "packages/workbench-gpuikit/src/spec_surface.rs",
@@ -35,6 +36,11 @@ export const LAYOUT_CALLS = Object.freeze({
  * no place of its own: it holds a native part of its host that no component spec can describe.
  */
 export const ADAPTERS = Object.freeze({
+  "packages/workbench/spec-place.js": Object.freeze({
+    clearWritten: "clears the size of the rect that the last placement wrote on a box, so a leaf is measured at the box of its component",
+    measureLeaves: "frees each leaf of the engine from its holder in a box of its own content width, or of the width of its rect, to read the box that its component draws (docs/spec/spec-layout.md#leaves)",
+    specPlace: "puts each drawn node in the absolute box of its rect of the engine and the content of a scroll in a space of its height; it lays out no flex",
+  }),
   "packages/workbench-gpuikit/src/components_spec.rs": Object.freeze({
     spec_suggest_field: "holds the field and its suggestion list in one relative box of the width of the field, so the list stands at the caret that the box measures; the field inside keeps its generated layout",
     spec_list: "measures each row of a windowed list in a box of the column of its row, which reports the bounds of the row to the list (docs/spec/spec-renderer.md#windowed-lists); the rows keep the generated genericListRow inside",
