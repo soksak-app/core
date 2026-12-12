@@ -29,7 +29,7 @@ const FILTERS = ["all", "problems", "progress"];
 const TOAST_LIMIT = 3;
 
 // A press on an element that a notice holds: the pointer and the keyboard focus pause the timers of that notice.
-function holdWhile(node, store, id) {
+export function holdWhile(node, store, id) {
   let pointer = false;
   let focus = false;
   const apply = () => store.hold(id, [pointer, focus].some(Boolean));
@@ -347,10 +347,10 @@ export function mountNoticeView(document, store) {
       actions.append(button);
     }
     body.append(actions);
-    // The side column holds the time and, except for a progress entry, the close control of the entry.
+    // The side column holds the time and, while the notice shows as a toast or on a status line, the close control of the entry.
     const side = noticeSideElement(document);
     side.append(noticeTimeElement(document, { text: new Date(entry.at).toTimeString().slice(0, 5) }));
-    if (entry.kind !== "progress") {
+    if (entry.kind !== "progress" && store.shown(entry.id)) {
       // The close control of an entry is the close control of a toast, toastClose of the spec (F1987-33.10).
       const remove = toastCloseElement(document, { name: "core.notices.close", text: `${entry.title} 지우기`, item: entry.id });
       bind(remove, "core.notices.close", { id: entry.id });

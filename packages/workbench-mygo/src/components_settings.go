@@ -2706,7 +2706,10 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, pane settingsPane) {
 			s.settingsFootSaved(c, "바꾼 값은 바로 저장된다")
 		})
 		if toast := s.settingsState.undo; toast != nil {
-			s.drawSettingsToast(c, toast, pane)
+			holder := ui.Box(c).Children(func() {
+				s.drawSettingsToast(c, toast, pane)
+			})
+			s.errors.Hold(toast.id, holder.Hovered() || holder.FocusWithin())
 		}
 	})
 }

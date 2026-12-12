@@ -132,6 +132,44 @@ func TestAHeldToastStopsItsRemainingTime(t *testing.T) {
 	}
 }
 
+// A transient toast deadline, such as the settings undo toast, pauses while held and resumes with its remaining time.
+func TestADeadlineOfAnotherToastHoldsLikeAToast(t *testing.T) {
+	now := time.Unix(0, 0)
+	errs := workbench.NewShownErrors(func(string) {})
+	errs.UseClock(func() time.Time { return now })
+	var scheduled []int64
+	var expires []func()
+	cancels := 0
+	errs.StartToastExpiry(func(ms int64, expire func()) func() {
+		scheduled = append(scheduled, ms)
+		expires = append(expires, expire)
+		return func() { cancels++ }
+	}, func() {})
+	ended := 0
+	errs.StartDeadline("settings-undo-1", 5000, func() { ended++ })
+	now = now.Add(2 * time.Second)
+	errs.Hold("settings-undo-1", true)
+	if cancels != 1 {
+		t.Fatalf("holding the deadline cancelled %d timers, want 1", cancels)
+	}
+	errs.Hold("settings-undo-1", false)
+	if !slices.Equal(scheduled, []int64{5000, 3000}) {
+		t.Fatalf("the timers started for %v, want 5000 and then 3000 ms", scheduled)
+	}
+	if statuses := errs.ToastStatuses(); len(statuses) != 0 {
+		t.Fatalf("core.toasts is %+v, want no deadline toast", statuses)
+	}
+	expires[1]()
+	if ended != 1 {
+		t.Fatalf("the deadline end ran %d times, want 1", ended)
+	}
+	errs.StartDeadline("settings-undo-2", 5000, func() { ended++ })
+	errs.StopDeadline("settings-undo-2")
+	if cancels != 2 {
+		t.Fatalf("stopping a deadline cancelled %d timers in all, want 2", cancels)
+	}
+}
+
 // keyedCount counts the elements of the tree that carry the exposed name.
 func keyedCount(nodes []ui.ElementNode, name string) int {
 	count := 0

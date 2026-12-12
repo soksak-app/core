@@ -53,6 +53,8 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   let listOpen = false;
   let filter = "all";
   let focusedCard = null;
+  // Deadlines for transient toasts without a notice record, such as settings undo.
+  const deadlines = new Map();
 
   const changed = () => onChange();
 
@@ -64,7 +66,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     slot.startedAt = now();
     // timer clock notice span: a notice shows in a place for its span, so elapsed time hides it while no pointer or focus holds
     // it.
-    slot.timer = view.setTimeout(() => expire(notice, place), slot.remaining);
+    slot.timer = view.setTimeout(() => (notice.end ? endDeadline(notice) : expire(notice, place)), slot.remaining);
   };
   const slotTimerStop = (notice, place) => {
     const slot = notice[place];
@@ -108,6 +110,14 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     // A card notice shows as a toast only while its card does not have the focus, and only for a warning or an error.
     return source.card !== focusedCard && (kind === "warning" || kind === "error");
   };
+
+  // The span of a deadline ended: drop the deadline and run its end callback.
+  function endDeadline(deadline) {
+    if (ended) return;
+    deadline.toast = null;
+    if (deadlines.get(deadline.id) === deadline) deadlines.delete(deadline.id);
+    deadline.end();
+  }
 
   function expire(notice, place) {
     if (ended) return;
@@ -361,9 +371,23 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
       if (any) changed();
     },
 
+    /** Times a transient toast outside the notice list; its hold and deadline follow the notice clock. */
+    deadline(id, ms, end) {
+      const prior = deadlines.get(id);
+      if (prior) clearSlot(prior, "toast");
+      const deadline = { id, holds: 0, toast: null, end };
+      deadlines.set(id, deadline);
+      slotFor(deadline, "toast", ms);
+      return () => {
+        if (deadlines.get(id) !== deadline) return;
+        clearSlot(deadline, "toast");
+        deadlines.delete(id);
+      };
+    },
+
     /** Holds the timers of a notice while the pointer or the keyboard focus is on it. */
     hold(id, on) {
-      const notice = notices.find((n) => n.id === id);
+      const notice = notices.find((n) => n.id === id) ?? deadlines.get(id);
       if (!notice) return;
       if (on) {
         notice.holds += 1;
@@ -494,7 +518,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     /** Ends the store with its view: clears every running slot timer, and no later timer starts or changes the state. */
     end() {
       ended = true;
-      for (const notice of notices) {
+      for (const notice of [...notices, ...deadlines.values()]) {
         for (const place of ["toast", "line"]) {
           const slot = notice[place];
           if (slot && slot.timer !== null) {
@@ -555,6 +579,8 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     get state() { return { open, filter, shown: shownEntry }; },
     /** Each notice record, for the views that draw the entries with their group. */
     records() { return notices.slice(); },
+    /** Whether the notice of id shows as a toast or on a status line. */
+    shown(id) { return notices.some((n) => n.id === id && shown(n)); },
     /** The notice by id, or null. */
     // default: a notice id that no notice holds has no notice.
     notice(id) { return notices.find((n) => n.id === id) ?? null; },
