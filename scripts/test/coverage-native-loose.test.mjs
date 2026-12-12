@@ -111,3 +111,11 @@ test("the shared components of gpuikit draw no loose native drawing (F1987-70.10
   const found = coverageModule.looseNativeDrawing().filter(({ file }) => file === "packages/workbench-gpuikit/src/components.rs");
   assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
 });
+
+// The work placeholder and the empty state of an empty card draw their lines through generated blocks (F1987-70.11): placeholder and
+// empty_state of gpuikit sized and colored the reason line and the empty line by hand, which the text parts workPlaceholderLine and
+// workEmptyLine of the spec draw on the page, in mygo and in gpuikit.
+test("the gpuikit work file draws no loose native drawing (F1987-70.11)", () => {
+  const found = coverageModule.looseNativeDrawing().filter(({ file }) => file === "packages/workbench-gpuikit/src/components_work.rs");
+  assert.deepEqual(found.map(({ file, line, fn, call }) => `${file}:${line} ${fn} ${call}`), []);
+});
