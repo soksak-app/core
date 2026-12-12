@@ -18274,6 +18274,38 @@ function pageSpecCall(component) {
   return call;
 }
 
+function specParts(components) {
+  return Object.fromEntries(components.flatMap((component) => {
+    const own = ownElement(component);
+    const parts = component.params.filter((param) => param.kind === "element" && param.name !== own).map((param) => specPropName(component, param.name));
+    if (component.parts.suggest !== undefined) parts.push("suggest");
+    return parts.length === 0 ? [] : [[specKindName(component), parts]];
+  }));
+}
+
+/** The part element suffixes that a spec node of each generated kind draws. */
+function specPartsLines(components, language) {
+  const parts = specParts(components);
+  if (language === "mygo") return [
+    "// generatedSpecParts gives the element suffixes that the generated drawer of each kind draws.",
+    "var generatedSpecParts = map[string][]string{",
+    ...Object.entries(parts).map(([kind, suffixes]) => `\t${JSON.stringify(kind)}: {${suffixes.map(JSON.stringify).join(", ")}},`),
+    "}", "",
+  ];
+  if (language === "gpuikit") return [
+    "/// generated_spec_parts gives the element suffixes that the generated drawer of each kind draws.",
+    "pub fn generated_spec_parts(kind: &str) -> &'static [&'static str] {", "    match kind {",
+    ...Object.entries(parts).map(([kind, suffixes]) => `        ${JSON.stringify(kind)} => &[${suffixes.map(JSON.stringify).join(", ")}],`),
+    "        _ => &[],", "    }", "}", "",
+  ];
+  return [
+    "/** The element suffixes that the generated drawer of each kind draws. */",
+    "export const generatedSpecParts = Object.freeze({",
+    ...Object.entries(parts).map(([kind, suffixes]) => `  ${JSON.stringify(kind)}: ${JSON.stringify(suffixes)},`),
+    "});", "",
+  ];
+}
+
 /** The text of spec-kinds.js: the import of each factory from the page file of its family and one drawer per component. */
 function pageSpecKinds(components) {
   const calls = components.map((component) => [component, pageSpecCall(component)]);
@@ -18317,7 +18349,7 @@ function pageSpecKinds(components) {
     " */",
     "export const generatedSpecKinds = () => ({");
   for (const [component, call] of calls) lines.push(`  ${JSON.stringify(specKindName(component))}: (doc, n, children, ctx) => ${call},`);
-  lines.push("});", ...provideLines, "");
+  lines.push("});", ...provideLines, "", ...specPartsLines(components, "page"));
   return lines.join("\n");
 }
 
@@ -18390,8 +18422,8 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
   for (const component of drawn) {
     goLines.push(`\tkinds[${JSON.stringify(specKindName(component))}] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {`, `\t\t${goSpecCall(component)}`, "\t}");
   }
-  goLines.push("\treturn kinds", "}", "",
-    "// generatedSpecProps is the props of each generated component that a spec node of its kind must hold or that name a theme token: a",
+  goLines.push("\treturn kinds", "}", "", ...specPartsLines(drawn, "mygo"),
+    "// generatedSpecProps is the props of each generated component by the surface spec.",
     "// param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
     "func generatedSpecProps() map[string][]SpecProp {", "\tprops := map[string][]SpecProp{}");
   for (const component of drawn) {
@@ -18442,7 +18474,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     const [window, cx] = call.includes("window, cx") ? ["window", "cx"] : ["_window", "_cx"];
     rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}SpecDrawer::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) });`);
   }
-  rustLines.push("    kinds", "}", "",
+  rustLines.push("    kinds", "}", "", ...specPartsLines(drawn, "gpuikit"),
     "/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:",
     "/// a param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
     "#[rustfmt::skip]",

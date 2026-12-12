@@ -16,8 +16,17 @@ func elementName(key any) string {
 // Name gives the next element of c its element name, for an element that runs no command. item tells it from the elements of the
 // same name.
 func (b *Binder) Name(c *ui.Context, name, item string) *ui.Context {
-	// An element of a spec surface is declared by its spec, as next takes it for a pressed element.
-	if !b.registry.declared.Elements[name] && !b.specElement(name) {
+	// Keep core's declared names strict; only plugin-spec part names can fall back safely.
+	if b.registry.declared.Elements[name] {
+		return c.Key(Exposed{Name: name, Item: item})
+	}
+	if len(name) >= len("core.") && name[:len("core.")] == "core." {
+		panic("element name " + name + " is not declared")
+	}
+	if b.specInvalidName(name) {
+		return c
+	}
+	if !b.specElement(name) {
 		panic("element name " + name + " is not declared")
 	}
 	return c.Key(Exposed{Name: name, Item: item})

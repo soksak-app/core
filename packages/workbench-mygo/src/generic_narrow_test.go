@@ -66,6 +66,7 @@ func TestGenericTextAreaHoldsItsWholeHintAtANarrowWidth(t *testing.T) {
 type probeRoute struct{}
 
 func (probeRoute) specDeclares(string) bool           { return true }
+func (probeRoute) specInvalidName(string) bool         { return false }
 func (probeRoute) specPress(string, string, any) bool { return true }
 
 // A Row of wrap breaks its children into lines and a Select of shrink gives way to the room of its line, so the head of the room keeps its

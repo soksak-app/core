@@ -12,7 +12,7 @@ use std::{
 };
 
 pub use crate::components_spec::*;
-use crate::components_spec_kinds::{SPEC_TOKENS, generated_spec_props};
+use crate::components_spec_kinds::{SPEC_TOKENS, generated_spec_parts, generated_spec_props};
 use crate::events::Event;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -1474,6 +1474,9 @@ impl SpecSurface {
         fn walk(node: &SpecNode, names: &mut BTreeSet<String>) {
             if !node.expose.is_empty() {
                 names.insert(node.expose.clone());
+                for suffix in generated_spec_parts(node.kind.as_str()) {
+                    names.insert(format!("{}.{}", node.expose, suffix));
+                }
             }
             // The rows of the suggestion list of a text widget are its element <expose>.suggest, the item of each row key.
             if !node.expose.is_empty() && node.suggest.is_some() {

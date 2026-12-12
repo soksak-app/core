@@ -398,3 +398,14 @@ export function provideSpecContexts(tree, held = []) {
     provideSpecContexts(n.children, own);
   }
 }
+
+/** The element suffixes that the generated drawer of each kind draws. */
+export const generatedSpecParts = Object.freeze({
+  "controlsSegmented": ["choice"],
+  "controlsSelect": ["option","current"],
+  "ChoiceGroup": ["choice"],
+  "Select": ["option","current"],
+  "TextArea": ["suggest"],
+  "noticeFilter": ["choice"],
+  "settingsBrowseCategory": ["choice"],
+});

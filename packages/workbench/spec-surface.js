@@ -4,7 +4,7 @@
 // @soksak/plugin-api), windows every list, keeps the drafts of the text widgets, and gives the dispatcher the resolved nodes that the
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api";
-import { provideSpecContexts } from "./spec-kinds.js";
+import { generatedSpecParts, provideSpecContexts } from "./spec-kinds.js";
 import { genericCaretMirrorElement, genericCaretMirrorPlace, genericListScrollElement, genericListSpaceElement, genericListSpacePlace, genericSuggestPlace } from "./components-generic.js";
 
 /** The kind of the empty row that stands for a row of the window that core does not hold. */
@@ -723,7 +723,13 @@ export class SpecSurface {
     const names = new Set();
     const walk = (node) => {
       if (!isObject(node)) return;
-      if (typeof node.expose === "string" && node.expose !== "") names.add(node.expose);
+      if (typeof node.expose === "string" && node.expose !== "") {
+        names.add(node.expose);
+        for (const suffix of generatedSpecParts[node.kind] ?? []) {
+          if (suffix === "suggest" && node.suggest === undefined) continue;
+          names.add(`${node.expose}.${suffix}`);
+        }
+      }
       // The rows of the suggestion list of a text widget are its element <expose>.suggest, the item of each row key.
       if (typeof node.expose === "string" && node.expose !== "" && isObject(node.suggest)) names.add(specSuggestName({ expose: node.expose }));
       for (const child of Array.isArray(node.children) ? node.children : []) walk(child);

@@ -554,6 +554,27 @@ fn a_spec_surface_is_inert_after_the_service_ends() {
 }
 
 #[test]
+fn spec_elements_include_select_and_choice_parts() {
+    let surface = SpecSurface::new(
+        "probe",
+        "tab-1",
+        r#"{"kind":"Column","children":[{"kind":"Select","expose":"probe.select","props":{"options":[]}},{"kind":"ChoiceGroup","expose":"probe.group","props":{"options":[]}}]}"#,
+        DEFAULT_UI_CAPS,
+    )
+    .unwrap();
+    assert_eq!(
+        surface.elements(),
+        vec![
+            "probe.group",
+            "probe.group.choice",
+            "probe.select",
+            "probe.select.current",
+            "probe.select.option",
+        ]
+    );
+}
+
+#[test]
 fn spec_elements_are_registered_per_surface() {
     let surface = room();
     assert_eq!(
