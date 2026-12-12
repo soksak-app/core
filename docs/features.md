@@ -4,6 +4,8 @@
 
 ### Active execution inventory (2026-11-08 snapshot)
 
+- [o] F2160 — P0: A page-host add-menu pick left the card visibly empty and then blocked later adds. Root cause: `index.html` added a dormant entry for the new view tab with layer 0 while the active card seat was still mounting; the Wails/Tauri surface host correctly rejected the whole sync request. Change: dormant view candidates now carry the layer of their retained seat, 10 for card/section tabs and 20 for layer tabs; unloaded sections use 10. Red: `a mounted active tab held as dormant gets its slot layer before host placement` failed with layer 0 in the host request. Green: helper and retained-placement tests pass; live Wails confirmation is pending because the available bundle predates this fix.
+
 Core-only canonical row counts at this audit snapshot: **18 active, 4 waiting, 86 held**. `scripts/check-tests.mjs` reads only core `docs/features.md`; `scripts/checklist.mjs` maps `[ ]` to waiting, `[~]` to active, `[!]` to held and `[-]` to closed. Parent/child rows are counted separately. These are status counts, not 22 independently executable tasks. This inventory includes scoped F698, F696-4-2-2 and observation API closures; OCR/benchmark parents remain open.
 
 #### Core IDs
