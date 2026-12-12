@@ -75,7 +75,7 @@ test("the reader takes a button of a box and a tone of a fill and a color, and r
 test("a button of a box of the page draws the fill and the color of its tone in place of no background", () => {
   const [component] = readOne(sampleMore());
   assert.equal(written("page", component, 1), [
-    "button.sample-more{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);border-radius:var(--toast-line-h);"
+    "button.sample-more{font-family:var(--font);font-size:var(--text-caption);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);border-radius:var(--toast-line-h);"
       + "background:var(--card);border:0;color:var(--muted);cursor:pointer}",
     'button.sample-more[data-tone="error"]{background:var(--no);color:var(--bg)}',
     "button.sample-more:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}",
@@ -99,7 +99,7 @@ test("a button of a box of mygo is a pressed element of the padding, the radius 
     "\ts.partFocus(button, button.FocusVisible(), s.metrics.toastLineH)",
     "\tbutton.Padding(0, s.metrics.toastMorePadX, 0, s.metrics.toastMorePadX).Background(fill)",
     "\tbutton.Children(func() {",
-    "\t\tui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(color)",
+    "\t\tui.Text(c, text).SingleLine().Font(s.fontToken(\"font\")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight(\"weight-regular\")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber(\"letter-spacing\", \"em\"))).TextColor(color)",
     "\t})",
     // The draw method of a press part returns the pressed element (F2071).
     "\treturn button",
@@ -124,6 +124,13 @@ test("a button of a box of gpuikit is a div of the padding, the radius and the f
       "            .flex_none()",
       "            .whitespace_nowrap()",
       '            .text_size(self.look.text("text-caption-at-base"))',
+      "            .letter_spacing(",
+      '                self.look.text("text-caption-at-base")',
+      '                    * declarations().unit("letter-spacing", "em"),',
+      "            )",
+      '            .line_height(self.look.line(self.look.text("text-caption-at-base")))',
+      '            .font_weight(self.look.weight("weight-regular"))',
+      '            .stack_font(&self.look.palette.font_token("font"))',
       "            .text_color(color)",
       '            .pr(declarations().length("toast-more-pad-x"))',
       '            .pl(declarations().length("toast-more-pad-x"))',
