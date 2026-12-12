@@ -63,6 +63,7 @@ pub fn fold_layers(layers: &[FoldableLayer]) -> Folded {
 
 /// room_name returns the text of a room in a refusal: its home, or `null` for the layers without a home.
 pub fn room_name(room: Option<&str>) -> &str {
+    // default: the room None is the room of the layers without a home, which a refusal names null.
     room.unwrap_or("null")
 }
 
@@ -91,6 +92,7 @@ fn priority(layer: &OverflowLayer) -> usize {
     ["attention", "running", "failed"]
         .iter()
         .position(|activity| layer.activity.as_deref() == Some(activity))
+        // default: an activity that is none of attention, running and failed, or none, has the lowest priority, 3.
         .unwrap_or(3)
 }
 

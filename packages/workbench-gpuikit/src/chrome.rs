@@ -257,6 +257,7 @@ fn status_layers(
         .iter()
         .filter_map(|kept| shown.iter().find(|layer| layer.id() == kept.tab))
         .map(|layer| {
+            // default: a tab without a text plugin names no plugin, so it finds no icon and draws its empty title.
             let plugin = layer.tab["plugin"].as_str().unwrap_or_default();
             let icon = model
                 .plugins
@@ -264,6 +265,7 @@ fn status_layers(
                 .find(|each| each.id == plugin)
                 .and_then(|each| each.icon.as_deref())
                 .map(crate::components::plugin_icon)
+                // default: a plugin that declares no icon, or is not loaded, draws the empty icon, as its tab does.
                 .unwrap_or_default();
             WorkStatusBarLayersItem {
                 tab: layer.id().to_string().into(),
@@ -272,9 +274,11 @@ fn status_layers(
                     .labels
                     .get(layer.id())
                     .cloned()
+                    // default: a layer whose view reported no title draws the empty title, which the bar replaces with its plugin.
                     .unwrap_or_default()
                     .into(),
                 icon: icon.into(),
+                // default: a layer whose tab reports no activity draws the empty activity, which the bar draws as idle.
                 activity: model.tab_activity_of(layer.id()).unwrap_or("").into(),
                 shown: layer.shown,
             }
@@ -284,6 +288,7 @@ fn status_layers(
         .rooms
         .iter()
         .map(|room| WorkStatusBarRoomsItem {
+            // default: the room None of the layers without a home has the empty key, which keys its waiting button with no item.
             room: room.room.clone().unwrap_or_default().into(),
             count: room.layers.len(),
         })

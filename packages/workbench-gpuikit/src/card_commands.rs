@@ -2171,6 +2171,7 @@ impl Model {
                     self.window
                 )
             })?;
+        // default: the room null of the layers without a home is keyed by the empty key, as the status bar keys its waiting button.
         let key = room.unwrap_or_default().to_string();
         let at = waiting_anchor(binder, &key).ok_or_else(|| {
             format!(
@@ -2195,6 +2196,7 @@ impl Model {
                     .into_iter()
                     .find(|shown| shown.id() == layer.tab)
                     .and_then(|shown| shown.tab["plugin"].as_str().map(str::to_string))
+                    // default: every idle layer of the fold is a layer of the shown space; a tab without a text plugin names no plugin.
                     .unwrap_or_default();
                 // Each item is the layer, named by its title or else its plugin, with the icon of its plugin, as the layer button
                 // draws it.
@@ -2204,6 +2206,7 @@ impl Model {
                         .labels
                         .get(&layer.tab)
                         .cloned()
+                        // default: a layer whose view reported no title is named by its plugin, as the layer button is.
                         .unwrap_or_else(|| plugin.clone()),
                     icon: self
                         .plugins
