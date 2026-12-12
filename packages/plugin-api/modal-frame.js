@@ -6,8 +6,8 @@
 // package, so the core root serves it to a view.
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
-import { frameSheetElement, modalHeadElement, modalPlacesCaptionElement, modalPlacesElement, modalTitleElement, modalWaitingElement } from "./ui-frames.js";
-import { FRAMES_STYLE, SCRIM_ALPHA } from "./ui-frames-style.js";
+import { frameSheetElement, modalFrameApply, modalFrameElement, modalFramePlace, modalHeadElement, modalPlacesCaptionElement, modalPlacesElement, modalTitleElement, modalWaitingElement } from "./ui-frames.js";
+import { FRAMES_STYLE } from "./ui-frames-style.js";
 
 /** The name of the start value dialog of a modal, which no declared dialog has. */
 export const MODAL_DIALOG = "@modal";
@@ -18,27 +18,7 @@ export const isModalStart = (start) => start?.dialog?.name === MODAL_DIALOG;
 // The sides of the place of a modal, in the order of the select, with their texts.
 const SIDES = [["right", "오른쪽 분할"], ["left", "왼쪽 분할"], ["bottom", "아래 분할"], ["top", "위 분할"]];
 
-// The margin of the card from the edges of the window, and the gap below the head.
-const FRAME_STYLE = `
-html { background: rgba(0, 0, 0, var(--sok-scrim-alpha)) !important; }
-body {
-  position: fixed !important; box-sizing: border-box !important; margin: 0 !important; width: auto !important; height: auto !important;
-  top: var(--sok-modal-top, 72px) !important; left: var(--sok-modal-side) !important; right: var(--sok-modal-side) !important;
-  bottom: var(--sok-modal-bottom) !important; overflow: hidden !important; transform: translateZ(0);
-  background: var(--bg, Canvas); border: 1px solid var(--edge, rgba(128, 128, 128, 0.4)); border-top: 0; border-radius: 0 0 10px 10px;
-}
-:root { --sok-modal-side: max(16px, 5vw); --sok-modal-bottom: max(16px, 5vh); --sok-modal-head-top: max(16px, 5vh); --sok-scrim-alpha: ${SCRIM_ALPHA}; }
-sok-modal-frame {
-  position: fixed; display: block; z-index: 2147483647; top: var(--sok-modal-head-top); left: var(--sok-modal-side);
-  right: var(--sok-modal-side);
-}
-`;
 
-// The host of the head takes no inherited style of the page of the view; the parts of the head draw from the generated rules of frames.css
-// (docs/spec/components/frames.json), which the kit carries as FRAMES_STYLE.
-const HEAD_STYLE = `
-:host { all: initial; display: block; }
-`;
 
 /**
  * The value of a place in the select of the places: same for the card of the place, side:<side> for a side of that card, card:<id> for
@@ -71,14 +51,15 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   const doc = win.document;
   const id = start.surface;
   const style = frameSheetElement(doc);
-  style.textContent = FRAME_STYLE;
+  style.textContent = FRAMES_STYLE;
   // default: a document without a head takes the style at the start of its root element.
   (doc.head ?? doc.documentElement).prepend(style);
-  const frame = doc.createElement("sok-modal-frame");
+  modalFrameApply(doc.documentElement);
+  const frame = modalFrameElement(doc);
   doc.documentElement.append(frame);
   const shadow = frame.attachShadow({ mode: "open" });
   const own = frameSheetElement(doc);
-  own.textContent = `${HEAD_STYLE}\n${FRAMES_STYLE}`;
+  own.textContent = FRAMES_STYLE;
   shadow.append(own);
   const head = modalHeadElement(doc);
   shadow.append(head);
@@ -105,7 +86,7 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
   // The top of the card follows the bottom of the head, so a head that wraps keeps the card below it.
   const placeCard = () => {
     const bottom = frame.getBoundingClientRect().bottom;
-    doc.documentElement.style.setProperty("--sok-modal-top", `${Math.ceil(bottom)}px`);
+    modalFramePlace(doc.documentElement, { top: Math.ceil(bottom) });
   };
   const render = () => {
     head.replaceChildren();
@@ -164,6 +145,7 @@ export function installModalFrame(bridge, { window: win = globalThis.window, rep
     win.removeEventListener("resize", resize);
     frame.remove();
     style.remove();
-    doc.documentElement.style.removeProperty("--sok-modal-top");
+    modalFramePlace(doc.documentElement, { top: null });
+    modalFrameApply(doc.documentElement, false);
   };
 }

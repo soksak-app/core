@@ -10,8 +10,9 @@
 //   operators compares with method or a member method.
 // - members: the property name of a member of manifest, and <exposes>.<name> for a member of a value named exposes (a variable, a
 //   member of manifest or of another value): the declaration kinds of plugin.json exposes.
-// - drawing: each call of createElement, createElementNS or of a function element (the calls of createElement inside a function
-//   element are that function's own); each CSS rule and custom property of a .css file, of a <style> element of an .html file and of
+// - drawing: each call of createElement, createElementNS or of the helper element, declared in the source or imported (the calls of
+//   createElement inside a function element are that function's own; a parameter or a loop variable named element, as the factory of
+//   a custom element in a list, stands for no helper and builds no element, F1987-71.46); each CSS rule and custom property of a .css file, of a <style> element of an .html file and of
 //   a string or template that holds CSS text; each style attribute, assignment to a member of style or to cssText, and call of
 //   style.setProperty; with the function or the selector that holds it and its line.
 // - strings, contracts: in a test file, every string literal and the ids of each comment // contract: <id>, ....
@@ -44,6 +45,21 @@ const isNamed = (node, name) => {
   return (value?.type === "Identifier" && value.name === name) || propertyName(value) === name;
 };
 const DOTTED = /^[a-z]+(?:\.[a-z]+)+$/;
+
+/** The names that a pattern binds: an identifier, and the names of an array or an object pattern. */
+const patternNames = (pattern) => {
+  if (!pattern) return [];
+  if (pattern.type === "Identifier") return [pattern.name];
+  if (pattern.type === "ArrayPattern") return pattern.elements.flatMap(patternNames);
+  if (pattern.type === "ObjectPattern") return pattern.properties.flatMap((property) => patternNames(property.value ?? property.argument));
+  if (pattern.type === "AssignmentPattern") return patternNames(pattern.left);
+  if (pattern.type === "RestElement") return patternNames(pattern.argument);
+  return [];
+};
+/** Whether a parameter or a loop variable of an ancestor binds the name element, which a call of element then calls in place of the helper. */
+const shadowsHelper = (ancestors) => ancestors.some((node) => (/Function/.test(node.type) && node.params.some((param) => patternNames(param).includes("element")))
+  || ((node.type === "ForOfStatement" || node.type === "ForInStatement") && node.left.type === "VariableDeclaration"
+    && node.left.declarations.some((declaration) => patternNames(declaration.id).includes("element"))));
 
 /** The name of the function that encloses a node: a declaration, a method, or a function bound to a variable or a property. */
 function enclosingFunction(ancestors) {
@@ -218,7 +234,7 @@ export function javascriptRawFacts({ file, text, router = false, test = false })
       if (name === "method" && callee.type === "MemberExpression" && isNamed(callee.object, "registry")) facts.requests.push(...first);
       const where = enclosingFunction(ancestors);
       if ((name === "createElement" || name === "createElementNS") && where !== "element") facts.drawing.push({ where, call: name, line: node.loc.start.line });
-      if (callee.type === "Identifier" && name === "element") facts.drawing.push({ where, call: name, line: node.loc.start.line });
+      if (callee.type === "Identifier" && name === "element" && !shadowsHelper(ancestors)) facts.drawing.push({ where, call: name, line: node.loc.start.line });
       if (name === "setProperty" && propertyName(callee.object) === "style") facts.drawing.push({ where, call: "style.setProperty", line: node.loc.start.line });
       if (name === "setAttribute" && stringOf(node.arguments[0]) === "style") facts.drawing.push({ where, call: "style-attribute", line: node.loc.start.line });
     }

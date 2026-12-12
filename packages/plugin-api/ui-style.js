@@ -970,12 +970,15 @@ button.set-chip__x:focus-visible {
 /* generated:end controlsChoiceBody */
 
 /* generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-:where(.set-choice) {
+:where(.set-choice, .set-choice__body) {
   --fill: 100%;
   --set-row-gap: 16px;
   --set-row-h: 36px;
   --set-row-pad-x: 14px;
   --set-row-pad-y: 10px;
+  --u-2: 4px;
+  --u-4: 8px;
+  --u-6: 12px;
 }
 
 .set-choice {
@@ -990,6 +993,32 @@ button.set-chip__x:focus-visible {
 
 .set-choice:first-child {
   border-top-style: none;
+}
+
+:has(> .set-choice) {
+  container-type: inline-size;
+}
+
+@container (width < 480px) {
+  .set-choice {
+    gap: var(--u-6);
+    padding: var(--u-2) var(--u-6);
+    min-height: 0;
+  }
+}
+
+@container (width < 320px) {
+  .set-choice {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--u-4);
+    padding: var(--u-4) var(--u-6);
+  }
+
+  .set-choice__body {
+    flex: 0 0 auto;
+    align-self: stretch;
+  }
 }
 /* generated:end controlsChoiceRow */
 
@@ -1495,41 +1524,6 @@ button.set-toggle:focus-visible {
   background: var(--muted);
 }
 /* generated:end controlsActivityDot */
-
-:where(.set-surface, .set-icon, .set-group, .set-group__name, .set-group__desc, .set-box, .set-fold, .set-fold__label, .set-fold__end, .set-fold__summary, .set-fold-title, .set-fold-box, .set-row-pad, .set-row, .set-row-wide, .set-row-lead, .set-row-branch, .set-row__label, .set-row__name, .set-row__control, .set-row-lead__mark, .set-row-lead__head, .set-row-wide__label, .set-row-wide__control, .set-row-wide__main, .set-caption, .set-caption--help, .set-btn, .set-btn__label, .set-btn--iconOnly, .set-btn--selected, .set-overlay-toggle, .set-overlay-toggle__label, .set-toggle, .set-segmented, .set-segmented__b, .set-badge, .set-badge__text, .set-badge--chip, .set-chip, .set-chip--removable, .set-chip__text, .set-chip__x, .set-chip--missing, .set-input, .set-input--invalid, .set-input--mono, .set-text-w, .set-select-w, .set-select, .set-select__v, .set-pop, .set-opt, .set-opt--hi, .set-opt__check, .set-opt__hint, .set-help, .set-help--err, .set-help--warn, .set-toast, .set-toast__text, .set-keys, .set-path, .set-path--elide, .set-value, .set-value--mono, .set-choice, .set-choice__body, .set-choice__text, .set-keys__item, .set-keys__key, .set-keys__label, .set-folder-box, .set-activity-dot, .set-link) {
-  --u-2: 4px;
-  --u-4: 8px;
-  --u-6: 12px;
-}
-
-@container (width < 480px) {
-  .set-box > .set-choice {
-    padding-top: var(--u-2);
-    padding-right: var(--u-6);
-    padding-bottom: var(--u-2);
-    padding-left: var(--u-6);
-    column-gap: var(--u-6);
-    min-height: 0;
-  }
-}
-
-@container (width < 320px) {
-  .set-choice {
-    flex-direction: column;
-    align-items: flex-start;
-    row-gap: var(--u-4);
-  }
-
-  .set-box > .set-choice {
-    padding-top: var(--u-4);
-    padding-bottom: var(--u-4);
-  }
-
-  .set-choice__body {
-    flex: none;
-    align-self: stretch;
-  }
-}
 `;
 
 /** The distances in points of the list of a Select from its box and from the edge of the window. */

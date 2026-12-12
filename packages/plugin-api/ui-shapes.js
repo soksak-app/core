@@ -11,14 +11,6 @@ export const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "
 export const BUTTON_SIZES = Object.freeze(["md", "sm"]);
 export const TONES = Object.freeze(["ok", "warn", "err", "acc", "neutral"]);
 
-/** Creates an element of doc with a class and a text. */
-function part(doc, tag, className, text = null) {
-  const el = doc.createElement(tag);
-  if (className !== "") el.className = className;
-  if (text !== null) el.textContent = text;
-  return el;
-}
-
 /** The markup of a context icon: the elements body of a declared icon in box, the box of their coordinates, with no style of its own
  * (docs/spec/plugins.md#icons). */
 export function contextIconMarkup(body, box) {
@@ -46,7 +38,7 @@ export function formIcon(doc, markup) {
 
 /** The box of the rows of a Section, controlsBox of the spec: a group named label when the label is not empty. */
 export function formBox(doc, children, label = "") {
-  const box = controlsBoxApply(part(doc, "div", ""), { label });
+  const box = controlsBoxElement(doc, { label });
   box.append(...children);
   return box;
 }
@@ -317,12 +309,11 @@ export function formCaption(doc, { text, help = false, strong = false, regular =
  * Row: the label with its description (a text or an element) under it, and the control in the control column; wide takes the whole row.
  * The badges stand after the label on its line, a lead element stands before the label, and the extras follow the control.
  */
-export function formRow(doc, { label = "", description = null, meta = null, lead = null, control = null, wide = false, indent = false, extras = [], badges = [] }) {
+export function formRow(doc, { label = "", description = null, lead = null, control = null, wide = false, indent = false, extras = [], badges = [] }) {
   // The name line is the text controlsRowName of the spec; a text description is the paragraph controlsRowDescription and an element
   // stands as it is.
   const head = [controlsRowNameElement(doc, { text: label }), ...badges];
   if (description) head.push(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
-  if (meta) head.push(part(doc, "p", "set-plugin-meta", meta));
   // A lead, such as the Mark of a plugin, stands before the name in settingsRowLead (.c-l).
   const labelParts = lead === null ? head : [settingsRowLeadElement(doc, { lead: [lead], label: head })];
   const controls = [...(control ? [control] : []), ...extras];
@@ -441,7 +432,7 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
     if (secret) throw new Error("controlsTextInput: a secret field is one line");
     if (!Number.isInteger(rows) || rows < 1) throw new Error(`controlsTextInput: a field of lines shows at least 1 row, not ${String(rows)}`);
     el.rows = rows;
-    fitLines(doc, el);
+    controlsTextInputFit(doc, el);
   } else el.type = secret ? "password" : "text";
   el.disabled = disabled;
   el.classList.toggle("set-input--mono", mono);
@@ -453,6 +444,35 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
   if (placeholder !== null) el.placeholder = placeholder;
   el.value = now;
   return el;
+}
+
+/** Keeps input, a field of lines of controlsTextInput in doc, at least as high as its content, up to its maximum height. */
+function controlsTextInputFit(doc, input) {
+  const view = doc.defaultView;
+  const fit = () => {
+    const kept = input.style.height;
+    input.style.minHeight = "0px";
+    input.style.height = "0px";
+    // An empty field holds its whole placeholder, wrapped at its width as a textarea wraps it: it measures the placeholder as its value.
+    const hint = input.value === "" && input.placeholder !== "";
+    if (hint) input.value = input.placeholder;
+    const content = input.scrollHeight;
+    if (hint) input.value = "";
+    input.style.height = kept;
+    // A field of a maximum height (the maxRows of a TextArea) stops growing there and scrolls its content.
+    const edges = input.offsetHeight - input.clientHeight;
+    const most = Number.parseFloat(view.getComputedStyle(input).maxHeight);
+    const fits = Number.isFinite(most) ? Math.min(content + edges, most) : content + edges;
+    input.style.minHeight = `${fits}px`;
+    input.style.overflowY = fits < content + edges ? "auto" : "";
+  };
+  input.addEventListener("input", fit);
+  let width = null;
+  new view.ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === width) return;
+    width = entry.contentRect.width;
+    view.requestAnimationFrame(fit);
+  }).observe(input);
 }
 // generated:end controlsTextInput
 
@@ -556,13 +576,15 @@ export function controlsChoiceBodyApply(root) {
 // generated:end controlsChoiceBody
 // generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the div of one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice in the document doc and returns it. */
-export function controlsChoiceRowElement(doc) {
-  return controlsChoiceRowApply(doc.createElement("div"));
+export function controlsChoiceRowElement(doc, { body = [], children = [] } = {}) {
+  return controlsChoiceRowApply(doc.createElement("div"), { body, children });
 }
 
 /** Sets the class and the attributes of controlsChoiceRow on root, an element that the caller holds, and returns root. */
-export function controlsChoiceRowApply(root) {
+export function controlsChoiceRowApply(root, { body = [], children = [] } = {}) {
   root.className = "set-choice";
+  const doc = root.ownerDocument;
+  root.append(...body, ...children);
   return root;
 }
 // generated:end controlsChoiceRow
@@ -850,42 +872,6 @@ function cutAtLength(input, maxLength) {
   input.addEventListener("compositionstart", () => { composing = true; });
   input.addEventListener("compositionend", () => { composing = false; cut(); });
   input.addEventListener("input", (event) => { if (!composing && !event.isComposing) cut(); });
-}
-
-/**
- * Keeps a field of several lines at least as high as its content, so the field never scrolls and draws one resize handle
- * (docs/spec/settings.md#controls): the minimum height follows the content at each input and after each change of the width, which
- * changes the wrap of the lines; the handle makes the field taller and never shorter than its content. The fit after a change of the
- * width runs in the next frame, so the change of the height that it makes is not a change inside the observation of the width. A
- * maximum height caps the fit, past which the field scrolls. An empty field fits its placeholder, so a hint longer than its rows shows
- * whole at any width (F2150.1).
- */
-export function fitLines(doc, input) {
-  const view = doc.defaultView;
-  const fit = () => {
-    const kept = input.style.height;
-    input.style.minHeight = "0px";
-    input.style.height = "0px";
-    // An empty field holds its whole placeholder, wrapped at its width as a textarea wraps it: it measures the placeholder as its value.
-    const hint = input.value === "" && input.placeholder !== "";
-    if (hint) input.value = input.placeholder;
-    const content = input.scrollHeight;
-    if (hint) input.value = "";
-    input.style.height = kept;
-    // A field of a maximum height (the maxRows of a TextArea) stops growing there and scrolls its content.
-    const edges = input.offsetHeight - input.clientHeight;
-    const most = Number.parseFloat(view.getComputedStyle(input).maxHeight);
-    const fits = Number.isFinite(most) ? Math.min(content + edges, most) : content + edges;
-    input.style.minHeight = `${fits}px`;
-    input.style.overflowY = fits < content + edges ? "auto" : "";
-  };
-  input.addEventListener("input", fit);
-  let width = null;
-  new view.ResizeObserver(([entry]) => {
-    if (entry.contentRect.width === width) return;
-    width = entry.contentRect.width;
-    view.requestAnimationFrame(fit);
-  }).observe(input);
 }
 
 /** Text: the field and its error line under it, in the box of the field (controlsTextBox). */

@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-12
+- 체크리스트 항목 `F1987-71.47` 폐기: parity chain line이 이 식별자를 notice entry text 항목에 주었으므로, plugin kit의 view theme은 F1987-71.48로 추적한다.
+
 ## 2026-12-09
 - F2049: gpuikit workbench가 어느 tab도 남기지 않는 tab state 저장소 항목을 지운다. 창이 시작할 때 저장소를 읽어 workspace의 레이아웃이 남기지 않는 항목을 `workbench.tab.state.orphan`과 함께 지우고, tab을 빼는 레이아웃 쓰기가 확인된 뒤 그 tab과 tab overlay의 항목을 지운다. page와 mygo와 같다.
 - F2043: view는 plugin의 자라는 데이터를 append-only data file에 둔다. view call `runtime.dataFile.append`, `runtime.dataFile.read`, `runtime.dataFile.remove`가 모든 host(Wails, Tauri, gpuikit, mygo)에서 host 명령 `dataFileAppend`, `dataFileRead`, `dataFileRemove`로 `<configuration directory>/plugin-data/<plugin>/files/<name>`을 다룬다. host는 한 파일의 덧붙이기를 하나씩 차례로 하고, 읽기는 최대 1048576 byte를 글자 경계에서 한다. page와 mygo, gpuikit workbench는 같은 호출에 같은 문장으로 답한다. plugin이 `surface.unload`를 선언한 view의 `tab: true` 호출은 tab 파일 `tab-files/<surface>/<name>`을 가리키고, 이 파일은 그 surface의 tab state만큼 산다. core는 그 tab을 빼는 레이아웃 쓰기 뒤에, 그리고 시작할 때 어느 레이아웃에도 없는 surface의 것을 지운다.
