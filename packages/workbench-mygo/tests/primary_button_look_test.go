@@ -47,7 +47,7 @@ func TestThePrimaryHomeAddButtonFillsWithTheAccent(t *testing.T) {
 	checkPrimaryButton(t, f, "새 프로젝트")
 }
 
-// The confirm state of a project removal draws 빼기 as the danger button, not primary (docs/spec/projects.md, F1987-34.21).
+// The confirm state of a project removal draws the remove button as the danger button, not primary (docs/spec/projects.md, F1987-34.21).
 func TestTheConfirmRemovalButtonDrawsTheDangerLook(t *testing.T) {
 	f, alpha, _ := twoProjects(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
