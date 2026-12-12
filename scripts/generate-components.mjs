@@ -40,6 +40,26 @@ const CHROME_METRICS = JSON.parse(readFileSync(join(ROOT, "packages/workbench/wo
 const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
+
+/** The keys of a look that name the typography of a text, which a text takes from the part that holds it where it names none. */
+const TYPE_KEYS = Object.freeze(["font", "fontToken", "mono", "size", "scale", "weight", "line", "tracking"]);
+/** The typography keys of a look, so the look of a holder hands a text only its typography. */
+export const typeOf = (look) => Object.fromEntries(TYPE_KEYS.filter((key) => look?.[key] !== undefined).map((key) => [key, look[key]]));
+
+/**
+ * The typography of a text of look (F1987-73, docs/spec/host-parity.md#components-from-one-spec): its font family, size, weight, line
+ * and letter spacing, each from the look, else from the body of the page, so no target fills a gap with its own default. The family is
+ * the chrome font font, the theme token fontToken or the mono font {mono: true}, else the font theme token font of the font setting;
+ * the size is the size or the scale of the look, else the size setting size; the weight is weight-regular; the line of a text step
+ * size-<text> is the line step line-<text> of the scale, and of another size the chrome ratio line-height of the body; the tracking is
+ * the chrome tracking letter-spacing of the body.
+ */
+export function textTypography(look = {}) {
+  const family = look.mono === true ? { mono: true } : look.font !== undefined ? { font: look.font } : { fontToken: look.fontToken ?? "font" };
+  const size = look.size ?? look.scale ?? "size";
+  const step = typeof size === "string" && /^size-/.test(size) && STEPS.has(`line-${size.slice("size-".length)}`) ? `line-${size.slice("size-".length)}` : undefined;
+  return { family, size, weight: look.weight ?? "weight-regular", line: look.line ?? step ?? "line-height", tracking: look.tracking ?? "letter-spacing" };
+}
 // The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values,
 // F1987-61.04): half-gap is half the gap setting, half the border width at the seam; gutter is the whole gap between two cards, twice the
 // half gap; and bw-back is the border width back, a negative margin by which a card stands over the line of the card before it. app.css
