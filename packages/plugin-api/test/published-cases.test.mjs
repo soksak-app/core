@@ -41,6 +41,13 @@ test("the published plugin-categories.json is the case file of docs/spec/cases w
   assert.ok(expected.equals(actual), "contract/plugin-categories.json differs from docs/spec/cases/plugin-categories.json");
 });
 
+// The published text length cases are copied from the core specification.
+test("the published text-lengths.json is the case file of docs/spec/cases with the same bytes", () => {
+  const expected = readFileSync(new URL("../../../docs/spec/cases/text-lengths.json", import.meta.url));
+  const actual = readFileSync(new URL("../contract/text-lengths.json", import.meta.url));
+  assert.ok(expected.equals(actual), "contract/text-lengths.json differs from docs/spec/cases/text-lengths.json");
+});
+
 // The page wire cases that script the tab host calls (title, directory, footer, error and notify) and the exposure port calls (status and
 // element registration, command registration, status watch and unwatch, command run, disposal) of a view.
 const PAGE_WIRE = [
