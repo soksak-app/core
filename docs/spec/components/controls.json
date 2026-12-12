@@ -2629,13 +2629,30 @@
           "default": "bw"
         },
         {
+          "name": "body",
+          "kind": "children"
+        },
+        {
           "name": "children",
           "kind": "children"
         }
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": [
+          {
+            "kind": "slot",
+            "key": "body",
+            "look": {
+              "grow": true
+            },
+            "children": "body"
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
       },
       "look": {
         "align": "center",
@@ -2650,7 +2667,38 @@
           "color": "rule",
           "skipFirst": true
         },
-        "width": "fill"
+        "width": "fill",
+        "breakpoints": [
+          {
+            "below": "bp-row-narrow",
+            "look": {
+              "gap": "u-6",
+              "minHeight": "u-0",
+              "padding": [
+                "u-2",
+                "u-6"
+              ]
+            }
+          },
+          {
+            "below": "bp-row-stack",
+            "look": {
+              "direction": "column",
+              "align": "start",
+              "gap": "u-4",
+              "padding": [
+                "u-4",
+                "u-6"
+              ],
+              "items": {
+                "body": {
+                  "fixed": true,
+                  "alignSelf": "stretch"
+                }
+              }
+            }
+          }
+        ]
       },
       "behaviors": [],
       "targets": {

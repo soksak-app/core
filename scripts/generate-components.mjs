@@ -17249,6 +17249,11 @@ function pluginDraw(component) {
   }
   // A range draws the page factory of its options, as a field does.
   if (component.parts.kind === "field" || component.parts.kind === "range") return pluginFieldDraw(component);
+  // A row of slots only draws no box of its own around a slot on the page, so the element holds every child in one slot, and the
+  // child that the caller sets in a keyed slot is named by its class (F1987-71.49).
+  if (component.parts.kind === "row" && (rowChildren(component) ?? []).length > 0 && rowChildren(component).every((child) => child.kind === "slot")) {
+    return [`    const root = ${factory}(doc);`, `    root.append(doc.createElement("slot"));`, "    return root;"];
+  }
   if (component.parts.kind === "row" && rowChildren(component) !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no row of nested parts yet`);
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot; its flags and its label are the options of the page factory, a row of a

@@ -968,12 +968,15 @@ button.set-chip__x:focus-visible {
 /* generated:end controlsChoiceBody */
 
 /* generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-:where(.set-choice) {
+:where(.set-choice, .set-choice__body) {
   --fill: 100%;
   --set-row-gap: 16px;
   --set-row-h: 36px;
   --set-row-pad-x: 14px;
   --set-row-pad-y: 10px;
+  --u-2: 4px;
+  --u-4: 8px;
+  --u-6: 12px;
 }
 
 .set-choice {
@@ -988,6 +991,32 @@ button.set-chip__x:focus-visible {
 
 .set-choice:first-child {
   border-top-style: none;
+}
+
+:has(> .set-choice) {
+  container-type: inline-size;
+}
+
+@container (width < 480px) {
+  .set-choice {
+    gap: var(--u-6);
+    padding: var(--u-2) var(--u-6);
+    min-height: 0;
+  }
+}
+
+@container (width < 320px) {
+  .set-choice {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--u-4);
+    padding: var(--u-4) var(--u-6);
+  }
+
+  .set-choice__body {
+    flex: 0 0 auto;
+    align-self: stretch;
+  }
 }
 /* generated:end controlsChoiceRow */
 

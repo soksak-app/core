@@ -575,13 +575,15 @@ export function controlsChoiceBodyApply(root) {
 // generated:end controlsChoiceBody
 // generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the div of one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice in the document doc and returns it. */
-export function controlsChoiceRowElement(doc) {
-  return controlsChoiceRowApply(doc.createElement("div"));
+export function controlsChoiceRowElement(doc, { body = [], children = [] } = {}) {
+  return controlsChoiceRowApply(doc.createElement("div"), { body, children });
 }
 
 /** Sets the class and the attributes of controlsChoiceRow on root, an element that the caller holds, and returns root. */
-export function controlsChoiceRowApply(root) {
+export function controlsChoiceRowApply(root, { body = [], children = [] } = {}) {
   root.className = "set-choice";
+  const doc = root.ownerDocument;
+  root.append(...body, ...children);
   return root;
 }
 // generated:end controlsChoiceRow

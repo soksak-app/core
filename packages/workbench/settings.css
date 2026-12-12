@@ -457,6 +457,9 @@ button.set-chip__x:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-choice{display:flex;align-items:center;gap:var(--set-row-gap);min-height:var(--set-row-h);padding:var(--set-row-pad-y) var(--set-row-pad-x);width:var(--fill);border-top:var(--bw) solid var(--rule)}
 .set-choice:first-child{border-top-style:none}
+:has(> .set-choice){container-type:inline-size}
+@container (width < 480px){.set-choice{gap:var(--u-6);padding:var(--u-2) var(--u-6);min-height:0}}
+@container (width < 320px){.set-choice{flex-direction:column;align-items:flex-start;gap:var(--u-4);padding:var(--u-4) var(--u-6)}.set-choice__body{flex:0 0 auto;align-self:stretch}}
 /* generated:end controlsChoiceRow */
 /* generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-folder-box{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto;flex-wrap:wrap;width:var(--fill)}

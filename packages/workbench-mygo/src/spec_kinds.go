@@ -211,7 +211,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsChoiceBody(c, children)
 	}
 	kinds["controlsChoiceRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.controlsChoiceRow(c, specLengthOr(n, "topLine", s.palette.BorderWidth), children)
+		s.controlsChoiceRow(c, specLengthOr(n, "topLine", s.palette.BorderWidth), func() {}, children)
 	}
 	kinds["controlsFolder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsFolder(c, specText(n, "label"), children)

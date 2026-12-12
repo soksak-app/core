@@ -87,7 +87,7 @@ export const generatedSpecKinds = () => ({
   "controlsKeyLine": (doc, n, children, ctx) => specParent(controlsKeyLineElement(doc), children),
   "controlsChoiceText": (doc, n, children, ctx) => controlsChoiceTextElement(doc, { text: specText(n, "text") }),
   "controlsChoiceBody": (doc, n, children, ctx) => specParent(controlsChoiceBodyElement(doc), children),
-  "controlsChoiceRow": (doc, n, children, ctx) => specParent(controlsChoiceRowElement(doc), children),
+  "controlsChoiceRow": (doc, n, children, ctx) => controlsChoiceRowElement(doc, { body: [], children: children }),
   "controlsFolder": (doc, n, children, ctx) => specParent(controlsFolderElement(doc, { label: specNow(n, "label") }), children),
   "controlsBadge": (doc, n, children, ctx) => controlsBadgeElement(doc, { name: specOwn(n), text: specText(n, "text"), icon: specNow(n, "icon"), tone: specNow(n, "tone"), tip: specNow(n, "tip"), chip: specFlag(n, "chip") }),
   "controlsAppliedMark": (doc, n, children, ctx) => controlsAppliedMarkElement(doc, { name: n.expose, item: n.item, label: specText(n, "label") }),
