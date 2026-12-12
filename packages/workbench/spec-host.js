@@ -45,6 +45,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
   layout().then((engine) => {
     solver = engine;
     for (const entry of surfaces.values()) place(entry);
+  // default: a rejection that is no Error is reported as it is.
   }, (error) => report(`the layout engine of spec surfaces: ${error?.message ?? error}`));
 
   /** Places the drawn nodes of entry at the rects of the engine, and places them again when the size of its root changes. */

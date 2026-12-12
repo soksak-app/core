@@ -460,6 +460,56 @@ fn pressing_a_status_layer_button_shows_and_hides_its_layer(app: &mut TestAppCon
     );
 }
 
+/// A hidden layer whose activity is attention, running or failed keeps a button of its own in the status bar, and a press of that
+/// button shows the layer; a press of the button of a shown layer hides it ([layers](../../../docs/spec/plugins.md#layers), Status bar).
+#[gpui_kit::test]
+fn pressing_the_button_of_a_hidden_busy_layer_shows_it(app: &mut TestAppContext) {
+    let (binder, shell, cx) = open_drawn(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1", "shown": false})).expect("the place");
+    let button = |binder: &Binder| {
+        binder
+            .tree()
+            .into_iter()
+            .find(|element| element.name == "core.statusbar.layer" && element.item == "a1")
+    };
+    assert!(button(&binder).is_none(), "the hidden idle layer keeps a button of its own");
+    // The background session of the tab reports that it needs the person.
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.activity_event("a1", "@scope/vt", &json!("attention"), cx)));
+    redraw(cx);
+    assert_eq!(layers(&shell, cx)[0]["activity"], "attention", "the layer takes the activity of its tab");
+    // The button draws its title, and the icon of its activity stands before it, an image named by the activity
+    // ([drawing](../../../docs/spec/activity.md#drawing)).
+    let tree = binder.tree();
+    let drawn = button(&binder).expect("the hidden layer of attention has a button of its own");
+    let mark = tree
+        .iter()
+        .find(|element| element.name == "core.activity.layer" && element.item == "a1")
+        .expect("the activity icon of the layer");
+    assert_eq!(mark.role, Some("img"), "the activity icon is an image");
+    let images = cx.update(|window, cx| {
+        gpui_kit::base::test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        gpui_kit::base::test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::Image))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect::<Vec<_>>()
+    });
+    assert!(images.contains(&Some("응답 대기".to_string())), "no image named 응답 대기 in {images:?}");
+    let (mark_bounds, button_bounds) = (mark.bounds.expect("drawn"), drawn.bounds.expect("drawn"));
+    assert!(mark_bounds.right() <= button_bounds.origin.x, "the activity icon stands before the button");
+    // The view of the layer reported no title, so the button is named by its plugin.
+    assert_eq!(drawn.facts.text.as_deref(), Some("board"), "the layer button draws its plugin while it has no title");
+    for shown in [true, false] {
+        let press = button(&binder).expect("the hidden layer of attention has a button of its own").press.expect("a press handler");
+        cx.update(|window, cx| press(window, cx));
+        redraw(cx);
+        assert_eq!(layers(&shell, cx)[0]["shown"], shown, "the press flips the layer to shown {shown}");
+    }
+    assert!(button(&binder).is_some(), "the hidden layer of attention lost its button");
+}
+
 #[gpui_kit::test]
 fn a_move_takes_the_tab_of_a_layer_into_a_card_and_a_repeat_changes_nothing(
     app: &mut TestAppContext,
@@ -894,6 +944,56 @@ fn the_waiting_button_of_a_room_lists_its_idle_layers_and_a_pick_shows_one(app: 
     assert_eq!(
         answer(&shell, cx, "core.layers.waiting", json!({"room": null})),
         Err("room null holds no idle layer of window main".to_string())
+    );
+}
+
+/// A fold button runs `core.layers.folded {kind}`, which opens under it the menu of the layers that it folds; a pick shows a hidden
+/// layer, a second press closes the menu, and a kind that the bar does not draw is refused
+/// ([layers](../../../docs/spec/plugins.md#layers), Status bar overflow drawing).
+#[gpui_kit::test]
+fn the_fold_button_lists_its_layers_and_a_pick_shows_one(app: &mut TestAppContext) {
+    let (binder, shell, cx) = open_drawn(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1", "shown": false})).expect("the place");
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.activity_event("a1", "@scope/vt", &json!("running"), cx)));
+    redraw(cx);
+    // A window too narrow for the icon of the layer folds it into the lump: with one layer the icon form is narrower than the running
+    // fold, so the steps go from the icon to the lump. At the right of the theme item and the padding of the bar, the other items of
+    // the bar leave no room, and the lump is drawn whatever its width.
+    let tree = binder.tree();
+    let x = |element: &soksak_workbench_gpuikit::binder::Element| element.bounds.map(|bounds| (f32::from(bounds.origin.x), f32::from(bounds.size.width)));
+    let (theme, width) = tree.iter().find(|element| element.name == "core.statusbar.theme").and_then(x).expect("the theme item");
+    let narrow = theme + width + f32::from(soksak_workbench_gpuikit::declarations::declarations().length("statusbar-pad"));
+    cx.simulate_resize(size(px(narrow), px(800.)));
+    redraw(cx);
+    let lump = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.statusbar.fold" && element.item == "lump")
+        .unwrap_or_else(|| {
+            let names: Vec<_> = binder.tree().iter().filter(|element| element.name.starts_with("core.statusbar")).map(|element| (element.name.to_string(), x(element))).collect();
+            panic!("the bar of {narrow} draws no lump: {names:?}")
+        });
+    assert_eq!(lump.facts.text.as_deref(), Some("확인 0 · 진행 +1"), "the label of the lump");
+    let press = lump.press.clone().expect("the lump has a press");
+    cx.update(|window, cx| press(window, cx));
+    redraw(cx);
+    let changed: Changed = Rc::new(|_, _| {});
+    let picker = cx
+        .update(|_, cx| shell.update(cx, |shell, _| shell.status("status.get", &json!({"name": "core.picker"}), &changed)))
+        .expect("the status core.picker");
+    assert_eq!(picker["open"], true, "the press opens the menu: {picker}");
+    assert_eq!(picker["title"], "확인 0 · 진행 +1");
+    assert_eq!(picker["items"].as_array().map(Vec::len), Some(1), "one item: {picker}");
+    assert_eq!(picker["items"][0]["key"], "a1");
+    assert!(
+        binder.tree().iter().any(|element| element.name == "core.statusbar.fold-item" && element.item == "a1"),
+        "the item of the menu has the element core.statusbar.fold-item"
+    );
+    answer(&shell, cx, "core.picker.pick", json!({"index": 0})).expect("the pick");
+    assert_eq!(layers(&shell, cx)[0]["shown"], true, "the pick shows the layer");
+    assert_eq!(
+        answer(&shell, cx, "core.layers.folded", json!({"kind": "fold"})),
+        Err("the status bar draws no fold button of window main".to_string())
     );
 }
 

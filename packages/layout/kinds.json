@@ -4517,7 +4517,20 @@
      "u-0"
     ]
    },
-   "modifiers": []
+   "modifiers": [
+    {
+     "prop": "form",
+     "value": "icon",
+     "look": {
+      "padding": [
+       "u-0",
+       "u-0",
+       "u-0",
+       "u-0"
+      ]
+     }
+    }
+   ]
   },
   "statusWaiting": {
    "holder": false,
@@ -4526,6 +4539,38 @@
     "cross": "stretch"
    },
    "modifiers": []
+  },
+  "statusFold": {
+   "holder": false,
+   "look": {
+    "axis": "row",
+    "cross": "stretch",
+    "padding": [
+     "u-0",
+     "u-4",
+     "u-0",
+     "u-4"
+    ],
+    "border": [
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "modifiers": [
+    {
+     "prop": "attention",
+     "look": {
+      "border": [
+       true,
+       true,
+       true,
+       true
+      ]
+     }
+    }
+   ]
   },
   "statusSpacer": {
    "holder": false,

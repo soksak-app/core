@@ -1,0 +1,108 @@
+{
+  "description": "The drawing of the overflow of the layer buttons of the status bar (docs/spec/plugins.md#layers, Status bar overflow drawing). A case gives layers, the entries of core.layers as {tab, title, activity}, each hidden with an activity so that each keeps a button of its own. Each workbench measures the buttons in its own fonts, as the bar measures them, and draws the bar for a room, the width that the bar leaves for its layer buttons. The drawn items are the elements of the bar in their order: {name: core.statusbar.layer, key, form} of the form title, short or icon, read from what the element draws; {name: core.statusbar.fold, key: fold, count}; and {name: core.statusbar.lump, key: lump, attention, count}, drawn with its outline in warn. A case with room and returns draws at that room and returns the drawn items, which hold at it in the fonts of every workbench. A case with bands draws at the least room of each band of the steps, the rooms between the measured widths at which overflowLayers gives one result, from the widest down to 0, and holds at each that the drawn items are the items that overflowLayers gives for the measured widths, that the drawn widths of the items with the bar gap between them are at most the room where the workbench lays the bar out, and that the bands give every form title, short and icon, the running fold and the lump.",
+  "cases": [
+    {
+      "name": "a wide room shows every full title in the order of priority",
+      "room": 2000,
+      "layers": [
+        {
+          "tab": "d",
+          "title": "battle-contract.md",
+          "activity": "failed"
+        },
+        {
+          "tab": "a",
+          "title": "manager-spec",
+          "activity": "attention"
+        },
+        {
+          "tab": "b",
+          "title": "manager-design",
+          "activity": "running"
+        }
+      ],
+      "returns": [
+        {
+          "name": "core.statusbar.layer",
+          "key": "a",
+          "form": "title"
+        },
+        {
+          "name": "core.statusbar.layer",
+          "key": "b",
+          "form": "title"
+        },
+        {
+          "name": "core.statusbar.layer",
+          "key": "d",
+          "form": "title"
+        }
+      ]
+    },
+    {
+      "name": "a room of a few points folds every button into the lump",
+      "room": 10,
+      "layers": [
+        {
+          "tab": "a",
+          "title": "manager-spec-of-the-room",
+          "activity": "attention"
+        },
+        {
+          "tab": "b",
+          "title": "manager-design-and-review",
+          "activity": "running"
+        },
+        {
+          "tab": "c",
+          "title": "manager-develop-and-test",
+          "activity": "running"
+        }
+      ],
+      "returns": [
+        {
+          "name": "core.statusbar.lump",
+          "key": "lump",
+          "attention": 1,
+          "count": 3
+        }
+      ]
+    },
+    {
+      "name": "each band of the steps draws the items of overflowLayers within its room",
+      "bands": true,
+      "layers": [
+        {
+          "tab": "a",
+          "title": "manager-spec-of-the-room",
+          "activity": "attention"
+        },
+        {
+          "tab": "b",
+          "title": "manager-design-and-review",
+          "activity": "running"
+        },
+        {
+          "tab": "c",
+          "title": "manager-develop-and-test",
+          "activity": "running"
+        },
+        {
+          "tab": "d",
+          "title": "battle-contract-final.md",
+          "activity": "failed"
+        },
+        {
+          "tab": "e",
+          "title": "e2e-tester-localhost",
+          "activity": "running"
+        },
+        {
+          "tab": "f",
+          "title": "super-advisor-of-the-room",
+          "activity": "running"
+        }
+      ]
+    }
+  ]
+}

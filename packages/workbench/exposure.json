@@ -6281,6 +6281,25 @@
         }
       },
       {
+        "name": "core.layers.folded",
+        "description": "Opens under the fold button of the status bar the menu of the layer buttons that the bar folded into it, kind fold for the running fold and lump for the attention and running lump, and closes it when it is open; a pick of an item shows or hides its layer as its button does. A kind that the bar does not draw is refused.",
+        "inert": true,
+        "params": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": ["fold", "lump"]
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.layers.waiting",
         "description": "Opens under the button 대기 N of the status bar the menu of the idle layers of the room room of the shown space, the home card of the layers or null for the layers without a home, and closes it when it is open; a pick of an item runs core.layer.show of its layer. A room that holds no idle layer is refused.",
         "inert": true,
@@ -7441,6 +7460,16 @@
       {
         "name": "core.statusbar.layer",
         "description": "The button of one layer in the status bar of the main window, one for each layer tab, named by the name of its activity and its title; it runs core.layer.show while the layer is hidden and core.layer.hide while it is shown.",
+        "many": true
+      },
+      {
+        "name": "core.statusbar.fold",
+        "description": "The fold button of the status bar of the main window, keyed by its kind: fold, the running fold of the layer buttons that need no person, or lump, the attention and running lump of every layer button, drawn with an outline in warn; it runs core.layers.folded with its kind.",
+        "many": true
+      },
+      {
+        "name": "core.statusbar.fold-item",
+        "description": "An item of the menu of a fold button, keyed by the tab of its layer; its pick runs core.layer.hide while the layer is shown and core.layer.show while it is hidden.",
         "many": true
       },
       {

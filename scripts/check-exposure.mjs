@@ -135,7 +135,8 @@ export function auditDuplicateKeys(files) {
 // The registrations and the bindings of the Go sources of a workbench, with the kind of each quoted name.
 const WORKBENCH_NAME_USES = [
   { pattern: /\.Status\(\s*"([^"]+)"/g, kinds: [["status", "status"]] },
-  { pattern: /\.Command\(\s*"([^"]+)"/g, kinds: [["commands", "command"]] },
+  // exec.Command runs a process of the system, which names a program and no command of the workbench.
+  { pattern: /(?<!\bexec)\.Command\(\s*"([^"]+)"/g, kinds: [["commands", "command"]] },
   { pattern: /\.(?:Press|Control)\(\s*\w+,\s*"([^"]+)",\s*"([^"]+)"/g, kinds: [["element", "element name"], ["commands", "command"]] },
 ];
 

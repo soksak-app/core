@@ -195,12 +195,14 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* generated:end statusDot */
 
 /* generated:begin statusLayerIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
-button.statusbar__layer{display:flex;align-items:center;gap:var(--u-2);font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 0;border:0;background:none;border-radius:var(--r-2);height:var(--button-sm-h);box-sizing:border-box;color:var(--muted);cursor:pointer}
+button.statusbar__layer{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-2);font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 0;border:0;background:none;border-radius:var(--r-2);height:var(--button-sm-h);box-sizing:border-box;color:var(--muted);cursor:pointer}
 button.statusbar__layer > svg{width:var(--statusbar-text);height:var(--statusbar-text);flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .statusbar__layer__label{font-family:var(--font);font-size:var(--statusbar-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.statusbar__layer[data-form="short"] .statusbar__layer__label{max-width:var(--w-layer-short)}
 button.statusbar__layer[data-activity="attention"]{color:var(--focus)}
 button.statusbar__layer[data-activity="running"]{color:var(--rail)}
 button.statusbar__layer[data-activity="failed"]{color:var(--fail)}
+button.statusbar__layer[data-form="icon"]{padding:0}
 button.statusbar__layer[aria-pressed="true"]{background:var(--bg4)}
 button.statusbar__layer:hover{background:var(--bg4)}
 button.statusbar__layer:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -212,6 +214,14 @@ button.statusbar__waiting[hidden]{display:none}
 button.statusbar__waiting:hover{color:var(--fg);text-decoration:underline}
 button.statusbar__waiting:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end statusWaiting */
+
+/* generated:begin statusFold by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+button.statusbar__fold{display:flex;align-items:center;flex:0 0 auto;font-family:var(--font);font-size:var(--size);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);padding:0 var(--u-4);border:var(--bw) solid var(--rule);background:var(--bg2);border-radius:var(--r-2);height:var(--button-sm-h);box-sizing:border-box;color:var(--fg2);cursor:pointer}
+.statusbar__fold__label{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
+button.statusbar__fold.statusbar__fold--attention{border-color:var(--warn)}
+button.statusbar__fold:hover{color:var(--fg)}
+button.statusbar__fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end statusFold */
 
 /* generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}

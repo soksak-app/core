@@ -422,9 +422,11 @@ test("a press on a shown layer below another shown layer gives it the next raise
 test("core.layers.waiting lists the idle layers of a room and a pick shows the layer", { timeout: 5000 }, async () => {
   // The page draws the work status bar with the folded layers on each render, as index.html does, since JSDOM runs no module script.
   const { createWorkStatusBar } = await import("../components-bars.js");
-  const { statusLayers } = await import("../layer-status.js");
+  const { drawnLayers } = await import("../layer-status.js");
+  // A room wide enough for every full title folds no layer button, which JSDOM cannot lay out (layer-overflow-drawn.test.mjs).
+  const wide = { layer: () => 0, fold: () => 0, gap: 0 };
   const bar = createWorkStatusBar(document.getElementById("statusBar"), { values: () => ({ project: "", cards: 0, theme: "t", mode: "m",
-    settingsKey: "", ...statusLayers(plane.layersState().map((layer) => ({ ...layer, icon: "" }))) }), bind: (element, command, params) => {
+    settingsKey: "", ...drawnLayers(plane.layersState().map((layer) => ({ ...layer, icon: "" })), wide, 0) }), bind: (element, command, params) => {
     element.addEventListener("click", () => run(command, params));
   } });
   plane.onRender(() => bar.draw(true));
@@ -443,4 +445,88 @@ test("core.layers.waiting lists the idle layers of a room and a pick shows the l
   assert.equal(plane.pickerState().open, false);
   await refuses(run("core.layers.waiting", { room: "main" }), `room main holds no idle layer of window ${WINDOW}`);
   await refuses(run("core.layers.waiting", { room: null }), `room null holds no idle layer of window ${WINDOW}`);
+});
+
+/** Draws the work status bar of the page with the drawn layers of measure at room on each render, as index.html does, and returns it. */
+async function drawnBar(measure, room) {
+  const { createWorkStatusBar } = await import("../components-bars.js");
+  const { drawnLayers } = await import("../layer-status.js");
+  // Each bar draws into a root of its own, so the elements of the bar of an earlier case do not stand in the document.
+  for (const each of document.querySelectorAll("#statusBar")) each.replaceChildren();
+  const root = document.getElementById("statusBar");
+  const bar = createWorkStatusBar(root, { values: () => {
+    const drawn = drawnLayers(plane.layersState().map((layer) => ({ ...layer, icon: "" })), measure, room);
+    plane.setStatusFolds(drawn.folds);
+    return { project: "", cards: 0, theme: "t", mode: "m", settingsKey: "", ...drawn };
+  }, bind: (element, command, params) => element.addEventListener("click", () => run(command, params)) });
+  plane.onRender(() => bar.draw(true));
+  return { bar, root };
+}
+
+// A hidden layer whose activity is attention, running or failed keeps a button of its own, and a press of that button shows the layer; a
+// press of the button of a shown layer hides it (docs/spec/plugins.md#layers, Status bar).
+test("pressing the button of a hidden busy layer shows it", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  const { bar, root } = await drawnBar({ layer: () => 0, fold: () => 0, gap: 0 }, 0);
+  let tabs = {};
+  plane.setActivityReader(() => ({ tabs, groups: {} }));
+  try {
+    await run("core.layer.place", { tab: ids.layered, shown: false });
+    bar.draw(true);
+    const button = () => root.querySelector(`[data-expose="core.statusbar.layer"][data-key="${ids.layered}"]`);
+    assert.equal(button(), null, "the hidden idle layer keeps a button of its own");
+    tabs = { [ids.layered]: "attention" };
+    plane.settle();
+    bar.draw(true);
+    assert.equal((await layers())[0].activity, "attention");
+    for (const shown of [true, false]) {
+      assert.ok(button(), "the hidden layer of attention has no button of its own");
+      button().click();
+      await Promise.resolve();
+      assert.equal((await layers())[0].shown, shown, `the press flips the layer to shown ${shown}`);
+      bar.draw(true);
+    }
+    assert.ok(button(), "the hidden layer of attention lost its button");
+  } finally {
+    plane.setActivityReader(() => ({ tabs: {}, groups: {} }));
+  }
+});
+
+// A fold button runs core.layers.folded with its kind, which opens under it the menu of the layers that it folds in the order of the
+// steps; a pick shows a hidden layer, a second press closes the menu, and a kind that the bar does not draw is refused
+// (docs/spec/plugins.md#layers, Status bar overflow drawing).
+test("core.layers.folded lists the layers of a fold button and a pick shows one", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  // Each button is 100 wide and the running fold 10, so a room of 50 folds the running layer into the running fold by the steps.
+  const { bar, root } = await drawnBar({ layer: () => 100, fold: () => 10, gap: 0 }, 50);
+  plane.setActivityReader(() => ({ tabs: { [ids.layered]: "running" }, groups: {} }));
+  try {
+    await run("core.layer.place", { tab: ids.layered, shown: false });
+    plane.settle();
+    bar.draw(true);
+    const fold = root.querySelector('[data-expose="core.statusbar.fold"][data-key="fold"]');
+    assert.ok(fold, "the bar draws no running fold");
+    assert.equal(fold.textContent, "진행 +1");
+    assert.equal(fold.classList.contains("statusbar__fold--attention"), false, "the running fold has a warn outline");
+    assert.equal(await run("core.layers.folded", { kind: "fold" }), null);
+    const menu = plane.pickerState();
+    assert.equal(menu.open, true);
+    assert.equal(menu.title, "진행 +1");
+    assert.deepEqual(menu.items.map((item) => [item.key, item.name]), [[ids.layered, LAYERED]]);
+    assert.ok(document.querySelector(`[data-expose="core.statusbar.fold-item"][data-key="${ids.layered}"]`), "the item has its element name");
+    await run("core.picker.pick", { index: 0 });
+    assert.equal((await layers())[0].shown, true, "the pick shows the layer");
+    bar.draw(true);
+    assert.equal(await run("core.layers.folded", { kind: "fold" }), null);
+    assert.equal(plane.pickerState().open, true);
+    assert.equal(await run("core.layers.folded", { kind: "fold" }), null);
+    assert.equal(plane.pickerState().open, false, "a second press closes the menu");
+    // A pick of the shown layer hides it, as its button does.
+    assert.equal(await run("core.layers.folded", { kind: "fold" }), null);
+    await run("core.picker.pick", { index: 0 });
+    assert.equal((await layers())[0].shown, false, "the pick hides the shown layer");
+    await refuses(run("core.layers.folded", { kind: "lump" }), `the status bar draws no lump button of window ${WINDOW}`);
+  } finally {
+    plane.setActivityReader(() => ({ tabs: {}, groups: {} }));
+  }
 });

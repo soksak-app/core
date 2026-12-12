@@ -103,6 +103,15 @@ test("the layout modules write the geometry of the stored tree and their layout 
   assert.deepEqual(auditWebModule("packages/workbench/plane.js", text), []);
 });
 
+test("the engine placement of spec nodes writes their rect, a look there is a finding, and no other module writes that geometry", () => {
+  const place = ["export function specPlace(el, rect) {", "  el.style.position = \"absolute\"; el.style.left = `${rect.x}px`; el.style.top = `${rect.y}px`;",
+    "  el.style.width = `${rect.w}px`; el.style.height = `${rect.h}px`;", "  el.style.background = \"red\";", "}"].join("\n");
+  assert.deepEqual(auditWebModule("packages/workbench/spec-place.js", place).map(({ line, what }) => [line, what]), [
+    [4, "writes the style background in specPlace outside its allowance and outside a component of the component set"],
+  ]);
+  assert.deepEqual(auditWebModule("packages/workbench/spec-surface.js", place).map(({ line }) => line), [2, 2, 2, 3, 3, 4]);
+});
+
 test("a look written by a layout module is a finding, and a theme module may write a token it copies from the declarations", () => {
   const plane = ["export function mark(el) {", "  el.style.backgroundColor = \"red\";", "  el.style.setProperty(\"--text-zoom\", \"1\");", "}"].join("\n");
   assert.deepEqual(auditWebModule("packages/workbench/plane.js", plane).map(({ line, what }) => [line, what]), [
