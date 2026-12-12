@@ -132,7 +132,6 @@ const METHOD = {
   accountRunCancel: "AccountRunCancel",
   accountHomes: "AccountHomes",
   accountHomeCreate: "AccountHomeCreate",
-  accountHomeRemove: "AccountHomeRemove",
   dataFileAppend: "DataFileAppend",
   dataFileRead: "DataFileRead",
   dataFileRemove: "DataFileRemove",

@@ -116,11 +116,22 @@ func (s *Shell) genericElapsedText(c *ui.Context, name, label string, accented b
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericRow draws a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop
-// wrap: a row of no element name, and children draws its items.
-func (s *Shell) genericRow(c *ui.Context, children func(), wrap bool) {
+// wrap; its band head, lines or foot pads it as a band of a view and draws the rule below the head and above the foot: a row of no element
+// name, and children draws its items.
+func (s *Shell) genericRow(c *ui.Context, children func(), wrap bool, band string) {
+	band = s.choiceOr("genericRow", "band", band, "none", "none", "head", "lines", "foot")
 	row := ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-3"))
 	if wrap {
 		row.Wrap()
+	}
+	if band == "head" {
+		row.BorderColor(s.palette.Rule).BorderWidth(0, 0, s.palette.BorderWidth, 0).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6"))
+	}
+	if band == "lines" {
+		row.Background(s.palette.Bg1).Padding(s.step("u-6"), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), s.step("u-6"), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")))
+	}
+	if band == "foot" {
+		row.BorderColor(s.palette.Rule).BorderWidth(s.palette.BorderWidth, 0, 0, 0).Padding(s.step("u-4"), s.metrics.setInputPad, s.step("u-4"), s.metrics.setInputPad)
 	}
 	row.Children(children)
 }
@@ -130,10 +141,12 @@ func (s *Shell) genericRow(c *ui.Context, children func(), wrap bool) {
 // generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericColumn draws a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and
-// filling the remaining height by its props: a row of no element name, and children draws its items.
-func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, scroll string) {
+// filling the remaining height by its props; its band head, lines or foot pads it as a band of a view and draws the rule below the head and
+// above the foot: a row of no element name, and children draws its items.
+func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, scroll, band string) {
 	align = s.choiceOr("genericColumn", "align", align, "stretch", "stretch", "start", "center", "end")
 	scroll = s.choiceOr("genericColumn", "scroll", scroll, "none", "none", "y")
+	band = s.choiceOr("genericColumn", "band", band, "none", "none", "head", "lines", "foot")
 	row := ui.Column(c).Gap(s.step("u-3"))
 	if scroll == "y" {
 		row = ui.Scroll(c).Column().Gap(s.step("u-3"))
@@ -149,6 +162,15 @@ func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, 
 	}
 	if fill {
 		row.Grow(1).Shrink(1).MinWidth(0).MinHeight(0)
+	}
+	if band == "head" {
+		row.BorderColor(s.palette.Rule).BorderWidth(0, 0, s.palette.BorderWidth, 0).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6"))
+	}
+	if band == "lines" {
+		row.Background(s.palette.Bg1).Padding(s.step("u-6"), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), s.step("u-6"), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")))
+	}
+	if band == "foot" {
+		row.BorderColor(s.palette.Rule).BorderWidth(s.palette.BorderWidth, 0, 0, 0).Padding(s.step("u-4"), s.metrics.setInputPad, s.step("u-4"), s.metrics.setInputPad)
 	}
 	row.Children(children)
 }
@@ -377,7 +399,7 @@ func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint 
 	if disabled {
 		opacity = s.step("alpha-4")
 	}
-	field.Padding(0, s.metrics.setInputPad, 0, s.metrics.setInputPad).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.metrics.setR).Opacity(opacity).Placeholder(hint).Disabled(disabled).DimDisabled(false)
+	field.Padding(0, s.metrics.setInputPad, 0, s.metrics.setInputPad).FillWidth().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.metrics.setR).Opacity(opacity).Placeholder(hint).Disabled(disabled).DimDisabled(false)
 	if rows >= 1 && *draft == "" && hint != "" {
 		s.fitHint(c, field, hint, s.options.Declared.ChromeValue("ui-font"), s.metrics.setText, rows, max(rows, maxRows), s.metrics.setInputPad+s.metrics.setInputPad+2*s.palette.BorderWidth)
 	}

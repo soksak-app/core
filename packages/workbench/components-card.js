@@ -836,7 +836,7 @@ export function cardLineHoldApply(root) {
 // generated:end cardLineHold
 
 // generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
-/** Creates the div of the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws in the document doc and returns it. */
+/** Creates the div of the root of a spec surface of a plugin in its slot, which fills the slot and holds the tree that the renderer draws, so a Column of fill in it takes the height left by its siblings in the document doc and returns it. */
 export function cardSpecSurfaceElement(doc) {
   return cardSpecSurfaceApply(doc.createElement("div"));
 }

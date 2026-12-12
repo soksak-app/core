@@ -4,7 +4,7 @@
 //! `projectsError` and `settingsError` when the host refused `projects.json` or `settings.json`, and `pluginDataError` in place of
 //! `pluginData` when it refused `plugin-data.json` ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{
     project_data::{Write, same},
@@ -75,7 +75,20 @@ impl Model {
                 }
             }
         }
+        let mut plugin_data = plugin_data;
         for write in &self.data_held {
+            // A held write of a plugin key stays in the plugin keys, as one of a project key stays in its record.
+            if write.project.is_empty() {
+                if let Ok(data) = plugin_data.as_mut()
+                    && let Some(own) = data
+                        .entry(write.plugin.clone())
+                        .or_insert_with(|| Value::Object(Default::default()))
+                        .as_object_mut()
+                {
+                    own.insert(write.key.clone(), write.entry.clone());
+                }
+                continue;
+            }
             if let Some(project) = projects
                 .iter_mut()
                 .find(|project| project.id == write.project)
@@ -91,6 +104,15 @@ impl Model {
                         .map(|(plugin, key)| (project.id.clone(), plugin, key)),
                 );
             }
+        }
+        // A plugin key that another window stored changes for the views of every project, which follow it as a key of no project.
+        if let (Ok(old), Ok(new)) = (&self.plugin_data, &plugin_data) {
+            let (old, new) = (json!({"plugins": old}), json!({"plugins": new}));
+            self.data_stored.extend(
+                changed_keys(&old, &new)
+                    .into_iter()
+                    .map(|(plugin, key)| (String::new(), plugin, key)),
+            );
         }
         let stored = |id: &String| projects.iter().any(|project| &project.id == id);
         let held = self.open.len();

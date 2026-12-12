@@ -1,5 +1,5 @@
 import { createSurfaceContext, releaseSurfaceReady } from "@soksak/plugin-api";
-import { native, nativeModal, onSurfacePrepared, surfaces as hostSurfaces, surfaceContextRuntime, sendViewSidecar } from "./host.js";
+import { dataFileCall, native, nativeModal, onSurfacePrepared, surfaces as hostSurfaces, surfaceContextRuntime, sendViewSidecar } from "./host.js";
 import { closeDialog, openDialog } from "./dialogs.js";
 import { surfaceErrorText } from "./surface-status.js";
 import { markViewSurface, registry } from "./exposure.js";
@@ -569,6 +569,9 @@ function specHost() {
  */
 async function mountSpecSurface(slot, surface, onState, registered) {
   const id = surface.surfaceId;
+  // A spec tab that is mounted again while its dispose runs mounts a new surface after that dispose ends, as a view does.
+  const leaving = mounted.get(id)?.disposing;
+  if (leaving) await leaving;
   const held = mounted.get(id);
   if (held && !held.disposed) {
     if (held.host.parentNode !== slot) slot.append(held.host);
@@ -576,27 +579,77 @@ async function mountSpecSurface(slot, surface, onState, registered) {
     registered();
     return null;
   }
-  if (typeof surface.spec !== "function") throw new Error(`ui ${id}: plugin ${surface.pluginId} declares no ui`);
-  const { address, maxBytes } = surface.spec(surface.composition.ui);
-  const response = await fetch(address);
-  if (!response.ok) throw new Error(`ui ${id}: spec ${address} of ${surface.pluginId}: ${response.status}`);
-  const spec = await response.json();
+  // The status of the mount {phase, error}, as a view mount reports it: loading while its spec loads, ready once the spec host mounted
+  // its tree, and error with the reason when the spec does not load or the renderer refuses it (docs/spec/plugin-ui.md#surface-spec).
+  const status = specMountStatus();
+  let entry = null;
+  // Each state goes to the drawing that holds the surface now: a drawing that mounts it again takes it over (followSurfaceState).
+  status.subscribe((value) => {
+    if (entry === null) onState(value);
+    else {
+      entry.lastState = value;
+      entry.stateListener(value);
+    }
+  });
+  // The drawing first receives the loading state, as a view mount reports the state that its context starts with.
+  onState(status.read());
+  let spec;
+  let maxBytes;
+  try {
+    if (typeof surface.spec !== "function") throw new Error(`ui ${id}: plugin ${surface.pluginId} declares no ui`);
+    let address;
+    ({ address, maxBytes } = surface.spec(surface.composition.ui));
+    const response = await fetch(address);
+    if (!response.ok) throw new Error(`ui ${id}: spec ${address} of ${surface.pluginId}: ${response.status}`);
+    spec = await response.json();
+  } catch (error) {
+    status.report("error", error);
+    throw error;
+  }
   const project = active();
   // default: a surface opened without params or section starts with null.
   const start = { params: surface.params ?? null, origin: viewStartOrigin(surface), project: project === null ? null : { id: project.id, root: project.root },
     // default: a surface opened without a section starts with null.
     section: surface.section ?? null, dialog: null };
-  const host = specHost().mount(slot, { surfaceId: id, pluginId: surface.pluginId, ui: surface.composition.ui, spec, start, maxBytes });
-  const entry = { surfaceId: id, pluginId: surface.pluginId, descriptor: surface, surface, slot, host, disposed: false, disposing: null,
+  let host;
+  try {
+    host = specHost().mount(slot, { surfaceId: id, pluginId: surface.pluginId, ui: surface.composition.ui, spec, start, maxBytes });
+  } catch (error) {
+    status.report("error", error);
+    throw error;
+  }
+  entry = { surfaceId: id, pluginId: surface.pluginId, descriptor: surface, surface, slot, host, disposed: false, disposing: null,
     lifetime: { released: false, suspended: false, held: [] }, compositionDeclared: true, resolveCompositionDisposed: () => {},
-    exposure: null, context: { exposure: { dispose: async () => {} } }, state: () => specHost().unmount(id), closing: new AbortController(),
+    exposure: null, context: { exposure: { dispose: async () => {} }, status }, state: () => specHost().unmount(id), closing: new AbortController(),
     // default: a surface mounted without a pending registration has none, null.
-    mountRegistration: mounting.get(id) ?? null, ready: Promise.resolve(null), lastState: { phase: "ready" }, stateListener: onState };
+    mountRegistration: mounting.get(id) ?? null, ready: Promise.resolve(null), lastState: status.read(), stateListener: onState };
+  // core.surfaces reads each change of the status.
+  status.subscribe(mountedChanged);
   mounted.set(id, entry);
   mountedChanged();
-  followSurfaceState(entry, onState);
+  status.report("ready");
   registered();
   return null;
+}
+
+/** The status {phase, error} of a spec mount, with read, subscribe and report as the status of a surface context (plugin-api surface.js). */
+function specMountStatus() {
+  const listeners = new Set();
+  let state = { phase: "loading", error: null };
+  return {
+    read: () => ({ ...state }),
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    report(phase, error = null) {
+      if (!["loading", "ready", "error"].includes(phase)) throw new Error(`invalid surface phase: ${phase}`);
+      if (phase === "error" && (error === null || error === undefined)) throw new Error("a surface error state carries no error");
+      if (state.phase === phase && state.error === error) return;
+      state = { phase, error };
+      for (const listener of [...listeners]) listener({ ...state });
+    },
+  };
 }
 
 let tabParamsReplacer = () => { throw new Error("the params of a tab are replaced by the plane, which registered no replacement"); };
@@ -612,7 +665,9 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
   // The data files of the plugin of the view: dataFileAppend, dataFileRead and dataFileRemove go to the host with the surface of the view
   // (data-files.js, docs/spec/native-surfaces.md#data-files). A surface that keeps an entry in the tab state store keeps tab files too: a tab,
   // a modal or a section whose declaration holds unload, and a tab overlay that declares state; a dialog and a service keep neither.
-  const filesOf = (id, keeps) => createDataFiles(id, (name, payload) => scoped.native.call(name, payload), keeps,
+  // The files of the view itself go through its scoped call; the tab files of a spec surface that its service names go with the surface of
+  // that spec surface, which the scoped call would replace with the service.
+  const filesOf = (id, keeps) => createDataFiles(id, (name, payload) => (id === surface.surfaceId ? scoped.native.call(name, payload) : dataFileCall(name, payload)), keeps,
     // default: a page whose tab files are not open has no move of a folder to wait for.
     () => tabFilesStore()?.ready(id) ?? Promise.resolve());
   // A service names the tab files of a spec surface of its plugin, which keeps them while its tab state lives
@@ -1465,12 +1520,16 @@ export async function disposeSurface(surfaceId, { mode, released = false } = {})
   // The host closes the document regions of a released surface, so a session write that starts during the disposal does
   // not ask them for their state.
   documentRegions.released(surfaceId);
+  // A spec surface leaves the spec host in the turn of its dispose, so its service hears ui.unmounted before the ui.mounted of a mount
+  // that follows, and the end of this dispose cannot remove the tree of that mount (docs/spec/plugin-ui.md#messages).
+  const spec = entry.descriptor?.composition?.kind === "spec";
+  if (spec) entry.state();
   entry.disposing = Promise.resolve().then(async () => {
     // It does not wait for approval here. A removed tab must not keep a layout commit alive only because
     // the view was never permitted to mount.
     if (entry.exposure) entry.exposure.dispose();
     await entry.context.exposure.dispose();
-    entry.state();
+    if (!spec) entry.state();
     entry.host.removeAttribute("data-surface-suspended");
     entry.host.remove();
     if (mode === "unload") unloadTab(surfaceId);

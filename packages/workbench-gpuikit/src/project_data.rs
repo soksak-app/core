@@ -15,6 +15,9 @@ pub struct DataKey {
     pub schema: Map<String, Value>,
     pub default: Value,
     pub format: u64,
+    /// plugin is whether the key has `"scope": "plugin"`: it belongs to the plugin, in `plugin-data.json`, and not to a project
+    /// ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+    pub plugin: bool,
 }
 
 /// declared reads the declaration `data` of manifest, the keys of the project data of the plugin. The validator of
@@ -55,10 +58,18 @@ fn data_key(id: &str, key: &str, declaration: &Value) -> Result<DataKey, String>
             .filter(|format| *format > 0)
             .ok_or_else(|| refuse("format must be a positive integer"))?,
     };
+    let plugin = match declaration.get("scope") {
+        // default: a key without `scope` is a key of the project data.
+        None => false,
+        Some(scope) if scope == "project" => false,
+        Some(scope) if scope == "plugin" => true,
+        Some(_) => return Err(format!("data {key} scope must be project or plugin")),
+    };
     Ok(DataKey {
         schema: schema.clone(),
         default: default.clone(),
         format,
+        plugin,
     })
 }
 
@@ -211,17 +222,23 @@ impl Model {
         key: &str,
     ) -> Result<Value, String> {
         let declared = self.data_key(command, plugin, key)?;
-        let record = &self
-            .project(project)
-            .ok_or_else(|| format!("unknown project {project}"))?
-            .record;
-        let Some(entry) = record
-            .get("plugins")
-            .and_then(|plugins| plugins.get(plugin)?.get(key))
-        else {
+        // A plugin key is read from the plugin keys of the snapshot, the same in every project ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+        let (entry, place) = if declared.plugin {
+            let data = self.plugin_data.as_ref().map_err(Clone::clone)?;
+            (data.get(plugin).and_then(|keys| keys.get(key)), format!("plugin {plugin} data {key}"))
+        } else {
+            let record = &self
+                .project(project)
+                .ok_or_else(|| format!("unknown project {project}"))?
+                .record;
+            (
+                record.get("plugins").and_then(|plugins| plugins.get(plugin)?.get(key)),
+                format!("project {project} plugin {plugin} key {key}"),
+            )
+        };
+        let Some(entry) = entry else {
             return Ok(declared.default);
         };
-        let place = format!("project {project} plugin {plugin} key {key}");
         let stored = entry
             .as_object()
             .filter(|members| members.len() == 2 && members.contains_key("value"))
@@ -264,6 +281,27 @@ impl Model {
             ));
         }
         let entry = json!({"format": declared.format, "value": value});
+        // A plugin key is stored in plugin-data.json with the operation pluginData, and the window holds the entry with its plugin keys
+        // ([plugin data](../../../docs/spec/plugins.md#plugin-data)); its write names no project.
+        if declared.plugin {
+            let data = self.plugin_data.as_mut().map_err(|error| error.clone())?;
+            let own = data
+                .entry(plugin)
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .ok_or_else(|| format!("plugin {plugin} data is no object"))?;
+            let before = own.insert(key.to_string(), entry.clone());
+            let write = Write {
+                request: json!({"kind": "pluginData", "plugin": plugin, "key": key, "entry": entry}),
+                project: String::new(),
+                plugin: plugin.to_string(),
+                key: key.to_string(),
+                entry,
+                before,
+            };
+            self.data_held.push(write.clone());
+            return Ok(write);
+        }
         let record = &mut self
             .projects
             .iter_mut()
@@ -307,6 +345,18 @@ impl Model {
     /// data_refused takes back write, which the store refused, while the record still holds the entry that it wrote: a later write
     /// that stands on it keeps its own entry.
     pub fn data_refused(&mut self, write: &Write) {
+        if write.project.is_empty() {
+            if let Ok(data) = self.plugin_data.as_mut()
+                && let Some(own) = data.get_mut(&write.plugin).and_then(Value::as_object_mut)
+                && own.get(&write.key) == Some(&write.entry)
+            {
+                match &write.before {
+                    Some(before) => own.insert(write.key.clone(), before.clone()),
+                    None => own.remove(&write.key),
+                };
+            }
+            return;
+        }
         let Some(own) = self
             .projects
             .iter_mut()

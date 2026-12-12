@@ -49,6 +49,8 @@ const CASE_REPLIES = {
   "data-file-tab": { compositionDeclare: { replies: NULL_REPLY }, dataFileAppend: { replies: { result: { offset: 0, size: 36 } } },
     dataFileRead: { replies: { result: { text: ROOM_LINE, size: 36 } } }, dataFileRemove: { replies: NULL_REPLY },
     viewReply: { replies: Array.from({ length: 4 }, () => NULL_REPLY) } },
+  "data-file-spec-tab": { compositionDeclare: { replies: NULL_REPLY }, dataFileAppend: { replies: { result: { offset: 0, size: 36 } } },
+    viewReply: { replies: NULL_REPLY } },
   "data-file-tab-refused": { compositionDeclare: { replies: NULL_REPLY }, dataFileAppend: { replies: { result: { offset: 0, size: 36 } } },
     viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
   "program-run": { compositionDeclare: { replies: NULL_REPLY }, programRun: { replies: [{ result: null },
@@ -1505,6 +1507,32 @@ test("a view of a plugin that declares surface.unload reaches its tab files with
     ["dataFileRemove", { surface: "tab-view", name: "room.jsonl", tab: true }],
   ]);
   await h.close();
+});
+
+// The tab files of a spec surface are served to its service (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface, F2175): the
+// call names the mounted spec tab with surface and tab true, and the host command carries that spec tab as its surface, because the host
+// keeps the tab files by the surface that the command names and refuses those of a service, which keeps no tab state.
+test("a service names the tab files of its spec tab, which the host command carries as its surface", { timeout: 5000 }, async () => {
+  const service = "service/main/fixture-unload";
+  const h = await mountView("data-file-spec-tab", { id: service, plugin: "fixture-unload", unload: UNLOAD });
+  // The spec tab tab-spec1 of the plugin is mounted in the same window: the spec host draws its tree, and its spec is read from its release.
+  const SPEC = { kind: "statusBar", children: [] };
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.fetch = async () => ({ ok: true, json: async () => SPEC });
+  reports.recordOrigin("tab-spec1", null, "test fixture");
+  const spec = { module: null, surfaceId: "tab-spec1", pluginId: "fixture-unload", declarations, sidecars: [], unload: UNLOAD, params: null,
+    composition: { kind: "spec", ui: "room" }, spec: (ui) => ({ address: `soksak://fixture-unload/ui/${ui}.json`, maxBytes: 1 << 20 }) };
+  await h.modules.mountSurface(document.querySelector("#slot"), spec);
+  try {
+    const from = wire.calls.length;
+    const reply = await h.call({ event: "view-call", payload: { surface: service, plugin: "fixture-unload", generation: 1, id: 5,
+      command: "runtime.dataFile.append", params: { name: "room.jsonl", text: ROOM_LINE, tab: true, surface: "tab-spec1" } } });
+    assert.deepEqual(reply.result, { offset: 0, size: 36 }, `the append was refused: ${reply.error?.message}`);
+    assert.deepEqual(h.sent(from, ["dataFileAppend"]), [["dataFileAppend", { surface: "tab-spec1", name: "room.jsonl", text: ROOM_LINE, tab: true }]]);
+  } finally {
+    await h.modules.disposeSurface("tab-spec1");
+    await h.close();
+  }
 });
 
 test("a view of a plugin that declares no surface.unload keeps no tab files", { timeout: 5000 }, async () => {

@@ -178,10 +178,14 @@ function checkSecrets(secrets) {
     if (item === null || typeof item !== "object" || Array.isArray(item) || typeof name !== "string" || name === "" || /[=\0]/.test(name)) {
       throw new Error(`core.session.secrets secrets[${index}] name must be a non-empty text without = or NUL`);
     }
-    const unknown = Object.keys(item).filter((key) => key !== "name" && key !== "plugin" && key !== "key").sort();
+    const unknown = Object.keys(item).filter((key) => key !== "name" && key !== "plugin" && key !== "key" && key !== "account").sort();
     if (unknown.length > 0) throw new Error(`core.session.secrets secrets[${index}] has unknown member ${unknown[0]}`);
     const text = (value) => typeof value === "string" && value !== "";
-    if (!text(item.plugin) || !text(item.key)) throw new Error(`core.session.secrets secrets[${index}] plugin and key must be non-empty texts`);
+    // An item names a secret setting by key or the key of an account of a custom provider by account (docs/spec/plugins.md#custom-providers).
+    if (Object.hasOwn(item, "key") === Object.hasOwn(item, "account")) throw new Error(`core.session.secrets secrets[${index}] must name a key or an account`);
+    if (Object.hasOwn(item, "account")) {
+      if (!text(item.plugin) || !text(item.account)) throw new Error(`core.session.secrets secrets[${index}] plugin and account must be non-empty texts`);
+    } else if (!text(item.plugin) || !text(item.key)) throw new Error(`core.session.secrets secrets[${index}] plugin and key must be non-empty texts`);
     if (names.has(name)) throw new Error(`core.session.secrets secret ${name} is given twice`);
     names.add(name);
   });
@@ -202,12 +206,22 @@ function unstartedSession(session) {
  * nothing. The variables go in one env message of the sidecar under the owner surface, and the reply is {}: no reply, event or error holds
  * a value. settings is the secret settings of the page (createSecretSettings of settings-secret.js).
  */
-export async function addSessionSecrets({ session, secrets }, surface, settings) {
+export async function addSessionSecrets({ session, secrets }, surface, settings, accountKeys) {
   checkSecrets(secrets);
   unstartedSession(session);
-  for (const item of secrets) settings.consumes(item, surface);
+  // The key of an account is read by its own plugin only, as a secret setting is read by its consumer.
+  for (const item of secrets) {
+    if (Object.hasOwn(item, "account")) accountKeys.check(item, surface);
+    else settings.consumes(item, surface);
+  }
   const env = [];
-  for (const { name, plugin: id, key } of secrets) {
+  for (const { name, plugin: id, key, account } of secrets) {
+    if (account !== undefined) {
+      const value = await accountKeys.stored({ plugin: id, account });
+      if (value === null) throw new Error(`account ${id}/${account} has no stored key for variable ${name}`);
+      env.push({ name, value });
+      continue;
+    }
     const value = await settings.stored({ plugin: id, key });
     if (value === null) throw new Error(`secret ${id}.${key} has no stored value for variable ${name}`);
     env.push({ name, value });

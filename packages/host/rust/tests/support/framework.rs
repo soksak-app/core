@@ -135,6 +135,10 @@ impl Framework for Fixture {
         ))
     }
 
+    fn data_dir(&self) -> Result<PathBuf> {
+        Err(Error::from("the test framework has no data directory"))
+    }
+
     fn home_dir(&self) -> Result<PathBuf> {
         Err(Error::from("the test framework has no home directory"))
     }

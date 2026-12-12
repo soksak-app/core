@@ -1,11 +1,11 @@
 // The accounts of the plugins of this window (docs/spec/plugins.md#accounts): the records of the plugin key accounts, the state that
 // the status program of each account reports, the runs of the account programs through the host commands accountRun and
-// accountRunCancel, and the homes through accountHomes, accountHomeCreate and accountHomeRemove. The settings tab draws the group
+// accountRunCancel, and the homes in the shared root through accountHomes and accountHomeCreate. The settings tab draws the group
 // Accounts from this state, and the core.accounts commands and status read and change it.
 
 /** The form of the identifier of an account, which the person enters when the account is added. */
 export const ACCOUNT_ID = /^[a-z0-9_-]{1,40}$/;
-/** The refusal of an identifier outside the form and of an identifier that an account or a home holds (docs/spec/settings.md#controls). */
+/** The refusal of an identifier outside the form and of an identifier that an account holds (docs/spec/settings.md#controls). */
 export const ACCOUNT_ID_FORM = "소문자, 숫자, _ - 만 쓸 수 있다.";
 export const ACCOUNT_ID_USED = "이미 있는 식별자다.";
 /** The aliases of a claude-interface model mapping and the error texts of a row (docs/spec/plugins.md#model-mapping). */
@@ -118,7 +118,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   const logins = new Map();
   // The end of the last queued status or logout run of each plugin, after which the next one starts.
   const queues = new Map();
-  // The folder accounts/ of the data folder of each plugin, which accountHomes answered; it does not change in a window.
+  // The folder of the homes of each plugin in the shared root, which accountHomes answered; it does not change in a window.
   const folders = new Map();
   let lastRun = 0;
   // The plugins whose accounts the settings tab shows: each loaded plugin of the agents page, or the one plugin of a plugin page.
@@ -182,13 +182,16 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
 
   /**
    * Stores the records that next makes from the stored records, with the stored records as the base, and reads them again when another
-   * window stored first. next throws its refusal against the records that stand.
+   * window stored first. next throws its refusal against the records that stand. committed runs once the records are stored, before
+   * the change is drawn.
    */
-  async function change(plugin, next) {
+  async function change(plugin, next, committed = () => {}) {
     for (let reads = 0; reads < CHANGE_READS; reads += 1) {
       const base = records(plugin);
       const value = next(structuredClone(base));
       if (await data(plugin).replace("accounts", base, value)) {
+        // committed runs before the change is drawn, so what it changes shows with the records in one draw.
+        committed();
         changed();
         return value;
       }
@@ -199,7 +202,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   /** Runs the account program of the role for record and answers its reply, or null for a run that ended before its exit. */
   async function run(plugin, role, record, started = () => {}) {
     const { accounts, programs } = declared(plugin);
-    const folder = folders.get(plugin) ?? (await homes(plugin)).folder; // default: the first run of a plugin reads its folder.
+    const folder = folders.get(plugin) ?? (await homes(plugin)); // default: the first run of a plugin reads its folder.
     lastRun += 1;
     const id = lastRun;
     started(id);
@@ -210,11 +213,14 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return reply;
   }
 
-  /** The folder of the homes of plugin and the names of its folders, through accountHomes. */
+  /**
+   * The folder of the homes of plugin in the shared root, through accountHomes, which first moves the homes of an earlier version
+   * that the records name into the shared root (docs/spec/plugins.md#account-homes).
+   */
   async function homes(plugin) {
-    const answer = await host.call("accountHomes", { plugin });
+    const answer = await host.call("accountHomes", { plugin, accounts: records(plugin) });
     folders.set(plugin, answer.folder);
-    return answer;
+    return answer.folder;
   }
 
   /** Queues fn after the last queued run of plugin, so the status and logout runs of a plugin follow one another. */
@@ -286,24 +292,23 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     if (provider === null && key !== undefined) throw new Error(`account kind ${kind} takes no key`);
     if (key !== undefined && (typeof key !== "string" || key === "")) throw new Error(`the key of account ${id} is empty`);
     if (records(plugin).some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
-    // A folder that no record holds may keep the login of a removed account, so its identifier is used too.
-    const { names } = await homes(plugin);
-    if (names.includes(id)) throw new Error(ACCOUNT_ID_USED);
-    await host.call("accountHomeCreate", { plugin, id });
-    try {
-      await change(plugin, (stored) => {
-        if (stored.some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
-        // default: a provider without models gives its accounts an empty mapping.
-        return [...stored, provider === null ? { id, kind } : { id, kind, models: structuredClone(provider.models ?? []) }];
-      });
-    } catch (error) {
-      // The home of an identifier that no record holds belongs to no account; a home that a record of another window holds stays.
-      if (!records(plugin).some((record) => record.id === id)) await host.call("accountHomeRemove", { plugin, id });
-      throw error;
+    // The host reuses a home of the same kind that another application created, so its login holds at once, and refuses a home of
+    // another kind with that kind. A home stays when the store refuses the record, since another application may use it. The kind of the
+    // home of an account of a custom provider is its provider, so a home never serves a login and a key (docs/spec/plugins.md#custom-providers).
+    await host.call("accountHomeCreate", { plugin, id, kind });
+    // The add finishes when its record is stored, before the change is drawn: the settings tab empties the identifier of the new
+    // account row then, so no draw shows the stored record with its own identifier as a held one (docs/spec/plugins.md#accounts).
+    await change(plugin, (stored) => {
+      if (stored.some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
+      // default: a provider without models gives its accounts an empty mapping.
+      return [...stored, provider === null ? { id, kind } : { id, kind, models: structuredClone(provider.models ?? []) }];
+    }, () => { if (key === undefined) finished("core.accounts.add", plugin); });
+    // The key is stored after the record, so a key never stands without its account; the record never holds it. The add with a key
+    // finishes after the key, so the new account row keeps its key field until the key is stored.
+    if (key !== undefined) {
+      await host.call("accountKeySet", { plugin, id, value: key });
+      finished("core.accounts.add", plugin);
     }
-    // The key is stored after the record, so a key never stands without its account; the record never holds it.
-    if (key !== undefined) await host.call("accountKeySet", { plugin, id, value: key });
-    finished("core.accounts.add", plugin);
     readState(plugin, id);
     return { id };
   }
@@ -312,8 +317,9 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     const record = recordOf(plugin, id);
     refuseRunning(plugin, record);
     const provided = providerOf(plugin, record) !== null;
-    // The logout program runs in the home before the record and the home go; a logout that fails keeps both and throws its reason. An
-    // account of a custom provider has no login, so its key goes after its record and its home.
+    // The logout program runs in the home before the record goes; a logout that fails keeps the record and throws its reason. The home
+    // stays, because another application may still use it (docs/spec/plugins.md#account-homes). An account of a custom provider has no
+    // login, so its key goes after its record.
     if (!provided) await queue(plugin, () => run(plugin, "logout", record));
     await change(plugin, (stored) => {
       if (!stored.some((item) => item.id === id)) throw new Error(`account ${id} is not defined`);
@@ -321,7 +327,6 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     });
     entries(states, plugin).delete(id);
     entries(statusErrors, plugin).delete(id);
-    await host.call("accountHomeRemove", { plugin, id });
     if (provided) {
       await host.call("accountKeyDelete", { plugin, id });
       entries(keys, plugin).delete(id);
@@ -469,5 +474,22 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return () => { finishedListeners.delete(fn); };
   }
 
-  return { add, remove, login, loginCancel, logout, keySet, keyClear, modelAdd, modelSet, modelRemove, list, show, follow, status, records, onFinished };
+  /**
+   * The account keys of core.session.secrets (docs/spec/plugins.md#custom-providers): check(item, plugin of the caller) refuses a caller of
+   * another plugin, an account that is not defined and an account of a kind before any read; stored(item) reads the key with accountKeyGet
+   * and answers it, or null, for the env message of the session only.
+   */
+  const keysOfSessions = {
+    check({ plugin, account }, caller) {
+      if (caller !== plugin) throw new Error(`account ${plugin}/${account} is read by ${plugin} only`);
+      providedOf(plugin, account, NO_KEY);
+    },
+    async stored({ plugin, account }) {
+      const answer = await host.call("accountKeyGet", { plugin, id: account });
+      entries(keys, plugin).set(account, answer.found ? "set" : "unset");
+      return answer.found ? answer.value : null;
+    },
+  };
+
+  return { sessionKeys: keysOfSessions, add, remove, login, loginCancel, logout, keySet, keyClear, modelAdd, modelSet, modelRemove, list, show, follow, status, records, onFinished };
 }
