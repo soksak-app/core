@@ -83,7 +83,35 @@ spec의 component는 아래 field를 가진다. reader는 다른 field, 모르�
 
 ### 줄 상자 안의 글자 기준선
 
-모든 text writer는 CSS half-leading 규칙으로 baseline을 놓고, ascent와 descent는 해당 font의 metric에서 읽는다: 줄 상자 위에서 `(line − (ascent + descent)) / 2 + ascent`. 줄 상자 자체는 선언된 line height를 쓴다. 이 식은 논리 layout 좌표의 baseline을 정의하며, renderer가 이를 device pixel로 바꾸는 과정은 별도다. 현재 있는 r9 ink capture는 비교에 쓸 수 없으므로, 이 spec은 아직 WebKit의 device-pixel 반올림 규칙을 정하지 않는다. 특정 snap을 요구하기 전에 유효한 WebKit 및 native host capture로 측정한다. 이 규칙은 개별 component가 아니라 모든 host의 모든 text part에 적용한다.
+| Region | Tauri/Wails y rows | mygo y rows | gpuikit y rows |
+|---|---:|---:|---:|
+| `titlebar-SOKSOK` | `25-50` / `25-50` | `24-49` | `24-49` |
+| `projtab-text` | `10-43` / `10-43` | `-` | `10-49` |
+| `projtab-add` | `14-55` / `14-55` | `38-40` | `-` |
+| `space-label` | `94-118` / `94-118` | `94-117` | `93-117` |
+| `space-add` | `100-116` / `100-116` | `100-116` | `99-115` |
+| `sbhead-badge` | `185-199` / `185-199` | `184-199` | `184-199` |
+| `sbhead-title` | `180-201` / `180-201` | `183-203` | `181-202` |
+| `sbhead-layout` | `-` / `-` | `-` | `-` |
+| `tree-root` | `236-258` / `236-258` | `236-260` | `236-260` |
+| `tree-git` | `284-308` / `284-308` | `284-308` | `284-308` |
+| `tree-soksak` | `325-347` / `325-347` | `325-347` | `325-347` |
+| `bookmarks-empty` | `1130-1151` / `1130-1151` | `1130-1151` | `1130-1151` |
+| `cardtab-handle` | `185-198` / `185-198` | `184-197` | `184-197` |
+| `cardtab-text` | `169-212` / `169-212` | `169-212` | `169-212` |
+| `cardtool-plus` | `182-201` / `182-201` | `181-200` | `181-200` |
+| `cardtool-split` | `180-203` / `180-203` | `179-202` | `179-202` |
+| `rhead` | `182-201` / `182-201` | `183-202` | `182-201` |
+| `noset-1` | `238-257` / `238-257` | `239-258` | `238-257` |
+| `noset-2` | `270-289` / `270-289` | `271-290` | `270-289` |
+| `term-prompt` | `-` / `-` | `-` | `-` |
+| `card-footer` | `-` / `-` | `-` | `-` |
+| `status-left` | `1488-1510` / `1488-1510` | `1488-1510` | `1487-1509` |
+| `status-right` | `1488-1509` / `1488-1509` | `1488-1509` | `1487-1508` |
+
+Rows are inclusive device-pixel ink bounds from `r10-ink.txt`; `-` means the crop contains no detected ink. Tauri and Wails agree in every populated row.
+
+모든 text writer는 CSS half-leading 규칙으로 baseline을 놓고, ascent와 descent는 해당 font의 metric에서 읽는다: 줄 상자 위에서 `(line − (ascent + descent)) / 2 + ascent`. 줄 상자 자체는 선언된 line height를 쓴다. 절대 baseline은 가장 가까운 device pixel로 반올림하며, 정확히 절반인 경우 양의 무한대 방향으로 둔다. 새 2× r10 capture에서 line-height 내림/반올림/유지와 baseline 내림/최근접/올림 조합을 비교했을 때, 이 조합만이 잉크가 있는 Tauri와 Wails의 모든 행을 맞춘다: 고정 CSS line height를 먼저 내림한 뒤, metric 기반의 미반올림 baseline을 한 번 snap한다. ascent, descent, half-leading을 따로 반올림하지 않는다. 대표 `core.statusbar.home` 글자는 `.AppleSystemUIFontMonospaced` 11 px, line-height 1.45(15.95 px를 15 px로 내림)이다. CoreText ascent는 8.4702 px, descent는 2.5298 px이므로 snap 전 baseline offset은 10.4702 px이며, 측정된 line-box y=741 px에서 baseline은 device y=1503 px다. 현재 mygo CoreText adapter는 최근접이 아니라 `ceil`을 쓰고, GPUI는 y를 0 방향 tie 처리로 양자화한다. 아래 표는 수정 전의 측정 잉크 행이다. 이 규칙은 개별 component가 아니라 모든 host의 모든 text part에 적용한다.
 
 생성된 block은 주석 줄 `generated:begin <name>`으로 시작해 `generated:end <name>` 줄로 끝나며, 주석 문법은 그 file의 것을 따른다. 그래서 block 밖의 글은 손으로 쓴 채 남는다. 새 component는 이 두 줄로 block의 자리를 한 번 표시하고, `node scripts/generate-components.mjs`가 모든 block을 쓴다. `make check-generated-copies`는 각 block을 지금 writer가 주는 것과 비교하고, 다른 block, 없는 block, spec의 component를 이름하지 않는 block에서 실패한다.
 

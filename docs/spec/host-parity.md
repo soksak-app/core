@@ -83,7 +83,35 @@ Each writer maps the spec to its workbench:
 
 ### Text baseline in a line box
 
-Every text writer places the baseline by the CSS half-leading rule, using ascent and descent from that font's metrics: `(line − (ascent + descent)) / 2 + ascent` from the top of the line box. The line box itself uses the declared line height. The formula defines the baseline in logical layout coordinates; each renderer's device-pixel conversion is a separate step. The available r9 ink captures are invalid for this comparison, so this spec does not yet choose WebKit's device-pixel rounding rule. Measure it from valid WebKit and native-host captures before requiring a particular snap. This applies to every text part and host, not individual components.
+| Region | Tauri/Wails y rows | mygo y rows | gpuikit y rows |
+|---|---:|---:|---:|
+| `titlebar-SOKSOK` | `25-50` / `25-50` | `24-49` | `24-49` |
+| `projtab-text` | `10-43` / `10-43` | `-` | `10-49` |
+| `projtab-add` | `14-55` / `14-55` | `38-40` | `-` |
+| `space-label` | `94-118` / `94-118` | `94-117` | `93-117` |
+| `space-add` | `100-116` / `100-116` | `100-116` | `99-115` |
+| `sbhead-badge` | `185-199` / `185-199` | `184-199` | `184-199` |
+| `sbhead-title` | `180-201` / `180-201` | `183-203` | `181-202` |
+| `sbhead-layout` | `-` / `-` | `-` | `-` |
+| `tree-root` | `236-258` / `236-258` | `236-260` | `236-260` |
+| `tree-git` | `284-308` / `284-308` | `284-308` | `284-308` |
+| `tree-soksak` | `325-347` / `325-347` | `325-347` | `325-347` |
+| `bookmarks-empty` | `1130-1151` / `1130-1151` | `1130-1151` | `1130-1151` |
+| `cardtab-handle` | `185-198` / `185-198` | `184-197` | `184-197` |
+| `cardtab-text` | `169-212` / `169-212` | `169-212` | `169-212` |
+| `cardtool-plus` | `182-201` / `182-201` | `181-200` | `181-200` |
+| `cardtool-split` | `180-203` / `180-203` | `179-202` | `179-202` |
+| `rhead` | `182-201` / `182-201` | `183-202` | `182-201` |
+| `noset-1` | `238-257` / `238-257` | `239-258` | `238-257` |
+| `noset-2` | `270-289` / `270-289` | `271-290` | `270-289` |
+| `term-prompt` | `-` / `-` | `-` | `-` |
+| `card-footer` | `-` / `-` | `-` | `-` |
+| `status-left` | `1488-1510` / `1488-1510` | `1488-1510` | `1487-1509` |
+| `status-right` | `1488-1509` / `1488-1509` | `1488-1509` | `1487-1508` |
+
+Rows are inclusive device-pixel ink bounds from `r10-ink.txt`; `-` means the crop contains no detected ink. Tauri and Wails agree in every populated row.
+
+Every text writer places the baseline by the CSS half-leading rule, using ascent and descent from that font's metrics: `(line − (ascent + descent)) / 2 + ascent` from the top of the line box. The line box itself uses the declared line height. The absolute baseline is rounded to the nearest device pixel, with exact half-pixel ties toward positive infinity. In the fresh 2× r10 capture, this is the only tested combination of line-height floor/round/none and baseline floor/nearest/ceil that matches every populated Tauri and Wails ink row: fixed CSS line heights are floored first, then the unrounded metric-based baseline is snapped once. Do not separately round ascent, descent, or half-leading. The representative `core.statusbar.home` text uses `.AppleSystemUIFontMonospaced` at 11 px, line-height 1.45 (15.95 px floored to 15 px); CoreText reports ascent 8.4702 px and descent 2.5298 px, giving a baseline offset of 10.4702 px before absolute device snapping. At the measured y=741 px line-box origin, the baseline is 1503 device px. The current mygo CoreText adapter uses `ceil` rather than nearest, while GPUI quantizes y with ties toward zero. The table below records the pre-fix measured ink rows. This applies to every text part and host, not individual components.
 
 A generated block starts with a comment line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file, so the text outside the blocks stays hand-written. A new component marks the place of its block by these two lines once; `node scripts/generate-components.mjs` writes every block. `make check-generated-copies` compares each block with what the writers give now and fails on a block that differs, a missing block and a block that names no component of the spec.
 
