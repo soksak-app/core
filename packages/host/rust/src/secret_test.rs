@@ -104,7 +104,7 @@ fn the_key_of_an_account_is_the_item_of_its_plugin_and_identifier() {
 fn an_account_key_refuses_a_plugin_and_an_id_with_the_texts_of_account_home_create() {
     let config = std::path::Path::new("/srv/soksak/config");
     for (plugin, id) in [("Bad_Plugin", "mesh"), ("agents", "Bad Id"), ("agents", ""), ("agents", "../x")] {
-        let home = crate::account_run::create(config, plugin, id).unwrap_err();
+        let home = crate::account_run::create(config, plugin, id, "claude").unwrap_err();
         assert_eq!(super::account_key_account(plugin, id).unwrap_err(), home, "{plugin} {id}");
     }
     assert_eq!(
