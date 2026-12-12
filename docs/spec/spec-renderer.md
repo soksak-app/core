@@ -31,7 +31,16 @@ A spec surface has no view: the window draws its tree in the seat of its tab, la
 
 ## Elements of a spec surface
 
-The renderer registers the element names that a surface spec declares (`expose`) for that surface when the surface mounts and removes them when it unmounts; the service registers none ([plugins](plugins.md#services)). An element of a spec surface runs the declared command of its event slot through the command registry with the resolved params. The window snapshot lists the elements of a spec surface as one group per surface, and only the elements that are drawn: a row outside the window of its list has no item.
+The renderer registers the element names that a surface spec declares (`expose`) for that surface when the surface mounts and removes them when it unmounts; the service registers none ([plugins](plugins.md#services)). The name of a node is its `expose`. When a generated kind draws named parts, their names are `<expose>.<suffix>` and are registered with the surface too. The generator derives these suffixes from the element params and parts of each component spec, in one table shared by every host:
+
+| Kind | Part suffixes |
+| --- | --- |
+| `Select` | `current`, `option` |
+| `ChoiceGroup`, `noticeFilter`, `settingsBrowseCategory`, `controlsSegmented` | `choice` |
+| `controlsSelect` | `current`, `option` |
+| `TextArea` | `suggest`, only when the node has `suggest` |
+
+An element of a spec surface runs the declared command of its event slot through the command registry with the resolved params. The window snapshot lists the elements of a spec surface as one group per surface, and only the elements that are drawn: a row outside the window of its list has no item.
 
 ## Local input
 
