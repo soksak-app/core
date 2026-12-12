@@ -14,6 +14,11 @@ func sidebarContent(c *ui.Context, box layout.Rect, children func()) {
 	ui.Column(c).Size(float32(box.W), float32(box.H)).Clip().Children(children)
 }
 
+// sideToggleIcon draws the panel icon of a side in the header control of the side, in color.
+func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) {
+	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
+}
+
 // hiddenSet draws the set of a folded sidebar without a place, which keeps its children under display:none.
 func hiddenSet(c *ui.Context, binder *Binder, frame SidebarFrame, children func()) {
 	ui.Box(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(0, 0).Role(ui.RoleGroup).Label(frame.Sidebar).Children(children)

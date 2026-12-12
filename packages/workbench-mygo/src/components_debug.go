@@ -362,6 +362,11 @@ func (s *Shell) drawDebugFilterField(c *ui.Context, st DebugStyle, timeline Debu
 	}
 }
 
+// mono draws the text of a file or a row, the .dbg-card__text and .dbg-card__rows of packages/workbench/app.css.
+func (st DebugStyle) mono(text ui.Element) ui.Element {
+	return text.Wrap().Selectable().Font(debugMonoFont).FontSize(st.TextSmall).LineHeight(st.LineHeight)
+}
+
 // DebugStyle is the look of the pane of the card: the colors of the theme, the chrome metrics of workbench.json that the rules of the
 // debug view of packages/workbench/app.css name. The layer, the card and its close button are the generated debugScrim, debugCard and
 // debugClose.

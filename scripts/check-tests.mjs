@@ -4786,7 +4786,8 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-13",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_debug.go", symbol: "func (st DebugStyle) mono(" },
+      { file: "packages/workbench-mygo/src/components_debug.go", symbol: "func (s *Shell) debugFileText(" },
+      { file: "packages/workbench-mygo/src/components_debug.go", symbol: "func (s *Shell) debugLine(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
