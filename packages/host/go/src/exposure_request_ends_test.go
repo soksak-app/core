@@ -333,3 +333,36 @@ func TestAForwardWhoseOriginIsNotOpenIsRefusedWithoutBeingSent(t *testing.T) {
 		}
 	}
 }
+
+// servedWindow is a window that keeps the payload of each exposure-request that it receives.
+type servedWindow struct {
+	frontendRecord
+	events chan map[string]any
+}
+
+func (w *servedWindow) Emit(name string, data ...any) {
+	if name == "exposure-request" {
+		w.events <- data[0].(map[string]any)
+	}
+}
+
+// A forward of a status of a spec surface names the service with served, the spec surface that the service registered the status on,
+// and the host passes served on to the document of the service, which answers the status of that spec surface from it
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface, F2175). A forward without served sends none.
+func TestAForwardOfAServedStatusCarriesServedToTheService(t *testing.T) {
+	h, s, _ := askFixture(t)
+	useStepFramework(t)
+	window := &servedWindow{events: make(chan map[string]any, 2)}
+	s.window = window
+	s.views = map[string]*nativeWebview{"service/main/probe": {owner: s}}
+	page := WithFrontend(context.Background(), window)
+	forward(page, h, `{"id":1,"surface":"service/main/probe","served":"tab-spec1","method":"status.watch","params":{"name":"probe.members"}}`)
+	got := <-window.events
+	if got["served"] != "tab-spec1" || got["surface"] != "service/main/probe" {
+		t.Fatalf("exposure-request %v, want the service surface with served tab-spec1", got)
+	}
+	forward(page, h, `{"id":2,"surface":"service/main/probe","method":"status.watch","params":{"name":"probe.state"}}`)
+	if got := <-window.events; got["served"] != nil {
+		t.Fatalf("exposure-request %v of a forward without served carries served", got)
+	}
+}
