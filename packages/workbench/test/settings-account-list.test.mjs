@@ -130,3 +130,58 @@ test("the source of a login is the element core.settings-tab.account-source of i
   assert.ok(source, "the source caption of the account row has no element core.settings-tab.account-source");
   assert.equal(source.textContent, "환경 인증");
 });
+
+// Custom providers (F2176-2, docs/spec/plugins.md#custom-providers): a provider account shows its key state, a masked key field with 설정 and
+// 지우기 in place of the login, and its model rows with + and remove; the new account row lists the providers after the kinds.
+const PROVIDERS = [
+  { id: "mesh-claude", label: "AI Mesh (Claude Code)", interface: "claude", base: "https://ai-mesh.24x365.online" },
+  { id: "mesh-codex", label: "AI Mesh (Codex)", interface: "codex", base: "https://ai-mesh.24x365.online" },
+];
+const provided = (fields) => account({ id: "mesh", kind: "mesh-claude", provider: "mesh-claude", key: "unset", login: null, models: [], ...fields });
+
+test("a provider account shows 키 없음 and a masked key field with 설정 and 지우기, and no login button", (t) => {
+  const document = fixture(t);
+  mount(document, { accounts: [provided()], providers: PROVIDERS, draft: { id: "", kind: null } });
+  const row = rowOf(document, "mesh");
+  assert.equal(row.querySelector(".set-account__kind").title, "AI Mesh (Claude Code)");
+  assert.equal(row.querySelector('[data-expose="core.settings-tab.account-state"]').textContent, "키 없음");
+  const field = row.querySelector('[data-expose="core.settings-tab.account-key"]');
+  assert.equal(field.type, "password");
+  assert.equal(field.value, "");
+  assert.equal(buttonOf(row, "설정").dataset.command, "core.accounts.key-set");
+  assert.equal(buttonOf(row, "지우기").dataset.command, "core.accounts.key-clear");
+  assert.equal(buttonOf(row, "로그인"), undefined, "a provider account draws a login button");
+});
+
+test("the model rows of a provider account draw the alias select, the model field, the remove button and the error line, and + adds a row", (t) => {
+  const document = fixture(t);
+  const models = [{ alias: "haiku", model: "claude-haiku-4.5", error: null }, { alias: "haiku", model: "claude-sonnet-5", error: "이미 있는 별칭이다." }];
+  mount(document, { accounts: [provided({ key: "set", models })], providers: PROVIDERS, draft: { id: "", kind: null } });
+  const row = rowOf(document, "mesh");
+  assert.equal(row.querySelector('[data-expose="core.settings-tab.account-state"]').textContent, "키 설정됨");
+  const lines = [...row.querySelectorAll('[data-expose="core.settings-tab.account-model"]')];
+  assert.equal(lines.length, 2);
+  assert.equal(lines[1].dataset.item, "2");
+  const alias = lines[0].querySelector('[data-expose="core.settings-tab.account-model-alias"]');
+  assert.deepEqual(JSON.parse(alias.dataset.options), ["opus", "sonnet", "haiku", "fast"]);
+  assert.equal(lines[0].querySelector('[data-expose="core.settings-tab.account-model-name"]').value, "claude-haiku-4.5");
+  assert.equal(commandOf(lines[1], "core.accounts.model-remove").getAttribute("aria-label"), "2번 줄 제거");
+  assert.deepEqual(JSON.parse(commandOf(lines[1], "core.accounts.model-remove").dataset.params), { plugin: "agents", id: "mesh", row: 2 });
+  assert.ok(row.textContent.includes("이미 있는 별칭이다."), "the error line of the second row is not drawn");
+  assert.equal(buttonOf(row, "+ 모델").dataset.command, "core.accounts.model-add");
+});
+
+test("a codex provider row takes its alias in a text field, and the new account row shows a key field only for a provider", (t) => {
+  const document = fixture(t);
+  const models = [{ alias: "fast", model: "gpt-5.6-luna", error: null }];
+  const list = mount(document, { accounts: [provided({ kind: "mesh-codex", provider: "mesh-codex", models })], providers: PROVIDERS, draft: { id: "x", kind: "mesh-codex" } });
+  const alias = rowOf(document, "mesh").querySelector('[data-expose="core.settings-tab.account-model-alias"]');
+  assert.equal(alias.tagName, "INPUT");
+  assert.equal(alias.value, "fast");
+  const kind = list.fresh.querySelector('[data-expose="core.settings-tab.account-kind"][data-options]');
+  assert.deepEqual(JSON.parse(kind.dataset.options), ["claude", "codex", "mesh-claude", "mesh-codex"]);
+  assert.equal(list.fresh.querySelector('[data-expose="core.settings-tab.account-new-key"]').type, "password");
+  document.body.replaceChildren();
+  const plain = mount(document, { accounts: [], providers: PROVIDERS, draft: { id: "x", kind: "claude" } });
+  assert.equal(plain.fresh.querySelector('[data-expose="core.settings-tab.account-new-key"]'), null);
+});
