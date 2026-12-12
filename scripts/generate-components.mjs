@@ -10610,6 +10610,49 @@ export const LAYOUT = Object.freeze({
   scroll: Object.freeze({ y: { page: ["overflow-y:auto", "min-height:0"], pageItems: ["flex-shrink:0"], go: [".MinHeight(0)"], rust: [".overflow_y_scroll()", ".min_h_0()"], rustItems: [".flex_shrink_0()"] } }),
 });
 
+/**
+ * The layout of a holder look for the one layout engine (packages/layout, docs/spec/spec-layout.md, F2183): the fields of the look that
+ * place its children, as token names that the host resolves to lengths. A holder that leaves a field out has its documented value: axis
+ * row unless the direction is column, gap and padding none, cross stretch (the page default align-items) unless an align names it.
+ */
+function engineLook(look) {
+  const out = {};
+  if (look.direction !== undefined) out.axis = look.direction === "column" ? "column" : "row";
+  if (look.gap !== undefined) out.gap = look.gap;
+  if (look.padding !== undefined) out.padding = paddingSides(look.padding);
+  const border = look.border === undefined ? undefined : typeof look.border === "object" ? look.border.sides ?? ["top", "right", "bottom", "left"] : look.sides ?? ["top", "right", "bottom", "left"];
+  if (border !== undefined) out.border = BORDER_SIDES.map((side) => border.includes(side));
+  else if (look.sides !== undefined) out.border = BORDER_SIDES.map((side) => look.sides.includes(side));
+  if (look.align !== undefined) out.cross = look.align;
+  if (look.grow === true || look.flex === "auto") out.grow = true;
+  if (look.width === "fill") out.width = "fill";
+  if (look.fillHeight === true) out.height = "fill";
+  if (look.scroll === "y" || look.scroll === true) out.scroll = "y";
+  if (look.minHeight !== undefined) out.minHeight = look.minHeight;
+  if (look.minWidth !== undefined) out.minWidth = look.minWidth;
+  if (look.flow === "row" || look.flow === "wrap") out.axis = "row";
+  return out;
+}
+
+/**
+ * The kinds table of the layout engine: for each spec-drawn kind, whether it is a holder of children or a leaf, the layout of its look,
+ * and the layout of each modifier under its prop and value. The crate embeds it and solves the drawn tree of any host with it.
+ */
+export function engineKinds(components) {
+  const kinds = {};
+  for (const component of components.filter(SPEC_DRAWN_FAMILIES)) {
+    const holder = component.parts.kind === "row";
+    const params = new Map(component.params.map((param) => [param.name, param.prop ?? param.name]));
+    kinds[specKindName(component)] = {
+      holder,
+      look: { axis: "row", cross: "stretch", ...engineLook(component.look ?? {}) },
+      modifiers: (component.modifiers ?? []).map((modifier) => ({ prop: params.get(modifier.modifier) ?? modifier.modifier, ...(modifier.value === undefined ? {} : { value: modifier.value }),
+        look: engineLook(modifier.look) })).filter((modifier) => Object.keys(modifier.look).length > 0),
+    };
+  }
+  return kinds;
+}
+
 /** The layout row of the key and value of a modifier, or undefined for a key that is no layout key. */
 const layoutOf = (key, value) => LAYOUT[key]?.[String(value)];
 
@@ -18992,7 +19035,9 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "// PaletteColor is a color of the theme that a part of the set draws, as a color prop of a spec node names it.", "type PaletteColor = ui.Color", "",
     "// SpecTextKey is a key that a text field of the set takes, which the suggestion list of a spec text area reads.", "type SpecTextKey = ui.TextKey", ""];
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
-    [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n") };
+    [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n"),
+    // The kinds table of the one layout engine, which the crate embeds (packages/layout, F2183).
+    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, kinds: engineKinds(components) }, null, 1)}\n` };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */
