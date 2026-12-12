@@ -65,9 +65,11 @@ export function createWorkStatusBar(root, { values, bind }) {
         layersDrawn = layers.map((entry) => {
           // default: a field that an item lacks is the empty text; an empty template gives way to the next one of its binding.
           const part = statusLayerIconElement(doc, { name: "core.statusbar.layer", label: entry.title || entry.plugin, icon: entry.icon ?? "", bounds: "0 0 16 16", item: entry.tab ?? "", activity: entry.activity || "idle", pressed: entry.shown, form: entry.form || "title" });
+          // default: a part whose modifier hides its text has no text child, so its icon of the activity stands last.
           const labelText = part.children[1] ?? null;
           // default: an item without an activity draws no activity icon.
           drawActivity(part, labelText, entry.activity || null, "core.activity.layer");
+          // default: a part without its text child is named by its title, which the modifier sets to its label.
           part.setAttribute("aria-label", entry.activity ? `${declaration.activities[entry.activity]} ${(labelText?.textContent ?? part.title)}` : (labelText?.textContent ?? part.title));
           bind(part, entry.shown ? "core.layer.hide" : "core.layer.show", { tab: entry.tab });
           root.insertBefore(part, slots[4]);

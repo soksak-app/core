@@ -4676,6 +4676,7 @@ export function openFoldedLayers({ kind }) {
   const layers = layersState();
   // Each item is the layer, named by its title or else its plugin, with the icon of its plugin, as the layer button draws it.
   const items = fold.tabs.map((tab) => layers.find((layer) => layer.tab === tab)).filter(Boolean).map((layer) => ({ key: layer.tab,
+    // default: a layer whose view reported no title is named by its plugin.
     expose: "core.statusbar.fold-item", name: layer.title ?? layer.plugin, mark: "", svg: hasPlugin(layer.plugin) ? plugin(layer.plugin).svg : "",
     active: false }));
   openLayer(anchor, fold.label, items, (tab) => run(layersState().find((layer) => layer.tab === tab)?.shown ? "core.layer.hide" : "core.layer.show", { tab }), "left");

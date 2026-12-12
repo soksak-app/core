@@ -14,6 +14,7 @@ import { designIcon } from "./icons.js";
 function laidOut(root, element) {
   root.append(element);
   const style = getComputedStyle(element);
+  // default: a margin that the rules do not set is 0, which getComputedStyle may give as an empty value.
   const width = element.getBoundingClientRect().width + (Number.parseFloat(style.marginLeft) || 0) + (Number.parseFloat(style.marginRight) || 0);
   element.remove();
   return width;
@@ -26,12 +27,14 @@ function laidOut(root, element) {
  */
 export function statusMeasure(root) {
   const doc = root.ownerDocument;
+  // default: a bar of no gap rule computes its column gap as normal, which is 0 in a flex row.
   const gap = Number.parseFloat(getComputedStyle(root).columnGap) || 0;
   // The icon of an activity stands before its layer button as its own item of the bar, with the bar gap after it.
   const mark = laidOut(root, activityIconElement(doc, { name: "core.activity.layer", activity: "running", label: "", iconOf: designIcon }));
   return {
     gap,
     layer: (entry, form) => {
+      // default: a layer of no title is named by its plugin, and a plugin of no icon draws the empty icon, as the bar draws them.
       const button = statusLayerIconElement(doc, { name: "core.statusbar.layer", label: entry.title || entry.plugin, icon: entry.icon ?? "", activity: entry.activity || "idle", form });
       return laidOut(root, button) + (entry.activity ? mark + gap : 0);
     },
@@ -57,6 +60,7 @@ export function statusRoom(root, measure, values, rooms) {
     ...(values.settingsKey ? [text(`${values.settingsKey} 설정`)] : []),
     ...rooms.map((room) => laidOut(root, statusWaitingElement(doc, { name: "core.statusbar.waiting", label: `대기 ${room.count}` }))),
   ];
+  // default: a padding that the rules do not set is 0.
   const width = root.getBoundingClientRect().width - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0);
   return items.reduce((room, item) => room - item - measure.gap, width);
 }

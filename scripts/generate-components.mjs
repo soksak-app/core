@@ -4353,9 +4353,11 @@ function pageEachSlot(slot, before) {
     const hidden = textAsFlag(of) !== undefined;
     const name = hidden ? `(${label}?.textContent ?? part.title)` : `${label}.textContent`;
     lines.push(
+      ...(hidden ? ["          // default: a part whose modifier hides its text has no text child, so its icon of the activity stands last."] : []),
       `          const ${label} = part.children[${text}]${hidden ? " ?? null" : ""};`,
       "          // default: an item without an activity draws no activity icon.",
       `          drawActivity(part, ${label}, ${activity} || null, ${JSON.stringify(slot.mark.name)});`,
+      ...(hidden ? ["          // default: a part without its text child is named by its title, which the modifier sets to its label."] : []),
       `          part.setAttribute("aria-label", ${activity} ? \`\${declaration.activities[${activity}]} \${${name}}\` : ${name});`,
     );
   }
