@@ -2157,7 +2157,7 @@ impl Model {
     /// waiting_layers runs `core.layers.waiting {room}`: it opens under the 대기 button of the room the menu of the idle layers of the
     /// room, the home card of the layers or null for the layers without a home, and closes it when it is open there; a pick shows the
     /// layer. A room without an idle layer is refused ([layers](../../../docs/spec/plugins.md#layers), Status bar).
-    pub fn waiting_layers(&mut self, room: Option<&str>, binder: &Binder) -> Result<Value, String> {
+    pub fn waiting_layers(&mut self, room: Option<&str>, binder: &Binder) -> Result<(), String> {
         let folded = self.folded_layers();
         let idle = folded
             .rooms
@@ -2183,7 +2183,7 @@ impl Model {
             .is_some_and(|picker| picker.pick == Pick::Waiting(key.clone()))
         {
             self.picker = None;
-            return Ok(Value::Null);
+            return Ok(());
         }
         let items = idle
             .layers
@@ -2227,6 +2227,6 @@ impl Model {
             pick: Pick::Waiting(key),
             focus: None,
         });
-        Ok(Value::Null)
+        Ok(())
     }
 }
