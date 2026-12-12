@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Places the frontend of the application in one directory (staging layout in docs/spec/plugins.md).
 //
-//   sok-copy-frontend <output directory> [--diagnostics] [--no-main-page] [--installed <configuration directory>]
+//   sok-copy-frontend <output directory> [--diagnostics] [--no-main-page] [--installed <configuration directory>] [--layout <layout.wasm>]
 //
 // Reads environment.json from the application package in the current directory. The package location is found
 // by Node module resolution. The staged environment.json keeps the registry that the application declares.
@@ -10,6 +10,7 @@
 // marked (view root) below, and environment.json names no runtime.
 //
 //   <output>/                        files of the workbench package
+//   <output>/layout.wasm             the layout engine of spec surfaces (packages/layout), the module of --layout
 //   <output>/modules/<package.json name>/   the files of soksak and plugin-api (view root)
 //   <output>/runtime/                 runtime directory of environment.json without its platform folder, and the files of
 //                                     platform/<system>/ of that folder for the system that stages (platform/platform.js)
@@ -42,13 +43,13 @@ import {
   modulePath, pageImports, pageImportsForBuild, validateEnvironment, validateInstalledPlugins, viewCoreTargets, viewImports,
 } from "@soksak/plugin-api";
 
-const USAGE = "usage: sok-copy-frontend <output directory> [--diagnostics] [--no-main-page] [--installed <configuration directory>]";
+const USAGE = "usage: sok-copy-frontend <output directory> [--diagnostics] [--no-main-page] [--installed <configuration directory>] [--layout <layout.wasm>]";
 let parsed;
 try {
   parsed = parseArgs({
     options: {
       diagnostics: { type: "boolean", default: false }, "no-main-page": { type: "boolean", default: false },
-      installed: { type: "string" },
+      installed: { type: "string" }, layout: { type: "string" },
     },
     allowPositionals: true, strict: true, tokens: true,
   });
@@ -65,7 +66,7 @@ if (parsed.positionals.length !== 1) {
   process.exit(2);
 }
 const [out] = parsed.positionals;
-const { diagnostics, "no-main-page": noMainPage, installed: installedDirectory } = parsed.values;
+const { diagnostics, "no-main-page": noMainPage, installed: installedDirectory, layout } = parsed.values;
 
 const app = process.cwd();
 const target = resolve(app, out);
@@ -139,6 +140,7 @@ function enabledInstalledPlugins(configuration) {
 const environment = validateEnvironment(readJson(join(app, ENVIRONMENT)));
 if (noMainPage && environment.runtime !== undefined) throw new Error("--no-main-page refuses the runtime of environment.json");
 if (!noMainPage && environment.runtime === undefined) throw new Error("a main page requires runtime in environment.json");
+if (!noMainPage && (layout === undefined || !existsSync(resolve(app, layout)))) throw new Error(`a main page requires --layout, the module of the layout engine (make build-layout-wasm), not ${layout}`);
 if (!noMainPage && !existsSync(join(app, environment.runtime, "index.js"))) throw new Error(`${environment.runtime}/index.js is missing`);
 
 rmSync(target, { recursive: true, force: true });
@@ -146,6 +148,9 @@ mkdirSync(target, { recursive: true });
 
 if (!noMainPage) {
   copyPackage(workbench, target);
+  // The page places spec surfaces with the one layout engine, the module of packages/layout that make build-layout-wasm builds, beside
+  // spec-place.js (docs/spec/spec-layout.md, F2183).
+  copyFileSync(resolve(app, layout), join(target, "layout.wasm"));
   // background.js runs in every web document and reads no module, so the staged copy declares the chrome metric it reads.
   writeFileSync(join(target, "background.js"), backgroundScript(readFileSync(join(workbench, "background.js"), "utf8")));
   const pagePath = join(target, "index.html");

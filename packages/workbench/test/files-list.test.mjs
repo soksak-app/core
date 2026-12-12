@@ -2,7 +2,7 @@
 // its request fails and the main page does not start.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -26,7 +26,9 @@ test("every file that the start document and the modules of the page import is l
     cpSync(fileURLToPath(new URL("fixtures/stage-app-probe/", import.meta.url)), app, { recursive: true });
     const configuration = join(app, "configuration");
     cpSync(fileURLToPath(new URL("fixtures/stage-app-installed/", import.meta.url)), configuration, { recursive: true });
-    execFileSync(process.execPath, [STAGE, "out", "--installed", configuration], { cwd: app, encoding: "utf8" });
+    // Staging copies the module of the layout engine as bytes, so the fixture holds bytes of its own in its place.
+    writeFileSync(join(app, "layout.wasm"), "layout engine module");
+    execFileSync(process.execPath, [STAGE, "out", "--installed", configuration, "--layout", "layout.wasm"], { cwd: app, encoding: "utf8" });
 
     const output = join(app, "out");
     const pending = ["index.html", ...[...listed].filter((name) => /\.(?:js|html)$/.test(name))];

@@ -1,11 +1,19 @@
 // The host of the spec surfaces of the page (docs/spec/plugin-ui.md#messages, docs/spec/spec-renderer.md), the structure of spec_host.go
 // of mygo: mount and unmount with ui.mounted and ui.unmounted to a subscribed service, the view calls ui.on, ui.state, ui.patch and
 // ui.rows.reply answered at the next frame, the tree drawn in the slot, workbench.ui.presented after the frame that drew it, presses and
-// commits run on the service with ui {surface, revision}, and inert surfaces when the service ends.
+// commits run on the service with ui {surface, revision}, and inert surfaces when the service ends. This test spawns cargo.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { readFileSync } from "node:fs";
+import { layoutWasm } from "../../../scripts/layout-wasm.mjs";
+import { layoutEngine } from "../layout-engine.js";
 import { createSpecHost } from "../spec-host.js";
+
+// The layout engine of the page, which places the drawn nodes; JSDOM lays out nothing, so it places them at the boxes of no size, and no
+// size of a root changes.
+const LAYOUT = () => layoutEngine(readFileSync(layoutWasm()));
+const RESIZED = () => () => {};
 
 const SPEC = {
   kind: "statusBar",
@@ -33,6 +41,8 @@ function harness() {
       ran.push({ command, params, owner, caller, marks });
       return Promise.resolve(null);
     },
+    layout: LAYOUT,
+    resized: RESIZED,
   });
   const slot = window.document.createElement("div");
   window.document.body.append(slot);
@@ -142,6 +152,8 @@ test("the elapsed texts of a window tick through one timer of the host, armed at
     showError: () => {},
     runUI: () => Promise.resolve(null),
     now: () => clock,
+    layout: LAYOUT,
+    resized: RESIZED,
     after: (ms, run) => {
       const timer = { ms, run, live: true };
       timers.push(timer);

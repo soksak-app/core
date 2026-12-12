@@ -8,6 +8,13 @@ import { generatedSpecKinds } from "./spec-kinds.js";
 import { cardSpecSurfaceElement } from "./components-card.js";
 import { specLayoutEngine, specPlace } from "./spec-place.js";
 
+/** Runs run each time the size of el changes, and returns what stops it: a ResizeObserver of the window of el. */
+function defaultResized(el, run) {
+  const observer = new el.ownerDocument.defaultView.ResizeObserver(run);
+  observer.observe(el);
+  return () => observer.disconnect();
+}
+
 /** The view calls of the protocol that a service makes. */
 export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply", "ui.scroll"]);
 
@@ -16,9 +23,10 @@ export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.rep
  * fields) records an event; report(text) shows an error of drawing; showError(place, text) shows the error display; runUI(command,
  * params, owner, caller, marks) runs a command of the plugin owner on its service with the caller surface and the marks ui. now() is the
  * clock of the frame in milliseconds, and after(ms, run) runs run once after ms and returns what cancels it: the one timer of the host,
- * which an ElapsedText needs (docs/spec/spec-renderer.md#generic-kinds).
+ * which an ElapsedText needs (docs/spec/spec-renderer.md#generic-kinds). layout() gives the layout engine that places the drawn nodes
+ * (spec-place.js), and resized(el, run) runs run each time the size of el changes and returns what stops it.
  */
-export function createSpecHost({ requestFrame, emit, report, showError, runUI, loaded = () => {}, now = () => Date.now(), after = defaultAfter, layout = specLayoutEngine }) {
+export function createSpecHost({ requestFrame, emit, report, showError, runUI, loaded = () => {}, now = () => Date.now(), after = defaultAfter, layout = specLayoutEngine, resized = defaultResized }) {
   const surfaces = new Map();
   // The entries of core.ui.load, read once per frame (docs/spec/plugin-ui.md#load).
   let lastLoad = [];
@@ -241,8 +249,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, lists: new Map(), placed: null, next: null, boxes: undefined };
       // A root of a new size, as a card that resizes, places its tree again; a leaf of a new size, as a field that grows with its text,
       // too.
-      entry.resize = new root.ownerDocument.defaultView.ResizeObserver(() => place(entry));
-      entry.resize.observe(root);
+      entry.unresize = resized(root, () => place(entry));
       surfaces.set(surfaceId, entry);
       // silent: a plugin that did not subscribe takes no ui.mounted event.
       subscribed.get(pluginId)?.("ui.mounted", mountedData(entry));
@@ -255,7 +262,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       if (entry === undefined) return;
       surfaces.delete(id);
       drawn.delete(id);
-      entry.resize.disconnect();
+      entry.unresize();
       entry.root.remove();
       tick();
       // silent: a plugin that did not subscribe takes no ui.unmounted event.

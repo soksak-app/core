@@ -58,8 +58,31 @@ children by these steps, and each child places its own children the same way.
 All numbers are points of the window at the frame factor 1; the solver rounds nothing, and a host rounds to its device pixels only when
 it paints.
 
+## The drawn tree
+
+A host sends the engine its drawn tree, not layout nodes: each drawn node as its kind, its path, its props and its children, the seat,
+the length in points of each token that the kinds table names (`packages/layout/kinds.json`, which the generator writes from the look of
+each component and its modifiers) and the box of each leaf. The engine reads the look of each kind and of each modifier whose prop holds,
+adds the border width `bw` to the padding of each bordered side, and places the roots in the generated root `cardSpecSurface`. A List
+puts each child in its row part at `<path>/row/<index>`; a windowed list stands in its scroll at `<path>/scroll` between the spaces of the
+rows before and after its drawn rows, at `<path>/before` and `<path>/after`.
+
+### Leaves
+
+The box of a leaf is the box that its generated component draws: the host frees the element of the leaf from its holder and reads its
+size at its own content width. A leaf takes no more width than its holder has for it, so the host measures it again at the width of its
+rectangle, and solves again when its height changed there (a wrapped text, a field of lines). A space of a windowed list has the height of
+the rows that it stands for.
+
+### Placement
+
+Each host draws every node in an absolute box at its rectangle, relative to the box of its holder inside the border of the holder, and
+lays out no node with a flex of its own; `scripts/check-spec-layout.mjs` refuses a layout call in a renderer outside the adapters that it
+names. A holder of scroll `y` holds a space of its content height, so its content scrolls.
+
 ## Cases
 
-`cases/spec-layout.json` holds each case as a spec tree, a seat size, the measured size of each text (`measure`) and the expected
-rectangle of each named node. The JavaScript, Go and Rust solvers give these rectangles exactly; each host, drawing the tree at the solved
-rectangles with its own measures, gives them within 0.5 points.
+`cases/spec-layout-solver.json` holds layout nodes and `cases/spec-layout-drawn.json` drawn trees, each with the seat, the measures and
+the expected rectangles; the native crate, the module of the page and the module of mygo give them exactly. `cases/spec-layout.json`
+holds each case as a spec tree, a seat size and the expected rectangle of each named node, which each host gives within 0.5 points while
+it draws the tree at the rectangles of the engine with its own measures.

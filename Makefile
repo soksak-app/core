@@ -258,7 +258,7 @@ check-browser-example: copy-frontend-browser
 # network; the browser example is an example application, not a check of core, and it builds no plugin.
 BROWSER_CONFIG = target/browser-config
 
-copy-frontend-browser: check-cargo build-sok
+copy-frontend-browser: check-cargo build-sok build-layout-wasm
 	@rm -rf $(BROWSER_CONFIG)
 	@target=$(cargo-target) || exit 1; \
 	  registry=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); if (!env.registry || !env.install) throw new Error('apps/browser/environment.json names no registry or no install pack'); console.log(env.registry)") || exit 1; \
@@ -266,7 +266,7 @@ copy-frontend-browser: check-cargo build-sok
 	@target=$(cargo-target) || exit 1; \
 	  ids=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); fetch(env.registry).then((r) => { if (!r.ok) throw new Error(env.registry + ': ' + r.status); return r.json(); }).then((index) => { const pack = index.packs.find((p) => p.name === env.install); if (!pack) throw new Error(env.registry + ' lists no pack ' + env.install + ', which apps/browser/environment.json names in install'); console.log(pack.plugins.join(' ')); })") || exit 1; \
 	  for id in $$ids; do "$$target/debug/sok" plugin install $$id --config-dir $(BROWSER_CONFIG) || exit 1; done
-	@pnpm -F @soksak/browser exec sok-copy-frontend build --installed $(CURDIR)/$(BROWSER_CONFIG)
+	@pnpm -F @soksak/browser exec sok-copy-frontend build --installed $(CURDIR)/$(BROWSER_CONFIG) --layout $(CURDIR)/build/layout/soksak_layout.wasm
 
 run-browser: copy-frontend-browser
 	@python3 -m http.server 8749 -d apps/browser/build
@@ -696,12 +696,12 @@ build-fixture-registry-from-sok:
 # include it. Plugins and sidecars are not put in the bundle; they are installed into the configuration folder. The staged environment.json
 # keeps the registry that the application declares, in debug and release builds alike; a window check sets the fixture registry in each
 # configuration with `sok registry use` (scripts/test-app.mjs).
-copy-wailsv3 = pnpm -F @soksak/wailsv3 exec sok-copy-frontend src/frontend $(1)
-copy-tauriv2 = pnpm -F @soksak/tauriv2 exec sok-copy-frontend src/frontend $(1)
+copy-wailsv3 = pnpm -F @soksak/wailsv3 exec sok-copy-frontend src/frontend --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
+copy-tauriv2 = pnpm -F @soksak/tauriv2 exec sok-copy-frontend src/frontend --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
 # No page runs the workbench on the mygo host, so its staging is the view root.
 copy-mygo = pnpm -F @soksak/mygo exec sok-copy-frontend src/frontend --no-main-page $(1)
 # The gpuikit application reads the staged page files beside its executable, so its staging folder is the bundle folder.
-copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend $(1)
+copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
 
 # Staging does not touch the bundle. The bundle is rebuilt only by the build targets. This keeps the executable of the debug app that checks use
 # from being removed by the staging of a check target such as test-native.
@@ -737,23 +737,23 @@ create-events:
 .PHONY: create-events
 build-wailsv3 build-wailsv3-release build-mygo build-mygo-release check-host-debug test-wailsv3 test-mygo: copy-sok-json
 
-copy-frontend-wailsv3: build
+copy-frontend-wailsv3: build build-layout-wasm
 	@$(call copy-wailsv3,--diagnostics)
 
-copy-frontend-tauriv2: build
+copy-frontend-tauriv2: build build-layout-wasm
 	@$(call copy-tauriv2,--diagnostics)
 
 copy-frontend-mygo: build
 	@$(call copy-mygo,--diagnostics)
 
-copy-frontend-gpuikit: build
+copy-frontend-gpuikit: build build-layout-wasm
 	@$(call copy-gpuikit,--diagnostics)
 
 # generate_context! includes the frontend, so this rebuilds the crate.
 build-tauriv2: check-cargo build-native copy-frontend-tauriv2
 	$(build-tauriv2-recipe)
 
-build-tauriv2-release: check-no-mygo-path check-cargo build-native build
+build-tauriv2-release: check-no-mygo-path check-cargo build-native build build-layout-wasm
 	$(build-tauriv2-release-recipe)
 
 # Wails builds without cgo with the build tags purego and gtk3, because its framework adapter runs the purego GTK 3 backend of the
@@ -762,7 +762,7 @@ build-tauriv2-release: check-no-mygo-path check-cargo build-native build
 build-wailsv3: $(GO_BINDING_CHECKS) build-native copy-frontend-wailsv3
 	$(build-wailsv3-recipe)
 
-build-wailsv3-release: check-no-mygo-path $(GO_BINDING_CHECKS) build-native build
+build-wailsv3-release: check-no-mygo-path $(GO_BINDING_CHECKS) build-native build build-layout-wasm
 	$(build-wailsv3-release-recipe)
 
 # The Linux mygo application loads the shared object of the Linux build of packages/native, which the other applications load too.
@@ -773,7 +773,7 @@ build-mygo: build-native-mygo copy-frontend-mygo
 build-gpuikit: check-cargo build-native copy-frontend-gpuikit
 	$(build-gpuikit-recipe)
 
-build-gpuikit-release: check-no-mygo-path check-cargo build-native build
+build-gpuikit-release: check-no-mygo-path check-cargo build-native build build-layout-wasm
 	$(build-gpuikit-release-recipe)
 
 build-mygo-release: check-no-mygo-path build-native-mygo build
