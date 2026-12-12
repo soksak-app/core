@@ -24662,13 +24662,14 @@ const FEATURE_LINKS = [
   {
     id: "F1865-7",
     implementation: [
-      { file: "packages/workbench/chrome-metrics.js", symbol: "export const ROW_WIDTH_RULES = `@container (width < ${CHROME[\"set-row-narrow-w\"]}) {" },
+      { file: "docs/spec/components/controls.json", symbol: '"below": "bp-row-stack",' },
+      { file: "scripts/generate-components.mjs", symbol: "const BREAKPOINT_ITEM_KEYS = Object.freeze(" },
       { file: "scripts/generate-view-ui.mjs", symbol: 'if (prelude.startsWith("@container")) {' },
     ],
     tests: [
       { file: "e2e/kit-row-layout.test.mjs", id: "rows of the kit lay out by the width of their box at 280, 400 and 760" },
       { file: "scripts/test/check-generated-copies.test.mjs", id: "the kit keeps a container query with the rules of the kit inside it and the values that they read, and leaves out another at-rule" },
-      { file: "packages/workbench/test/chrome-metrics.test.mjs", id: "the rules of a narrow Choice take their widths from the chrome metrics, and the page installs them after settings.css" },
+      { file: "packages/workbench/test/chrome-metrics.test.mjs", id: "a narrow Choice is drawn by the breakpoints of controlsChoiceRow, and the page installs no rules of its own beside settings.css" },
     ],
     expected: "A Row of the view component kit lays out by the width of its box: every label is drawn and no value reaches past its box at 280, 400 and 760 points.",
     levels: ["unit", "application"],

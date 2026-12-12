@@ -3,7 +3,7 @@
 //
 //   packages/plugin-api/ui-shapes.js  the bytes of packages/workbench/components-form.js, the shapes of the form components, and the generated
 //                                     block of the surface of packages/workbench/settings-components.js
-//   packages/plugin-api/ui-style.js   the rules of packages/workbench/settings.css and ROW_WIDTH_RULES of chrome-metrics.js whose every
+//   packages/plugin-api/ui-style.js   the rules of packages/workbench/settings.css whose every
 //                                     selector names only classes of the kit, at the top or inside a container query, with the custom properties that those rules read and that a
 //                                     view does not receive as theme tokens: the chrome metrics of workbench.json and the :root values of
 //                                     app.css, declared on the elements of the kit; a rule of a generated block stands in the same block
@@ -308,10 +308,8 @@ export async function viewUiFiles(root = ROOT) {
     ...declaration.chrome,
     ...Object.fromEntries(Object.entries(declaration.iconStrokes).map(([name, value]) => [`icon-stroke-${name}`, value])),
   };
-  // The rules of a row in a narrow box stand in chrome-metrics.js, whose conditions take the chrome metrics (docs/spec/settings.md#rows).
-  const { ROW_WIDTH_RULES } = await import(pathToFileURL(join(root, "packages/workbench/chrome-metrics.js")).href);
   const { css } = kitStyle({
-    settingsCss: `${read("packages/workbench/settings.css")}\n${ROW_WIDTH_RULES}`,
+    settingsCss: read("packages/workbench/settings.css"),
     appCss: read("packages/workbench/app.css"),
     chrome: rootValues,
     tokens: themeTokenNames(declaration),
