@@ -1,43 +1,22 @@
 {
   "name": "accounts-add-remove",
-  "description": "An add refuses an identifier that a folder of accounts/ holds, creates the home of an entered identifier that no record and no folder holds, appends the account and runs its status; a remove stores the records without it and removes its home.",
+  "description": "An add asks the host to create or reuse the home of the account in the shared root, shows the refusal of a home of another kind and stores no record, appends an entered identifier and runs its status in the home under the folder that accountHomes answers; a remove runs the logout there, stores the records without it and removes no home.",
   "replay": false,
   "reason": "The account programs belong to a plugin that the Go producer does not install; the host tests of the account runs hold the replies (packages/host/go/src/account_run_test.go).",
   "steps": [
     {
       "call": {
-        "name": "accountHomes",
+        "name": "accountHomeCreate",
         "payload": {
-          "plugin": "agents"
+          "plugin": "agents",
+          "id": "work",
+          "kind": "claude"
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "folder": "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts",
-          "names": [
-            "work"
-          ]
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "accountHomes",
-        "payload": {
-          "plugin": "agents"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "folder": "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts",
-          "names": [
-            "work"
-          ]
-        }
+        "error": "the home of account work holds an account of kind codex"
       }
     },
     {
@@ -45,13 +24,35 @@
         "name": "accountHomeCreate",
         "payload": {
           "plugin": "agents",
-          "id": "personal"
+          "id": "personal",
+          "kind": "claude"
         }
       }
     },
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "accountHomes",
+        "payload": {
+          "plugin": "agents",
+          "accounts": [
+            {
+              "id": "personal",
+              "kind": "claude"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "folder": "/Users/person/Library/Application Support/soksak/accounts/agents"
+        }
       }
     },
     {
@@ -98,7 +99,7 @@
           "name": "account-status",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/personal"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/personal"
           ]
         }
       }
@@ -160,7 +161,7 @@
           "name": "account-logout",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/personal"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/personal"
           ]
         }
       }
@@ -176,20 +177,6 @@
             "stderr": false
           }
         }
-      }
-    },
-    {
-      "call": {
-        "name": "accountHomeRemove",
-        "payload": {
-          "plugin": "agents",
-          "id": "personal"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     }
   ]
