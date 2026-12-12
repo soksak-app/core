@@ -2854,8 +2854,11 @@ export function readSpec(spec, declaration) {
           refuse(name, `the look ${key} ${value} is no step u- of the scale and no chrome length`);
         }
       };
-      for (const key of ["top", "side", "bottom"]) {
-        if (look[key] === undefined) refuse(name, `the look of a view frame needs ${key}`);
+      // A view frame of no body lengths leaves the body to the page of the view, as a dialog draws its own card (F1987-71.46).
+      const lengths = ["top", "side", "bottom"].filter((key) => look[key] !== undefined);
+      if (lengths.length !== 0 && lengths.length !== 3) refuse(name, "the look of a view frame needs top, side and bottom together, or none of them");
+      if (lengths.length === 0 && look.card !== undefined) refuse(name, "a view frame of no body has no card");
+      for (const key of lengths) {
         // A top of measured is the bottom of the head, which Place sets, and the chrome length before the first measure (F1987-71.45).
         if (key === "top" && typeof look.top === "object" && look.top !== null) {
           onlyKeys(name, "the look top", look.top, ["measured"]);
@@ -6641,7 +6644,7 @@ function pageViewFrameRules(component) {
     // The host takes no style that it inherits from the page of the view, so the head draws only the rules of the kit inside it.
     `:host(.${component.targets.page.class}__host){all:initial;display:block}`,
     ...(dim === undefined ? [] : [`${root}{${important([`background:rgb(0 0 0 / var(--${dim}))`])}}`]),
-    `${root} body{${important(body)}}`,
+    ...(top === undefined ? [] : [`${root} body{${important(body)}}`]),
   ].join("\n");
 }
 
