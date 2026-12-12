@@ -72,6 +72,44 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 const sidesDelta = (box, base) => Object.fromEntries(["x", "y", "w", "h"].map((side) => [side, round(box[side] - base[side])]));
 const beyond = (delta, tolerance) => Object.values(delta).some((value) => Math.abs(value) > tolerance);
 
+const overlapShare = (a, b) => {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w <= 0 || h <= 0 ? 0 : (w * h) / Math.min(area(a), area(b));
+};
+
+/**
+ * The rows of a host with each text that the reference does not have renamed to the key of the unpaired reference text whose
+ * recognized box it overlaps most, by more than half of the smaller box, so a label that the recognition reads with a mark or a
+ * neighbouring glyph on one host stays one row.
+ */
+function placePairs(rows, referenceRows) {
+  const keys = new Set(referenceRows.map((row) => row.key));
+  const own = new Set(rows.map((row) => row.key));
+  const open = referenceRows.filter((row) => row.kind === "text" && !own.has(row.key));
+  const taken = new Set();
+  return rows.map((row) => {
+    if (row.kind !== "text" || keys.has(row.key)) return row;
+    let best = null, share = 0.5;
+    for (const candidate of open) {
+      if (taken.has(candidate.key)) continue;
+      const value = overlapShare(row.ocr ?? row.box, candidate.ocr ?? candidate.box);
+      if (value > share) { best = candidate; share = value; }
+    }
+    if (!best) return row;
+    taken.add(best.key);
+    return { ...row, key: best.key };
+  });
+}
+
+/** The reference texts that a host neither read nor read another text over: [{key, box}] with the recognized box of the reference, where the ink of the host is looked up. */
+export function unreadBoxes(referenceRows, hostRows) {
+  const keys = new Set(hostRows.map((row) => row.key));
+  const texts = hostRows.filter((row) => row.kind === "text");
+  return referenceRows.filter((row) => row.kind === "text" && !keys.has(row.key))
+    .filter((row) => !texts.some((text) => overlapShare(text.ocr ?? text.box, row.ocr ?? row.box) > 0))
+    .map((row) => ({ key: row.key, box: row.ocr ?? row.box }));
+}
+
 /** The key of the smallest element of `rows` whose box holds the center of `box`, or null. */
 function holderOf(rows, box) {
   const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
@@ -94,6 +132,7 @@ export function compareScreens(measured, reference, tolerance = TOLERANCE_PT, co
   const paired = {};
   for (const host of [reference, ...hosts.filter((h) => h !== reference)]) {
     paired[host] = pairTexts(measured[host].rows, new Set(order));
+    if (host !== reference) paired[host] = placePairs(paired[host], paired[reference]);
     for (const row of paired[host]) if (!kinds.has(row.key)) { kinds.set(row.key, row.kind); order.push(row.key); }
   }
   const byKey = Object.fromEntries(hosts.map((host) => [host, new Map(paired[host].map((row) => [row.key, row]))]));
@@ -112,6 +151,7 @@ export function compareScreens(measured, reference, tolerance = TOLERANCE_PT, co
       } else {
         cell = { box: own.box, kind, missing: false, unmatched: false, delta: null, colorDelta: null, marked: false };
         if (own.text !== undefined) cell.text = own.text;
+        if (own.unread) cell.unread = true;
         if (own.colors) cell.colors = own.colors;
         if (host !== reference && !base) cell.unmatched = true;
         if (host !== reference && base) {
@@ -191,7 +231,7 @@ const boxText = (b) => `${b.x} ${b.y} ${b.w} ${b.h}`;
 
 function cellText(cell) {
   if (cell.missing) return `! missing (${escape(cell.reason)}) ${cell.cause}`;
-  const read = cell.read ? ` read "${escape(cell.read)}"` : "";
+  const read = cell.read ? ` read "${escape(cell.read)}"` : cell.unread ? " ink only" : "";
   if (!cell.marked) return `${boxText(cell.box)}${read}`;
   const parts = [];
   if (cell.delta) parts.push(Object.entries(cell.delta).map(([side, value]) => `${side}${value > 0 ? "+" : ""}${value}`).join(" "));
@@ -315,6 +355,20 @@ export async function measureScreen({ host, config, app, window }, { folder }) {
   return { scale, png, rows, missing };
 }
 
+/** The text rows of the unread reference texts `unread` whose place holds ink in the capture of the host, with the ink box of the host. */
+async function unreadInk(own, unread, folder, host) {
+  if (unread.length === 0) return [];
+  const { scale } = own;
+  const file = join(folder, `${host}-unread.json`);
+  writeFileSync(file, JSON.stringify(unread.map(({ box }) => ({ x: (box.x - 2) * scale, y: (box.y - 2) * scale, w: (box.w + 4) * scale, h: (box.h + 4) * scale }))));
+  const samples = await pixels("sample", own.png, file);
+  return unread.flatMap(({ key, box }, i) => samples[i].inkBox ? [{
+    key, kind: "text", unread: true, ocr: box,
+    box: { x: round(samples[i].inkBox.x / scale), y: round(samples[i].inkBox.y / scale), w: round(samples[i].inkBox.w / scale), h: round(samples[i].inkBox.h / scale) },
+    colors: { fill: samples[i].fill, border: null, ink: samples[i].ink },
+  }] : []);
+}
+
 async function main(argv) {
   let options;
   try { options = parseArguments(argv); } catch (error) {
@@ -332,6 +386,10 @@ async function main(argv) {
       errors[target.host] = error.message;
       measured[target.host] = { rows: [], missing: {}, failed: "host not measured" };
     }
+  }
+  const base0 = measured[options.reference];
+  for (const host of Object.keys(measured).filter((h) => h !== options.reference && measured[h].png && base0.png)) {
+    try { measured[host].rows.push(...await unreadInk(measured[host], unreadBoxes(base0.rows, measured[host].rows), folder, host)); } catch (error) { errors[host] = error.message; }
   }
   for (const [host, text] of Object.entries(errors)) process.stderr.write(`measure-host-screens: ${host}: ${text}\n`);
   const comparison = compareScreens(measured, options.reference);
