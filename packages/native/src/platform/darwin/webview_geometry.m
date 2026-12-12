@@ -438,6 +438,9 @@ static void notifyScale(NSView *view) {
     [shadow shapeShadow];
     shadow.hidden = self.hidden;
     shadow.alphaValue = self.alphaValue;
+    // AppKit clears a layer-backed view's shadow when a surface is shown. Reapply it after each visibility update so the layer host
+    // keeps its shadow while visible.
+    shadow.layer.shadowOpacity = 0.28f;
 }
 - (void)setFrame:(NSRect)frame {
     [super setFrame:frame];
