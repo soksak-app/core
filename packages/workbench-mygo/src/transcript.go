@@ -48,8 +48,8 @@ func (t *Transcript) Record(name string, argument, value any, failure error) {
 // member of the argument of a call or of its answer. The member at the end of a path is replaced, and the others are the objects that
 // hold it. The env member of an owned session open body is a secret value (docs/spec/persistent-services.md#owned-session-messages).
 var (
-	secretPayloadPaths = map[string][][]string{"secretSet": {{"value"}}, "sidecarSend": {{"body", "env"}}, "viewSidecarSend": {{"body", "env"}}}
-	secretAnswerPaths  = map[string][][]string{"secretGet": {{"value"}}}
+	secretPayloadPaths = map[string][][]string{"secretSet": {{"value"}}, "accountKeySet": {{"value"}}, "sidecarSend": {{"body", "env"}}, "viewSidecarSend": {{"body", "env"}}}
+	secretAnswerPaths  = map[string][][]string{"secretGet": {{"value"}}, "accountKeyGet": {{"value"}}}
 )
 
 // withSecretMarks returns value with the member at each path replaced by host.SecretMark, for each object along the path that has the

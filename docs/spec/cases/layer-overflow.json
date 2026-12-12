@@ -1,0 +1,397 @@
+{
+  "description": "The overflow of the layer buttons of the status bar (docs/spec/plugins.md#layers, Status bar overflow). A case gives room, the width that the other items of the bar leave, gap, the gap between two items, fold, the width of the button 진행 +N, and layers, the layers that keep a button of their own in the order of core.layers, each {tab, activity, title, short, icon}: activity null for none, title the width of the button with its full title, short with its elided title, icon with its icon and dot only. The steps keep each button of attention at its elided title until the last. The button 확인 A · 진행 +B is the last step, drawn whatever its width. It returns the drawn items in their order: {tab, form}, form title, short or icon; {fold}, the button 진행 +N with the tabs that it lists; and {lump, attention}, the button 확인 A · 진행 +B with every tab and the count A of attention.",
+  "cases": [
+    {
+      "name": "no layer draws nothing",
+      "room": 100,
+      "gap": 4,
+      "fold": 40,
+      "layers": [],
+      "returns": []
+    },
+    {
+      "name": "a wide bar shows every full title in the order of priority",
+      "room": 400,
+      "gap": 4,
+      "fold": 40,
+      "layers": [
+        {
+          "tab": "d",
+          "activity": "failed",
+          "title": 80,
+          "short": 50,
+          "icon": 20
+        },
+        {
+          "tab": "a",
+          "activity": "attention",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "b",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "c",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        }
+      ],
+      "returns": [
+        {
+          "tab": "a",
+          "form": "title"
+        },
+        {
+          "tab": "b",
+          "form": "title"
+        },
+        {
+          "tab": "c",
+          "form": "title"
+        },
+        {
+          "tab": "d",
+          "form": "title"
+        }
+      ]
+    },
+    {
+      "name": "a narrower bar elides every title",
+      "room": 300,
+      "gap": 4,
+      "fold": 40,
+      "layers": [
+        {
+          "tab": "a",
+          "activity": "attention",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "b",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "c",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "d",
+          "activity": "failed",
+          "title": 80,
+          "short": 50,
+          "icon": 20
+        }
+      ],
+      "returns": [
+        {
+          "tab": "a",
+          "form": "short"
+        },
+        {
+          "tab": "b",
+          "form": "short"
+        },
+        {
+          "tab": "c",
+          "form": "short"
+        },
+        {
+          "tab": "d",
+          "form": "short"
+        }
+      ]
+    },
+    {
+      "name": "the lowest priority shows its icon first",
+      "room": 200,
+      "gap": 4,
+      "fold": 40,
+      "layers": [
+        {
+          "tab": "a",
+          "activity": "attention",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "b",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "c",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "d",
+          "activity": "failed",
+          "title": 80,
+          "short": 50,
+          "icon": 20
+        }
+      ],
+      "returns": [
+        {
+          "tab": "a",
+          "form": "short"
+        },
+        {
+          "tab": "b",
+          "form": "short"
+        },
+        {
+          "tab": "c",
+          "form": "icon"
+        },
+        {
+          "tab": "d",
+          "form": "icon"
+        }
+      ]
+    },
+    {
+      "name": "every button that needs no person shows its icon when the elided titles do not fit",
+      "room": 140,
+      "gap": 4,
+      "fold": 40,
+      "layers": [
+        {
+          "tab": "a",
+          "activity": "attention",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "b",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "c",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "d",
+          "activity": "failed",
+          "title": 80,
+          "short": 50,
+          "icon": 20
+        }
+      ],
+      "returns": [
+        {
+          "tab": "a",
+          "form": "short"
+        },
+        {
+          "tab": "b",
+          "form": "icon"
+        },
+        {
+          "tab": "c",
+          "form": "icon"
+        },
+        {
+          "tab": "d",
+          "form": "icon"
+        }
+      ]
+    },
+    {
+      "name": "the buttons that need no person fold into 진행 +N and attention keeps its elided title",
+      "room": 110,
+      "gap": 4,
+      "fold": 40,
+      "layers": [
+        {
+          "tab": "a",
+          "activity": "attention",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "b",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "c",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "d",
+          "activity": "failed",
+          "title": 80,
+          "short": 50,
+          "icon": 20
+        }
+      ],
+      "returns": [
+        {
+          "tab": "a",
+          "form": "short"
+        },
+        {
+          "fold": [
+            "b",
+            "c",
+            "d"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the lowest priority folds first and the items fit at exactly the room",
+      "room": 64,
+      "gap": 4,
+      "fold": 40,
+      "layers": [
+        {
+          "tab": "s",
+          "activity": null,
+          "title": 80,
+          "short": 50,
+          "icon": 20
+        },
+        {
+          "tab": "f",
+          "activity": "failed",
+          "title": 80,
+          "short": 50,
+          "icon": 20
+        },
+        {
+          "tab": "r",
+          "activity": "running",
+          "title": 80,
+          "short": 50,
+          "icon": 20
+        }
+      ],
+      "returns": [
+        {
+          "tab": "r",
+          "form": "icon"
+        },
+        {
+          "fold": [
+            "f",
+            "s"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "every button folds into 확인 A · 진행 +B when the attention buttons do not fit beside 진행",
+      "room": 100,
+      "gap": 4,
+      "fold": 40,
+      "layers": [
+        {
+          "tab": "a",
+          "activity": "attention",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "b",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "c",
+          "activity": "running",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "d",
+          "activity": "failed",
+          "title": 80,
+          "short": 50,
+          "icon": 20
+        }
+      ],
+      "returns": [
+        {
+          "lump": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "attention": 1
+        }
+      ]
+    },
+    {
+      "name": "buttons of attention alone fold into the lump without a 진행 button",
+      "room": 30,
+      "gap": 4,
+      "fold": 40,
+      "layers": [
+        {
+          "tab": "a",
+          "activity": "attention",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        },
+        {
+          "tab": "b",
+          "activity": "attention",
+          "title": 100,
+          "short": 60,
+          "icon": 20
+        }
+      ],
+      "returns": [
+        {
+          "lump": [
+            "a",
+            "b"
+          ],
+          "attention": 2
+        }
+      ]
+    }
+  ]
+}

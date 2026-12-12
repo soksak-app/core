@@ -1,0 +1,69 @@
+{
+  "name": "accounts-provider-add",
+  "description": "An add of a custom provider account creates or reuses its home in the shared root with the provider as its kind, appends {id, kind, models} with the models of the provider, stores the entered key with accountKeySet after the record and reads its key state with accountKeyGet; no account program runs for it, and a remove removes the record, keeps the home and deletes the key.",
+  "replay": false,
+  "reason": "The custom provider account belongs to a plugin that the Go producer does not install, and its key lives in the keychain; the host tests of the account key calls hold the replies.",
+  "steps": [
+    {
+      "call": {
+        "name": "accountHomeCreate",
+        "payload": {
+          "plugin": "agents",
+          "id": "mesh",
+          "kind": "mesh-claude"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "accountKeySet",
+        "payload": {
+          "plugin": "agents",
+          "id": "mesh",
+          "value": "fake-key-0000"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "accountKeyGet",
+        "payload": {
+          "plugin": "agents",
+          "id": "mesh"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "found": true,
+          "value": "fake-key-0000"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "accountKeyDelete",
+        "payload": {
+          "plugin": "agents",
+          "id": "mesh"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

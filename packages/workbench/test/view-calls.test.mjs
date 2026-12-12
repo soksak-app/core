@@ -51,6 +51,7 @@ const CASE_REPLIES = {
     viewReply: { replies: Array.from({ length: 4 }, () => NULL_REPLY) } },
   "data-file-spec-tab": { compositionDeclare: { replies: NULL_REPLY }, dataFileAppend: { replies: { result: { offset: 0, size: 36 } } },
     viewReply: { replies: NULL_REPLY } },
+  "service-tab-reports": { compositionDeclare: { replies: NULL_REPLY }, viewReply: { replies: Array.from({ length: 16 }, () => NULL_REPLY) } },
   "data-file-tab-refused": { compositionDeclare: { replies: NULL_REPLY }, dataFileAppend: { replies: { result: { offset: 0, size: 36 } } },
     viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
   "program-run": { compositionDeclare: { replies: NULL_REPLY }, programRun: { replies: [{ result: null },
@@ -1531,6 +1532,51 @@ test("a service names the tab files of its spec tab, which the host command carr
     assert.deepEqual(h.sent(from, ["dataFileAppend"]), [["dataFileAppend", { surface: "tab-spec1", name: "room.jsonl", text: ROOM_LINE, tab: true }]]);
   } finally {
     await h.modules.disposeSurface("tab-spec1");
+    await h.close();
+  }
+});
+
+// The shared cases of the tab error and the tab notices that a service gives a mounted spec surface of its plugin
+// (docs/spec/cases/service-tab-reports.json, docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface): tab.error and tab.notify
+// of the service do for the spec tab what the calls of a view do for its own tab, which core.grid and the notice center report.
+// contract: service.serves-its-spec-surfaces
+test("the service tab report cases", { timeout: 5000 }, async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/service-tab-reports.json", import.meta.url), "utf8"));
+  assert.deepEqual(Object.keys(cases).sort(), ["cases", "description"]);
+  const service = "service/main/fixture-unload";
+  const h = await mountView("service-tab-reports", { id: service, plugin: "fixture-unload", unload: UNLOAD });
+  const SPEC = { kind: "statusBar", children: [] };
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.fetch = async () => ({ ok: true, json: async () => SPEC });
+  reports.recordOrigin("tab-spec2", null, "test fixture");
+  const spec = { module: null, surfaceId: "tab-spec2", pluginId: "fixture-unload", declarations, sidecars: [], unload: UNLOAD, params: null,
+    composition: { kind: "spec", ui: "room" }, spec: (ui) => ({ address: `soksak://fixture-unload/ui/${ui}.json`, maxBytes: 1 << 20 }) };
+  await h.modules.mountSurface(document.querySelector("#slot"), spec);
+  let id = 100;
+  try {
+    for (const { name, steps, tabError, notice, ...rest } of cases.cases) {
+      assert.deepEqual(Object.keys(rest), [], `${name}: unknown members`);
+      let last = null;
+      for (const step of steps) {
+        const params = JSON.parse(JSON.stringify(step.params).replaceAll('"$spec"', '"tab-spec2"'));
+        const reply = await h.call({ event: "view-call", payload: { surface: service, plugin: "fixture-unload", generation: 1, id: id++,
+          command: step.call, params } });
+        if (step.error !== undefined) assert.equal(reply.error?.message, step.error.replaceAll("<plugin>", "fixture-unload"), `${name}: ${step.call}`);
+        else if (step.refused === true) assert.ok(reply.error, `${name}: ${step.call} replied ${JSON.stringify(reply)}, want a refusal`);
+        else if (step.result === "$id") {
+          assert.equal(reply.error, undefined, `${name}: ${step.call} refused: ${reply.error?.message}`);
+          assert.ok(typeof reply.result === "string" && reply.result !== "", `${name}: ${step.call} replied ${reply.result}`);
+          last = reply.result;
+        } else assert.deepEqual([reply.error?.message, reply.result], [undefined, step.result], `${name}: ${step.call}`);
+      }
+      assert.equal(reports.tabError("tab-spec2"), tabError, `${name}: the error of the spec tab`);
+      if (notice === null) continue;
+      const entry = reports.notificationStore().notice(last);
+      assert.deepEqual(entry && { kind: entry.kind, title: entry.base, tab: entry.source?.tab },
+        { kind: notice.kind, title: notice.title, tab: "tab-spec2" }, `${name}: the notice of the spec tab`);
+    }
+  } finally {
+    await h.modules.disposeSurface("tab-spec2");
     await h.close();
   }
 });

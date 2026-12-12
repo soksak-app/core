@@ -4,7 +4,7 @@
 import { mark } from "./commands.js";
 import { controlsChipElement, controlsChipTextElement, controlsHelpLineElement, controlsHelpTextElement, controlsRowNameElement, formHelp, formHelpText, formCaption } from "./components-form.js";
 import { designIcon } from "./icons.js";
-import { settingsAccountButtonsElement, settingsAccountElement, settingsAccountHeadElement, settingsAccountKindBoxElement, settingsAccountKindElement,
+import { settingsAccountKeyElement, settingsAccountModelElement, settingsAccountModelsElement, settingsAccountButtonsElement, settingsAccountElement, settingsAccountHeadElement, settingsAccountKindBoxElement, settingsAccountKindElement,
   settingsAccountNameElement, settingsAccountNewElement, settingsPluginHeadElement, settingsPluginLabElement,
   settingsPluginRowElement } from "./settings-components.js";
 
@@ -127,11 +127,36 @@ export function plugAccountButtons(children) {
   return buttons;
 }
 
+/** The key of a provider account, settingsAccountKey: its masked field and its buttons Set and Clear (docs/spec/plugins.md#custom-providers). */
+export function plugAccountKey(children) {
+  const el = settingsAccountKeyElement(document);
+  el.append(...children);
+  return el;
+}
+
+/** The model mapping of a provider account, settingsAccountModels: its rows and the add model button (docs/spec/plugins.md#model-mapping). */
+export function plugAccountModels(children) {
+  const el = settingsAccountModelsElement(document);
+  el.append(...children);
+  return el;
+}
+
+/** One row of a model mapping, settingsAccountModel, named by its row number from 1; its alias stands in settingsAccountKindBox. */
+export function plugAccountModel({ row, alias, children }) {
+  const el = settingsAccountModelElement(document, { name: "core.settings-tab.account-model", label: `${row}번 줄` });
+  el.dataset.item = String(row);
+  const box = settingsAccountKindBoxElement(document);
+  box.append(alias);
+  el.append(box, ...children);
+  return el;
+}
+
 /** The new-account form of the group Accounts, settingsAccountNew, whose kind select stands in settingsAccountKindBox (docs/spec/settings.md#plugin-page). */
-export function plugAccountNew([idField, kindSelect, add]) {
+export function plugAccountNew([idField, kindSelect, ...rest]) {
   const kind = settingsAccountKindBoxElement(document);
   kind.append(kindSelect);
   const fresh = settingsAccountNewElement(document);
-  fresh.append(idField, kind, add);
+  // The key field of a provider stands between the kind select and the button Add (docs/spec/plugins.md#accounts).
+  fresh.append(idField, kind, ...rest);
   return fresh;
 }

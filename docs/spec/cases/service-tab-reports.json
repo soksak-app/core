@@ -1,0 +1,90 @@
+{
+  "description": "The tab error and the tab notices that a service gives a mounted spec surface of its plugin (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface, docs/spec/plugins.md#services). The cases run in order on one window that holds the service of a plugin and one mounted spec tab of that plugin. Each step is a view call of the service: call is its command and params its params, where the text $spec is the id of the spec tab; result is its reply, where $id is any non-empty text, error the text of its refusal, in which <plugin> is the id of the plugin, and refused true a refusal of any text. After the steps of a case, tabError is the error of the spec tab that core.grid reports, and notice is the entry of the notice center whose id the last step replied, {kind, title, tab}, or null for a case whose last step replied no id.",
+  "cases": [
+    {
+      "name": "tab.error shows the text as the error of the spec tab",
+      "steps": [
+        {"call": "tab.error", "params": {"surface": "$spec", "text": "방을 열지 못했습니다 · git: not a repository"}, "result": null}
+      ],
+      "tabError": "방을 열지 못했습니다 · git: not a repository",
+      "notice": null
+    },
+    {
+      "name": "tab.error with the text null removes the error of the spec tab",
+      "steps": [
+        {"call": "tab.error", "params": {"surface": "$spec", "text": null}, "result": null}
+      ],
+      "tabError": null,
+      "notice": null
+    },
+    {
+      "name": "tab.error takes only surface and text",
+      "steps": [
+        {"call": "tab.error", "params": {"surface": "$spec"}, "error": "view call tab.error takes only surface and text"},
+        {"call": "tab.error", "params": {"surface": "$spec", "text": "x", "where": "room"}, "error": "view call tab.error takes only surface and text"}
+      ],
+      "tabError": null,
+      "notice": null
+    },
+    {
+      "name": "tab.error refuses a text that the tab error of a view refuses and changes nothing",
+      "steps": [
+        {"call": "tab.error", "params": {"surface": "$spec", "text": "실패"}, "result": null},
+        {"call": "tab.error", "params": {"surface": "$spec", "text": ""}, "refused": true},
+        {"call": "tab.error", "params": {"surface": "$spec", "text": "a\u0007b"}, "refused": true}
+      ],
+      "tabError": "실패",
+      "notice": null
+    },
+    {
+      "name": "tab.error of a surface that is not a mounted spec surface of the plugin is refused",
+      "steps": [
+        {"call": "tab.error", "params": {"surface": "tab-none", "text": "x"}, "error": "ui tab-none: not a mounted spec surface of <plugin>"},
+        {"call": "tab.error", "params": {"surface": "$spec", "text": null}, "result": null}
+      ],
+      "tabError": null,
+      "notice": null
+    },
+    {
+      "name": "tab.error without surface stays refused to a service",
+      "steps": [
+        {"call": "tab.error", "params": "실패", "error": "view call tab.error is not served to a service"}
+      ],
+      "tabError": null,
+      "notice": null
+    },
+    {
+      "name": "tab.notify gives the card of the spec tab a notice and replies its id",
+      "steps": [
+        {"call": "tab.notify", "params": {"surface": "$spec", "kind": "error", "title": "방 실행 실패", "text": "SNAPSHOT_FAILED: rollback snapshot cannot be captured"}, "result": "$id"}
+      ],
+      "tabError": null,
+      "notice": {"kind": "error", "title": "방 실행 실패", "tab": "$spec"}
+    },
+    {
+      "name": "tab.notify takes the notice fields of a view beside surface",
+      "steps": [
+        {"call": "tab.notify", "params": {"surface": "$spec", "kind": "info", "title": "x", "level": 1}, "error": "a notice takes only kind, title, text, action and system; found level"},
+        {"call": "tab.notify", "params": {"surface": "$spec", "kind": "loud", "title": "x"}, "error": "a notice kind must be success, info, warning, error or progress"}
+      ],
+      "tabError": null,
+      "notice": null
+    },
+    {
+      "name": "tab.notify of a surface that is not a mounted spec surface of the plugin is refused",
+      "steps": [
+        {"call": "tab.notify", "params": {"surface": "tab-none", "kind": "info", "title": "x"}, "error": "ui tab-none: not a mounted spec surface of <plugin>"}
+      ],
+      "tabError": null,
+      "notice": null
+    },
+    {
+      "name": "tab.notify without surface stays refused to a service",
+      "steps": [
+        {"call": "tab.notify", "params": {"kind": "info", "title": "x"}, "error": "view call tab.notify is not served to a service"}
+      ],
+      "tabError": null,
+      "notice": null
+    }
+  ]
+}

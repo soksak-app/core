@@ -273,6 +273,20 @@ pub fn link_sok(_path: &Path, _target: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Makes path a symbolic link to target: a folder link when target names a folder, which Windows distinguishes, and a file link
+/// otherwise. A relative target is read from the folder of path, as the system reads it.
+pub fn symbolic_link(target: &Path, path: &Path) -> Result<(), String> {
+    let named = path
+        .parent()
+        .map_or_else(|| target.to_path_buf(), |folder| folder.join(target));
+    let made = if named.is_dir() {
+        std::os::windows::fs::symlink_dir(target, path)
+    } else {
+        std::os::windows::fs::symlink_file(target, path)
+    };
+    made.map_err(|error| format!("{}: {error}", path.display()))
+}
+
 /// Creates the missing directories of path with the private access list. The access of an existing directory is not
 /// changed.
 pub fn create_private_directories(path: &Path) -> Result<(), String> {

@@ -648,7 +648,9 @@ func TestALongStatusKeepsTheFootOfItsCard(t *testing.T) {
 	if !ok {
 		t.Fatalf("the texts are %q", f.tester.Texts())
 	}
-	long := strings.Repeat("/private/tmp/a-long-directory", 40)
+	// A footer text is at most 1024 characters (docs/spec/plugins.md#tab-reports), and 35 repetitions are 1015 of them, far more than
+	// the foot of the card shows.
+	long := strings.Repeat("/private/tmp/a-long-directory", 35)
 	viewCall(t, f, stored, surface, "tab.footer", long)
 	found, ok := f.tester.Find(long)
 	if !ok {

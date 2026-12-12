@@ -152,14 +152,13 @@ func TestPressingTheStatusLayerButtonShowsAndHidesItsLayer(t *testing.T) {
 	if layers := f.layers(); len(layers) != 1 || layers[0]["shown"] != false {
 		t.Fatalf("pressing the shown layer button did not hide it: %v", layers)
 	}
-	button, ok = exposedNode(f.tester.ElementTree(), "core.statusbar.layer", "tab-aaaaaa")
-	if !ok {
-		t.Fatal("the hidden layer has no status bar button")
+	// The hidden layer is idle, so it folds into the 대기 button of its room and has no button of its own (docs/spec/plugins.md#layers,
+	// Status bar).
+	if _, ok := exposedNode(f.tester.ElementTree(), "core.statusbar.layer", "tab-aaaaaa"); ok {
+		t.Fatal("the hidden idle layer keeps its button")
 	}
-	f.tester.ClickAt(button.Bounds.X+button.Bounds.W/2, button.Bounds.Y+button.Bounds.H/2)
-	f.settle()
-	if layers := f.layers(); len(layers) != 1 || layers[0]["shown"] != true {
-		t.Fatalf("pressing the hidden layer button did not show it: %v", layers)
+	if _, ok := exposedNode(f.tester.ElementTree(), "core.statusbar.waiting", "main"); !ok {
+		t.Fatal("the hidden idle layer does not fold into the 대기 button of its room")
 	}
 }
 
@@ -609,5 +608,51 @@ func TestAPressOnALayerBelowAnotherGivesItTheNextRaise(t *testing.T) {
 	}
 	if want := []any{"tab-aaaaaa", "tab-cccccc"}; !slices.Equal(order, want) {
 		t.Fatalf("core.layers lists %v, want the order of the places %v", order, want)
+	}
+}
+
+// An idle layer folds into the 대기 button of its room, whose press opens the menu of the idle layers of the room; a pick shows the layer,
+// and a room without an idle layer is refused (docs/spec/plugins.md#layers, Status bar).
+func TestTheWaitingButtonOfARoomListsItsIdleLayersAndAPickShowsOne(t *testing.T) {
+	f := layerApp(t)
+	f.command("core.layer.place", map[string]any{"tab": "tab-aaaaaa", "shown": false})
+	if _, ok := exposedNode(f.tester.ElementTree(), "core.statusbar.layer", "tab-aaaaaa"); ok {
+		t.Fatal("the idle layer keeps a button of its own")
+	}
+	button, ok := exposedNode(f.tester.ElementTree(), "core.statusbar.waiting", "main")
+	if !ok {
+		t.Fatal("the status bar has no 대기 button of the room main")
+	}
+	if button.Label != "대기 1" {
+		t.Fatalf("the 대기 button reads %q, want 대기 1", button.Label)
+	}
+	f.tester.ClickAt(button.Bounds.X+button.Bounds.W/2, button.Bounds.Y+button.Bounds.H/2)
+	f.settle()
+	var menu struct {
+		Open  bool   `json:"open"`
+		Title string `json:"title"`
+		Items []struct {
+			Key  string `json:"key"`
+			Name string `json:"name"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal([]byte(f.statusOf("core.picker")), &menu); err != nil {
+		t.Fatal(err)
+	}
+	if !menu.Open || menu.Title != "대기 1" || len(menu.Items) != 1 || menu.Items[0].Key != "tab-aaaaaa" || menu.Items[0].Name != "notes" {
+		t.Fatalf("the press opened the menu %+v", menu)
+	}
+	if _, ok := exposedNode(f.tester.ElementTree(), "core.statusbar.waiting-item", "tab-aaaaaa"); !ok {
+		t.Fatal("the item of the menu has no element core.statusbar.waiting-item")
+	}
+	f.command("core.picker.pick", map[string]any{"index": 0})
+	if layers := f.layers(); len(layers) != 1 || layers[0]["shown"] != true {
+		t.Fatalf("the pick did not show the layer: %v", layers)
+	}
+	if _, failure := f.run(outside, "core.layers.waiting", map[string]any{"room": "main"}); !strings.HasPrefix(failure, "room main holds no idle layer of window ") {
+		t.Fatalf("a room without an idle layer answered %q", failure)
+	}
+	if _, failure := f.run(outside, "core.layers.waiting", map[string]any{"room": nil}); !strings.HasPrefix(failure, "room null holds no idle layer of window ") {
+		t.Fatalf("the room null without an idle layer answered %q", failure)
 	}
 }

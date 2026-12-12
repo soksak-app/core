@@ -27,8 +27,8 @@ export function statusBarApply(root, { size = null } = {}) {
 }
 
 /** Creates the status bar of the work screen as the element core.statusbar, its slots in the order of the spec, in root. values() gives its
- * values {project, cards, theme, mode, settingsKey} when it draws, and bind(element, command, params) binds the command of a button.
- * draw(visible) shows the bar and writes its texts, or hides it when visible is false.
+ * values {project, cards, theme, mode, settingsKey, layers, rooms} when it draws, and bind(element, command, params) binds the command of a
+ * button. draw(visible) shows the bar and writes its texts, or hides it when visible is false.
  */
 export function createWorkStatusBar(root, { values, bind }) {
   const doc = root.ownerDocument;
@@ -43,15 +43,44 @@ export function createWorkStatusBar(root, { values, bind }) {
   ];
   bind(slots[0], "core.home.show", {});
   root.append(...slots);
+  let layersDrawn = [];
+  let layersKey = null;
+  let roomsDrawn = [];
+  let roomsKey = null;
   return {
     draw(visible) {
       root.hidden = !visible;
       if (!visible) return;
-      const { project, cards, theme, mode, settingsKey } = values();
+      const { project, cards, theme, mode, settingsKey, layers, rooms } = values();
       slots[1].textContent = `${project}`;
       slots[1].hidden = !project;
       slots[2].textContent = `카드 ${cards}`;
       slots[3].textContent = `${theme} · ${mode}`;
+      const layersNext = JSON.stringify(layers.map((entry) => [entry.tab, entry.plugin, entry.title, entry.icon, entry.activity, entry.shown]));
+      if (layersNext !== layersKey) {
+        layersKey = layersNext;
+        for (const part of layersDrawn) part.remove();
+        layersDrawn = layers.map((entry) => {
+          const part = statusLayerIconElement(doc, { name: "core.statusbar.layer", label: entry.title || entry.plugin, icon: entry.icon ?? "", bounds: "0 0 16 16", item: entry.tab ?? "", activity: entry.activity || "idle", pressed: entry.shown });
+          const labelText = part.children[1];
+          drawActivity(part, labelText, entry.activity || null, "core.activity.layer");
+          part.setAttribute("aria-label", entry.activity ? `${declaration.activities[entry.activity]} ${labelText.textContent}` : labelText.textContent);
+          bind(part, entry.shown ? "core.layer.hide" : "core.layer.show", { tab: entry.tab });
+          root.insertBefore(part, slots[4]);
+          return part;
+        });
+      }
+      const roomsNext = JSON.stringify(rooms.map((entry) => [entry.room, entry.count]));
+      if (roomsNext !== roomsKey) {
+        roomsKey = roomsNext;
+        for (const part of roomsDrawn) part.remove();
+        roomsDrawn = rooms.map((entry) => {
+          const part = statusWaitingElement(doc, { name: "core.statusbar.waiting", label: `대기 ${entry.count}`, item: entry.room ?? "" });
+          bind(part, "core.layers.waiting", { room: entry.room || null });
+          root.insertBefore(part, slots[4]);
+          return part;
+        });
+      }
       slots[5].textContent = `${settingsKey} 설정`;
       slots[5].hidden = !settingsKey;
     },
@@ -158,55 +187,22 @@ export function statusLayerIconElement(doc, { name, label, icon, bounds = "0 0 1
 }
 // generated:end statusLayerIcon
 
+// generated:begin statusWaiting by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the button of the idle layers of one room in the status bar, 대기 and their count, whose press opens the list of them in the document doc, showing label, exposed as the element name. */
+export function statusWaitingElement(doc, { name, label, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "statusbar__waiting";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.textContent = label;
+  return el;
+}
+// generated:end statusWaiting
+
 
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */
 export function cardToolbarElement(doc) {
   // The row is cardToolRow of the spec: the tools inside its framed padding at the end of the head.
   return cardToolRowElement(doc);
-}
-
-/** The layer buttons of the status bar root: draw(layers) draws a button of each layer, by drawLayerStatusIcons, only when a layer, its
- * title, icon, activity or shown state changed since the last draw, so a draw of the plane that changes no layer adds no work
- * (docs/spec/activity.md#drawing, F1983). */
-export function createLayerStatusIcons(root, bind) {
-  // The key of the layers that the bar drew last, null before its first draw.
-  let drawn = null;
-  return {
-    draw(layers) {
-      const key = JSON.stringify(layers.map(({ tab, plugin, title, icon, activity, shown }) => [tab, plugin, title, icon, activity, shown]));
-      if (key === drawn) return;
-      drawn = key;
-      drawLayerStatusIcons(root, layers, bind);
-    },
-  };
-}
-
-/** Draws the button of each layer of layers in root, the status bar, before its spacer: the plugin icon, the icon of the activity and the
- * title of the layer, named by the name of its activity and its title (docs/spec/activity.md#drawing), whose press runs core.layer.show
- * while the layer is hidden and core.layer.hide while it is shown (F1983). The buttons of the previous draw leave first. */
-export function drawLayerStatusIcons(root, layers, bind) {
-  for (const previous of root.querySelectorAll(":scope > [data-layer-status-item]")) previous.remove();
-  const spacer = root.querySelector(":scope > .statusbar__spacer");
-  // default: a bar of no spacer, as the status line of the home, draws no layer button.
-  if (!spacer) return;
-  for (const layer of layers) {
-    const button = statusLayerIconElement(root.ownerDocument, {
-      name: "core.statusbar.layer",
-      label: layer.title ?? layer.plugin,
-      icon: "",
-      item: layer.tab,
-      activity: layer.activity ?? "idle",
-      pressed: layer.shown,
-    });
-    button.dataset.layerStatusItem = layer.tab;
-    const glyph = button.querySelector("svg");
-    glyph.setAttribute("data-plugin-icon", layer.tab);
-    // default: a layer whose plugin declares no icon draws an empty glyph.
-    glyph.innerHTML = layer.icon ?? "";
-    const title = button.querySelector(".statusbar__layer__label");
-    drawActivity(button, title, layer.activity ?? null, "core.activity.layer");
-    button.setAttribute("aria-label", layer.activity ? `${declaration.activities[layer.activity]} ${title.textContent}` : title.textContent);
-    bind(button, layer.shown ? "core.layer.hide" : "core.layer.show", { tab: layer.tab });
-    root.insertBefore(button, spacer);
-  }
 }

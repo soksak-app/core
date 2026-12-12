@@ -1,0 +1,51 @@
+{
+  "description": "The folding of the layers of the status bar (docs/spec/plugins.md#layers, Status bar). A case gives layers, the entries of core.layers in their order as {tab, shown, home, activity}, home null for a layer without a home and activity null for none, and returns what the bar draws: layers, the tabs of the layers that have a button of their own in the order of core.layers, a layer that is shown or whose activity is attention, running or failed; and rooms, the 대기 buttons in the order in which the first idle layer of each room stands in core.layers, each {room, tabs}, room the home of its idle layers or null, tabs the idle layers of the room in the order of core.layers.",
+  "cases": [
+    {
+      "name": "no layer draws nothing",
+      "layers": [],
+      "returns": { "layers": [], "rooms": [] }
+    },
+    {
+      "name": "idle layers of one room fold and an active layer keeps its button",
+      "layers": [
+        { "tab": "idle-a", "shown": false, "home": "room-a", "activity": "idle" },
+        { "tab": "idle-b", "shown": false, "home": "room-a", "activity": null },
+        { "tab": "running-c", "shown": true, "home": "room-b", "activity": "running" }
+      ],
+      "returns": { "layers": ["running-c"], "rooms": [{ "room": "room-a", "tabs": ["idle-a", "idle-b"] }] }
+    },
+    {
+      "name": "a shown idle layer keeps its button",
+      "layers": [
+        { "tab": "a", "shown": true, "home": "main", "activity": "idle" },
+        { "tab": "b", "shown": false, "home": "main", "activity": "idle" }
+      ],
+      "returns": { "layers": ["a"], "rooms": [{ "room": "main", "tabs": ["b"] }] }
+    },
+    {
+      "name": "attention and failed keep their buttons while hidden",
+      "layers": [
+        { "tab": "a", "shown": false, "home": "main", "activity": "attention" },
+        { "tab": "b", "shown": false, "home": "main", "activity": "failed" },
+        { "tab": "c", "shown": false, "home": "main", "activity": null }
+      ],
+      "returns": { "layers": ["a", "b"], "rooms": [{ "room": "main", "tabs": ["c"] }] }
+    },
+    {
+      "name": "rooms stand in the order of their first idle layer and the layers without a home form one room",
+      "layers": [
+        { "tab": "a", "shown": false, "home": null, "activity": null },
+        { "tab": "b", "shown": false, "home": "side", "activity": "idle" },
+        { "tab": "c", "shown": false, "home": "main", "activity": null },
+        { "tab": "d", "shown": false, "home": "side", "activity": null },
+        { "tab": "e", "shown": false, "home": null, "activity": "idle" }
+      ],
+      "returns": { "layers": [], "rooms": [
+        { "room": null, "tabs": ["a", "e"] },
+        { "room": "side", "tabs": ["b", "d"] },
+        { "room": "main", "tabs": ["c"] }
+      ] }
+    }
+  ]
+}

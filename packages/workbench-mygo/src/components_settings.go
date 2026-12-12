@@ -431,6 +431,20 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	}
 }
 
+// keyDraftParams returns the parameters of the add of a provider account: the parameters of its command and the typed text of the key
+// field of the row as key, none while the field is empty; the draft goes, so the window keeps no key (docs/spec/plugins.md#accounts).
+func (s *Shell) keyDraftParams(control *SettingsControl) map[string]any {
+	sent := make(map[string]any, len(control.Command.Params)+1)
+	for name, value := range control.Command.Params {
+		sent[name] = value
+	}
+	if typed := s.settingsState.drafts[control.keyDraft]; typed != "" {
+		sent["key"] = typed
+	}
+	delete(s.settingsState.drafts, control.keyDraft)
+	return sent
+}
+
 // draftParams returns the parameters of a command that sends the typed text of the field of its item as value, and removes the draft from
 // the page, so the typed text is not kept after the command runs (docs/spec/settings.md#secret-settings).
 func (s *Shell) draftParams(control *SettingsControl) map[string]any {
@@ -465,6 +479,11 @@ func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
 	}
 	if control.draftValue {
 		params = func() map[string]any { return s.draftParams(control) }
+	}
+	// The Add button of a provider sends the typed text of the key field of its row as key, and no key while the field is empty; the
+	// draft goes when the command runs, so the window keeps no key (docs/spec/plugins.md#accounts).
+	if control.keyDraft != "" {
+		params = func() map[string]any { return s.keyDraftParams(control) }
 	}
 	// An icon-only button has no visible label, so its label is its tip (docs/spec/settings.md#pages).
 	tip := ""
@@ -1293,6 +1312,37 @@ func (s *Shell) settingsAccountKindBox(c *ui.Context, children func()) {
 }
 
 // generated:end settingsAccountKindBox
+
+// generated:begin settingsAccountKey by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountKey draws the key of an account of a custom provider: its masked field, which fills the line, and its buttons Set and
+// Clear u-4 apart, centred on one line: a row of no element name, and children draws its items.
+func (s *Shell) settingsAccountKey(c *ui.Context, children func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(children)
+}
+
+// generated:end settingsAccountKey
+
+// generated:begin settingsAccountModels by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountModels draws the model mapping of an account of a custom provider, one column of its rows and the add model button u-2
+// apart, at the start of the column: a row of no element name, and children draws its items.
+func (s *Shell) settingsAccountModels(c *ui.Context, children func()) {
+	ui.Column(c).FillWidth().AlignItems(ui.Start).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsAccountModels
+
+// generated:begin settingsAccountModel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountModel draws one row of the model mapping of an account (.set-account-model): its alias select or field in
+// settingsAccountKindBox, its model field, which fills the line, and its remove button u-2 apart, centred on one line, named by its element
+// and its row number as the element name labelled by label of the item item: a row, and children draws its items.
+func (s *Shell) settingsAccountModel(c *ui.Context, name, item, label string, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).FillWidth().AlignItems(ui.Center).Gap(s.step("u-2")).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end settingsAccountModel
 
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -2494,6 +2544,14 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 				s.controlsHelpText(c, message, false)
 			}, message != "")
 		}
+		// The key field of the new account row keeps its text as the key that the Add button sends; Enter runs the add as the button does, and the draft goes
+		// with it (docs/spec/plugins.md#accounts).
+		if control.draftKey {
+			if field.Submitted() && !control.blocked {
+				s.binder.run(control.Command.Name, s.keyDraftParams(control))
+			}
+			return
+		}
 		if drafted && (field.Submitted() || (!control.masked && !field.Focused())) {
 			// A value that the validate line rejects is not stored, as the web Text does: the draft stays with its line and no command runs
 			// (docs/spec/settings.md#controls).
@@ -2600,6 +2658,34 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 		}
 		for _, line := range row.usage {
 			s.controlsCaption(c, line, false, false, false)
+		}
+		// The key of an account of a custom provider and its model rows are the generated settingsAccountKey, settingsAccountModels and
+		// settingsAccountModel; the alias of a row stands in settingsAccountKindBox, and the error line of a row under it
+		// (docs/spec/plugins.md#accounts).
+		if row.key != nil {
+			s.settingsAccountKey(c, func() {
+				for _, item := range row.key {
+					s.drawControl(c, item, pane)
+				}
+			})
+		}
+		if row.models != nil {
+			s.settingsAccountModels(c, func() {
+				for _, line := range row.models.rows {
+					s.settingsAccountModel(c, line.row.Name, line.row.item(), line.row.Label, func() {
+						s.settingsAccountKindBox(c, func() { s.drawControl(c, line.alias, pane) })
+						s.drawControl(c, line.model, pane)
+						s.drawControl(c, line.remove, pane)
+					})
+					if line.error != "" {
+						s.controlsHelpLine(c, "core.settings-tab.text-error", line.errorKey, func() {
+							s.controlsHelpIcon(c, "badge-warn", "no")
+							s.controlsHelpText(c, line.error, false)
+						}, true)
+					}
+				}
+				s.drawControl(c, row.models.add, pane)
+			})
 		}
 		s.settingsAccountButtons(c, func() {
 			for _, item := range row.controls {

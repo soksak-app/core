@@ -119,10 +119,11 @@ pub fn list(config: &Path) -> Result<Value, String> {
         let entry = entry.map_err(|error| error.to_string())?;
         let name = entry.file_name().to_string_lossy().into_owned();
         let directory = entry.file_type().is_ok_and(|kind| kind.is_dir());
-        // default: a name that does not decode to UTF-8 is not the encoding of a surface id, and the listing refuses its folder.
         let surface = percent_decode_str(&name)
             .decode_utf8()
             .map(|id| id.into_owned())
+            // default: a name that does not decode to UTF-8 is not the encoding of a surface id,
+            // and the listing refuses its folder.
             .unwrap_or_default();
         if !directory || !keeps_tab_state(&surface) || folder_name(&surface) != name {
             return Err(format!(
@@ -172,15 +173,15 @@ pub fn move_folder(config: &Path, surface: &str, to: &str) -> Result<(), String>
         true => (lock_of(&from), lock_of(&target)),
         false => (lock_of(&target), lock_of(&from)),
     };
-    // default: the locks guard no value, so a holder that stopped left nothing inconsistent, and that stop was already reported
-    // as a panic report.
     let _first = first
         .lock()
+        // default: the locks guard no value, so a holder that stopped left nothing inconsistent, and that stop was already
+        // reported as a panic report.
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-    // default: as the first lock.
     let _second = (from != target).then(|| {
         second
             .lock()
+            // default: the second lock guards no value either, as the first lock.
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     });
     if !from.exists() {

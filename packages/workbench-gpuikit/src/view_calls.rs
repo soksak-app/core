@@ -368,8 +368,9 @@ pub fn not_served(kind: SurfaceKind, command: &str) -> Option<String> {
 }
 
 /// spec_tab_call returns the call of a service that names a spec surface of its plugin, `tab.state.read {surface}`,
-/// `tab.state.write {surface, state}`, `tab.params {surface, params}`, a project data call with `surface` or a data file call with
-/// `tab: true` and `surface`, as the call of that surface with the params of a tab view,
+/// `tab.state.write {surface, state}`, `tab.params {surface, params}`, `tab.title {surface, title}`, `tab.keep {surface, reason, on}`,
+/// `tab.error {surface, text}`, `tab.notify {surface, kind, title, text, action, system}`, a project data call with `surface` or a
+/// data file call with `tab: true` and `surface`, as the call of that surface with the params of a tab view,
 /// and None for any other call; is_spec tells whether the window holds a surface as a spec surface of the plugin of the call. A spec
 /// surface has no view of its own to call them ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
 pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Option<Call>, String> {
@@ -379,6 +380,8 @@ pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Opti
         "tab.params" => &["params"],
         "tab.title" => &["title"],
         "tab.keep" => &["reason", "on"],
+        "tab.error" => &["text"],
+        "tab.notify" => &[],
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" | "runtime.data.on" => &[],
         "runtime.dataFile.append" | "runtime.dataFile.read" | "runtime.dataFile.remove" => &[],
         _ => return Ok(None),
@@ -399,9 +402,9 @@ pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Opti
             call.command
         ));
     }
-    // A project data call that names a spec surface keeps its other members and reads the project of that surface, and a data file call
-    // names the tab file of that surface.
-    if call.command.starts_with("runtime.data.") || file {
+    // A project data call that names a spec surface keeps its other members and reads the project of that surface, a data file call
+    // names the tab file of that surface, and a notice keeps its notice fields, which the check of tab.notify checks as for a view.
+    if call.command.starts_with("runtime.data.") || file || call.command == "tab.notify" {
         if surface.is_empty() || !is_spec(surface) {
             return Err(format!(
                 "ui {surface}: not a mounted spec surface of {}",
@@ -442,6 +445,7 @@ pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Opti
         "tab.params" => json!({"params": fields["params"]}),
         "tab.title" => fields["title"].clone(),
         "tab.keep" => json!({"reason": fields["reason"], "on": fields["on"]}),
+        "tab.error" => fields["text"].clone(),
         _ => Value::Null,
     };
     Ok(Some(target))

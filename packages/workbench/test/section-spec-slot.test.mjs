@@ -27,6 +27,8 @@ const surface = (composition) => (surfaceId, start) => ({ composition, surfaceId
   spec: (ui) => ({ address: `soksak://probe/ui/${ui}.json`, maxBytes: 1 << 20 }) });
 registerSection({ actions: [], id: "probe.tree", name: "Tree", composition: view, height: 100, plugin: "probe", surface: surface(view) });
 registerSection({ actions: [], id: "probe.members", name: "Members", composition: spec, height: "fill", plugin: "probe", surface: surface(spec) });
+// environment.js registers a section of a manifest with its surface only: the composition is a member of the surface, not of the section.
+registerSection({ id: "probe.roster", name: "Roster", height: "fill", plugin: "probe", caption: false, surface: surface(spec) });
 
 const context = { space: "spc-dddddd", orientation: "vertical", window: true };
 
@@ -38,5 +40,16 @@ test("the body of a spec section is no native surface seat, and the body of a vi
   assert.equal(body("probe.tree").dataset.nativeSurface, "view", "the body of a view section is no native surface seat");
   assert.equal(body("probe.members").dataset.nativeSurface, undefined, "the body of a spec section is a native surface seat");
   assert.equal(body("probe.members").dataset.nativeSurfaceId, "spc-dddddd/left/probe.members", "the body of a spec section names no surface");
+  container.remove();
+});
+
+// The section of a manifest names its composition through its surface, as environment.js registers it (F2175-2): the wails log showed the
+// members section declared to the host at 770,29 183x591 and applied 0x0 (V7b).
+test("the body of a spec section of a manifest is no native surface seat", () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  drawSet(container, "right", { id: "roster", title: "Roster", layout: "list", sections: ["probe.roster"] }, context);
+  const body = container.querySelector('[data-section="probe.roster"] .set__body');
+  assert.equal(body.dataset.nativeSurface, undefined, "the body of a spec section of a manifest is a native surface seat");
   container.remove();
 });

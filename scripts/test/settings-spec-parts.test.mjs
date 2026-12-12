@@ -234,8 +234,8 @@ test("settingsRow, settingsRowControl and settingsTab are drawn from the spec in
 });
 
 // The scope marks of a row, the scopeChips of the design, are placements of the controls of the component set, which draw them in every
-// host (F1987-31.22, docs/spec/settings.md#scope-of-a-control): the badge `<project> 값` of a setting that the project overrides and the
-// badge `전역 전용` of a global setting are placements of controlsBadge, the reset control of an override is a placement of controlsButton
+// host (F1987-31.22, docs/spec/settings.md#scope-of-a-control): the project value badge of a setting that the project overrides and the
+// global-only badge of a global setting are placements of controlsBadge, the reset control of an override is a placement of controlsButton
 // and the applied chip `<project>: <value>` is a placement of controlsAppliedMark. Each host picks the label, the tone and the command
 // from its model, which draws nothing, so the inventory names no such caller: it named the composing functions as places, so the part
 // counted as drawn by hand.

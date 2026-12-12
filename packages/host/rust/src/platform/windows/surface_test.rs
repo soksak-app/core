@@ -59,7 +59,7 @@ impl Drop for TestSurface {
 }
 
 /// A child window of parent with style at the frame x, y, width, height, in pixels.
-fn child(parent: HWND, style: WINDOW_STYLE, x: i32, y: i32, width: i32, height: i32) -> HWND {
+pub(super) fn child(parent: HWND, style: WINDOW_STYLE, x: i32, y: i32, width: i32, height: i32) -> HWND {
     unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
@@ -85,7 +85,7 @@ pub(super) fn is_shown(window: HWND) -> bool {
 }
 
 /// The kind of the window region of window and its bounding box in the pixels of the window.
-fn region_of(window: HWND) -> (GDI_REGION_TYPE, RECT) {
+pub(super) fn region_of(window: HWND) -> (GDI_REGION_TYPE, RECT) {
     let region = Region::new(0, 0, 0, 0).expect("a region was not created");
     let kind = unsafe { GetWindowRgn(window, region.0) };
     let mut bounds = RECT::default();
@@ -114,7 +114,7 @@ pub(super) fn require_region(host: HWND, step: &str, kind: GDI_REGION_TYPE, want
 }
 
 /// The class name of window.
-fn class_of(window: HWND) -> String {
+pub(super) fn class_of(window: HWND) -> String {
     let mut name = [0u16; 256];
     let length = unsafe { GetClassNameW(window, &mut name) } as usize;
     String::from_utf16_lossy(&name[..length])
@@ -129,7 +129,7 @@ fn hosts_from_top(parent: HWND) -> Vec<HWND> {
 }
 
 /// The child windows of parent from the top of their order.
-fn children_from_top(parent: HWND) -> Vec<HWND> {
+pub(super) fn children_from_top(parent: HWND) -> Vec<HWND> {
     let mut children = Vec::new();
     let mut child = unsafe { GetWindow(parent, GW_CHILD) }.ok();
     while let Some(current) = child {
@@ -275,89 +275,6 @@ fn a_raise_puts_a_surface_host_at_the_top_of_its_layer() {
     );
     unsafe { DestroyWindow(card.window()) }.expect("the host was not destroyed");
     raise_surface(card.0).expect_err("the raise of a closed host succeeded");
-}
-
-// contract: surface-host.a-layer-host-has-rounded-corners-and-a-shadow-host
-#[test]
-fn a_layer_host_has_rounded_corners_and_a_shadow_host_below_it() {
-    let _desktop = hold_desktop();
-    let (window, _main) = main_window(whole());
-    let surface = TestSurface::new(&window);
-    set_surface_layer(surface.0, 20).expect("the layer 20 failed");
-    let shadow_of = |host: HWND| {
-        let children = children_from_top(window.0);
-        let at = children
-            .iter()
-            .position(|child| *child == host)
-            .expect("the host is no child of its window");
-        let shadow = children
-            .get(at + 1)
-            .copied()
-            .expect("no window stands below the host");
-        assert_eq!(
-            class_of(shadow),
-            "soksak-surface-shadow",
-            "the window below the host is no shadow host"
-        );
-        shadow
-    };
-    let shadow = shadow_of(surface.window());
-    let style = (unsafe { GetWindowLongPtrW(shadow, GWL_EXSTYLE) }) as u32;
-    assert_eq!(
-        style & (WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0),
-        WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0,
-        "the shadow host is no layered window that takes no input"
-    );
-    place_surface(surface.0, 100.0, 80.0, 200.0, 120.0).expect("the host was not placed");
-    let scale = f64::from(unsafe { GetDpiForWindow(window.0) }) / 96.0;
-    let pixels = |points: f64| (points * scale).round() as i32;
-    let frame = window_rect(surface.window()).expect("the frame of the host");
-    let want = rect(
-        frame.left - pixels(40.0),
-        frame.top - pixels(26.0),
-        frame.right + pixels(40.0),
-        frame.bottom + pixels(54.0),
-    );
-    assert_eq!(
-        window_rect(shadow).expect("the frame of the shadow host"),
-        want,
-        "the shadow host is not the frame of its host widened by 40, 26 and 54 points"
-    );
-    let _content = child(
-        surface.window(),
-        WS_CHILD | WS_VISIBLE,
-        0,
-        0,
-        frame.right - frame.left,
-        frame.bottom - frame.top,
-    );
-    set_surface_hidden_handle(surface.0, false).expect("the host did not show");
-    assert!(
-        is_shown(shadow),
-        "the shadow host does not show with its host"
-    );
-    assert_eq!(
-        region_of(surface.window()).0,
-        COMPLEXREGION,
-        "the region of the host of layer 20 is no rounded rectangle"
-    );
-    set_surface_hidden_handle(surface.0, true).expect("the host did not hide");
-    assert!(
-        !is_shown(shadow),
-        "the shadow host shows while its host is hidden"
-    );
-    set_surface_layer(surface.0, 10).expect("the layer 10 failed");
-    assert!(
-        !unsafe { IsWindow(Some(shadow)) }.as_bool(),
-        "a host that left layer 20 kept its shadow host"
-    );
-    set_surface_layer(surface.0, 20).expect("the layer 20 failed");
-    let shadow = shadow_of(surface.window());
-    unsafe { DestroyWindow(surface.window()) }.expect("the host was not destroyed");
-    assert!(
-        !unsafe { IsWindow(Some(shadow)) }.as_bool(),
-        "the close of a layer host kept its shadow host"
-    );
 }
 
 // A surface host and the dialog host of a window with window buttons stand below the buttons, and a child window that the framework

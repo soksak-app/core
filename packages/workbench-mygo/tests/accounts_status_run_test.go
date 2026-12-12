@@ -24,7 +24,7 @@ type realAccountRuns struct {
 func (r *realAccountRuns) calls() map[string]workbench.HostCall {
 	return map[string]workbench.HostCall{
 		"accountHomes": func(context.Context, json.RawMessage) (any, error) {
-			return map[string]any{"folder": r.folder, "names": []string{"work"}}, nil
+			return map[string]any{"folder": r.folder}, nil
 		},
 		"accountRun": func(_ context.Context, argument json.RawMessage) (any, error) {
 			var request struct {

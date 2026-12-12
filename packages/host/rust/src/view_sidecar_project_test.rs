@@ -28,6 +28,7 @@ pub(super) fn mount(data: &WindowData, root: &str) -> super::ViewOrigin {
         &start,
         &soksak_sok::log_policy::LogPolicy::default().classes(),
         std::path::Path::new("/data"),
+        std::path::Path::new("/accounts/probe"),
     )
     .unwrap();
     assert!(

@@ -1183,6 +1183,102 @@ pub(crate) fn program_pattern_source(pattern: &str) -> String {
 /// The most characters of the label of an account kind (docs/spec/plugins.md#accounts).
 const ACCOUNT_LABEL_MAX: usize = 40;
 
+fn has_whitespace(text: &str) -> bool {
+    text.chars().any(char::is_whitespace)
+}
+
+fn check_provider_models(at: &str, interface_kind: &str, raw: &Value) -> Result<(), String> {
+    let models = raw
+        .as_array()
+        .ok_or_else(|| format!("{at} models must be a list of {{alias, model}}"))?;
+    let mut seen = BTreeSet::new();
+    for (index, row) in models.iter().enumerate() {
+        let row = row
+            .as_object()
+            .filter(|row| row.len() == 2 && row.contains_key("alias") && row.contains_key("model"))
+            .ok_or_else(|| format!("{at} models must be a list of {{alias, model}}"))?;
+        let alias = row.get("alias").and_then(Value::as_str);
+        let model = row.get("model").and_then(Value::as_str);
+        let reason = match alias {
+            None | Some("") => Some("별칭을 입력한다."),
+            Some(alias) if seen.contains(alias) => Some("이미 있는 별칭이다."),
+            Some(alias) if interface_kind == "claude" && !["opus", "sonnet", "haiku", "fast"].contains(&alias) => {
+                Some("opus, sonnet, haiku, fast 중 하나다.")
+            }
+            Some(alias) if has_whitespace(alias) => Some("별칭에 공백을 쓸 수 없다."),
+            _ if model.is_none_or(|model| model.is_empty() || has_whitespace(model)) => Some("모델을 입력한다."),
+            _ => None,
+        };
+        if let Some(reason) = reason {
+            return Err(format!("{at} models row {}: {reason}", index + 1));
+        }
+        // default: a row without an alias returned its reason above, so the alias is a text here.
+        seen.insert(alias.unwrap_or_default().to_string());
+    }
+    Ok(())
+}
+
+fn check_account_providers(at: &str, raw: &Value, kinds: &BTreeSet<String>) -> Result<(), String> {
+    let providers = raw
+        .as_array()
+        .ok_or_else(|| format!("{at} providers must be a list of {{id, label, interface, base, models?}}"))?;
+    let mut seen = BTreeSet::new();
+    for provider in providers {
+        let provider = provider
+            .as_object()
+            .filter(|provider| {
+                (provider.len() == 4 || provider.len() == 5)
+                    && ["id", "label", "interface", "base"].iter().all(|key| provider.contains_key(*key))
+                    && provider.keys().all(|key| ["id", "label", "interface", "base", "models"].contains(&key.as_str()))
+            })
+            .ok_or_else(|| format!("{at} providers must be a list of {{id, label, interface, base, models?}}"))?;
+        let id = provider
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|id| is_id(id));
+        let Some(id) = id else {
+            return Err(format!(
+                "{at} provider {} is not of the form [a-z][a-z0-9-]*",
+                provider.get("id").map_or_else(|| "undefined".to_string(), js_value_text)
+            ));
+        };
+        if !seen.insert(id.to_string()) || kinds.contains(id) {
+            return Err(format!("{at} provider {id} repeats or names a kind"));
+        }
+        let label = provider.get("label").and_then(Value::as_str);
+        if !label.is_some_and(|label| (1..=ACCOUNT_LABEL_MAX).contains(&char_length(label))) {
+            return Err(format!("{at} provider {id} label must be the label of a kind"));
+        }
+        let interface_kind = provider.get("interface").and_then(Value::as_str);
+        if !interface_kind.is_some_and(|interface_kind| kinds.contains(interface_kind)) {
+            return Err(format!(
+                "{at} provider {id} interface {} is not a declared kind",
+                provider.get("interface").map_or_else(|| "undefined".to_string(), js_value_text)
+            ));
+        }
+        let base = provider.get("base").and_then(Value::as_str);
+        let base_valid = base.is_some_and(|base| {
+            let Some(address) = base.strip_prefix("https://").or_else(|| base.strip_prefix("http://")) else {
+                return false;
+            };
+            // default: an address without a slash is a host without a path.
+            let (host, path) = address.split_once('/').unwrap_or((address, ""));
+            !host.is_empty()
+                && !host.chars().any(char::is_whitespace)
+                && !path.chars().any(char::is_whitespace)
+                && !base.ends_with('/')
+        });
+        if !base_valid {
+            return Err(format!("{at} provider {id} base must be an http or https address without a trailing slash"));
+        }
+        if let Some(models) = provider.get("models") {
+            // default: a provider without an interface of a kind returned its error above, so the interface is a text here.
+            check_provider_models(&format!("{at} provider {id}"), interface_kind.unwrap_or_default(), models)?;
+        }
+    }
+    Ok(())
+}
+
 /// Checks the accounts declaration (docs/spec/plugins.md#accounts): the kinds of the accounts and the programs that the
 /// workbench runs for them.
 fn check_accounts(where_: &str, manifest: &Map<String, Value>) -> Result<(), String> {
@@ -1191,9 +1287,9 @@ fn check_accounts(where_: &str, manifest: &Map<String, Value>) -> Result<(), Str
         .get("accounts")
         .and_then(Value::as_object)
         .filter(|accounts| {
-            accounts.len() == 2
-                && accounts.contains_key("kinds")
+            accounts.contains_key("kinds")
                 && accounts.contains_key("programs")
+                && accounts.keys().all(|key| ["kinds", "programs", "providers"].contains(&key.as_str()))
         })
         .ok_or_else(|| format!("{at} must be {{kinds, programs}}"))?;
     let kinds = accounts
@@ -1212,6 +1308,7 @@ fn check_accounts(where_: &str, manifest: &Map<String, Value>) -> Result<(), Str
         })
         .ok_or_else(|| format!("{at} kinds must be a non-empty list of {{value, label}}"))?;
     let mut seen = std::collections::HashSet::new();
+    let mut kind_values = BTreeSet::new();
     for kind in kinds {
         let value = kind
             .get("value")
@@ -1223,6 +1320,7 @@ fn check_accounts(where_: &str, manifest: &Map<String, Value>) -> Result<(), Str
                     js_field_text(kind, "value")
                 )
             })?;
+        kind_values.insert(value.to_string());
         if !seen.insert(value) {
             return Err(format!("{at} kind {value} repeats"));
         }
@@ -1235,6 +1333,9 @@ fn check_accounts(where_: &str, manifest: &Map<String, Value>) -> Result<(), Str
                 "{at} kind {value} label must be 1 to {ACCOUNT_LABEL_MAX} characters"
             ));
         }
+    }
+    if let Some(providers) = accounts.get("providers") {
+        check_account_providers(&at, providers, &kind_values)?;
     }
     let roles = ["status", "login", "logout"];
     let programs = accounts

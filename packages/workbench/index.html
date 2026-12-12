@@ -57,7 +57,7 @@ import {
 
 /* Simulates and reports the surfaces. The plane only records values on the slot elements, and measuring and reporting
    are done here. */
-import { cancelPrepared, latest, onCommit, placeCompositorRecord, presentationRequested, publish, publishAhead } from "./compositor.js";
+import { cancelPrepared, latest, onCommit, placeCompositorRecord, presentationRequested, publish, publishAhead, shownSpecSurfaces } from "./compositor.js";
 import { authorizeSurface, disposeSurfacesExcept, mountedSurface, onMountedChange, onSurfaceMounted, placeSurfaces, surfaceForTab, surfacePlacementsForHost, waitSurfaceCompositionAnswered } from "./surface-modules.js";
 import { prepareRetainedSurface, releaseRetainedSurfaceSlots } from "./retained-surface-mounts.js";
 import { memoryPlacement } from "./memory-placement.js";
@@ -123,7 +123,8 @@ import { createSettingsChip, screenOfWindow } from "./settings-chip.js";
 import { createSidebarEdges } from "./sidebar-edges.js";
 import { gripMetrics, installChromeMetrics } from "./chrome-metrics.js";
 import { chromeActElement, chromeSwitchElement, chromeToolSeparatorElement } from "./components-shell.js";
-import { createHomeStatusBar, createLayerStatusIcons, createWorkStatusBar } from "./components-bars.js";
+import { createHomeStatusBar, createWorkStatusBar } from "./components-bars.js";
+import { statusLayers } from "./layer-status.js";
 import { shortcutText } from "./settings-components.js";
 
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
@@ -333,10 +334,13 @@ documentRegions.onRefused((tab, plugin, name, error) => memorySaver.historyRefus
 // A changed history of a document region is a navigation commit, after which the tab session is written.
 onDocumentState((event) => projects.tabSessionStore()?.navigated(event.surface, event.document, event.state.history));
 
-/** Gives the memory saver the shown tabs and every layout tab of a loaded plugin of a commit. */
+/**
+ * Gives the memory saver the shown tabs and every layout tab of a loaded plugin of a commit. A shown spec tab has no seat in the record,
+ * so the plane gives it (docs/spec/plugin-ui.md#memory-saver).
+ */
 function observeMemory(record, all) {
   if (!memoryObserved) return;
-  memorySaver.observe(memoryShownTabs(record.surfaces, hiddenLayer),
+  memorySaver.observe(memoryShownTabs(record.surfaces, hiddenLayer, shownSpecSurfaces()),
     all.map((surface) => ({ id: surface.id, plugin: surface.plugin, kind: surfaceKindOf(surface.surface).kind,
       unload: Boolean(surface.surface.unload) })));
 }
@@ -554,7 +558,6 @@ function drawBars() {
   sideEdges.draw(browsing || chip.front);
   // The status bar shows on the work screen and in the settings tab, not on the project home.
   statusBar.draw(!browsing);
-  drawLayerIcons();
   homeStatus.draw(browsing);
 }
 
@@ -598,13 +601,15 @@ const statusBar = createWorkStatusBar(document.getElementById("statusBar"), {
     theme: value("theme"),
     mode: value("mode"),
     settingsKey: shortcutText("core.settings.open") ?? "",
+    // The layer buttons, one of each layer of the shown space, core.layers, with the declared icon of its plugin (F1983); a plugin that
+    // is not loaded draws an empty icon, as its tab does. The bar draws them again only when a layer changed.
+    // The idle layers fold into the 대기 button of their room (statusLayers, docs/spec/plugins.md#layers).
+    ...statusLayers(layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" }))),
   }),
   bind,
 });
-// The layer buttons of the status bar, one of each layer of the shown space, core.layers, with the declared icon of its plugin (F1983);
-// a plugin that is not loaded draws an empty icon, as its tab does.
-const layerIcons = createLayerStatusIcons(document.getElementById("statusBar"), bind);
-const drawLayerIcons = () => layerIcons.draw(layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" })));
+// A draw of the plane may show, hide, add or remove a layer, so the status bar draws again on the work screen.
+const drawLayerIcons = () => statusBar.draw(!projects.inHome());
 // The status line of the project home: its counts come from the projects and the plugin rows, which the page holds once it draws.
 const homeStatus = createHomeStatusBar(document.getElementById("homeStatus"), {
   values: () => {
