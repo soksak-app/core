@@ -2528,6 +2528,8 @@ fn every_measure_of_the_design_sheet_is_read_from_the_gpuikit_sheet_or_named_wit
 
 #[path = "support/fonts.rs"]
 mod fonts;
+#[path = "support/tooltip.rs"]
+mod tooltip_place;
 
 use soksak_workbench_gpuikit::{
     components::{FontStack, mono_font, path_breaks},
@@ -2739,7 +2741,7 @@ fn the_kind_value_of_an_account_shows_the_label_of_the_kind_as_its_tooltip(
         .collect();
     assert_eq!(
         tooltips,
-        [at + gpui_kit::point(px(1.), px(1.))],
+        [tooltip_place::text_at(at, &look())],
         "the label of the kind stands one point right of and below the pointer"
     );
 }
