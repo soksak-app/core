@@ -6201,6 +6201,38 @@
         }
       },
       {
+        "name": "core.exposure.register",
+        "description": "Registers an element of the layer frame that the view of the caller surface draws in its document, recorded under that surface; only the elements of the layer head are accepted, because a surface does not register a core element itself (docs/spec/exposure.md#surface-documents).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "element"
+              ]
+            },
+            "name": {
+              "enum": [
+                "core.layer.chip",
+                "core.layer.move",
+                "core.layer.resize",
+                "core.layer.home",
+                "core.tab.overlay",
+                "core.layer.hide",
+                "core.layer.off"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.layer.drag",
         "description": "Runs the drag of the chip of the head of the layer tab with phase start, move, drop or cancel and the point x, y in points of the content of the window: the content card under the point is the drop target, which core.drag reports with layer true; a drop over a card moves the tab into it as core.layout.move does, and a drop elsewhere and a cancel keep the layer. Answers the card of the drop target, the card that holds the tab after a drop, or null (docs/spec/plugins.md#layers).",
         "params": {

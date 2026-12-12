@@ -199,6 +199,7 @@
     "core.layer.show",
     "core.layer.hide",
     "core.layer.off",
+    "core.exposure.register",
     "core.layer.drag",
     "core.tab.overlay",
     "core.service.reload",
