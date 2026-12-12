@@ -3,6 +3,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
+#import <objc/message.h>
 #include <string.h>
 #include <Block.h>
 #include <stdio.h>
@@ -756,6 +757,22 @@ void sp_host_test_throw_unanswered_copy(void) {
     NSObject *object = [[[NSObject alloc] init] autorelease];
     // NSObject implements copy by sending copyWithZone:, which it does not answer, so the call throws.
     [[object copy] release];
+}
+
+bool sp_host_test_window_dealloc(void *object, char *exception, size_t size) {
+    if (!object || !exception || size == 0) return false;
+    struct objc_super parent = { (id)object, NSWindow.class };
+    void (*send)(struct objc_super *, SEL) = (void (*)(struct objc_super *, SEL))objc_msgSendSuper;
+    @try {
+        send(&parent, @selector(dealloc));
+        return false;
+    } @catch (NSException *raised) {
+        snprintf(exception, size, "%s: %s", raised.name.UTF8String, raised.reason.UTF8String ?: "");
+        return true;
+    } @catch (id raised) {
+        snprintf(exception, size, "%s", [[raised description] UTF8String] ?: "");
+        return true;
+    }
 }
 
 // The four values of a frame in the order of sp_host_test_view_frame.

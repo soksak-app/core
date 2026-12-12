@@ -89,6 +89,9 @@ func Functions() abi.NativeFunctions {
 		SpHostTestAutoreleasePoolPush: func() unsafe.Pointer { return C.sp_host_test_autorelease_pool_push() },
 		SpHostTestAutoreleasePoolPop:  func(a0 unsafe.Pointer) { C.sp_host_test_autorelease_pool_pop(a0) },
 		SpHostTestThrowUnansweredCopy: func() { C.sp_host_test_throw_unanswered_copy() },
+		SpHostTestWindowDealloc: func(a0 unsafe.Pointer, a1 *byte, a2 uint64) bool {
+			return bool(C.sp_host_test_window_dealloc(a0, (*C.char)(unsafe.Pointer(a1)), C.size_t(a2)))
+		},
 		SpHostTestWindowAlignedFrame: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 float64, a4 float64, a5 *float64) *byte {
 			return (*byte)(unsafe.Pointer(C.sp_host_test_window_aligned_frame(a0, C.double(a1), C.double(a2), C.double(a3), C.double(a4), (*C.double)(unsafe.Pointer(a5)))))
 		},

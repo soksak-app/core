@@ -3,7 +3,7 @@
 // gives each of its loose rules one class and one status, and the report prints them and writes nothing.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,8 +69,8 @@ test("every loose rule of the repository has one of the four classes and a draft
     if (rule.class === "holder" && rule.target === null) assert.equal(typeof rule.subject, "string", rule.selector);
   }
   const bySelector = new Map(rules.map((rule) => [rule.selector, rule]));
-  assert.equal(bySelector.get(".tabs").class, "holder");
-  assert.equal(bySelector.get(".tabs").target, null);
+  assert.equal(bySelector.has(".tabs"), false);
+  assert.match(readFileSync(new URL("../../packages/workbench/app.css", import.meta.url), "utf8"), /generated:begin projectTabs[^\n]*\n\.tabs\{[^}]*\}\n:root\[data-frame-text\] \.tabs\{zoom:var\(--frame-text\)\}/);
   // The twelve dead rules of the repository left with the apply of 27.103 (.text-field, .sr-only among them).
   assert.equal(rules.filter((rule) => rule.class === "dead").length, 0);
   // The project tab close button is drawn by the generated blocks on the integrate tip, so no loose rule names bar-tab__x any more.

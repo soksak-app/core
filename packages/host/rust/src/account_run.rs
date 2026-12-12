@@ -311,11 +311,10 @@ fn read_kind(home: &Path, id: &str) -> Result<Option<String>, String> {
 /// Writes the kind file of home when home has none; a file that another writer wrote first stays.
 fn write_kind(home: &Path, kind: &str) -> Result<(), String> {
     use std::io::Write;
-    let mut data = serde_json::to_vec(&Kind {
+    let mut data = crate::json_write::write_json(&Kind {
         format: 1,
         kind: kind.to_string(),
-    })
-    .map_err(|error| error.to_string())?;
+    })?;
     data.push(b'\n');
     let path = home.join(KIND_FILE);
     match crate::platform::current()?.create_private_file(&path) {

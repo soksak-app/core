@@ -432,6 +432,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.SpHostTestThrowUnansweredCopy, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "sp_host_test_window_dealloc")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_window_dealloc: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_window_dealloc: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpHostTestWindowDealloc, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "sp_host_test_window_aligned_frame")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_window_aligned_frame: %w", err)

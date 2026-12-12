@@ -58,13 +58,13 @@
         ],
         "mygo": [
           "width := row.LayoutBounds().W",
-          "if width > 0 && width < s.step(\"bp-row-stack\") {\n\t\trow.Column()\n\t}",
+          "if width > 0 && width < s.step(\"bp-row-stack\") {\n\t\trow.Column().Gap(s.step(\"u-2\"))\n\t}",
           "if (width > 0 && width < step) != (box.W > 0 && box.W < step) {\n\t\t\t\tc.Invalidate()",
           "row.Children(children)"
         ],
         "gpuikit": [
           "window.use_keyed_state(",
-          ".when(below > 1, |row| row.flex_col())",
+          ".when(below == 2, |row| row.flex_col())",
           "if *below != next {",
           "cx.notify();",
           ".relative()"
@@ -120,7 +120,7 @@
       "refusal": "the look breakpoint bp-row-narrow is not narrower than the one before it"
     },
     {
-      "name": "refuses.no-element",
+      "name": "row.bare-stack",
       "part": {
         "name": "sampleHead",
         "family": "room",
@@ -155,7 +155,19 @@
           }
         }
       },
-      "refusal": "a row of breakpoints needs an element name"
+      "expect": {
+        "page": [
+          "@container (width < 320px){.sample-head{gap:var(--u-2)}}"
+        ],
+        "mygo": [
+          "row.Gap(s.step(\"u-2\"))",
+          "c.Invalidate()"
+        ],
+        "gpuikit": [
+          ".when(below == 1, |row| row.gap(self.look.step(\"u-2\")))",
+          "cx.notify();"
+        ]
+      }
     },
     {
       "name": "refuses.width-step",

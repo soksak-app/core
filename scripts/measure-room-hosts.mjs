@@ -1,6 +1,6 @@
-// Measures the tab of one plugin, the room tab of the clubhouse plugin by default, on every host and reports each difference from the page
+// Measures the tab of one plugin, such as the room tab of the clubhouse plugin, on every host and reports each difference from the page
 // host (#F2181). Every request to an application goes through its sok:
-//   node scripts/measure-room-hosts.mjs --out <folder> [--plugin <id>] [--reference <host>] [--window <name>] <host> <config dir> <app bundle>...
+//   node scripts/measure-room-hosts.mjs --out <folder> --plugin <id> [--reference <host>] [--window <name>] <host> <config dir> <app bundle>...
 // For each host it waits until host.window reports the window settled (an event of `sok status --watch`, as stack tools/capture.mjs
 // does), writes a capture with `sok capture --covered`, reads the rect of every element that the plugin exposes on the tab surface and on
 // the surfaces of the card sidebar sections that follow the tab (core.sidebars), every index of an element with many, and the text lines
@@ -20,7 +20,7 @@ const HOSTS = new Set(["tauriv2", "wailsv3", "mygo", "gpuikit"]);
 
 /** The options of the command line: {out, plugin, reference, window, hosts: [{host, config, app}]}; a wrong command line throws. */
 export function parseArguments(args) {
-  const options = { out: null, plugin: "soksak-plugin-agents-clubhouse", reference: PAGE_HOST, window: "main", hosts: [] };
+  const options = { out: null, plugin: null, reference: PAGE_HOST, window: "main", hosts: [] };
   const rest = [];
   for (let i = 0; i < args.length; i += 1) {
     const flag = { "--out": "out", "--plugin": "plugin", "--reference": "reference", "--window": "window" }[args[i]];
@@ -32,6 +32,7 @@ export function parseArguments(args) {
     else rest.push(args[i]);
   }
   if (!options.out) throw new Error("--out <folder> is required");
+  if (!options.plugin) throw new Error("--plugin <id> is required");
   if (rest.length === 0 || rest.length % 3 !== 0) throw new Error("each host takes three arguments: <host> <config dir> <app bundle>");
   for (let i = 0; i < rest.length; i += 3) {
     const [host, config, app] = rest.slice(i, i + 3);

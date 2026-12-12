@@ -156,7 +156,8 @@ test("the plan of the class override moves a rule under one holder in a conditio
   const sidebar = family("sidebar");
   const card = sidebar.components.find(({ name }) => name === "sidebarCard");
   const body = sidebar.components.find(({ name }) => name === "sidebarSectionBody");
-  const cssBoth = (raw) => TARGETS.find(({ target, comment }) => target === "page" && comment === "css").write(readSpec({ components: [card, raw, ...cardReaders(sidebar)] }, DECLARATION)[1]);
+  const frame = family("card").components.find(({ name }) => name === "cardFrame");
+  const cssBoth = (raw) => TARGETS.find(({ target, comment }) => target === "page" && comment === "css").write(readSpec({ components: [frame, card, raw, ...cardReaders(sidebar)] }, DECLARATION)[2]);
   const blockBoth = (raw) => [`/* generated:begin ${raw.name} by scripts/generate-components.mjs from docs/spec/components/${raw.family}.json; edit the spec, not this block */`, ...cssBoth(raw).split("\n"), `/* generated:end ${raw.name} */`].join("\n");
   const block = blockBoth(body);
   const text = [block, ".card-sidebar[data-side=left] > .set__body{margin-right:var(--divider)}", ""].join("\n");
@@ -166,7 +167,10 @@ test("the plan of the class override moves a rule under one holder in a conditio
   const plan = planOverride([rule], {
     record: recordOf(text, after),
     sheets: [{ path: SHEET, text }],
-    spec: { "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body, ...cardReaders(sidebar)] }) },
+    spec: {
+      "docs/spec/components/card.json": JSON.stringify({ family: "card", components: [frame] }),
+      "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body, ...cardReaders(sidebar)] }),
+    },
     declaration: DECLARATION,
   });
   assert.deepEqual(plan.stays.map(({ why }) => why), []);
@@ -184,13 +188,17 @@ test("the plan of the class override names a selector of a moved block that the 
   const sidebar = family("sidebar");
   const card = sidebar.components.find(({ name }) => name === "sidebarCard");
   const body = sidebar.components.find(({ name }) => name === "sidebarSectionBody");
+  const frame = family("card").components.find(({ name }) => name === "cardFrame");
   const block = blockOf(body);
   const text = [block, ".card-sidebar[data-side=left] > .set__body{margin-right:var(--divider)}", ""].join("\n");
   const rule = override(body, ".card-sidebar[data-side=left] > .set__body", block.split("\n").length + 1, "margin-right:var(--divider)");
   const plan = planOverride([rule], {
     record: recordOf(text),
     sheets: [{ path: SHEET, text }],
-    spec: { "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body, ...cardReaders(sidebar)] }) },
+    spec: {
+      "docs/spec/components/card.json": JSON.stringify({ family: "card", components: [frame] }),
+      "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body, ...cardReaders(sidebar)] }),
+    },
     declaration: DECLARATION,
   });
   assert.deepEqual(plan.needs, ['.card-sidebar[data-side="left"] > .set__body']);

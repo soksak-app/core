@@ -49,7 +49,7 @@ test("the project home is homeScreen, whose look hides it while it is hidden", (
 
 test("the work area and the work screen are workArea and workScreen, which grow from their content as flex auto", () => {
   assert.deepEqual(specOf("menu", "workArea").look, { flex: "auto", shrink: "height" });
-  assert.deepEqual(specOf("menu", "workScreen").look, { direction: "column", flex: "auto", shrink: "both", position: "relative" });
+  assert.deepEqual(specOf("menu", "workScreen").look, { direction: "column", flex: "auto", shrink: "both", position: "relative", hidden: true });
   assert.match(blockOf("packages/workbench/app.css", "workArea") ?? "", /^\.workarea\{display:flex;flex:1 1 auto;min-height:0\}$/m);
   assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) workScreen\(c \*ui\.Context, children func\(\)\) \{\n\tui\.Column\(c\)\.Grow\(1\)\.Shrink\(1\)\.MinWidth\(0\)\.MinHeight\(0\)/);
   assert.match(read("packages/workbench-gpuikit/src/components_chrome.rs"), /pub struct WorkScreen \{/);
@@ -62,7 +62,7 @@ test("the work area and the work screen are workArea and workScreen, which grow 
 test("the project tab row of the title bar is projectTabs, centered in the bar, which grows from its tabs and clips the rest", () => {
   const look = specOf("menu", "projectTabs").look;
   assert.deepEqual([look.alignSelf, look.alignItems, look.flex, look.clip, look.height, look.paddingBlock], ["center", "stretch", "auto", true, "chrome-row-h", ["tabs-pad"]]);
-  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) projectTabs\(c \*ui\.Context, children func\(\)\) \{\n\tui\.Row\(c\)[^\n]*\.AlignSelf\(ui\.Center\)/);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) projectTabs\(c \*ui\.Context, children func\(\), inbodyscreenhome bool\) \{\n\trow := ui\.Row\(c\)[^\n]*\.AlignSelf\(ui\.Center\)/);
   assert.match(read("packages/workbench-gpuikit/src/components_chrome.rs"), /pub struct ProjectTabs \{/);
   assert.match(read("packages/workbench/components-shell.js"), /projectTabsApply\(part\("div", "projectBar"/);
   for (const selector of [".tabs", ".tabs--project"]) assert.ok(!looseSelectors().includes(selector), `the loose rule ${selector} stays`);
@@ -118,6 +118,6 @@ test("the project tab row is a row of the frame, which zooms by the frame text f
   assert.ok(!looseSelectors().includes(":root[data-frame-text] .chrome-bar > .tabs--project"), "the loose rule of the frame zoom of the project tabs stays");
   const markup = ['<header class="chrome-bar"><div id="projectBar" class="tabs tabs--project"></div></header>'];
   assert.deepEqual(apartFromHand("packages/workbench/app.css", ":root[data-frame-text] .chrome-bar > .tabs--project,\n:root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}", markup), []);
-  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) projectTabs\(c \*ui\.Context, children func\(\)\) \{\n\tui\.Row\(c\)\.Height\(s\.frameLength\(s\.metrics\.chromeRowH\)\)/);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) projectTabs\(c \*ui\.Context, children func\(\), inbodyscreenhome bool\) \{\n\trow := ui\.Row\(c\)\.Height\(s\.frameLength\(s\.metrics\.chromeRowH\)\)/);
   assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_chrome.rs").split("pub struct ProjectTabs")[1].split("impl ParentElement")[0], /look\.unframed\(\)/);
 });
