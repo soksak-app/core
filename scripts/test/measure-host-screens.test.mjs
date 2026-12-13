@@ -4,7 +4,7 @@ import test from "node:test";
 import { causeOf, colorDelta, compareScreens, inkRows, markdownReport, parseArguments, regionRows, surfacesOf, unreadBoxes, elementInkRows } from "../measure-host-screens.mjs";
 
 const box = (x, y, w, h) => ({ x, y, w, h });
-const colors = (fill, border = fill, ink = null) => ({ fill, border, ink });
+const colors = (fill, top = fill, ink = null) => ({ fill, top, right: fill, bottom: fill, left: fill, ink });
 
 test("the color delta is the largest channel difference, and no color on either side is no delta", () => {
   assert.equal(colorDelta([10, 20, 30], [12, 20, 25]), 5);
@@ -21,7 +21,7 @@ test("an element whose fill differs by more than 2 of 255 is a color finding, an
   const [row] = comparison.rows;
   assert.equal(row.cells.wailsv3.marked, false);
   assert.equal(row.cells.mygo.marked, true);
-  assert.deepEqual(row.cells.mygo.colorDelta, { fill: 3, border: 3 });
+  assert.deepEqual(row.cells.mygo.colorDelta, { fill: 3, top: 3, right: 3, bottom: 3, left: 3 });
   assert.equal(row.cells.mygo.cause, "color/token");
   assert.equal(comparison.findings, 1);
 });
@@ -68,15 +68,15 @@ test("the ink box of a recognized line becomes its text row in points, and a lin
     { text: "·", x: 0, y: 0, w: 4, h: 4 },
     { text: "빈칸", x: 300, y: 200, w: 40, h: 24 },
   ], [
-    { fill: [0, 0, 0], border: [0, 0, 0], ink: [200, 200, 200], inkBox: { x: 102, y: 204, w: 35, h: 17 } },
-    { fill: [0, 0, 0], border: [0, 0, 0], ink: null, inkBox: null },
-    { fill: [0, 0, 0], border: [0, 0, 0], ink: null, inkBox: null },
+    { fill: [0, 0, 0], ink: [200, 200, 200], inkBox: { x: 102, y: 204, w: 35, h: 17 } },
+    { fill: [0, 0, 0], ink: null, inkBox: null },
+    { fill: [0, 0, 0], ink: null, inkBox: null },
   ], 2);
   assert.deepEqual(rows.map((row) => [row.key, row.box, row.ocr, row.ink]), [
     ["text: 멤버", box(51, 102, 17.5, 8.5), box(50, 100, 20, 12), true],
     ["text: 빈칸", box(150, 100, 20, 12), box(150, 100, 20, 12), false],
   ]);
-  assert.deepEqual(rows[0].colors, { fill: [0, 0, 0], border: null, ink: [200, 200, 200] });
+  assert.deepEqual(rows[0].colors, { fill: [0, 0, 0], ink: [200, 200, 200] });
 });
 
 test("a differing region names the smallest reference element that holds its center and the marked row it overlaps, else rendering", () => {
@@ -191,8 +191,8 @@ test("a host text with one letter more or less pairs with the reference text nea
 
 test("each element with ink gets an ink row of its ink box in points, and an ink row that moved within its element is font/metric", () => {
   const rows = elementInkRows([{ key: "core.statusbar.project", kind: "element", box: box(33.5, 741, 54.4, 15) }],
-    [{ fill: [0, 0, 0], border: [0, 0, 0], ink: [200, 200, 200], inkBox: { x: 70, y: 1487, w: 104, h: 20 } }], 2);
-  assert.deepEqual(rows, [{ key: "ink: core.statusbar.project", kind: "ink", of: "core.statusbar.project", box: box(35, 743.5, 52, 10), colors: { fill: null, border: null, ink: [200, 200, 200] } }]);
+    [{ fill: [0, 0, 0], ink: [200, 200, 200], inkBox: { x: 70, y: 1487, w: 104, h: 20 } }], 2);
+  assert.deepEqual(rows, [{ key: "ink: core.statusbar.project", kind: "ink", of: "core.statusbar.project", box: box(35, 743.5, 52, 10), colors: { ink: [200, 200, 200] } }]);
   const comparison = compareScreens({
     tauriv2: { rows: [{ key: "e", kind: "element", box: box(0, 0, 50, 20) }, { key: "ink: e", kind: "ink", of: "e", box: box(2, 5, 40, 10) }] },
     mygo: { rows: [{ key: "e", kind: "element", box: box(0, 0, 50, 20) }, { key: "ink: e", kind: "ink", of: "e", box: box(2, 6, 40, 10) }] },
