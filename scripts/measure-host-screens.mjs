@@ -3,7 +3,8 @@
 // The hosts show the same screen when it runs. For each host it waits until host.window reports the window settled, writes a capture
 // with `sok capture --covered`, reads the rect of every element of `sok exposures` at every index, on the window and on each surface
 // that core.grid (tabs) and core.sidebars (sections) name, and the text lines that the text recognition of the system finds in the
-// capture with the ink box of each line. screen-pixels.swift samples the fill, border and ink color of each row and finds every region
+// capture with the ink box of each line. screen-pixels.swift samples the fill, the color of each border
+// side and the ink of each row and finds every region
 // where the capture of a host differs from the capture of the reference host. It writes <folder>/<screen>/<host>.png, measure.json and
 // measure.md: one table of rows (element or text) with one column per host, one table of differing regions and the count of marks of
 // each cause class per host. A cell is marked when its box differs from the reference by more than 0.5 point in x, y, w or h, a color
@@ -19,7 +20,7 @@ import { PAGE_HOST, TOLERANCE_PT, rectBox, run, settled, sokOf, textKey } from "
 export const COLOR_TOLERANCE = 2;
 export const CAUSES = ["position/size", "font/metric", "color/token", "missing/extra", "rendering"];
 const HOSTS = new Set(["tauriv2", "wailsv3", "mygo", "gpuikit"]);
-const COLOR_SIDES = ["fill", "border", "ink"];
+const COLOR_SIDES = ["fill", "top", "right", "bottom", "left", "ink"];
 const round = (value) => Math.round(value * 10) / 10;
 
 /** The options of the command line: {out, screen, reference, window, hosts: [{host, config, app}]}; a wrong command line throws. */
@@ -231,7 +232,7 @@ export function inkRows(lines, samples, scale) {
     .map(({ line, sample }) => ({
       text: line.text.trim(), ocr: scaled(line), ink: Boolean(sample?.inkBox),
       box: sample?.inkBox ? scaled(sample.inkBox) : scaled(line),
-      colors: { fill: sample?.fill ?? null, border: null, ink: sample?.ink ?? null },
+      colors: { fill: sample?.fill ?? null, ink: sample?.ink ?? null },
     }))
     .sort((a, b) => (Math.abs(a.ocr.y - b.ocr.y) > 4 ? a.ocr.y - b.ocr.y : a.ocr.x - b.ocr.x));
   const seen = new Map();
@@ -252,7 +253,7 @@ export function elementInkRows(rows, samples, scale) {
   return rows.flatMap((row, i) => {
     const ink = samples[i]?.inkBox;
     if (!ink) return [];
-    return [{ key: `ink: ${row.key}`, kind: "ink", of: row.key, box: { x: round(ink.x / scale), y: round(ink.y / scale), w: round(ink.w / scale), h: round(ink.h / scale) }, colors: { fill: null, border: null, ink: samples[i].ink } }];
+    return [{ key: `ink: ${row.key}`, kind: "ink", of: row.key, box: { x: round(ink.x / scale), y: round(ink.y / scale), w: round(ink.w / scale), h: round(ink.h / scale) }, colors: { ink: samples[i].ink } }];
   });
 }
 
@@ -400,7 +401,7 @@ export async function measureScreen({ host, config, app, window }, { folder }) {
   writeFileSync(boxesFile, JSON.stringify(boxes));
   const samples = await pixels("sample", png, boxesFile);
   const elements = rows.length;
-  rows.forEach((row, i) => { row.colors = { fill: samples[i].fill, border: samples[i].border, ink: null }; });
+  rows.forEach((row, i) => { const { fill, top, right, bottom, left } = samples[i]; row.colors = { fill, top, right, bottom, left }; });
   rows.push(...elementInkRows(rows.slice(0, elements), samples, scale));
   rows.push(...inkRows(lines, samples.slice(elements), scale));
   return { scale, png, rows, missing };
@@ -416,7 +417,7 @@ async function unreadInk(own, unread, folder, host) {
   return unread.flatMap(({ key, box }, i) => samples[i].inkBox ? [{
     key, kind: "text", unread: true, ocr: box,
     box: { x: round(samples[i].inkBox.x / scale), y: round(samples[i].inkBox.y / scale), w: round(samples[i].inkBox.w / scale), h: round(samples[i].inkBox.h / scale) },
-    colors: { fill: samples[i].fill, border: null, ink: samples[i].ink },
+    colors: { fill: samples[i].fill, ink: samples[i].ink },
   }] : []);
 }
 

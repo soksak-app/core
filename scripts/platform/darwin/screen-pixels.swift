@@ -4,8 +4,8 @@
 // the box of its differing pixels and max the largest channel difference in it. Captures of different sizes print one region of the
 // whole larger image with max 255.
 // swift screen-pixels.swift sample <png> <boxes.json>: prints one JSON line for each box {x, y, w, h} (pixels) of the JSON array:
-// {fill, border, ink, inkBox}: fill is the most common color inside the box less 2 pixels at each side, border the most common color
-// of the ring of 1 pixel at the edge of the box, ink the color farthest from fill among the pixels whose luminance differs from the
+// {fill, top, right, bottom, left, ink, inkBox}: fill is the most common color inside the box less 2 pixels at each side, top, right,
+// bottom and left the most common color of the row or column of 1 pixel at that edge of the box, ink the color farthest from fill among the pixels whose luminance differs from the
 // luminance of fill by more than 40 of 255, and inkBox the box of those pixels (null when the box holds no ink). Colors are [r, g, b]
 // in sRGB (scripts/measure-host-screens.mjs).
 import AppKit
@@ -87,16 +87,17 @@ func sample(_ p: Picture, _ boxes: [[String: Double]]) {
   for box in boxes {
     let x0 = max(Int((box["x"] ?? 0).rounded(.down)), 0), y0 = max(Int((box["y"] ?? 0).rounded(.down)), 0)
     let x1 = min(Int(((box["x"] ?? 0) + (box["w"] ?? 0)).rounded(.up)), p.width), y1 = min(Int(((box["y"] ?? 0) + (box["h"] ?? 0)).rounded(.up)), p.height)
-    if x1 <= x0 || y1 <= y0 { line(["fill": NSNull(), "border": NSNull(), "ink": NSNull(), "inkBox": NSNull()]); continue }
-    var inner: [[Int]] = [], ring: [[Int]] = []
+    if x1 <= x0 || y1 <= y0 { line(["fill": NSNull(), "top": NSNull(), "right": NSNull(), "bottom": NSNull(), "left": NSNull(), "ink": NSNull(), "inkBox": NSNull()]); continue }
+    var inner: [[Int]] = []
     for y in y0..<y1 {
       for x in x0..<x1 {
         let c = at(x, y)
-        if x == x0 || x == x1 - 1 || y == y0 || y == y1 - 1 { ring.append(c) }
         if x >= x0 + 2 && x < x1 - 2 && y >= y0 + 2 && y < y1 - 2 { inner.append(c) }
       }
     }
-    let fill = mode(inner.isEmpty ? ring : inner)!
+    let top = (x0..<x1).map { at($0, y0) }, bottom = (x0..<x1).map { at($0, y1 - 1) }
+    let left = (y0..<y1).map { at(x0, $0) }, right = (y0..<y1).map { at(x1 - 1, $0) }
+    let fill = mode(inner.isEmpty ? top + right + bottom + left : inner)!
     var ink: [Int]? = nil, far = -1.0, ix0 = Int.max, iy0 = Int.max, ix1 = -1, iy1 = -1
     for y in y0..<y1 {
       for x in x0..<x1 {
@@ -109,7 +110,8 @@ func sample(_ p: Picture, _ boxes: [[String: Double]]) {
       }
     }
     let inkBox: Any = ix1 < 0 ? NSNull() : ["x": ix0, "y": iy0, "w": ix1 - ix0 + 1, "h": iy1 - iy0 + 1]
-    line(["fill": fill, "border": (mode(ring) as Any?) ?? NSNull(), "ink": (ink as Any?) ?? NSNull(), "inkBox": inkBox])
+    line(["fill": fill, "top": mode(top)!, "right": mode(right)!, "bottom": mode(bottom)!, "left": mode(left)!,
+      "ink": (ink as Any?) ?? NSNull(), "inkBox": inkBox])
   }
 }
 
