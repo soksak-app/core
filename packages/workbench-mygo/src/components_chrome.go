@@ -603,3 +603,13 @@ func (s *Shell) tooltipFrame(c *ui.Context, text string, children func()) {
 }
 
 // generated:end tooltipFrame
+
+// generated:begin pickerList by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerList draws the list of the items of the picker under its question, which scrolls while the question stays: a row of no element
+// name, and children draws its items.
+func (s *Shell) pickerList(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Stretch).Children(children)
+}
+
+// generated:end pickerList

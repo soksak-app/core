@@ -17,6 +17,7 @@
 // fails on a difference, a missing block and a block that no component of the spec names.
 //
 //   node scripts/generate-components.mjs     writes every block
+import { SCHEMA_PATH, cssNames, cssSchema, styleTable, styleTokens, takeCss } from "./component-css.mjs";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { spawnWithInput } from "./child-input.mjs";
@@ -1030,6 +1031,9 @@ export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
   const steps = stepNames(declaration.scale);
+  // The css of a component is read first and leaves the fields that the writers of the hosts read (F2190).
+  const lengths = cssNames(declaration, steps);
+  spec = { ...spec, components: spec.components.map((component) => takeCss(component, lengths)) };
   // The values of the steps of the scale at a text size of 13 and a radius of 10, as the widths of the breakpoints that a row compares.
   const stepValues = declaration.scale === undefined ? {} : scaleOf({ size: 13, radius: 10 }, declaration.scale);
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
@@ -19204,10 +19208,12 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "// PaletteColor is a color of the theme that a part of the set draws, as a color prop of a spec node names it.", "type PaletteColor = ui.Color", "",
     "// SpecTextKey is a key that a text field of the set takes, which the suggestion list of a spec text area reads.", "type SpecTextKey = ui.TextKey", ""];
   const kinds = engineKinds(components);
+  const styles = styleTable(components);
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
     [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n"),
     // The kinds table of the one layout engine, which the crate embeds (packages/layout, F2183).
-    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds }, null, 1)}\n` };
+    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds, styleTokens: styleTokens(styles), styles }, null, 1)}\n`,
+    [SCHEMA_PATH]: `${JSON.stringify(cssSchema(), null, 2)}\n` };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */

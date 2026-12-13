@@ -166,6 +166,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/soksak/scripts/workspace-copy.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("spec layout check", "js-ts", ["scripts/check-spec-layout.mjs"], ["scripts/test/check-spec-layout.test.mjs"]),
+  lane("component css reader", "js-ts", ["scripts/component-css.mjs"], ["scripts/test/component-css.test.mjs"]),
   lane("workbench region check", "js-ts", ["scripts/check-workbench-regions.mjs", "scripts/generate-regions.mjs"], ["scripts/test/check-workbench-regions.test.mjs", "scripts/test/generate-regions.test.mjs"]),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
   lane("card and sidebar parts of the component inventory", "declaration", ["docs/spec/component-inventory.json"], ["scripts/test/components-card.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),

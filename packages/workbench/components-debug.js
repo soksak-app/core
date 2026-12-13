@@ -407,3 +407,29 @@ export function debugCloseElement(doc, { name, label, icon, item = "" } = {}) {
   return el;
 }
 // generated:end debugClose
+
+// generated:begin debugBody by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the div of the content of the debug view under its bar, which scrolls while the bar stays in the document doc and returns it. */
+export function debugBodyElement(doc) {
+  return debugBodyApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of debugBody on root, an element that the caller holds, and returns root. */
+export function debugBodyApply(root) {
+  root.className = "dbg-card__body";
+  return root;
+}
+// generated:end debugBody
+
+// generated:begin debugView by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the div of the column of the parts of one view of the debug card in the document doc and returns it. */
+export function debugViewElement(doc) {
+  return debugViewApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of debugView on root, an element that the caller holds, and returns root. */
+export function debugViewApply(root) {
+  root.className = "dbg-card__view";
+  return root;
+}
+// generated:end debugView

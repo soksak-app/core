@@ -264,6 +264,11 @@
         ]
       },
       "look": {
+        "height": "card-button",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
         "radius": "r-2",
         "color": "fg",
         "background": "bg",
@@ -925,10 +930,16 @@
         "font": "ui-font",
         "size": "set-text",
         "color": "fg",
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "set-input-pad"
+        ],
         "border": "edge",
         "background": "bg",
         "radius": "set-r",
-        "placeholder": "muted"
+        "placeholder": "muted",
+        "width": "fill"
       },
       "css": {
         "height": "field-h",
@@ -1800,11 +1811,18 @@
         ]
       },
       "look": {
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "set-btn-pad"
+        ],
+        "gap": "u-3",
         "radius": "set-r",
         "edge": true,
         "border": "edge",
         "background": "card",
-        "color": "fg"
+        "color": "fg",
+        "fixed": true
       },
       "css": {
         "align-items": "center",
@@ -1890,25 +1908,35 @@
           "modifier": "size",
           "value": "sm",
           "look": {
+            "height": "button-sm-h",
+            "padding": [
+              "u-0",
+              "set-btn-sm-pad"
+            ],
             "size": "set-text-sm"
           },
+          "design": "canvas/Components.dc.html:501 .set-btn--sm",
           "css": {
             "height": "button-sm-h",
             "padding-right": "set-btn-sm-pad",
             "padding-left": "set-btn-sm-pad"
-          },
-          "design": "canvas/Components.dc.html:501 .set-btn--sm"
+          }
         },
         {
           "modifier": "iconOnly",
-          "look": {},
+          "look": {
+            "square": true,
+            "padding": [
+              "u-0"
+            ]
+          },
+          "design": "packages/workbench/settings.css .set-btn--icon",
+          "textAs": "label",
           "css": {
             "width": "field-h",
             "padding-right": 0,
             "padding-left": 0
-          },
-          "design": "packages/workbench/settings.css .set-btn--icon",
-          "textAs": "label"
+          }
         },
         {
           "modifier": "selected",
@@ -2879,9 +2907,16 @@
         ]
       },
       "look": {
+        "height": "set-badge-h",
+        "padding": [
+          "u-0",
+          "set-badge-pad"
+        ],
         "radius": "set-r-pill",
         "fill": "tone",
-        "color": "tone"
+        "color": "tone",
+        "gap": "u-2",
+        "fixed": true
       },
       "css": {
         "align-items": "center",
@@ -2900,6 +2935,11 @@
         {
           "modifier": "chip",
           "look": {
+            "height": "set-chip-badge-h",
+            "padding": [
+              "u-0",
+              "set-chip-badge-pad"
+            ],
             "size": "set-text-chip-badge"
           },
           "css": {

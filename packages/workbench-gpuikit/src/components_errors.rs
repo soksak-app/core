@@ -1269,3 +1269,52 @@ impl RenderOnce for ToastBar {
 }
 
 // generated:end toastBar
+
+// generated:begin toastLineTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastLineTitle is the title of a toast in the line form, one line that ends in an ellipsis, showing text in the color color. It is no
+/// element.
+#[derive(IntoElement)]
+pub struct ToastLineTitle {
+    text: SharedString,
+    color: Rgba,
+    look: FrameLook,
+}
+
+impl ToastLineTitle {
+    pub fn new(text: impl Into<SharedString>, color: Rgba, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            color,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ToastLineTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-small-at-base"))
+            .letter_spacing(
+                self.look.text("text-small-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("text-small-at-base")))
+            .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&self.look.palette.font_token("font"))
+            .text_color(self.color)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ToastLineTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end toastLineTitle

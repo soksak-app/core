@@ -21,7 +21,13 @@
         "size": "size-small",
         "line": "line-small",
         "wrap": "wrap",
-        "color": "muted"
+        "color": "muted",
+        "padding": [
+          "u-0",
+          "u-0",
+          "u-6",
+          "u-0"
+        ]
       },
       "css": {
         "padding-bottom": "u-6"
@@ -91,7 +97,8 @@
       "look": {
         "scale": "text-control-at-base",
         "wrap": "ellipsis",
-        "color": "fg"
+        "color": "fg",
+        "grow": 1
       },
       "css": {
         "flex-grow": 1,
@@ -126,7 +133,8 @@
       "look": {
         "scale": "text-control-at-base",
         "wrap": "ellipsis",
-        "color": "fg"
+        "color": "fg",
+        "grow": 1
       },
       "css": {
         "flex-grow": 1,
@@ -158,7 +166,16 @@
         "kind": "row",
         "children": "buttons"
       },
-      "look": {},
+      "look": {
+        "gap": "set-actions-gap",
+        "wrap": true,
+        "margin": [
+          "u-0",
+          "u-0",
+          "set-actions-margin",
+          "u-0"
+        ]
+      },
       "css": {
         "row-gap": "set-actions-gap",
         "column-gap": "set-actions-gap",
@@ -189,7 +206,11 @@
         "kind": "row",
         "children": "items"
       },
-      "look": {},
+      "look": {
+        "gap": "u-4",
+        "align": "center",
+        "width": "fill"
+      },
       "css": {
         "align-items": "center",
         "row-gap": "u-4",
@@ -229,6 +250,8 @@
         "label": "label"
       },
       "look": {
+        "direction": "column",
+        "width": "fill",
         "text": {
           "mono": true,
           "scale": "text-small-at-base",
@@ -263,7 +286,15 @@
         "kind": "row",
         "children": "actions"
       },
-      "look": {},
+      "look": {
+        "columns": [
+          "dbg-act-w",
+          "dbg-act-w",
+          "dbg-act-w"
+        ],
+        "gap": "u-4",
+        "fixed": true
+      },
       "css": {
         "flex-shrink": 0,
         "row-gap": "u-4",
@@ -294,7 +325,9 @@
       "parts": {
         "kind": "space"
       },
-      "look": {},
+      "look": {
+        "grow": 1
+      },
       "css": {
         "flex-grow": 1,
         "flex-shrink": 1,
@@ -337,7 +370,17 @@
         "children": "cells",
         "label": "label"
       },
-      "look": {},
+      "look": {
+        "columns": [
+          "fr",
+          "auto",
+          "auto"
+        ],
+        "align": "center",
+        "gap": "dbg-row-gap",
+        "minHeight": "dbg-row-h",
+        "width": "fill"
+      },
       "css": {
         "align-items": "center",
         "row-gap": "dbg-row-gap",
@@ -369,6 +412,17 @@
         "children": "items"
       },
       "look": {
+        "height": "set-card-head-h",
+        "fixed": true,
+        "padding": [
+          "u-0",
+          "set-card-head-pad-end",
+          "u-0",
+          "set-card-head-pad-start"
+        ],
+        "gap": "set-card-head-gap",
+        "align": "center",
+        "width": "fill",
         "border": {
           "sides": [
             "bottom"
@@ -469,7 +523,20 @@
         "kind": "row",
         "children": "items"
       },
-      "look": {},
+      "look": {
+        "wrap": {
+          "basis": "w-sort"
+        },
+        "align": "center",
+        "gap": "u-4",
+        "padding": [
+          "u-0",
+          "u-0",
+          "u-6",
+          "u-0"
+        ],
+        "width": "fill"
+      },
       "css": {
         "align-items": "center",
         "row-gap": "u-4",
@@ -511,6 +578,16 @@
       },
       "look": {
         "sticky": true,
+        "minHeight": "dbg-row-h",
+        "align": "center",
+        "gap": "dbg-bar-gap",
+        "padding": [
+          "u-2",
+          "u-0",
+          "u-8",
+          "u-0"
+        ],
+        "width": "fill",
         "background": "card"
       },
       "css": {
@@ -548,7 +625,17 @@
         "kind": "row",
         "children": "items"
       },
-      "look": {},
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "padding": [
+          "u-0",
+          "u-0",
+          "u-6",
+          "u-0"
+        ],
+        "width": "fill"
+      },
       "css": {
         "align-items": "center",
         "row-gap": "u-4",
@@ -649,7 +736,8 @@
         "scale": "text-small-at-base",
         "wrap": "pre",
         "selectable": true,
-        "color": "fg"
+        "color": "fg",
+        "grow": 1
       },
       "css": {
         "flex-grow": 1,
@@ -697,8 +785,10 @@
         "fraction": "fraction"
       },
       "look": {
+        "height": "u-2",
         "track": "line2",
-        "fill": "rail"
+        "fill": "rail",
+        "grow": true
       },
       "css": {
         "height": "u-2",
@@ -730,7 +820,17 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {},
+      "look": {
+        "gap": "u-4",
+        "align": "center",
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-0",
+          "u-4",
+          "u-0"
+        ]
+      },
       "css": {
         "align-items": "center",
         "row-gap": "u-4",
@@ -799,7 +899,17 @@
         "children": "children",
         "head": "head"
       },
-      "look": {},
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "scroll": true,
+        "padding": [
+          "dbg-pane-pad-top",
+          "dbg-pane-pad-x",
+          "dbg-pane-pad-bottom",
+          "dbg-pane-pad-x"
+        ]
+      },
       "css": {
         "flex-direction": "column",
         "flex-shrink": 1,
@@ -832,7 +942,11 @@
         "kind": "row",
         "children": "items"
       },
-      "look": {},
+      "look": {
+        "align": "start",
+        "gap": "u-4",
+        "width": "fill"
+      },
       "css": {
         "row-gap": "u-4",
         "column-gap": "u-4",
@@ -912,7 +1026,15 @@
       },
       "look": {
         "layer": "dialog-layer-z",
-        "dim": "scrim-alpha"
+        "dim": "scrim-alpha",
+        "direction": "column",
+        "align": "center",
+        "padding": [
+          "set-card-top",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
       },
       "css": {
         "flex-direction": "column",
@@ -962,6 +1084,9 @@
         "label": "label"
       },
       "look": {
+        "direction": "column",
+        "width": "w-debug-card",
+        "maxHeight": "set-card-max-h",
         "background": "card",
         "border": {
           "sides": [

@@ -771,7 +771,14 @@
         "label": "label"
       },
       "look": {
+        "direction": "column",
         "frame": true,
+        "minWidth": "w-picker-min",
+        "maxWidth": "w-picker",
+        "maxHeight": "picker-max-h",
+        "padding": [
+          "u-2"
+        ],
         "background": "card",
         "border": {
           "sides": [
@@ -811,6 +818,13 @@
       "modifiers": [
         {
           "modifier": "grouped",
+          "look": {
+            "maxWidth": "w-picker-grouped",
+            "maxHeight": {
+              "length": "picker-grouped-max-h",
+              "margin": "u-12"
+            }
+          },
           "css": {
             "max-width": "w-picker-grouped",
             "max-height": "picker-grouped-max-h"
@@ -853,6 +867,28 @@
           "look": {
             "level": "popup"
           }
+        }
+      ],
+      "cssParams": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "placed",
+          "kind": "flag"
         }
       ]
     },
@@ -926,17 +962,13 @@
       "summary": "the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface",
       "element": null,
       "role": null,
-      "params": [
-        {
-          "name": "below",
-          "kind": "length"
-        }
-      ],
+      "params": [],
       "parts": {
         "kind": "seat"
       },
       "look": {
-        "layer": "dialog-seat-z"
+        "layer": "dialog-seat-z",
+        "top": "chrome"
       },
       "css": {
         "position": "absolute",
@@ -953,7 +985,13 @@
         "page": {
           "class": "dialog-seat"
         }
-      }
+      },
+      "cssParams": [
+        {
+          "name": "below",
+          "kind": "length"
+        }
+      ]
     },
     {
       "name": "layerSeat",
@@ -1021,6 +1059,11 @@
         "scale": "text-caption-at-base",
         "color": "muted",
         "tracking": "section-tracking",
+        "padding": [
+          "u-2",
+          "u-4",
+          "u-3"
+        ],
         "frame": true
       },
       "css": {
@@ -1105,7 +1148,17 @@
         ]
       },
       "look": {
+        "align": "center",
+        "gap": "u-4",
+        "padding": [
+          "u-3",
+          "u-4",
+          "u-2",
+          "u-4"
+        ],
+        "indent": "u-6",
         "frame": true,
+        "width": "fill",
         "text": {
           "size": "size-small",
           "color": "muted"
@@ -1234,8 +1287,15 @@
         ]
       },
       "look": {
+        "gap": "u-4",
+        "padding": [
+          "u-3",
+          "u-4"
+        ],
+        "indent": "u-6",
         "radius": "r-2",
         "color": "fg",
+        "width": "fill",
         "frame": true
       },
       "css": {
@@ -1286,10 +1346,10 @@
       "modifiers": [
         {
           "modifier": "grouped",
-          "design": "the map of a heading of a group, u-12 wide, so the names of the items and the headings start at one x",
           "look": {
             "slot": "u-12"
-          }
+          },
+          "design": "the map of a heading of a group, u-12 wide, so the names of the items and the headings start at one x"
         }
       ],
       "behaviors": [

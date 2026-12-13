@@ -115,6 +115,8 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("debugTimelineRow".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugTimelineRow::new(look).children(children).into_any_element()) });
     kinds.insert("debugScrim".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugScrim::new(&binder, n.expose.clone(), spec_text(n, "label"), look).children(children).into_any_element()) });
     kinds.insert("debugCard".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugCard::new(&binder, n.expose.clone(), spec_text(n, "label"), look).children(children).into_any_element()) });
+    kinds.insert("debugBody".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugBody::new(look).children(children).into_any_element()) });
+    kinds.insert("debugView".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugView::new(look).children(children).into_any_element()) });
     // default: a component with no optional element name is constructed with an empty name.
     kinds.insert("Text".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_generic::GenericText::new(spec_text(n, "text"), spec_flag(n, "mono"), spec_flag(n, "onAccent") || spec_context(n, "accent"), spec_text_or(n, "size", "default"), spec_text_or(n, "tone", "default"), spec_text_or(n, "weight", "default"), look); let part = match spec_own(n) { Some(value) => part.named(&binder, value), None => part }; part.into_any_element() }) });
     kinds.insert("Divider".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericDivider::new(spec_text(n, "label"), look).into_any_element()) });
@@ -202,6 +204,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("topLayerCopy".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_chrome::TopLayerCopy::new(spec_length(n, "left"), spec_length(n, "top"), spec_length(n, "width"), spec_length(n, "height"), look).children(children).into_any_element()) });
     kinds.insert("topLayerSheet".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_chrome::TopLayerSheet::new(look).children(children).into_any_element()) });
     kinds.insert("tooltipFrame".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_chrome::TooltipFrame::new(spec_text(n, "text"), look).children(children).into_any_element()) });
+    kinds.insert("pickerList".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_chrome::PickerList::new(look).children(children).into_any_element()) });
     // default: a component with no optional element name is constructed with an empty name.
     kinds.insert("noticeHeading".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_notice::NoticeHeading::new(spec_text(n, "text"), look); let part = match spec_own(n) { Some(value) => part.named(&binder, value), None => part }; part.into_any_element() }) });
     kinds.insert("noticePanel".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_notice::NoticePanel::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_length(n, "below"), spec_length(n, "room"), spec_text_or(n, "style", "popover"), look).children(children).into_any_element()) });
@@ -409,6 +412,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("toastClose".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastClose::new(&binder, n.expose.clone(), spec_text(n, "text"), spec_text_or(n, "icon", "settings-close"), n.item.clone(), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds.insert("toastLineClose".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastLineClose::new(&binder, n.expose.clone(), spec_text(n, "text"), spec_text_or(n, "icon", "settings-close"), n.item.clone(), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds.insert("toastMore".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastMore::new(&binder, n.expose.clone(), spec_text(n, "text"), spec_text(n, "tone"), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
+    kinds.insert("toastLineTitle".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastLineTitle::new(spec_text(n, "text"), spec_color(&look, n, "color"), look).into_any_element()) });
     kinds
 }
 
@@ -641,6 +645,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("toastClose", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("toastLineClose", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("toastMore", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("toastLineTitle", vec![SpecProp { name: "text", kind: "text", required: true }, SpecProp { name: "color", kind: "color", required: true }]);
     props
 }
 

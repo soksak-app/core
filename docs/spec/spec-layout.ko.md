@@ -25,6 +25,28 @@ host에 맡기는 값은 없다.
 
 holder의 cross axis에서 `fill`은 그 child에 대한 `cross` `stretch`처럼 holder의 cross 공간 전체를 뜻한다.
 
+### Component의 CSS
+
+Component는 배치를 spec의 field `css`에 CSS로 적는다. 각 part와 modifier도 `css`를 가지며, `items`는 component의 모든 child의 CSS다. 속성은
+shorthand가 아닌 CSS 속성이고, 속성과 keyword의 목록은 `packages/layout/css/style.mjs` 하나뿐이다. 형식은 `component-css.schema.json`에 있다.
+`scripts/component-css.mjs`가 이 field를 읽으며, 모르는 속성, shorthand, 모르는 길이, 틀린 keyword를 파일과 경로를 밝히고 거부한다.
+
+| 값 | 뜻 |
+| --- | --- |
+| keyword, `"50%"`, `0` | CSS가 읽는 그대로다. `flex-grow`, `flex-shrink`, `aspect-ratio`는 0 이상의 수를 받는다 |
+| `"u-3"` 같은 이름 | chrome metric, scale의 단계, 또는 선 두께 `bw`의 길이 |
+| `{"prop": name}` | node의 prop이 가진 수 |
+| `{"share": name}` | 선언된 비율을 퍼센트로 |
+| `{"sum": [...], "less": [...]}` | 앞의 길이의 합에서 뒤의 길이를 뺀 값 |
+| `{"times": [...], "negative": true}` | 곱. `negative`가 있으면 음수 |
+
+`cssParams`는 CSS만 읽는 prop을 적는다. Modifier는 prop이 맞는 동안 자기가 적은 속성을 바꾼다. Generator는 각 component의 CSS를
+`packages/layout/kinds.json`의 `styles`에 데이터로 쓰고, CSS가 읽는 이름을 `styleTokens`에 쓴다. 아직 이것으로 그리는 host는 없다. Host와
+engine은 look을 읽으며, engine이 `styles`를 읽을 때까지 look이 CSS 옆에 남는다.
+
+Component의 자리는 CSS가 정하므로, `css` 옆의 field `place`는 거부한다. 예외는 `placeFor`가 아직 `place`를 읽는 쪽을 밝힌 component다.
+`view-document`는 CSS를 읽지 않는 view 문서의 kit이고, `host`는 host의 손 코드다. 그 쪽이 CSS를 읽으면 예외도 끝난다.
+
 ## Solver
 
 `solve(tree, seat, measure)`는 tree, seat 크기 `{w, h}`, 그리고 leaf node(text, field)의 내용 크기 `{w, h}`를 최대 `width` 폭으로 주는

@@ -26,6 +26,30 @@ of the node. Every field has a value; none is left to a host.
 
 A `fill` on the cross axis of the holder means the whole cross room of the holder, as `cross` `stretch` does for that child.
 
+### CSS of a component
+
+A component states its layout as CSS in the field `css` of its spec, and so does each part, each modifier and, for every child of the
+component, `items`. The properties are the CSS properties without shorthands, and `packages/layout/css/style.mjs` holds the one list of them
+with their keywords; `component-css.schema.json` states the form. `scripts/component-css.mjs` reads the field and refuses an unknown property,
+a shorthand, an unknown length and a wrong keyword with the file and the path.
+
+| Value | Meaning |
+| --- | --- |
+| a keyword, `"50%"`, `0` | as CSS reads it; `flex-grow`, `flex-shrink` and `aspect-ratio` take any number from 0 |
+| a name, such as `"u-3"` | the length of a chrome metric, of a step of the scale or of `bw`, the border width |
+| `{"prop": name}` | the number of a prop of the node |
+| `{"share": name}` | a declared share as a percentage |
+| `{"sum": [...], "less": [...]}` | the sum of the first lengths less the others |
+| `{"times": [...], "negative": true}` | the product, below zero with `negative` |
+
+`cssParams` names the props that only the CSS reads. A modifier replaces the properties that it states while its prop holds. The generator
+writes the CSS of each component as data to `styles` of `packages/layout/kinds.json`, with the names that it reads in `styleTokens`. No host
+draws from it yet: the hosts and the engine read the look, which stands beside the CSS until the engine reads `styles`.
+
+The CSS states the place of a component, so the field `place` beside `css` is refused. The exception is a component whose `placeFor` names who
+still reads `place`: `view-document` for the kit of the view documents, which does not read the CSS, and `host` for hand code of a host. The
+exception ends with that reader.
+
 ## The solver
 
 `solve(tree, seat, measure)` returns the rectangle `{x, y, w, h}` of each node, relative to the seat, for the tree, the seat size

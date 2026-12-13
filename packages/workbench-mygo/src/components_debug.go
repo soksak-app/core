@@ -341,6 +341,25 @@ func (s *Shell) debugFilterRow(c *ui.Context, items ...func()) {
 
 // generated:end debugFilterRow
 
+// generated:begin debugBody by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugBody draws the content of the debug view under its bar, which scrolls while the bar stays: a row of no element name, and children
+// draws its items.
+func (s *Shell) debugBody(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Stretch).Children(children)
+}
+
+// generated:end debugBody
+
+// generated:begin debugView by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugView draws the column of the parts of one view of the debug card: a row of no element name, and children draws its items.
+func (s *Shell) debugView(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Stretch).Children(children)
+}
+
+// generated:end debugView
+
 // drawDebugFilterField draws a text field of a filter member. It runs the filter when the field submits or loses the focus, as
 // the change of an input does, so a query does not run for each key.
 func (s *Shell) drawDebugFilterField(c *ui.Context, st DebugStyle, timeline DebugTimeline, member, name, label, value string) {

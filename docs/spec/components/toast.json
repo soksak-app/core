@@ -36,9 +36,11 @@
         "children": "children"
       },
       "look": {
+        "width": "toast-width",
         "side": "toast-right",
         "bottom": "toast-bottom",
         "centerBottom": "toast-line-bottom",
+        "gap": "toast-gap",
         "lift": "toast-deck-lift",
         "scale": "toast-deck-scale",
         "share": "toast-stack-share",
@@ -101,6 +103,12 @@
             }
           }
         }
+      ],
+      "cssParams": [
+        {
+          "name": "drawer",
+          "kind": "flag"
+        }
       ]
     },
     {
@@ -121,6 +129,15 @@
         "placed": true
       },
       "look": {
+        "width": "toast-width",
+        "gap": "toast-gap",
+        "align": "start",
+        "padding": [
+          "toast-pad-top",
+          "toast-pad-right",
+          "toast-pad-bottom",
+          "toast-pad-x"
+        ],
         "background": "card",
         "text": {
           "color": "fg"
@@ -191,6 +208,12 @@
             "left": 0
           }
         }
+      ],
+      "cssParams": [
+        {
+          "name": "behind",
+          "kind": "number"
+        }
       ]
     },
     {
@@ -211,6 +234,15 @@
         "placed": true
       },
       "look": {
+        "height": "toast-line-h",
+        "gap": "toast-gap",
+        "align": "center",
+        "padding": [
+          "u-0",
+          "toast-pad-right",
+          "u-0",
+          "toast-pad-x"
+        ],
         "background": "fg",
         "text": {
           "color": "bg"
@@ -273,7 +305,10 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {},
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
       "css": {
         "flex-direction": "column",
         "flex-grow": 1,
@@ -306,7 +341,15 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {},
+      "look": {
+        "gap": "toast-gap",
+        "padding": [
+          "toast-gap",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
       "css": {
         "row-gap": "toast-gap",
         "column-gap": "toast-gap",
@@ -337,7 +380,10 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {},
+      "look": {
+        "gap": "toast-gap",
+        "align": "start"
+      },
       "css": {
         "row-gap": "toast-gap",
         "column-gap": "toast-gap",
@@ -678,6 +724,10 @@
         "wrap": "none",
         "color": "tone",
         "fill": "tone",
+        "padding": [
+          "u-0",
+          "toast-more-pad-x"
+        ],
         "radius": "toast-line-h",
         "topItem": true
       },
@@ -727,6 +777,7 @@
         "hold": "held"
       },
       "look": {
+        "height": "toast-bar",
         "color": "color",
         "opacity": "toast-bar-opacity"
       },

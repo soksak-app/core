@@ -294,6 +294,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCard(c, n.Expose, specText(n, "label"), children)
 	}
+	kinds["debugBody"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugBody(c, children)
+	}
+	kinds["debugView"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugView(c, children)
+	}
 	kinds["Text"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
 	}
@@ -539,6 +545,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["tooltipFrame"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.tooltipFrame(c, specText(n, "text"), children)
+	}
+	kinds["pickerList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.pickerList(c, children)
 	}
 	kinds["noticeHeading"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeHeading(c, n.Expose, specText(n, "text"))
@@ -1116,6 +1125,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["toastMore"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.toastMore(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specText(n, "tone"), specParams(n, "press"))
 	}
+	kinds["toastLineTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastLineTitle(c, specText(n, "text"), specColor(s, n, "color"))
+	}
 	return kinds
 }
 
@@ -1341,6 +1353,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["toastClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["toastLineClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["toastMore"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["toastLineTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "color", Kind: "color", Required: true}}
 	return props
 }
 

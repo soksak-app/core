@@ -346,9 +346,9 @@ those files: `node packages/layout/css/region-styles.mjs overlays`. The six shar
 - `placed` holds in the second layout of the picker and the notice popover, with the box of the placement.
 - The height of the title bar row is a length of the state, `below`, since a host computes it. `layer-chip-min-w` (62) is declared.
 - `layerFrame` and `modalFrame` are frames of the document of a view, so the boxes that the window draws are `layerBox` and `modalBox`.
-- Two components keep `place` beside `css`, as the only exceptions: `layerHead` and `layerLine`. The kit fixes both in the document of a view,
-  the head at its top and the line over its edges. In the tree the head stands in the flow of `layerBox` and the line is absolute in it.
-  This is open until the generator states how the kit draws them.
+- Seven components keep `place` beside `css`, each with `placeFor`. The kit fixes `layerHead`, `layerLine` and `layerEdge` in the document of a
+  view (`view-document`). Hand code of the hosts places `layerDropTarget`, `layerChipGhost`, `noticePanel` and `noticeUnreadDot` (`host`).
+- The look of each component stands beside its `css` until the engine reads the CSS, so the hosts draw as before.
 - The grip of `layerChip` is a part inside the component and stands in no tree; the run gave it 11.5 by 11.
 
 ## Placement of a menu

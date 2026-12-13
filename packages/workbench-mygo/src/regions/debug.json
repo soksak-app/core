@@ -1,0 +1,968 @@
+{
+  "kind": "debugScrim",
+  "props": {
+    "label": "디버그"
+  },
+  "children": [
+    {
+      "kind": "debugCard",
+      "props": {
+        "label": "디버그"
+      },
+      "children": [
+        {
+          "kind": "debugHead",
+          "children": [
+            {
+              "kind": "debugTitle",
+              "props": {
+                "text": "디버그"
+              }
+            },
+            {
+              "kind": "debugClose",
+              "props": {
+                "label": "닫는다",
+                "icon": "close",
+                "item": "close"
+              },
+              "expose": "core.debug.close",
+              "press": {
+                "command": "core.debug.close",
+                "params": {}
+              }
+            }
+          ]
+        },
+        {
+          "kind": "debugPane",
+          "children": [
+            {
+              "kind": "Switch",
+              "on": "/view",
+              "cases": {
+                "file": {
+                  "kind": "debugBar",
+                  "children": [
+                    {
+                      "kind": "cardButton",
+                      "props": {
+                        "label": "목록"
+                      },
+                      "expose": "core.debug.list",
+                      "press": {
+                        "command": "core.debug.list",
+                        "params": {}
+                      }
+                    },
+                    {
+                      "kind": "debugPath",
+                      "props": {
+                        "text": {
+                          "format": "{path} · {size}",
+                          "values": {
+                            "path": "/file/path",
+                            "size": "/file/size"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "debugNote",
+                      "props": {
+                        "text": "앞부분 생략"
+                      },
+                      "when": {
+                        "eq": [
+                          "/file/truncated",
+                          true
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "state": {
+                  "kind": "debugBar",
+                  "children": [
+                    {
+                      "kind": "cardButton",
+                      "props": {
+                        "label": "목록"
+                      },
+                      "expose": "core.debug.state.list",
+                      "press": {
+                        "command": "core.debug.list",
+                        "params": {}
+                      }
+                    },
+                    {
+                      "kind": "debugPath",
+                      "props": {
+                        "text": "/state/path"
+                      }
+                    }
+                  ]
+                },
+                "timeline": {
+                  "kind": "debugBar",
+                  "children": [
+                    {
+                      "kind": "cardButton",
+                      "props": {
+                        "label": "목록"
+                      },
+                      "expose": "core.debug.timeline.list",
+                      "press": {
+                        "command": "core.debug.list",
+                        "params": {}
+                      }
+                    },
+                    {
+                      "kind": "cardButton",
+                      "props": {
+                        "label": "따라가기 멈춤"
+                      },
+                      "expose": "core.debug.timeline.follow",
+                      "press": {
+                        "command": "core.debug.timeline.follow",
+                        "params": {
+                          "on": false
+                        }
+                      },
+                      "when": {
+                        "eq": [
+                          "/timeline/following",
+                          true
+                        ]
+                      }
+                    },
+                    {
+                      "kind": "cardButton",
+                      "props": {
+                        "label": "따라가기 다시 시작"
+                      },
+                      "expose": "core.debug.timeline.follow",
+                      "press": {
+                        "command": "core.debug.timeline.follow",
+                        "params": {
+                          "on": true
+                        }
+                      },
+                      "when": {
+                        "eq": [
+                          "/timeline/following",
+                          false
+                        ]
+                      }
+                    },
+                    {
+                      "kind": "cardButton",
+                      "props": {
+                        "label": "이전 행"
+                      },
+                      "expose": "core.debug.timeline.older",
+                      "press": {
+                        "command": "core.debug.timeline.older",
+                        "params": {}
+                      },
+                      "when": {
+                        "eq": [
+                          "/timeline/older",
+                          true
+                        ]
+                      }
+                    },
+                    {
+                      "kind": "debugNote",
+                      "props": {
+                        "text": {
+                          "format": "앞쪽 {n}행은 보관하지 않음",
+                          "values": {
+                            "n": "/timeline/omitted"
+                          }
+                        }
+                      },
+                      "expose": "core.debug.timeline.omitted",
+                      "when": {
+                        "ne": [
+                          "/timeline/omitted",
+                          0
+                        ]
+                      }
+                    },
+                    {
+                      "kind": "controlsTextInput",
+                      "props": {
+                        "now": "/timeline/filter/text",
+                        "placeholder": "찾을 글자",
+                        "label": "찾을 글자"
+                      },
+                      "expose": "core.debug.timeline.text",
+                      "commit": {
+                        "command": "core.debug.timeline.filter",
+                        "params": {},
+                        "valueName": "text",
+                        "on": [
+                          "enter",
+                          "blur"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "debugBody",
+              "children": [
+                {
+                  "kind": "Switch",
+                  "on": "/view",
+                  "cases": {
+                    "list": {
+                      "kind": "debugView",
+                      "children": [
+                        {
+                          "kind": "debugCaption",
+                          "props": {
+                            "text": "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다."
+                          }
+                        },
+                        {
+                          "kind": "debugActions",
+                          "children": [
+                            {
+                              "kind": "cardButton",
+                              "props": {
+                                "label": "모두 저장",
+                                "disabled": "/saving"
+                              },
+                              "expose": "core.debug.save-all",
+                              "press": {
+                                "command": "core.debug.save-all",
+                                "params": {}
+                              }
+                            },
+                            {
+                              "kind": "cardButton",
+                              "props": {
+                                "label": "타임라인"
+                              },
+                              "expose": "core.debug.timeline",
+                              "press": {
+                                "command": "core.debug.timeline",
+                                "params": {}
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "debugProgress",
+                          "children": [
+                            {
+                              "kind": "debugProgressBar",
+                              "props": {
+                                "fraction": "/progress/fraction"
+                              },
+                              "expose": "core.debug.progress"
+                            },
+                            {
+                              "kind": "debugProgressText",
+                              "props": {
+                                "text": "/progress/text"
+                              }
+                            }
+                          ],
+                          "when": {
+                            "not": {
+                              "empty": "/progress"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "Each",
+                          "props": {
+                            "items": "/files",
+                            "key": "item:/path"
+                          },
+                          "item": {
+                            "kind": "debugFileRow",
+                            "props": {
+                              "item": "item:/path",
+                              "label": "item:/path"
+                            },
+                            "children": [
+                              {
+                                "kind": "debugPath",
+                                "props": {
+                                  "text": "item:/path"
+                                }
+                              },
+                              {
+                                "kind": "debugNote",
+                                "props": {
+                                  "text": {
+                                    "format": "{size} · {time}",
+                                    "values": {
+                                      "size": "item:/size",
+                                      "time": "item:/time"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "debugFileActions",
+                                "children": [
+                                  {
+                                    "kind": "cardButton",
+                                    "props": {
+                                      "label": "상태",
+                                      "item": "item:/path",
+                                      "fill": true
+                                    },
+                                    "expose": "core.debug.state",
+                                    "press": {
+                                      "command": "core.debug.state",
+                                      "params": {
+                                        "path": "item:/path"
+                                      }
+                                    },
+                                    "when": {
+                                      "eq": [
+                                        "item:/state",
+                                        true
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "kind": "debugFileSpace",
+                                    "when": {
+                                      "eq": [
+                                        "item:/state",
+                                        false
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "kind": "cardButton",
+                                    "props": {
+                                      "label": "보기",
+                                      "item": "item:/path",
+                                      "fill": true
+                                    },
+                                    "expose": "core.debug.view",
+                                    "press": {
+                                      "command": "core.debug.view",
+                                      "params": {
+                                        "path": "item:/path"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "kind": "cardButton",
+                                    "props": {
+                                      "label": "저장",
+                                      "item": "item:/path",
+                                      "fill": true
+                                    },
+                                    "expose": "core.debug.save",
+                                    "press": {
+                                      "command": "core.debug.save",
+                                      "params": {
+                                        "path": "item:/path"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            ],
+                            "expose": "core.debug.file"
+                          }
+                        }
+                      ]
+                    },
+                    "file": {
+                      "kind": "debugView",
+                      "children": [
+                        {
+                          "kind": "debugProgress",
+                          "children": [
+                            {
+                              "kind": "debugProgressBar",
+                              "props": {
+                                "fraction": "/progress/fraction"
+                              },
+                              "expose": "core.debug.progress"
+                            },
+                            {
+                              "kind": "debugProgressText",
+                              "props": {
+                                "text": "/progress/text"
+                              }
+                            }
+                          ],
+                          "when": {
+                            "not": {
+                              "empty": "/progress"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "debugFileText",
+                          "props": {
+                            "text": "/file/text",
+                            "tail": "/file/tail"
+                          },
+                          "expose": "core.debug.text",
+                          "when": {
+                            "not": {
+                              "empty": "/file/text"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "debugImage",
+                          "props": {
+                            "label": "/file/path",
+                            "source": "/file/image"
+                          },
+                          "expose": "core.debug.image",
+                          "when": {
+                            "not": {
+                              "empty": "/file/image"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "state": {
+                      "kind": "debugView",
+                      "children": [
+                        {
+                          "kind": "debugProgress",
+                          "children": [
+                            {
+                              "kind": "debugProgressBar",
+                              "props": {
+                                "fraction": "/progress/fraction"
+                              },
+                              "expose": "core.debug.progress"
+                            },
+                            {
+                              "kind": "debugProgressText",
+                              "props": {
+                                "text": "/progress/text"
+                              }
+                            }
+                          ],
+                          "when": {
+                            "not": {
+                              "empty": "/progress"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "debugChoiceRow",
+                          "children": [
+                            {
+                              "kind": "controlsSelect",
+                              "props": {
+                                "label": "비교할 상태 파일",
+                                "options": "/state/options",
+                                "now": "/state/with"
+                              },
+                              "expose": "core.debug.state.with",
+                              "select": {
+                                "command": "core.debug.state.compare",
+                                "params": {},
+                                "valueName": "with"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "debugRows",
+                          "props": {
+                            "label": "차이"
+                          },
+                          "children": [
+                            {
+                              "kind": "Each",
+                              "props": {
+                                "items": "/state/differences",
+                                "key": "item:/key"
+                              },
+                              "item": {
+                                "kind": "debugLine",
+                                "props": {
+                                  "item": "item:/key",
+                                  "text": {
+                                    "format": "{path}: {a} -> {b}",
+                                    "values": {
+                                      "path": "item:/path",
+                                      "a": "item:/a",
+                                      "b": "item:/b"
+                                    }
+                                  }
+                                },
+                                "expose": "core.debug.state.difference"
+                              }
+                            }
+                          ],
+                          "expose": "core.debug.state.differences"
+                        },
+                        {
+                          "kind": "debugRows",
+                          "props": {
+                            "label": "상태"
+                          },
+                          "children": [
+                            {
+                              "kind": "Each",
+                              "props": {
+                                "items": "/state/lines",
+                                "key": "item:/key"
+                              },
+                              "item": {
+                                "kind": "debugLine",
+                                "props": {
+                                  "item": "item:/key",
+                                  "text": "item:/text"
+                                },
+                                "expose": "core.debug.state.line"
+                              }
+                            }
+                          ],
+                          "expose": "core.debug.state.tree"
+                        }
+                      ]
+                    },
+                    "timeline": {
+                      "kind": "debugView",
+                      "children": [
+                        {
+                          "kind": "debugProgress",
+                          "children": [
+                            {
+                              "kind": "debugProgressBar",
+                              "props": {
+                                "fraction": "/progress/fraction"
+                              },
+                              "expose": "core.debug.progress"
+                            },
+                            {
+                              "kind": "debugProgressText",
+                              "props": {
+                                "text": "/progress/text"
+                              }
+                            }
+                          ],
+                          "when": {
+                            "not": {
+                              "empty": "/progress"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "debugFilterRow",
+                          "children": [
+                            {
+                              "kind": "controlsSelect",
+                              "props": {
+                                "label": "channel",
+                                "options": [
+                                  {
+                                    "value": "other",
+                                    "text": "other"
+                                  },
+                                  {
+                                    "value": "debug",
+                                    "text": "debug"
+                                  },
+                                  {
+                                    "value": "all",
+                                    "text": "all"
+                                  }
+                                ],
+                                "now": "/timeline/filter/channel"
+                              },
+                              "expose": "core.debug.timeline.channel",
+                              "select": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "channel"
+                              }
+                            },
+                            {
+                              "kind": "controlsSelect",
+                              "props": {
+                                "label": "가장 낮은 level",
+                                "options": [
+                                  {
+                                    "value": "error",
+                                    "text": "error"
+                                  },
+                                  {
+                                    "value": "warn",
+                                    "text": "warn"
+                                  },
+                                  {
+                                    "value": "info",
+                                    "text": "info"
+                                  },
+                                  {
+                                    "value": "debug",
+                                    "text": "debug"
+                                  },
+                                  {
+                                    "value": "trace",
+                                    "text": "trace"
+                                  }
+                                ],
+                                "now": "/timeline/filter/level"
+                              },
+                              "expose": "core.debug.timeline.level",
+                              "select": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "level"
+                              }
+                            },
+                            {
+                              "kind": "controlsSelect",
+                              "props": {
+                                "label": "layer",
+                                "options": [
+                                  {
+                                    "value": "all",
+                                    "text": "all"
+                                  },
+                                  {
+                                    "value": "native",
+                                    "text": "native"
+                                  },
+                                  {
+                                    "value": "host",
+                                    "text": "host"
+                                  },
+                                  {
+                                    "value": "workbench",
+                                    "text": "workbench"
+                                  },
+                                  {
+                                    "value": "page",
+                                    "text": "page"
+                                  },
+                                  {
+                                    "value": "plugin",
+                                    "text": "plugin"
+                                  },
+                                  {
+                                    "value": "sidecar",
+                                    "text": "sidecar"
+                                  },
+                                  {
+                                    "value": "sok",
+                                    "text": "sok"
+                                  }
+                                ],
+                                "now": "/timeline/filter/layer"
+                              },
+                              "expose": "core.debug.timeline.layer",
+                              "select": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "layer"
+                              }
+                            },
+                            {
+                              "kind": "controlsTextInput",
+                              "props": {
+                                "now": "/timeline/filter/class",
+                                "placeholder": "class",
+                                "label": "class"
+                              },
+                              "expose": "core.debug.timeline.class",
+                              "commit": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "class",
+                                "on": [
+                                  "enter",
+                                  "blur"
+                                ]
+                              }
+                            },
+                            {
+                              "kind": "controlsTextInput",
+                              "props": {
+                                "now": "/timeline/filter/event",
+                                "placeholder": "event 이름",
+                                "label": "event 이름"
+                              },
+                              "expose": "core.debug.timeline.event",
+                              "commit": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "event",
+                                "on": [
+                                  "enter",
+                                  "blur"
+                                ]
+                              }
+                            },
+                            {
+                              "kind": "controlsTextInput",
+                              "props": {
+                                "now": "/timeline/filter/event_prefix",
+                                "placeholder": "event 이름의 앞부분",
+                                "label": "event 이름의 앞부분"
+                              },
+                              "expose": "core.debug.timeline.event-prefix",
+                              "commit": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "event_prefix",
+                                "on": [
+                                  "enter",
+                                  "blur"
+                                ]
+                              }
+                            },
+                            {
+                              "kind": "controlsTextInput",
+                              "props": {
+                                "now": "/timeline/filter/surface",
+                                "placeholder": "surface",
+                                "label": "surface"
+                              },
+                              "expose": "core.debug.timeline.surface",
+                              "commit": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "surface",
+                                "on": [
+                                  "enter",
+                                  "blur"
+                                ]
+                              }
+                            },
+                            {
+                              "kind": "controlsTextInput",
+                              "props": {
+                                "now": "/timeline/filter/session",
+                                "placeholder": "session",
+                                "label": "session"
+                              },
+                              "expose": "core.debug.timeline.session",
+                              "commit": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "session",
+                                "on": [
+                                  "enter",
+                                  "blur"
+                                ]
+                              }
+                            },
+                            {
+                              "kind": "controlsTextInput",
+                              "props": {
+                                "now": "/timeline/filter/cid",
+                                "placeholder": "correlation identifier",
+                                "label": "correlation identifier"
+                              },
+                              "expose": "core.debug.timeline.cid",
+                              "commit": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "cid",
+                                "on": [
+                                  "enter",
+                                  "blur"
+                                ]
+                              }
+                            },
+                            {
+                              "kind": "controlsTextInput",
+                              "props": {
+                                "now": "/timeline/filter/run",
+                                "placeholder": "run 식별자",
+                                "label": "run 식별자"
+                              },
+                              "expose": "core.debug.timeline.run",
+                              "commit": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "run",
+                                "on": [
+                                  "enter",
+                                  "blur"
+                                ]
+                              }
+                            },
+                            {
+                              "kind": "controlsTextInput",
+                              "props": {
+                                "now": "/timeline/filter/from",
+                                "placeholder": "시작 시각 (UTC)",
+                                "label": "시작 시각 (UTC)"
+                              },
+                              "expose": "core.debug.timeline.from",
+                              "commit": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "from",
+                                "on": [
+                                  "enter",
+                                  "blur"
+                                ]
+                              }
+                            },
+                            {
+                              "kind": "controlsTextInput",
+                              "props": {
+                                "now": "/timeline/filter/to",
+                                "placeholder": "끝 시각 (UTC)",
+                                "label": "끝 시각 (UTC)"
+                              },
+                              "expose": "core.debug.timeline.to",
+                              "commit": {
+                                "command": "core.debug.timeline.filter",
+                                "params": {},
+                                "valueName": "to",
+                                "on": [
+                                  "enter",
+                                  "blur"
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "debugSaveRow",
+                          "children": [
+                            {
+                              "kind": "cardButton",
+                              "props": {
+                                "label": "선택한 행 저장"
+                              },
+                              "expose": "core.debug.timeline.save",
+                              "press": {
+                                "command": "core.debug.timeline.save",
+                                "params": {}
+                              }
+                            },
+                            {
+                              "kind": "debugNote",
+                              "props": {
+                                "text": "저장한 파일에는 입력한 글자가 들어 있을 수 있다."
+                              },
+                              "expose": "core.debug.timeline.warning"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "debugRows",
+                          "props": {
+                            "label": "타임라인"
+                          },
+                          "children": [
+                            {
+                              "kind": "Each",
+                              "props": {
+                                "items": "/timeline/rows",
+                                "key": "item:/key"
+                              },
+                              "item": {
+                                "kind": "debugTimelineRow",
+                                "children": [
+                                  {
+                                    "kind": "cardButton",
+                                    "props": {
+                                      "label": "●",
+                                      "item": "item:/key",
+                                      "accessible": "행 선택 해제"
+                                    },
+                                    "expose": "core.debug.timeline.select",
+                                    "press": {
+                                      "command": "core.debug.timeline.select",
+                                      "params": {
+                                        "row": "item:/row",
+                                        "selected": false
+                                      }
+                                    },
+                                    "when": {
+                                      "eq": [
+                                        "item:/selected",
+                                        true
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "kind": "cardButton",
+                                    "props": {
+                                      "label": "○",
+                                      "item": "item:/key",
+                                      "accessible": "행 선택"
+                                    },
+                                    "expose": "core.debug.timeline.select",
+                                    "press": {
+                                      "command": "core.debug.timeline.select",
+                                      "params": {
+                                        "row": "item:/row",
+                                        "selected": true
+                                      }
+                                    },
+                                    "when": {
+                                      "eq": [
+                                        "item:/selected",
+                                        false
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "kind": "cardButton",
+                                    "props": {
+                                      "label": "주변",
+                                      "item": "item:/key",
+                                      "accessible": "행 주변 보기"
+                                    },
+                                    "expose": "core.debug.timeline.context",
+                                    "press": {
+                                      "command": "core.debug.timeline.context",
+                                      "params": {
+                                        "row": "item:/row"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "kind": "debugLine",
+                                    "props": {
+                                      "item": "item:/key",
+                                      "text": "item:/text",
+                                      "context": "item:/context",
+                                      "selected": "item:/selected"
+                                    },
+                                    "expose": "core.debug.timeline.row"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "expose": "core.debug.timeline.rows"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expose": "core.debug.card"
+    }
+  ],
+  "expose": "core.debug.scrim"
+}

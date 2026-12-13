@@ -728,3 +728,13 @@ export function noticeCardCloseElement(doc, { name, text } = {}) {
 }
 // generated:end noticeCardClose
 
+// generated:begin toastLineTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the title of a toast in the line form, one line that ends in an ellipsis in the document doc, showing text. */
+export function toastLineTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "toast-line__title";
+  el.textContent = text;
+  return el;
+}
+// generated:end toastLineTitle
+

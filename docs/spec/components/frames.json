@@ -18,6 +18,15 @@
         "children": "children"
       },
       "look": {
+        "align": "center",
+        "gap": "u-4",
+        "minHeight": "set-card-head-h",
+        "padding": [
+          "u-4",
+          "set-input-pad",
+          "u-4",
+          "set-row-pad-x"
+        ],
         "background": "card",
         "color": "fg",
         "border": {
@@ -83,7 +92,8 @@
         "size": "size-base",
         "weight": "weight-strong",
         "wrap": "ellipsis",
-        "color": "fg"
+        "color": "fg",
+        "grow": 1
       },
       "css": {
         "flex-grow": 1,
@@ -145,6 +155,15 @@
         "children": "children"
       },
       "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true,
+        "padding": [
+          "u-2",
+          "set-input-pad",
+          "u-3",
+          "set-row-pad-x"
+        ],
         "background": "card",
         "border": {
           "sides": [
@@ -196,7 +215,13 @@
       "look": {
         "size": "set-text-sm",
         "color": "muted",
-        "wrap": "none"
+        "wrap": "none",
+        "padding": [
+          "u-0",
+          "u-2",
+          "u-0",
+          "u-0"
+        ]
       },
       "css": {
         "padding-right": "u-2",
@@ -227,6 +252,13 @@
         "children": "children"
       },
       "look": {
+        "height": "layer-head-h",
+        "align": "center",
+        "gap": "u-3",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
         "background": "card",
         "color": "fg",
         "border": {
@@ -264,7 +296,8 @@
         "top": "u-0",
         "left": "u-0",
         "right": "u-0"
-      }
+      },
+      "placeFor": "view-document"
     },
     {
       "name": "layerChip",
@@ -302,6 +335,16 @@
         ]
       },
       "look": {
+        "fixed": true,
+        "align": "center",
+        "gap": "set-chip-gap",
+        "maxWidth": "layer-chip-max-w",
+        "padding": [
+          "u-1",
+          "u-4",
+          "u-1",
+          "u-3"
+        ],
         "background": "bg",
         "border": {
           "sides": [
@@ -361,7 +404,12 @@
         "children": "children",
         "markup": "markup"
       },
-      "look": {},
+      "look": {
+        "fixed": true,
+        "align": "center",
+        "width": "layer-chip-icon",
+        "height": "layer-chip-icon"
+      },
       "css": {
         "align-items": "center",
         "width": "layer-chip-icon",
@@ -427,6 +475,7 @@
         "children": "children"
       },
       "look": {
+        "grow": true,
         "alignSelf": "stretch",
         "gesture": "move",
         "drag": true
@@ -517,7 +566,8 @@
         "page": {
           "class": "sok-layer__line"
         }
-      }
+      },
+      "placeFor": "view-document"
     },
     {
       "name": "layerEdge",
@@ -565,6 +615,14 @@
           "look": {
             "gesture": "ns-resize"
           },
+          "place": {
+            "top": "u-0",
+            "right": "layer-edge-corner",
+            "bottom": null,
+            "left": "layer-edge-corner",
+            "width": null,
+            "height": "layer-edge-w"
+          },
           "css": {
             "top": 0,
             "right": "layer-edge-corner",
@@ -578,6 +636,14 @@
           "value": "s",
           "look": {
             "gesture": "ns-resize"
+          },
+          "place": {
+            "top": null,
+            "right": "layer-edge-corner",
+            "bottom": "u-0",
+            "left": "layer-edge-corner",
+            "width": null,
+            "height": "layer-edge-w"
           },
           "css": {
             "top": "auto",
@@ -593,6 +659,14 @@
           "look": {
             "gesture": "ew-resize"
           },
+          "place": {
+            "top": "layer-edge-corner",
+            "right": "u-0",
+            "bottom": "layer-edge-corner",
+            "left": null,
+            "width": "layer-edge-w",
+            "height": null
+          },
           "css": {
             "top": "layer-edge-corner",
             "right": 0,
@@ -607,6 +681,14 @@
           "look": {
             "gesture": "ew-resize"
           },
+          "place": {
+            "top": "layer-edge-corner",
+            "right": null,
+            "bottom": "layer-edge-corner",
+            "left": "u-0",
+            "width": "layer-edge-w",
+            "height": null
+          },
           "css": {
             "top": "layer-edge-corner",
             "right": "auto",
@@ -620,6 +702,14 @@
           "value": "ne",
           "look": {
             "gesture": "nesw-resize"
+          },
+          "place": {
+            "top": "u-0",
+            "right": "u-0",
+            "bottom": null,
+            "left": null,
+            "width": "layer-edge-corner",
+            "height": "layer-edge-corner"
           },
           "css": {
             "top": 0,
@@ -636,6 +726,14 @@
           "look": {
             "gesture": "nwse-resize"
           },
+          "place": {
+            "top": "u-0",
+            "right": null,
+            "bottom": null,
+            "left": "u-0",
+            "width": "layer-edge-corner",
+            "height": "layer-edge-corner"
+          },
           "css": {
             "top": 0,
             "right": "auto",
@@ -650,6 +748,14 @@
           "value": "se",
           "look": {
             "gesture": "nwse-resize"
+          },
+          "place": {
+            "top": null,
+            "right": "u-0",
+            "bottom": "u-0",
+            "left": null,
+            "width": "layer-edge-corner",
+            "height": "layer-edge-corner"
           },
           "css": {
             "top": "auto",
@@ -666,6 +772,14 @@
           "look": {
             "gesture": "nesw-resize"
           },
+          "place": {
+            "top": null,
+            "right": null,
+            "bottom": "u-0",
+            "left": "u-0",
+            "width": "layer-edge-corner",
+            "height": "layer-edge-corner"
+          },
           "css": {
             "top": "auto",
             "right": "auto",
@@ -680,7 +794,11 @@
         "page": {
           "class": "sok-layer__edge"
         }
-      }
+      },
+      "place": {
+        "position": "fixed"
+      },
+      "placeFor": "view-document"
     },
     {
       "name": "frameSheet",
@@ -853,10 +971,6 @@
         {
           "name": "children",
           "kind": "children"
-        },
-        {
-          "name": "below",
-          "kind": "length"
         }
       ],
       "parts": {
@@ -885,7 +999,13 @@
           "class": "modal-box",
           "tag": "div"
         }
-      }
+      },
+      "cssParams": [
+        {
+          "name": "below",
+          "kind": "length"
+        }
+      ]
     },
     {
       "name": "modalSeat",
@@ -893,9 +1013,15 @@
       "summary": "the seat of the card of a modal that the window draws, the height that the head and the places leave",
       "element": null,
       "role": null,
-      "params": [],
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
       "parts": {
-        "kind": "seat"
+        "kind": "row",
+        "children": "children"
       },
       "look": {},
       "css": {
@@ -958,22 +1084,6 @@
         {
           "name": "children",
           "kind": "children"
-        },
-        {
-          "name": "left",
-          "kind": "length"
-        },
-        {
-          "name": "top",
-          "kind": "length"
-        },
-        {
-          "name": "width",
-          "kind": "length"
-        },
-        {
-          "name": "height",
-          "kind": "length"
         }
       ],
       "parts": {
@@ -1004,7 +1114,25 @@
           "class": "layer-box",
           "tag": "div"
         }
-      }
+      },
+      "cssParams": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        }
+      ]
     },
     {
       "name": "layerBody",
@@ -1012,9 +1140,15 @@
       "summary": "the seat of the tree or the view of a layer below its head",
       "element": null,
       "role": null,
-      "params": [],
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
       "parts": {
-        "kind": "seat"
+        "kind": "row",
+        "children": "children"
       },
       "look": {},
       "css": {

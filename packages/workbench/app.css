@@ -1300,3 +1300,15 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 .tooltip-frame{display:flex;padding:var(--u-2) var(--u-4) var(--u-2) var(--u-4);border:var(--bw) solid var(--edge);border-radius:var(--set-pop-r);background:var(--card);box-shadow:0 var(--set-pop-shadow-y) var(--set-pop-shadow-blur) rgb(0 0 0 / var(--set-pop-shadow-opacity))}
 .tooltip-frame__text{font-family:var(--font);font-size:var(--text-small);font-weight:var(--weight-regular);line-height:var(--line-height-tight);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--fg)}
 /* generated:end tooltipFrame */
+/* generated:begin debugBody by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__body{display:flex}
+/* generated:end debugBody */
+/* generated:begin debugView by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__view{display:flex}
+/* generated:end debugView */
+/* generated:begin pickerList by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.picker__list{display:flex}
+/* generated:end pickerList */
+/* generated:begin toastLineTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast-line__title{font-family:var(--font);font-size:var(--text-small);font-weight:var(--weight-strong);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* generated:end toastLineTitle */
