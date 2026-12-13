@@ -12,7 +12,7 @@ func menuPluginsShell(t *testing.T) *shellFixture {
 	plugins := &pluginsHost{folders: 3, plugins: map[string]map[string]any{
 		"alpha": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}},
 		"beta":  {"version": "1.0.0", "enabled": false, "sidecars": map[string]string{}}}}
-	f := pluginShell(t, plugins, `{"plugins":[{"id":"alpha","version":"1.0.0","folder":"/plugins/alpha/1.0.0","manifest":{"id":"alpha","name":"Alpha","description":"Runs a shell.","categories":["terminal"]}}]}`)
+	f := pluginShell(t, plugins, `{"plugins":[{"id":"alpha","package":"@acme/plugin-alpha","version":"1.0.0","folder":"/plugins/alpha/1.0.0","manifest":{"maker":"acme","id":"alpha","name":"Alpha","description":"Runs a shell.","mark":"A","icon":"<path/>","surface":{"composition":{"kind":"view","page":"ui/page.html","regions":[{"name":"page","kind":"document","input":"native"}],"overlays":[]}},"categories":["terminal"]}}]}`)
 	f.run("core.settings.open", nil)
 	return f
 }

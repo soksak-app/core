@@ -720,5 +720,5 @@ export function pluginMenuItems() {
 
 /** The rows of the plugins that are installed or loaded, by id; a catalog plugin that is neither has no item. */
 export function menuItemsOf(rows) {
-  return rows.filter((row) => row.installed !== null || row.state === "loaded").toSorted((a, b) => a.id.localeCompare(b.id));
+  return rows.filter((row) => row.state !== "available").toSorted((a, b) => a.id.localeCompare(b.id));
 }
