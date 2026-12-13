@@ -65,8 +65,7 @@ function layCases(cases, PLAIN) {
       }
       const box = element.getBoundingClientRect();
       rects[id] = { x: box.x - origin.x, y: box.y - origin.y, w: box.width, h: box.height };
-      // The height of the content of a scroll from the top of its border box; Chrome gives it in whole pixels only.
-      if (getComputedStyle(element).overflowY === "scroll") rects[id].content = element.scrollHeight + element.clientTop;
+      if (getComputedStyle(element).overflowY === "scroll") rects[id].content = element.scrollHeight;
     }
     viewport.remove();
     return { name, rects };
@@ -97,11 +96,13 @@ document.body.replaceChildren();
 document.documentElement.dataset.answer = btoa(Array.from(new TextEncoder().encode(JSON.stringify(answer)), (byte) => String.fromCharCode(byte)).join(""));
 </script></body></html>`);
   try {
-    const text = await new Promise((done, fail) => execFile(BROWSER, ["--headless=new", "--disable-gpu", "--no-first-run", "--force-device-scale-factor=1",
+    // Chrome can write the whole page and then end with an error, when its own watchdog stops a close that hangs. So the answer decides: the
+    // quote that ends it tells that it is whole, and the error of Chrome counts for a page that wrote none.
+    const { error: ended, text } = await new Promise((done) => execFile(BROWSER, ["--headless=new", "--disable-gpu", "--no-first-run", "--force-device-scale-factor=1",
       "--allow-file-access-from-files", `--user-data-dir=${join(folder, "profile")}`, "--dump-dom", pathToFileURL(page).href],
-    { encoding: "utf8", maxBuffer: 1 << 28 }, (error, stdout) => (error ? fail(error) : done(stdout))));
+    { encoding: "utf8", maxBuffer: 1 << 28 }, (error, stdout) => done({ error, text: stdout })));
     const found = /data-answer="([^"]*)"/.exec(text);
-    if (found === null) throw new Error("the page wrote no answer");
+    if (found === null) throw new Error("the page wrote no answer", { cause: ended });
     const answer = JSON.parse(Buffer.from(found[1], "base64").toString("utf8"));
     if (answer.error !== undefined) throw new Error(`the page: ${answer.error}`);
     return answer.value;

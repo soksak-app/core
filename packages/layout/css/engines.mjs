@@ -1,8 +1,12 @@
 // The layout engine as the tests of the cases run it (README.md): the module built for wasm32 in Node and the native crate, each from the
 // bytes of an input to the bytes of its answer, and the comparison of an answer with the rects of a case.
+//
+//   node packages/layout/css/engines.mjs < inputs   prints the answer of the native crate for each line of the standard input
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { cargoCommand } from "@soksak/window-check/cargo.mjs";
 import { fileURLToPath } from "node:url";
+import { isProgram } from "../../../scripts/program.mjs";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -54,3 +58,5 @@ export function differences({ rects }, text) {
   for (const id of Object.keys(answer.rects)) if (!(id in rects)) found.push(`${id} is no node of the case`);
   return found;
 }
+
+if (isProgram(import.meta.url)) for (const answer of nativeAnswers(readFileSync(0, "utf8").replace(/\n$/, "").split("\n"))) console.log(answer);

@@ -18,7 +18,7 @@ Chrome이다. 이 폴더에는 트리를 headless Chrome에서 배치하는 도�
 - `measure`: 내용이 있는 각 잎의 `{id: [width, height, least]}`. 내용의 너비와 높이, 그리고 가장 긴 단어의 너비이며 잎은 그보다 좁아지지
   않는다. `least`가 없으면 내용은 줄어들지 않는 상자이다.
 - `rects`: `{id: {x, y, w, h, content}}`. 자리를 기준으로 한 반올림하지 않은 border box이고, 상자가 없는 노드(`display: none`)는 null이다.
-  `content`는 `overflow-y: scroll`인 노드에 있으며, border box의 위쪽 끝에서 잰 내용의 높이이다. 스크롤바는 자리를
+  `content`는 `overflow-y: scroll`인 노드에 있으며, CSSOM View의 `scrollHeight`이다. 테두리 안에서 스크롤하는 것의 높이이고 자신의 높이보다 작지 않다. 스크롤바는 자리를
   차지하지 않는다.
 
 Chrome은 각 길이를 1/64 px로, 테두리를 정수 px로 자른다. 사례의 사각형에는 이 자름이 없다. `measureFine`이 사례를 64배 크기로 배치하고 그
@@ -35,8 +35,11 @@ Chrome은 각 길이를 1/64 px로, 테두리를 정수 px로 자른다. 사례�
   사각형과 비교해 다른 점을 모두 출력하고, 페이지가 그리지 못한 사례를 이유와 함께 출력한다. `--write`는 `cases/regions.json`을 쓴다. 계산된
   스타일을 가진 요소이며, Chrome이 스타일만 있는 트리에 페이지와 같은 사각형을 줄 때만 남긴다.
 - `random.mjs <seed> <count>`는 무작위 트리의 입력을 출력한다. 시드만이 트리를 정한다. `reduced`는 실패한 입력을 여전히 실패하는 가장 작은
-  입력으로 줄이며, 사람이 그것을 `cases/found.json`의 사례로 저장한다.
-- `engines.mjs`는 엔진을 실행한다. Node의 wasm32 모듈과 native crate(`examples/layout_solve.rs`)이다.
+  입력으로 줄인다.
+- `find.mjs [--write] [--module <file>] <seed> <count>`는 엔진이 Chrome과 다른 사각형을 주는 무작위 트리를 가장 작은 트리로 줄여 종류별로
+  출력한다. `--write`는 새로운 종류마다 사례 하나를 `cases/found.json`에 더한다.
+- `engines.mjs`는 엔진을 실행한다. Node의 wasm32 모듈과 native crate(`examples/layout_solve.rs`)이다. 프로그램으로 실행하면 입력의
+  각 줄에 대한 native crate의 답을 출력한다.
 
 ## 사례가 확인하는 것
 

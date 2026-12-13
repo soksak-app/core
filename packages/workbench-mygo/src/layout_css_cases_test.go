@@ -158,12 +158,11 @@ func TestTheWasmLayoutEngineGivesTheBytesOfTheNativeCrate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("random.mjs: %v", err)
 	}
-	native := exec.Command("cargo", "run", "--release", "--locked", "-q", "-p", "soksak-layout", "--example", "layout_solve")
-	native.Dir = "../../.."
+	native := exec.Command("node", layoutCSS+"/engines.mjs")
 	native.Stdin = strings.NewReader(string(inputs))
 	answers, err := native.Output()
 	if err != nil {
-		t.Fatalf("layout_solve: %v", err)
+		t.Fatalf("engines.mjs: %v", err)
 	}
 	given := strings.Split(strings.TrimSuffix(string(inputs), "\n"), "\n")
 	wanted := strings.Split(strings.TrimSuffix(string(answers), "\n"), "\n")

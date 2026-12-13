@@ -20,7 +20,8 @@ tool here knows an engine: a case is a tree, a seat, the sizes of its leaves and
 - `measure`: `{id: [width, height, least]}` for each leaf with a content: the width and the height of its content, and the width of its
   longest word, under which it does not give way. Without `least` the content is a box that never gives way.
 - `rects`: `{id: {x, y, w, h, content}}`, the unrounded border box relative to the seat, or null for a node without a box (`display:
-  none`). `content` is there for a node of `overflow-y: scroll`: the height of its content from the top of its border box. Scrollbars take no room.
+  none`). `content` is there for a node of `overflow-y: scroll`: its scroll height
+  (`scrollHeight` of CSSOM View), the height of what it scrolls inside its border, at least its own. Scrollbars take no room.
 
 Chrome cuts each length to 1/64 px and a border to a whole px. The rects of a case are free of that: `measureFine` lays the case out 64
 times as large and divides its rects by 64. An engine that rounds nothing gives each number within 1/64 px of the case.
@@ -37,8 +38,11 @@ times as large and divides its rects by 64. An engine that rounds nothing gives 
   each case that the page does not draw with its reason. `--write` writes `cases/regions.json`: the elements with their computed styles,
   kept only when Chrome gives the bare tree of styles the rects of the page.
 - `random.mjs <seed> <count>` prints the inputs of random trees. The seed alone decides them. `reduced` takes one that fails down to the
-  least input that fails still, which a person stores as a case of `cases/found.json`.
-- `engines.mjs` runs the engine: its module for wasm32 in Node and the native crate (`examples/layout_solve.rs`).
+  least input that fails still.
+- `find.mjs [--write] [--module <file>] <seed> <count>` lists the kinds of random trees to which the engine gives other rects than Chrome,
+  each taken down to its least tree. `--write` adds one case of each new kind to `cases/found.json`.
+- `engines.mjs` runs the engine: its module for wasm32 in Node and the native crate (`examples/layout_solve.rs`). Run as a program it
+  prints the answer of the native crate for each line of its input.
 
 ## What the cases hold
 
