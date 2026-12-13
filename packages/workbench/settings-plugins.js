@@ -15,6 +15,7 @@ import { pluginSideSection } from "./settings-sides.js";
 import { declaredItemCommands, declaredPage } from "./settings-declared.js";
 import { state, BROWSE_CATEGORIES } from "./settings-state.js";
 import { accountList } from "./settings-account-list.js";
+import { byPluginName } from "./plugin-name-order.js";
 
 /** The commands of an AccountList by position: add, remove, login, login-cancel, logout (docs/spec/settings.md#plugin-page). */
 const ACCOUNT_COMMANDS = ["core.accounts.add", "core.accounts.remove", "core.accounts.login", "core.accounts.login-cancel", "core.accounts.logout"];
@@ -227,9 +228,9 @@ function pluginOperation(id) {
   return null;
 }
 
-/** The sort of the rows: a problem first, then an update, then the rest, each group by name with localeCompare. */
+/** The sort of the rows: a problem first, then an update, then the rest, each group by name in the order of the locale ko. */
 const rank = (row) => (problemOf(row) ? 0 : hasUpdate(row) ? 1 : 2);
-const byRank = (a, b) => (rank(a) !== rank(b) ? rank(a) - rank(b) : a.name.localeCompare(b.name));
+const byRank = (a, b) => (rank(a) !== rank(b) ? rank(a) - rank(b) : byPluginName(a, b));
 
 /** The filter of Installed that a row passes (docs/spec/settings.md#plugins). */
 const FILTERS = {
@@ -371,9 +372,9 @@ function updateDay(text) {
   return new Date(year, month - 1, day).getTime();
 }
 
-/** The comparison of the rows of Browse: updated puts the newest update date first, a row without a date last; name orders by localeCompare. A tie is ordered by name. */
+/** The comparison of the rows of Browse: updated puts the newest update date first, a row without a date last; name orders by name in the order of the locale ko. A tie is ordered by name. */
 function browseOrder(sort) {
-  const byName = (a, b) => a.name.localeCompare(b.name);
+  const byName = byPluginName;
   if (sort === "installs") {
     return (a, b) => {
       // A row without a count of installs is listed last (docs/spec/settings.md#browse).

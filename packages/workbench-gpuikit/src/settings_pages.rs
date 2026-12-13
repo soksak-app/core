@@ -32,12 +32,33 @@ fn in_category(row: &Value, category: &str) -> bool {
             .is_some_and(|categories| categories.iter().any(|item| item == category))
 }
 
-/// by_name orders two rows by their names, as the page orders them with localeCompare: without regard to the letter case first.
+/// script_place is the place of the script of letter in the locale ko: signs, digits, Hangul, Chinese characters, other letters.
+fn script_place(letter: char) -> u8 {
+    match letter {
+        '\u{1100}'..='\u{11ff}' | '\u{3130}'..='\u{318f}' | '\u{ac00}'..='\u{d7a3}' => 2,
+        '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' => 3,
+        letter if letter.is_numeric() => 1,
+        letter if letter.is_alphabetic() => 4,
+        _ => 0,
+    }
+}
+
+/// compare_names orders two plugin names in the order of the locale ko, whatever the locale of the system is
+/// ([plugins](../../../docs/spec/settings.md#plugins), the shared cases `docs/spec/cases/plugin-name-order.json`): the scripts in
+/// their places, without regard to the letter case first, and the small letter first between names that are otherwise equal.
+pub fn compare_names(a: &str, b: &str) -> Ordering {
+    let letters = |name: &str| -> Vec<(u8, char)> {
+        name.to_lowercase()
+            .chars()
+            .map(|letter| (script_place(letter), letter))
+            .collect()
+    };
+    letters(a).cmp(&letters(b)).then_with(|| b.cmp(a))
+}
+
+/// by_name orders two rows by their names.
 fn by_name(a: &Value, b: &Value) -> Ordering {
-    let (a, b) = (text(&a["name"]), text(&b["name"]));
-    a.to_lowercase()
-        .cmp(&b.to_lowercase())
-        .then_with(|| a.cmp(b))
+    compare_names(text(&a["name"]), text(&b["name"]))
 }
 
 /// order returns the comparison of the rows of Browse of sort: installs puts the most installs first and a row without a count last,

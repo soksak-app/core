@@ -7,6 +7,7 @@
 - F2189-1: A text of one line keeps its own width in its row on mygo as on the page and gpuikit, so the value box of a slider shows its unit `px` whole.
 - F2189-3: `core.notices.clear-all` keeps the progress entries on gpuikit as on the page and mygo, and the group of the progress entries has no clear button there.
 - F2189-4: The button that adds a row to the model mapping of an account draws the plus icon and the text `모델` on every workbench.
+- F2189-5: The pages 설치됨 and 찾아보기 list the plugin names in the order of the locale `ko` on every workbench, whatever the locale of the system is.
 
 ## 2026-12-12
 - F2007-2: After a stored add the web workbench empties the identifier of the new account line before it draws the new record, so it no longer records the error that the identifier is held.
