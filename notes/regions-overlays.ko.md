@@ -108,3 +108,42 @@ Seat는 창 전체다. 기본 theme의 수: 두 모양의 윗변은 seat의 윗�
 
 다섯 case는 `the engine has no kind noticeEntry`에서 멈춘다. 항목이 없는 세 case는 풀린다. 크기와 안쪽 자리는 모두 case와 같고, 모든 노드가
 panel에 없는 offset만큼 어긋난다. 항목의 rect는 손으로만 계산했다.
+
+## picker
+
+출처: `packages/workbench/plane.js:1084`의 `openLayer`와 `packages/workbench/picker-layer.js`(page),
+`packages/workbench-mygo/src/components_picker.go`(mygo), `packages/workbench-gpuikit/src/components_picker.rs`(gpuikit).
+
+| 차이 | page | mygo | gpuikit | 결정 |
+| --- | --- | --- | --- | --- |
+| 레이어를 가두는 곳 | plane, 2 point 안쪽 | 창, mygo의 popover가 정한다 | 창, 0 point 안쪽 | 창, 2 point 안쪽 |
+| Anchor 아래에 자리가 없을 때 | 위로 옮겨 버튼을 가린다 | mygo의 popover가 정한다 | anchor 위에 선다 | 위의 자리가 더 크면 anchor 위 |
+| 변에 가까운 점의 메뉴 | 자기 크기로 들어갈 때까지 옮긴다 | 최대 크기로 옮겨 점에서 일찍 떨어진다 | 반대쪽으로 뒤집는다 | 자기 크기로 들어갈 때까지 옮긴다 |
+| 스크롤되는 것 | 질문과 항목 | 항목 | 항목 | 항목 |
+| 빈 질문 | 줄 없음 | 줄 없음 | 빈 줄, `picker_head` | 줄 없음 |
+| 레이어보다 낮은 창 | 묶음이 없는 레이어에 제한이 없다 | 같음 | 같음 | anchor 쪽의 자리 |
+| 172보다 좁은 창 | 최소 폭이 변을 넘는다 | 같음 | 같음 | 창에서 4를 뺀 폭 |
+| 탭과 상태 메뉴 항목의 element 이름 | 자기 이름 | 자기 이름 | 자기 이름 | 자기 이름, Switch의 case |
+
+`topLayerCopy`와 `topLayerSheet`는 page host의 레이어 문서에 속하며 main page가 그린 부분을 복사한다. Tree의 부분이 아니다.
+`overlay.html`과 `top-layer.html`의 손 배치도 같다. 복사한 부분의 rect가 사본의 자리를 정한다. `tooltipFrame`은 모든 region의 어느 요소
+위에서나 pointer를 따르므로 자기 seat가 없고 tree에 서지 않는다.
+
+### 상태
+
+`title`(질문이 없으면 비어 있다), `grouped`, `anchor`(창 안의 상자), `align`(`start`나 `end`), 그린 순서의 `rows`다. 줄에는 `kind`가 있다.
+`group`은 `key`, `name`, `depth`, `map`을 가지고, `item`, `keep`, `layer`, `waiting`, `fold`는 `key`, `name`, `index`, `icon`, `mark`,
+`depth`, `active`, `highlighted`를 가진다.
+
+### 필요한 것
+
+| 필요한 것 | 곳 | 이유 |
+| --- | --- | --- |
+| 상태의 상자에 붙는 anchor: `anchor`, `align`, 사이 `u-3`, 아래가 낮으면 위, 창에서 `u-1` 안쪽 | `pickerLayer`의 param과 `place`, engine | 모든 메뉴의 자리 |
+| `maxWidth`, 그리고 token, 창에서 token을 뺀 높이, 그 쪽의 자리 중 가장 작은 `maxHeight`; 창이 `minWidth`보다 앞선다 | `kinds.json`에 `maxHeight`가 없는 `pickerLayer`, engine | 크기 규칙 |
+| Component `pickerList`: `scroll` `y`와 `shrink` `height`의 column | `menu.json`, engine | 질문은 그대로 있다; mygo와 gpuikit은 손으로 배치한다 |
+| Holder가 아니라 leaf | 아이콘과 이름이 part인 `pickerGroup` | 표가 holder라고 해서 높이가 padding뿐이 된다 |
+
+### Page의 재생
+
+아홉 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind pickerList`에서 멈춘다.

@@ -109,3 +109,42 @@ one that arrived in the last second), `reveal` and `actions`.
 
 Five cases stop at `the engine has no kind noticeEntry`. The three cases without an entry are solved: each size and each inner place is that
 of the case, and every node lies at the missing offset of the panel. The rects of an entry are computed by hand only.
+
+## picker
+
+Sources: `openLayer` of `packages/workbench/plane.js:1084` and `packages/workbench/picker-layer.js` (page),
+`packages/workbench-mygo/src/components_picker.go` (mygo) and `packages/workbench-gpuikit/src/components_picker.rs` (gpuikit).
+
+| Difference | page | mygo | gpuikit | Decision |
+| --- | --- | --- | --- | --- |
+| Area that bounds the layer | the plane, 2 points inside | the window, by the popover of mygo | the window, 0 points inside | the window, 2 points inside |
+| No room below the anchor | moves up over its button | the popover of mygo decides | stands above the anchor | above the anchor, when the room there is larger |
+| Menu at a point near an edge | moves until it fits, by its size | moves by the largest size, so it leaves the point early | flips | moves until it fits, by its size |
+| What scrolls | the question and the items | the items | the items | the items |
+| Empty question | no row | no row | an empty row, `picker_head` | no row |
+| Window lower than the layer | no limit for a layer without groups | the same | the same | the room on the side of the anchor |
+| Window narrower than 172 | the least width goes over the edge | the same | the same | the window less 4 |
+| Element names of the items of the tab and status menus | own names | own names | own names | own names, the cases of a Switch |
+
+`topLayerCopy` and `topLayerSheet` belong to the layer document of the page hosts, which copies drawn parts of the main page. They are
+no part of a tree, and neither is the hand layout of `overlay.html` and `top-layer.html`: the rects of the copied part place the copy.
+`tooltipFrame` follows the pointer over any element of any region, so it has no seat of its own and stands in no tree.
+
+### State
+
+`title` (empty for no question), `grouped`, `anchor` (the box in the window), `align` (`start` or `end`) and `rows` in the drawn order. A
+row has `kind`: `group` with `key`, `name`, `depth` and `map`, or `item`, `keep`, `layer`, `waiting` or `fold` with `key`, `name`, `index`,
+`icon`, `mark`, `depth`, `active` and `highlighted`.
+
+### Needed
+
+| Needed | Where | Why |
+| --- | --- | --- |
+| An anchor at a box of the state: `anchor`, `align`, the gap `u-3`, above when the room below is too low, `u-1` inside the window | params and `place` of `pickerLayer`, engine | the place of every menu |
+| `maxWidth` and `maxHeight`, the second the least of a token, the window less a token and the room of the side; the window wins over `minWidth` | `pickerLayer`, whose `maxHeight` `kinds.json` leaves out, engine | the size rules |
+| Component `pickerList`: a column of `scroll` `y` and `shrink` `height` | `menu.json`, engine | the question stays; mygo and gpuikit lay it out by hand |
+| A leaf in place of a holder | `pickerGroup`, whose icon and name are parts | the table calls it a holder, so its height would be its padding |
+
+### Replay on the page
+
+The nine cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind pickerList`.

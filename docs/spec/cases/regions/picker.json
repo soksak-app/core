@@ -1,0 +1,750 @@
+{
+  "summary": "The cases of the region picker (docs/spec/regions/picker.json, F2190), in the form of the cases of toasts: the seat is the whole window, and the rects are computed from the numbers of docs/spec/example-model.md#menus.",
+  "region": "picker",
+  "lengths": {
+    "bw": 1,
+    "u-1": 2,
+    "u-2": 4,
+    "u-3": 6,
+    "u-4": 8,
+    "u-12": 24,
+    "w-picker-min": 168,
+    "w-picker": 264,
+    "w-picker-grouped": 304,
+    "picker-max-h": 238,
+    "picker-grouped-max-h": 480
+  },
+  "cases": [
+    {
+      "name": "the add menu: under its button, its end edge on the end edge of the button, at least 168 wide",
+      "state": {
+        "title": "어떤 앱을 더할까",
+        "grouped": false,
+        "align": "end",
+        "anchor": { "x": 700, "y": 60, "w": 24, "h": 24 },
+        "rows": [
+          {
+            "kind": "item",
+            "key": "terminal",
+            "name": "터미널",
+            "depth": 0,
+            "index": 0,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "browser",
+            "name": "브라우저",
+            "depth": 0,
+            "index": 1,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "editor",
+            "name": "편집기",
+            "depth": 0,
+            "index": 2,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/0": [90, 25],
+        "0/1/0/0/default": [120, 28],
+        "0/1/0/1/default": [100, 28],
+        "0/1/0/2/default": [130, 28]
+      },
+      "rects": {
+        "0": { "x": 556, "y": 90, "w": 168, "h": 119 },
+        "0/0": { "x": 561, "y": 95, "w": 158, "h": 25 },
+        "0/1": { "x": 561, "y": 120, "w": 158, "h": 84 },
+        "0/1/0/0/default": { "x": 561, "y": 120, "w": 158, "h": 28 },
+        "0/1/0/1/default": { "x": 561, "y": 148, "w": 158, "h": 28 },
+        "0/1/0/2/default": { "x": 561, "y": 176, "w": 158, "h": 28 }
+      },
+      "items": {
+        "0/1/0/0/default": "terminal",
+        "0/1/0/2/default": "editor"
+      }
+    },
+    {
+      "name": "the tab list: from the start edge of its button, a long name cut at the width 264",
+      "state": {
+        "title": "탭 2개",
+        "grouped": false,
+        "align": "start",
+        "anchor": { "x": 8, "y": 44, "w": 24, "h": 24 },
+        "rows": [
+          {
+            "kind": "item",
+            "key": "t1",
+            "name": "아주 긴 이름의 탭",
+            "depth": 0,
+            "index": 0,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": true,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t2",
+            "name": "셸",
+            "depth": 0,
+            "index": 1,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/0": [60, 25],
+        "0/1/0/0/default": [400, 28],
+        "0/1/0/1/default": [60, 28]
+      },
+      "rects": {
+        "0": { "x": 8, "y": 74, "w": 264, "h": 91 },
+        "0/0": { "x": 13, "y": 79, "w": 254, "h": 25 },
+        "0/1/0/0/default": { "x": 13, "y": 104, "w": 254, "h": 28 },
+        "0/1/0/1/default": { "x": 13, "y": 132, "w": 254, "h": 28 }
+      },
+      "items": {
+        "0/1/0/1/default": "t2"
+      }
+    },
+    {
+      "name": "the space apps: the items stand in groups",
+      "state": {
+        "title": "스페이스 앱 3개",
+        "grouped": true,
+        "align": "start",
+        "anchor": { "x": 20, "y": 44, "w": 24, "h": 24 },
+        "rows": [
+          {
+            "kind": "group",
+            "key": "c1",
+            "name": "카드 1",
+            "depth": 0,
+            "map": "<rect x=\"0\" y=\"0\" width=\"8\" height=\"10\" rx=\".6\" fill=\"none\"/>"
+          },
+          {
+            "kind": "item",
+            "key": "c1/t1",
+            "name": "터미널",
+            "depth": 0,
+            "index": 0,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": true,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "c1/t2",
+            "name": "브라우저",
+            "depth": 0,
+            "index": 1,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "group",
+            "key": "c2",
+            "name": "카드 2",
+            "depth": 1,
+            "map": "<rect x=\"0\" y=\"0\" width=\"8\" height=\"10\" rx=\".6\" fill=\"none\"/>"
+          },
+          {
+            "kind": "item",
+            "key": "c2/t3",
+            "name": "편집기",
+            "depth": 1,
+            "index": 2,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/0": [110, 25],
+        "0/1/0/0/group": [90, 26],
+        "0/1/0/1/default": [200, 28],
+        "0/1/0/2/default": [120, 28],
+        "0/1/0/3/group": [100, 26],
+        "0/1/0/4/default": [130, 28]
+      },
+      "rects": {
+        "0": { "x": 20, "y": 74, "w": 210, "h": 171 },
+        "0/1": { "x": 25, "y": 104, "w": 200, "h": 136 },
+        "0/1/0/0/group": { "x": 25, "y": 104, "w": 200, "h": 26 },
+        "0/1/0/1/default": { "x": 25, "y": 130, "w": 200, "h": 28 },
+        "0/1/0/2/default": { "x": 25, "y": 158, "w": 200, "h": 28 },
+        "0/1/0/3/group": { "x": 25, "y": 186, "w": 200, "h": 26 },
+        "0/1/0/4/default": { "x": 25, "y": 212, "w": 200, "h": 28 }
+      },
+      "items": {
+        "0/1/0/0/group": "c1",
+        "0/1/0/4/default": "c2/t3"
+      }
+    },
+    {
+      "name": "the longest list: the layer stops at 238 and the list scrolls under the question",
+      "state": {
+        "title": "탭 12개",
+        "grouped": false,
+        "align": "start",
+        "anchor": { "x": 8, "y": 44, "w": 24, "h": 24 },
+        "rows": [
+          {
+            "kind": "item",
+            "key": "t0",
+            "name": "탭 0",
+            "depth": 0,
+            "index": 0,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t1",
+            "name": "탭 1",
+            "depth": 0,
+            "index": 1,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t2",
+            "name": "탭 2",
+            "depth": 0,
+            "index": 2,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t3",
+            "name": "탭 3",
+            "depth": 0,
+            "index": 3,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t4",
+            "name": "탭 4",
+            "depth": 0,
+            "index": 4,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t5",
+            "name": "탭 5",
+            "depth": 0,
+            "index": 5,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t6",
+            "name": "탭 6",
+            "depth": 0,
+            "index": 6,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t7",
+            "name": "탭 7",
+            "depth": 0,
+            "index": 7,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t8",
+            "name": "탭 8",
+            "depth": 0,
+            "index": 8,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t9",
+            "name": "탭 9",
+            "depth": 0,
+            "index": 9,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t10",
+            "name": "탭 10",
+            "depth": 0,
+            "index": 10,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t11",
+            "name": "탭 11",
+            "depth": 0,
+            "index": 11,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/0": [60, 25],
+        "0/1/0/0/default": [100, 28],
+        "0/1/0/1/default": [100, 28],
+        "0/1/0/2/default": [100, 28],
+        "0/1/0/3/default": [100, 28],
+        "0/1/0/4/default": [100, 28],
+        "0/1/0/5/default": [100, 28],
+        "0/1/0/6/default": [100, 28],
+        "0/1/0/7/default": [100, 28],
+        "0/1/0/8/default": [100, 28],
+        "0/1/0/9/default": [100, 28],
+        "0/1/0/10/default": [100, 28],
+        "0/1/0/11/default": [100, 28]
+      },
+      "rects": {
+        "0": { "x": 8, "y": 74, "w": 168, "h": 238 },
+        "0/0": { "x": 13, "y": 79, "w": 158, "h": 25 },
+        "0/1": { "x": 13, "y": 104, "w": 158, "h": 203 },
+        "0/1/0/0/default": { "x": 13, "y": 104, "w": 158, "h": 28 },
+        "0/1/0/11/default": { "x": 13, "y": 412, "w": 158, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a grouped layer in a low window: it ends 2 points above the bottom edge",
+      "state": {
+        "title": "스페이스 앱 14개",
+        "grouped": true,
+        "align": "start",
+        "anchor": { "x": 8, "y": 44, "w": 24, "h": 24 },
+        "rows": [
+          {
+            "kind": "group",
+            "key": "c1",
+            "name": "카드 1",
+            "depth": 0,
+            "map": "<rect x=\"0\" y=\"0\" width=\"8\" height=\"10\" rx=\".6\" fill=\"none\"/>"
+          },
+          {
+            "kind": "item",
+            "key": "t0",
+            "name": "탭 0",
+            "depth": 0,
+            "index": 0,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t1",
+            "name": "탭 1",
+            "depth": 0,
+            "index": 1,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t2",
+            "name": "탭 2",
+            "depth": 0,
+            "index": 2,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t3",
+            "name": "탭 3",
+            "depth": 0,
+            "index": 3,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t4",
+            "name": "탭 4",
+            "depth": 0,
+            "index": 4,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t5",
+            "name": "탭 5",
+            "depth": 0,
+            "index": 5,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t6",
+            "name": "탭 6",
+            "depth": 0,
+            "index": 6,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t7",
+            "name": "탭 7",
+            "depth": 0,
+            "index": 7,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t8",
+            "name": "탭 8",
+            "depth": 0,
+            "index": 8,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t9",
+            "name": "탭 9",
+            "depth": 0,
+            "index": 9,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t10",
+            "name": "탭 10",
+            "depth": 0,
+            "index": 10,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t11",
+            "name": "탭 11",
+            "depth": 0,
+            "index": 11,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t12",
+            "name": "탭 12",
+            "depth": 0,
+            "index": 12,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "item",
+            "key": "t13",
+            "name": "탭 13",
+            "depth": 0,
+            "index": 13,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 400
+      },
+      "measure": {
+        "0/0": [110, 25],
+        "0/1/0/0/group": [90, 26],
+        "0/1/0/1/default": [100, 28],
+        "0/1/0/2/default": [100, 28],
+        "0/1/0/3/default": [100, 28],
+        "0/1/0/4/default": [100, 28],
+        "0/1/0/5/default": [100, 28],
+        "0/1/0/6/default": [100, 28],
+        "0/1/0/7/default": [100, 28],
+        "0/1/0/8/default": [100, 28],
+        "0/1/0/9/default": [100, 28],
+        "0/1/0/10/default": [100, 28],
+        "0/1/0/11/default": [100, 28],
+        "0/1/0/12/default": [100, 28],
+        "0/1/0/13/default": [100, 28],
+        "0/1/0/14/default": [100, 28]
+      },
+      "rects": {
+        "0": { "x": 8, "y": 74, "w": 168, "h": 324 },
+        "0/1": { "x": 13, "y": 104, "w": 158, "h": 289 },
+        "0/1/0/0/group": { "x": 13, "y": 104, "w": 158, "h": 26 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the menu of the status bar: no room below its button, so it stands 6 points above it",
+      "state": {
+        "title": "대기 2",
+        "grouped": false,
+        "align": "start",
+        "anchor": { "x": 300, "y": 776, "w": 60, "h": 20 },
+        "rows": [
+          {
+            "kind": "waiting",
+            "key": "l1",
+            "name": "음악",
+            "depth": 0,
+            "index": 0,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          },
+          {
+            "kind": "waiting",
+            "key": "l2",
+            "name": "시계",
+            "depth": 0,
+            "index": 1,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/0": [50, 25],
+        "0/1/0/0/waiting": [90, 28],
+        "0/1/0/1/waiting": [90, 28]
+      },
+      "rects": {
+        "0": { "x": 300, "y": 679, "w": 168, "h": 91 },
+        "0/0": { "x": 305, "y": 684, "w": 158, "h": 25 },
+        "0/1/0/0/waiting": { "x": 305, "y": 709, "w": 158, "h": 28 },
+        "0/1/0/1/waiting": { "x": 305, "y": 737, "w": 158, "h": 28 }
+      },
+      "items": {
+        "0/1/0/1/waiting": "l2"
+      }
+    },
+    {
+      "name": "the menu of a tab without a title: at the point, 2 points inside the right edge, without a question",
+      "state": {
+        "title": "",
+        "grouped": false,
+        "align": "start",
+        "anchor": { "x": 1270, "y": 100, "w": 0, "h": 0 },
+        "rows": [
+          {
+            "kind": "keep",
+            "key": "keep",
+            "name": "메모리에 유지",
+            "depth": 0,
+            "index": 0,
+            "icon": "",
+            "mark": "",
+            "active": true,
+            "highlighted": false
+          },
+          {
+            "kind": "layer",
+            "key": "layer",
+            "name": "레이어로",
+            "depth": 0,
+            "index": 1,
+            "icon": "",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/1/0/0/keep": [120, 28],
+        "0/1/0/1/layer": [90, 28]
+      },
+      "rects": {
+        "0": { "x": 1110, "y": 106, "w": 168, "h": 66 },
+        "0/0": null,
+        "0/1": { "x": 1115, "y": 111, "w": 158, "h": 56 },
+        "0/1/0/0/keep": { "x": 1115, "y": 111, "w": 158, "h": 28 },
+        "0/1/0/1/layer": { "x": 1115, "y": 139, "w": 158, "h": 28 }
+      },
+      "items": {
+        "0/1/0/0/keep": "keep"
+      }
+    },
+    {
+      "name": "a narrow window: the layer leaves 2 points on each side, less than its least width",
+      "state": {
+        "title": "어떤 앱을 더할까",
+        "grouped": false,
+        "align": "end",
+        "anchor": { "x": 100, "y": 60, "w": 24, "h": 24 },
+        "rows": [
+          {
+            "kind": "item",
+            "key": "terminal",
+            "name": "터미널",
+            "depth": 0,
+            "index": 0,
+            "icon": "<path d=\"M2 4l4 4-4 4\"/>",
+            "mark": "",
+            "active": false,
+            "highlighted": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 160,
+        "h": 800
+      },
+      "measure": {
+        "0/0": [90, 25],
+        "0/1/0/0/default": [120, 28]
+      },
+      "rects": {
+        "0": { "x": 2, "y": 90, "w": 156, "h": 63 },
+        "0/0": { "x": 7, "y": 95, "w": 146, "h": 25 },
+        "0/1/0/0/default": { "x": 7, "y": 120, "w": 146, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "no item: the question alone",
+      "state": {
+        "title": "어떤 앱을 더할까",
+        "grouped": false,
+        "align": "end",
+        "anchor": { "x": 700, "y": 60, "w": 24, "h": 24 },
+        "rows": []
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/0": [90, 25]
+      },
+      "rects": {
+        "0": { "x": 556, "y": 90, "w": 168, "h": 35 },
+        "0/0": { "x": 561, "y": 95, "w": 158, "h": 25 },
+        "0/1": { "x": 561, "y": 120, "w": 158, "h": 0 }
+      },
+      "items": {}
+    }
+  ]
+}
