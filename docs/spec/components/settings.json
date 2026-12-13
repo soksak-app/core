@@ -1837,13 +1837,28 @@
     {
       "name": "settingsAccountKind",
       "family": "settings",
-      "summary": "the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder shows the label of the kind as its tooltip",
-      "element": null,
+      "summary": "the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, with the label of the kind as its tooltip",
+      "element": "name",
       "role": null,
       "params": [
         {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
           "name": "text",
           "kind": "text"
+        },
+        {
+          "name": "tip",
+          "kind": "text",
+          "into": [
+            "title"
+          ]
         }
       ],
       "parts": {

@@ -1777,10 +1777,12 @@ export function settingsAccountNameElement(doc, { text } = {}) {
 // generated:end settingsAccountName
 
 // generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder shows the label of the kind as its tooltip in the document doc, showing text. */
-export function settingsAccountKindElement(doc, { text } = {}) {
+/** Creates the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, with the label of the kind as its tooltip in the document doc, showing text, exposed as the element name. */
+export function settingsAccountKindElement(doc, { name, text, tip } = {}) {
   const el = doc.createElement("span");
   el.className = "set-account__kind";
+  el.dataset.expose = name;
+  el.title = tip;
   el.textContent = text;
   return el;
 }

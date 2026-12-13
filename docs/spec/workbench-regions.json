@@ -708,8 +708,7 @@
       "hand": {
         "page": {},
         "mygo": {
-          "components_settings.go drawAccountNew": 3,
-          "components_settings.go drawAccountRow": 1
+          "components_settings.go drawAccountNew": 3
         },
         "gpuikit": {
           "components_settings.rs account_new": 6

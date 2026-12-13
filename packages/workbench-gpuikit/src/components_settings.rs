@@ -4308,26 +4308,49 @@ impl RenderOnce for SettingsAccountName {
 
 // generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsAccountKind is the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
-/// shows the label of the kind as its tooltip, showing text in the color muted. It is no element.
+/// SettingsAccountKind is the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, with the label
+/// of the kind as its tooltip, showing text in the color muted. It is the element of its name.
 #[derive(IntoElement)]
 pub struct SettingsAccountKind {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
     text: SharedString,
+    tip: SharedString,
     look: FrameLook,
 }
 
 impl SettingsAccountKind {
-    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
             text: text.into(),
+            tip: tip.into(),
             look: look.unframed(),
         }
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
     }
 }
 
 impl SettingsAccountKind {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
+        let text = div()
+            .id(ElementId::Name(self.name.clone()))
+            .tipped(self.tip.clone(), self.look.look())
             .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-help"))
             .letter_spacing(
@@ -4338,7 +4361,10 @@ impl SettingsAccountKind {
             .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .w(declarations().length("set-account-kind-w"))
-            .child(self.text)
+            .child(self.text.clone());
+        Bound::new(self.binder, self.name, text)
+            .item(self.item.clone())
+            .text(self.text)
     }
 }
 
@@ -8863,10 +8889,14 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
         SettingsAccountHead::new(frame)
             .part(SettingsAccountName::new(id.clone(), frame))
             .part(
-                div()
-                    .id(ElementId::Name(format!("account/{id}/kind").into()))
-                    .tipped(account.kind_label, *look)
-                    .child(SettingsAccountKind::new(account.kind, frame)),
+                SettingsAccountKind::new(
+                    binder,
+                    "core.settings-tab.account-kind-value",
+                    id.clone(),
+                    account.kind,
+                    account.kind_label,
+                    frame,
+                ),
             )
             .part(
                 controls::Badge::new(state, tone, *look)

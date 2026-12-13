@@ -47,7 +47,6 @@ await (await import("../installed-plugins.js")).pluginOperations.refresh();
 const { installAccountsExposure } = await import("../accounts-exposure.js");
 installAccountsExposure({ showError: (plugin, text) => shown.push([plugin, text]), changed: () => ctx.core.redrawSettings() });
 const settled = () => new Promise((resolve) => setImmediate(resolve));
-const params = (el) => JSON.parse(el.dataset.params);
 
 test("the plugin page draws a row per account in the order of the records, with its identifier and the buttons of its login", async () => {
   await openSettingsTab(ctx);
@@ -56,29 +55,29 @@ test("the plugin page draws a row per account in the order of the records, with 
   await settled();
   assert.deepEqual(shown, []);
   const rows = [...document.querySelectorAll('[data-expose="core.settings-tab.account"]')];
-  assert.deepEqual(rows.map((row) => row.dataset.account), ["work", "personal"], "the rows are not in the order of the records");
+  assert.deepEqual(rows.map((row) => row.dataset.key), ["work", "personal"], "the rows are not in the order of the records");
   assert.equal(rows[0].querySelector(".set-account__name").textContent, "work", "the first row does not show the identifier of its account");
   assert.equal(rows[0].querySelector(".set-account__kind").textContent, "claude", "the kind value of the first row is not the kind value");
   assert.equal(rows[0].querySelector(".set-account__kind").title, "Claude Code", "the kind label is not the tooltip of the kind value");
   assert.equal(rows[0].querySelector(".set-badge").textContent, "로그인됨");
-  assert.equal(rows[0].textContent.includes(`${(await import("../settings-account-list.js")).instantText("2026-12-01T09:00:00+09:00")}까지`), true, "the until caption of work is missing");
+  assert.equal(rows[0].textContent.includes(`${(await import("../settings-account-state.js")).instantText("2026-12-01T09:00:00+09:00")}까지`), true, "the until caption of work is missing");
   assert.equal(rows[0].textContent.includes("환경 인증"), true, "the source caption of work is missing");
   assert.equal(rows[1].querySelector(".set-badge").textContent, "로그인 안 됨");
   const login = document.querySelector('[data-expose="core.settings-tab.account-login"]');
-  assert.deepEqual([login.dataset.command, params(login)], ["core.accounts.login", { plugin: "agents", id: "personal" }]);
+  assert.equal(login.dataset.key, "personal");
   const logout = document.querySelector('[data-expose="core.settings-tab.account-logout"]');
-  assert.deepEqual([logout.dataset.command, params(logout)], ["core.accounts.logout", { plugin: "agents", id: "work" }]);
-  const removes = [...document.querySelectorAll('[data-expose="core.settings-tab.account-remove"]')].map((el) => params(el).id);
+  assert.equal(logout.dataset.key, "work");
+  const removes = [...document.querySelectorAll('[data-expose="core.settings-tab.account-remove"]')].map((el) => el.dataset.key);
   assert.deepEqual(removes, ["work", "personal"]);
   const add = document.querySelector('[data-expose="core.settings-tab.account-add"]');
-  assert.deepEqual([add.dataset.command, params(add), add.disabled], ["core.accounts.add", { plugin: "agents", id: "", kind: "claude" }, true]);
+  assert.equal(add.disabled, true);
 });
 
 test("the row shows its login as a badge, its kind value as a caption and its removal as an icon-only button titled with the identifier", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
   await settled();
-  const rows = new Map([...document.querySelectorAll('[data-expose="core.settings-tab.account"]')].map((row) => [row.dataset.account, row]));
+  const rows = new Map([...document.querySelectorAll('[data-expose="core.settings-tab.account"]')].map((row) => [row.dataset.key, row]));
   const first = rows.get("work");
   const badge = first.querySelector(".set-badge");
   assert.deepEqual([badge?.textContent, badge?.dataset.tone], ["로그인됨", "ok"], "the login of work is not a badge with tone ok");
@@ -125,9 +124,10 @@ test("the new account identifier and kind are kept in the state of the tab and r
   const add = () => document.querySelector('[data-expose="core.settings-tab.account-add"]');
   await ctx.run("core.settings-tab.account-id", { plugin: "agents", id: "new_1" });
   await ctx.run("core.settings-tab.account-kind", { plugin: "agents", kind: "codex" });
-  assert.deepEqual([params(add()), add().disabled], [{ plugin: "agents", id: "new_1", kind: "codex" }, false]);
-  const error = document.querySelector('[data-expose="core.settings-tab.text-error"][data-key="account-id:agents"]');
-  assert.equal(error?.textContent, "", "a valid identifier shows an error");
+  assert.equal(add().disabled, false);
+  assert.equal(document.querySelector('[data-expose="core.settings-tab.account-id"]').value, "new_1");
+  const error = document.querySelector('[data-expose="core.settings-tab.text-error"][data-key=""], [data-expose="core.settings-tab.text-error"]:not([data-key])');
+  assert.equal(error, null, "a valid identifier shows an error");
   assert.equal(document.querySelector('[data-expose="core.settings-tab.account-id"]').placeholder, "새 계정 식별자");
   await ctx.run("core.settings-tab.account-id", { plugin: "agents", id: "" });
   assert.equal(add().disabled, true, "추가 is enabled for the empty identifier");

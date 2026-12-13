@@ -183,7 +183,7 @@ surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 �
 
 `select` 슬롯은 `{command, params?, valueName?}`이다. 고른 값은 params의 `valueName`(기본값 `"value"`) 아래로 들어간다.
 
-`press`나 `select`의 param은 `{"draft": "<expose>"}`일 수 있다. 같은 행에서 그 요소 이름을 가진 필드에 친 글이고, 아무도 치지 않았으면 빈 글이다. 글이 비밀일 수 있으므로 렌더러는 이벤트가 돌 때 그것을 읽고 그려진 트리에는 쓰지 않는다. 스펙의 어떤 노드도 노출하지 않는 이름은 마운트에서 `ui <surface>: draft at <path> names no element <name>`으로 거부한다. 공유 케이스는 `docs/spec/cases/spec-events.json`이다.
+`press`나 `select`의 param은 `{"draft": "<expose>"}`일 수 있다. 같은 행에서 그 요소 이름을 가진 필드에 친 글이다. 글이 없는 필드는 그 param을 넣지 않는다. 글이 비밀일 수 있으므로 렌더러는 이벤트가 돌 때 그것을 읽고 그려진 트리에는 쓰지 않는다. 스펙의 어떤 노드도 노출하지 않는 이름은 마운트에서 `ui <surface>: draft at <path> names no element <name>`으로 거부한다. 공유 케이스는 `docs/spec/cases/spec-events.json`이다.
 
 ### 스펙 surface의 요소와 상태
 

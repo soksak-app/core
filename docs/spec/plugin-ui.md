@@ -183,7 +183,7 @@ A `commit` slot is `{command, params?, valueName?, on?}` and has no other member
 
 A `select` slot is `{command, params?, valueName?}`: the chosen value goes into the params under `valueName` (default `"value"`).
 
-A param of a `press` or a `select` can be `{"draft": "<expose>"}`: the text typed into the field of that element name in the same row, the empty text when nobody typed into it. The renderer reads it when the event runs and never writes it into the drawn tree, since the text can be a secret. A name that no node of the spec exposes is refused at the mount with `ui <surface>: draft at <path> names no element <name>`. The shared cases are `docs/spec/cases/spec-events.json`.
+A param of a `press` or a `select` can be `{"draft": "<expose>"}`: the text typed into the field of that element name in the same row; a field that holds no text leaves the param out. The renderer reads it when the event runs and never writes it into the drawn tree, since the text can be a secret. A name that no node of the spec exposes is refused at the mount with `ui <surface>: draft at <path> names no element <name>`. The shared cases are `docs/spec/cases/spec-events.json`.
 
 ### Elements and statuses of a spec surface
 

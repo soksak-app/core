@@ -48,7 +48,6 @@ await (await import("../installed-plugins.js")).pluginOperations.refresh();
 const { installAccountsExposure } = await import("../accounts-exposure.js");
 installAccountsExposure({ showError: (plugin, text) => shown.push([plugin, text]), changed: () => ctx.core.redrawSettings() });
 const settled = () => new Promise((resolve) => setImmediate(resolve));
-const params = (el) => JSON.parse(el.dataset.params);
 
 test("a failed status run shows its text as the error of its account row in the inline form, with no toast", async () => {
   await openSettingsTab(ctx);
@@ -57,7 +56,7 @@ test("a failed status run shows its text as the error of its account row in the 
   await settled();
   const text = "account personal: account-status exited with 1: codex: command not found";
   const rows = [...document.querySelectorAll('[data-expose="core.settings-tab.account"]')];
-  assert.deepEqual(rows.map((row) => row.dataset.account), ["work", "personal"]);
+  assert.deepEqual(rows.map((row) => row.dataset.key), ["work", "personal"]);
   // The error line is the generated controlsHelpLine: shown, with an error text part, which no warn tone marks.
   const error = (row) => row.querySelector('.set-help[data-shown="true"] .set-help__text:not(.set-help__text--warn)');
   assert.equal(error(rows[1])?.textContent, text, "the row of the failed account shows no error");

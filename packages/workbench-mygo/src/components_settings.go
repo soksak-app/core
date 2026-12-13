@@ -1285,10 +1285,10 @@ func (s *Shell) settingsAccountName(c *ui.Context, text string) {
 
 // generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsAccountKind draws the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
-// shows the label of the kind as its tooltip, showing text in the color muted. It is no element.
-func (s *Shell) settingsAccountKind(c *ui.Context, text string) {
-	ui.Text(c, text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+// settingsAccountKind draws the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, with the
+// label of the kind as its tooltip, showing text in the color muted. It is the element name.
+func (s *Shell) settingsAccountKind(c *ui.Context, name, item, text, tip string) {
+	ui.Text(s.binder.Name(c, name, item), text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Tooltip(tip)
 }
 
 // generated:end settingsAccountKind
@@ -2670,8 +2670,7 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	s.settingsAccount(c, control.Name, control.item(), control.Label, func() {
 		s.settingsAccountHead(c, func() {
 			s.settingsAccountName(c, row.id)
-			// The holder of the kind value shows the label of the kind as its tooltip.
-			ui.Box(c).Tooltip(accountKindTip(row)).Children(func() { s.settingsAccountKind(c, row.kind) })
+			s.settingsAccountKind(c, "core.settings-tab.account-kind-value", control.item(), row.kind, accountKindTip(row))
 			s.drawControl(c, row.login, pane)
 		})
 		for _, line := range row.detail {

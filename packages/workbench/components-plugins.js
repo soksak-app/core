@@ -1,11 +1,10 @@
-// The plugin components of the settings tab: the rows, heads, actions, cards and account parts of the plugin pages
+// The plugin components of the settings tab: the rows, heads, actions and cards of the plugin pages
 // (docs/spec/settings.md#plugins). Each draws the markup of the settings design with the classes of settings.css; the plugin pages
 // compose these components and create no element of their own.
 import { mark } from "./commands.js";
 import { controlsChipElement, controlsChipTextElement, controlsHelpLineElement, controlsHelpTextElement, controlsRowNameElement, formHelp, formHelpText, formCaption } from "./components-form.js";
 import { designIcon } from "./icons.js";
-import { settingsAccountKeyElement, settingsAccountModelElement, settingsAccountModelsElement, settingsAccountButtonsElement, settingsAccountElement, settingsAccountHeadElement, settingsAccountKindBoxElement, settingsAccountKindElement,
-  settingsAccountNameElement, settingsAccountNewElement, settingsPluginHeadElement, settingsPluginLabElement,
+import { settingsPluginHeadElement, settingsPluginLabElement,
   settingsPluginRowElement } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -84,79 +83,4 @@ export function plugChip(text) {
   const chip = controlsChipElement(document, { label: text });
   chip.append(controlsChipTextElement(document, { text }));
   return chip;
-}
-
-/** One account of a plugin, the generated settingsAccount of its expose name and its account id (docs/spec/settings.md#plugin-page). */
-export function plugAccount({ id, children }) {
-  const el = settingsAccountElement(document, { name: "core.settings-tab.account", label: id });
-  el.dataset.account = id;
-  el.append(...children);
-  return el;
-}
-
-/** The head of an account row, settingsAccountHead: its name, its kind value and its login badge (docs/spec/settings.md#plugin-page). */
-export function plugAccountHead(children) {
-  const head = settingsAccountHeadElement(document);
-  head.append(...children);
-  return head;
-}
-
-/** The name of an account, settingsAccountName (docs/spec/settings.md#plugin-page). */
-export function plugAccountName(text) {
-  return settingsAccountNameElement(document, { text });
-}
-
-/** The kind value of an account, settingsAccountKind, whose tooltip is the label of the kind (docs/spec/settings.md#plugin-page). */
-export function plugAccountKind(value, label) {
-  const el = settingsAccountKindElement(document, { text: value });
-  el.title = label;
-  return el;
-}
-
-/** The error of a failed status run of an account, under its line (docs/spec/plugins.md#accounts). */
-export function plugAccountError(text) {
-  const line = controlsHelpLineElement(document, { shown: true });
-  line.append(controlsHelpTextElement(document, { text }));
-  return line;
-}
-
-/** The buttons of an account, settingsAccountButtons (docs/spec/settings.md#plugin-page). */
-export function plugAccountButtons(children) {
-  const buttons = settingsAccountButtonsElement(document);
-  buttons.append(...children);
-  return buttons;
-}
-
-/** The key of a provider account, settingsAccountKey: its masked field and its buttons Set and Clear (docs/spec/plugins.md#custom-providers). */
-export function plugAccountKey(children) {
-  const el = settingsAccountKeyElement(document);
-  el.append(...children);
-  return el;
-}
-
-/** The model mapping of a provider account, settingsAccountModels: its rows and the add model button (docs/spec/plugins.md#model-mapping). */
-export function plugAccountModels(children) {
-  const el = settingsAccountModelsElement(document);
-  el.append(...children);
-  return el;
-}
-
-/** One row of a model mapping, settingsAccountModel, named by its row number from 1; its alias stands in settingsAccountKindBox. */
-export function plugAccountModel({ row, alias, children }) {
-  const el = settingsAccountModelElement(document, { name: "core.settings-tab.account-model", label: `${row}번 줄` });
-  el.dataset.item = String(row);
-  const box = settingsAccountKindBoxElement(document);
-  box.append(alias);
-  el.append(box, ...children);
-  return el;
-}
-
-/** The new-account form of the group Accounts, settingsAccountNew, whose kind select stands in settingsAccountKindBox (docs/spec/settings.md#plugin-page). */
-export function plugAccountNew([idField, kindSelect, ...rest]) {
-  const kind = settingsAccountKindBoxElement(document);
-  kind.append(kindSelect);
-  const fresh = settingsAccountNewElement(document);
-  // The key field of a provider stands between the kind select and the button Add (docs/spec/plugins.md#accounts).
-  fresh.append(idField, kind, ...rest);
-  return fresh;
 }
