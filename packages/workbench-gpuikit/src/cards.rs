@@ -314,10 +314,8 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 .and_then(|space| space["layout"]["focusedId"].as_str());
             let corner = draw.model.applied("focusInd").0 == "corner";
             let mut marks = Vec::new();
-            let rules = match seam && fullscreen.is_none() {
-                true => plane_rules(&tree),
-                false => Vec::new(),
-            };
+            let pad = f64::from(draw.applied.stage_pad(&p));
+            let rules = plane_rules(&tree, fullscreen, pad);
             let place = draw.model.applied("fullRule").0;
             // default: a value that is not a choice of the setting draws no virtual stretch.
             let place = place.as_str().unwrap_or("none");
@@ -696,7 +694,10 @@ pub struct RuleStretch {
 /// plane_rules returns the stretches of the boundary lines that the plane of tree draws at the seam, in plane points: each rule of a
 /// line, the solid ones where cards meet and the virtual one across the plane, cut where it would cross the header of a group card
 /// ([drawing](../../../docs/spec/groups.md#drawing)).
-pub fn plane_rules(tree: &GroupTree) -> Vec<RuleStretch> {
+pub fn plane_rules(tree: &GroupTree, fullscreen: Option<&str>, _pad: f64) -> Vec<RuleStretch> {
+    if fullscreen.is_some() {
+        return Vec::new();
+    }
     let heads = tree.head_rects();
     let mut stretches = Vec::new();
     for line in tree.grid().rules() {

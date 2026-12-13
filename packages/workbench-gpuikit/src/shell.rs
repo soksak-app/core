@@ -265,6 +265,16 @@ impl Applied {
         crate::components_cards::PlaneGutter::inset(self.gap, palette)
     }
 
+    /// stage_pad returns the margin between the plane and the border of the stage drawn with palette, into which a rule outside every
+    /// group card goes on: half the gap, and 0 at a gap of 0, where the stage has no margin
+    /// ([values](../../../docs/spec/settings.md#values)).
+    pub fn stage_pad(&self, palette: &Palette) -> f32 {
+        match self.gap == 0. {
+            true => 0.,
+            false => f32::from(palette.half_gap()),
+        }
+    }
+
     /// page_theme returns the theme that the views of the window read, `{scheme, tokens}`, as the page workbench sends it with
     /// `setTheme`: the scheme and the value of each theme token of `themeTokens`, as `tokensOf` of the page workbench computes it
     /// from the theme, the scheme and the shape and font settings ([theme tokens](../../../docs/spec/settings.md#theme-tokens)). A
