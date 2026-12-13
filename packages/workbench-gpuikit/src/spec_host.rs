@@ -269,7 +269,7 @@ pub fn spec_root(
     tree: Vec<crate::spec_surface::SpecDrawn>,
     look: crate::components::FrameLook,
     rects: crate::components_spec_place::SpecRects,
-) -> impl IntoElement {
+) -> crate::components_spec_place::CardSpecPlaced {
     // The generated root of a spec surface, placed by the layout engine: it fills its seat and places each drawn node at its rect.
     crate::components_spec_place::CardSpecPlaced::new(nodes, tree, look, rects)
 }
@@ -309,6 +309,8 @@ pub struct SpecHost {
     failed: BTreeMap<String, String>,
     subscribed: BTreeSet<String>,
     elements: SpecElements,
+    /// regions are the mounted regions of the workbench, whose events run commands of core.
+    pub regions: crate::regions::Regions,
 }
 
 impl SpecHost {
@@ -452,7 +454,7 @@ impl SpecHost {
         report: &str,
         text: Option<&str>,
     ) -> Option<SpecInput> {
-        let surface = self.surfaces.get_mut(id)?;
+        let surface = self.surface_mut(id)?;
         // The caret of the widget, and whether its suggestion list is open at it.
         let caret = surface.caret(expose, item);
         let open =
@@ -514,12 +516,12 @@ impl SpecHost {
         item: &str,
         answer: &Value,
     ) -> Option<usize> {
-        self.surfaces.get_mut(id)?.suggested(expose, item, answer)
+        self.surface_mut(id)?.suggested(expose, item, answer)
     }
 
     /// committed clears the draft of the text widget expose in the row item of the surface id after its commit by Enter ran.
     pub fn committed(&mut self, id: &str, expose: &str, item: &str) {
-        if let Some(surface) = self.surfaces.get_mut(id) {
+        if let Some(surface) = self.surface_mut(id) {
             surface.committed(expose, item);
         }
     }
@@ -592,17 +594,20 @@ impl SpecHost {
         }
     }
 
-    /// tree returns the drawn tree of the mounted surface id, None for a surface that is not mounted.
+    /// tree returns the drawn tree of the mounted surface or region id, None for one that is not mounted.
     pub fn tree(&mut self, id: &str) -> Option<Vec<SpecDrawn>> {
-        self.surfaces.get_mut(id).map(|surface| {
+        self.surface_mut(id).map(|surface| {
             surface.drawing();
             surface.tree()
         })
     }
 
-    /// surface_mut returns the mounted surface id.
+    /// surface_mut returns the mounted surface or region id.
     pub fn surface_mut(&mut self, id: &str) -> Option<&mut SpecSurface> {
-        self.surfaces.get_mut(id)
+        match self.regions.holds(id) {
+            true => self.regions.surface_mut(id),
+            false => self.surfaces.get_mut(id),
+        }
     }
 
     /// statuses returns each mount by its id: its plugin, and None once its surface mounted or the error of its spec.

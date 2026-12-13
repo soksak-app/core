@@ -199,8 +199,8 @@ func TestThePluginPageReadsTheAccountsAndDrawsTheirRows(t *testing.T) {
 		t.Fatalf("core.accounts %+v", status)
 	}
 	rows := f.control("core.settings-tab.account")
-	if len(rows) != 2 || rows[0].Label != "work claude 로그인됨"+localInstant("2026-12-01T09:00:00+09:00")+"까지5시간 42% · "+localInstant("2026-11-26T15:00:00+09:00")+" 초기화로그아웃work 계정 제거" ||
-		rows[1].Label != "personal codex -account personal: account-status exited with 1: codex: command not foundpersonal 계정 제거" {
+	if len(rows) != 2 || rows[0].Label != "workclaude로그인됨"+localInstant("2026-12-01T09:00:00+09:00")+"까지5시간 42% · "+localInstant("2026-11-26T15:00:00+09:00")+" 초기화로그아웃" ||
+		rows[1].Label != "personalcodex-account personal: account-status exited with 1: codex: command not found" {
 		t.Fatalf("rows %q", []string{rows[0].Label, rows[1].Label})
 	}
 	// An account has no rename: its identifier is its name.
@@ -271,7 +271,7 @@ func TestTheNewAccountIdentifierShowsTheErrorOfAnIdentifierOutsideTheFormOrHeldB
 		if len(add) != 1 || add[0].Command.Params["id"] != entered.id || add[0].Disabled != (entered.id == "" || entered.text != "") {
 			t.Fatalf("add for %q: %+v", entered.id, add)
 		}
-		line, shown := exposedNode(f.tester.ElementTree(), "core.settings-tab.text-error", "account-id:agents")
+		line, shown := exposedNode(f.tester.ElementTree(), "core.settings-tab.text-error", "")
 		if entered.text == "" {
 			if shown {
 				t.Fatalf("the identifier %q shows the error line %+v", entered.id, line)

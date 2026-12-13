@@ -72,3 +72,60 @@ and the record lowered (`--write`), then `engine` set true. `engine` is set only
 - The account rows and the new account stand in the padding of a settings row (`settingsRowPad`), as `docs/spec/settings.md` says of wide
   controls. The page, the reference of r15, draws the account rows without it; the page changes.
 - The add model button has the icon `settings-plus` and the label `모델`, as the button `추가` has its icon and label.
+
+## 7. A2UI as the format of the trees
+
+The trial ran A2UI at 0ceb6de783, `@a2ui/web_core` 0.18.0 (Apache-2.0), on node 26. Its own conformance cases pass: 900 of 900, with 1,149
+skipped by its runner as work of the agent side, and the 230 unit tests of its resolver. Scripts then turned a tree of ours into components
+of protocol 1.0 with our kinds as the catalog. They need a built clone of A2UI, so no test of this repository can claim them and they stay
+out of it, with their result, beside the clone.
+
+The converted trees draw the same nodes with the same texts in the same order as our page renderer: the three states of
+settings-accounts (7, 52 and 54 nodes) and the room of clubhouse with 4 and 40 lines (46 and 274 nodes).
+
+| Rule | A2UI | Seen by | For us |
+| --- | --- | --- | --- |
+| a value from the state, a value from the row | `{"@path"}`, absolute or relative to the row | run | same meaning as `/` and `item:/` |
+| an event with resolved params | `event.context`, resolved at the press | run | same |
+| a text of values | a function of the catalog | run | same as `format` |
+| the key of a row | none: a template refuses `key`, and a row inserted above gives its node to another row | run | hard miss of its resolver. A member `key` of our own kind is valid in the format, and its resolver ignores it |
+| a typed text | written into the data model | run | differs: rows sent again without the text lose it. A function of the catalog can read a draft of the host, so the format can hold it |
+| `when`, `Switch` | none | run | a property `visible` of each kind and a node that draws nothing. Hidden nodes are still resolved: 135 nodes for 52 shown |
+| `Each` beside other children | refused: a list of children is all static or one template | run | a node that draws nothing |
+| a path computed from a row | refused | run | not needed while drafts are held by the host |
+| a body drawn by the host (`slot`, `Region`) | a child by its id; a child chosen by data is refused | run | a named child of a kind covers `slot`; a tree inside a tree has no form |
+| a window of a long list | none; a template draws at most 10,000 rows | run | a member of our kind and our own resolver |
+| insert, remove or move one row | none: `null` empties a row and `-` is refused, so the whole list is sent | run | hard miss of its messages; our `ui.patch` stays |
+| revision, stale, inert | none found | read only | our protocol stays |
+| caps of nodes and bytes | none found beside the list cap | read only | our caps stay |
+| the same reference inside itself at the same data is cyclic | a placeholder of the state `cyclic` | its cases, run | adopt for `Region` |
+| a node whose values did not change emits nothing | | its cases, run | adopt only if the timing of our resolver needs it |
+
+CPU time of one update and one walk of the tree on a loaded machine, a row of four nodes, median:
+
+| Update | A2UI, 100 rows | A2UI, 1,000 rows | Our page renderer, 100 rows | Ours, 1,000 rows |
+| --- | --- | --- | --- | --- |
+| first build | 40 ms | 319 ms | not timed | not timed |
+| one text of one row | 0.4 ms | 4.8 ms | the whole tree each time | the whole tree each time |
+| every row new | 8.6 ms | 30 ms | 0.7 ms | 5.7 ms |
+| a row inserted above | 4.2 ms | 34 ms | the whole tree each time | the whole tree each time |
+
+The bar is 16 ms. The time inside mygo and gpuikit is not measured: A2UI has no Rust implementation, and our crate is not written.
+
+| Option | Holds our trees | Cost | Risk |
+| --- | --- | --- | --- |
+| A. the A2UI format, our Rust resolver that passes its cases | yes, with our own members for keys, conditions, windows, drafts and trees in trees | every tree converted (the room grows from 5.8 to 9.5 KB, flat and by id), and its message, function and validation rules written in Rust | the version: the format changed twice since 0.9, and 0.14 to 0.18 hold 40 breaking entries in two months |
+| B. our grammar, our Rust resolver, its rules where they fit | yes | `slot` and `Region` | none from outside |
+| C. its TypeScript resolver as it is | no: keys and typed texts are lost | a JavaScript engine in mygo and gpuikit | above the bar at 1,000 rows |
+
+Decision: B. C fails by two results of the runs. A holds our trees only through members that no other A2UI renderer reads, so a tree of ours
+would not draw elsewhere and the format would gain us no exchange. The conversion is mechanical in the direction that the trial took, so a
+surface that receives A2UI from an agent can be added as a converter at the border without changing the resolver.
+
+Not run: A2UI 0.9.1 with our trees (only its own cases), its renderers, and its streaming of partial trees.
+
+## 8. The grammar of slots and trees in trees
+
+`docs/spec/plugin-ui.md` states the grammar of `slot`, `Region`, `Seat` and the required `key` of `Each`, which the one resolver crate reads
+first (branch feat/resolve-crate-F2190). `name` and `state` of a `Region` stand in `props`. A shared part is a `Region` whose `state` is an object
+of values, so it needs no rule of its own. The three renderers of today read none of these members.

@@ -93,12 +93,13 @@ test("a provider account shows its key state and its model rows, each error unde
   assert.deepEqual([codex.at("account-model-alias", "mesh:1").tagName, codex.at("account-model-alias", "mesh:1").value], ["INPUT", "fast"]);
 });
 
-test("the button that adds a model row draws its plus as its icon once and the text of the shared case", () => {
-  const { button } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/account-model-add.json", import.meta.url), "utf8"));
-  const { root, ran } = drawn({ accounts: [provided({})] });
-  const add = root.querySelector(`[data-expose="${button.element}"]`);
-  assert.equal(add.textContent, button.text);
-  assert.equal(add.querySelectorAll("svg").length, 1, "the add button draws its plus icon once");
-  add.click();
-  assert.deepEqual(ran, [[button.command, { plugin: "agents", id: "mesh" }]]);
+test("the state of the region is the state of each shared case, which mygo and gpuikit give too", (t) => {
+  const { zone, cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/account-region-state.json", import.meta.url), "utf8"));
+  const before = process.env.TZ;
+  t.after(() => {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  });
+  process.env.TZ = zone;
+  for (const { name, input, state } of cases) assert.deepEqual(accountRegionState(input), state, name);
 });

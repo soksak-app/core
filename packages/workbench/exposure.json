@@ -916,6 +916,63 @@
         }
       },
       {
+        "name": "core.ui.layout",
+        "description": "The last placement of each drawn spec surface by the layout engine, ordered by surface (docs/spec/spec-layout.md#the-recorded-placement): input is the last input of the engine, with the drawn tree, the seat, the length of each token of the kinds table, the natural box of each leaf and the heights that the engine asked for, answer the rect of each path or the refusal of the engine, and drawn the box [x, y, w, h] of each path as the host laid it out in its last frame, relative to the seat at no scroll.",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "surfaces": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "surface": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "drawn": {
+                        "type": "array"
+                      },
+                      "seat": {
+                        "type": "object"
+                      },
+                      "lengths": {
+                        "type": "object"
+                      },
+                      "measure": {
+                        "type": "object"
+                      },
+                      "heights": {
+                        "type": "object"
+                      }
+                    },
+                    "required": ["drawn", "seat", "lengths", "measure", "heights"]
+                  },
+                  "answer": {
+                    "type": "object",
+                    "properties": {
+                      "rects": {
+                        "type": "object"
+                      },
+                      "error": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "drawn": {
+                    "type": "object"
+                  }
+                },
+                "required": ["surface", "input", "answer", "drawn"]
+              }
+            }
+          },
+          "required": ["surfaces"]
+        }
+      },
+      {
         "name": "core.ui.load",
         "description": "The load of the spec surfaces of the window by plugin, ordered by plugin (docs/spec/plugin-ui.md#load): processes is the load of each service process with the surfaces that it serves, surfaces the number of mounted spec surfaces, updatesPerSecond the messages received and appliedPerSecond the messages applied in the last second, refused the refusals since start by cap name or shape, revision and op, nodes and stateBytes the sums over the surfaces, and applyMs and layoutMs the times of the last 256 applies and layouts in milliseconds. It changes at most once per frame.",
         "schema": {
@@ -8198,6 +8255,16 @@
         "description": "The kind select of the row 새 계정, bound to core.settings-tab.account-kind."
       },
       {
+        "name": "core.settings-tab.account-kind.current",
+        "description": "The shown value of the kind select of the row 새 계정.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-kind.option",
+        "description": "An option of the open list of the kind select of the row 새 계정, by its value.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.account-state",
         "description": "The login state badge of an account row, with its text and tone."
       },
@@ -8241,6 +8308,16 @@
       {
         "name": "core.settings-tab.account-model-alias",
         "description": "The alias select or field of each row of a model mapping, bound to core.accounts.model-set.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-model-alias.current",
+        "description": "The shown value of the alias select of each model row.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-model-alias.option",
+        "description": "An option of the open list of the alias select of a model row, by its value.",
         "many": true
       },
       {

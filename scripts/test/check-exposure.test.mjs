@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {auditDeclarationCopies, auditDuplicateKeys, auditGoNames, auditRustNames, auditWorkbenchExposure, declarationCopies, goUnregistered, rustUnregistered} from '../check-exposure.mjs';
+import {auditDeclarationCopies, auditDuplicateKeys, auditGoNames, auditRustNames, auditWorkbenchExposure, declarationCopies, goUnregistered, regionElements, rustUnregistered, withRegions} from '../check-exposure.mjs';
 import { urlPath } from "../url-path.mjs";
 import {repositoryWorkbenches, workbenchImplementations} from '../workbench-implementations.mjs';
 
@@ -175,4 +175,14 @@ test('a gap of rule 2 fails unless an open item of its workbench lists it, and e
 
 test('a Go source that runs a process with exec.Command names no command of the workbench',{timeout:1000},()=>{
  assert.deepEqual(auditGoNames(declared,goSource('out, err := exec.Command("node", "../../../scripts/layout-wasm.mjs").Output()')),[]);
+});
+
+test('the elements of a region tree and their parts are carried by each workbench, and an undeclared one is a finding',{timeout:1000},()=>{
+ const tree={kind:'Each',item:{kind:'pick',expose:'core.a',select:{command:'core.run'}},cases:{x:{kind:'field',expose:'core.b'}}};
+ const names=regionElements(tree,{pick:['current','option'],field:['suggest']});
+ assert.deepEqual(names,['core.a','core.a.current','core.a.option','core.b']);
+ const read=withRegions({Go:()=>({errors:[],gaps:new Map([['core.a.option','bench'],['core.c','bench']])})},names,new Set(['core.a','core.a.option','core.b']));
+ const {errors,gaps}=read.Go({});
+ assert.deepEqual(errors,['docs/spec/regions: element core.a.current is not declared']);
+ assert.deepEqual([...gaps.keys()],['core.c']);
 });

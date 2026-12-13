@@ -353,7 +353,8 @@ function controlOf() {
       primary: el.dataset.variant === "primary",
       // The command of the control with its params, so a reader of the status knows the setting and the scope that it writes.
       command,
-      value: "value" in el && (el.tagName !== "BUTTON" || isSelect) && el.type !== "checkbox" ? String(el.value) : null,
+      // A masked field reports no typed text, since the status holds no secret.
+      value: el.type === "password" ? "" : "value" in el && (el.tagName !== "BUTTON" || isSelect) && el.type !== "checkbox" ? String(el.value) : null,
       // A switch and a radio report their state; the Toggle and the Segmented hold it in aria-checked (docs/spec/settings.md#controls).
       on: ["switch", "radio"].includes(el.getAttribute("role")) ? el.getAttribute("aria-checked") === "true" : el.dataset.on === undefined ? null : el.dataset.on === "true",
       options: !isSelect ? null : el.tagName === "SELECT" ? [...el.querySelectorAll("option")].map((option) => option.value) : JSON.parse(el.dataset.options),

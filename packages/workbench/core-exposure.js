@@ -53,7 +53,7 @@ import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, specSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
-import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, onSpecLoad, specElements, specFieldSet, specLoadState, surfaceLeftOut } from "./surface-modules.js";
+import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, onSpecLoad, specElements, specFieldSet, specLayoutState, specLoadState, surfaceLeftOut } from "./surface-modules.js";
 import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
@@ -793,6 +793,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   status("core.surfaces", surfacesState);
   // The load of the spec surfaces changes at most once per frame of the spec host (docs/spec/plugin-ui.md#load).
   status("core.ui.load", specLoadState);
+  // The placement of the spec surfaces changes with a frame of the spec host too (docs/spec/spec-layout.md#the-recorded-placement).
+  status("core.ui.layout", specLayoutState);
   onSpecLoad(coreChanged);
   // The owned sessions of this page (docs/spec/plugins.md#owned-sessions). The restart reconciliation starts after the page start, in index.html.
   status("core.sessions", ownedSessionsState);
