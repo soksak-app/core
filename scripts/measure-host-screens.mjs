@@ -10,9 +10,11 @@
 // each cause class per host. A cell is marked when its box differs from the reference by more than 0.5 point in x, y, w or h, a color
 // by more than 2 of 255 in a channel, or when it is missing on a host while another host has it; each mark names its cause class:
 // position/size, font/metric, color/token, missing/extra or rendering. It exits 1 when any cell or region is marked or a host cannot be
-// measured, 2 on wrong arguments.
+// measured, 2 on wrong arguments. The application of a host that ends during the run is a failure of that host with the file of its crash
+// report, and none of its rows count (measured-hosts.mjs).
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { measureHosts } from "./measured-hosts.mjs";
 import { isProgram } from "./program.mjs";
 import { applicationExecutables, systemCommand } from "./platform/platform.js";
 import { PAGE_HOST, TOLERANCE_PT, rectBox, run, settled, sokOf, textKey } from "./measure-room-hosts.mjs";
@@ -430,19 +432,12 @@ async function main(argv) {
   const folder = join(options.out, options.screen);
   mkdirSync(folder, { recursive: true });
   let measured = {};
-  const errors = {};
+  let errors = {};
   if (options.again) {
     // --again compares the rows that the last measurement of the screen stored again, without asking the hosts.
     ({ measured } = JSON.parse(readFileSync(join(folder, "measure.json"), "utf8")));
   } else {
-    for (const target of options.hosts) {
-      try {
-        measured[target.host] = await measureScreen(target, { folder });
-      } catch (error) {
-        errors[target.host] = error.message;
-        measured[target.host] = { rows: [], missing: {}, failed: "host not measured" };
-      }
-    }
+    ({ measured, errors } = await measureHosts(options.hosts, (target) => measureScreen(target, { folder })));
   }
   const base0 = measured[options.reference];
   for (const host of Object.keys(measured).filter((h) => h !== options.reference && measured[h].png && base0.png)) {

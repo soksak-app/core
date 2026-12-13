@@ -7,10 +7,12 @@
 // that the text recognition of the system finds inside the card of the tab. It writes <folder>/<host>.png, <folder>/measure.json and
 // <folder>/measure.md: one row per element or text, one column per host with x y w h in points of the window. A cell that differs from
 // the reference host (tauriv2, the page host) by more than 0.5 point in any of x y w h, and a cell missing on a host while another host
-// has it, are findings. It exits 1 when any finding exists or a host cannot be measured, 2 on wrong arguments.
+// has it, are findings. It exits 1 when any finding exists or a host cannot be measured, 2 on wrong arguments. The application of a host
+// that ends during the run is a failure of that host with the file of its crash report, and none of its rows count (measured-hosts.mjs).
 import { execFile, spawn } from "node:child_process";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { measureHosts } from "./measured-hosts.mjs";
 import { isProgram } from "./program.mjs";
 import { applicationExecutables, systemCommand } from "./platform/platform.js";
 
@@ -288,16 +290,7 @@ async function main(argv) {
     return 2;
   }
   mkdirSync(options.out, { recursive: true });
-  const measured = {};
-  const errors = {};
-  for (const target of options.hosts) {
-    try {
-      measured[target.host] = await measureHost(target, options);
-    } catch (error) {
-      errors[target.host] = error.message;
-      measured[target.host] = { rows: [], missing: {}, failed: "host not measured" };
-    }
-  }
+  const { measured, errors } = await measureHosts(options.hosts, (target) => measureHost(target, options));
   if (errors[options.reference]) {
     process.stderr.write(`measure-room-hosts: the reference host ${options.reference} could not be measured: ${errors[options.reference]}\n`);
   }

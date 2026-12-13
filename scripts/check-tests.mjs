@@ -193,7 +193,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("B3 measurement output", "js-ts", ["scripts/b3-out.mjs"], ["scripts/test/b3-out.test.mjs"]),
   lane("measurement footprints", "js-ts", ["scripts/footprints.mjs"], ["scripts/test/footprints.test.mjs"]),
   lane("room tab measurement of the hosts", "js-ts", ["scripts/measure-room-hosts.mjs"], ["scripts/test/measure-room-hosts.test.mjs"]),
-  lane("screen measurement of the hosts", "js-ts", ["scripts/measure-host-screens.mjs"], ["scripts/test/measure-host-screens.test.mjs", "scripts/test/platform/darwin/screen-pixels.test.mjs"]),
+  lane("screen measurement of the hosts", "js-ts", ["scripts/measure-host-screens.mjs", "scripts/measured-hosts.mjs"], ["scripts/test/measure-host-screens.test.mjs", "scripts/test/measured-hosts.test.mjs", "scripts/test/platform/darwin/screen-pixels.test.mjs"]),
   lane("frame records", "js-ts", ["scripts/frame-records.mjs"], ["scripts/test/frame-records.test.mjs"]),
   lane("application update check", "js-ts", ["scripts/check-app-update.mjs"], ["scripts/test/check-app-update.test.mjs"]),
   lane("Go native package declaration", "declaration", ["scripts/go-native-packages.json"], ["scripts/test/go-repeat-inputs.test.mjs", "scripts/test/repeat-go.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
