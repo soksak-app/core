@@ -235,6 +235,8 @@ pub struct FixtureFrontend {
     /// Whether the events of the web views of the window reach only its web views, as on gpuikit, which delivers them to its
     /// page web views and not to its workbench; otherwise they reach the workbench as on Tauri.
     webview_events_apart: bool,
+    /// The own address of a window without a main page, or None for a window whose main page holds its address.
+    address: Mutex<Option<String>>,
 }
 
 /// The error of a call that the window of the tests does not hold.
@@ -260,6 +262,7 @@ impl FixtureFrontend {
             listeners: Mutex::new(Vec::new()),
             frames: None,
             events: None,
+            address: Mutex::new(None),
         }
     }
 
@@ -306,6 +309,14 @@ impl FixtureFrontend {
         Self {
             name: name.to_string(),
             ..Self::without_native_window("the test window has no native window")
+        }
+    }
+
+    /// The window named name without a main page at address, which has no native window.
+    pub fn at_address(name: &str, address: &str) -> Self {
+        Self {
+            address: Mutex::new(Some(address.to_string())),
+            ..Self::named(name)
         }
     }
 
@@ -539,6 +550,17 @@ impl Frontend for FixtureFrontend {
 
     fn call_workbench(&self, _script: &str) -> Result<()> {
         Err(absent())
+    }
+
+    fn address(&self) -> Option<String> {
+        self.address
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn set_address(&self, address: &str) {
+        *self.address.lock().unwrap_or_else(PoisonError::into_inner) = Some(address.to_string());
     }
 
     fn frames(&self) -> Option<Arc<WindowFrames>> {

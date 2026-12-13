@@ -278,6 +278,17 @@ type heldSurface struct {
 	hosted   bool
 }
 
+// compositionKind returns the kind of the declared composition of the surface, view or spec.
+func (held *heldSurface) compositionKind() (string, error) {
+	var composition struct {
+		Kind string `json:"kind"`
+	}
+	if err := json.Unmarshal(held.composition, &composition); err != nil {
+		return "", fmt.Errorf("the composition of surface %s: %w", held.tab.ID, err)
+	}
+	return composition.Kind, nil
+}
+
 // startIcon returns the start value icon of the view of the surface: the icon of the plugin unit for the view of a tab, and nil for a
 // section, a dialog, a modal included, a service, a tab overlay and a tab of a plugin without an icon, because only a tab becomes a layer,
 // whose head draws the icon (docs/spec/native-surfaces.md#view-surfaces).

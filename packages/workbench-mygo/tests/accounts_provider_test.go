@@ -3,6 +3,7 @@ package workbench_test
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -453,7 +454,19 @@ func TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows(t *testing.T) {
 		t.Fatalf("the remove button of row 2 runs %+v", controls[remove[1]].Command)
 	}
 	adds := named("core.settings-tab.account-model-add")
-	if len(adds) != 2 || controls[adds[0]].Label != "모델" || controls[adds[0]].Icon != "settings-plus" ||
+	// The icon is the plus of the add button, so its text holds none (docs/spec/cases/account-model-add.json).
+	raw, err := os.ReadFile("../../../docs/spec/cases/account-model-add.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var add struct {
+		Button struct{ Element, Command, Icon, Text string } `json:"button"`
+	}
+	if err := json.Unmarshal(raw, &add); err != nil {
+		t.Fatal(err)
+	}
+	if len(adds) != 2 || controls[adds[0]].Name != add.Button.Element || controls[adds[0]].Command.Name != add.Button.Command ||
+		controls[adds[0]].Label != add.Button.Text || controls[adds[0]].Icon != add.Button.Icon ||
 		!reflect.DeepEqual(controls[adds[0]].Command.Params, map[string]any{"plugin": "agents", "id": "mesh"}) {
 		t.Fatalf("the + buttons %+v", adds)
 	}

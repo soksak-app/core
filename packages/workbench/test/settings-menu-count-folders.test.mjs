@@ -14,9 +14,12 @@ const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();
 
+// contract: settings.menu.shows-the-plugin-counts
 test("the item 설치됨 shows the folder count of the plugin state as plain text while no plugin has a problem or an update", async () => {
   await openSettingsTab(ctx);
   const item = document.querySelector('#settingsTab [data-key="nav:installed"]');
   const count = item.querySelector(".set-badge, .set-count");
   assert.deepEqual([count?.className, count?.textContent], ["set-count", "2"]);
+  const browse = document.querySelector('#settingsTab [data-key="nav:browse"] .set-count');
+  assert.equal(browse?.textContent, "3", "the catalog holds the plugins of the registry");
 });

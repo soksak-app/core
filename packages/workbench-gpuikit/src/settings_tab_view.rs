@@ -624,17 +624,42 @@ fn text(value: &Value) -> &str {
     value.as_str().unwrap_or_default()
 }
 
-/// menu_item returns the item of the menu that shows page.
+/// menu_item returns the item of the menu that shows page, with its badge: the setup parts that are not ok on agents, the plugins
+/// with a problem, else those with an update, else the plugin folders on installed, and the catalog count on browse
+/// ([menu](../../../docs/spec/settings.md#menu)).
 fn menu_item(model: &Model, page: &Value) -> MenuItem {
     let id = text(&page["id"]).to_string();
-    MenuItem::new(
+    let item = MenuItem::new(
         "core.settings-tab.nav",
         id.clone(),
         text(&page["label"]).to_string(),
         text(&page["icon"]).to_string(),
         Command::new("core.settings-tab.nav", json!({"page": id})),
     )
-    .selected(model.settings.page == id && !searching(model))
+    .selected(model.settings.page == id && !searching(model));
+    match id.as_str() {
+        "agents" => match model.setup.warnings() {
+            0 => item,
+            count => item.toned_badge(count.to_string(), Tone::Warn, format!("{count}개가 다름")),
+        },
+        "installed" => {
+            let [_, _, _, updates, problems] = model.installed_rows().counts;
+            match (problems, updates, &model.plugin_state) {
+                (1.., _, _) => {
+                    item.toned_badge(problems.to_string(), Tone::Warn, format!("문제 {problems}"))
+                }
+                (_, 1.., _) => {
+                    item.toned_badge(updates.to_string(), Tone::Acc, format!("업데이트 {updates}"))
+                }
+                (_, _, Some(Ok(read))) => item.count(read.folders.to_string()),
+                // default: before the plugin state is read, and when the read failed, no folder count is known.
+                _ => item,
+            }
+        }
+        "browse" => item.count(model.plugin_rows().len().to_string()),
+        // default: a page without a declared badge ends with its label.
+        _ => item,
+    }
 }
 
 /// searching returns whether the settings tab of model shows a search result, which marks no menu item
@@ -1842,10 +1867,7 @@ fn installed_row(draw: &Draw, row: &Value, update: Option<&str>) -> PluginRow {
     if row["state"] == "reload" {
         plugin = plugin.badge(badge("창을 다시 불러오면 적용".to_string(), Tone::Warn));
     }
-    let category = row["categories"]
-        .as_array()
-        .and_then(|categories| categories.first())
-        .map(|category| declarations().category_label(text(category)).to_string());
+    let category = draw.model.category_label_of(row);
     // default: a row without a package is keyed by its id.
     let key = row["package"].as_str().unwrap_or(&id).to_string();
     let version = installed["version"]

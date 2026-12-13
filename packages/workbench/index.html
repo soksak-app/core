@@ -568,6 +568,8 @@ function drawBars() {
   // The status bar shows on the work screen and in the settings tab, not on the project home.
   statusBar.draw(!browsing);
   homeStatus.draw(browsing);
+  // The home is displayed from the screen of the body on, so its search field can take the focus from here.
+  home.shown(document.body.dataset.screen === "home");
 }
 
 /* The logo is one declaration for both workbenches. */

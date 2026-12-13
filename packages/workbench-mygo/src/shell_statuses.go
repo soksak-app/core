@@ -479,9 +479,12 @@ func (s *Shell) surfacesState() ([]any, error) {
 			entry.Applied = &applied
 		}
 		if held.section != nil {
-			// Sections have their own validated view composition, independent
-			// of whether their plugin declares a tab surface.
-			entry.Composition = optionalText("view")
+			// A section declares its own composition, independent of whether its plugin declares a tab surface.
+			kind, err := held.compositionKind()
+			if err != nil {
+				return nil, err
+			}
+			entry.Composition = optionalText(kind)
 			entry.Kind = "section"
 			entry.Sidebar = &held.section.Sidebar
 		}

@@ -118,7 +118,7 @@ The bar is 16 ms. The time inside mygo and gpuikit is not measured: A2UI has no 
 | B. our grammar, our Rust resolver, its rules where they fit | yes | `slot` and `Region` | none from outside |
 | C. its TypeScript resolver as it is | no: keys and typed texts are lost | a JavaScript engine in mygo and gpuikit | above the bar at 1,000 rows |
 
-Recommendation: B. C fails by two results of the runs. A holds our trees only through members that no other A2UI renderer reads, so a tree of ours
+Decision: B. C fails by two results of the runs. A holds our trees only through members that no other A2UI renderer reads, so a tree of ours
 would not draw elsewhere and the format would gain us no exchange. The conversion is mechanical in the direction that the trial took, so a
 surface that receives A2UI from an agent can be added as a converter at the border without changing the resolver.
 
@@ -126,14 +126,6 @@ Not run: A2UI 0.9.1 with our trees (only its own cases), its renderers, and its 
 
 ## 8. The grammar of slots and trees in trees
 
-- `slot` is a member of a child and names the slot of its holder. `Each` and `Switch` hand their own `slot` to the nodes that they draw, and a
-  node with a `slot` of its own keeps it. A name that the kind of the holder does not have is refused at the mount. A child without `slot` is a
-  child of the body.
-- `{"kind": "Region", "name", "state"}` draws the tree `name` in its place. `state` is a value, or an object of values, and `/` inside the tree
-  reads it. The row key of the place stays. The node itself draws no element and takes `when` and `slot`.
-- A shared part is the same kind: a tree of `docs/spec/regions/parts/<name>.json` with an object of values as its `state`. There is no second rule.
-- A name without a tree is refused at the mount. A tree may hold itself, as a sub row of the settings does. The same name with an equal
-  state inside itself is refused when it is drawn.
-- `command` of an event slot is a value.
-
-The renderers do not read these members yet. They are read first by the one resolver, with its cases red before.
+`docs/spec/plugin-ui.md` states the grammar of `slot`, `Region`, `Seat` and the required `key` of `Each`, which the one resolver crate reads
+first (branch feat/resolve-crate-F2190). `name` and `state` of a `Region` stand in `props`. A shared part is a `Region` whose `state` is an object
+of values, so it needs no rule of its own. The three renderers of today read none of these members.

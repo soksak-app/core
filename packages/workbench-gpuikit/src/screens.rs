@@ -372,21 +372,28 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 "yesterday" => "어제",
                 day => day,
             };
+            let mut label_parts = vec![
+                NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
+                NoticeSpacer.into_any_element(),
+            ];
+            // The group of the progress entries has no clear button, because they end with their work
+            // (docs/spec/notifications.md#notice-center).
+            if named != "progress" {
+                label_parts.push(
+                    NoticeClearButton::new(
+                        draw.binder,
+                        "core.notices.clear",
+                        "지우기",
+                        named.clone(),
+                        draw.frame,
+                    )
+                    .on_press(draw.press("core.notices.clear", json!({"group": named})))
+                    .into_any_element(),
+                );
+            }
             parts.push(
                 NoticeGroupLabel::new(draw.frame)
-                    .parts([
-                        NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
-                        NoticeSpacer.into_any_element(),
-                        NoticeClearButton::new(
-                            draw.binder,
-                            "core.notices.clear",
-                            "지우기",
-                            named.clone(),
-                            draw.frame,
-                        )
-                        .on_press(draw.press("core.notices.clear", json!({"group": named})))
-                        .into_any_element(),
-                    ])
+                    .parts(label_parts)
                     .into_any_element(),
             );
             group = Some(named);

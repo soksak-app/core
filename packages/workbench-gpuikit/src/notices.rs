@@ -877,7 +877,8 @@ impl Model {
                 Ok(Value::Null)
             }
             "core.notices.clear-all" => {
-                self.notices.remove(|_| true);
+                // A progress entry ends with its work and stays (docs/spec/notifications.md#commands-and-statuses).
+                self.notices.remove(|entry| entry.kind != "progress");
                 self.forget_timers();
                 Ok(Value::Null)
             }
@@ -1400,12 +1401,13 @@ impl Model {
     }
 }
 
-/// check_group refuses a group that is not `progress`, `today`, `yesterday` or a day as YYYY-MM-DD.
+/// check_group refuses a group that is not `today`, `yesterday` or a day as YYYY-MM-DD: the progress entries end with their work, so
+/// their group is not cleared.
 fn check_group(group: &str) -> Result<(), String> {
     match group {
-        "progress" | "today" | "yesterday" => Ok(()),
+        "today" | "yesterday" => Ok(()),
         day => day.parse::<Date>().map(drop).map_err(|_| {
-            format!("group must be progress, today, yesterday or a day as YYYY-MM-DD, not {day:?}")
+            format!("group {day} is not today, yesterday or a day")
         }),
     }
 }

@@ -3,6 +3,13 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-13
+- F2189-1: A text of one line keeps its own width in its row on mygo as on the page and gpuikit, so the value box of a slider shows its unit `px` whole.
+- F2189-2: `core.surfaces` of the Wails and Tauri pages lists each mounted spec surface with `composition` `spec`, as mygo and gpuikit do, so the member section of a room shows its number.
+- F2189-3: `core.notices.clear-all` keeps the progress entries on gpuikit as on the page and mygo, and the group of the progress entries has no clear button there.
+- F2189-4: The button that adds a row to the model mapping of an account draws the plus icon and the text `모델` on every workbench.
+- F2189-5: The pages 설치됨 and 찾아보기 list the plugin names in one name order on every workbench, whatever the locale of the system is.
+
 ## 2026-12-12
 - F2007-2: After a stored add the web workbench empties the identifier of the new account line before it draws the new record, so it no longer records the error that the identifier is held.
 - F2007-1: An account row of every workbench (web, mygo and gpuikit) writes the end of its login in the local time zone as the design does, `2026. 12. 26. 04:24까지`, instead of the raw ISO 8601 text of the status program, and writes the reset of a usage line the same way.

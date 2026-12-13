@@ -118,6 +118,8 @@ export function createHome(root) {
   // first line (docs/spec/projects.md#project-folder).
   let cloning = null;
   let pending = false;
+  // Whether the window shows the home; the settings tab in front and a workspace hide it.
+  let visible = false;
 
   // default: a folder that has not been read yet has no error.
   const folders = new Map();
@@ -434,5 +436,11 @@ export function createHome(root) {
     else if (event.key === 'Escape' && search.value !== '') { event.preventDefault(); run('core.home.search', { query: '' }); }
   });
   delegate(root);
-  return { render, state, actions, refreshFolders: () => { foldersFor = null; }, idle: () => Promise.resolve() };
+  /** Takes whether the window shows the home. The search field takes the focus when the home is shown (docs/spec/projects.md#project-home). */
+  function shown(now) {
+    if (now && !visible) search.focus();
+    visible = now;
+  }
+
+  return { render, shown, state, actions, refreshFolders: () => { foldersFor = null; }, idle: () => Promise.resolve() };
 }

@@ -3,6 +3,13 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-13
+- F2189-1: 한 줄인 글은 page와 gpuikit처럼 mygo에서도 행에서 자기 너비를 지키므로, slider의 값 상자가 단위 `px`를 온전히 보인다.
+- F2189-2: Wails와 Tauri page의 `core.surfaces`가 mygo와 gpuikit처럼 mount된 각 spec 표면을 `composition` `spec`으로 나열하므로, 방의 멤버 섹션이 수를 보인다.
+- F2189-3: gpuikit의 `core.notices.clear-all`이 page와 mygo처럼 progress 항목을 남기며, progress 묶음에는 지우기 버튼이 없다.
+- F2189-4: 모든 workbench에서 계정의 모델 매핑에 행을 더하는 버튼이 더하기 icon과 글 `모델`을 그린다.
+- F2189-5: 모든 workbench의 설치됨과 찾아보기가 시스템의 locale과 관계없이 한 이름 순서로 플러그인 이름을 나열한다.
+
 ## 2026-12-12
 - F2007-2: web 작업대가 추가를 저장한 뒤 새 기록을 그리기 전에 새 계정 줄의 식별자를 비우므로, 이미 있는 식별자라는 오류를 더는 기록하지 않는다.
 - F2007-1: 모든 작업대(web, mygo, gpuikit)의 계정 행이 로그인 만료 시각을 status 프로그램의 ISO 8601 원문 대신 디자인처럼 지역 시간으로 `2026. 12. 26. 04:24까지`라고 쓰고, usage 줄의 초기화 시각도 같은 형식으로 쓴다.

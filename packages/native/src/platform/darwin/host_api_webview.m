@@ -115,8 +115,13 @@ void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h
 }
 
 // The web view of the top layer of a page host (topLayerViewAdopt of host_api_webview.h) is adopted as the view of the top layer
-// (top_view.h): above every view of the window, resized with it, hit only inside its items.
+// (top_view.h): above every view of the window, resized with it, hit only inside its items. It renders while the window is occluded,
+// as the page whose parts it draws does, so a still capture of a covered window shows them.
 static int topLayerAdoptOnMain(void *window, void *view) {
+    if (!sp_webview_render_occluded(view, true)) {
+        sp_log_error("top layer", "WebKit has no setting that keeps the layer web view rendering in an occluded window");
+        return 0;
+    }
     char *error = NULL;
     if (sp_top_view_adopt(window, view, &error)) return 1;
     sp_log_error("top layer", error ? error : "the window refused the view of the top layer");

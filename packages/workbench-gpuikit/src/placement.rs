@@ -437,13 +437,12 @@ fn kept(model: &Model, id: &str) -> bool {
     }
 }
 
-/// hidden_mounts returns each view tab that the window mounts while it is hidden, with the project whose space holds it: while the
-/// setting `memorySaver` is off, each tab of a loaded plugin with a surface in a space of a project that the window opened mounts at
-/// startup ([memory saver](../../../docs/spec/plugins.md#memory-saver)). An unloaded tab stays out, so its show restores it.
+/// hidden_mounts returns each view tab that the window mounts while it is hidden, with the project whose space holds it: each tab of
+/// a loaded plugin with a surface in a space of a project that the window opened mounts at startup, except while the setting
+/// `memorySaver` is on a tab whose plugin declares `surface.unload`, which starts unloaded, or `background`, whose background session
+/// runs its program ([memory saver](../../../docs/spec/plugins.md#memory-saver)). An unloaded tab stays out, so its show restores it.
 fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
-    if model.applied("memorySaver").0 == Value::Bool(true) {
-        return Vec::new();
-    }
+    let saving = model.applied("memorySaver").0 == Value::Bool(true);
     let mut mounts = Vec::new();
     for project in model.open.iter().filter_map(|id| model.project(id)) {
         // silent: the reader of the project refused a space whose state does not read and showed that error.
@@ -456,7 +455,11 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
                 model
                     .plugins
                     .iter()
-                    .any(|loaded| has_view(loaded) && loaded.id == plugin)
+                    .any(|loaded| {
+                        has_view(loaded)
+                            && loaded.id == plugin
+                            && !(saving && (loaded.unload.is_some() || loaded.background))
+                    })
             });
             let unloaded = tab["id"].as_str().is_none_or(|id| model.tab_unloaded(id));
             // A tab whose stored params do not match its plugin shows the placeholder `params` and has no view, hidden too

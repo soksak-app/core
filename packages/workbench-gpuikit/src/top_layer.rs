@@ -7,9 +7,11 @@
 //! in the window of the layer, with the state of the shell of the window and a binder of its own, whose elements follow those of
 //! the window in its tree.
 
+use std::rc::Rc;
+
 use gpui_kit::{Context, Entity, IntoElement, Render, Window};
 
-use crate::shell::Shell;
+use crate::{binder::Binder, shell::Shell};
 
 /// Part is a part of the top layer of a window, by its owner: the selection layer, the shown layers of spec tabs and the drop target
 /// and the chip ghost of a chip drag belong to their cards, and the error toasts, the
@@ -38,17 +40,26 @@ impl Part {
 }
 
 /// TopView is the view of the top layer of a window, which the root of the window of the layer holds: it draws the parts of the
-/// top layer of the shell of the window and draws again each time the shell does.
+/// top layer of the shell of the window and draws again each time the shell does. The host ends the window of the layer while the
+/// layer draws nothing ([life](../../../docs/spec/native-surfaces.md#top-layer)); the view ends with it and leaves the parts to the
+/// window of the shell again, until the next window of the layer opens.
 pub struct TopView {
     shell: Entity<Shell>,
+    binder: Rc<Binder>,
 }
 
 impl TopView {
-    /// new returns the view of the top layer of shell, which the shell from now on leaves the parts of the top layer to.
+    /// new returns the view of the top layer of shell, which the shell leaves the parts of the top layer to until the view ends.
     pub fn new(shell: Entity<Shell>, cx: &mut Context<Self>) -> Self {
         cx.observe(&shell, |_, _, cx| cx.notify()).detach();
-        shell.update(cx, |shell, cx| shell.attach_layer(cx));
-        Self { shell }
+        cx.on_release(|view, cx| {
+            let binder = view.binder.clone();
+            view.shell
+                .update(cx, |shell, cx| shell.detach_layer(&binder, cx));
+        })
+        .detach();
+        let binder = shell.update(cx, |shell, cx| shell.attach_layer(cx));
+        Self { shell, binder }
     }
 }
 
@@ -56,7 +67,7 @@ impl TopView {
     /// set_shell makes shell, the shell of a workbench that started again in the window, the shell whose parts the view draws.
     pub fn set_shell(&mut self, shell: Entity<Shell>, cx: &mut Context<Self>) {
         cx.observe(&shell, |_, _, cx| cx.notify()).detach();
-        shell.update(cx, |shell, cx| shell.attach_layer(cx));
+        self.binder = shell.update(cx, |shell, cx| shell.attach_layer(cx));
         self.shell = shell;
         cx.notify();
     }

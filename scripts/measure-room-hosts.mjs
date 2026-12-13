@@ -7,10 +7,12 @@
 // that the text recognition of the system finds inside the card of the tab. It writes <folder>/<host>.png, <folder>/measure.json and
 // <folder>/measure.md: one row per element or text, one column per host with x y w h in points of the window. A cell that differs from
 // the reference host (tauriv2, the page host) by more than 0.5 point in any of x y w h, and a cell missing on a host while another host
-// has it, are findings. It exits 1 when any finding exists or a host cannot be measured, 2 on wrong arguments.
+// has it, are findings. It exits 1 when any finding exists or a host cannot be measured, 2 on wrong arguments. The application of a host
+// that ends during the run is a failure of that host with the file of its crash report, and none of its rows count (measured-hosts.mjs).
 import { execFile, spawn } from "node:child_process";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { measureHosts } from "./measured-hosts.mjs";
 import { isProgram } from "./program.mjs";
 import { applicationExecutables, systemCommand } from "./platform/platform.js";
 
@@ -46,9 +48,10 @@ export function parseArguments(args) {
 
 const round = (value) => Math.round(value * 10) / 10;
 
-/** The box {x, y, w, h} in points of a rect that `sok element rect` printed. */
+/** The box {x, y, w, h} in points of the window of a rect that `sok element rect` printed: its place in its document plus the place of the document. */
 export function rectBox(rect) {
-  return { x: round(rect.x), y: round(rect.y), w: round(rect.width), h: round(rect.height) };
+  const { x, y } = rect.document ?? { x: 0, y: 0 };
+  return { x: round(x + rect.x), y: round(y + rect.y), w: round(rect.width), h: round(rect.height) };
 }
 
 /** The key of a recognized text: its letters and digits alone, so a space or a mark that the recognition reads differently is one text. */
@@ -94,7 +97,7 @@ export function sameText(a, b) {
  * The rows of a host with each text key that is sameText of a key of `known` and not one of them renamed to that key, so a misread
  * character does not split one text into two rows; the row keeps the text that the host showed.
  */
-function pairTexts(rows, known) {
+export function pairTexts(rows, known) {
   const own = new Set(rows.map((row) => row.key));
   return rows.map((row) => {
     if (row.kind !== "text" || known.has(row.key)) return row;
@@ -177,7 +180,7 @@ export function markdownTable(comparison, errors = {}) {
 }
 
 /** The answer of one sok command: {status, stdout, stderr}. */
-function run(command, args) {
+export function run(command, args) {
   return new Promise((resolve) => {
     execFile(command, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
       resolve({ status: error ? (typeof error.code === "number" ? error.code : 1) : 0, stdout, stderr: stderr || (error && typeof error.code !== "number" ? error.message : "") });
@@ -185,7 +188,7 @@ function run(command, args) {
   });
 }
 
-function sokOf(sok, config) {
+export function sokOf(sok, config) {
   const call = async (...args) => run(sok, [...args, "--config-dir", config]);
   const json = async (...args) => {
     const answer = await call(...args);
@@ -196,7 +199,7 @@ function sokOf(sok, config) {
 }
 
 /** Waits until host.window reports the window settled, by watching its status (no timer), then for host.window.presented on a host that counts no frames. */
-function settled(sok, config, window) {
+export function settled(sok, config, window) {
   return new Promise((done, fail) => {
     const child = spawn(sok, ["status", "host.window", "--window", window, "--watch", "--config-dir", config], { stdio: ["ignore", "pipe", "pipe"] });
     let buffer = "", stderr = "", finished = false;
@@ -287,16 +290,7 @@ async function main(argv) {
     return 2;
   }
   mkdirSync(options.out, { recursive: true });
-  const measured = {};
-  const errors = {};
-  for (const target of options.hosts) {
-    try {
-      measured[target.host] = await measureHost(target, options);
-    } catch (error) {
-      errors[target.host] = error.message;
-      measured[target.host] = { rows: [], missing: {}, failed: "host not measured" };
-    }
-  }
+  const { measured, errors } = await measureHosts(options.hosts, (target) => measureHost(target, options));
   if (errors[options.reference]) {
     process.stderr.write(`measure-room-hosts: the reference host ${options.reference} could not be measured: ${errors[options.reference]}\n`);
   }

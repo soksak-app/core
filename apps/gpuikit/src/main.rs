@@ -101,8 +101,8 @@ impl soksak_host_gpuikit::Workbench for Port {
         self.0.top_layer(window, cx)
     }
 
-    fn close(&self, window: &Window, _gpui_window: &mut gpui::Window, _cx: &mut gpui::App) {
-        self.0.close(window);
+    fn close(&self, window: &Window, _gpui_window: &mut gpui::Window, cx: &mut gpui::App) {
+        self.0.close(window, cx);
     }
 
     fn emit(

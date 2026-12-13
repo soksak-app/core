@@ -50,6 +50,12 @@ impl Setup {
         json!({"parts": self.parts, "running": self.running})
     }
 
+    /// warnings returns the number of the parts that are not ok, the count of the badge of the agents page in the settings menu
+    /// ([menu](../../../docs/spec/settings.md#menu)).
+    pub fn warnings(&self) -> usize {
+        self.parts.iter().filter(|part| part["state"] != "ok").count()
+    }
+
     /// shown_parts returns the parts of the last answer as the SetupStatus component reads them: each part an object with the texts
     /// part, file and state, the text reason and error of a part that has one and the boolean enabled of the path part. A part of
     /// another form is refused with an error that names it.
