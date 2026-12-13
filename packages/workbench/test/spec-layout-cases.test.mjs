@@ -33,7 +33,7 @@ addEventListener("error", (e) => { document.documentElement.dataset.failed = Str
 import { installChromeMetrics } from "/packages/workbench/chrome-metrics.js";
 import { cardBodyElement, cardFrameElement, cardHeadElement, cardSpecSurfaceElement, cardStatusElement } from "/packages/workbench/components-card.js";
 import { SpecDispatcher, SpecSurface } from "/packages/workbench/spec-surface.js";
-import { specLayoutEngine, specLengths, specPlace } from "/packages/workbench/spec-place.js";
+import { specLayoutEngine, specLengths, specDrawnBoxes, specPlace } from "/packages/workbench/spec-place.js";
 import { generatedSpecKinds } from "/packages/workbench/spec-kinds.js";
 import { defaultTokens } from "/packages/workbench/theme-tokens.js";
 import cases from "/docs/spec/cases/spec-layout.json" with { type: "json" };
@@ -90,12 +90,10 @@ document.body.dataset.rects = JSON.stringify(out);
 document.body.dataset.lengths = JSON.stringify(specLengths(solver, root));
 // The rect of the engine and the laid-out box of each placed path of each case, relative to the root of the surface.
 document.body.dataset.placed = JSON.stringify(engines.map(({ rects, boxes, root }) => {
-  const at = root.getBoundingClientRect();
-  return Object.fromEntries(Object.entries(rects).map(([path, r]) => {
-    const el = boxes.get(path);
-    const b = el?.getBoundingClientRect();
-    return [path, { engine: [r.x, r.y, r.w, r.h], page: b === undefined ? null : [b.x - at.x, b.y - at.y, b.width, b.height], kind: el?.dataset.layoutKind ?? null }];
-  }));
+  // The drawn boxes are those that the status core.ui.layout gives.
+  const drawn = specDrawnBoxes(root, boxes);
+  return Object.fromEntries(Object.entries(rects).map(([path, r]) => [path,
+    { engine: [r.x, r.y, r.w, r.h], page: drawn[path] ?? null, kind: boxes.get(path)?.dataset.layoutKind ?? null }]));
 }));
 </script></body></html>`;
 

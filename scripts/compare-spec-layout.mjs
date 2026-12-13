@@ -4,7 +4,8 @@
 // It reads the status core.ui.layout of each host, names each surface by what it shows (the plugin of a tab, the id of a section), since
 // the id of a tab differs between applications, and compares in this order: the input of the engine key by key (drawn, seat, lengths,
 // measure, heights), then the answer, then on each host the drawn boxes against the answer of that host. Numbers are equal as f32, the
-// numbers of the engine, with no tolerance. It exits 1 when any difference exists or a host gives no status, 2 on wrong arguments.
+// numbers of the engine, with no tolerance; the box of a page host is the rect of the engine on the 1/64 grid of the web view, which takes
+// a length down to it. It exits 1 when any difference exists or a host gives no status, 2 on wrong arguments.
 import { execFile } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { applicationExecutables } from "./platform/platform.js";
@@ -67,9 +68,17 @@ export function differencesOf(want, got, path = "") {
   return [...new Set([...Object.keys(want), ...Object.keys(got)])].flatMap((key) => differencesOf(want[key], got[key], path === "" ? key : `${path} ${key}`));
 }
 
-/** The differences of the drawn boxes [x, y, w, h] of a surface from the rects of its answer: a placed path without a box is one too. */
-export function boxDifferences({ answer, drawn }) {
-  return Object.entries(answer.rects ?? {}).filter(([path]) => path !== "").flatMap(([path, { x, y, w, h }]) => differencesOf([x, y, w, h], drawn[path], path));
+/** The hosts that draw in a web view, whose layout keeps each length in units of 1/64 of a CSS pixel. */
+const PAGE_HOSTS = new Set(["tauriv2", "wailsv3"]);
+const onPageGrid = (length) => Math.floor(length * 64) / 64;
+
+/**
+ * The differences of the drawn boxes [x, y, w, h] of a surface on host from the rects of its answer: a placed path without a box is one
+ * too.
+ */
+export function boxDifferences({ answer, drawn }, host) {
+  const grid = PAGE_HOSTS.has(host) ? onPageGrid : (length) => length;
+  return Object.entries(answer.rects ?? {}).filter(([path]) => path !== "").flatMap(([path, { x, y, w, h }]) => differencesOf([x, y, w, h].map(grid), drawn[path], path));
 }
 
 /**
@@ -93,7 +102,7 @@ export function comparePlacements(hosts, reference) {
         found.push(...differencesOf(base.answer, own.answer).map((each) => ({ level: "answer", surface, host, ...each })));
       }
       if (own.answer.error !== undefined) found.push({ level: "answer", surface, host, path: "error", want: undefined, got: own.answer.error });
-      found.push(...boxDifferences(own).map((each) => ({ level: "boxes", surface, host, ...each })));
+      found.push(...boxDifferences(own, host).map((each) => ({ level: "boxes", surface, host, ...each })));
     }
   }
   return found.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));

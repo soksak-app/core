@@ -4945,6 +4945,11 @@ impl Shell {
         // The frame that drew the trees of the spec surfaces was presented ([spec_host](crate::spec_host)).
         self.spec.presented();
         self.model.events.extend(self.spec.take_events());
+        // A part that fell back on a missing token, and a spec surface that the layout engine refused, queued its error in the frame,
+        // which the log records once; no later frame is needed for it.
+        for error in crate::components::take_draw_errors() {
+            self.model.record_error("draw", &error);
+        }
         // Each frame can show or hide a tab, so the memory saver observes the tabs after it.
         self.memory_later(cx);
         self.model.window_view.presented = true;
@@ -12651,10 +12656,6 @@ impl Render for Shell {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
-        // A part that fell back on a missing token in the last frame queued its error, which the log records once.
-        for error in crate::components::take_draw_errors() {
-            self.model.record_error("draw", &error);
-        }
         self.model.window_view.take(window);
         self.give_back_focus(window, cx);
         // The text fields of the filter of the debug timeline show the filter, except the field that the person types in.

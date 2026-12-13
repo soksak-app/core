@@ -99,7 +99,8 @@ region에서 true다.
 host의 error이기도 하다.
 
 `scripts/compare-spec-layout.mjs`는 `sok`으로 host들의 status를 읽어 단계별로 비교한다. input의 key, 답, 그리고 각 host의 그려진 box와 그
-host 자신의 답 순서다. 숫자는 32-bit float로 같아야 하고 허용 오차는 없다. 처음 다른 단계가 원인이다. 다른 input은 그것을 준 host의
+host 자신의 답 순서다. 숫자는 32-bit float로 같아야 하고 허용 오차는 없다. web view는 길이를 1/64 단위로 가지므로
+page host의 box는 rectangle을 그 격자로 내린 값이다. 처음 다른 단계가 원인이다. 다른 input은 그것을 준 host의
 결함, 같은 input에서 다른 답은 engine module의 결함, 답과 다른 box는 그 host 배치의 결함이다.
 
 ## Cases
