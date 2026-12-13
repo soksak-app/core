@@ -1,0 +1,207 @@
+{
+  "summary": "The cases of the region space-row (docs/spec/regions/space-row.json, F2190), in the form of settings-accounts.json. The box of a tab is the box of its name; the tab adds its padding of 10, and 6 points before its close control and after its activity icon.",
+  "region": "space-row",
+  "lengths": {
+    "u-0": 0,
+    "u-1": 2,
+    "u-2": 4,
+    "u-3": 6,
+    "u-4": 8,
+    "u-6": 12,
+    "u-8": 16,
+    "bw": 1,
+    "bar-tab-gap": 6,
+    "bar-tab-x-pad": 1,
+    "bar-tab-max-w": 220,
+    "bar-tab-root-h": 26,
+    "bar-tab-root-w": 180,
+    "bar-tab-root-pad": 8,
+    "text-control": 12,
+    "space-tabs-gap": 4,
+    "space-tabs-pad-x": 8,
+    "space-tabs-pad-y": 4,
+    "space-tab-h": 22,
+    "space-tab-pad": 10
+  },
+  "cases": [
+    {
+      "name": "one space has no close control",
+      "state": {
+        "closable": false,
+        "spaces": [
+          {
+            "id": "s1",
+            "title": "공간 1",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": ""
+          }
+        ]
+      },
+      "seat": {
+        "w": 1200,
+        "h": 31
+      },
+      "measure": {
+        "0/0/0/false": [30, 16],
+        "0/0/1/false": [40, 16],
+        "0/0/0/false/1": [9, 16],
+        "0/0/1/false/1": [9, 16],
+        "0/1": [25, 19]
+      },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 1200, "h": 31 },
+        "0/0/0/false": { "x": 8, "y": 4, "w": 50, "h": 22 },
+        "0/0/0/false/1": null,
+        "0/1": { "x": 62, "y": 4, "w": 25, "h": 22 }
+      },
+      "items": {
+        "0/0/0/false": "s1",
+        "0/1": ""
+      }
+    },
+    {
+      "name": "two spaces, the first one running",
+      "state": {
+        "closable": true,
+        "spaces": [
+          {
+            "id": "s1",
+            "title": "공간 1",
+            "on": true,
+            "activity": "running",
+            "activityName": "진행 중",
+            "renaming": false,
+            "draft": ""
+          },
+          {
+            "id": "s2",
+            "title": "공간 2",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": ""
+          }
+        ]
+      },
+      "seat": {
+        "w": 1200,
+        "h": 31
+      },
+      "measure": {
+        "0/0/0/false": [30, 16],
+        "0/0/1/false": [40, 16],
+        "0/0/0/false/1": [9, 16],
+        "0/0/1/false/1": [9, 16],
+        "0/1": [25, 19],
+        "0/0/0/false/0": [14, 14]
+      },
+      "rects": {
+        "0/0/0/false": { "x": 8, "y": 4, "w": 85, "h": 22 },
+        "0/0/0/false/0": { "x": 18, "y": 8, "w": 14, "h": 14 },
+        "0/0/0/false/1": { "x": 74, "y": 7, "w": 9, "h": 16 },
+        "0/0/1/false": { "x": 97, "y": 4, "w": 75, "h": 22 },
+        "0/0/1/false/1": { "x": 153, "y": 7, "w": 9, "h": 16 },
+        "0/1": { "x": 176, "y": 4, "w": 25, "h": 22 }
+      },
+      "items": {
+        "0/0/0/false/0": "s1",
+        "0/0/1/false/1": "s2"
+      }
+    },
+    {
+      "name": "the rename field stands in the padding of the row",
+      "state": {
+        "closable": true,
+        "spaces": [
+          {
+            "id": "s1",
+            "title": "공간 1",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": true,
+            "draft": "공간"
+          },
+          {
+            "id": "s2",
+            "title": "공간 2",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": ""
+          }
+        ]
+      },
+      "seat": {
+        "w": 1200,
+        "h": 31
+      },
+      "measure": {
+        "0/0/0/false": [30, 16],
+        "0/0/1/false": [40, 16],
+        "0/0/0/false/1": [9, 16],
+        "0/0/1/false/1": [9, 16],
+        "0/1": [25, 19]
+      },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 1200, "h": 31 },
+        "0/0/0/true": { "x": 8, "y": 2, "w": 180, "h": 26 },
+        "0/0/1/false": { "x": 192, "y": 4, "w": 75, "h": 22 },
+        "0/1": { "x": 271, "y": 4, "w": 25, "h": 22 }
+      },
+      "items": {
+        "0/0/0/true": "s1"
+      }
+    },
+    {
+      "name": "a narrow row: a long name ends at 220 points of its tab, and the row cuts what it has no room for",
+      "state": {
+        "closable": true,
+        "spaces": [
+          {
+            "id": "s1",
+            "title": "이름이 아주 긴 공간의 탭 하나",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": ""
+          },
+          {
+            "id": "s2",
+            "title": "공간 2",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": ""
+          }
+        ]
+      },
+      "seat": {
+        "w": 260,
+        "h": 31
+      },
+      "measure": {
+        "0/0/0/false": [400, 16],
+        "0/0/1/false": [40, 16],
+        "0/0/0/false/1": [9, 16],
+        "0/0/1/false/1": [9, 16],
+        "0/1": [25, 19]
+      },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 260, "h": 31 },
+        "0/0/0/false": { "x": 8, "y": 4, "w": 220, "h": 22 },
+        "0/0/0/false/1": { "x": 209, "y": 7, "w": 9, "h": 16 },
+        "0/0/1/false": { "x": 232, "y": 4, "w": 75, "h": 22 },
+        "0/1": { "x": 311, "y": 4, "w": 25, "h": 22 }
+      },
+      "items": {}
+    }
+  ]
+}

@@ -1,0 +1,309 @@
+{
+  "summary": "The cases of the region project-column (docs/spec/regions/project-column.json, F2190), in the form of settings-accounts.json: the column at the left and at the right of the work area and the row under it. The project tabs of the place top are in the region title-bar.",
+  "region": "project-column",
+  "lengths": {
+    "u-0": 0,
+    "u-1": 2,
+    "u-2": 4,
+    "u-3": 6,
+    "u-4": 8,
+    "u-6": 12,
+    "u-8": 16,
+    "bw": 1,
+    "bar-tab-gap": 6,
+    "bar-tab-x-pad": 1,
+    "bar-tab-max-w": 220,
+    "bar-tab-root-h": 26,
+    "bar-tab-root-w": 180,
+    "bar-tab-root-pad": 8,
+    "text-control": 12,
+    "tabs-gap": 4,
+    "project-column-w": 64,
+    "project-column-pad": 5,
+    "project-column-gap": 4,
+    "project-tab-h": 36,
+    "project-tab-pad": 4,
+    "project-tab-x-inset": 2,
+    "project-tab-add-h": 24,
+    "project-chip-h": 24,
+    "project-chip-pad": 10
+  },
+  "cases": [
+    {
+      "name": "the left column: the icon and the name stand in the middle together",
+      "state": {
+        "place": "left",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "soksak",
+            "on": true,
+            "activity": "running",
+            "activityName": "진행 중",
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p2",
+            "title": "core",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          }
+        ]
+      },
+      "seat": {
+        "w": 64,
+        "h": 600
+      },
+      "measure": {
+        "0/left/0/0/false": [20, 16],
+        "0/left/0/1/false": [30, 16],
+        "0/left/0/0/false/1": [9, 16],
+        "0/left/0/1/false/1": [9, 16],
+        "0/left/1": [25, 19],
+        "0/left/0/0/false/0": [14, 14]
+      },
+      "rects": {
+        "0/left": { "x": 0, "y": 0, "w": 64, "h": 600 },
+        "0/left/0/0/false": { "x": 5, "y": 5, "w": 53, "h": 36 },
+        "0/left/0/0/false/0": { "x": 11.5, "y": 16, "w": 14, "h": 14 },
+        "0/left/0/0/false/1": { "x": 47, "y": 7, "w": 9, "h": 16 },
+        "0/left/0/1/false": { "x": 5, "y": 45, "w": 53, "h": 36 },
+        "0/left/1": { "x": 5, "y": 85, "w": 53, "h": 24 }
+      },
+      "items": {
+        "0/left/0/0/false": "p1",
+        "0/left/0/0/false/0": "p1",
+        "0/left/0/1/false/1": "p2"
+      }
+    },
+    {
+      "name": "the right column: its line stands at its left",
+      "state": {
+        "place": "right",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "soksak",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p2",
+            "title": "core",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          }
+        ]
+      },
+      "seat": {
+        "w": 64,
+        "h": 600
+      },
+      "measure": {
+        "0/right/0/0/false": [20, 16],
+        "0/right/0/1/false": [300, 16],
+        "0/right/0/0/false/1": [9, 16],
+        "0/right/0/1/false/1": [9, 16],
+        "0/right/1": [25, 19]
+      },
+      "rects": {
+        "0/right": { "x": 0, "y": 0, "w": 64, "h": 600 },
+        "0/right/0/0/false": { "x": 6, "y": 5, "w": 53, "h": 36 },
+        "0/right/0/1/false": { "x": 6, "y": 45, "w": 53, "h": 36 },
+        "0/right/0/1/false/1": { "x": 48, "y": 47, "w": 9, "h": 16 },
+        "0/right/1": { "x": 6, "y": 85, "w": 53, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the rename field of the column is as wide as its tabs",
+      "state": {
+        "place": "left",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "soksak",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": true,
+            "draft": "soksak",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p2",
+            "title": "core",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          }
+        ]
+      },
+      "seat": {
+        "w": 64,
+        "h": 600
+      },
+      "measure": {
+        "0/left/0/0/false": [20, 16],
+        "0/left/0/1/false": [30, 16],
+        "0/left/0/0/false/1": [9, 16],
+        "0/left/0/1/false/1": [9, 16],
+        "0/left/1": [25, 19]
+      },
+      "rects": {
+        "0/left/0/0/true": { "x": 5, "y": 5, "w": 53, "h": 26 },
+        "0/left/0/1/false": { "x": 5, "y": 35, "w": 53, "h": 36 },
+        "0/left/1": { "x": 5, "y": 75, "w": 53, "h": 24 }
+      },
+      "items": {
+        "0/left/0/0/true": "p1"
+      }
+    },
+    {
+      "name": "a short column cuts the tabs that it has no room for",
+      "state": {
+        "place": "left",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "soksak",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p2",
+            "title": "core",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          }
+        ]
+      },
+      "seat": {
+        "w": 64,
+        "h": 60
+      },
+      "measure": {
+        "0/left/0/0/false": [20, 16],
+        "0/left/0/1/false": [30, 16],
+        "0/left/0/0/false/1": [9, 16],
+        "0/left/0/1/false/1": [9, 16],
+        "0/left/1": [25, 19]
+      },
+      "rects": {
+        "0/left": { "x": 0, "y": 0, "w": 64, "h": 60 },
+        "0/left/0/1/false": { "x": 5, "y": 45, "w": 53, "h": 36 },
+        "0/left/1": { "x": 5, "y": 85, "w": 53, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the row under the work area",
+      "state": {
+        "place": "bottom",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "soksak",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p2",
+            "title": "core",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          }
+        ]
+      },
+      "seat": {
+        "w": 1200,
+        "h": 35
+      },
+      "measure": {
+        "0/bottom/0/0/false": [20, 16],
+        "0/bottom/0/1/false": [30, 16],
+        "0/bottom/0/0/false/1": [9, 16],
+        "0/bottom/0/1/false/1": [9, 16],
+        "0/bottom/1": [25, 19]
+      },
+      "rects": {
+        "0/bottom": { "x": 0, "y": 0, "w": 1200, "h": 35 },
+        "0/bottom/0/0/false": { "x": 5, "y": 6, "w": 55, "h": 24 },
+        "0/bottom/0/0/false/1": { "x": 41, "y": 10, "w": 9, "h": 16 },
+        "0/bottom/0/1/false": { "x": 64, "y": 6, "w": 65, "h": 24 },
+        "0/bottom/1": { "x": 133, "y": 6, "w": 25, "h": 24 }
+      },
+      "items": {
+        "0/bottom/0/1/false": "p2"
+      }
+    },
+    {
+      "name": "the rename field of the row stands in its padding",
+      "state": {
+        "place": "bottom",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "soksak",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": true,
+            "draft": "soksak",
+            "color": "#e0af68"
+          }
+        ]
+      },
+      "seat": {
+        "w": 1200,
+        "h": 35
+      },
+      "measure": {
+        "0/bottom/0/0/false": [20, 16],
+        "0/bottom/0/1/false": [30, 16],
+        "0/bottom/0/0/false/1": [9, 16],
+        "0/bottom/0/1/false/1": [9, 16],
+        "0/bottom/1": [25, 19]
+      },
+      "rects": {
+        "0/bottom": { "x": 0, "y": 0, "w": 1200, "h": 35 },
+        "0/bottom/0/0/true": { "x": 5, "y": 5, "w": 180, "h": 26 },
+        "0/bottom/1": { "x": 189, "y": 6, "w": 25, "h": 24 }
+      },
+      "items": {}
+    }
+  ]
+}

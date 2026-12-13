@@ -63,3 +63,65 @@ What the engine needs:
 | `fillHeight` in place of the height `button-sm-h` | `statusLayerIcon`, `statusFold` | the room inside the line |
 | A new part `statusLayer`: a row of `gap: statusbar-gap`, `align: center`, `fixed`, `fillHeight` | status family | an `Each` draws one node for each element, and a layer has its activity icon and its button |
 | `activityIcon` as a spec kind, and a length prop that names a token (`text: statusbar-text`) | `activityIcon` | a named icon has no drawer in the kinds table |
+
+## 3. space-row
+
+| Difference | Where | Decision |
+| --- | --- | --- |
+| The greatest width of 220 points: on the page it is the width of the tab, on mygo and gpuikit the width of its name | `app.css:461`, `components_cards.go` `spaceTab`, `components_cards.rs:1272` | the width of the tab, as the 200 points of a card tab are |
+
+The three hosts agree that a short row cuts its last tabs and the add button. The spec text now says so. A person then has no press that
+shows such a tab, so a row that scrolls to the tab in front is a change of behavior of its own and is not part of this region.
+
+What the engine needs:
+
+| Need | Component | Why |
+| --- | --- | --- |
+| The kind `chip`: `height`, `pad`, `gap`, `maxWidth` of the whole tab, its own name as a measured box that gives way, the child `activityIcon` before the name and the close control after it | `spaceTab`, `projectTab` | a tab has no kind in the engine |
+| The kind `chipClose`: the mark with `padX` | `spaceTabClose`, `projectTabClose` | |
+| The kind `rename`: `height`, `width`, and a flag `fill` for the width of its holder | `tabRenameField` | |
+| Events of a node: `doublePress`, the end of an edit (Enter and the loss of the focus run `core.rename.commit`) and `cancel` (Escape), beside the commit of each input | `spaceTab`, `projectTab`, `projectColumnTab`, `tabRenameField` | `core.rename.begin`, `core.rename.commit` and `core.rename.cancel` have no slot in a tree; `commit` holds one command |
+
+## 4. project-column
+
+The tree holds the three places outside the title bar: `left`, `right` and `bottom`. The tabs of the place `top` stand in the region title-bar.
+
+| Difference | Where | Decision |
+| --- | --- | --- |
+| The rename field in the column: the room of the column on the page and mygo, 180 points on gpuikit, which the column cuts | `app.css:458`, `chrome.go` `drawProjectTab`, `cards.rs` `project_column` | the room of the column |
+| The greatest width of 220 points of a tab of the row, as in the region space-row | `home.css:165`, `components_home.rs:3512` | the width of the tab |
+
+What the engine needs, beside the needs of the region space-row:
+
+| Need | Component | Why |
+| --- | --- | --- |
+| The look `column` of a chip: as wide as its holder, the icon and the name in the middle together | `projectColumnTab` | |
+| The look `inset`: the top right corner, out of the flow | `projectColumnTabClose` | |
+| A color prop that takes a color of the state, not only a token | `projectTab`, `projectColumnTab` (`tint`) | the color of a project is its own |
+| An event slot for a drag of a row of `Each` onto another row | `projectTab`, `projectColumnTab` | the order of the projects, `core.project.move {id, delta}` |
+
+## 5. title-bar
+
+| Difference | Where | Decision |
+| --- | --- | --- |
+| The project tabs stand at 5.5 on the page and gpuikit, at the top of a row of 26 points, and at 6.5 on mygo | `app.css:566`, `components_chrome.rs:2311`, `components_chrome.go` `drawChrome` | 6.5, the middle: the design `.tb` centers its items, as the tools and the chip of the settings tab stand |
+| The name of the settings button: 설정 열기 on the page, 설정 on mygo and gpuikit | `index.html:596`, `components_chrome.go` `drawChromeTools`, `chrome.rs` `chrome_bar` | 설정 열기, the spec text |
+| The chip of the settings tab on the project home: after the logo on the page and gpuikit, which take the row of the tabs away, and before the tools on mygo | `app.css:104,568`, `components_chrome.rs:2325`, `components_chrome.go` `drawChrome` | before the tools on every screen; the row of the tabs stays without tabs |
+| The group of the chip gets a border when the tab comes to the front and grows by 2 points | `app.css:113`, `components_chrome.go` `chromeSettingsChip` | the group always keeps the room of the border, and the open button has no border of its own, as `.tgroup .tchip` of the design |
+| The number of the bell has 10 points at each side on every host, the design `.tb-n` has 3 | `menu.json` `chromeBellCount` (`toast-more-pad-x`) | 3 points |
+
+What the engine needs, beside the needs of the region space-row:
+
+| Need | Component | Why |
+| --- | --- | --- |
+| `titleBar`: the length prop `controls` added to the start padding | `chromeBar` | |
+| The margin `u-1` after the logo in the look of `chromeBrand`, in place of the part `lead` | `chromeBrand`, `chromeBar` | a holder of a tree has one list of children |
+| `align: center`, `alignSelf: center`, `shrink: width` with the clip; without `alignItems: stretch`, `paddingBlock` and `hidden` on the project home | `projectTabs` | |
+| `fixed` as no shrink | `chromeTools`, `chromeSettingsChip` | |
+| `icon.width`, `icon.height` and `icon.square` as the size of a button, and its icon in the middle | `chromeAct`, `chromeSwitch`, `chromeBell`, `chromeSettingsChipClose` | these kinds have no size in the engine |
+| The kind `rule`: `length` high, `bw` wide, `inset` at each side | `chromeToolSeparator` | |
+| The margin `start`, and the child `badge` out of the flow at `offset` from the top right corner | `chromeBell` | the bell is a leaf today |
+| A padding of 3 points as a new token `notice-badge-pad` | `chromeBellCount` | |
+| `border` in both states, its color only while `active`; no `edge` | `chromeSettingsChip`, `chromeSettingsChipOpen` | |
+| `height: {text, space}` | `chromeSettingsChipOpen` | 24 points from the line of the base text |
+| Without the push of the project home | `chromeTools` | the row of the tabs takes the room |

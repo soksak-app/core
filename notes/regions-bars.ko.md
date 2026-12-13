@@ -61,3 +61,65 @@ element의 item이 된다.
 | 높이 `button-sm-h` 대신 `fillHeight` | `statusLayerIcon`, `statusFold` | 선 안쪽의 자리 |
 | 새 부품 `statusLayer`: `gap: statusbar-gap`, `align: center`, `fixed`, `fillHeight`인 행 | status 묶음 | `Each`는 항목마다 노드 하나를 그리는데 레이어는 활동 아이콘과 버튼을 가진다 |
 | `activityIcon`을 spec 종류로, 그리고 토큰 이름을 받는 길이 prop(`text: statusbar-text`) | `activityIcon` | 이름 있는 아이콘은 종류 표에 없다 |
+
+## 3. space-row
+
+| 차이 | 위치 | 결정 |
+| --- | --- | --- |
+| 최대 너비 220 point: 페이지는 탭의 너비, mygo와 gpuikit은 이름의 너비다 | `app.css:461`, `components_cards.go` `spaceTab`, `components_cards.rs:1272` | 카드 탭의 200 point처럼 탭의 너비 |
+
+짧은 줄이 마지막 탭들과 추가 버튼을 자르는 것은 세 호스트가 같고, 이제 스펙 본문이 그렇게 말한다. 그때 사람에게는 그 탭을 보이는 누름이 없으므로,
+앞에 있는 탭까지 스크롤하는 줄은 따로 다룰 동작 변경이며 이 영역에 넣지 않았다.
+
+엔진에 필요한 것:
+
+| 필요 | 컴포넌트 | 이유 |
+| --- | --- | --- |
+| 종류 `chip`: `height`, `pad`, `gap`, 탭 전체의 `maxWidth`, 줄어드는 측정 상자인 자기 이름, 이름 앞의 자식 `activityIcon`과 이름 뒤의 닫기 control | `spaceTab`, `projectTab` | 탭이 엔진에 종류로 없다 |
+| 종류 `chipClose`: `padX`를 가진 표시 | `spaceTabClose`, `projectTabClose` | |
+| 종류 `rename`: `height`, `width`, 그리고 담는 곳의 너비를 쓰는 flag `fill` | `tabRenameField` | |
+| 노드의 이벤트: `doublePress`, 편집의 끝(Enter와 포커스 잃음이 `core.rename.commit` 실행), `cancel`(Escape). 입력마다의 commit과 함께 쓴다 | `spaceTab`, `projectTab`, `projectColumnTab`, `tabRenameField` | `core.rename.begin`, `core.rename.commit`, `core.rename.cancel`을 놓을 자리가 트리에 없다. `commit`은 명령 하나만 가진다 |
+
+## 4. project-column
+
+트리는 제목줄 밖의 세 자리 `left`, `right`, `bottom`을 담는다. 자리 `top`의 탭은 title-bar 영역에 있다.
+
+| 차이 | 위치 | 결정 |
+| --- | --- | --- |
+| 열 안의 이름 변경 필드: 페이지와 mygo는 열의 자리, gpuikit은 180 point라 열이 자른다 | `app.css:458`, `chrome.go` `drawProjectTab`, `cards.rs` `project_column` | 열의 자리 |
+| 행의 탭의 최대 너비 220 point, space-row 영역과 같다 | `home.css:165`, `components_home.rs:3512` | 탭의 너비 |
+
+space-row 영역의 필요에 더해 엔진에 필요한 것:
+
+| 필요 | 컴포넌트 | 이유 |
+| --- | --- | --- |
+| chip의 look `column`: 담는 곳과 같은 너비, 아이콘과 이름이 함께 가운데 | `projectColumnTab` | |
+| look `inset`: 흐름 밖의 오른쪽 위 모서리 | `projectColumnTabClose` | |
+| 토큰만이 아니라 state의 색을 받는 색 prop | `projectTab`, `projectColumnTab`(`tint`) | 프로젝트의 색은 프로젝트마다 다르다 |
+| `Each`의 행을 다른 행 위로 끄는 이벤트 자리 | `projectTab`, `projectColumnTab` | 프로젝트 순서, `core.project.move {id, delta}` |
+
+## 5. title-bar
+
+| 차이 | 위치 | 결정 |
+| --- | --- | --- |
+| 프로젝트 탭의 위치: 페이지와 gpuikit은 26 point 행의 위쪽인 5.5, mygo는 6.5 | `app.css:566`, `components_chrome.rs:2311`, `components_chrome.go` `drawChrome` | 가운데인 6.5. 디자인 `.tb`가 항목을 가운데에 두고, 도구와 설정 탭의 칩도 가운데에 선다 |
+| 설정 버튼의 이름: 페이지는 설정 열기, mygo와 gpuikit은 설정 | `index.html:596`, `components_chrome.go` `drawChromeTools`, `chrome.rs` `chrome_bar` | 스펙 본문의 설정 열기 |
+| 프로젝트 홈에서 설정 탭의 칩: 탭의 행을 없애는 페이지와 gpuikit은 로고 다음, mygo는 도구 앞 | `app.css:104,568`, `components_chrome.rs:2325`, `components_chrome.go` `drawChrome` | 모든 화면에서 도구 앞. 탭의 행은 탭 없이 남는다 |
+| 탭이 앞에 오면 칩의 묶음에 테두리가 생겨 2 point 커진다 | `app.css:113`, `components_chrome.go` `chromeSettingsChip` | 묶음이 항상 테두리의 자리를 지키고, 여는 버튼은 디자인 `.tgroup .tchip`처럼 자기 테두리가 없다 |
+| 벨의 숫자: 모든 호스트가 양옆에 10 point, 디자인 `.tb-n`은 3 point | `menu.json` `chromeBellCount`(`toast-more-pad-x`) | 3 point |
+
+space-row 영역의 필요에 더해 엔진에 필요한 것:
+
+| 필요 | 컴포넌트 | 이유 |
+| --- | --- | --- |
+| `titleBar`: 길이 prop `controls`를 시작 여백에 더함 | `chromeBar` | |
+| 부품 `lead` 대신 `chromeBrand` look의 로고 다음 여백 `u-1` | `chromeBrand`, `chromeBar` | 트리의 담는 노드는 자식 목록이 하나다 |
+| `align: center`, `alignSelf: center`, 자르면서 `shrink: width`. `alignItems: stretch`, `paddingBlock`, 프로젝트 홈의 `hidden`은 없앤다 | `projectTabs` | |
+| `fixed`를 줄지 않음으로 | `chromeTools`, `chromeSettingsChip` | |
+| `icon.width`, `icon.height`, `icon.square`를 버튼의 크기로, 아이콘은 가운데 | `chromeAct`, `chromeSwitch`, `chromeBell`, `chromeSettingsChipClose` | 엔진에서 이 종류들은 크기가 없다 |
+| 종류 `rule`: 높이 `length`, 너비 `bw`, 양옆 `inset` | `chromeToolSeparator` | |
+| 여백 `start`, 그리고 오른쪽 위 모서리에서 `offset`인 흐름 밖의 자식 `badge` | `chromeBell` | 벨은 지금 잎이다 |
+| 3 point 여백을 새 토큰 `notice-badge-pad`로 | `chromeBellCount` | |
+| 두 상태 모두 `border`, 색은 `active`일 때만. `edge` 없음 | `chromeSettingsChip`, `chromeSettingsChipOpen` | |
+| `height: {text, space}` | `chromeSettingsChipOpen` | 기본 텍스트의 줄에서 나오는 24 point |
+| 프로젝트 홈의 밀기를 없앰 | `chromeTools` | 탭의 행이 그 자리를 차지한다 |
