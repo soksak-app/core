@@ -145,8 +145,11 @@ func regionText(n SpecDrawn) string {
 	if _, pressed := n.Events["press"]; pressed && len(n.Children) == 0 && !specFlag(n, "iconOnly") {
 		shown.WriteString(specText(n, "label"))
 	}
-	for _, child := range n.Children {
-		shown.WriteString(regionText(child))
+	// A help line names the text of its children in its own text, so that text is written once.
+	if shown.Len() == 0 {
+		for _, child := range n.Children {
+			shown.WriteString(regionText(child))
+		}
 	}
 	return shown.String()
 }

@@ -12405,7 +12405,11 @@ impl Shell {
             self.send_view_reply(&call, &answer, cx);
         }
         let ids: Vec<String> = self.model.spec_surfaces.keys().cloned().collect();
-        self.model.spec_layouts.retain(|id, _| ids.contains(id));
+        // region_frame drops the placement of a region: the root of a region reads its height of the last frame from it.
+        let regions = &self.spec.regions;
+        self.model
+            .spec_layouts
+            .retain(|id, _| ids.contains(id) || regions.holds(id));
         let drawn = self.spec_draw(self.binder.clone(), look, ids, window, cx);
         for gap in std::mem::take(&mut *self.spec_gaps.borrow_mut()) {
             self.model.fail("ui", gap);
@@ -12454,6 +12458,10 @@ impl Shell {
                 Err(error) => crate::components::draw_error(format!("the accounts of {plugin}: {error}")),
             }
         }
+        let regions = &self.spec.regions;
+        self.model
+            .spec_layouts
+            .retain(|id, _| ids.contains(id) || !regions.holds(id));
         self.spec_draw(self.binder.clone(), look, ids, window, cx)
     }
 

@@ -120,6 +120,7 @@
               {
                 "kind": "controlsHelpLine",
                 "props": {
+                  "text": "item:/error",
                   "shown": true
                 },
                 "children": [
@@ -354,6 +355,7 @@
                         "error": {
                           "kind": "controlsHelpLine",
                           "props": {
+                            "text": "item:/error",
                             "shown": true
                           },
                           "expose": "core.settings-tab.text-error",
@@ -626,6 +628,7 @@
         {
           "kind": "controlsHelpLine",
           "props": {
+            "text": "/fresh/error",
             "shown": true
           },
           "children": [

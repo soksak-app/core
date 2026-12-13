@@ -35,8 +35,9 @@ for (const file of readdirSync(new URL("cases/regions/", SPEC)).sort()) {
   const { region, lengths, cases } = read(`cases/regions/${file}`);
   for (const each of cases) {
     test(`region ${region}: ${each.name}: the engine places each node at its rect`, () => {
-      const answer = engine.solve({ drawn: engineNodes(drawnTree(region, each.state)), seat: each.seat, lengths, measure: each.measure });
+      const answer = engine.solve({ drawn: engineNodes(drawnTree(region, each.state)), seat: each.seat, lengths, measure: each.measure, heights: each.heights });
       assert.equal(answer.error, undefined);
+      assert.deepEqual(answer.ask ?? {}, {}, "the case gives no height of these leaves");
       const rects = Object.fromEntries(Object.keys(each.rects).map((path) => {
         const rect = answer.rects[path];
         return [path, rect === undefined ? null : { x: rect.x, y: rect.y, w: rect.w, h: rect.h }];
