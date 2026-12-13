@@ -281,11 +281,11 @@ fn a_press_of_a_spec_element_runs_on_the_service_with_the_drawn_revision() {
         params: json!({"title": "hello"}).as_object().cloned().unwrap(),
         revision: 3,
     };
-    let request = spec_request("tab-one", call, Some("b".to_string()));
+    let request = spec_request("tab-one", call);
     assert_eq!(
         view_commands::argument("boxprobe:service", 1, 7, request),
         json!({"surface": "boxprobe:service", "generation": 1, "id": 7, "command": "boxprobe.open",
-            "params": {"title": "hello", "value": "b"}, "caller": {"kind": "surface", "surface": "tab-one"},
+            "params": {"title": "hello"}, "caller": {"kind": "surface", "surface": "tab-one"},
             "ui": {"surface": "tab-one", "revision": 3}})
     );
 }
