@@ -95,11 +95,19 @@ test("the schema names the properties of style.mjs and the tracked file holds it
   assert.deepEqual(JSON.parse(readFileSync(new URL("../../docs/spec/component-layout.schema.json", import.meta.url), "utf8")), schema);
 });
 
-test("the kinds table carries the layout of each component that states it as data", () => {
+test("the kinds table holds one description of a kind: its layout where the component states one, else the placing keys of its look", () => {
   const components = repositorySpec();
   const table = JSON.parse(specKindFiles(components)["packages/layout/kinds.json"]);
-  assert.deepEqual(table.layouts.toastLine, placingOf(components.find(({ name }) => name === "toastLine")));
-  assert.equal(table.layouts.homeRow, undefined);
+  const line = components.find(({ name }) => name === "toastLine");
+  assert.deepEqual(table.kinds.toastLine, { holder: true, modifiers: [], ...placingOf(line) });
+  for (const component of components.filter((each) => placingOf(each) !== undefined)) {
+    assert.equal(table.kinds[component.kind ?? component.name].look, undefined, component.name);
+  }
+  // A stack is no row and holds children too.
+  assert.equal(table.kinds.toastStack.holder, true);
+  assert.equal(table.kinds.homeRow.layout, undefined);
+  assert.notEqual(table.kinds.homeRow.look, undefined);
+  assert.equal(table.layouts, undefined);
   assert.ok(table.layoutTokens.includes("layer-chip-min-w"));
   assert.ok(!table.layoutTokens.includes("absolute"));
 });

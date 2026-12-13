@@ -17,7 +17,7 @@
 // fails on a difference, a missing block and a block that no component of the spec names.
 //
 //   node scripts/generate-components.mjs     writes every block
-import { SCHEMA_PATH, layoutNames, layoutSchema, layoutTable, layoutTokens, takeLayout } from "./component-layout.mjs";
+import { SCHEMA_PATH, layoutNames, layoutSchema, layoutTokens, placingOf, takeLayout } from "./component-layout.mjs";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { spawnWithInput } from "./child-input.mjs";
@@ -10771,19 +10771,10 @@ const UNPLACED_KEYS = new Set(["after", "background", "badge", "blur", "branch",
  */
 const ENGINE_GAPS = Object.freeze({
   cardStatus: { gridRow: "a line of the grid of the card, which places its parts by lines" },
-  layerDropTarget: { level: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
-  layerChipGhost: { level: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
   groupHead: { padX: "the border of a card is a length of the theme that is 0 at the seam, which no token names" },
   controlsHelpLine: { reveal: "a part that leaves takes no room until it shows, and a drawn node does not say whether it shows" },
   controlsChoiceRow: { items: "its items are nested parts of the component, which a drawn tree does not name" },
-  debugCard: { maxHeight: "a share of the height of the window, which is no length of the input" },
-  debugScrim: { layer: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
   chromeBar: { titleBar: "the height of the title bar and the width of the window controls are measured by the host" },
-  pickerLayer: { level: "a layer of the window: the seat of the layer places it, no holder of a drawn tree", maxHeight: "the height of the window less a margin, which is no length of the input" },
-  dialogBackdrop: { layer: "a layer of the window: the seat of the layer places it, no holder of a drawn tree", cover: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
-  pickerGroup: { indent: "the start padding grows by the depth, a number of the node" },
-  pickerItem: { indent: "the start padding grows by the depth, a number of the node" },
-  noticePanel: { level: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
   settingsFoldBox: { reveal: "a part that leaves takes no room until it shows, and a drawn node does not say whether it shows" },
   settingsRow: { items: "its items are nested parts of the component, which a drawn tree does not name" },
   sidebarFoldHold: { reveal: "a part that leaves takes no room until it shows, and a drawn node does not say whether it shows" },
@@ -10814,8 +10805,13 @@ export function engineGaps(component, named = ENGINE_GAPS) {
  */
 export function engineKinds(components) {
   const kinds = {};
-  for (const component of components.filter(SPEC_DRAWN_FAMILIES)) {
+  for (const component of components.filter((each) => SPEC_DRAWN_FAMILIES(each) || placingOf(each) !== undefined)) {
     const holder = component.parts.kind === "row";
+    // A component that states its layout is placed by it alone; the placing keys of its look are for the hosts that still read them.
+    if (placingOf(component) !== undefined) {
+      kinds[specKindName(component)] = { holder: component.params.some((param) => param.kind === "children"), modifiers: [], ...placingOf(component) };
+      continue;
+    }
     const params = new Map(component.params.map((param) => [param.name, param.prop ?? param.name]));
     const gaps = engineGaps(component);
     // The looks by the width of the holder, the narrowest first (breakpointRanges), each below its width in points.
@@ -10860,7 +10856,8 @@ export function engineTokens(kinds) {
     else if (Array.isArray(value)) value.forEach(take);
     else if (value !== null && typeof value === "object" && value.prop === undefined) Object.values(value).forEach(take);
   };
-  for (const kind of Object.values(kinds)) {
+  // The names of a layout stand in layoutTokens.
+  for (const kind of Object.values(kinds).filter((each) => each.look !== undefined)) {
     for (const look of [kind.look, ...(kind.ranges ?? []).map((range) => range.look), ...kind.modifiers.map((modifier) => modifier.look)]) {
       for (const key of ["gap", "lineGap", "padding", "border", "between", "margin", "basis", "wrapBasis", "width", "height", "minWidth", "minHeight", "maxWidth", "maxHeight", "columns", "place"]) take(look[key]);
     }
@@ -19325,11 +19322,10 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "// PaletteColor is a color of the theme that a part of the set draws, as a color prop of a spec node names it.", "type PaletteColor = ui.Color", "",
     "// SpecTextKey is a key that a text field of the set takes, which the suggestion list of a spec text area reads.", "type SpecTextKey = ui.TextKey", ""];
   const kinds = engineKinds(components);
-  const layouts = layoutTable(components);
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
     [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n"),
     // The kinds table of the one layout engine, which the crate embeds (packages/layout, F2183).
-    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds, layoutTokens: layoutTokens(layouts), layouts }, null, 1)}\n`,
+    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), layoutTokens: layoutTokens(kinds), kinds }, null, 1)}\n`,
     [SCHEMA_PATH]: `${JSON.stringify(layoutSchema(), null, 2)}\n` };
 }
 

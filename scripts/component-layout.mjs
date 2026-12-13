@@ -171,17 +171,14 @@ export function takeLayout(component, names) {
   return read;
 }
 
-/** The styles of the components that state layout, by the name of the component, as packages/layout/kinds.json carries them. */
-export const layoutTable = (components) => Object.fromEntries(components.filter((component) => placingOf(component) !== undefined).map((component) => [component.name, placingOf(component)]));
-
-/** The names of the lengths and shares that a table of styles reads, sorted. */
-export function layoutTokens(table) {
+/** The names of the lengths and shares that the layouts of a kinds table read, sorted. */
+export function layoutTokens(kinds) {
   const found = new Set();
   const visit = (value) => {
     if (typeof value === "string") found.add(value);
     else if (value !== null && typeof value === "object") for (const key of ["share", "sum", "less", "times"]) [value[key] ?? []].flat().forEach(visit);
   };
-  for (const { layout = {}, items = {}, parts = {}, modifiers = [] } of Object.values(table)) {
+  for (const { layout = {}, items = {}, parts = {}, modifiers = [] } of Object.values(kinds).filter((kind) => kind.look === undefined)) {
     for (const style of [layout, items, ...Object.values(parts), ...modifiers.map((modifier) => modifier.layout)]) {
       for (const [property, value] of Object.entries(style)) if (typeof value !== "string" || !(PROPERTIES[property].words?.includes(value) || PERCENT.test(value))) visit(value);
     }

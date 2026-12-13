@@ -55,8 +55,9 @@ an unknown property, a shorthand, an unknown length and a wrong keyword with the
 | `{"times": [...], "negative": true}` | the product, below zero with `negative` |
 
 `layoutParams` names the props that only the layout reads. A modifier replaces the properties that it states while its prop holds. The
-generator writes the layout of each component as data to `layouts` of `packages/layout/kinds.json`, with the names that it reads in
-`layoutTokens`. The hosts and the engine read the placing keys of the look until the engine reads `layouts`, so both stand in a component.
+generator writes the layout of a component to its kind in `packages/layout/kinds.json` as `{holder, layout, items, parts, modifiers}`, in
+place of the placing keys of its look, so each kind has one description and the engine reads only that. `layoutTokens` names the lengths
+and shares that the layouts read. A component that states no layout yet has the kind of its look.
 
 The layout states the place of a component, so the field `place` beside `layout` is refused. `PLACE_KEPT` of `scripts/component-layout.mjs` is
 the closed list of the components that a host or the kit of the view documents still places by `place`, each with its reason; a component

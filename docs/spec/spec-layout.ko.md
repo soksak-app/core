@@ -52,9 +52,10 @@ layout engine의 입력 데이터이며 stylesheet가 아니다. 이름과 뜻�
 | `{"sum": [...], "less": [...]}` | 앞의 길이의 합에서 뒤의 길이를 뺀 값 |
 | `{"times": [...], "negative": true}` | 곱. `negative`가 있으면 음수 |
 
-`layoutParams`는 layout만 읽는 prop을 적는다. Modifier는 prop이 맞는 동안 자기가 적은 속성을 바꾼다. Generator는 각 component의 layout을
-`packages/layout/kinds.json`의 `layouts`에 데이터로 쓰고, layout이 읽는 이름을 `layoutTokens`에 쓴다. Engine이 `layouts`를 읽을 때까지 host와
-engine은 look의 배치 key를 읽으므로, 한 component에 둘이 함께 있다.
+`layoutParams`는 layout만 읽는 prop을 적는다. Modifier는 prop이 맞는 동안 자기가 적은 속성을 바꾼다. Generator는 component의
+layout을 `packages/layout/kinds.json`의 그 kind에 `{holder, layout, items, parts, modifiers}`로 쓴다. 이때 look의 배치 key는 쓰지 않으므로, 한
+kind의 배치는 하나뿐이고 engine은 그것만 읽는다. `layoutTokens`에는 layout이 읽는 길이와 비율의 이름이 있다. 아직 layout을 적지 않은 component의
+kind는 look에서 나온다.
 
 Component의 자리는 layout이 정하므로, `layout` 옆의 field `place`는 거부한다. `scripts/component-layout.mjs`의 `PLACE_KEPT`는 host나 view 문서의
 kit이 아직 `place`로 자리를 정하는 component의 닫힌 목록이며, 각각 이유가 있다. 그것을 끝내는 commit이 목록에서 이름을 뺀다.
