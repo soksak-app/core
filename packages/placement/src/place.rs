@@ -78,11 +78,7 @@ pub fn place(menu: &Menu) -> Result<Rect, String> {
     };
     Ok(Rect {
         x: aligned.max(inside).min(window.w - inside - w),
-        y: if up {
-            anchor.y - gap - h
-        } else {
-            bottom + gap
-        },
+        y: if up { anchor.y - gap - h } else { bottom + gap },
         w,
         h,
     })

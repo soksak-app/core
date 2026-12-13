@@ -95,7 +95,11 @@ fn an_input_that_the_rule_does_not_take_is_refused() {
     for (key, value, text) in [
         ("align", json!("middle"), "unknown variant `middle`"),
         ("size", json!({ "w": -1, "h": 100 }), "size.w is below 0"),
-        ("window", json!({ "w": 800, "h": -600 }), "window.h is below 0"),
+        (
+            "window",
+            json!({ "w": 800, "h": -600 }),
+            "window.h is below 0",
+        ),
         ("inside", json!(-2), "inside is below 0"),
         ("gap", Value::Null, "invalid type: null"),
         ("side", json!("top"), "unknown field `side`"),
