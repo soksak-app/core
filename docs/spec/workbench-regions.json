@@ -128,6 +128,7 @@
         "workPlaceholder",
         "workPlaceholderLine",
         "workEmptyState",
+        "workEmptyAction",
         "workEmptyLine"
       ],
       "hand": {

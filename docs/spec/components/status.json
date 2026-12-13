@@ -625,6 +625,7 @@
         "direction": "column",
         "align": "center",
         "justify": "center",
+        "grow": true,
         "gap": "placeholder-gap",
         "color": "muted"
       },
@@ -703,6 +704,7 @@
         "reverse": true,
         "wrap": true,
         "justify": "center",
+        "grow": true,
         "clip": true,
         "gap": "placeholder-gap",
         "color": "muted"
@@ -717,6 +719,40 @@
       "targets": {
         "page": {
           "class": "work-empty"
+        }
+      }
+    },
+    {
+      "name": "workEmptyAction",
+      "family": "status",
+      "summary": "the row across the body of an empty card that centers its add-tab button and keeps its height, so the button stays in the body when the line wraps out of it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "justify": "center",
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "files": {
+        "page": "components-card.js",
+        "mygo": "components_work.go",
+        "gpuikit": "components_work.rs"
+      },
+      "targets": {
+        "page": {
+          "class": "work-empty__action"
         }
       }
     },

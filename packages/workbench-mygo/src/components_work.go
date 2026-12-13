@@ -69,10 +69,20 @@ func (s *Shell) drawSettingsTabPlace(c *ui.Context, width, height float32) {
 // workEmptyState draws the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view
 // when the body is too low: a row of no element name, and children draws its items. It returns the row, which its caller places.
 func (s *Shell) workEmptyState(c *ui.Context, children func()) ui.Element {
-	return ui.Column(c).Reverse().Wrap().AlignContent(ui.Start).Justify(ui.Center).Gap(s.metrics.placeholderGap).TextColor(s.palette.Muted).Clip().Children(children)
+	return ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Reverse().Wrap().AlignContent(ui.Start).Justify(ui.Center).Gap(s.metrics.placeholderGap).TextColor(s.palette.Muted).Clip().Children(children)
 }
 
 // generated:end workEmptyState
+
+// generated:begin workEmptyAction by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// workEmptyAction draws the row across the body of an empty card that centers its add-tab button and keeps its height, so the button stays
+// in the body when the line wraps out of it: a row of no element name, and children draws its items.
+func (s *Shell) workEmptyAction(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).FillWidth().AlignItems(ui.Stretch).Justify(ui.Center).Children(children)
+}
+
+// generated:end workEmptyAction
 
 // generated:begin workEmptyLine by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
@@ -112,7 +122,7 @@ func (s *Shell) drawEmptyState(c *ui.Context, id string) {
 // when there is one, stacked and centered in the slot the caller places: a row of no element name, and children draws its items. It returns
 // the row, which its caller places.
 func (s *Shell) workPlaceholder(c *ui.Context, children func()) ui.Element {
-	return ui.Column(c).AlignItems(ui.Center).Justify(ui.Center).Gap(s.metrics.placeholderGap).TextColor(s.palette.Muted).Children(children)
+	return ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Justify(ui.Center).Gap(s.metrics.placeholderGap).TextColor(s.palette.Muted).Children(children)
 }
 
 // generated:end workPlaceholder

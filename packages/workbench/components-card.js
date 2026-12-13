@@ -182,6 +182,18 @@ export function workEmptyStateApply(root) {
   return root;
 }
 // generated:end workEmptyState
+// generated:begin workEmptyAction by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the div of the row across the body of an empty card that centers its add-tab button and keeps its height, so the button stays in the body when the line wraps out of it in the document doc and returns it. */
+export function workEmptyActionElement(doc) {
+  return workEmptyActionApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of workEmptyAction on root, an element that the caller holds, and returns root. */
+export function workEmptyActionApply(root) {
+  root.className = "work-empty__action";
+  return root;
+}
+// generated:end workEmptyAction
 // generated:begin workEmptyLine by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates the line of the empty state of an empty card: a paragraph across the body that keeps its height, centered, u-6 in from both sides, at the size setting in the muted color, its line line-height, with the margin of one line under it in the document doc, showing text. */
 export function workEmptyLineElement(doc, { text } = {}) {

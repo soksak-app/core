@@ -1077,6 +1077,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["workEmptyState"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.workEmptyState(c, children)
 	}
+	kinds["workEmptyAction"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.workEmptyAction(c, children)
+	}
 	kinds["workEmptyLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.workEmptyLine(c, specText(n, "text"))
 	}

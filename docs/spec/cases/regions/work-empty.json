@@ -1,0 +1,567 @@
+{
+  "summary": "The cases of the region work-empty (docs/spec/regions/work-empty.json, F2190): what the body of a card shows when no surface stands in it, as settings-accounts.json states its cases. bodies holds one row, the body of the card: key is the item of its button (the card of the empty state, the plugin of a placeholder), body the empty state or the reason of the placeholder. The line of 19 points has the body text size 13 under it, then placeholder-gap 10, then the button of 30.",
+  "region": "work-empty",
+  "lengths": {
+    "bw": 1,
+    "size": 13,
+    "placeholder-gap": 10,
+    "u-6": 12,
+    "field-pad-y": 5
+  },
+  "cases": [
+    {
+      "name": "an empty card: the line above the button, centered in the body",
+      "state": {
+        "bodies": [
+          {
+            "key": "c1",
+            "card": "c1",
+            "body": "empty",
+            "fullscreen": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/empty/0/0": [
+          72,
+          30
+        ],
+        "0/0/empty/1": [
+          400,
+          19
+        ]
+      },
+      "rects": {
+        "0/0/empty": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "0/0/empty/0": {
+          "x": 0,
+          "y": 156,
+          "w": 400,
+          "h": 30
+        },
+        "0/0/empty/0/0": {
+          "x": 164.0,
+          "y": 156,
+          "w": 72,
+          "h": 30
+        },
+        "0/0/empty/1": {
+          "x": 0,
+          "y": 114,
+          "w": 400,
+          "h": 19
+        }
+      },
+      "items": {
+        "0/0/empty/0/0": "c1"
+      }
+    },
+    {
+      "name": "an empty card while a card is fullscreen: the disabled button stands at the same place",
+      "state": {
+        "bodies": [
+          {
+            "key": "c1",
+            "card": "c1",
+            "body": "empty",
+            "fullscreen": true
+          }
+        ]
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/empty/0/1": [
+          72,
+          30
+        ],
+        "0/0/empty/1": [
+          400,
+          19
+        ]
+      },
+      "rects": {
+        "0/0/empty": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "0/0/empty/0": {
+          "x": 0,
+          "y": 156,
+          "w": 400,
+          "h": 30
+        },
+        "0/0/empty/0/1": {
+          "x": 164.0,
+          "y": 156,
+          "w": 72,
+          "h": 30
+        },
+        "0/0/empty/1": {
+          "x": 0,
+          "y": 114,
+          "w": 400,
+          "h": 19
+        }
+      },
+      "items": {
+        "0/0/empty/0/1": "c1"
+      }
+    },
+    {
+      "name": "a narrow body wraps the line and keeps the button on one line",
+      "state": {
+        "bodies": [
+          {
+            "key": "c1",
+            "card": "c1",
+            "body": "empty",
+            "fullscreen": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 126,
+        "h": 300
+      },
+      "measure": {
+        "0/0/empty/0/0": [
+          72,
+          30
+        ],
+        "0/0/empty/1": [
+          126,
+          38
+        ]
+      },
+      "rects": {
+        "0/0/empty": {
+          "x": 0,
+          "y": 0,
+          "w": 126,
+          "h": 300
+        },
+        "0/0/empty/0": {
+          "x": 0,
+          "y": 165.5,
+          "w": 126,
+          "h": 30
+        },
+        "0/0/empty/0/0": {
+          "x": 27.0,
+          "y": 165.5,
+          "w": 72,
+          "h": 30
+        },
+        "0/0/empty/1": {
+          "x": 0,
+          "y": 104.5,
+          "w": 126,
+          "h": 38
+        }
+      },
+      "items": {
+        "0/0/empty/0/0": "c1"
+      }
+    },
+    {
+      "name": "a wide body",
+      "state": {
+        "bodies": [
+          {
+            "key": "c1",
+            "card": "c1",
+            "body": "empty",
+            "fullscreen": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1600,
+        "h": 900
+      },
+      "measure": {
+        "0/0/empty/0/0": [
+          72,
+          30
+        ],
+        "0/0/empty/1": [
+          1600,
+          19
+        ]
+      },
+      "rects": {
+        "0/0/empty": {
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 900
+        },
+        "0/0/empty/0": {
+          "x": 0,
+          "y": 456,
+          "w": 1600,
+          "h": 30
+        },
+        "0/0/empty/0/0": {
+          "x": 764.0,
+          "y": 456,
+          "w": 72,
+          "h": 30
+        },
+        "0/0/empty/1": {
+          "x": 0,
+          "y": 414,
+          "w": 1600,
+          "h": 19
+        }
+      },
+      "items": {
+        "0/0/empty/0/0": "c1"
+      }
+    },
+    {
+      "name": "a body exactly as high as the line, the gaps and the button holds both",
+      "state": {
+        "bodies": [
+          {
+            "key": "c1",
+            "card": "c1",
+            "body": "empty",
+            "fullscreen": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 400,
+        "h": 72
+      },
+      "measure": {
+        "0/0/empty/0/0": [
+          72,
+          30
+        ],
+        "0/0/empty/1": [
+          400,
+          19
+        ]
+      },
+      "rects": {
+        "0/0/empty": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 72
+        },
+        "0/0/empty/0": {
+          "x": 0,
+          "y": 42,
+          "w": 400,
+          "h": 30
+        },
+        "0/0/empty/0/0": {
+          "x": 164.0,
+          "y": 42,
+          "w": 72,
+          "h": 30
+        },
+        "0/0/empty/1": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 19
+        }
+      },
+      "items": {
+        "0/0/empty/0/0": "c1"
+      }
+    },
+    {
+      "name": "a body one point lower keeps the button alone; the line stands outside the body",
+      "state": {
+        "bodies": [
+          {
+            "key": "c1",
+            "card": "c1",
+            "body": "empty",
+            "fullscreen": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 400,
+        "h": 71
+      },
+      "measure": {
+        "0/0/empty/0/0": [
+          72,
+          30
+        ],
+        "0/0/empty/1": [
+          400,
+          19
+        ]
+      },
+      "rects": {
+        "0/0/empty": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 71
+        },
+        "0/0/empty/0": {
+          "x": 0,
+          "y": 20.5,
+          "w": 400,
+          "h": 30
+        },
+        "0/0/empty/0/0": {
+          "x": 164.0,
+          "y": 20.5,
+          "w": 72,
+          "h": 30
+        },
+        "0/0/empty/1": {
+          "x": 410,
+          "y": 19.5,
+          "w": 400,
+          "h": 19
+        }
+      },
+      "items": {
+        "0/0/empty/0/0": "c1"
+      }
+    },
+    {
+      "name": "a plugin that is not installed and that the registry lists: the line and the install button",
+      "state": {
+        "bodies": [
+          {
+            "key": "browser",
+            "plugin": "browser",
+            "body": "missing",
+            "installable": true
+          }
+        ]
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/missing/0": [
+          260,
+          19
+        ],
+        "0/0/missing/1": [
+          43,
+          30
+        ]
+      },
+      "rects": {
+        "0/0/missing": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "0/0/missing/0": {
+          "x": 70,
+          "y": 114,
+          "w": 260,
+          "h": 19
+        },
+        "0/0/missing/1": {
+          "x": 178.5,
+          "y": 156,
+          "w": 43,
+          "h": 30
+        }
+      },
+      "items": {
+        "0/0/missing/1": "browser"
+      }
+    },
+    {
+      "name": "a plugin that is not installed and that the registry does not list: the line alone",
+      "state": {
+        "bodies": [
+          {
+            "key": "browser",
+            "plugin": "browser",
+            "body": "missing",
+            "installable": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/missing/0": [
+          260,
+          19
+        ]
+      },
+      "rects": {
+        "0/0/missing": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "0/0/missing/0": {
+          "x": 70,
+          "y": 134,
+          "w": 260,
+          "h": 19
+        }
+      },
+      "items": {
+        "0/0/missing": "browser"
+      }
+    },
+    {
+      "name": "a disabled plugin: the line and the enable button",
+      "state": {
+        "bodies": [
+          {
+            "key": "browser",
+            "plugin": "browser",
+            "body": "disabled"
+          }
+        ]
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/disabled/0": [
+          230,
+          19
+        ],
+        "0/0/disabled/1": [
+          43,
+          30
+        ]
+      },
+      "rects": {
+        "0/0/disabled": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "0/0/disabled/0": {
+          "x": 85,
+          "y": 114,
+          "w": 230,
+          "h": 19
+        },
+        "0/0/disabled/1": {
+          "x": 178.5,
+          "y": 156,
+          "w": 43,
+          "h": 30
+        }
+      },
+      "items": {
+        "0/0/disabled/1": "browser"
+      }
+    },
+    {
+      "name": "the longest line wraps at the width of a narrow body",
+      "state": {
+        "bodies": [
+          {
+            "key": "browser",
+            "plugin": "browser",
+            "body": "requires",
+            "category": "conversation"
+          }
+        ]
+      },
+      "seat": {
+        "w": 126,
+        "h": 300
+      },
+      "measure": {
+        "0/0/requires/0": [
+          126,
+          57
+        ]
+      },
+      "rects": {
+        "0/0/requires": {
+          "x": 0,
+          "y": 0,
+          "w": 126,
+          "h": 300
+        },
+        "0/0/requires/0": {
+          "x": 0,
+          "y": 115,
+          "w": 126,
+          "h": 57
+        }
+      },
+      "items": {
+        "0/0/requires": "browser"
+      }
+    },
+    {
+      "name": "a failed read shows the state label without an action",
+      "state": {
+        "bodies": [
+          {
+            "key": "browser",
+            "plugin": "browser",
+            "body": "unread"
+          }
+        ]
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/unread/0": [
+          58,
+          19
+        ]
+      },
+      "rects": {
+        "0/0/unread": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "0/0/unread/0": {
+          "x": 171,
+          "y": 134,
+          "w": 58,
+          "h": 19
+        }
+      },
+      "items": {
+        "0/0/unread": "browser"
+      }
+    }
+  ]
+}

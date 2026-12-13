@@ -4897,7 +4897,8 @@
    "look": {
     "axis": "column",
     "cross": "center",
-    "gap": "placeholder-gap"
+    "gap": "placeholder-gap",
+    "grow": true
    },
    "modifiers": []
   },
@@ -4915,7 +4916,17 @@
     "axis": "column",
     "cross": "stretch",
     "gap": "placeholder-gap",
+    "grow": true,
     "wrap": true
+   },
+   "modifiers": []
+  },
+  "workEmptyAction": {
+   "holder": true,
+   "look": {
+    "axis": "row",
+    "cross": "stretch",
+    "width": "fill"
    },
    "modifiers": []
   },

@@ -64,7 +64,7 @@ card의 도구 줄은 도구마다 갈래를 두지 않고, 도구 표 하나로
 
 탭이 없는 content card는 빈 카드다. 새 space는 빈 카드 하나로 시작하고, 닫을 수 없는 card를 떠나는 마지막 탭은 그 card를 빈 카드로 남긴다([레이아웃 다루기](cli.ko.md#레이아웃에-동작하기)). 빈 카드의 body는 빈 상태를 보이므로, 사람은 빈 body 대신 card에 탭이 없다는 것과 할 일을 읽는다. 빈 상태는 body 가운데에 놓인 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가(element `core.card.empty-add`)이며, 불러오지 않은 plugin의 placeholder의 component와 theme token을 쓴다([불러오지 않은 플러그인](plugins.ko.md#불러오지-않은-플러그인)). 줄은 body 글자 크기의 muted 글자색이고, button은 placeholder button의 모양이며, 둘 사이에는 body 글자 크기와 `placeholder-gap`의 간격이 있다. 줄은 `workbench.json`의 `cardTools`의 `empty`이고 button label은 `add`이므로, button은 머리의 탭 추가 도구의 이름을 가진다.
 
-- button은 자기 폭에서 label을 한 줄로 지키고, 줄은 body의 폭 안에서 줄바꿈한다. body가 줄, 간격, button을 담기에 낮으면 button만 선다. 그래서 body가 줄이 아니라 button만 담는 최소 크기의 card([최소 크기](groups.ko.md#최소-크기))도 동작을 보인다.
+- button은 자기 폭에서 label을 한 줄로 지키고, 줄은 body의 폭 안에서 줄바꿈한다. body가 줄, 간격, button을 담기에 낮으면 button만 가운데에 선다. 줄 19, body 글자 크기 13, `placeholder-gap` 10, button 30포인트이면 72포인트의 body가 둘을 모두 담고, 그보다 낮은 body는 button만 담는다. 그래서 body가 줄이 아니라 button만 담는 최소 크기의 card([최소 크기](groups.ko.md#최소-크기))도 동작을 보인다.
 - button은 `core.card.empty-add {card}`를 실행한다. 이 명령은 card의 추가 menu를 button 아래에 열고, 거기에 열려 있으면 닫는다. 추가 menu는 머리의 탭 추가 도구가 여는 menu이며 item이 같다. 고르면 고른 plugin의 탭이 card에 더해지고, card는 빈 상태 대신 그 탭을 보인다. 머리의 도구는 그대로다. 좁은 머리는 그것을 ⋯ menu로 접지만 body는 button을 지킨다.
 - card가 전체 화면인 동안 button은 꺼지고, 머리의 탭 추가 도구처럼 tooltip이 배치 도구의 이유인 전체 화면에서는 배치를 바꿀 수 없다를 말한다. 켜진 button은 label이 동작을 말하므로 tooltip이 없다.
 - 모든 탭이 [레이어](plugins.ko.md#layers)의 탭인 card는 그 탭들을 가졌으므로 빈 카드가 아니지만, 그리는 탭이 없으므로 body에 빈 상태를 보이고 그 button은 빈 카드에서처럼 동작한다.

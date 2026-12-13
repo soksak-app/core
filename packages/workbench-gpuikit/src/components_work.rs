@@ -162,6 +162,10 @@ impl RenderOnce for WorkPlaceholder {
             .flex_col()
             .items_center()
             .justify_center()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
             .gap(self.look.length("placeholder-gap"))
             .text_color(p.muted)
             .children(self.children)
@@ -292,6 +296,10 @@ impl RenderOnce for WorkEmptyState {
             .flex()
             .flex_col_reverse()
             .justify_center()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
             .relative()
             .overflow_hidden()
             .flex_wrap()
@@ -302,6 +310,65 @@ impl RenderOnce for WorkEmptyState {
 }
 
 // generated:end workEmptyState
+
+// generated:begin workEmptyAction by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// WorkEmptyAction is the row across the body of an empty card that centers its add-tab button and keeps its height, so the button stays in
+/// the body when the line wraps out of it: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct WorkEmptyAction {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl WorkEmptyAction {
+    /// new returns the row across the body of an empty card that centers its add-tab button and keeps its height, so the button stays in the body when the line wraps out of it.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for WorkEmptyAction {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WorkEmptyAction {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .justify_center()
+            .flex_none()
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end workEmptyAction
 
 // generated:begin workEmptyLine by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
