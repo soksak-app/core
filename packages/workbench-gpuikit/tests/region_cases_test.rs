@@ -70,9 +70,15 @@ fn each_region_case_stands_at_its_rects() {
                 "drawn": drawn, "seat": each["seat"], "lengths": file["lengths"], "measure": each["measure"],
             }))
             .unwrap();
-            let rects = solve_drawn(&input).unwrap_or_else(|error| panic!("{name}: {error}"));
+            let answer = solve_drawn(&input).unwrap_or_else(|error| panic!("{name}: {error}"));
+            assert!(
+                answer.ask.is_empty(),
+                "{name}: the case gives no height of {:?}",
+                answer.ask
+            );
             for (path, want) in each["rects"].as_object().unwrap() {
-                let got = rects
+                let got = answer
+                    .rects
                     .get(path)
                     .unwrap_or_else(|| panic!("{name}: {path} has no rect"));
                 let want = ["x", "y", "w", "h"].map(|key| want[key].as_f64().unwrap() as f32);

@@ -565,6 +565,16 @@ func (s *Shell) specCommit(from, name, item, trigger string, composing bool) boo
 	return true
 }
 
+// specFieldAt keys the next element of c as the text widget of n with the command of its commit, as a press of the binder keys its element,
+// so the window snapshot names what the field runs (docs/spec/exposure.md#window-snapshot). A field without a commit, and an inert one,
+// runs none.
+func (s *Shell) specFieldAt(c *ui.Context, n SpecDrawn) *ui.Context {
+	if n.commit == nil || n.Inert {
+		return s.binder.Name(c, n.Expose, n.Item)
+	}
+	return s.binder.next(c, n.Expose, n.commit.Command, n.Item, n.commit.Params)
+}
+
 // specDraft is the draft of the text widget of n that its surface keeps, which the text input binds; a node of no surface binds its own.
 func (s *Shell) specDraft(n SpecDrawn) *string {
 	if _, surface := s.specAt(s.specDrawing(), n.Expose); surface != nil {

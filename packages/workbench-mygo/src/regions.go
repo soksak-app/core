@@ -127,19 +127,22 @@ func regionControl(n SpecDrawn) SettingsControl {
 				control.Options = append(control.Options, specText(SpecDrawn{Props: choice}, "value"))
 			}
 		}
+	case control.iconOnly:
+		control.Label = specText(n, "label")
 	default:
 		control.Label = regionText(n)
 	}
 	return control
 }
 
-// regionText is the text that the drawn node n shows with the nodes in it: its text, or the label of a button that draws one.
+// regionText is the text that the drawn node n shows with the nodes in it: its text, or the label of a button that draws one. The label
+// of a button of an icon alone is its accessible name and no shown text.
 func regionText(n SpecDrawn) string {
 	var shown strings.Builder
 	if n.Kind != "controlsSelect" {
 		shown.WriteString(specText(n, "text"))
 	}
-	if _, pressed := n.Events["press"]; pressed && len(n.Children) == 0 {
+	if _, pressed := n.Events["press"]; pressed && len(n.Children) == 0 && !specFlag(n, "iconOnly") {
 		shown.WriteString(specText(n, "label"))
 	}
 	for _, child := range n.Children {

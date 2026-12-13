@@ -271,7 +271,7 @@ func TestTheNewAccountIdentifierShowsTheErrorOfAnIdentifierOutsideTheFormOrHeldB
 		if len(add) != 1 || add[0].Command.Params["id"] != entered.id || add[0].Disabled != (entered.id == "" || entered.text != "") {
 			t.Fatalf("add for %q: %+v", entered.id, add)
 		}
-		line, shown := exposedNode(f.tester.ElementTree(), "core.settings-tab.text-error", "account-id:agents")
+		line, shown := exposedNode(f.tester.ElementTree(), "core.settings-tab.text-error", "")
 		if entered.text == "" {
 			if shown {
 				t.Fatalf("the identifier %q shows the error line %+v", entered.id, line)
