@@ -132,18 +132,35 @@ part가 Status의 행이므로 `setupControl`과 `setupFile`은 어느 tree에�
 
 ## Chrome에서 잰 영역
 
-`node packages/layout/css/region-styles.mjs settings`는 일곱 영역의 사례 41개를 `packages/layout/css/regions/settings.mjs`의 배치로 Chrome에
-놓는다. 적힌 사각형 473개가 모두 Chrome과 같다. 비교에서 찾은 잘못은 다음과 같다.
+`node packages/layout/css/region-styles.mjs settings`는 일곱 영역의 사례 71개를 `packages/layout/css/regions/settings.mjs`의 배치로 Chrome에
+놓는다. 적힌 사각형 587개가 모두 Chrome과 같다. 비교에서 찾은 잘못은 다음과 같다.
 
 | 자리 | 잘못 | 결정 |
 | --- | --- | --- |
 | `bp-row-narrow`보다 좁은 settingsPluginRow, settingsPluginPreviewRow | 세로로 쌓일 때도 lead가 `flex: 1 1 0`이라 높이가 없었고 버튼이 그 위에 놓였다 | lead의 높이는 내용의 높이다 |
 | settingsAccountKind, settingsAccountKindBox | 110 point인 칸이 옆 칸에 밀려 줄었다(사례에서 94.8) | 칸은 폭을 지킨다 |
 | settingsMenuItem의 끝 표시 | tree가 slot `end`를 적었고 해석기는 이를 거부한다 | 하나뿐인 자리이므로 `slot`을 적지 않는다 |
-| 비율 `set-row-label-max` | 사례가 179.1을 적었다 | 179.09375: 비율은 1/64 단위로 놓인다 |
+| 설치됨의 도구 행 | 거르기가 줄을 채우면 빈 채움 칸이 따로 한 줄을 차지해 8 point가 비었다 | 채움 칸은 끝으로 밀 버튼이 있을 때만 있다 |
 
 `settingsThemeGrid`는 grid `repeat(auto-fill, minmax(theme-swatch-min-w, 1fr))`이다. 사례의 형식에 grid가 없으므로 이 부품의 사례 둘은
 Chrome과 비교만 하고 `cases/regions-settings.json`에는 없다.
 
 설정 영역에 손으로 쓴 CSS 규칙은 남아 있지 않다. `settings.css`에는 생성된 블록만 있다. tree로 그리면 없어지는 것은 생성된 CSS와, 각 host에서
 부품을 조립하는 코드다.
+
+### breakpoint 없이 접히는 행
+
+행은 `flex-wrap`과 부분의 `flex-basis`로 접힌다. basis는 디자인의 폭에서 접히도록 정했다. 플러그인 행은 176 + 16 + 260 + 28 = 480, 설정 행은
+116 + 16 + 160 + 28 = 320이다. 설정 행의 라벨과 컨트롤은 컨트롤이 260 point가 될 때까지 3 대 5로 늘어나며, 그 폭이 480이다. 사례는 700, 481,
+480, 479, 320, 319 point를 둔다. `set-row-label-min`(116), `set-row-control-min`(160), `set-plugin-lead-min`(176)은 사례의 길이이고 아직 chrome
+metric이 아니다. host는 아직 look의 breakpoint로 그린다.
+
+플러그인 행과 그 preview는 모든 폭에서 디자인과 같고, 모든 행은 480 point부터 같다. 480보다 좁을 때 아래 자리는
+[spec 글](../docs/spec/settings.ko.md)과 다르다. 접히는 행은 padding과 컨트롤의 자리를 바꾸지 못하기 때문이다.
+
+| 행 | 디자인 | 접히는 행 |
+| --- | --- | --- |
+| 424 point의 select, 라벨 230 | 행 높이 36, 라벨 x 12 w 180, 컨트롤 x 204 w 208 | 행 높이 48, 라벨 x 14 w 155, 컨트롤 x 185 w 225 |
+| 300 point의 거부된 주소 | 행 높이 86, 컨트롤 x 12 y 30 w 276 | 행 높이 90, 컨트롤 x 14 y 32 w 260 |
+| 422 point의 플러그인 페이지 스위치 | 컨트롤 칸의 시작, x 204.09 | 칸의 끝, x 375 |
+| 479 point의 글 한 줄과 넓은 행 | padding 4와 12 | padding 10과 14 |

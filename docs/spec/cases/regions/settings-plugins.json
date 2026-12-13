@@ -19,6 +19,9 @@
     "bp-row-stack": 320,
     "set-row-label-max": 0.45,
     "set-control-w": 260,
+    "set-row-label-min": 116,
+    "set-row-control-min": 160,
+    "set-plugin-lead-min": 176,
     "set-row-h": 36,
     "set-row-gap": 16,
     "set-row-pad-x": 14,
@@ -747,6 +750,516 @@
       "items": {}
     },
     {
+      "name": "an installed plugin in a list of 700 points",
+      "state": {
+        "part": "installed",
+        "busy": false,
+        "query": "",
+        "filters": [
+          {
+            "value": "all",
+            "text": "전체 2"
+          },
+          {
+            "value": "active",
+            "text": "사용 중 1"
+          },
+          {
+            "value": "disabled",
+            "text": "꺼짐 1"
+          },
+          {
+            "value": "updates",
+            "text": "업데이트 1"
+          },
+          {
+            "value": "problems",
+            "text": "문제 1"
+          }
+        ],
+        "filter": "all",
+        "updates": "",
+        "core": null,
+        "outdated": [],
+        "rows": [
+          {
+            "id": "a",
+            "name": "가",
+            "letter": "가",
+            "badges": [],
+            "meta": "a · v1.0.0",
+            "running": null,
+            "actions": [
+              {
+                "action": "switch",
+                "key": "plugin:a:switch",
+                "plugin": "a",
+                "name": "가",
+                "on": "yes"
+              },
+              {
+                "action": "open",
+                "key": "plugin:a",
+                "plugin": "a",
+                "name": "가"
+              }
+            ]
+          }
+        ],
+        "catalog": 40,
+        "available": 33
+      },
+      "seat": {
+        "w": 702,
+        "h": null
+      },
+      "measure": {
+        "0/installed/0/0/0/0": [16, 16],
+        "0/installed/0/0/0/1": [120, 16],
+        "0/installed/0/1": [330, 28],
+        "0/installed/1/0/2/0/0": [28, 28],
+        "0/installed/1/0/2/0/1/0/0": [20, 18],
+        "0/installed/1/0/2/0/1/1": [80, 16],
+        "0/installed/1/0/2/0/2/0/0/switch/yes": [34, 20],
+        "0/installed/1/0/2/0/2/0/1/open": [24, 24],
+        "0/installed/2/0/0/0": [110, 18],
+        "0/installed/2/0/0/1": [200, 45],
+        "0/installed/2/0/1": [89, 28]
+      },
+      "rects": {
+        "0/installed/1/0/2/0": { "x": 1, "y": 41, "w": 700, "h": 58 },
+        "0/installed/1/0/2/0/lead": { "x": 15, "y": 51, "w": 396, "h": 38 },
+        "0/installed/1/0/2/0/0": { "x": 15, "y": 56, "w": 28, "h": 28 },
+        "0/installed/1/0/2/0/2": { "x": 427, "y": 58, "w": 260, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "an installed plugin in a list of 481 points",
+      "state": {
+        "part": "installed",
+        "busy": false,
+        "query": "",
+        "filters": [
+          {
+            "value": "all",
+            "text": "전체 2"
+          },
+          {
+            "value": "active",
+            "text": "사용 중 1"
+          },
+          {
+            "value": "disabled",
+            "text": "꺼짐 1"
+          },
+          {
+            "value": "updates",
+            "text": "업데이트 1"
+          },
+          {
+            "value": "problems",
+            "text": "문제 1"
+          }
+        ],
+        "filter": "all",
+        "updates": "",
+        "core": null,
+        "outdated": [],
+        "rows": [
+          {
+            "id": "a",
+            "name": "가",
+            "letter": "가",
+            "badges": [],
+            "meta": "a · v1.0.0",
+            "running": null,
+            "actions": [
+              {
+                "action": "switch",
+                "key": "plugin:a:switch",
+                "plugin": "a",
+                "name": "가",
+                "on": "yes"
+              },
+              {
+                "action": "open",
+                "key": "plugin:a",
+                "plugin": "a",
+                "name": "가"
+              }
+            ]
+          }
+        ],
+        "catalog": 40,
+        "available": 33
+      },
+      "seat": {
+        "w": 483,
+        "h": null
+      },
+      "measure": {
+        "0/installed/0/0/0/0": [16, 16],
+        "0/installed/0/0/0/1": [120, 16],
+        "0/installed/0/1": [330, 28],
+        "0/installed/1/0/2/0/0": [28, 28],
+        "0/installed/1/0/2/0/1/0/0": [20, 18],
+        "0/installed/1/0/2/0/1/1": [80, 16],
+        "0/installed/1/0/2/0/2/0/0/switch/yes": [34, 20],
+        "0/installed/1/0/2/0/2/0/1/open": [24, 24],
+        "0/installed/2/0/0/0": [110, 18],
+        "0/installed/2/0/0/1": [200, 45],
+        "0/installed/2/0/1": [89, 28]
+      },
+      "rects": {
+        "0/installed/1/0/2/0": { "x": 1, "y": 77, "w": 481, "h": 58 },
+        "0/installed/1/0/2/0/lead": { "x": 15, "y": 87, "w": 177, "h": 38 },
+        "0/installed/1/0/2/0/0": { "x": 15, "y": 92, "w": 28, "h": 28 },
+        "0/installed/1/0/2/0/2": { "x": 208, "y": 94, "w": 260, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "an installed plugin in a list of 480 points",
+      "state": {
+        "part": "installed",
+        "busy": false,
+        "query": "",
+        "filters": [
+          {
+            "value": "all",
+            "text": "전체 2"
+          },
+          {
+            "value": "active",
+            "text": "사용 중 1"
+          },
+          {
+            "value": "disabled",
+            "text": "꺼짐 1"
+          },
+          {
+            "value": "updates",
+            "text": "업데이트 1"
+          },
+          {
+            "value": "problems",
+            "text": "문제 1"
+          }
+        ],
+        "filter": "all",
+        "updates": "",
+        "core": null,
+        "outdated": [],
+        "rows": [
+          {
+            "id": "a",
+            "name": "가",
+            "letter": "가",
+            "badges": [],
+            "meta": "a · v1.0.0",
+            "running": null,
+            "actions": [
+              {
+                "action": "switch",
+                "key": "plugin:a:switch",
+                "plugin": "a",
+                "name": "가",
+                "on": "yes"
+              },
+              {
+                "action": "open",
+                "key": "plugin:a",
+                "plugin": "a",
+                "name": "가"
+              }
+            ]
+          }
+        ],
+        "catalog": 40,
+        "available": 33
+      },
+      "seat": {
+        "w": 482,
+        "h": null
+      },
+      "measure": {
+        "0/installed/0/0/0/0": [16, 16],
+        "0/installed/0/0/0/1": [120, 16],
+        "0/installed/0/1": [330, 28],
+        "0/installed/1/0/2/0/0": [28, 28],
+        "0/installed/1/0/2/0/1/0/0": [20, 18],
+        "0/installed/1/0/2/0/1/1": [80, 16],
+        "0/installed/1/0/2/0/2/0/0/switch/yes": [34, 20],
+        "0/installed/1/0/2/0/2/0/1/open": [24, 24],
+        "0/installed/2/0/0/0": [110, 18],
+        "0/installed/2/0/0/1": [200, 45],
+        "0/installed/2/0/1": [89, 28]
+      },
+      "rects": {
+        "0/installed/1/0/2/0": { "x": 1, "y": 77, "w": 480, "h": 58 },
+        "0/installed/1/0/2/0/lead": { "x": 15, "y": 87, "w": 176, "h": 38 },
+        "0/installed/1/0/2/0/0": { "x": 15, "y": 92, "w": 28, "h": 28 },
+        "0/installed/1/0/2/0/2": { "x": 207, "y": 94, "w": 260, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "an installed plugin in a list of 479 points",
+      "state": {
+        "part": "installed",
+        "busy": false,
+        "query": "",
+        "filters": [
+          {
+            "value": "all",
+            "text": "전체 2"
+          },
+          {
+            "value": "active",
+            "text": "사용 중 1"
+          },
+          {
+            "value": "disabled",
+            "text": "꺼짐 1"
+          },
+          {
+            "value": "updates",
+            "text": "업데이트 1"
+          },
+          {
+            "value": "problems",
+            "text": "문제 1"
+          }
+        ],
+        "filter": "all",
+        "updates": "",
+        "core": null,
+        "outdated": [],
+        "rows": [
+          {
+            "id": "a",
+            "name": "가",
+            "letter": "가",
+            "badges": [],
+            "meta": "a · v1.0.0",
+            "running": null,
+            "actions": [
+              {
+                "action": "switch",
+                "key": "plugin:a:switch",
+                "plugin": "a",
+                "name": "가",
+                "on": "yes"
+              },
+              {
+                "action": "open",
+                "key": "plugin:a",
+                "plugin": "a",
+                "name": "가"
+              }
+            ]
+          }
+        ],
+        "catalog": 40,
+        "available": 33
+      },
+      "seat": {
+        "w": 481,
+        "h": null
+      },
+      "measure": {
+        "0/installed/0/0/0/0": [16, 16],
+        "0/installed/0/0/0/1": [120, 16],
+        "0/installed/0/1": [330, 28],
+        "0/installed/1/0/2/0/0": [28, 28],
+        "0/installed/1/0/2/0/1/0/0": [20, 18],
+        "0/installed/1/0/2/0/1/1": [80, 16],
+        "0/installed/1/0/2/0/2/0/0/switch/yes": [34, 20],
+        "0/installed/1/0/2/0/2/0/1/open": [24, 24],
+        "0/installed/2/0/0/0": [110, 18],
+        "0/installed/2/0/0/1": [200, 45],
+        "0/installed/2/0/1": [89, 28]
+      },
+      "rects": {
+        "0/installed/1/0/2/0": { "x": 1, "y": 77, "w": 479, "h": 86 },
+        "0/installed/1/0/2/0/lead": { "x": 15, "y": 87, "w": 451, "h": 38 },
+        "0/installed/1/0/2/0/0": { "x": 15, "y": 92, "w": 28, "h": 28 },
+        "0/installed/1/0/2/0/2": { "x": 15, "y": 129, "w": 260, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "an installed plugin in a list of 320 points",
+      "state": {
+        "part": "installed",
+        "busy": false,
+        "query": "",
+        "filters": [
+          {
+            "value": "all",
+            "text": "전체 2"
+          },
+          {
+            "value": "active",
+            "text": "사용 중 1"
+          },
+          {
+            "value": "disabled",
+            "text": "꺼짐 1"
+          },
+          {
+            "value": "updates",
+            "text": "업데이트 1"
+          },
+          {
+            "value": "problems",
+            "text": "문제 1"
+          }
+        ],
+        "filter": "all",
+        "updates": "",
+        "core": null,
+        "outdated": [],
+        "rows": [
+          {
+            "id": "a",
+            "name": "가",
+            "letter": "가",
+            "badges": [],
+            "meta": "a · v1.0.0",
+            "running": null,
+            "actions": [
+              {
+                "action": "switch",
+                "key": "plugin:a:switch",
+                "plugin": "a",
+                "name": "가",
+                "on": "yes"
+              },
+              {
+                "action": "open",
+                "key": "plugin:a",
+                "plugin": "a",
+                "name": "가"
+              }
+            ]
+          }
+        ],
+        "catalog": 40,
+        "available": 33
+      },
+      "seat": {
+        "w": 322,
+        "h": null
+      },
+      "measure": {
+        "0/installed/0/0/0/0": [16, 16],
+        "0/installed/0/0/0/1": [120, 16],
+        "0/installed/0/1": [330, 28],
+        "0/installed/1/0/2/0/0": [28, 28],
+        "0/installed/1/0/2/0/1/0/0": [20, 18],
+        "0/installed/1/0/2/0/1/1": [80, 16],
+        "0/installed/1/0/2/0/2/0/0/switch/yes": [34, 20],
+        "0/installed/1/0/2/0/2/0/1/open": [24, 24],
+        "0/installed/2/0/0/0": [110, 18],
+        "0/installed/2/0/0/1": [200, 45],
+        "0/installed/2/0/1": [89, 28]
+      },
+      "rects": {
+        "0/installed/1/0/2/0": { "x": 1, "y": 77, "w": 320, "h": 86 },
+        "0/installed/1/0/2/0/lead": { "x": 15, "y": 87, "w": 292, "h": 38 },
+        "0/installed/1/0/2/0/0": { "x": 15, "y": 92, "w": 28, "h": 28 },
+        "0/installed/1/0/2/0/2": { "x": 15, "y": 129, "w": 260, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "an installed plugin in a list of 319 points",
+      "state": {
+        "part": "installed",
+        "busy": false,
+        "query": "",
+        "filters": [
+          {
+            "value": "all",
+            "text": "전체 2"
+          },
+          {
+            "value": "active",
+            "text": "사용 중 1"
+          },
+          {
+            "value": "disabled",
+            "text": "꺼짐 1"
+          },
+          {
+            "value": "updates",
+            "text": "업데이트 1"
+          },
+          {
+            "value": "problems",
+            "text": "문제 1"
+          }
+        ],
+        "filter": "all",
+        "updates": "",
+        "core": null,
+        "outdated": [],
+        "rows": [
+          {
+            "id": "a",
+            "name": "가",
+            "letter": "가",
+            "badges": [],
+            "meta": "a · v1.0.0",
+            "running": null,
+            "actions": [
+              {
+                "action": "switch",
+                "key": "plugin:a:switch",
+                "plugin": "a",
+                "name": "가",
+                "on": "yes"
+              },
+              {
+                "action": "open",
+                "key": "plugin:a",
+                "plugin": "a",
+                "name": "가"
+              }
+            ]
+          }
+        ],
+        "catalog": 40,
+        "available": 33
+      },
+      "seat": {
+        "w": 321,
+        "h": null
+      },
+      "measure": {
+        "0/installed/0/0/0/0": [16, 16],
+        "0/installed/0/0/0/1": [120, 16],
+        "0/installed/0/1": [330, 28],
+        "0/installed/1/0/2/0/0": [28, 28],
+        "0/installed/1/0/2/0/1/0/0": [20, 18],
+        "0/installed/1/0/2/0/1/1": [80, 16],
+        "0/installed/1/0/2/0/2/0/0/switch/yes": [34, 20],
+        "0/installed/1/0/2/0/2/0/1/open": [24, 24],
+        "0/installed/2/0/0/0": [110, 18],
+        "0/installed/2/0/0/1": [200, 45],
+        "0/installed/2/0/1": [89, 28]
+      },
+      "rects": {
+        "0/installed/1/0/2/0": { "x": 1, "y": 77, "w": 319, "h": 86 },
+        "0/installed/1/0/2/0/lead": { "x": 15, "y": 87, "w": 291, "h": 38 },
+        "0/installed/1/0/2/0/0": { "x": 15, "y": 92, "w": 28, "h": 28 },
+        "0/installed/1/0/2/0/2": { "x": 15, "y": 129, "w": 260, "h": 24 }
+      },
+      "items": {}
+    },
+    {
       "name": "a plugin before its installation: the card row, the info rows with their values at the end, and the note",
       "state": {
         "part": "before",
@@ -835,6 +1348,318 @@
       }
     },
     {
+      "name": "the card row of a plugin before its installation in a card of 700 points",
+      "state": {
+        "part": "before",
+        "busy": false,
+        "id": "a",
+        "name": "가",
+        "letter": "가",
+        "official": true,
+        "meta": "@soksak/a · v1.0.0",
+        "missing": "",
+        "categories": "편집",
+        "maker": null,
+        "unmade": false,
+        "installs": "1.2k",
+        "updated": null,
+        "needs": [],
+        "sidecars": null
+      },
+      "seat": {
+        "w": 702,
+        "h": null
+      },
+      "measure": {
+        "0/before/0/1/0": [24, 18],
+        "0/before/0/2/0": [36, 18],
+        "0/before/0/3/0": [38, 18],
+        "0/before/0/4/0": [50, 18],
+        "0/before/0/5/0": [24, 18],
+        "0/before/0/6/0": [50, 18],
+        "0/before/0/7/0": [52, 18],
+        "0/before/0/0/0": [28, 28],
+        "0/before/0/0/1/0/0": [20, 18],
+        "0/before/0/0/1/0/1": [32, 20],
+        "0/before/0/0/1/1": [150, 16],
+        "0/before/0/1/1": [24, 16],
+        "0/before/0/2/1": [84, 16],
+        "0/before/0/3/1": [26, 16],
+        "0/before/0/4/2": [12, 16],
+        "0/before/0/5/1": [12, 16],
+        "0/before/0/6/2": [24, 16],
+        "0/before/0/7/1": [12, 16],
+        "0/before/1": [280, 33]
+      },
+      "rects": {
+        "0/before/0/0": { "x": 1, "y": 1, "w": 700, "h": 58 },
+        "0/before/0/0/lead": { "x": 15, "y": 11, "w": 396, "h": 38 },
+        "0/before/0/0/0": { "x": 15, "y": 16, "w": 28, "h": 28 },
+        "0/before/0/0/2": { "x": 427, "y": 16, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the card row of a plugin before its installation in a card of 481 points",
+      "state": {
+        "part": "before",
+        "busy": false,
+        "id": "a",
+        "name": "가",
+        "letter": "가",
+        "official": true,
+        "meta": "@soksak/a · v1.0.0",
+        "missing": "",
+        "categories": "편집",
+        "maker": null,
+        "unmade": false,
+        "installs": "1.2k",
+        "updated": null,
+        "needs": [],
+        "sidecars": null
+      },
+      "seat": {
+        "w": 483,
+        "h": null
+      },
+      "measure": {
+        "0/before/0/1/0": [24, 18],
+        "0/before/0/2/0": [36, 18],
+        "0/before/0/3/0": [38, 18],
+        "0/before/0/4/0": [50, 18],
+        "0/before/0/5/0": [24, 18],
+        "0/before/0/6/0": [50, 18],
+        "0/before/0/7/0": [52, 18],
+        "0/before/0/0/0": [28, 28],
+        "0/before/0/0/1/0/0": [20, 18],
+        "0/before/0/0/1/0/1": [32, 20],
+        "0/before/0/0/1/1": [150, 16],
+        "0/before/0/1/1": [24, 16],
+        "0/before/0/2/1": [84, 16],
+        "0/before/0/3/1": [26, 16],
+        "0/before/0/4/2": [12, 16],
+        "0/before/0/5/1": [12, 16],
+        "0/before/0/6/2": [24, 16],
+        "0/before/0/7/1": [12, 16],
+        "0/before/1": [280, 33]
+      },
+      "rects": {
+        "0/before/0/0": { "x": 1, "y": 1, "w": 481, "h": 58 },
+        "0/before/0/0/lead": { "x": 15, "y": 11, "w": 177, "h": 38 },
+        "0/before/0/0/0": { "x": 15, "y": 16, "w": 28, "h": 28 },
+        "0/before/0/0/2": { "x": 208, "y": 16, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the card row of a plugin before its installation in a card of 480 points",
+      "state": {
+        "part": "before",
+        "busy": false,
+        "id": "a",
+        "name": "가",
+        "letter": "가",
+        "official": true,
+        "meta": "@soksak/a · v1.0.0",
+        "missing": "",
+        "categories": "편집",
+        "maker": null,
+        "unmade": false,
+        "installs": "1.2k",
+        "updated": null,
+        "needs": [],
+        "sidecars": null
+      },
+      "seat": {
+        "w": 482,
+        "h": null
+      },
+      "measure": {
+        "0/before/0/1/0": [24, 18],
+        "0/before/0/2/0": [36, 18],
+        "0/before/0/3/0": [38, 18],
+        "0/before/0/4/0": [50, 18],
+        "0/before/0/5/0": [24, 18],
+        "0/before/0/6/0": [50, 18],
+        "0/before/0/7/0": [52, 18],
+        "0/before/0/0/0": [28, 28],
+        "0/before/0/0/1/0/0": [20, 18],
+        "0/before/0/0/1/0/1": [32, 20],
+        "0/before/0/0/1/1": [150, 16],
+        "0/before/0/1/1": [24, 16],
+        "0/before/0/2/1": [84, 16],
+        "0/before/0/3/1": [26, 16],
+        "0/before/0/4/2": [12, 16],
+        "0/before/0/5/1": [12, 16],
+        "0/before/0/6/2": [24, 16],
+        "0/before/0/7/1": [12, 16],
+        "0/before/1": [280, 33]
+      },
+      "rects": {
+        "0/before/0/0": { "x": 1, "y": 1, "w": 480, "h": 58 },
+        "0/before/0/0/lead": { "x": 15, "y": 11, "w": 176, "h": 38 },
+        "0/before/0/0/0": { "x": 15, "y": 16, "w": 28, "h": 28 },
+        "0/before/0/0/2": { "x": 207, "y": 16, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the card row of a plugin before its installation in a card of 479 points",
+      "state": {
+        "part": "before",
+        "busy": false,
+        "id": "a",
+        "name": "가",
+        "letter": "가",
+        "official": true,
+        "meta": "@soksak/a · v1.0.0",
+        "missing": "",
+        "categories": "편집",
+        "maker": null,
+        "unmade": false,
+        "installs": "1.2k",
+        "updated": null,
+        "needs": [],
+        "sidecars": null
+      },
+      "seat": {
+        "w": 481,
+        "h": null
+      },
+      "measure": {
+        "0/before/0/1/0": [24, 18],
+        "0/before/0/2/0": [36, 18],
+        "0/before/0/3/0": [38, 18],
+        "0/before/0/4/0": [50, 18],
+        "0/before/0/5/0": [24, 18],
+        "0/before/0/6/0": [50, 18],
+        "0/before/0/7/0": [52, 18],
+        "0/before/0/0/0": [28, 28],
+        "0/before/0/0/1/0/0": [20, 18],
+        "0/before/0/0/1/0/1": [32, 20],
+        "0/before/0/0/1/1": [150, 16],
+        "0/before/0/1/1": [24, 16],
+        "0/before/0/2/1": [84, 16],
+        "0/before/0/3/1": [26, 16],
+        "0/before/0/4/2": [12, 16],
+        "0/before/0/5/1": [12, 16],
+        "0/before/0/6/2": [24, 16],
+        "0/before/0/7/1": [12, 16],
+        "0/before/1": [280, 33]
+      },
+      "rects": {
+        "0/before/0/0": { "x": 1, "y": 1, "w": 479, "h": 90 },
+        "0/before/0/0/lead": { "x": 15, "y": 11, "w": 451, "h": 38 },
+        "0/before/0/0/0": { "x": 15, "y": 16, "w": 28, "h": 28 },
+        "0/before/0/0/2": { "x": 15, "y": 53, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the card row of a plugin before its installation in a card of 320 points",
+      "state": {
+        "part": "before",
+        "busy": false,
+        "id": "a",
+        "name": "가",
+        "letter": "가",
+        "official": true,
+        "meta": "@soksak/a · v1.0.0",
+        "missing": "",
+        "categories": "편집",
+        "maker": null,
+        "unmade": false,
+        "installs": "1.2k",
+        "updated": null,
+        "needs": [],
+        "sidecars": null
+      },
+      "seat": {
+        "w": 322,
+        "h": null
+      },
+      "measure": {
+        "0/before/0/1/0": [24, 18],
+        "0/before/0/2/0": [36, 18],
+        "0/before/0/3/0": [38, 18],
+        "0/before/0/4/0": [50, 18],
+        "0/before/0/5/0": [24, 18],
+        "0/before/0/6/0": [50, 18],
+        "0/before/0/7/0": [52, 18],
+        "0/before/0/0/0": [28, 28],
+        "0/before/0/0/1/0/0": [20, 18],
+        "0/before/0/0/1/0/1": [32, 20],
+        "0/before/0/0/1/1": [150, 16],
+        "0/before/0/1/1": [24, 16],
+        "0/before/0/2/1": [84, 16],
+        "0/before/0/3/1": [26, 16],
+        "0/before/0/4/2": [12, 16],
+        "0/before/0/5/1": [12, 16],
+        "0/before/0/6/2": [24, 16],
+        "0/before/0/7/1": [12, 16],
+        "0/before/1": [280, 33]
+      },
+      "rects": {
+        "0/before/0/0": { "x": 1, "y": 1, "w": 320, "h": 90 },
+        "0/before/0/0/lead": { "x": 15, "y": 11, "w": 292, "h": 38 },
+        "0/before/0/0/0": { "x": 15, "y": 16, "w": 28, "h": 28 },
+        "0/before/0/0/2": { "x": 15, "y": 53, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the card row of a plugin before its installation in a card of 319 points",
+      "state": {
+        "part": "before",
+        "busy": false,
+        "id": "a",
+        "name": "가",
+        "letter": "가",
+        "official": true,
+        "meta": "@soksak/a · v1.0.0",
+        "missing": "",
+        "categories": "편집",
+        "maker": null,
+        "unmade": false,
+        "installs": "1.2k",
+        "updated": null,
+        "needs": [],
+        "sidecars": null
+      },
+      "seat": {
+        "w": 321,
+        "h": null
+      },
+      "measure": {
+        "0/before/0/1/0": [24, 18],
+        "0/before/0/2/0": [36, 18],
+        "0/before/0/3/0": [38, 18],
+        "0/before/0/4/0": [50, 18],
+        "0/before/0/5/0": [24, 18],
+        "0/before/0/6/0": [50, 18],
+        "0/before/0/7/0": [52, 18],
+        "0/before/0/0/0": [28, 28],
+        "0/before/0/0/1/0/0": [20, 18],
+        "0/before/0/0/1/0/1": [32, 20],
+        "0/before/0/0/1/1": [150, 16],
+        "0/before/0/1/1": [24, 16],
+        "0/before/0/2/1": [84, 16],
+        "0/before/0/3/1": [26, 16],
+        "0/before/0/4/2": [12, 16],
+        "0/before/0/5/1": [12, 16],
+        "0/before/0/6/2": [24, 16],
+        "0/before/0/7/1": [12, 16],
+        "0/before/1": [280, 33]
+      },
+      "rects": {
+        "0/before/0/0": { "x": 1, "y": 1, "w": 319, "h": 90 },
+        "0/before/0/0/lead": { "x": 15, "y": 11, "w": 291, "h": 38 },
+        "0/before/0/0/0": { "x": 15, "y": 16, "w": 28, "h": 28 },
+        "0/before/0/0/2": { "x": 15, "y": 53, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
       "name": "an installed plugin: a contribution, the switch with its update, a missing dependency and the removal",
       "state": {
         "part": "after",
@@ -914,7 +1739,7 @@
       }
     },
     {
-      "name": "a narrow pane while the removal asks: the buttons start the control column",
+      "name": "a narrow pane while the removal asks: the buttons stand at the end of the control column",
       "state": {
         "part": "after",
         "busy": false,
@@ -940,22 +1765,22 @@
       },
       "measure": {
         "0/after/1/0": [24, 18],
-        "0/after/1/1": [179.09375, 34],
+        "0/after/1/1": [154.25, 34],
         "0/after/1/2/0/switch/yes": [34, 20],
         "0/after/3/0": [24, 18],
-        "0/after/3/1": [179.09375, 34],
+        "0/after/3/1": [154.25, 34],
         "0/after/3/2/asked/0": [39, 24],
         "0/after/3/2/asked/1": [39, 24]
       },
       "rects": {
-        "0/after": { "x": 0, "y": 0, "w": 424, "h": 131 },
-        "0/after/1": { "x": 1, "y": 1, "w": 422, "h": 64 },
-        "0/after/1/label": { "x": 13, "y": 5, "w": 179.09375, "h": 56 },
-        "0/after/1/control": { "x": 204.09375, "y": 19, "w": 206.90625, "h": 28 },
-        "0/after/1/2/0/switch/yes": { "x": 204.09375, "y": 23, "w": 34, "h": 20 },
-        "0/after/3": { "x": 1, "y": 65, "w": 422, "h": 65 },
-        "0/after/3/2/asked/0": { "x": 204.09375, "y": 86, "w": 39, "h": 24 },
-        "0/after/3/2/asked/1": { "x": 251.09375, "y": 86, "w": 39, "h": 24 }
+        "0/after": { "x": 0, "y": 0, "w": 424, "h": 155 },
+        "0/after/1": { "x": 1, "y": 1, "w": 422, "h": 76 },
+        "0/after/1/label": { "x": 15, "y": 11, "w": 154.25, "h": 56 },
+        "0/after/1/control": { "x": 185.25, "y": 29, "w": 223.75, "h": 20 },
+        "0/after/1/2/0/switch/yes": { "x": 375, "y": 29, "w": 34, "h": 20 },
+        "0/after/3": { "x": 1, "y": 77, "w": 422, "h": 77 },
+        "0/after/3/2/asked/0": { "x": 323, "y": 104, "w": 39, "h": 24 },
+        "0/after/3/2/asked/1": { "x": 370, "y": 104, "w": 39, "h": 24 }
       },
       "items": {}
     },

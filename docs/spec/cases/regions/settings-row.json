@@ -19,6 +19,9 @@
     "bp-row-stack": 320,
     "set-row-label-max": 0.45,
     "set-control-w": 260,
+    "set-row-label-min": 116,
+    "set-row-control-min": 160,
+    "set-plugin-lead-min": 176,
     "set-row-h": 36,
     "set-row-gap": 16,
     "set-row-pad-x": 14,
@@ -190,7 +193,7 @@
       }
     },
     {
-      "name": "a select under row-narrow: a long label is cut at its share and the select takes the rest",
+      "name": "a select in a narrow row: the label and the select give way in the proportion 3 to 5",
       "state": {
         "shape": "row",
         "key": "mode",
@@ -225,16 +228,16 @@
         "0/row/3/select": [120, 28]
       },
       "rects": {
-        "0/row": { "x": 0, "y": 0, "w": 424, "h": 36 },
-        "0/row/label": { "x": 12, "y": 9, "w": 180, "h": 18 },
-        "0/row/1": { "x": 12, "y": 9, "w": 180, "h": 18 },
-        "0/row/control": { "x": 204, "y": 4, "w": 208, "h": 28 },
-        "0/row/3/select": { "x": 204, "y": 4, "w": 208, "h": 28 }
+        "0/row": { "x": 0, "y": 0, "w": 424, "h": 48 },
+        "0/row/label": { "x": 14, "y": 15, "w": 155, "h": 18 },
+        "0/row/1": { "x": 14, "y": 15, "w": 155, "h": 18 },
+        "0/row/control": { "x": 185, "y": 10, "w": 225, "h": 28 },
+        "0/row/3/select": { "x": 185, "y": 10, "w": 225, "h": 28 }
       },
       "items": {}
     },
     {
-      "name": "a refused address under row-stack: the label stands above the field and the error line under it",
+      "name": "a refused address in a row under 320: the label stands above the field and the error line under it",
       "state": {
         "shape": "row",
         "key": "p.url",
@@ -264,14 +267,14 @@
         "0/row/3/text/1/1": [150, 16]
       },
       "rects": {
-        "0/row": { "x": 0, "y": 0, "w": 300, "h": 86 },
-        "0/row/label": { "x": 12, "y": 8, "w": 276, "h": 18 },
-        "0/row/control": { "x": 12, "y": 30, "w": 276, "h": 48 },
-        "0/row/3/text": { "x": 12, "y": 30, "w": 276, "h": 48 },
-        "0/row/3/text/0": { "x": 12, "y": 30, "w": 276, "h": 28 },
-        "0/row/3/text/1": { "x": 12, "y": 62, "w": 276, "h": 16 },
-        "0/row/3/text/1/0": { "x": 12, "y": 62, "w": 16, "h": 16 },
-        "0/row/3/text/1/1": { "x": 32, "y": 62, "w": 150, "h": 16 }
+        "0/row": { "x": 0, "y": 0, "w": 300, "h": 90 },
+        "0/row/label": { "x": 14, "y": 10, "w": 272, "h": 18 },
+        "0/row/control": { "x": 14, "y": 32, "w": 260, "h": 48 },
+        "0/row/3/text": { "x": 14, "y": 32, "w": 260, "h": 48 },
+        "0/row/3/text/0": { "x": 14, "y": 32, "w": 260, "h": 28 },
+        "0/row/3/text/1": { "x": 14, "y": 64, "w": 260, "h": 16 },
+        "0/row/3/text/1/0": { "x": 14, "y": 64, "w": 16, "h": 16 },
+        "0/row/3/text/1/1": { "x": 34, "y": 64, "w": 150, "h": 16 }
       },
       "items": {}
     },
@@ -817,6 +820,618 @@
       "items": {
         "0/row/3/toggle": "gap"
       }
+    },
+    {
+      "name": "a select in a row of 700 points",
+      "state": {
+        "shape": "row",
+        "key": "mode",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "모드",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "select",
+        "now": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "text": "자동"
+          }
+        ]
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/row/1": [230, 18],
+        "0/row/3/select": [120, 28]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 700, "h": 48 },
+        "0/row/label": { "x": 14, "y": 15, "w": 396, "h": 18 },
+        "0/row/1": { "x": 14, "y": 15, "w": 396, "h": 18 },
+        "0/row/control": { "x": 426, "y": 10, "w": 260, "h": 28 },
+        "0/row/3/select": { "x": 426, "y": 10, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the chips of a wide row of 700 points",
+      "state": {
+        "shape": "wide",
+        "key": "p.tags",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "태그",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "chips",
+        "removable": true,
+        "command": "p.remove",
+        "chips": [
+          {
+            "key": "a",
+            "value": "a",
+            "label": "하나"
+          }
+        ]
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/wide/1": [24, 18],
+        "0/wide/3/chips/0/0/0": [40, 16],
+        "0/wide/3/chips/0/0/1": [18, 18]
+      },
+      "rects": {
+        "0/wide": { "x": 0, "y": 0, "w": 700, "h": 70 },
+        "0/wide/label": { "x": 14, "y": 10, "w": 672, "h": 18 },
+        "0/wide/3/chips": { "x": 14, "y": 36, "w": 672, "h": 24 },
+        "0/wide/3/chips/0/0": { "x": 14, "y": 36, "w": 76, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a line of text of 700 points",
+      "state": {
+        "shape": "caption",
+        "key": "none",
+        "text": "이 플러그인에는 설정이 없다."
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/caption/0": [150, 15]
+      },
+      "rects": {
+        "0/caption": { "x": 0, "y": 0, "w": 700, "h": 35 },
+        "0/caption/0": { "x": 14, "y": 10, "w": 672, "h": 15 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a select in a row of 481 points",
+      "state": {
+        "shape": "row",
+        "key": "mode",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "모드",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "select",
+        "now": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "text": "자동"
+          }
+        ]
+      },
+      "seat": {
+        "w": 481,
+        "h": null
+      },
+      "measure": {
+        "0/row/1": [230, 18],
+        "0/row/3/select": [120, 28]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 481, "h": 48 },
+        "0/row/label": { "x": 14, "y": 15, "w": 177, "h": 18 },
+        "0/row/1": { "x": 14, "y": 15, "w": 177, "h": 18 },
+        "0/row/control": { "x": 207, "y": 10, "w": 260, "h": 28 },
+        "0/row/3/select": { "x": 207, "y": 10, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the chips of a wide row of 481 points",
+      "state": {
+        "shape": "wide",
+        "key": "p.tags",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "태그",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "chips",
+        "removable": true,
+        "command": "p.remove",
+        "chips": [
+          {
+            "key": "a",
+            "value": "a",
+            "label": "하나"
+          }
+        ]
+      },
+      "seat": {
+        "w": 481,
+        "h": null
+      },
+      "measure": {
+        "0/wide/1": [24, 18],
+        "0/wide/3/chips/0/0/0": [40, 16],
+        "0/wide/3/chips/0/0/1": [18, 18]
+      },
+      "rects": {
+        "0/wide": { "x": 0, "y": 0, "w": 481, "h": 70 },
+        "0/wide/label": { "x": 14, "y": 10, "w": 453, "h": 18 },
+        "0/wide/3/chips": { "x": 14, "y": 36, "w": 453, "h": 24 },
+        "0/wide/3/chips/0/0": { "x": 14, "y": 36, "w": 76, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a line of text of 481 points",
+      "state": {
+        "shape": "caption",
+        "key": "none",
+        "text": "이 플러그인에는 설정이 없다."
+      },
+      "seat": {
+        "w": 481,
+        "h": null
+      },
+      "measure": {
+        "0/caption/0": [150, 15]
+      },
+      "rects": {
+        "0/caption": { "x": 0, "y": 0, "w": 481, "h": 35 },
+        "0/caption/0": { "x": 14, "y": 10, "w": 453, "h": 15 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a select in a row of 480 points",
+      "state": {
+        "shape": "row",
+        "key": "mode",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "모드",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "select",
+        "now": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "text": "자동"
+          }
+        ]
+      },
+      "seat": {
+        "w": 480,
+        "h": null
+      },
+      "measure": {
+        "0/row/1": [230, 18],
+        "0/row/3/select": [120, 28]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 480, "h": 48 },
+        "0/row/label": { "x": 14, "y": 15, "w": 176, "h": 18 },
+        "0/row/1": { "x": 14, "y": 15, "w": 176, "h": 18 },
+        "0/row/control": { "x": 206, "y": 10, "w": 260, "h": 28 },
+        "0/row/3/select": { "x": 206, "y": 10, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the chips of a wide row of 480 points",
+      "state": {
+        "shape": "wide",
+        "key": "p.tags",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "태그",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "chips",
+        "removable": true,
+        "command": "p.remove",
+        "chips": [
+          {
+            "key": "a",
+            "value": "a",
+            "label": "하나"
+          }
+        ]
+      },
+      "seat": {
+        "w": 480,
+        "h": null
+      },
+      "measure": {
+        "0/wide/1": [24, 18],
+        "0/wide/3/chips/0/0/0": [40, 16],
+        "0/wide/3/chips/0/0/1": [18, 18]
+      },
+      "rects": {
+        "0/wide": { "x": 0, "y": 0, "w": 480, "h": 70 },
+        "0/wide/label": { "x": 14, "y": 10, "w": 452, "h": 18 },
+        "0/wide/3/chips": { "x": 14, "y": 36, "w": 452, "h": 24 },
+        "0/wide/3/chips/0/0": { "x": 14, "y": 36, "w": 76, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a line of text of 480 points",
+      "state": {
+        "shape": "caption",
+        "key": "none",
+        "text": "이 플러그인에는 설정이 없다."
+      },
+      "seat": {
+        "w": 480,
+        "h": null
+      },
+      "measure": {
+        "0/caption/0": [150, 15]
+      },
+      "rects": {
+        "0/caption": { "x": 0, "y": 0, "w": 480, "h": 35 },
+        "0/caption/0": { "x": 14, "y": 10, "w": 452, "h": 15 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a select in a row of 479 points",
+      "state": {
+        "shape": "row",
+        "key": "mode",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "모드",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "select",
+        "now": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "text": "자동"
+          }
+        ]
+      },
+      "seat": {
+        "w": 479,
+        "h": null
+      },
+      "measure": {
+        "0/row/1": [230, 18],
+        "0/row/3/select": [120, 28]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 479, "h": 48 },
+        "0/row/label": { "x": 14, "y": 15, "w": 175.625, "h": 18 },
+        "0/row/1": { "x": 14, "y": 15, "w": 175.625, "h": 18 },
+        "0/row/control": { "x": 205.625, "y": 10, "w": 259.375, "h": 28 },
+        "0/row/3/select": { "x": 205.625, "y": 10, "w": 259.375, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the chips of a wide row of 479 points",
+      "state": {
+        "shape": "wide",
+        "key": "p.tags",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "태그",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "chips",
+        "removable": true,
+        "command": "p.remove",
+        "chips": [
+          {
+            "key": "a",
+            "value": "a",
+            "label": "하나"
+          }
+        ]
+      },
+      "seat": {
+        "w": 479,
+        "h": null
+      },
+      "measure": {
+        "0/wide/1": [24, 18],
+        "0/wide/3/chips/0/0/0": [40, 16],
+        "0/wide/3/chips/0/0/1": [18, 18]
+      },
+      "rects": {
+        "0/wide": { "x": 0, "y": 0, "w": 479, "h": 70 },
+        "0/wide/label": { "x": 14, "y": 10, "w": 451, "h": 18 },
+        "0/wide/3/chips": { "x": 14, "y": 36, "w": 451, "h": 24 },
+        "0/wide/3/chips/0/0": { "x": 14, "y": 36, "w": 76, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a line of text of 479 points",
+      "state": {
+        "shape": "caption",
+        "key": "none",
+        "text": "이 플러그인에는 설정이 없다."
+      },
+      "seat": {
+        "w": 479,
+        "h": null
+      },
+      "measure": {
+        "0/caption/0": [150, 15]
+      },
+      "rects": {
+        "0/caption": { "x": 0, "y": 0, "w": 479, "h": 35 },
+        "0/caption/0": { "x": 14, "y": 10, "w": 451, "h": 15 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a select in a row of 320 points",
+      "state": {
+        "shape": "row",
+        "key": "mode",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "모드",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "select",
+        "now": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "text": "자동"
+          }
+        ]
+      },
+      "seat": {
+        "w": 320,
+        "h": null
+      },
+      "measure": {
+        "0/row/1": [230, 18],
+        "0/row/3/select": [120, 28]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 320, "h": 48 },
+        "0/row/label": { "x": 14, "y": 15, "w": 116.0, "h": 18 },
+        "0/row/1": { "x": 14, "y": 15, "w": 116.0, "h": 18 },
+        "0/row/control": { "x": 146.0, "y": 10, "w": 160.0, "h": 28 },
+        "0/row/3/select": { "x": 146.0, "y": 10, "w": 160.0, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the chips of a wide row of 320 points",
+      "state": {
+        "shape": "wide",
+        "key": "p.tags",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "태그",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "chips",
+        "removable": true,
+        "command": "p.remove",
+        "chips": [
+          {
+            "key": "a",
+            "value": "a",
+            "label": "하나"
+          }
+        ]
+      },
+      "seat": {
+        "w": 320,
+        "h": null
+      },
+      "measure": {
+        "0/wide/1": [24, 18],
+        "0/wide/3/chips/0/0/0": [40, 16],
+        "0/wide/3/chips/0/0/1": [18, 18]
+      },
+      "rects": {
+        "0/wide": { "x": 0, "y": 0, "w": 320, "h": 70 },
+        "0/wide/label": { "x": 14, "y": 10, "w": 292, "h": 18 },
+        "0/wide/3/chips": { "x": 14, "y": 36, "w": 292, "h": 24 },
+        "0/wide/3/chips/0/0": { "x": 14, "y": 36, "w": 76, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a line of text of 320 points",
+      "state": {
+        "shape": "caption",
+        "key": "none",
+        "text": "이 플러그인에는 설정이 없다."
+      },
+      "seat": {
+        "w": 320,
+        "h": null
+      },
+      "measure": {
+        "0/caption/0": [150, 15]
+      },
+      "rects": {
+        "0/caption": { "x": 0, "y": 0, "w": 320, "h": 35 },
+        "0/caption/0": { "x": 14, "y": 10, "w": 292, "h": 15 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a select in a row of 319 points",
+      "state": {
+        "shape": "row",
+        "key": "mode",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "모드",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "select",
+        "now": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "text": "자동"
+          }
+        ]
+      },
+      "seat": {
+        "w": 319,
+        "h": null
+      },
+      "measure": {
+        "0/row/1": [230, 18],
+        "0/row/3/select": [120, 28]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 319, "h": 70 },
+        "0/row/label": { "x": 14, "y": 10, "w": 291, "h": 18 },
+        "0/row/1": { "x": 14, "y": 10, "w": 291, "h": 18 },
+        "0/row/control": { "x": 14, "y": 32, "w": 260, "h": 28 },
+        "0/row/3/select": { "x": 14, "y": 32, "w": 260, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the chips of a wide row of 319 points",
+      "state": {
+        "shape": "wide",
+        "key": "p.tags",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "태그",
+        "description": null,
+        "crumb": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "chips",
+        "removable": true,
+        "command": "p.remove",
+        "chips": [
+          {
+            "key": "a",
+            "value": "a",
+            "label": "하나"
+          }
+        ]
+      },
+      "seat": {
+        "w": 319,
+        "h": null
+      },
+      "measure": {
+        "0/wide/1": [24, 18],
+        "0/wide/3/chips/0/0/0": [40, 16],
+        "0/wide/3/chips/0/0/1": [18, 18]
+      },
+      "rects": {
+        "0/wide": { "x": 0, "y": 0, "w": 319, "h": 70 },
+        "0/wide/label": { "x": 14, "y": 10, "w": 291, "h": 18 },
+        "0/wide/3/chips": { "x": 14, "y": 36, "w": 291, "h": 24 },
+        "0/wide/3/chips/0/0": { "x": 14, "y": 36, "w": 76, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a line of text of 319 points",
+      "state": {
+        "shape": "caption",
+        "key": "none",
+        "text": "이 플러그인에는 설정이 없다."
+      },
+      "seat": {
+        "w": 319,
+        "h": null
+      },
+      "measure": {
+        "0/caption/0": [150, 15]
+      },
+      "rects": {
+        "0/caption": { "x": 0, "y": 0, "w": 319, "h": 35 },
+        "0/caption/0": { "x": 14, "y": 10, "w": 291, "h": 15 }
+      },
+      "items": {}
     }
   ]
 }

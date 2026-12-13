@@ -209,18 +209,35 @@ The replay stops at `slot`. Further needs: the parts `badge` and `body` of `sett
 
 ## The regions in Chrome
 
-`node packages/layout/css/region-styles.mjs settings` lays the 41 cases of the seven regions out in Chrome with the layout of
-`packages/layout/css/regions/settings.mjs`: all 473 stated rects are those of Chrome. The comparison found these faults:
+`node packages/layout/css/region-styles.mjs settings` lays the 71 cases of the seven regions out in Chrome with the layout of
+`packages/layout/css/regions/settings.mjs`: all 587 stated rects are those of Chrome. The comparison found these faults:
 
 | Place | Fault | Decision |
 | --- | --- | --- |
 | settingsPluginRow, settingsPluginPreviewRow under `bp-row-narrow` | the lead kept `flex: 1 1 0` in a column and had no height, so the actions stood over it | the lead has the height of its content |
 | settingsAccountKind, settingsAccountKindBox | the column of 110 points gave way to the fields beside it (94.8 in the case) | the column keeps its width |
 | the end mark of settingsMenuItem | the tree named the slot `end`, which the resolver refuses | no `slot`, since it is the only place |
-| the share `set-row-label-max` | the case stated 179.1 | 179.09375: a share is laid out in steps of 1/64 |
+| the tool row of Installed | the empty filler took a line of its own when the filters filled theirs, 8 points of nothing | the filler stands only with the button that it moves to the end |
 
 `settingsThemeGrid` is a grid, `repeat(auto-fill, minmax(theme-swatch-min-w, 1fr))`. The form of a case has no grid, so its two cases are
 compared with Chrome and are not in `cases/regions-settings.json`.
 
 No hand-written rule of CSS is left for the settings regions: `settings.css` holds generated blocks alone. What goes away with the trees is
 the generated CSS and the code that composes the components on each host.
+
+### Rows that fold without breakpoints
+
+A row folds by `flex-wrap` and the `flex-basis` of its parts. The bases put the fold at the widths of the design: 176 + 16 + 260 + 28 = 480
+for a plugin row, and 116 + 16 + 160 + 28 = 320 for a setting row, whose label and control grow 3 to 5 until the control has its 260 points,
+at 480. The cases hold 700, 481, 480, 479, 320 and 319 points. `set-row-label-min` (116), `set-row-control-min` (160) and
+`set-plugin-lead-min` (176) are lengths of the cases and no chrome metrics yet. The hosts still draw the breakpoints of the look.
+
+A plugin row and its preview are as the design at every width, and every row is so from 480 points. Below 480 these stay apart from
+[the spec text](../docs/spec/settings.md), since a wrapping row changes neither its padding nor the place of its controls:
+
+| Row | Design | With the fold |
+| --- | --- | --- |
+| a select, 424 points, a label of 230 | row 36 high, label x 12 w 180, control x 204 w 208 | row 48 high, label x 14 w 155, control x 185 w 225 |
+| a refused address, 300 points | row 86 high, control x 12 y 30 w 276 | row 90 high, control x 14 y 32 w 260 |
+| the switch of a plugin page, 422 points | at the start of the control column, x 204.09 | at its end, x 375 |
+| a line of text and a wide row, 479 points | padding 4 and 12 | padding 10 and 14 |

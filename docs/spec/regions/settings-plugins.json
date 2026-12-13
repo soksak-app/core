@@ -57,7 +57,12 @@
               }
             },
             {
-              "kind": "settingsToolFill"
+              "kind": "settingsToolFill",
+              "when": {
+                "not": {
+                  "empty": "/updates"
+                }
+              }
             },
             {
               "kind": "controlsButton",
