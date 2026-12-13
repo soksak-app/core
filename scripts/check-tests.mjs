@@ -775,6 +775,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2199",
+    implementation: [
+      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "static void overrideMethod(id object, SEL selector, Override override) {" },
+      { file: "packages/host/gpuikit/src/platform/darwin/dealloc_record.rs", symbol: "pub fn record_dealloc_failures(" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/platform/darwin/top_layer_window_test.rs", id: "the_window_of_the_layer_keeps_its_class_and_states_its_content_view" },
+      { file: "packages/host/gpuikit/tests/platform/darwin/service_test.rs", id: "an_exception_in_the_dealloc_of_a_window_is_recorded" },
+    ],
+    expected: "The adoption of the macOS top layer changes the class of no window and notifies the content view, and an exception in the dealloc of a GPUI window is recorded without an abort.",
+    levels: ["unit"],
+  },
+  {
     id: "F2178",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function rustSpecArg(component, name, type) {" },
