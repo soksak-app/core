@@ -1,6 +1,6 @@
 // The element of a native modal stands where the modal document draws the copy of it that the person sees (docs/spec/exposure.md):
 // the copy scrolls and redraws apart from the main document, so the main document's own rectangle names a place the person does not
-// see. The root of the modal keeps the rectangle of the main document, because the copy holds its children and no element of its name.
+// see. The root of the modal answers the rectangle of the root of the copy, because the main document hides the box of a menu.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
@@ -26,16 +26,17 @@ test("an element of a modal that hides its box, like a menu, answers the same wa
   at("menu").hidden = true;
   overlay.show(at("menu"), { x: 715, y: 142, w: 160, h: 60 }, () => {});
   await orderedCallsAnswered();
-  assert.equal(overlayElementRect(at("menu")), null, "the modal root keeps the rectangle of the main document");
+  assert.throws(() => overlayElementRect(at("menu")), /modal menu has not reported its elements/);
   assert.throws(() => overlayElementRect(at("one")), /modal menu has not reported its elements/);
-  wire.deliverNotice({ event: "overlay-pick", payload: { id: "menu", key: "document", value: "{\"elements\":[{\"name\":\"core.picker.item\",\"x\":0,\"y\":2,\"width\":160,\"height\":27},{\"name\":\"core.picker.item\",\"x\":0,\"y\":29,\"width\":160,\"height\":27},{\"name\":\"core.picker.item-name\",\"x\":30,\"y\":7,\"width\":87,\"height\":17}]}" } });
+  wire.deliverNotice({ event: "overlay-pick", payload: { id: "menu", key: "document", value: "{\"rect\":{\"x\":0,\"y\":0,\"width\":160,\"height\":60},\"elements\":[{\"name\":\"core.picker.item\",\"x\":0,\"y\":2,\"width\":160,\"height\":27},{\"name\":\"core.picker.item\",\"x\":0,\"y\":29,\"width\":160,\"height\":27},{\"name\":\"core.picker.item-name\",\"x\":30,\"y\":7,\"width\":87,\"height\":17}]}" } });
+  assert.deepEqual(overlayElementRect(at("menu")), { x: 0, y: 0, width: 160, height: 60, document: { x: 715, y: 142 } });
   assert.deepEqual(overlayElementRect(at("two")), { x: 0, y: 29, width: 160, height: 27, document: { x: 715, y: 142 } });
   assert.deepEqual(overlayElementRect(at("name")), { x: 30, y: 7, width: 87, height: 17, document: { x: 715, y: 142 } });
   overlay.place(at("menu"), { x: 700, y: 150, w: 160, h: 60 });
   await orderedCallsAnswered();
   assert.deepEqual(overlayElementRect(at("one")).document, { x: 700, y: 150 });
   assert.equal(overlayElementRect(at("out")), null);
-  wire.deliverNotice({ event: "overlay-pick", payload: { id: "menu", key: "document", value: "{\"elements\":[{\"name\":\"core.picker.item-name\",\"x\":30,\"y\":7,\"width\":87,\"height\":17}]}" } });
+  wire.deliverNotice({ event: "overlay-pick", payload: { id: "menu", key: "document", value: "{\"rect\":{\"x\":0,\"y\":0,\"width\":160,\"height\":60},\"elements\":[{\"name\":\"core.picker.item-name\",\"x\":30,\"y\":7,\"width\":87,\"height\":17}]}" } });
   assert.throws(() => overlayElementRect(at("one")), /modal menu has reported no element core.picker.item at index 0/);
   overlay.hide();
   assert.equal(overlayElementRect(at("one")), null);

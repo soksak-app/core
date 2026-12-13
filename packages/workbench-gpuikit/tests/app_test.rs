@@ -19,7 +19,10 @@ fn window() -> Window {
         "main",
         Arc::new(WindowData::default()),
     );
-    app.window_of(Arc::new(FixtureFrontend::named("main")))
+    app.window_of(Arc::new(FixtureFrontend::at_address(
+        "main",
+        "index.html?project=gone",
+    )))
 }
 
 /// environment returns an environment declaration whose new space holds the card main with one tab of notes.
@@ -75,6 +78,11 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
         assert_eq!(emit(cx, name, Value::Null), Ok(()), "{name}");
     }
     assert_eq!(emit(cx, "notification-shown", Value::Null), Ok(()));
+    // The window reads the plugin state again at each change of the plugin folders, whose count the settings menu shows.
+    assert_eq!(
+        emit(cx, "plugins-folders-changed", json!({"folders": 1})),
+        Ok(())
+    );
     // The window reads the workspace snapshot again at each change of the store.
     assert_eq!(emit(cx, "workspace-changed", Value::Null), Ok(()));
     // The window reads what changes without an event again when it becomes the key window.
@@ -101,7 +109,11 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
         emit(cx, "unheard", Value::Null),
         Err("the gpuikit workbench reads no event unheard".to_string())
     );
-    workbench.close(&host);
+    // The project of the address is not in the registry, so the window shows the project home once its start ended, and the next
+    // start of its workbench begins there.
+    cx.run_until_parked();
+    cx.update(|_, cx| workbench.close(&host, cx));
+    assert_eq!(host.address().as_deref(), Some("index.html"));
     assert_eq!(
         emit(cx, "appearance", json!({"mode": "dark"})),
         Err("the event appearance arrived for window main, which has no workbench".to_string())

@@ -12,7 +12,7 @@ mygo host는 modal web view를 만들지 않는다: 그 workbench의 modal은 na
 | --- | --- | --- | --- |
 | `dialog` | 메인 콘텐츠 뷰포트 | 불투명도 50%의 검정색; 각 배경 웹 문서와 image region에 3px 블러 | debug view는 × 버튼으로 닫기 |
 | dialog surface | sidebar를 포함한 창의 content | dialog의 page가 그리는 불투명도 50%의 검정색; workbench의 그림과 다른 각 문서와 image region에 3px 블러 | page가 닫는다([dialog](plugins.ko.md#dialogs)) |
-| `menu` | 선택 메뉴 사각형 | 배경색 및 블러 없음 | 선택, 외부 클릭, Escape |
+| `menu` | 선택 메뉴 사각형을 그림자 크기만큼 각 변으로 넓힌 영역, 창 안으로 제한한다; pointer는 선택 메뉴 위에서만 받는다 | 배경색 및 블러 없음 | 선택, 외부 클릭, Escape |
 
 메인 문서가 카드 사각형을 측정한다. 카드 이동은 전체 뷰포트 대화상자 웹뷰를 이동하지 않고 DOM 위치를 갱신한다. 대화상자 웹뷰는 메인 창과 함께 크기를 변경하고, 배경 입력을 차단하며, 새로 생성된 표면 위에 표시된다. 이 웹뷰는 dialog surface가 열려 있지 않을 때만 열린다. [dialog surface](plugins.ko.md#dialogs)는 modal web view가 아니라 plugin의 view surface이며, 그 순서는 [surface host container](native-surfaces.ko.md#surface-host-container)의 규칙이다.
 

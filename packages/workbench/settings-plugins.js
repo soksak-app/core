@@ -2,6 +2,7 @@
 // plugins comes from the plugin operations of installed-plugins.js, and every action runs a declared plugin command.
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
+import { compareNames } from "./name-order.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { badge, button as componentButton, caption, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
@@ -112,13 +113,16 @@ function categoriesOf(id) {
   return Object.entries(pluginCategories()).filter(([, plugins]) => plugins.some((plugin) => plugin.id === id)).map(([name]) => name);
 }
 
-/** The meta line of a plugin: its plugin categories, its key and its version (docs/spec/settings.md#plugins). A category is listed when the window loads the plugin in it. */
+/** The meta line of a plugin: its first plugin category, that of the loaded plugin or else of its registry entry, its key and its version
+ * (docs/spec/settings.md#installed). */
 function metaOf(row) {
   const version = row.installed ? `v${row.installed.version}` : row.latest ? `v${row.latest}` : "";
   // The maker follows the version when it is not soksak (docs/spec/settings.md#installed).
   const maker = row.maker && row.maker !== "soksak" ? row.maker : "";
   // default: a plugin without a registry entry has no package, so its key is shown (docs/spec/settings.md#plugins).
-  return [categoriesOf(row.id).map(categoryLabel).join(", "), row.package ?? row.id, version, maker].filter(Boolean).join(" · ");
+  // default: a plugin that is not loaded and not registered has no category.
+  const category = categoriesOf(row.id)[0] ?? row.categories?.[0];
+  return [category === undefined ? "" : categoryLabel(category), row.package ?? row.id, version, maker].filter(Boolean).join(" · ");
 }
 
 /** Whether a row matches the query: its name, id, description or one of its categories contains it, without regard to case (docs/spec/settings.md#plugins). */
@@ -225,9 +229,9 @@ function pluginOperation(id) {
   return null;
 }
 
-/** The sort of the rows: a problem first, then an update, then the rest, each group by name with localeCompare. */
+/** The sort of the rows: a problem first, then an update, then the rest, each group in the name order. */
 const rank = (row) => (problemOf(row) ? 0 : hasUpdate(row) ? 1 : 2);
-const byRank = (a, b) => (rank(a) !== rank(b) ? rank(a) - rank(b) : a.name.localeCompare(b.name));
+const byRank = (a, b) => (rank(a) !== rank(b) ? rank(a) - rank(b) : compareNames(a.name, b.name));
 
 /** The filter of Installed that a row passes (docs/spec/settings.md#plugins). */
 const FILTERS = {
@@ -369,9 +373,9 @@ function updateDay(text) {
   return new Date(year, month - 1, day).getTime();
 }
 
-/** The comparison of the rows of Browse: updated puts the newest update date first, a row without a date last; name orders by localeCompare. A tie is ordered by name. */
+/** The comparison of the rows of Browse: updated puts the newest update date first, a row without a date last; name takes the name order. A tie is ordered by name. */
 function browseOrder(sort) {
-  const byName = (a, b) => a.name.localeCompare(b.name);
+  const byName = (a, b) => compareNames(a.name, b.name);
   if (sort === "installs") {
     return (a, b) => {
       // A row without a count of installs is listed last (docs/spec/settings.md#browse).
@@ -707,18 +711,12 @@ export function accountsGroup(plugins) {
   return plugins.map((plugin) => section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [accountsRegion(plugin)] }));
 }
 
-/** The items of the group Plugins with settings: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */
+/** The items of the group of the plugins in the menu: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */
 export function pluginMenuItems() {
-  return menuItemsOf(statusRows()).filter(menuPlugin);
+  return menuItemsOf(statusRows());
 }
 
-/** A plugin of the group of plugins with settings: loaded and enabled, and it declares a setting or an account (docs/spec/settings.md#menu). */
-function menuPlugin(row) {
-  if (!row.installed.enabled || !pluginUnits().some((unit) => unit.id === row.id)) return false;
-  return Object.values(settingDefinitions()).some((def) => def.plugin === row.id) || Boolean(pluginAccounts(row.id)?.accounts);
-}
-
-/** The installed rows of the state, by id; a plugin that is not installed has no item. */
+/** The rows of the plugins that are installed or loaded, by id; a catalog plugin that is neither has no item. */
 export function menuItemsOf(rows) {
-  return rows.filter((row) => row.installed !== null).toSorted((a, b) => a.id.localeCompare(b.id));
+  return rows.filter((row) => row.state !== "available").toSorted((a, b) => a.id.localeCompare(b.id));
 }

@@ -97,3 +97,13 @@ test("Enter in the key field of a new account of a provider adds the account wit
   key.dispatchEvent(new h.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   assert.deepEqual(h.ran, [{ command: "core.accounts.add", params: { plugin: "agents", id: "next", kind: "mesh", key: "typed" } }]);
 });
+
+test("the button that adds a model row has the text and the one icon of its case", () => {
+  const { button } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/account-model-add.json", import.meta.url), "utf8"));
+  const attached = new Map();
+  const root = harness({ attach: (el, command) => attached.set(el, command) }).region(cases[0].state);
+  const add = at(root, button.element, "mesh");
+  assert.equal(add.textContent, button.text);
+  assert.equal(attached.get(add), button.command);
+  assert.equal(add.querySelectorAll("svg").length, 1);
+});

@@ -1,9 +1,11 @@
 package workbench
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
@@ -137,6 +139,7 @@ func TestSpecLayoutCases(t *testing.T) {
 			// frame so the last placement is laid out.
 			tester.Frame()
 			placed, drawn := placement.answer.Rects, placement.drawn
+			specLayoutStatus(t, s)
 			for path, box := range drawn {
 				want, ok := placed[path]
 				if !ok {
@@ -239,5 +242,32 @@ func specLayoutWrite(t *testing.T, name string, rects map[string]LayoutEngineRec
 	file := strings.NewReplacer(" ", "-", ":", "", "/", "-").Replace(name)
 	if err := os.WriteFile(folder+"/mygo-"+file+".txt", []byte(out), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// specLayoutStatus checks that core.ui.layout gives the placement of tab-1, and that the engine answers its input the same again.
+func specLayoutStatus(t *testing.T, s *Shell) {
+	t.Helper()
+	data, err := json.Marshal(s.specLayoutState())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state struct {
+		Surfaces []struct {
+			Surface string                `json:"surface"`
+			Input   json.RawMessage       `json:"input"`
+			Answer  LayoutAnswer          `json:"answer"`
+			Drawn   map[string][4]float32 `json:"drawn"`
+		} `json:"surfaces"`
+	}
+	if err := json.Unmarshal(data, &state); err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Surfaces) != 1 || state.Surfaces[0].Surface != "tab-1" || len(state.Surfaces[0].Drawn) == 0 {
+		t.Fatalf("core.ui.layout is %s", data)
+	}
+	again, err := s.spec.layout.Solve(context.Background(), state.Surfaces[0].Input)
+	if err != nil || again.Error != "" || !reflect.DeepEqual(again.Rects, state.Surfaces[0].Answer.Rects) {
+		t.Errorf("the engine answers the recorded input with %v %s %v, the status gives %v", err, again.Error, again.Rects, state.Surfaces[0].Answer.Rects)
 	}
 }

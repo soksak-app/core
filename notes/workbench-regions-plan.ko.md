@@ -114,7 +114,7 @@ A2UI 0ceb6de783, `@a2ui/web_core` 0.18.0(Apache-2.0)을 node 26에서 실행했�
 | B. 우리 문법과 우리 Rust resolver, 맞는 규칙만 받아들임 | 담는다 | `slot`과 `Region` | 밖에서 오는 위험이 없다 |
 | C. A2UI의 TypeScript resolver 그대로 | 못 담는다. 행의 key와 입력한 글자를 잃는다 | mygo와 gpuikit에 JavaScript engine이 필요하다 | 1,000행에서 기준을 넘는다 |
 
-권고는 B다. C는 실행 결과 두 가지로 탈락한다. A는 다른 A2UI renderer가 읽지 않는 member로만 우리 tree를 담는다. 그래서 우리 tree가 다른 곳에서
+결정은 B다. C는 실행 결과 두 가지로 탈락한다. A는 다른 A2UI renderer가 읽지 않는 member로만 우리 tree를 담는다. 그래서 우리 tree가 다른 곳에서
 그려지지 않고, 형식을 바꿔도 교환의 이득이 없다. trial이 한 방향의 변환은 기계적이므로, agent가 보낸 A2UI를 받는 surface가 필요하면 경계에
 변환기를 더하면 되고 resolver는 바뀌지 않는다.
 
@@ -122,13 +122,6 @@ A2UI 0ceb6de783, `@a2ui/web_core` 0.18.0(Apache-2.0)을 node 26에서 실행했�
 
 ## 8. slot과 tree 안의 tree의 문법
 
-- `slot`은 자식의 member이고 holder의 slot 이름을 준다. `Each`와 `Switch`는 자신의 `slot`을 그리는 node에 넘기고, 자신의 `slot`이 있는 node는 그것을
-  유지한다. holder의 kind에 없는 이름은 mount에서 거부한다. `slot`이 없는 자식은 본문의 자식이다.
-- `{"kind": "Region", "name", "state"}`는 그 자리에 tree `name`을 그린다. `state`는 값 하나 또는 값의 object이고, 그 tree 안의 `/`는 이것을
-  읽는다. 자리의 행 key는 유지한다. node 자신은 element를 그리지 않고 `when`과 `slot`을 가진다.
-- 공유 부분도 같은 kind다. `docs/spec/regions/parts/<name>.json`의 tree에 값의 object를 `state`로 준다. 두 번째 규칙은 없다.
-- tree가 없는 이름은 mount에서 거부한다. 설정의 하위 행처럼 tree가 자신을 가질 수 있다. 자기 안에서 같은 이름이 같은 state를 가지면 그릴 때
-  거부한다.
-- event slot의 `command`는 값이다.
-
-renderer는 아직 이 member를 읽지 않는다. 하나의 resolver가 case를 먼저 red로 두고 처음으로 읽는다.
+`slot`, `Region`, `Seat`과 `Each`의 필수 `key`의 문법은 `docs/spec/plugin-ui.ko.md`가 정하고, 하나의 resolver crate가 처음으로 읽는다(branch
+feat/resolve-crate-F2190). `Region`의 `name`과 `state`는 `props`에 둔다. 공유 부분은 `state`가 값의 object인 `Region`이라 별도의 규칙이 필요
+없다. 지금의 세 renderer는 이 member를 읽지 않는다.

@@ -345,25 +345,35 @@ fn the_entries_are_marked_read_and_cleared_by_group() {
         ),
         Err((
             INVALID_PARAMS,
-            "group must be progress, today, yesterday or a day as YYYY-MM-DD, not \"last week\""
-                .into()
+            "group last week is not today, yesterday or a day".into()
         ))
     );
-    run(
-        &mut model,
-        "core.notices.clear",
-        json!({"group": "progress"}),
-    )
-    .expect("the clear");
-    assert_eq!(entries(&model).len(), 2);
+    // A progress entry ends with its work, so no clear removes it.
+    assert_eq!(
+        run(
+            &mut model,
+            "core.notices.clear",
+            json!({"group": "progress"})
+        ),
+        Err((
+            INVALID_PARAMS,
+            "group progress is not today, yesterday or a day".into()
+        ))
+    );
     run(&mut model, "core.notices.clear", json!({"group": "today"})).expect("the clear");
-    assert_eq!(entries(&model), Vec::<Value>::new());
+    let left = |model: &Model| -> Vec<Value> {
+        entries(model)
+            .iter()
+            .map(|entry| entry["id"].clone())
+            .collect()
+    };
+    assert_eq!(left(&model), [json!(running)]);
     add(
         &mut model,
         json!({"plugin": "acme", "kind": "info", "title": "Third"}),
     );
     run(&mut model, "core.notices.clear-all", json!({})).expect("the clear of all");
-    assert_eq!(entries(&model), Vec::<Value>::new());
+    assert_eq!(left(&model), [json!(running)]);
 }
 
 #[test]

@@ -165,6 +165,14 @@ pub trait Frontend: Send + Sync {
     fn top_layer(&self) -> Option<Option<crate::top_layer::Status>> {
         None
     }
+    /// The own address: a frontend whose workbench runs without a main page states here the address that the host library gave the
+    /// window or that its workbench set since, relative to the page files, which the next start of the workbench reads. `None`, the
+    /// default, states that the main page of the window holds its address (docs/spec/projects.md#project-opening).
+    fn address(&self) -> Option<String> {
+        None
+    }
+    /// Keeps address as the own address of the window. A window whose main page holds its address keeps none.
+    fn set_address(&self, _address: &str) {}
     /// Adds a child web view at position with size and returns its label.
     fn add_child(
         &self,
@@ -756,6 +764,16 @@ impl Window {
     /// The workbench call channel (see [`Frontend::call_workbench`]).
     pub fn call_workbench(&self, script: impl AsRef<str>) -> Result<()> {
         self.frontend.call_workbench(script.as_ref())
+    }
+
+    /// The own address (see [`Frontend::address`]).
+    pub fn address(&self) -> Option<String> {
+        self.frontend.address()
+    }
+
+    /// Keeps the own address (see [`Frontend::set_address`]).
+    pub fn set_address(&self, address: &str) {
+        self.frontend.set_address(address)
     }
 
     /// The frame count (see [`Frontend::frames`]).

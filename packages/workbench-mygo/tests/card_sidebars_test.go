@@ -466,6 +466,7 @@ func TestACallOfASectionThatTheSpaceLeftIsDropped(t *testing.T) {
 	}
 }
 
+// contract: sidebars.section.live-view-is-mounted
 func TestASectionIsMountedOnceItsViewAnswers(t *testing.T) {
 	f, stored := surfaceShellOf(t, sidebarsInstalled)
 	loading := f.sectionOf("left", "fieldprobe.tree")
@@ -477,6 +478,28 @@ func TestASectionIsMountedOnceItsViewAnswers(t *testing.T) {
 	if !ready.Mounted || ready.Phase == nil || *ready.Phase != "ready" || ready.Error != nil {
 		t.Fatalf("a section whose view answered is %+v", ready)
 	}
+}
+
+// core.grid lists a fixed window sidebar with the cards of the plane, without a tab or a status text
+// (docs/spec/external-sidebars.md#fixed-placement-and-persistence).
+// contract: grid.window-sidebar.is-a-card-without-a-status
+func TestTheGridListsAWindowSidebarWithoutAStatus(t *testing.T) {
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	grid, err := f.shell.Registry().Read("core.grid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range asJSON(t, grid).(map[string]any)["cards"].([]any) {
+		card := entry.(map[string]any)
+		if card["id"] != "left" {
+			continue
+		}
+		if card["status"] != nil || card["active"] != nil || len(card["tabs"].([]any)) != 0 {
+			t.Fatalf("core.grid reports the left sidebar as %v", card)
+		}
+		return
+	}
+	t.Fatal("core.grid holds no left sidebar")
 }
 
 func TestASectionShowsThatItsViewStopped(t *testing.T) {

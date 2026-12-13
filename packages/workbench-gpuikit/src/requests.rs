@@ -13,7 +13,9 @@ use crate::{program_state::page_text, registry::Refusal};
 pub const ORDER: &str = "exposure";
 
 /// Request is the value of the event `exposure-request`. surface names the view of the window that the window forwarded the request
-/// to through `exposureForward`, and is None for a request to the window ([relay](../../../docs/spec/exposure.md#relay)).
+/// to through `exposureForward`, and is None for a request to the window ([relay](../../../docs/spec/exposure.md#relay)). served names
+/// the spec surface of a status that the service surface answers, and is None for every other request
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
@@ -22,6 +24,8 @@ pub struct Request {
     pub params: Value,
     #[serde(default)]
     pub surface: Option<String>,
+    #[serde(default)]
+    pub served: Option<String>,
 }
 
 /// read reads value, the value of the event `exposure-request`, and refuses a value of another form with what it found.

@@ -538,7 +538,15 @@ pub struct MenuItem {
     selected: bool,
     count: Option<SharedString>,
     dot: bool,
-    badge: Option<SharedString>,
+    badge: Option<MenuBadge>,
+}
+
+/// MenuBadge is the badge at the end of a menu item: its text, its tone and the text of its tooltip, empty without one.
+#[derive(Clone)]
+struct MenuBadge {
+    text: SharedString,
+    tone: controls::Tone,
+    tip: SharedString,
 }
 
 impl MenuItem {
@@ -583,9 +591,40 @@ impl MenuItem {
     }
 
     /// badge ends the item with the neutral badge text, the element core.settings-tab.badge.
-    pub fn badge(mut self, text: impl Into<SharedString>) -> Self {
-        self.badge = Some(text.into());
+    pub fn badge(self, text: impl Into<SharedString>) -> Self {
+        self.toned_badge(text, controls::Tone::Neutral, "")
+    }
+
+    /// toned_badge ends the item with the badge text in the tone tone, which shows tip in a tooltip, the element
+    /// core.settings-tab.badge.
+    pub fn toned_badge(
+        mut self,
+        text: impl Into<SharedString>,
+        tone: controls::Tone,
+        tip: impl Into<SharedString>,
+    ) -> Self {
+        self.badge = Some(MenuBadge {
+            text: text.into(),
+            tone,
+            tip: tip.into(),
+        });
         self
+    }
+
+    /// trailing returns the text at the end of the item, the badge text, the count or the label of the dot, or None for an item that
+    /// ends with its label.
+    pub fn trailing(&self) -> Option<&str> {
+        self.badge
+            .as_ref()
+            .map(|badge| &badge.text)
+            .or(self.count.as_ref())
+            .map(SharedString::as_ref)
+            .or(self.dot.then_some(MENU_DOT_LABEL))
+    }
+
+    /// id returns the identity of the button of the item among the items.
+    pub fn id(&self) -> &str {
+        &self.id
     }
 
     /// controls returns the controls that the item shows in document order: its button, then the dot of an enabled plugin or the
@@ -597,7 +636,7 @@ impl MenuItem {
             controls.push(Control::new(MENU_DOT, MENU_DOT_LABEL));
         }
         if let Some(badge) = &self.badge {
-            controls.push(Control::new(MENU_BADGE, badge.clone()));
+            controls.push(Control::new(MENU_BADGE, badge.text.clone()));
         }
         controls
     }
@@ -638,7 +677,9 @@ fn menu_item(
     }
     if let Some(badge) = item.badge {
         drawn = drawn.end(
-            controls::Badge::new(badge, controls::Tone::Neutral, look).named(binder, MENU_BADGE),
+            controls::Badge::new(badge.text, badge.tone, look)
+                .tip(badge.tip)
+                .named(binder, MENU_BADGE),
         );
     }
     if let Some(count) = item.count {

@@ -786,7 +786,7 @@ func (s *Shell) settingsHeadFolder(c *ui.Context, name, text string) {
 // settingsMenuCount draws the plain count at the end of a menu item when no badge tone applies, the description text of the design
 // (.c-desc), showing text in the color muted. It is no element.
 func (s *Shell) settingsMenuCount(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end settingsMenuCount
@@ -938,7 +938,7 @@ func (s *Shell) settingsPluginPage(c *ui.Context, parts func()) {
 // settingsFootSaved draws the text of the line of saving, at set-text-help in the muted color on one line, showing text in the color muted.
 // It is no element.
 func (s *Shell) settingsFootSaved(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end settingsFootSaved
@@ -1661,7 +1661,7 @@ func (s *Shell) settingsPreviewBody(c *ui.Context, lines func()) {
 // settingsPreviewName draws the name in the head of a sample card of the look preview, on one line in the mono font of the font setting at
 // card-tab-at-base in fg2, showing text in the color fg2. It is no element.
 func (s *Shell) settingsPreviewName(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.fontToken("set-preview-font")).FontSize(s.textAt(s.metrics.cardTabAtBase)).FixedLineHeight(lineBox(s.textAt(s.metrics.cardTabAtBase), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textAt(s.metrics.cardTabAtBase) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.fontToken("set-preview-font")).FontSize(s.textAt(s.metrics.cardTabAtBase)).FixedLineHeight(lineBox(s.textAt(s.metrics.cardTabAtBase), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textAt(s.metrics.cardTabAtBase) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end settingsPreviewName
@@ -2063,7 +2063,7 @@ func (s *Shell) settingsSideSelect(c *ui.Context, field func()) {
 // settingsSideNote draws the note of a side row, such as the note that a side shows only while its plugin has the focus, in the caption
 // size in muted, showing text in the color muted. It is no element.
 func (s *Shell) settingsSideNote(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-caption") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-caption") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end settingsSideNote

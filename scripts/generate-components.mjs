@@ -19,6 +19,7 @@
 //   node scripts/generate-components.mjs     writes every block
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { spawnWithInput } from "./child-input.mjs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11918,7 +11919,9 @@ function pageTextRules(component) {
   if (boxed(component) || height !== undefined) declarations.push("box-sizing:border-box");
   // A button of children lays its row at the start, so a box of a modifier centers the row, as a button of the page centers its text.
   if (children !== undefined && boxed(component)) declarations.push("justify-content:center");
-  const color = pageColor(component, component.look.color);
+  // A color parameter without a default is the color of the holder, which a text inherits and a button does not by itself: the
+  // style of the browser gives a button the button text color of the system.
+  const color = pageColor(component, component.look.color) ?? (component.parts.kind === "button" && component.look.color !== undefined ? "inherit" : null);
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
   const rules = [`${selector}{${declarations.join(";")}}`];
@@ -12112,7 +12115,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.grow === 1) chain += ".Grow(1)";
   // A fixed text part of no box keeps its own size in its holder, and one of align center centers its lines across its width (F1987-70.13).
   const plainText = component.parts.kind === "text" && childrenOf(component) === undefined && !isBox(look);
-  if (plainText && look.fixed === true) chain += ".Shrink(0)";
+  // A text of one line keeps its own width too, as flex:none of the page and flex_none of gpuikit (F2189-1).
+  if (plainText && (look.fixed === true || look.wrap === "none")) chain += ".Shrink(0)";
   if (plainText && look.textAlign === "center") chain += ".TextAlign(ui.Center)";
   if (look.wrap === "none" || look.wrap === "lines") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
@@ -18229,7 +18233,7 @@ function rustFormatted(text) {
     if (rustfmtRun === null) throw new Error(`no rustfmt of the toolchain ${channel}: install it with rustup component add rustfmt`);
   }
   const [command, prefix] = rustfmtRun;
-  const done = spawnSync(command, [...prefix, "--edition", "2024", "--emit", "stdout"], { cwd: ROOT, input: `${text}\n`, encoding: "utf8" });
+  const done = spawnWithInput(command, [...prefix, "--edition", "2024", "--emit", "stdout"], { cwd: ROOT, input: `${text}\n`, encoding: "utf8" });
   return done.status === 0 ? done.stdout.replace(/\n$/, "") : text;
 }
 

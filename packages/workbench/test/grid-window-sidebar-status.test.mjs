@@ -9,6 +9,7 @@ import { pageMarkup } from "./support/page-markup.mjs";
 
 const pluginId = "fixture-grid-window-status";
 
+// contract: grid.window-sidebar.is-a-card-without-a-status
 test("core.grid reports no status of a window sidebar", { timeout: 5000 }, async () => {
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
@@ -56,6 +57,7 @@ test("core.grid reports no status of a window sidebar", { timeout: 5000 }, async
     const left = grid.cards.find((card) => card.id === "left");
     assert.ok(left, `core.grid holds no left window sidebar: ${JSON.stringify(grid.cards.map((card) => card.id))}`);
     assert.equal(left.status, null, "a window sidebar reports the text of a status line that it does not have");
+    assert.deepEqual([left.tabs, left.active], [[], null], "a window sidebar holds a tab");
     assert.equal(grid.cards.find((card) => card.id === "main").status, "", "a content card without a footer text reports no empty text");
   } finally {
     delete globalThis.devicePixelRatio;

@@ -344,6 +344,7 @@ test("a commit after an unload neither declares the tab nor releases it as a clo
   assert.deepEqual(placed.unload, ["a"]);
 });
 
+// contract: memory-saver.undeclared-hidden-tab-mounts-at-startup
 test("a restart with the setting on starts hidden declaring tabs unloaded with their cached label", () => {
   const declaration = ({ plugin }) => (plugin === "undeclared" ? "undeclared" : "unload");
   const on = harness({ declaration });
