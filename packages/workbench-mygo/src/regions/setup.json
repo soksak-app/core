@@ -138,7 +138,6 @@
               },
               {
                 "kind": "Switch",
-                "slot": "children",
                 "on": "item:/action",
                 "cases": {
                   "off": {

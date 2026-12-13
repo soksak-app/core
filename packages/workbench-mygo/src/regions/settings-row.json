@@ -828,17 +828,13 @@
             },
             "theme": {
               "kind": "Region",
-              "props": {
-                "name": "settings-look",
-                "state": "/look"
-              }
+              "name": "settings-look",
+              "state": "/look"
             },
             "setup": {
               "kind": "Region",
-              "props": {
-                "name": "setup",
-                "state": "/setup"
-              }
+              "name": "setup",
+              "state": "/setup"
             },
             "status": {
               "kind": "settingsStatusList",
@@ -1032,10 +1028,8 @@
       "children": [
         {
           "kind": "Region",
-          "props": {
-            "name": "settings-row",
-            "state": "/row"
-          }
+          "name": "settings-row",
+          "state": "/row"
         }
       ]
     },
@@ -1261,24 +1255,18 @@
     },
     "accounts": {
       "kind": "Region",
-      "props": {
-        "name": "settings-accounts",
-        "state": "/accounts"
-      }
+      "name": "settings-accounts",
+      "state": "/accounts"
     },
     "look": {
       "kind": "Region",
-      "props": {
-        "name": "settings-look",
-        "state": "/look"
-      }
+      "name": "settings-look",
+      "state": "/look"
     },
     "plugins": {
       "kind": "Region",
-      "props": {
-        "name": "settings-plugins",
-        "state": "/plugins"
-      }
+      "name": "settings-plugins",
+      "state": "/plugins"
     }
   }
 }

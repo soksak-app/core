@@ -350,10 +350,8 @@
           "children": [
             {
               "kind": "Region",
-              "props": {
-                "name": "settings-rows",
-                "state": "/page"
-              }
+              "name": "settings-rows",
+              "state": "/page"
             },
             {
               "kind": "controlsCaption",

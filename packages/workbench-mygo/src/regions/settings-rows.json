@@ -56,10 +56,8 @@
                 },
                 "item": {
                   "kind": "Region",
-                  "props": {
-                    "name": "settings-row",
-                    "state": "item:"
-                  }
+                  "name": "settings-row",
+                  "state": "item:"
                 }
               }
             ]
@@ -78,10 +76,8 @@
                 },
                 "item": {
                   "kind": "Region",
-                  "props": {
-                    "name": "settings-row",
-                    "state": "item:"
-                  }
+                  "name": "settings-row",
+                  "state": "item:"
                 }
               }
             ]
@@ -94,10 +90,8 @@
             },
             "item": {
               "kind": "Region",
-              "props": {
-                "name": "settings-row",
-                "state": "item:"
-              }
+              "name": "settings-row",
+              "state": "item:"
             }
           }
         }

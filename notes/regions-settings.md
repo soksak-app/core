@@ -28,6 +28,9 @@ The acceptance text of the spec said that the first row has no ↑; the text of 
 
 ### Needed from the surface spec
 
+The grammar of 1, 2 and 3 is decided in section 8 of [the region plan](workbench-regions-plan.md), and the trees are written in it; the
+renderers do not read it yet.
+
 1. `slot`: a child names the slot of its holder (`label`, `control`, `marks`, `moves`, `badge`). A `Switch` and an `Each` hand it to the
    nodes that they draw.
 2. `Region` `{name, state}`: a region tree inside another, with `/` on `state`. It is resolved when it is drawn, since a sub row holds its own

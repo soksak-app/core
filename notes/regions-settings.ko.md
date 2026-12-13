@@ -23,6 +23,9 @@
 | 덮어쓴 변의 행 안 되돌리기 | 없음 | 변마다 하나 | 없음 | 없음: spec의 순서 행에 없고, 상자 아래의 줄이 함께 되돌린다 |
 | 프로젝트 범위의 변 스위치 | 저장할 수 없으면 비활성 | 거기서 비활성을 정하지 않는다 | 비활성이 없다 | 다른 컨트롤처럼 비활성 |
 
+`slot`, `Region`, 값인 `command`의 문법은 [영역 계획](workbench-regions-plan.ko.md) 8절이 정했고 tree는 그 문법으로 쓰였다. renderer는 아직
+읽지 않는다.
+
 필요한 surface spec 규칙, engine key와 component param은 영어 문서의 표와 같다. `slot`, `Region`, 값인 `command`, `commit.on`의 `input`,
 range의 `select`; part와 그 rect, `breakpoints`, `maxWidth`, `justify`, `padStart`와 `padEnd`, `between`과 `borderTop`, `margin`, `gapY`,
 줄을 바꾸는 행의 `fill`, `controlsSelect`의 `width`, `controlsSliderRange`의 `grow`, `controlsHelpText`의 줄어듦; `controlsStepButton`의 제목.
