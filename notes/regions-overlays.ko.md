@@ -196,7 +196,7 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 | 낮은 창 | 카드의 규칙이 없다 | 머리와 다른 곳의 줄은 높이를 지키고, 카드가 내주며 그 내용이 스크롤된다 |
 | 제목줄의 어두움 | 없다, seat가 뺀다 | 없다; backdrop이 덮고 흐리게 하며 pointer를 받는다 |
 
-`modalFrame`과 `dialogFrame`은 문서의 view frame이다. Tree는 `modalFrame`을 머리, 다른 곳의 줄, 카드의 holder로 쓴다. `frameSheet`와
+`modalFrame`과 `dialogFrame`은 문서의 view frame이다. Tree는 `modalBox`를 머리, 다른 곳의 줄, 카드의 holder로 쓴다. `frameSheet`와
 `kitSheet`는 style sheet를 담으며 tree에 서지 않는다. 어두움은 seat에 속한다.
 
 ### 상태
