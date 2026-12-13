@@ -19,6 +19,7 @@
 //   node scripts/generate-components.mjs     writes every block
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { spawnWithInput } from "./child-input.mjs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18204,7 +18205,7 @@ function rustFormatted(text) {
     if (rustfmtRun === null) throw new Error(`no rustfmt of the toolchain ${channel}: install it with rustup component add rustfmt`);
   }
   const [command, prefix] = rustfmtRun;
-  const done = spawnSync(command, [...prefix, "--edition", "2024", "--emit", "stdout"], { cwd: ROOT, input: `${text}\n`, encoding: "utf8" });
+  const done = spawnWithInput(command, [...prefix, "--edition", "2024", "--emit", "stdout"], { cwd: ROOT, input: `${text}\n`, encoding: "utf8" });
   return done.status === 0 ? done.stdout.replace(/\n$/, "") : text;
 }
 
