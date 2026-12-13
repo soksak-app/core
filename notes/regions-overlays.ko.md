@@ -124,8 +124,7 @@ CSS가 아닌 것:
 
 ### Page의 재생
 
-다섯 case는 `the engine has no kind noticeEntry`에서 멈춘다. 항목이 없는 세 case는 풀린다. 크기와 안쪽 자리는 모두 case와 같고, 모든 노드가
-panel에 없는 offset만큼 어긋난다. 항목의 rect는 손으로만 계산했다.
+여덟 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind noticeSeat`에서 멈춘다.
 
 ## picker
 

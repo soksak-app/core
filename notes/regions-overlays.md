@@ -125,8 +125,7 @@ Beside the CSS:
 
 ### Replay on the page
 
-Five cases stop at `the engine has no kind noticeEntry`. The three cases without an entry are solved: each size and each inner place is that
-of the case, and every node lies at the missing offset of the panel. The rects of an entry are computed by hand only.
+The eight cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind noticeSeat`.
 
 ## picker
 
