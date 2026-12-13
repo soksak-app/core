@@ -511,3 +511,83 @@ test("a spec tab without surface.unload keeps no tab files, as the workbench ans
     id: 1, command: "runtime.dataFile.append", params: { name: "room.jsonl", text: "x", tab: true, surface: "tab-spec1" },
   }, host.options), { message: "view call runtime.dataFile.append: plugin fixture-unload declares no surface.unload, so its view keeps no tab files" });
 });
+
+// The tab reports of a view and of a spec tab are checked as the workbench checks them (workbench tab-reports.js): a text is 1 to its limit
+// characters without control characters, and null clears it; a modified state and a keep are true or false, and the keep reason is busy.
+const LONG = "x".repeat(1025);
+const TITLE_LONG = "x".repeat(257);
+const FOOTER_LONG = "x".repeat(1025);
+const CONTROL_TEXT = "a\u0007b";
+
+test("a view tab error is checked as workbench reportError checks it, and null clears it", async () => {
+  const host = createTestHost(base());
+  for (const text of ["", CONTROL_TEXT, LONG]) {
+    await assert.rejects(answerViewCall({ id: 1, command: "tab.error", params: text }, host.options),
+      { message: "a tab error must be 1 to 1024 characters without control characters, or null" }, JSON.stringify(text.slice(0, 8)));
+  }
+  assert.equal(await answerViewCall({ id: 2, command: "tab.error", params: "failed" }, host.options), null);
+  assert.equal(host.observed.tab.error, "failed");
+  await answerViewCall({ id: 3, command: "tab.error", params: null }, host.options);
+  assert.equal(host.observed.tab.error, null, "null clears the error");
+});
+
+test("a service tab error of a spec tab is checked the same way", async () => {
+  const host = createTestHost(SERVICE());
+  for (const text of ["", CONTROL_TEXT, LONG]) {
+    await assert.rejects(answerViewCall({ id: 1, command: "tab.error", params: { surface: "tab-spec1", text } }, host.options),
+      { message: "a tab error must be 1 to 1024 characters without control characters, or null" }, JSON.stringify(text.slice(0, 8)));
+  }
+  assert.deepEqual(host.observed.specTabs["tab-spec1"]?.error ?? null, null, "a refused error is not recorded");
+});
+
+test("a view tab title is checked as workbench reportTitle checks it", async () => {
+  const host = createTestHost(base());
+  for (const text of ["", CONTROL_TEXT, TITLE_LONG]) {
+    await assert.rejects(answerViewCall({ id: 1, command: "tab.title", params: text }, host.options),
+      { message: "a tab title must be 1 to 256 characters without control characters" }, JSON.stringify(text.slice(0, 8)));
+  }
+  await answerViewCall({ id: 2, command: "tab.title", params: "Title" }, host.options);
+  assert.equal(host.observed.tab.title, "Title");
+});
+
+test("a view tab footer is checked as workbench reportFooter checks it", async () => {
+  const host = createTestHost(base());
+  for (const text of ["", CONTROL_TEXT, FOOTER_LONG]) {
+    await assert.rejects(answerViewCall({ id: 1, command: "tab.footer", params: text }, host.options),
+      { message: "a tab footer must be 1 to 1024 characters without control characters" }, JSON.stringify(text.slice(0, 8)));
+  }
+});
+
+test("a view tab directory is an absolute path or null, as workbench reportDirectory checks it", async () => {
+  const host = createTestHost(base());
+  await assert.rejects(answerViewCall({ id: 1, command: "tab.directory", params: "relative/dir" }, host.options),
+    { message: "a tab directory must be an absolute path" });
+  await answerViewCall({ id: 2, command: "tab.directory", params: "/projects/p1" }, host.options);
+  assert.equal(host.observed.tab.directory, "/projects/p1");
+});
+
+test("a view tab modified state is true or false, as workbench reportModified checks it", async () => {
+  const host = createTestHost(base());
+  await assert.rejects(answerViewCall({ id: 1, command: "tab.modified", params: "yes" }, host.options),
+    { message: "a modified state must be true or false" });
+  await answerViewCall({ id: 2, command: "tab.modified", params: true }, host.options);
+  assert.equal(host.observed.tab.modified, true);
+});
+
+test("a view tab keep takes the busy reason and a boolean, as workbench reportKeep checks it", async () => {
+  const host = createTestHost(base());
+  await assert.rejects(answerViewCall({ id: 1, command: "tab.keep", params: { reason: "idle", on: true } }, host.options),
+    { message: "unknown keep reason: idle" });
+  await assert.rejects(answerViewCall({ id: 2, command: "tab.keep", params: { reason: "busy", on: "yes" } }, host.options),
+    { message: "keep busy must be true or false" });
+  await answerViewCall({ id: 3, command: "tab.keep", params: { reason: "busy", on: true } }, host.options);
+  assert.deepEqual(host.observed.tab.keep, [{ reason: "busy", on: true }]);
+});
+
+test("a service spec tab title and keep are checked the same way", async () => {
+  const host = createTestHost(SERVICE());
+  await assert.rejects(answerViewCall({ id: 1, command: "tab.title", params: { surface: "tab-spec1", title: "" } }, host.options),
+    { message: "a tab title must be 1 to 256 characters without control characters" });
+  await assert.rejects(answerViewCall({ id: 2, command: "tab.keep", params: { surface: "tab-spec1", reason: "busy", on: "yes" } }, host.options),
+    { message: "keep busy must be true or false" });
+});

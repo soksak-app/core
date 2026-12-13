@@ -2,7 +2,7 @@
 // release that it pins: answerViewCall of this package receives the options that createTestHost builds, from in-memory parts that the
 // fixtures define, and the host events of the view reach the view through the subscriptions of createViewSubscriptions.
 // The module is not a page module: the page imports no part of it (PAGE_IMPORTS of index.js).
-import { checkProjectData, checkTabParams, declarationKey, declarationMap, EXPOSE_KINDS, LAYER_FRAME_ELEMENTS, modulePath, NOTICE_TEXT_LIMIT, resolveContributions, sameJson, scalarLength } from "./index.js";
+import { checkProjectData, checkTabParams, declarationKey, declarationMap, EXPOSE_KINDS, LAYER_FRAME_ELEMENTS, isAbsolutePath, modulePath, NOTICE_TEXT_LIMIT, resolveContributions, sameJson, scalarLength } from "./index.js";
 import { coreExposure } from "./exposure-check.js";
 import { checkViewFocus, isOverlaySurface, pluginNativeGate } from "./view-answer.js";
 import { createViewSubscriptions } from "./view-events.js";
@@ -41,6 +41,33 @@ const chosenFixtures = (byKey) => Object.entries(byKey).map(([key, entry]) => {
 });
 
 const KINDS = Object.values(EXPOSE_KINDS);
+
+// The tab reports of the workbench (tab-reports.js of the workbench): a title, a footer and an error are text of 1 to their limit characters
+// without control characters, null clears one, and the tab reports of a view and of a spec tab are checked by these functions alone.
+const TAB_TITLE_LIMIT = 256;
+const TAB_FOOTER_LIMIT = 1024;
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+/** Returns the text that a report sets, or null that clears it, and refuses any other text as the workbench does (reportTitle, reportFooter, reportError). */
+function tabText(what, limit, text, suffix = "") {
+  if (text === null) return null;
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > limit || CONTROL.test(text)) {
+    throw new TypeError(`a tab ${what} must be 1 to ${limit} characters without control characters${suffix}`);
+  }
+  return text;
+}
+/** The check of a tab error, which shows NOTICE_TEXT_LIMIT characters and accepts null (reportError). */
+const tabErrorText = (text) => tabText("error", NOTICE_TEXT_LIMIT, text, ", or null");
+/** The check of a tab directory: null clears it, else an absolute path (reportDirectory). */
+function tabDirectory(path) {
+  if (path !== null && (typeof path !== "string" || !isAbsolutePath(path))) throw new TypeError("a tab directory must be an absolute path");
+  return path;
+}
+/** The check of a keep report: the reason is busy and on is true or false (reportKeep). */
+function keepReport(reason, on) {
+  if (reason !== "busy") throw new TypeError(`unknown keep reason: ${String(reason)}`);
+  if (typeof on !== "boolean") throw new TypeError("keep busy must be true or false");
+  return { reason, on };
+}
 
 /**
  * Creates the options of answerViewCall for one view of one plugin, and the observers of what the view did.
@@ -476,15 +503,18 @@ export function createTestHost(fixtures) {
     done: (id, kind, title) => { observed.page.done.push({ id, kind, title }); },
   };
   const tab = {
-    title: (text) => { observed.tab.title = text; },
-    footer: (text) => { observed.tab.footer = text; },
-    directory: (path) => { observed.tab.directory = path; },
-    modified: (value) => { observed.tab.modified = value; },
-    error: (text) => { observed.tab.error = text; },
+    title: (text) => { observed.tab.title = tabText("title", TAB_TITLE_LIMIT, text); },
+    footer: (text) => { observed.tab.footer = tabText("footer", TAB_FOOTER_LIMIT, text); },
+    directory: (path) => { observed.tab.directory = tabDirectory(path); },
+    modified: (value) => {
+      if (typeof value !== "boolean") throw new TypeError("a modified state must be true or false");
+      observed.tab.modified = value;
+    },
+    error: (text) => { observed.tab.error = tabErrorText(text); },
     notify: (fields) => { observed.tab.notify.push(fields); noticeCount += 1; return `notice-${noticeCount}`; },
     progress: (id, progress) => { observed.tab.progress.push({ id, progress }); },
     done: (id, kind, title) => { observed.tab.done.push({ id, kind, title }); },
-    keep: (reason, on) => { observed.tab.keep.push({ reason, on }); },
+    keep: (reason, on) => { observed.tab.keep.push(keepReport(reason, on)); },
     focus: (value) => { observed.tab.focus = checkViewFocus(value); },
     // The parameters of the tab are checked against the surface.params that the fixture tabParams declares, as the workbench checks them.
     replaceParams: (params) => { observed.tab.params = checkTabParams(plugin, fixtures.tabParams, params); },
@@ -503,15 +533,9 @@ export function createTestHost(fixtures) {
     return {
       ...(entry.state === undefined ? {} : { state: entry.state }),
       replaceParams: (params) => { reports.params = checkTabParams(plugin, fixtures.tabParams, params); },
-      title: (text) => { reports.title = text; },
-      keep: (reason, on) => { reports.keep.push({ reason, on }); },
-      // The error of the spec tab is checked as the workbench checks it (workbench tab-reports.js reportError): null removes it.
-      error: (text) => {
-        if (text !== null && (typeof text !== "string" || text.length === 0 || scalarLength(text) > NOTICE_TEXT_LIMIT || /[\u0000-\u001f\u007f-\u009f]/.test(text))) {
-          throw new TypeError(`a tab error must be 1 to ${NOTICE_TEXT_LIMIT} characters without control characters, or null`);
-        }
-        reports.error = text;
-      },
+      title: (text) => { reports.title = tabText("title", TAB_TITLE_LIMIT, text); },
+      keep: (reason, on) => { reports.keep.push(keepReport(reason, on)); },
+      error: (text) => { reports.error = tabErrorText(text); },
       notify: (fields) => { reports.notify.push(fields); noticeCount += 1; return `notice-${noticeCount}`; },
       project: () => entry.project ?? null,
     };
