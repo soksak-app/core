@@ -602,6 +602,12 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	if err := s.menuBadges(model.nav); err != nil {
 		return nil, err
 	}
+	for _, item := range model.nav {
+		// A count with a tone is the Badge of the component set, which is an element of the tab (docs/spec/settings.md#status).
+		if item.tone != "" {
+			b.element("core.settings-tab.badge", item.item(), item.Badge)
+		}
+	}
 	// The installed plugins follow the pages in the group of their plugin items, by id (docs/spec/settings.md#menu).
 	for _, plugin := range s.menuPlugins() {
 		item := b.pressedButton("plugin:"+plugin.ID, "core.settings-tab.plugin-item", plugin.Name, "core.settings-tab.plugin",
@@ -610,9 +616,11 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		item.menuGroup, item.menuIcon = "설정이 있는 플러그인", "chevron"
 		// The item of an enabled plugin shows its dot, and the one of a disabled plugin the badge (docs/spec/settings.md#menu).
 		if plugin.Installed != nil && !plugin.Installed.Enabled {
-			item.Badge = "꺼짐"
+			item.Badge, item.tone = "꺼짐", "neutral"
+			b.element("core.settings-tab.badge", item.item(), item.Badge)
 		} else {
 			item.dot = true
+			b.element("core.settings-tab.dot", item.item(), "사용 중")
 		}
 		model.nav = append(model.nav, item)
 	}
