@@ -43,8 +43,8 @@ every card stays closable.
 
 **R5 — The corridor is half a gap on every inner edge.**
 A card at the plane's border is flush there. A line no card references takes no
-corridor. When the corridor total exceeds the plane, the gap is reduced to what
-the plane holds. Lines standing at one place are one boundary: the slot beside
+corridor. When the corridors exceed the plane, the gap is reduced to what the
+plane holds. Lines standing at one place are one boundary: the slot beside
 the run carries the corridor, because a slot with no width has nothing to carry
 one with. A card whose own two lines stand at that one place has no width to
 draw; it sits there, inside the one gap that keeps its neighbours apart, so a
@@ -97,13 +97,19 @@ scaled to it in both directions and the declared numbers become proportions:
 one card declaring 200 in a 1600 plane is drawn 1600, and two declaring 200 and
 300 are drawn 630 and 946. Read `rect(id)` for what a card is drawn at.
 
-A plane too small for what it holds cannot give every card its minimum. The
-corridor of an axis is the gap capped at the extent over the lines and frames
-that hold one, and a cut that still cannot hold its corridors and frames narrows
-the corridor of its axis by halves, down to none. Each kid is drawn at least the
-corridors, px sizes, frames and heads inside it, and the kids that take a
-fraction divide the rest by their fractions, so a small fraction is drawn below
-the minimum and the plane is still covered exactly.
+A plane too small for what it holds cannot give every card its minimum. A chain
+of an axis is a way through the tree that takes every kid of a cut along the axis
+and one kid of a cut across it, and it is as long as its corridors, frames and
+heads. The corridor of an axis is the largest up to the gap at which every chain
+fits the plane. The px sizes are no part of a chain: they are what shrinks for
+cards, so they never narrow the corridor. Heads that alone exceed the plane leave
+no corridor and no card a height, and share the plane by their heights.
+
+Each kid is drawn at least the corridors, px sizes, frames and heads inside it,
+and the kids that take a fraction divide the rest by their fractions, so a small
+fraction is drawn below the minimum and the plane is still covered exactly. Where
+the level does not hold the px sizes inside the kids that take a fraction, those
+px sizes count by one factor, so their proportions survive.
 
 the minimum binds the operations, not the plane. Splitting, closing, inserting and
 dragging each refuse to take a card below it; `gap`, the minimum and `resize`
