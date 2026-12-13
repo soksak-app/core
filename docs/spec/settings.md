@@ -655,19 +655,21 @@ The page shows the setup parts that let an agent on the machine learn and connec
 The group 에이전트 연동 has one wide row `연동 상태`:
 
 - The summary shows the badge `<n>개 중 <m>개가 다름` (warn, with a warning icon), where `<m>` counts the parts that are `differs` or `missing`. When every part is `ok` the summary shows `모두 설치됨` (ok, with a check icon).
-- The button `다시 확인` (refresh icon, sm) runs `core.settings-tab.setup-check`, which runs `core.setup.check`.
+- The button `다시 확인` (refresh icon, sm), element `core.settings-tab.setup-check`, runs `core.setup.check`.
 - The button `모두 설치` (primary, sm), element `core.settings-tab.setup-install-all`, runs `core.setup.install {parts}` with the kinds `skill` and `mcp` that have a part that is not `ok`. It is disabled when no such part exists.
 
-Each part is one row, in part order (element name `core.settings-tab.status-row`, as every row of a Status). A row shows the name, the file and the state:
+The summary is one line that wraps, `u-4` (8 points) apart: the badge at its start and the two buttons, in this order, after the free room of the line. The list of the parts stands `set-actions-margin` (10 points) under it.
+
+Each part is one row, in part order, a row of a Status ([controls](#controls)) in one list named `연동 상태` (element name `core.settings-tab.status-row`): the state in the badge column, the name over the file, which ends with an ellipsis when the row is too narrow for it, and the action at the end. `끄기` is a small ghost button, and every other action a small secondary one:
 
 | Part | Name | File | Actions |
 | --- | --- | --- | --- |
-| `path` | 명령 경로 | the `sok` of the application bundle | `끄기` runs `core.settings-tab.setup-change {part: "path", enabled: false}` while enabled. While disabled the state shows `사용 안 함` and `켜기` runs the same command with `enabled: true` |
+| `path` | 명령 경로 | the `sok` of the application bundle | `끄기`, element `core.settings-tab.setup-change`, runs `core.setup.change {part: "path", enabled: false}` while enabled. While disabled the state shows `사용 안 함` and `켜기` runs the same command with `enabled: true` |
 | `skill` | 스킬 | the skill file | `고치기` (state `missing` with reason `differs`) or `설치` (state `missing` with another reason), sm, each the element `core.settings-tab.setup-install`, which runs `core.setup.install {parts: ["skill"]}` |
 | `mcp` | MCP 등록 | the registration file | `고치기` or `설치`, sm, each the element `core.settings-tab.setup-install`, which runs `core.setup.install {parts: ["mcp"]}` |
 | `hook` | 훅 | the hook file | none; the install command does not take hooks |
 
-The state badge is `설치됨` (ok, state `ok`), `다름` (warn, state `missing` with reason `differs` or `<kind> differs`) or `없음` (err, state `missing` with reason `absent`). A part in state `error` shows its error text through the error display path ([controls](#controls)), and a part `없음` draws its state in the inline form of the error display path at its row, with no toast, so the application log receives `error: setup:<part>:<file>: <part name> 없음` once. A part that does not apply has no row. When no row exists, the page shows `이 컴퓨터에서 설정할 에이전트 항목이 없습니다.`
+The state badge is `설치됨` (ok, state `ok`), `다름` (warn, state `missing` with reason `differs` or `<kind> differs`) or `없음` (err, state `missing` with reason `absent`). A part in state `error` shows its error text through the error display path ([controls](#controls)), and a part `없음` draws its state in the inline form of the error display path at its row, with no toast, so the application log receives `error: setup:<part>:<file>: <part name> 없음` once. A part that does not apply has no row. When no row exists, the page shows in place of the list `이 컴퓨터에서 설정할 에이전트 항목이 없습니다.`
 
 The state of a part is drawn as a badge with the label and tone of this table, in the colors of the [controls](#controls). A missing part with another reason draws no badge.
 

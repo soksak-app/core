@@ -2434,7 +2434,7 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "u-2",
+    "gap": "u-4",
     "wrap": true
    },
    "modifiers": []

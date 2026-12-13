@@ -175,3 +175,31 @@ The replay stops at `slot`. The parts of the trees that use no slot were compare
 | `basis` in a wrapping row | settingsBrowseSearch | the search takes a line of its own below 358 points |
 | a line of a wrapping row stretches to `minHeight` | settingsPluginLab | the name stands in the middle of 22 points |
 | the press of a row | settingsPluginRow | the spec text opens the plugin page by a click on a row of Browse |
+
+## setup
+
+One tree, `setup.json`: the summary over the list of the parts. `settings-row` holds it as the control `setup` of the wide row `연동 상태`.
+Lines are those of aa622ab3b7.
+
+| Part | Page | mygo | gpuikit | Decision |
+| --- | --- | --- | --- | --- |
+| a part | `settings-declared.js:170` a setting row: the name at the left, the badge over the file in the control column | `components_settings.go:2636` the same | `components_setup.rs:180` the same | a row of a Status, `settingsStatusRow`, which was made from this list of the design (`.integ-row`); a Status of `core.setup` on the page draws it so already |
+| the place of the summary | under the parts | under the parts | over the parts | over the parts, as the design draws it |
+| the order of the buttons | `다시 확인`, `모두 설치` | `모두 설치`, `다시 확인` | `다시 확인`, `모두 설치` | `다시 확인`, `모두 설치` (the spec text) |
+| their place | after the badge | after the badge | after the badge | at the end of the line, as the design draws it |
+| the gap of the summary | 4 points | 4 points | 4 points | 8 points, as the design draws it |
+| the size of `모두 설치` | md | sm | sm | sm (the spec text) |
+| the icon of `다시 확인` | none | none | `settings-refresh` | `settings-refresh` (the spec text) |
+| the icon of `모두 설치됨` | none | none | `badge-ok` | `badge-ok` (the spec text) |
+| the button `끄기` | secondary sm | secondary md | secondary sm | ghost sm, as the design draws it |
+| the label of a failed part | `오류` | `components_setup.go:17` the error text in the state, `오류` in the badge | `오류` | `오류`; the error text goes through the error display |
+
+The spec text named `core.settings-tab.setup-check` and `core.settings-tab.setup-change` as commands. They are elements; the commands are
+`core.setup.check` and `core.setup.change`.
+
+`setupControl` and `setupFile` stand in no tree, since a part is a row of a Status. They go when the hosts draw this region.
+
+### Needed for setup
+
+The replay stops at `slot`. Further needs: the parts `badge` and `body` of `settingsStatusRow`, with its two texts; `between` `rule` of
+`settingsStatusList`; `margin` of `setupSummary`; `grow` of `settingsToolFill`.

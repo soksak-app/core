@@ -833,6 +833,13 @@
                 "state": "/look"
               }
             },
+            "setup": {
+              "kind": "Region",
+              "props": {
+                "name": "setup",
+                "state": "/setup"
+              }
+            },
             "status": {
               "kind": "settingsStatusList",
               "props": {

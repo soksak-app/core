@@ -633,7 +633,7 @@ func (s *Shell) setupStatus(c *ui.Context, children func()) {
 // setupSummary draws the summary line of the agent setup: count badge (All installed / n of m differ), Check again, Install all: a row of
 // no element name, and children draws its items.
 func (s *Shell) setupSummary(c *ui.Context, children func()) {
-	ui.Row(c).Wrap().AlignContent(ui.Stretch).Margin(0, 0, s.metrics.setActionsMargin, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).Margin(0, 0, s.metrics.setActionsMargin, 0).AlignItems(ui.Center).Gap(s.step("u-4")).Children(children)
 }
 
 // generated:end setupSummary

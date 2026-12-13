@@ -656,19 +656,21 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 묶음 `에이전트 연동`에는 넓은 행 `연동 상태` 하나가 있다.
 
 - 요약은 배지 `<n>개 중 <m>개가 다름`(warn, 경고 아이콘)을 보인다. `<m>`은 `differs` 또는 `missing`인 part의 수다. 모든 part가 `ok`이면 `모두 설치됨`(ok, 확인 아이콘)을 보인다.
-- 버튼 `다시 확인`(refresh 아이콘, sm)은 `core.settings-tab.setup-check`를 실행하며, 이는 `core.setup.check`를 실행한다.
+- 버튼 `다시 확인`(refresh 아이콘, sm, 요소 `core.settings-tab.setup-check`)은 `core.setup.check`를 실행한다.
 - 버튼 `모두 설치`(primary, sm, 요소 `core.settings-tab.setup-install-all`)는 상태가 `ok`가 아닌 part가 있는 종류 `skill`과 `mcp`로 `core.setup.install {parts}`를 실행한다. 그런 part가 없으면 비활성이다.
 
-part마다 행이 하나이며 part 순서를 따른다(요소 이름은 Status의 모든 행처럼 `core.settings-tab.status-row`). 행은 이름, 파일, 상태를 보인다.
+요약은 `u-4`(8 point) 간격으로 줄을 바꾸는 한 줄이다. 배지가 시작에 서고, 두 버튼이 이 순서로 줄의 남은 자리 뒤에 선다. part의 목록은 그 아래 `set-actions-margin`(10 point)에 선다.
+
+part마다 행이 하나이며 part 순서를 따른다. 행은 `연동 상태`라는 이름의 한 목록에 서는 Status의 행([컨트롤](#컨트롤))이다(요소 이름 `core.settings-tab.status-row`). 상태는 배지 열에, 이름은 파일 위에, 동작은 끝에 선다. 행이 좁으면 파일은 말줄임표로 끝난다. `끄기`는 작은 ghost 버튼이고 다른 동작은 작은 secondary 버튼이다.
 
 | Part | 이름 | 파일 | 동작 |
 | --- | --- | --- | --- |
-| `path` | 명령 경로 | 애플리케이션 bundle의 `sok` | 켜져 있으면 `끄기`가 `core.settings-tab.setup-change {part: "path", enabled: false}`를 실행한다. 꺼져 있으면 상태에 `사용 안 함`을 보이고 `켜기`가 `enabled: true`로 같은 명령을 실행한다 |
+| `path` | 명령 경로 | 애플리케이션 bundle의 `sok` | 켜져 있으면 `끄기`(요소 `core.settings-tab.setup-change`)가 `core.setup.change {part: "path", enabled: false}`를 실행한다. 꺼져 있으면 상태에 `사용 안 함`을 보이고 `켜기`가 `enabled: true`로 같은 명령을 실행한다 |
 | `skill` | 스킬 | 스킬 파일 | 상태 `missing`이고 사유가 `differs`이면 `고치기`, 그 밖의 `missing`이면 `설치`(sm). 각각 요소 `core.settings-tab.setup-install`이며 `core.setup.install {parts: ["skill"]}`을 실행한다 |
 | `mcp` | MCP 등록 | 등록 파일 | `고치기` 또는 `설치`(sm). 각각 요소 `core.settings-tab.setup-install`이며 `core.setup.install {parts: ["mcp"]}`을 실행한다 |
 | `hook` | 훅 | 훅 파일 | 없음. 설치 명령은 훅을 받지 않는다 |
 
-상태 배지는 `설치됨`(ok, 상태 `ok`), `다름`(warn, 상태 `missing`과 사유 `differs` 또는 `<kind> differs`), `없음`(err, 상태 `missing`과 사유 `absent`)이다. 상태가 `error`인 part는 [컨트롤](#컨트롤)의 오류 표시를 거쳐 오류 글을 보인다. `없음`인 part는 행에서 inline 형태로 상태를 그리며 toast는 없고, 기록은 `error: setup:<part>:<file>: <part name> 없음`으로 한 번 남는다. 해당하지 않는 part에는 행이 없다. 행이 하나도 없으면 페이지는 `이 컴퓨터에서 설정할 에이전트 항목이 없습니다.`를 보인다.
+상태 배지는 `설치됨`(ok, 상태 `ok`), `다름`(warn, 상태 `missing`과 사유 `differs` 또는 `<kind> differs`), `없음`(err, 상태 `missing`과 사유 `absent`)이다. 상태가 `error`인 part는 [컨트롤](#컨트롤)의 오류 표시를 거쳐 오류 글을 보인다. `없음`인 part는 행에서 inline 형태로 상태를 그리며 toast는 없고, 기록은 `error: setup:<part>:<file>: <part name> 없음`으로 한 번 남는다. 해당하지 않는 part에는 행이 없다. 행이 하나도 없으면 페이지는 목록 대신 `이 컴퓨터에서 설정할 에이전트 항목이 없습니다.`를 보인다.
 
 part의 상태는 이 표의 라벨과 톤으로 배지를 그리며, 색은 [컨트롤](#컨트롤)을 따른다. 다른 사유의 `missing` part는 배지를 그리지 않는다.
 

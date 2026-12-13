@@ -102,3 +102,27 @@ tree는 `settings-plugins.json` 하나이며 부분 `installed`, `browse`, 플�
 `Column`은 자기 간격을 가진다.
 
 replay는 `slot`에서 멈춘다. slot을 쓰지 않는 부분은 engine과 손으로 비교했고, 차이는 모두 영어 문서의 표에 있는 필요한 것에서 나온다.
+
+## setup
+
+tree는 `setup.json` 하나이며 요약 아래에 part의 목록이 선다. `settings-row`가 넓은 행 `연동 상태`의 컨트롤 `setup`으로 담는다.
+
+| 부분 | page | mygo | gpuikit | 결정 |
+| --- | --- | --- | --- | --- |
+| part | 설정 행: 왼쪽에 이름, 컨트롤 열에 파일 위의 배지 | 같다 | 같다 | 디자인의 이 목록(`.integ-row`)에서 만든 Status의 행 `settingsStatusRow` |
+| 요약의 자리 | part 아래 | part 아래 | part 위 | 디자인대로 part 위 |
+| 버튼의 순서 | `다시 확인`, `모두 설치` | `모두 설치`, `다시 확인` | `다시 확인`, `모두 설치` | `다시 확인`, `모두 설치` (spec 글) |
+| 버튼의 자리 | 배지 뒤 | 배지 뒤 | 배지 뒤 | 디자인대로 줄의 끝 |
+| 요약의 간격 | 4 point | 4 point | 4 point | 디자인대로 8 point |
+| `모두 설치`의 크기 | md | sm | sm | sm (spec 글) |
+| `다시 확인`의 아이콘 | 없다 | 없다 | `settings-refresh` | `settings-refresh` (spec 글) |
+| `모두 설치됨`의 아이콘 | 없다 | 없다 | `badge-ok` | `badge-ok` (spec 글) |
+| 버튼 `끄기` | secondary sm | secondary md | secondary sm | 디자인대로 ghost sm |
+| 실패한 part의 라벨 | `오류` | 상태에는 오류 글, 배지에는 `오류` | `오류` | `오류`. 오류 글은 오류 표시로 간다 |
+
+spec 글은 `core.settings-tab.setup-check`와 `core.settings-tab.setup-change`를 명령이라고 했다. 둘은 요소이고, 명령은 `core.setup.check`와
+`core.setup.change`다.
+
+part가 Status의 행이므로 `setupControl`과 `setupFile`은 어느 tree에도 없다. host가 이 영역을 그리면 없어진다.
+
+필요한 것은 영어 문서와 같다.
