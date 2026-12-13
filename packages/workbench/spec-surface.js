@@ -783,7 +783,10 @@ export class SpecSurface {
     }
     const params = { ...call.params };
     // default: an event that reads no draft names none.
-    for (const [param, field] of Object.entries(drawn.drafts?.[event] ?? {})) params[param] = this.draft(field, drawn.item);
+    for (const [param, field] of Object.entries(drawn.drafts?.[event] ?? {})) {
+      const text = this.draft(field, drawn.item);
+      if (text !== "") params[param] = text;
+    }
     if (event === "select" && chosen !== undefined) params[drawn.valueName] = chosen;
     return { command: call.command, params, revision: call.revision };
   }
@@ -962,6 +965,12 @@ function specMarks(el, node, ctx) {
     });
     el.addEventListener("blur", () => ctx.commit(node, "blur", false));
   }
+  // The element of an event names its command where the context attaches it. The params hold no typed text, which can be a secret.
+  const event = node.events.press ?? node.events.select ?? node.commit;
+  if (event != null && node.expose !== "") {
+    const named = el.dataset.expose === node.expose ? el : el.querySelector(`[data-expose="${node.expose}"]`);
+    if (named !== null) ctx.attach?.(named, event.command, event.params);
+  }
 }
 
 /** The caret of the text field el in code points, as a caret counts on every host. */
@@ -1084,6 +1093,12 @@ export function specNow(n, prop) {
   return specWord(value) ?? "";
 }
 
+/** The markup that draw(name) gives for the icon that prop of n names, null for a node of no icon. */
+export function specIcon(n, prop, draw) {
+  const name = specNow(n, prop);
+  return name === null || name === "" ? null : draw(name);
+}
+
 /** The chosen value prop of n, undefined when the prop is missing or null, as a factory reads a now that the caller leaves out. */
 // default: a missing or null prop chooses nothing, undefined.
 export const specChosen = (n, prop) => specNow(n, prop) ?? undefined;
@@ -1173,6 +1188,8 @@ export function specSelectBox(n, element, { wrap, box, shown }) {
   // The box and its shown value are keyed by the item of the node, as mygo keys them and gpuikit records the item (F2117).
   box.dataset.key = n.item;
   shown.dataset.key = n.item;
+  // A reader of the box knows the values that its list offers.
+  box.dataset.options = JSON.stringify(specChoices(n, "options").map(({ value }) => value));
   return wrap;
 }
 

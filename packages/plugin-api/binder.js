@@ -185,6 +185,18 @@ export function createBinder(run, { check, changed = () => {} }) {
   }
 
   /**
+   * Marks an element whose events another owner runs, as a drawn spec node runs its own: it names its command, counts as connected in the
+   * audit, and the delegation of a root around it runs nothing for it.
+   */
+  function attach(el, name, params = {}) {
+    mark(el, name, params);
+    bound.add(el);
+    track(el, documentConnections);
+    changed();
+    return el;
+  }
+
+  /**
    * Connects the data-command elements in root by delegation. A press runs on click and a value input runs on change and
    * input (input only for elements with data-live). Elements connected directly with bind do not run.
    */
@@ -243,7 +255,7 @@ export function createBinder(run, { check, changed = () => {} }) {
     return run(name, params);
   }
 
-  return { mark, bind, delegate, audit, run: runDeclared, dispose() {
+  return { mark, bind, attach, delegate, audit, run: runDeclared, dispose() {
     cleanup.forEach((dispose) => dispose());
     cleanup.clear();
     const documents = new Set();

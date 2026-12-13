@@ -261,7 +261,7 @@ test("the identifier of the new account row is empty before the change that show
   // The shared cases docs/spec/cases/account-add-draft.json; the settings tab keeps the identifier as settings-ui.js does: a finished add
   // empties it, and each change draws the row, whose error display records the error of the identifier against the listed accounts.
   const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/account-add-draft.json", import.meta.url), "utf8"));
-  const { accountIdError } = await import("../settings-account-list.js");
+  const { accountIdError } = await import("../settings-account-state.js");
   store([]);
   const wire = selectPageWire("accounts-add-draft");
   for (const [key, replies] of Object.entries(REPLIES["accounts-add-draft"])) wire.declareReply(key, replies);

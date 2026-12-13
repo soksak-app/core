@@ -19,6 +19,7 @@
 //   node scripts/generate-components.mjs     writes every block
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { spawnWithInput } from "./child-input.mjs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18229,7 +18230,7 @@ function rustFormatted(text) {
     if (rustfmtRun === null) throw new Error(`no rustfmt of the toolchain ${channel}: install it with rustup component add rustfmt`);
   }
   const [command, prefix] = rustfmtRun;
-  const done = spawnSync(command, [...prefix, "--edition", "2024", "--emit", "stdout"], { cwd: ROOT, input: `${text}\n`, encoding: "utf8" });
+  const done = spawnWithInput(command, [...prefix, "--edition", "2024", "--emit", "stdout"], { cwd: ROOT, input: `${text}\n`, encoding: "utf8" });
   return done.status === 0 ? done.stdout.replace(/\n$/, "") : text;
 }
 
@@ -18886,6 +18887,11 @@ export function pageSpecArg(component, name) {
     const child = childrenOf(component).find((each) => each.kind === "icon" && each.icon === name);
     const read = param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
     return `designIcon(${read}, ${JSON.stringify(child?.look.stroke ?? "icon")})`;
+  }
+  // A factory of the component set takes the markup of its optional icon, drawn at the stroke of the icon child that names it.
+  if (param.kind === "icon" && param.optional && FAMILIES[component.family]?.page === "packages/workbench/components-form.js") {
+    const child = childrenOf(component)?.find((each) => each.kind === "icon" && each.icon === name);
+    return `specIcon(n, ${prop}, (icon) => designIcon(icon, ${JSON.stringify(child?.look.stroke ?? "design")}))`;
   }
   if (["text", "icon", "svg"].includes(param.kind)) {
     if (param.optional) return `specNow(n, ${prop})`;

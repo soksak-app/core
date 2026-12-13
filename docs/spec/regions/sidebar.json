@@ -1,0 +1,267 @@
+{
+  "kind": "Each",
+  "props": {
+    "items": "/sidebars",
+    "key": "item:/id"
+  },
+  "item": {
+    "kind": "Switch",
+    "on": "item:/form",
+    "cases": {
+      "window": {
+        "kind": "sidebarWindow",
+        "props": {
+          "label": {
+            "format": "{side} 창 사이드바",
+            "values": {
+              "side": "item:/sideName"
+            }
+          }
+        },
+        "expose": "core.card",
+        "children": [
+          {
+            "kind": "sidebarHead",
+            "props": {
+              "label": {
+                "format": "{side} 창 사이드바",
+                "values": {
+                  "side": "item:/sideName"
+                }
+              }
+            },
+            "expose": "core.sidebar.head",
+            "children": [
+              {
+                "kind": "sidebarHeadOrder",
+                "props": {
+                  "text": {
+                    "format": "{order}",
+                    "values": {
+                      "order": "item:/order"
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "sidebarHeadTitle",
+                "props": {
+                  "text": "item:/title"
+                },
+                "when": {
+                  "not": {
+                    "empty": "item:/set"
+                  }
+                }
+              },
+              {
+                "kind": "sidebarHeadTitle",
+                "props": {
+                  "text": "item:/sideName"
+                },
+                "when": {
+                  "empty": "item:/set"
+                }
+              },
+              {
+                "kind": "Switch",
+                "on": "item:/layout",
+                "cases": {
+                  "list": {
+                    "kind": "sidebarHeadLayout",
+                    "props": {
+                      "text": "목록"
+                    }
+                  },
+                  "tabs": {
+                    "kind": "sidebarHeadLayout",
+                    "props": {
+                      "text": "탭"
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "statusSpacer"
+              },
+              {
+                "kind": "sidebarFoldHold",
+                "props": {
+                  "hovered": "item:/hovered"
+                },
+                "children": [
+                  {
+                    "kind": "sidebarFold",
+                    "props": {
+                      "label": {
+                        "format": "{side} 창 사이드바 숨기기",
+                        "values": {
+                          "side": "item:/sideName"
+                        }
+                      },
+                      "icon": "card-close"
+                    },
+                    "expose": "core.sidebar.fold",
+                    "press": {
+                      "command": "core.settings.change",
+                      "params": {
+                        "key": "item:/side",
+                        "value": false,
+                        "scope": "item:/scope"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "Region",
+            "props": {
+              "name": "sidebar-set",
+              "state": "item:"
+            },
+            "when": {
+              "not": {
+                "empty": "item:/set"
+              }
+            }
+          },
+          {
+            "kind": "sidebarSet",
+            "props": {
+              "label": "item:/id"
+            },
+            "when": {
+              "empty": "item:/set"
+            },
+            "children": [
+              {
+                "kind": "sidebarNoSet",
+                "props": {
+                  "text": "세트 없음 — 설정 › 작업 공간에서 고른다"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "card": {
+        "kind": "sidebarCard",
+        "props": {
+          "side": "item:/side",
+          "folded": "item:/folded"
+        },
+        "children": [
+          {
+            "kind": "Region",
+            "props": {
+              "name": "sidebar-set",
+              "state": "item:"
+            },
+            "when": {
+              "not": {
+                "empty": "item:/set"
+              }
+            }
+          },
+          {
+            "kind": "Switch",
+            "on": "item:/fold",
+            "cases": {
+              "open": {
+                "kind": "sidebarGrip",
+                "props": {
+                  "side": "item:/side",
+                  "folded": "item:/folded",
+                  "title": {
+                    "format": "끌어 크기 바꾸기 · 눌러 {side} 사이드바 접기",
+                    "values": {
+                      "side": "item:/sideName"
+                    }
+                  }
+                },
+                "expose": "core.card.sidebar.grip",
+                "press": {
+                  "command": "core.card.sidebar.toggle",
+                  "params": {
+                    "card": "item:/card",
+                    "side": "item:/side"
+                  }
+                }
+              },
+              "folded": {
+                "kind": "sidebarGrip",
+                "props": {
+                  "side": "item:/side",
+                  "folded": "item:/folded",
+                  "title": {
+                    "format": "눌러 {side} 사이드바 펼치기",
+                    "values": {
+                      "side": "item:/sideName"
+                    }
+                  }
+                },
+                "expose": "core.card.sidebar.grip",
+                "press": {
+                  "command": "core.card.sidebar.toggle",
+                  "params": {
+                    "card": "item:/card",
+                    "side": "item:/side"
+                  }
+                }
+              },
+              "auto": {
+                "kind": "sidebarGrip",
+                "props": {
+                  "side": "item:/side",
+                  "folded": "item:/folded",
+                  "title": {
+                    "format": "공간 부족으로 {side} 사이드바 자동 접힘",
+                    "values": {
+                      "side": "item:/sideName"
+                    }
+                  }
+                },
+                "expose": "core.card.sidebar.grip",
+                "press": {
+                  "command": "core.card.sidebar.toggle",
+                  "params": {
+                    "card": "item:/card",
+                    "side": "item:/side"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "edge": {
+        "kind": "sidebarEdge",
+        "props": {
+          "side": "item:/side",
+          "hovered": "item:/hovered"
+        },
+        "children": [
+          {
+            "kind": "sidebarEdgeButton",
+            "props": {
+              "label": "item:/sideName",
+              "icon": "plus",
+              "side": "item:/side"
+            },
+            "expose": "core.sidebar.edge",
+            "press": {
+              "command": "core.settings.change",
+              "params": {
+                "key": "item:/side",
+                "value": true,
+                "scope": "item:/scope"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
