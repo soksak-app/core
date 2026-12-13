@@ -75,6 +75,17 @@ A setting is a row. The row shows its label in bold, its description under the l
 
 A row lays out by the width of the box that holds it: the box of a group and the surface of a view page are query containers of their width. In a box of the breakpoint `row-narrow` of the scale (480 points) or more the row is as above, and the settings tab draws its boxes that wide. In a narrower box the label keeps its own width up to `set-row-label-max` (45 percent) of the row and is never cut to nothing, the control starts 12 points after it and takes the rest of the row, where a path and a long text elide, and the row is as high as its parts, 4 points above and below them. Below the breakpoint `row-stack` (320 points) the label stands above its control, which takes the whole row. A container query reads no custom property, so the generator writes these rules into the breakpoints of `settingsRow` in `settings.css` with the widths of the breakpoints of the scale.
 
+The numbers of a row, which [the tree of a row](regions/settings-row.json) and its [cases](cases/regions/settings-row.json) hold on every host:
+
+- The share `set-row-label-max` is of the width of the row inside its padding.
+- A control that fills its column, the Select, the Text, the Slider, the Folder and the secret line, takes a whole line of the control column, and the scope marks stand on the next line, `u-4` (8 points) under it, at the end of the column. The marks stand after another control on its line while they fit.
+- The rule line between two lines of a box is 1 point high at the top of the second line and inside its height, so a least height of a row holds it.
+- The warning line of a choice takes a line of its own after the control and its marks, `u-4` + `u-2` (12 points) under them, from the start of the column. The error line of a field stands `u-2` (4 points) under its field.
+- A secret row is one line: the field, which takes the width that is left, the badge of the state, `설정` and `지우기`, `u-4` (8 points) apart.
+- The button `찾아보기` of a Folder is the small Button (`sm`, 24 points); it stands `u-4` after the path, and on the next line when the path takes the whole line.
+- The line under a box, the shortcuts, the badge and the reset of an order or the fix button of a rule, stands `u-4` (8 points) under the box.
+- A label of no text and a description of no text draw no element.
+
 Every control is usable from the keyboard, shows its focus and has a disabled state. Korean text wraps at spaces.
 
 Each group of a page has an `id`, unique within its page, in the rows declaration of `workbench.json`. The `id` names the group for `core.settings-tab.nav {page, group}`; the group name is only its title.
@@ -682,7 +693,7 @@ The Order component draws one ordered list of the four sides in one card. The or
 5. The row controls, in the order of `rowControls`:
    - `toggle`: the on/off switch of the side, which runs `core.settings.change {key: <side>, value, scope}`.
    - `select`: the set select of the place `<prefix><side>`, `set-order-select-w` (200) wide, with the options `사용 안 함` and every set. A set option shows a hint `목록 · <n>` or `탭 · <n>`, where `<n>` is the number of sections of the set. It runs `core.settings.link {place, plugin, set, scope}`, where `plugin` is the plugin of the page, or `null` on the workspace page. It is disabled while the `toggle` of the same side is off; the stored link is kept while the side is off.
-6. The small ghost icon buttons (`size` sm, 24 points) with the design icons `settings-up` and `settings-down`, titled `위로` and `아래로`. The arrows ↑ and ↓ name their direction. ↑ moves the row one place up and is disabled on the first row; ↓ moves it one place down and is disabled on the last row. Each runs `core.settings.change {key, value, scope}` with the whole new order as `value`.
+6. The small ghost icon buttons (`size` sm, 24 points) with the design icons `settings-up` and `settings-down`, titled `위로` and `아래로`. The arrows ↑ and ↓ name their direction. Their items are `<key>:<side>:up` and `<key>:<side>:down`, so each button of an order is an element of its own. ↑ moves the row one place up and is disabled on the first row; ↓ moves it one place down and is disabled on the last row. Each runs `core.settings.change {key, value, scope}` with the whole new order as `value`.
 
 The workspace group `사이드바` declares `key` `sidebarOrder`, the row controls `select` with the prefix `` (empty) and `toggle`, no note, and `shortcuts` `true`. The plugin groups `창 사이드바` and `카드 사이드바` declare the keys `<plugin>.win.order` and `<plugin>.card.order` with the `select` row control of the prefixes `window-` and `card-` (the source `sidebar-sets`); the window group also declares the note `focus`.
 
@@ -926,7 +937,7 @@ The element names of the plugin pages keep the prefix `core.settings-tab.plugins
 ## Acceptance
 
 - 동작 and 모양 hold the settings of their groups, and every setting of a page is drawn with the one control of its form in [controls](#controls). No choice is drawn as a row of buttons.
-- 작업 공간 › 사이드바 holds the four side rows with the set select, the switch, ↑ and ↓. The row order is the placement order. The first row has no ↑ and the last row has no ↓.
+- 작업 공간 › 사이드바 holds the four side rows with the set select, the switch, ↑ and ↓. The row order is the placement order. The ↑ of the first row and the ↓ of the last row are disabled.
 - 사이드바 세트 holds the set list, `새 세트`, and the editor. The editor shows the sections as chips with ×, and one select box `섹션 추가…` for the registered sections that the set does not contain.
 - The section controls remove and add sections through `core.settings.sets.row`. A repeated section is rejected.
 - 설치됨 shows the rows of the installed and loaded plugins with their problems and updates first, filtered by `core.settings-tab.filter`. A row opens its plugin page, and the back link returns to the page named by `back`.

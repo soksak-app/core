@@ -1,0 +1,233 @@
+{
+  "kind": "Each",
+  "props": {
+    "items": "/sections",
+    "key": "item:/id"
+  },
+  "item": {
+    "kind": "settingsSection",
+    "props": {
+      "label": "item:/label"
+    },
+    "children": [
+      {
+        "kind": "controlsSectionTitle",
+        "props": {
+          "text": "item:/label"
+        },
+        "expose": "core.settings-tab.section-title",
+        "when": {
+          "not": {
+            "empty": "item:/label"
+          }
+        }
+      },
+      {
+        "kind": "controlsSectionDescription",
+        "props": {
+          "text": "item:/description"
+        },
+        "when": {
+          "not": {
+            "empty": "item:/description"
+          }
+        }
+      },
+      {
+        "kind": "Switch",
+        "on": "item:/box",
+        "cases": {
+          "named": {
+            "kind": "controlsBox",
+            "props": {
+              "label": {
+                "format": "{label} 카드",
+                "values": {
+                  "label": "item:/label"
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "Each",
+                "props": {
+                  "items": "item:/rows",
+                  "key": "item:/key"
+                },
+                "item": {
+                  "kind": "Region",
+                  "props": {
+                    "name": "settings-row",
+                    "state": "item:"
+                  }
+                }
+              }
+            ]
+          },
+          "plain": {
+            "kind": "controlsBox",
+            "props": {
+              "label": ""
+            },
+            "children": [
+              {
+                "kind": "Each",
+                "props": {
+                  "items": "item:/rows",
+                  "key": "item:/key"
+                },
+                "item": {
+                  "kind": "Region",
+                  "props": {
+                    "name": "settings-row",
+                    "state": "item:"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "controlsKeyLine",
+        "children": [
+          {
+            "kind": "Each",
+            "props": {
+              "items": "item:/line/keys"
+            },
+            "item": {
+              "kind": "controlsKeyItem",
+              "children": [
+                {
+                  "kind": "controlsKeyBox",
+                  "props": {
+                    "text": "item:/key"
+                  }
+                },
+                {
+                  "kind": "controlsKeyText",
+                  "props": {
+                    "text": {
+                      "format": " {name}",
+                      "values": {
+                        "name": "item:/name"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "controlsBadge",
+            "props": {
+              "text": {
+                "format": "{project} 순서",
+                "values": {
+                  "project": "/project"
+                }
+              },
+              "tone": "acc"
+            },
+            "expose": "core.settings-tab.override",
+            "when": {
+              "eq": [
+                "item:/line/order",
+                true
+              ]
+            }
+          },
+          {
+            "kind": "controlsButton",
+            "props": {
+              "label": "지우기",
+              "icon": "settings-reset",
+              "variant": "ghost",
+              "size": "sm"
+            },
+            "expose": "core.settings-tab.reset",
+            "when": {
+              "eq": [
+                "item:/line/order",
+                true
+              ]
+            },
+            "press": {
+              "command": "core.settings.reset",
+              "params": {
+                "keys": "item:/line/reset",
+                "scope": "project"
+              }
+            }
+          },
+          {
+            "kind": "controlsButton",
+            "props": {
+              "label": {
+                "format": "{project} 값 지우기",
+                "values": {
+                  "project": "/project"
+                }
+              },
+              "icon": "settings-reset",
+              "variant": "ghost",
+              "size": "sm"
+            },
+            "expose": "core.settings-tab.reset",
+            "when": {
+              "eq": [
+                "item:/line/overridden",
+                true
+              ]
+            },
+            "press": {
+              "command": "core.settings.reset",
+              "params": {
+                "keys": "item:/line/reset",
+                "scope": "project"
+              }
+            }
+          },
+          {
+            "kind": "controlsButton",
+            "props": {
+              "label": "범위 안으로 맞추기",
+              "size": "sm"
+            },
+            "expose": "core.settings-tab.fix",
+            "when": {
+              "not": {
+                "empty": "item:/line/fix"
+              }
+            },
+            "press": {
+              "command": "core.settings.change",
+              "params": {
+                "key": "item:/line/fix/key",
+                "value": "item:/line/fix/value",
+                "scope": "item:/line/fix/scope"
+              }
+            }
+          }
+        ],
+        "when": {
+          "not": {
+            "empty": "item:/line"
+          }
+        }
+      },
+      {
+        "kind": "settingsSectionNote",
+        "props": {
+          "text": "item:/note"
+        },
+        "when": {
+          "not": {
+            "empty": "item:/note"
+          }
+        }
+      }
+    ]
+  }
+}

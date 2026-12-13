@@ -76,6 +76,17 @@
 
 행은 자신을 담은 상자의 폭으로 배치된다. group의 상자와 view 페이지의 surface는 자신의 폭을 묻는 query container다. scale의 breakpoint `row-narrow`(480pt) 이상인 상자에서 행은 위와 같고, settings 탭은 상자를 그만큼 넓게 그린다. 더 좁은 상자에서는 라벨이 행의 `set-row-label-max`(45퍼센트)까지 자신의 폭을 지키고 폭 0으로 잘리지 않으며, 컨트롤은 라벨 12pt 뒤에서 시작해 행의 나머지를 쓰고, 그 안에서 경로와 긴 글은 생략된다. 행의 높이는 부분의 높이에 위아래 4pt를 더한 만큼이다. breakpoint `row-stack`(320pt) 미만에서는 라벨이 컨트롤 위에 서고, 컨트롤은 행 전체를 쓴다. container query는 custom property를 읽지 못하므로 generator가 scale의 breakpoint 폭으로 이 규칙을 `settings.css`의 `settingsRow` breakpoint에 쓴다.
 
+행의 숫자이며, 모든 host에서 [행의 tree](regions/settings-row.json)와 그 [case](cases/regions/settings-row.json)가 지킨다.
+
+- `set-row-label-max`의 비율은 padding 안쪽 행 폭에 대한 것이다.
+- 칸을 채우는 컨트롤인 Select, Text, Slider, Folder와 secret 줄은 컨트롤 칸의 한 줄을 모두 쓰고, 범위 표시는 그 `u-4`(8pt) 아래 다음 줄에서 칸의 끝에 선다. 다른 컨트롤 뒤에서는 들어가는 동안 같은 줄에 선다.
+- 상자의 두 줄 사이 구분선은 둘째 줄의 맨 위 1pt이고 그 줄의 높이 안에 있으므로, 행의 최소 높이가 구분선을 포함한다.
+- 선택의 경고 줄은 컨트롤과 표시 다음의 자기 줄에, 그 `u-4` + `u-2`(12pt) 아래 칸의 시작에서 선다. 필드의 오류 줄은 필드의 `u-2`(4pt) 아래에 선다.
+- secret 행은 한 줄이다. 남은 폭을 쓰는 필드, 상태 badge, `설정`, `지우기`가 `u-4`(8pt) 간격으로 선다.
+- Folder의 `찾아보기` 버튼은 작은 Button(`sm`, 24pt)이다. 경로의 `u-4` 뒤에 서고, 경로가 한 줄을 모두 쓰면 다음 줄에 선다.
+- 상자 아래의 줄, 곧 순서의 단축키와 badge와 되돌리기 또는 규칙의 맞춤 버튼은 상자의 `u-4`(8pt) 아래에 선다.
+- 글이 없는 라벨과 글이 없는 설명은 element를 그리지 않는다.
+
 모든 컨트롤은 키보드로 쓸 수 있고, 포커스가 보이고, 비활성 상태가 있다. 한국어 글은 띄어쓰기에서 줄을 바꾼다.
 
 페이지의 묶음마다 `id`가 있다. `id`는 그 페이지 안에서 유일하고 `workbench.json`의 행 선언에 적는다. `id`는 `core.settings-tab.nav {page, group}`에서 묶음을 가리키고, 묶음 이름은 제목일 뿐이다.
@@ -683,7 +694,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 5. `rowControls` 순서대로 행 컨트롤:
    - `toggle`: 변의 켬/끔 스위치. `core.settings.change {key: <side>, value, scope}`를 실행한다.
    - `select`: 자리 `<prefix><side>`의 세트 셀렉트이며 폭은 `set-order-select-w`(200)다. 항목은 `사용 안 함`과 모든 세트다. 세트 항목은 힌트 `목록 · <n>` 또는 `탭 · <n>`을 보이며 `<n>`은 세트의 섹션 수다. `core.settings.link {place, plugin, set, scope}`를 실행하며, `plugin`은 페이지의 플러그인이고 작업 공간 페이지에서는 `null`이다. 같은 변의 `toggle`이 꺼져 있으면 비활성이며, 꺼진 동안에도 저장된 연결은 남는다.
-6. 작은 고스트 아이콘 버튼(`size` sm, 24 point, 디자인 아이콘 `settings-up`과 `settings-down`), 제목 `위로`와 `아래로`. ↑와 ↓는 방향을 가리킨다. ↑는 행을 한 칸 위로 옮기며 첫 행에서 비활성이고, ↓는 한 칸 아래로 옮기며 마지막 행에서 비활성이다. 둘 다 `core.settings.change {key, value, scope}`를 실행하며 `value`는 새 순서 전체다.
+6. 작은 고스트 아이콘 버튼(`size` sm, 24 point, 디자인 아이콘 `settings-up`과 `settings-down`), 제목 `위로`와 `아래로`. ↑와 ↓는 방향을 가리킨다. 두 버튼의 item은 `<key>:<side>:up`과 `<key>:<side>:down`이므로, 순서의 버튼마다 자기 element이다. ↑는 행을 한 칸 위로 옮기며 첫 행에서 비활성이고, ↓는 한 칸 아래로 옮기며 마지막 행에서 비활성이다. 둘 다 `core.settings.change {key, value, scope}`를 실행하며 `value`는 새 순서 전체다.
 
 작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하고, `note`는 없으며, `shortcuts`는 `true`다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다.
 
@@ -927,7 +938,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 ## 완료 기준
 
 - 동작과 모양은 자기 묶음의 설정을 가지며, 페이지의 모든 설정은 [컨트롤](#컨트롤)의 형식에 맞는 컨트롤 하나로 그려진다. 선택지를 버튼 행으로 그리지 않는다.
-- 작업 공간 › 사이드바는 셀렉트, 스위치, ↑, ↓를 가진 변 행 네 개를 가진다. 행 순서가 배치 순서다. 첫 행에는 ↑가 없고 마지막 행에는 ↓가 없다.
+- 작업 공간 › 사이드바는 셀렉트, 스위치, ↑, ↓를 가진 변 행 네 개를 가진다. 행 순서가 배치 순서다. 첫 행의 ↑와 마지막 행의 ↓는 비활성이다.
 - 사이드바 세트는 세트 목록, `새 세트`, 편집기를 가진다. 편집기는 섹션을 ×가 있는 칩으로 보이며, 등록된 섹션 가운데 세트가 가지지 않은 것을 고르는 셀렉트 `섹션 추가…` 하나를 가진다.
 - 섹션 컨트롤은 `core.settings.sets.row`로 섹션을 빼고 더한다. 반복된 섹션은 거부된다.
 - 설치됨은 설치되었거나 불러온 플러그인의 행을 보이며, 문제와 업데이트가 있는 행이 먼저 온다. `core.settings-tab.filter`로 거른다. 행은 플러그인 페이지를 열고, 뒤로 가기 링크는 `back`이 가리키는 페이지로 돌아간다.

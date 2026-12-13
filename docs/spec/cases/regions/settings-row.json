@@ -1,0 +1,773 @@
+{
+  "summary": "The cases of one line of the box of a section (docs/spec/regions/settings-row.json, F2190): a setting row of each form, a sub row, a wide row and the side list. Every rect is computed from the numbers of docs/spec/settings.md; a part of a kind stands at <path>/<key> of its slot. The breakpoints read the width of the box that holds the row, the seat here.",
+  "region": "settings-row",
+  "lengths": {
+    "bw": 1,
+    "u-1": 2,
+    "u-2": 4,
+    "u-3": 6,
+    "u-4": 8,
+    "u-6": 12,
+    "u-8": 16,
+    "field-h": 28,
+    "button-sm-h": 24,
+    "w-step": 26,
+    "w-step-number": 40,
+    "w-number-box": 76,
+    "w-reading": 600,
+    "bp-row-narrow": 480,
+    "bp-row-stack": 320,
+    "set-row-label-max": 0.45,
+    "set-control-w": 260,
+    "set-row-h": 36,
+    "set-row-gap": 16,
+    "set-row-pad-x": 14,
+    "set-row-pad-y": 10,
+    "set-row-sub-pad": 36,
+    "set-grp-gap": 22,
+    "set-grp-t-gap": 2,
+    "set-grp-d-gap": 8,
+    "set-grp-indent": 2,
+    "set-desc-after-gap": 10,
+    "set-keys-gap-x": 14,
+    "set-keys-gap-y": 6,
+    "set-slider-gap": 10,
+    "set-range-h": 4,
+    "set-range-min-w": 60,
+    "set-unit-in-pad-start": 3,
+    "set-toggle-w": 34,
+    "set-toggle-h": 20,
+    "set-seg-pad": 2,
+    "set-input-pad": 10,
+    "set-btn-pad": 12,
+    "set-btn-sm-pad": 8,
+    "set-badge-h": 20,
+    "set-badge-pad": 7,
+    "set-chip-h": 24,
+    "set-chip-gap": 5,
+    "set-chip-rm-pad": 3,
+    "set-chip-x": 18,
+    "set-kbd-h": 18,
+    "set-menu-icon": 16,
+    "set-side-n": 18,
+    "set-side-name-w": 56,
+    "set-side-row-min-h": 44,
+    "set-side-pad-y": 6,
+    "set-side-pad-end": 8,
+    "set-side-pad-start": 14,
+    "set-order-select-w": 200,
+    "set-order-row-h": 32,
+    "set-order-n": 14,
+    "set-order-pad-start": 8,
+    "set-order-pad-end": 4,
+    "set-status-badge-w": 78,
+    "set-status-pad-y": 7
+  },
+  "cases": [
+    {
+      "name": "a slider with a description in a wide box; the mark of the project value takes the next line",
+      "state": {
+        "shape": "row",
+        "key": "gap",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "통로",
+        "description": "카드 사이의 너비.",
+        "disabled": false,
+        "marks": [
+          {
+            "mark": "applied",
+            "key": "applied:gap",
+            "value": "12px"
+          }
+        ],
+        "warn": null,
+        "form": "slider",
+        "now": "8",
+        "min": 0,
+        "max": 24,
+        "step": 1,
+        "unit": "px"
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/row/0": [24, 18],
+        "0/row/1": [150, 17],
+        "0/row/2/slider/0": [129, 4],
+        "0/row/2/slider/1/0": [50, 16],
+        "0/row/2/slider/1/1": [14, 16],
+        "0/row/3/0/applied": [80, 20]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 700, "h": 76 },
+        "0/row/label": { "x": 14, "y": 18.5, "w": 396, "h": 39 },
+        "0/row/0": { "x": 14, "y": 18.5, "w": 396, "h": 18 },
+        "0/row/1": { "x": 14, "y": 40.5, "w": 396, "h": 17 },
+        "0/row/control": { "x": 426, "y": 10, "w": 260, "h": 56 },
+        "0/row/2/slider": { "x": 426, "y": 10, "w": 260, "h": 28 },
+        "0/row/2/slider/0": { "x": 426, "y": 22, "w": 174, "h": 4 },
+        "0/row/2/slider/1": { "x": 610, "y": 10, "w": 76, "h": 28 },
+        "0/row/2/slider/1/0": { "x": 611, "y": 16, "w": 50, "h": 16 },
+        "0/row/2/slider/1/1": { "x": 663, "y": 16, "w": 14, "h": 16 },
+        "0/row/3/0/applied": { "x": 606, "y": 46, "w": 80, "h": 20 }
+      },
+      "items": {
+        "0/row/3/0/applied": "applied:gap"
+      }
+    },
+    {
+      "name": "a stepper of a sub row with the badge and the reset of the project scope",
+      "state": {
+        "shape": "sub",
+        "row": {
+          "shape": "row",
+          "key": "problemToastDismissSeconds",
+          "scope": "project",
+          "project": "soksak",
+          "sub": true,
+          "label": "닫힐 때까지",
+          "description": null,
+          "disabled": false,
+          "marks": [
+            {
+              "mark": "override",
+              "key": "problemToastDismissSeconds"
+            },
+            {
+              "mark": "reset",
+              "key": "problemToastDismissSeconds"
+            }
+          ],
+          "warn": null,
+          "form": "number",
+          "now": "8",
+          "less": 7,
+          "more": 9,
+          "atMin": false,
+          "atMax": false,
+          "unit": "초",
+          "keys": [
+            "problemToastDismissSeconds"
+          ]
+        }
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/sub/0/row/0": [60, 18],
+        "0/sub/0/row/2/number/0": [26, 20],
+        "0/sub/0/row/2/number/1/0": [40, 16],
+        "0/sub/0/row/2/number/2/0": [24, 16],
+        "0/sub/0/row/2/number/3": [26, 20],
+        "0/sub/0/row/3/0/override": [58, 20],
+        "0/sub/0/row/3/1/reset": [24, 24]
+      },
+      "rects": {
+        "0/sub": { "x": 0, "y": 0, "w": 700, "h": 48 },
+        "0/sub/0/row": { "x": 0, "y": 0, "w": 700, "h": 48 },
+        "0/sub/0/row/label": { "x": 36, "y": 15, "w": 374, "h": 18 },
+        "0/sub/0/row/control": { "x": 426, "y": 10, "w": 260, "h": 28 },
+        "0/sub/0/row/2/number": { "x": 468, "y": 10, "w": 120, "h": 28 },
+        "0/sub/0/row/2/number/0": { "x": 469, "y": 11, "w": 26, "h": 26 },
+        "0/sub/0/row/2/number/1": { "x": 495, "y": 11, "w": 41, "h": 26 },
+        "0/sub/0/row/2/number/1/0": { "x": 496, "y": 11, "w": 40, "h": 26 },
+        "0/sub/0/row/2/number/2": { "x": 536, "y": 11, "w": 25, "h": 26 },
+        "0/sub/0/row/2/number/2/0": { "x": 536, "y": 16, "w": 24, "h": 16 },
+        "0/sub/0/row/2/number/3": { "x": 561, "y": 11, "w": 26, "h": 26 },
+        "0/sub/0/row/3/0/override": { "x": 596, "y": 14, "w": 58, "h": 20 },
+        "0/sub/0/row/3/1/reset": { "x": 662, "y": 12, "w": 24, "h": 24 }
+      },
+      "items": {
+        "0/sub/0/row/3/1/reset": "problemToastDismissSeconds"
+      }
+    },
+    {
+      "name": "a select under row-narrow: a long label is cut at its share and the select takes the rest",
+      "state": {
+        "shape": "row",
+        "key": "mode",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "아주 긴 이름을 가진 설정의 라벨이 잘리는 경우",
+        "description": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "select",
+        "now": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "text": "자동"
+          },
+          {
+            "value": "light",
+            "text": "밝게"
+          }
+        ]
+      },
+      "seat": {
+        "w": 424,
+        "h": null
+      },
+      "measure": {
+        "0/row/0": [230, 18],
+        "0/row/2/select": [120, 28]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 424, "h": 36 },
+        "0/row/label": { "x": 12, "y": 9, "w": 180, "h": 18 },
+        "0/row/0": { "x": 12, "y": 9, "w": 180, "h": 18 },
+        "0/row/control": { "x": 204, "y": 4, "w": 208, "h": 28 },
+        "0/row/2/select": { "x": 204, "y": 4, "w": 208, "h": 28 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a refused address under row-stack: the label stands above the field and the error line under it",
+      "state": {
+        "shape": "row",
+        "key": "p.url",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "주소",
+        "description": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "text",
+        "now": "ftp://a",
+        "mono": true,
+        "invalid": true,
+        "error": "http:// 또는 https:// 로 시작"
+      },
+      "seat": {
+        "w": 300,
+        "h": null
+      },
+      "measure": {
+        "0/row/0": [24, 18],
+        "0/row/2/text/0": [200, 28],
+        "0/row/2/text/1/0": [16, 16],
+        "0/row/2/text/1/1": [150, 16]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 300, "h": 86 },
+        "0/row/label": { "x": 12, "y": 8, "w": 276, "h": 18 },
+        "0/row/control": { "x": 12, "y": 30, "w": 276, "h": 48 },
+        "0/row/2/text": { "x": 12, "y": 30, "w": 276, "h": 48 },
+        "0/row/2/text/0": { "x": 12, "y": 30, "w": 276, "h": 28 },
+        "0/row/2/text/1": { "x": 12, "y": 62, "w": 276, "h": 16 },
+        "0/row/2/text/1/0": { "x": 12, "y": 62, "w": 16, "h": 16 },
+        "0/row/2/text/1/1": { "x": 32, "y": 62, "w": 150, "h": 16 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a global switch of no label in the project scope keeps the empty label cell",
+      "state": {
+        "shape": "row",
+        "key": "dim",
+        "scope": "project",
+        "project": "soksak",
+        "sub": false,
+        "label": "",
+        "description": null,
+        "disabled": true,
+        "marks": [
+          {
+            "mark": "global",
+            "key": "dim"
+          }
+        ],
+        "warn": null,
+        "form": "toggle",
+        "now": true,
+        "next": false
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/row/2/toggle": [34, 20],
+        "0/row/3/0/global": [62, 20]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 700, "h": 40 },
+        "0/row/label": { "x": 14, "y": 20, "w": 396, "h": 0 },
+        "0/row/control": { "x": 426, "y": 10, "w": 260, "h": 20 },
+        "0/row/2/toggle": { "x": 582, "y": 10, "w": 34, "h": 20 },
+        "0/row/3/0/global": { "x": 624, "y": 10, "w": 62, "h": 20 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a secret stands on one line: the field takes what the state and the buttons leave",
+      "state": {
+        "shape": "row",
+        "key": "tty.token",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "토큰",
+        "description": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "secret",
+        "plugin": "tty",
+        "secret": "token",
+        "stored": "unset"
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/row/0": [24, 18],
+        "0/row/2/secret/0": [60, 28],
+        "0/row/2/secret/1/unset": [64, 20],
+        "0/row/2/secret/2": [39, 24],
+        "0/row/2/secret/3": [49, 24]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 700, "h": 48 },
+        "0/row/label": { "x": 14, "y": 15, "w": 396, "h": 18 },
+        "0/row/2/secret": { "x": 426, "y": 10, "w": 260, "h": 28 },
+        "0/row/2/secret/0": { "x": 426, "y": 10, "w": 84, "h": 28 },
+        "0/row/2/secret/1/unset": { "x": 518, "y": 14, "w": 64, "h": 20 },
+        "0/row/2/secret/2": { "x": 590, "y": 12, "w": 39, "h": 24 },
+        "0/row/2/secret/3": { "x": 637, "y": 12, "w": 49, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a warned choice beside a wrapped description: the warning takes a line of its own under the control",
+      "state": {
+        "shape": "row",
+        "key": "viewProcess",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "보기 프로세스",
+        "description": "길어서 두 줄이 되는 설명",
+        "disabled": false,
+        "marks": [],
+        "warn": "메모리가 늘어난다.",
+        "form": "segmented",
+        "now": "shared",
+        "options": [
+          {
+            "value": "own",
+            "text": "따로"
+          },
+          {
+            "value": "shared",
+            "text": "함께"
+          }
+        ]
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/row/0": [80, 18],
+        "0/row/1": [396, 34],
+        "0/row/2/segmented": [150, 28],
+        "0/row/4/0/0": [16, 16],
+        "0/row/4/0/1": [120, 16]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 700, "h": 76 },
+        "0/row/label": { "x": 14, "y": 10, "w": 396, "h": 56 },
+        "0/row/1": { "x": 14, "y": 32, "w": 396, "h": 34 },
+        "0/row/control": { "x": 426, "y": 10, "w": 260, "h": 56 },
+        "0/row/2/segmented": { "x": 536, "y": 10, "w": 150, "h": 28 },
+        "0/row/4": { "x": 426, "y": 46, "w": 260, "h": 20 },
+        "0/row/4/0": { "x": 426, "y": 50, "w": 260, "h": 16 },
+        "0/row/4/0/0": { "x": 426, "y": 50, "w": 16, "h": 16 },
+        "0/row/4/0/1": { "x": 446, "y": 50, "w": 120, "h": 16 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a long folder path wraps and its button stands on the next line",
+      "state": {
+        "shape": "row",
+        "key": "projectsFolder",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "프로젝트 폴더",
+        "description": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "folder",
+        "command": "core.settings.choose-folder",
+        "now": "/Volumes/work/a-very-long-folder-name/with/more/folders"
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/row/0": [80, 18],
+        "0/row/2/folder/0": [260, 30],
+        "0/row/2/folder/1": [63, 24]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 700, "h": 82 },
+        "0/row/label": { "x": 14, "y": 32, "w": 396, "h": 18 },
+        "0/row/2/folder": { "x": 426, "y": 10, "w": 260, "h": 62 },
+        "0/row/2/folder/0": { "x": 426, "y": 10, "w": 260, "h": 30 },
+        "0/row/2/folder/1": { "x": 426, "y": 48, "w": 63, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the side rows of the workspace: the rule line of the second row stands inside its least height",
+      "state": {
+        "shape": "sides",
+        "key": "sidebarOrder",
+        "scope": "project",
+        "project": "soksak",
+        "label": "사이드바",
+        "switches": true,
+        "plugin": null,
+        "disabled": false,
+        "sets": [
+          {
+            "value": "off",
+            "text": "사용 안 함"
+          }
+        ],
+        "sides": [
+          {
+            "key": "sidebarOrder:left",
+            "side": "left",
+            "number": "1",
+            "name": "왼쪽",
+            "override": false,
+            "applied": [],
+            "focus": false,
+            "on": true,
+            "off": false,
+            "links": [
+              {
+                "key": "link:left:",
+                "place": "left",
+                "name": "왼쪽",
+                "now": "off",
+                "disabled": false
+              }
+            ],
+            "moves": [
+              {
+                "move": "up",
+                "key": "sidebarOrder:left:up",
+                "value": [
+                  "right",
+                  "left"
+                ],
+                "disabled": true
+              },
+              {
+                "move": "down",
+                "key": "sidebarOrder:left:down",
+                "value": [
+                  "right",
+                  "left"
+                ],
+                "disabled": false
+              }
+            ]
+          },
+          {
+            "key": "sidebarOrder:right",
+            "side": "right",
+            "number": "2",
+            "name": "오른쪽",
+            "override": true,
+            "applied": [],
+            "focus": false,
+            "on": true,
+            "off": false,
+            "links": [
+              {
+                "key": "link:right:",
+                "place": "right",
+                "name": "오른쪽",
+                "now": "off",
+                "disabled": false
+              }
+            ],
+            "moves": [
+              {
+                "move": "up",
+                "key": "sidebarOrder:right:up",
+                "value": [
+                  "right",
+                  "left"
+                ],
+                "disabled": false
+              },
+              {
+                "move": "down",
+                "key": "sidebarOrder:right:down",
+                "value": [
+                  "right",
+                  "left"
+                ],
+                "disabled": true
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/sides/0/0/n": [7, 14],
+        "0/sides/0/0/name": [24, 18],
+        "0/sides/0/0/3/0/0": [120, 28],
+        "0/sides/0/0/4": [34, 20],
+        "0/sides/0/0/5/0/0/up": [24, 24],
+        "0/sides/0/0/5/0/1/down": [24, 24],
+        "0/sides/0/1/n": [7, 14],
+        "0/sides/0/1/name": [36, 18],
+        "0/sides/0/1/0": [58, 20],
+        "0/sides/0/1/3/0/0": [120, 28],
+        "0/sides/0/1/4": [34, 20],
+        "0/sides/0/1/5/0/0/up": [24, 24],
+        "0/sides/0/1/5/0/1/down": [24, 24]
+      },
+      "rects": {
+        "0/sides": { "x": 0, "y": 0, "w": 700, "h": 88 },
+        "0/sides/0/0": { "x": 0, "y": 0, "w": 700, "h": 44 },
+        "0/sides/0/0/n": { "x": 14, "y": 15, "w": 18, "h": 14 },
+        "0/sides/0/0/name": { "x": 40, "y": 13, "w": 56, "h": 18 },
+        "0/sides/0/0/spare": { "x": 104, "y": 22, "w": 282, "h": 0 },
+        "0/sides/0/0/controls": { "x": 394, "y": 8, "w": 242, "h": 28 },
+        "0/sides/0/0/3/0": { "x": 394, "y": 8, "w": 200, "h": 28 },
+        "0/sides/0/0/3/0/0": { "x": 394, "y": 8, "w": 200, "h": 28 },
+        "0/sides/0/0/4": { "x": 602, "y": 12, "w": 34, "h": 20 },
+        "0/sides/0/0/5": { "x": 644, "y": 10, "w": 48, "h": 24 },
+        "0/sides/0/0/5/0/0/up": { "x": 644, "y": 10, "w": 24, "h": 24 },
+        "0/sides/0/0/5/0/1/down": { "x": 668, "y": 10, "w": 24, "h": 24 },
+        "0/sides/0/1": { "x": 0, "y": 44, "w": 700, "h": 44 },
+        "0/sides/0/1/0": { "x": 104, "y": 56.5, "w": 58, "h": 20 },
+        "0/sides/0/1/3/0/0": { "x": 394, "y": 52.5, "w": 200, "h": 28 },
+        "0/sides/0/1/4": { "x": 602, "y": 56.5, "w": 34, "h": 20 },
+        "0/sides/0/1/5": { "x": 644, "y": 54.5, "w": 48, "h": 24 }
+      },
+      "items": {
+        "0/sides/0/0/3/0/0": "link:left:",
+        "0/sides/0/0/5/0/0/up": "sidebarOrder:left:up",
+        "0/sides/0/1/4": "sidebarOrder:right"
+      }
+    },
+    {
+      "name": "an order without row controls: four rows 32 apart in the box of a wide row",
+      "state": {
+        "shape": "wide",
+        "key": "p.order",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "순서",
+        "description": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "order",
+        "sides": [
+          {
+            "key": "p.order:left",
+            "number": "1",
+            "name": "왼쪽",
+            "moves": [
+              {
+                "move": "up",
+                "key": "p.order:left:up",
+                "value": [],
+                "disabled": true
+              },
+              {
+                "move": "down",
+                "key": "p.order:left:down",
+                "value": [],
+                "disabled": false
+              }
+            ]
+          },
+          {
+            "key": "p.order:right",
+            "number": "2",
+            "name": "오른쪽",
+            "moves": [
+              {
+                "move": "up",
+                "key": "p.order:right:up",
+                "value": [],
+                "disabled": false
+              },
+              {
+                "move": "down",
+                "key": "p.order:right:down",
+                "value": [],
+                "disabled": false
+              }
+            ]
+          },
+          {
+            "key": "p.order:top",
+            "number": "3",
+            "name": "위",
+            "moves": [
+              {
+                "move": "up",
+                "key": "p.order:top:up",
+                "value": [],
+                "disabled": false
+              },
+              {
+                "move": "down",
+                "key": "p.order:top:down",
+                "value": [],
+                "disabled": false
+              }
+            ]
+          },
+          {
+            "key": "p.order:bottom",
+            "number": "4",
+            "name": "아래",
+            "moves": [
+              {
+                "move": "up",
+                "key": "p.order:bottom:up",
+                "value": [],
+                "disabled": false
+              },
+              {
+                "move": "down",
+                "key": "p.order:bottom:down",
+                "value": [],
+                "disabled": true
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/wide/0": [24, 18],
+        "0/wide/2/order/0/0/n": [14, 14],
+        "0/wide/2/order/0/0/name": [24, 18],
+        "0/wide/2/order/0/0/0/0/up": [24, 24],
+        "0/wide/2/order/0/0/0/1/down": [24, 24],
+        "0/wide/2/order/0/1/n": [14, 14],
+        "0/wide/2/order/0/1/name": [24, 18],
+        "0/wide/2/order/0/1/0/0/up": [24, 24],
+        "0/wide/2/order/0/1/0/1/down": [24, 24],
+        "0/wide/2/order/0/2/n": [14, 14],
+        "0/wide/2/order/0/2/name": [24, 18],
+        "0/wide/2/order/0/2/0/0/up": [24, 24],
+        "0/wide/2/order/0/2/0/1/down": [24, 24],
+        "0/wide/2/order/0/3/n": [14, 14],
+        "0/wide/2/order/0/3/name": [24, 18],
+        "0/wide/2/order/0/3/0/0/up": [24, 24],
+        "0/wide/2/order/0/3/0/1/down": [24, 24]
+      },
+      "rects": {
+        "0/wide": { "x": 0, "y": 0, "w": 700, "h": 176 },
+        "0/wide/label": { "x": 14, "y": 10, "w": 672, "h": 18 },
+        "0/wide/control": { "x": 14, "y": 36, "w": 672, "h": 130 },
+        "0/wide/main": { "x": 14, "y": 36, "w": 672, "h": 130 },
+        "0/wide/2/order": { "x": 14, "y": 36, "w": 672, "h": 130 },
+        "0/wide/2/order/0/0": { "x": 15, "y": 37, "w": 670, "h": 32 },
+        "0/wide/2/order/0/0/n": { "x": 23, "y": 46, "w": 14, "h": 14 },
+        "0/wide/2/order/0/0/name": { "x": 45, "y": 44, "w": 580, "h": 18 },
+        "0/wide/2/order/0/0/moves": { "x": 633, "y": 41, "w": 48, "h": 24 },
+        "0/wide/2/order/0/0/0/0/up": { "x": 633, "y": 41, "w": 24, "h": 24 },
+        "0/wide/2/order/0/0/0/1/down": { "x": 657, "y": 41, "w": 24, "h": 24 },
+        "0/wide/2/order/0/1": { "x": 15, "y": 69, "w": 670, "h": 32 },
+        "0/wide/2/order/0/1/moves": { "x": 633, "y": 73.5, "w": 48, "h": 24 },
+        "0/wide/2/order/0/3": { "x": 15, "y": 133, "w": 670, "h": 32 }
+      },
+      "items": {
+        "0/wide/2/order/0/1/0/0/up": "p.order:right:up"
+      }
+    },
+    {
+      "name": "removable chips of a wide row",
+      "state": {
+        "shape": "wide",
+        "key": "p.tags",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "태그",
+        "description": null,
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "chips",
+        "removable": true,
+        "command": "p.remove",
+        "chips": [
+          {
+            "key": "a",
+            "value": "a",
+            "label": "하나"
+          },
+          {
+            "key": "b",
+            "value": "b",
+            "label": "두번째"
+          }
+        ]
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/wide/0": [24, 18],
+        "0/wide/2/chips/0/0/0": [40, 16],
+        "0/wide/2/chips/0/0/1": [18, 18],
+        "0/wide/2/chips/0/1/0": [60, 16],
+        "0/wide/2/chips/0/1/1": [18, 18]
+      },
+      "rects": {
+        "0/wide": { "x": 0, "y": 0, "w": 700, "h": 70 },
+        "0/wide/2/chips": { "x": 14, "y": 36, "w": 672, "h": 24 },
+        "0/wide/2/chips/0/0": { "x": 14, "y": 36, "w": 76, "h": 24 },
+        "0/wide/2/chips/0/0/0": { "x": 23, "y": 40, "w": 40, "h": 16 },
+        "0/wide/2/chips/0/0/1": { "x": 68, "y": 39, "w": 18, "h": 18 },
+        "0/wide/2/chips/0/1": { "x": 94, "y": 36, "w": 96, "h": 24 },
+        "0/wide/2/chips/0/1/0": { "x": 103, "y": 40, "w": 60, "h": 16 },
+        "0/wide/2/chips/0/1/1": { "x": 168, "y": 39, "w": 18, "h": 18 }
+      },
+      "items": {
+        "0/wide/2/chips/0/1/1": "b"
+      }
+    }
+  ]
+}
