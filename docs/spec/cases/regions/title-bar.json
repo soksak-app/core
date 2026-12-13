@@ -530,6 +530,91 @@
       "items": {}
     },
     {
+      "name": "a holder of 480 with the settings tab open: the chip keeps its icon alone, and the tabs take the room that remains",
+      "state": {
+        "height": 38,
+        "controls": 69,
+        "screen": "work",
+        "place": "top",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "a project with a name longer than a tab",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          }
+        ],
+        "settings": {
+          "open": true,
+          "front": false
+        },
+        "sides": {
+          "left": {
+            "on": true,
+            "next": false,
+            "scope": "common"
+          },
+          "right": {
+            "on": false,
+            "next": true,
+            "scope": "common"
+          },
+          "top": {
+            "on": false,
+            "next": true,
+            "scope": "common"
+          },
+          "bottom": {
+            "on": false,
+            "next": true,
+            "scope": "project"
+          }
+        },
+        "notices": {
+          "open": false,
+          "unread": 0,
+          "tone": "read"
+        }
+      },
+      "seat": {
+        "w": 480,
+        "h": 38
+      },
+      "measure": {
+        "0/0": [80, 20],
+        "0/1/0/0/0/false/1": [240, 16],
+        "0/1/0/0/0/false/2": [9, 16],
+        "0/1/1": [25, 19],
+        "0/2/0": [70, 24]
+      },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 480, "h": 38 },
+        "0/0": { "x": 81, "y": 8.5, "w": 80, "h": 20 },
+        "0/1": { "x": 175, "y": 0.5, "w": 36, "h": 36 },
+        "0/1/0": { "x": 175, "y": 0.5, "w": 7, "h": 36 },
+        "0/1/0/0/0/false": { "x": 175, "y": 6.5, "w": 59, "h": 24 },
+        "0/1/0/0/0/false/1": { "x": 185, "y": 10.5, "w": 24, "h": 16 },
+        "0/1/0/0/0/false/2": { "x": 215, "y": 10.5, "w": 9, "h": 16 },
+        "0/1/1": { "x": 186, "y": 6.5, "w": 25, "h": 24 },
+        "0/2": { "x": 223, "y": 5.5, "w": 70, "h": 26 },
+        "0/2/0": { "x": 224, "y": 6.5, "w": 46, "h": 24 },
+        "0/2/1": { "x": 270, "y": 8.5, "w": 20, "h": 20 },
+        "0/3": { "x": 305, "y": 7.5, "w": 167, "h": 22 },
+        "0/3/0": { "x": 305, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/1": { "x": 331, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/2": { "x": 357, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/3": { "x": 383, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/4": { "x": 413, "y": 10.5, "w": 1, "h": 16 },
+        "0/3/5": { "x": 420, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/6/read": { "x": 448, "y": 7.5, "w": 24, "h": 22 }
+      },
+      "items": {}
+    },
+    {
       "name": "the smallest window of 560 with the settings tab open: only the name of the tab is cut",
       "state": {
         "height": 38,

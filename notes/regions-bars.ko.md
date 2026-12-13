@@ -159,9 +159,9 @@ CSS 밖에서 필요한 것:
 | --- | --- | --- |
 | `chromeBar` | `align-items: center; gap: 12; height: {height}; padding: 0 8 0 calc(12 + {controls}); border-bottom: 1` | |
 | `chromeBrand` | `margin-right: 2; flex-shrink: 0` | 부품 `lead` 대신 |
-| `projectTabs` | `flex: 1 1 0; min-width: 0; height: 36; align-items: center; gap: 4` | `stretch`와 위아래 여백이 없고 프로젝트 홈에서 숨기지 않는다 |
-| `chromeSettingsChip` | `align-items: center; padding-right: 2; border: 1; flex-shrink: 0` | 테두리의 색만 `active`를 따른다 |
-| `chromeSettingsChipOpen` | `height: 24; flex-shrink: 0`; 테두리 없음 | |
+| `projectTabs` | `flex: 1 1 88; min-width: 0; height: 36; align-items: center; gap: 4` | `stretch`와 위아래 여백이 없고 프로젝트 홈에서 숨기지 않는다 |
+| `chromeSettingsChip` | `align-items: center; padding-right: 2; border: 1; flex-shrink: 10000` | 테두리의 색만 `active`를 따른다 |
+| `chromeSettingsChipOpen` | `height: 24; flex-shrink: 1; min-width: 46`; 테두리 없음 | 아이콘과 여백, 간격의 너비. 이름은 줄임표로 끝나고 접근성 이름은 그대로다 |
 | `chromeSettingsChipClose` | `width: 20; height: 20; flex-shrink: 0` | |
 | `chromeTools` | `align-items: center; gap: 2; flex-shrink: 0` | 프로젝트 홈의 밀기가 없다 |
 | `chromeAct`, `chromeSwitch`, `chromeBell` | `width: 24; height: 22; flex-shrink: 0`; `chromeBell`: `margin-left: 2` | |
@@ -174,7 +174,9 @@ CSS 밖에서 필요한 것:
 point가 필요하다. 시작 여백 12, 창 버튼 69, 이름이 있는 마크 80과 그 margin 2, 간격 12, 간격 4와 추가 버튼 25, 간격 12, 도구 167, 끝 여백
 8이다. 창의 나머지가 탭을 스크롤하는 부분의 자리이고, 480에서는 89 point다. 탭은 이름 말고 35 point를 쓴다. 여백 10 두 개, 간격 6, 닫기 버튼
 9다. 이름은 적어도 24 point여서 가장 작은 탭은 59 point다. 창 버튼이 없으면 합은 322다. 설정 탭의 칩은 106을 더한다.
-칩과 가장 작은 탭이 있는 제목줄은 556 point를 쓰고, 가장 작은 창은 560 point다. 칩이 있을 때 497 point보다 좁으면 탭 부분의 너비가 없다.
+칩과 가장 작은 탭이 있는 제목줄은 556 point를 쓰고, 가장 작은 창은 560 point다. 더 좁은 자리에서는
+flex 값만으로 다음 순서로 줄어든다. 탭이 가장 작은 탭까지 줄고(556), 칩의 이름이 없어질 때까지 줄고(532), 그다음 탭 부분이 줄어
+473에서 없어진다. 88은 가장 작은 탭, 간격, 추가 버튼의 자리다. 칩의 큰 `flex-shrink`가 이 자리보다 칩의 이름을 먼저 줄인다.
 
 ## 없어지는 손으로 쓴 CSS
 
@@ -196,8 +198,8 @@ editor(`ui/editor.js:33`), `--chip-sel`은 agents(`ui/tree-view.js:59`)와 files
 ## Rects in Chrome
 
 `node packages/layout/css/region-styles.mjs bars`가 케이스를 Chrome과 비교한다. 그 표 `regions/bars.mjs`는 컴포넌트 스펙이 CSS를 가질 때까지 위의 CSS를
-담는다. 각 케이스를 Chrome 159가 위 표의 CSS와 케이스가 준 잎의 크기로 배치했다. 적힌 rect 306개 중 306개가 Chrome의 rect와 같다. sidebar 89, status-bar 40,
-space-row 30, project-column 34, title-bar 113이다. 고친 rect는 없다. 잎의 크기는 상자 전체이므로 케이스의 크기 두 개를 고쳤다. 설정 칩의 버튼은
+담는다. 각 케이스를 Chrome 159가 위 표의 CSS와 케이스가 준 잎의 크기로 배치했다. 적힌 rect 325개 중 325개가 Chrome의 rect와 같다. sidebar 89, status-bar 40,
+space-row 30, project-column 34, title-bar 132이다. 고친 rect는 없다. 잎의 크기는 상자 전체이므로 케이스의 크기 두 개를 고쳤다. 설정 칩의 버튼은
 70 × 24, 벨의 숫자는 12 × 14다.
 
 페이지 재생의 틀린 좌표는 지금 엔진이 받지 않는 선언에서 나온다. 엔진이 종류를 모두 아는 13개 케이스에서 엔진은 틀린 rect 85개를 주고, 다음 선언을

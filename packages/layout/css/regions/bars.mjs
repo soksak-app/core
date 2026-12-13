@@ -55,9 +55,10 @@ export const STYLES = {
   // title-bar
   chromeBar: (p) => ({ ...mid, ...gap(12), height: p.height, ...pad(0, 8, 0, 12 + p.controls), "border-bottom-width": 1 }),
   chromeBrand: () => ({ ...fix, "margin-right": 2 }),
-  projectTabs: () => ({ ...mid, ...gap(4), ...grow, "min-width": 0, height: 36 }),
-  chromeSettingsChip: () => ({ ...mid, ...fix, "padding-right": 2, "border-top-width": 1, "border-right-width": 1, "border-bottom-width": 1, "border-left-width": 1 }),
-  chromeSettingsChipOpen: () => ({ ...fix, height: 24 }), chromeSettingsChipClose: () => ({ ...fix, width: 20, height: 20 }),
+  // The tabs ask for the room of the smallest tab, the gap and the add button. The chip gives up its name before they go below it.
+  projectTabs: () => ({ ...mid, ...gap(4), ...grow, "flex-basis": 88, "min-width": 0, height: 36 }),
+  chromeSettingsChip: () => ({ ...mid, "flex-shrink": 10000, "padding-right": 2, "border-top-width": 1, "border-right-width": 1, "border-bottom-width": 1, "border-left-width": 1 }),
+  chromeSettingsChipOpen: () => ({ "flex-shrink": 1, "min-width": 46, height: 24 }), chromeSettingsChipClose: () => ({ ...fix, width: 20, height: 20 }),
   chromeTools: () => ({ ...mid, ...gap(2), ...fix }),
   chromeAct: () => act, chromeSwitch: () => act, chromeBell: () => ({ ...act, "margin-left": 2 }),
   chromeToolSeparator: () => ({ ...fix, width: 1, height: 16, "margin-left": 4, "margin-right": 4 }),

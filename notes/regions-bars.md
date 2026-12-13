@@ -161,9 +161,9 @@ where the table says nothing else.
 | --- | --- | --- |
 | `chromeBar` | `align-items: center; gap: 12; height: {height}; padding: 0 8 0 calc(12 + {controls}); border-bottom: 1` | |
 | `chromeBrand` | `margin-right: 2; flex-shrink: 0` | in place of the part `lead` |
-| `projectTabs` | `flex: 1 1 0; min-width: 0; height: 36; align-items: center; gap: 4` | no `stretch`, no block padding, not hidden on the project home |
-| `chromeSettingsChip` | `align-items: center; padding-right: 2; border: 1; flex-shrink: 0` | only the color of the border depends on `active` |
-| `chromeSettingsChipOpen` | `height: 24; flex-shrink: 0`; no border | |
+| `projectTabs` | `flex: 1 1 88; min-width: 0; height: 36; align-items: center; gap: 4` | no `stretch`, no block padding, not hidden on the project home |
+| `chromeSettingsChip` | `align-items: center; padding-right: 2; border: 1; flex-shrink: 10000` | only the color of the border depends on `active` |
+| `chromeSettingsChipOpen` | `height: 24; flex-shrink: 1; min-width: 46`; no border | its icon with the paddings and the gap; the name ends with an ellipsis, and the accessible name stays whole |
 | `chromeSettingsChipClose` | `width: 20; height: 20; flex-shrink: 0` | |
 | `chromeTools` | `align-items: center; gap: 2; flex-shrink: 0` | no push on the project home |
 | `chromeAct`, `chromeSwitch`, `chromeBell` | `width: 24; height: 22; flex-shrink: 0`; `chromeBell`: `margin-left: 2` | |
@@ -177,7 +177,10 @@ the tabs it takes 391 points: the start padding 12, the window buttons 69, the m
 and the add button 25, the gap 12, the tools 167 and the end padding 8. The rest of the window is the room of the part that scrolls the tabs,
 89 points at 480. A tab takes 35 points and its name: two paddings of 10, the gap of 6 and the close button of 9. Its name has 24 points at
 least, so the smallest tab has 59. Without window buttons the sum is 322. The chip of the settings tab adds 106. The bar with the
-chip and the smallest tab takes 556 points, and the smallest window has 560. Below 497 points with the chip the part of the tabs has no width.
+chip and the smallest tab takes 556 points, and the smallest window has 560. In a narrower
+holder the bar gives way in this order, by flex values alone. The tabs shrink to the smallest tab, at 556 points. The name of the chip shrinks to
+nothing, at 532. Then the part of the tabs shrinks, to nothing at 473. 88 is the room of the smallest tab, the gap and the add button; the
+great `flex-shrink` of the chip puts its name before that room.
 
 ## Hand-written CSS that goes away
 
@@ -199,8 +202,8 @@ the page (`surface-modules.js:1175`) and inherits them. The document of a view g
 ## Rects in Chrome
 
 `node packages/layout/css/region-styles.mjs bars` compares the cases with Chrome; its table `regions/bars.mjs` holds the CSS above until the
-component specs state it. Each case was laid out by Chrome 159 with the CSS of the tables above and the leaves at the sizes of the case: 306 of 306 stated rects are the rects
-of Chrome, sidebar 89, status-bar 40, space-row 30, project-column 34 and title-bar 113. No rect had to change. Two sizes of the cases did, because
+component specs state it. Each case was laid out by Chrome 159 with the CSS of the tables above and the leaves at the sizes of the case: 325 of 325 stated rects are the rects
+of Chrome, sidebar 89, status-bar 40, space-row 30, project-column 34 and title-bar 132. No rect had to change. Two sizes of the cases did, because
 the size of a leaf is its whole box: the button of the settings chip is 70 by 24 and the number of the bell 12 by 14.
 
 The wrong coordinates of the page replay come from declarations that the current engine does not take. In the 13 cases whose kinds it knows it
