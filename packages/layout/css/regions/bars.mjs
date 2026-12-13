@@ -16,7 +16,7 @@ const act = { width: 24, height: 22, ...fix };
 /** The styles of each component: (props, holder, holder of the holder) => the CSS properties that differ from those of every node. */
 export const STYLES = {
   // sidebar
-  sidebarWindow: () => ({ ...col, "border-top-width": 1, "border-right-width": 1, "border-bottom-width": 1, "border-left-width": 1 }),
+  sidebarWindow: () => ({ ...col, ...grow, "min-width": 0, "min-height": 0, "border-top-width": 1, "border-right-width": 1, "border-bottom-width": 1, "border-left-width": 1 }),
   sidebarHead: () => ({ ...mid, ...fix, ...gap(6), height: 28, ...pad(0, 10, 0, 10) }),
   sidebarHeadOrder: () => fix, sidebarHeadTitle: () => cut, sidebarHeadLayout: () => fix,
   statusSpacer: () => ({ ...grow }),
@@ -44,20 +44,21 @@ export const STYLES = {
   // tabs
   barTabs: (p) => (p.place === "column" ? { ...col, ...gap(4), "flex-shrink": 1, "min-height": 0, "overflow-y": "scroll" }
     : { ...mid, ...gap(4), "flex-shrink": 1, "min-width": 0, "align-self": "stretch", "overflow-x": "scroll" }),
-  barTabName: () => cut, tabRenameField: (p) => ({ ...fix, height: 26, width: p.fill ? "100%" : 180 }),
+  barTabName: (p) => ({ "flex-shrink": 1, "min-width": p.place === "column" ? 0 : 24 }), tabRenameField: (p) => ({ ...fix, height: 26, width: p.fill ? "100%" : 180 }),
   spaceRow: () => ({ ...mid, ...gap(4), height: 31, ...pad(0, 8, 0, 8), "border-bottom-width": 1 }),
-  spaceTab: () => ({ ...chip, height: 22, ...pad(0, 10, 0, 10) }), spaceTabClose: () => fix,
+  spaceTab: () => ({ ...chip, "flex-shrink": 1, height: 22, ...pad(0, 10, 0, 10) }), spaceTabClose: () => fix,
   chromeBarAdd: (p) => ({ ...fix, height: p.place === "space" ? 22 : 24 }),
   projectColumn: (p) => ({ ...col, ...gap(4), width: 64, ...pad(5, 5, 5, 5), [`border-${OPPOSITE[p.place]}-width`]: 1 }),
   projectRow: () => ({ ...mid, ...gap(4), height: 35, ...pad(0, 5, 0, 5), "border-top-width": 1 }),
-  projectTab: () => ({ ...chip, height: 24, ...pad(0, 10, 0, 10) }), projectTabClose: () => fix,
+  projectTab: () => ({ ...chip, "flex-shrink": 1, height: 24, ...pad(0, 10, 0, 10) }), projectTabClose: () => fix,
   projectColumnTab: () => ({ ...chip, height: 36, ...pad(0, 4, 0, 4), "justify-content": "center" }), projectColumnTabClose: () => inset(2, 2, "auto", "auto"),
   // title-bar
   chromeBar: (p) => ({ ...mid, ...gap(12), height: p.height, ...pad(0, 8, 0, 12 + p.controls), "border-bottom-width": 1 }),
   chromeBrand: () => ({ ...fix, "margin-right": 2 }),
-  projectTabs: () => ({ ...mid, ...gap(4), ...grow, "min-width": 0, height: 36 }),
-  chromeSettingsChip: () => ({ ...mid, ...fix, "padding-right": 2, "border-top-width": 1, "border-right-width": 1, "border-bottom-width": 1, "border-left-width": 1 }),
-  chromeSettingsChipOpen: () => ({ ...fix, height: 24 }), chromeSettingsChipClose: () => ({ ...fix, width: 20, height: 20 }),
+  // The tabs ask for the room of the smallest tab, the gap and the add button. The chip gives up its name before they go below it.
+  projectTabs: () => ({ ...mid, ...gap(4), ...grow, "flex-basis": 88, "min-width": 0, height: 36 }),
+  chromeSettingsChip: () => ({ ...mid, "flex-shrink": 10000, "padding-right": 2, "border-top-width": 1, "border-right-width": 1, "border-bottom-width": 1, "border-left-width": 1 }),
+  chromeSettingsChipOpen: () => ({ "flex-shrink": 1, "min-width": 46, height: 24 }), chromeSettingsChipClose: () => ({ ...fix, width: 20, height: 20 }),
   chromeTools: () => ({ ...mid, ...gap(2), ...fix }),
   chromeAct: () => act, chromeSwitch: () => act, chromeBell: () => ({ ...act, "margin-left": 2 }),
   chromeToolSeparator: () => ({ ...fix, width: 1, height: 16, "margin-left": 4, "margin-right": 4 }),

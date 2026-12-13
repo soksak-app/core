@@ -25,12 +25,14 @@ test("a stated rect that Chrome does not give is reported", () => {
 
 test("a Region node stands for the tree of its region in the state that it gives", () => {
   const trees = { part: { kind: "Part", props: { text: "/name", word: "fixed" }, children: [{ kind: "Each", props: { items: "/rows", key: "item:/id" }, item: { kind: "Row", props: { text: "item:/text" } } }] },
-    wrong: { kind: "Each", props: { items: "/rows", key: "item:/id" }, item: { kind: "Row", props: { text: "/name" } } } };
+    inner: { kind: "Each", props: { items: "/rows", key: "item:/id" }, item: { kind: "Row", props: { text: "/name" } } } };
   const tree = (name) => trees[name];
   const when = { not: { empty: "item:/set" } };
   assert.deepEqual(withRegions({ kind: "Holder", children: [{ kind: "Region", props: { name: "part", state: "item:" }, when }] }, tree),
     { kind: "Holder", children: [{ kind: "Part", props: { text: "item:/name", word: "fixed" }, children: [{ kind: "Each", props: { items: "item:/rows", key: "item:/id" }, item: { kind: "Row", props: { text: "item:/text" } } }], when }] });
-  assert.throws(() => withRegions({ kind: "Region", props: { name: "wrong", state: "/one" } }, tree), /reads \/name of its state inside an Each/);
+  const inner = (state) => withRegions({ kind: "Region", props: { name: "inner", state } }, tree);
+  assert.equal(inner("/one").item.props.text, "/one/name");
+  assert.throws(() => inner("item:/one"), /reads \/name of its state inside an Each/);
 });
 
 test("a layout value of a component spec becomes the CSS of its node, and an unknown name is refused", () => {

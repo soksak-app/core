@@ -831,7 +831,7 @@ func (f *shellFixture) groupIndex(menu pickerStatus, id string) int {
 	return -1
 }
 
-// A layer of a picker has the middle radius of the page, --r-sm: its left border is straight from that distance above its bottom, which is
+// A layer of a picker has the middle radius, r-sm-ratio: its left border is straight from that distance above its bottom, which is
 // still inside the curve of the whole radius.
 func TestTheLayerOfAPickerTakesTheMiddleRadius(t *testing.T) {
 	declared, err := workbench.Declared()

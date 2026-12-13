@@ -29,7 +29,7 @@ element의 item이 된다.
 
 | 컴포넌트 | CSS | 이유 |
 | --- | --- | --- |
-| `sidebarWindow` | 자리 전체; `flex-direction: column; border: 1` | |
+| `sidebarWindow` | 자리 전체; `flex: 1 1 0; min-width: 0; min-height: 0; flex-direction: column; border: 1` | |
 | `sidebarHead` | `align-items: center; gap: 6; height: 28; padding: 0 10; flex-shrink: 0` | |
 | `sidebarHeadOrder`, `sidebarHeadLayout`, `sidebarFold` | `flex-shrink: 0` | |
 | `sidebarHeadTitle`, `sidebarSectionName` | `flex-shrink: 1; min-width: 0` | 제목이 접기 버튼보다 먼저 줄어든다 |
@@ -107,8 +107,8 @@ CSS 밖에서 필요한 것:
 | `spaceRow` | `align-items: center; gap: 4; height: 31; padding: 0 8; border-bottom: 1` | 위아래 여백을 없애 스크롤하는 부분의 높이가 30이 되고, 26인 이름 변경 필드를 자르지 않는다 |
 | `barTabs`, 새 부품 | `flex: 0 1 auto; min-width: 0; align-self: stretch; align-items: center; gap: 4; overflow-x: scroll` | 스크롤하는 부분 |
 | `barTabs`, `place: column` | `flex: 0 1 auto; min-height: 0; flex-direction: column; gap: 4; overflow-y: scroll` | |
-| `spaceTab`, `projectTab` | `align-items: center; gap: 6; height: 22` (`projectTab` 24)`; padding: 0 10; max-width: 220; flex-shrink: 0` | |
-| `barTabName`, 새 부품 | `flex-shrink: 1; min-width: 0`와 말줄임표 | 220 point 안에서 이름이 줄어든다 |
+| `spaceTab`, `projectTab` | `align-items: center; gap: 6; height: 22` (`projectTab` 24)`; padding: 0 10; max-width: 220; flex-shrink: 1` | 최소 너비는 내용의 너비다. 닫기 버튼이 있으면 59 |
+| `barTabName`, 새 부품 | `flex-shrink: 1; min-width: 24`와 말줄임표. 열에서는 `min-width: 0` | 새 토큰 `bar-tab-name-min-w`는 컴포넌트 spec이 읽을 때 선언한다. 잘리는 글의 최소 내용 너비는 0이고, 다른 글은 자기 너비다 |
 | `spaceTabClose`, `projectTabClose` | `flex-shrink: 0` | |
 | `tabRenameField` | `height: 26; width: 180; flex-shrink: 0`; `width: 100%` (`fill`) | |
 | `chromeBarAdd` | `height: 22` (`space`), 그 밖에는 24; `flex-shrink: 0` | |
@@ -159,20 +159,47 @@ CSS 밖에서 필요한 것:
 | --- | --- | --- |
 | `chromeBar` | `align-items: center; gap: 12; height: {height}; padding: 0 8 0 calc(12 + {controls}); border-bottom: 1` | |
 | `chromeBrand` | `margin-right: 2; flex-shrink: 0` | 부품 `lead` 대신 |
-| `projectTabs` | `flex: 1 1 0; min-width: 0; height: 36; align-items: center; gap: 4` | `stretch`와 위아래 여백이 없고 프로젝트 홈에서 숨기지 않는다 |
-| `chromeSettingsChip` | `align-items: center; padding-right: 2; border: 1; flex-shrink: 0` | 테두리의 색만 `active`를 따른다 |
-| `chromeSettingsChipOpen` | `height: 24; flex-shrink: 0`; 테두리 없음 | |
+| `projectTabs` | `flex: 1 1 88; min-width: 0; height: 36; align-items: center; gap: 4` | `stretch`와 위아래 여백이 없고 프로젝트 홈에서 숨기지 않는다 |
+| `chromeSettingsChip` | `align-items: center; padding-right: 2; border: 1; flex-shrink: 10000` | 테두리의 색만 `active`를 따른다 |
+| `chromeSettingsChipOpen` | `height: 24; flex-shrink: 1; min-width: 46`; 테두리 없음 | 아이콘과 여백, 간격의 너비. 이름은 줄임표로 끝나고 접근성 이름은 그대로다 |
 | `chromeSettingsChipClose` | `width: 20; height: 20; flex-shrink: 0` | |
 | `chromeTools` | `align-items: center; gap: 2; flex-shrink: 0` | 프로젝트 홈의 밀기가 없다 |
 | `chromeAct`, `chromeSwitch`, `chromeBell` | `width: 24; height: 22; flex-shrink: 0`; `chromeBell`: `margin-left: 2` | |
 | `chromeToolSeparator` | `width: 1; height: 16; margin: 0 4; flex-shrink: 0` | |
 | `chromeBellCount` | `position: absolute; inset: -3 -3 auto auto; height: 14; min-width: 14; padding: 0 3` | 새 토큰 `notice-badge-pad` |
 
+## 제목줄에 필요한 너비
+
+너비 480과 560의 케이스가 제목줄의 모든 rect를 적는다. 탭을 빼면 391
+point가 필요하다. 시작 여백 12, 창 버튼 69, 이름이 있는 마크 80과 그 margin 2, 간격 12, 간격 4와 추가 버튼 25, 간격 12, 도구 167, 끝 여백
+8이다. 창의 나머지가 탭을 스크롤하는 부분의 자리이고, 480에서는 89 point다. 탭은 이름 말고 35 point를 쓴다. 여백 10 두 개, 간격 6, 닫기 버튼
+9다. 이름은 적어도 24 point여서 가장 작은 탭은 59 point다. 창 버튼이 없으면 합은 322다. 설정 탭의 칩은 106을 더한다.
+칩과 가장 작은 탭이 있는 제목줄은 556 point를 쓰고, 가장 작은 창은 560 point다. 더 좁은 자리에서는
+flex 값만으로 다음 순서로 줄어든다. 탭이 가장 작은 탭까지 줄고(556), 칩의 이름이 없어질 때까지 줄고(532), 그다음 탭 부분이 줄어
+473에서 없어진다. 88은 가장 작은 탭, 간격, 추가 버튼의 자리다. 칩의 큰 `flex-shrink`가 이 자리보다 칩의 이름을 먼저 줄인다.
+
+## 없어지는 손으로 쓴 CSS
+
+생성 블록 밖에는 다섯 region의 class를 쓰는 규칙이 없다. page는 생성된 규칙으로 이 region들을 그리고, 그 규칙은 generator가 spec에 따라
+바꾼다. 사람이 쓴 것은 `app.css`의 `:root` 변수와 스크립트의 대입 두 곳이다.
+
+| Region | page에서 region을 옮기는 커밋에서 없어지는 것 |
+| --- | --- |
+| sidebar | `--section-height`(`sidebar-sections.js:184`)와 `section-heights.js`. 높이는 `flex`가 준다 |
+| status-bar | 없음 |
+| space-row, project-column, title-bar | `--bar-tab-font-size`(`app.css:20`)와 `--chip-hover`(`app.css:40`). 셋 가운데 마지막 region과 함께 |
+| title-bar | `--controls-w`(`app.css:78`, `index.html:518`). `--chrome-row`(`app.css:86`)는 `dialogSeat`와 `notice-view.js:258`이 읽지 않게 된 뒤 |
+
+`--inset`(`sidebarFold`)과 `--text-caption`은 다른 region도 써서 마지막으로 읽는 곳과 함께 없어진다. core에는 `--chip`, `--chip-on`,
+`--chip-sel`(`app.css:39,41,42`)을 읽는 규칙이 없지만 플러그인이 이 이름을 쓴다. `--chip`은 jipil(`ui/jipil.css:30`), `--chip-on`은
+editor(`ui/editor.js:33`), `--chip-sel`은 agents(`ui/tree-view.js:59`)와 files(`ui/tree.js:81`)다. surface module은 page의 shadow root에
+그려서(`surface-modules.js:1175`) 이 변수를 물려받는다. view의 문서는 `themeTokens`만 받고, 거기에는 셋 다 없다.
+
 ## Rects in Chrome
 
 `node packages/layout/css/region-styles.mjs bars`가 케이스를 Chrome과 비교한다. 그 표 `regions/bars.mjs`는 컴포넌트 스펙이 CSS를 가질 때까지 위의 CSS를
-담는다. 각 케이스를 Chrome 159가 위 표의 CSS와 케이스가 준 잎의 크기로 배치했다. 적힌 rect 234개 중 234개가 Chrome의 rect와 같다. sidebar 89, status-bar 40,
-space-row 23, project-column 34, title-bar 48이다. 고친 rect는 없다. 잎의 크기는 상자 전체이므로 케이스의 크기 두 개를 고쳤다. 설정 칩의 버튼은
+담는다. 각 케이스를 Chrome 159가 위 표의 CSS와 케이스가 준 잎의 크기로 배치했다. 적힌 rect 325개 중 325개가 Chrome의 rect와 같다. sidebar 89, status-bar 40,
+space-row 30, project-column 34, title-bar 132이다. 고친 rect는 없다. 잎의 크기는 상자 전체이므로 케이스의 크기 두 개를 고쳤다. 설정 칩의 버튼은
 70 × 24, 벨의 숫자는 12 × 14다.
 
 페이지 재생의 틀린 좌표는 지금 엔진이 받지 않는 선언에서 나온다. 엔진이 종류를 모두 아는 13개 케이스에서 엔진은 틀린 rect 85개를 주고, 다음 선언을

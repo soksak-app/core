@@ -237,15 +237,12 @@ func TestTheHeadOfAWindowSidebarStandsAtItsTopWithTheSetNameAndBadge(t *testing.
 	}
 }
 
-// The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600
-// (docs/design/settings-projects-plugins.html, .sb-h). The layout word is the generated sidebarHeadLayout, which reads the scale.
-func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
+// The head text of a window sidebar is the design text: the name is in the mono font (docs/design/settings-projects-plugins.html, .sb-h).
+// The generated sidebarHeadTitle and sidebarHeadLayout read their sizes and weights from the scale.
+func TestTheHeadTextDeclaresItsFont(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
-	}
-	if size, ok := declared.Metric("sidebar-head-at-base"); !ok || size != 11 {
-		t.Fatalf("the chrome metric sidebar-head-at-base is %v (declared %v), want 11", size, ok)
 	}
 	if font := declared.ChromeValue("sidebar-head-font"); font != "mono-system" {
 		t.Fatalf("the head font is %q, want the font id mono-system", font)
@@ -265,23 +262,13 @@ func TestTheSectionCaptionDeclaresItsFont(t *testing.T) {
 }
 
 // setNameWidth is the width of the text of a set name in the head of a window sidebar, measured with the size, weight and font
-// that the head draws it with: the settings size scaled from sidebar-head-at-base, weight-strong and sidebar-head-font.
+// that the head draws it with: size-small and weight-strong of the scale and sidebar-head-font.
 func setNameWidth(t *testing.T, f *shellFixture, name string) float32 {
 	t.Helper()
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	atBase, ok := declared.Metric("sidebar-head-at-base")
-	if !ok {
-		t.Fatal("the chrome metric sidebar-head-at-base is not declared")
-	}
-	base, ok := declared.Metric("text-base")
-	if !ok {
-		t.Fatal("the chrome metric text-base is not declared")
-	}
-	// The weight of the generated sidebarHeadTitle is the step weight-strong of the scale.
-	weight := declared.Scale.Steps(base, 10)["weight-strong"]
 	catalog, err := workbench.ReadSettingsCatalog()
 	if err != nil {
 		t.Fatal(err)
@@ -291,9 +278,11 @@ func setNameWidth(t *testing.T, f *shellFixture, name string) float32 {
 		t.Fatal("the sidebar head font is not in the font catalog")
 	}
 	size := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)["size"].(float64)
+	// The generated sidebarHeadTitle draws its name at these steps of the scale; the radius changes neither of them.
+	steps := declared.Scale.Steps(size, 10)
 	var width float32
 	ui.NewTester(func(c *ui.Context) {
-		width, _ = c.MeasureText(0, ui.Span{Text: name, Font: font, Size: float32(size * atBase / base), Weight: int(weight)})
+		width, _ = c.MeasureText(0, ui.Span{Text: name, Font: font, Size: float32(steps["size-small"]), Weight: int(steps["weight-strong"])})
 	}, 400, 300).Frame()
 	return width
 }
