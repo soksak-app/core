@@ -103,7 +103,8 @@
       "engine": false,
       "components": [
         "workArea",
-        "workScreen"
+        "workScreen",
+        "planeStage"
       ],
       "hand": {
         "page": {},
@@ -154,8 +155,8 @@
         "planeDropPreview",
         "planeDropLabel",
         "planeDivider",
-        "planeStage",
-        "planeGutter"
+        "planeGutter",
+        "planeSeat"
       ],
       "hand": {
         "page": {

@@ -1,0 +1,170 @@
+{
+  "kind": "planeGutter",
+  "children": [
+    {
+      "kind": "Each",
+      "props": {
+        "items": "/rules",
+        "key": "item:/key"
+      },
+      "item": {
+        "kind": "planeSeat",
+        "props": {
+          "left": "item:/left",
+          "top": "item:/top",
+          "width": "item:/width",
+          "height": "item:/height"
+        },
+        "children": [
+          {
+            "kind": "planeRule",
+            "props": {
+              "virtual": "item:/virtual"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "Each",
+      "props": {
+        "items": "/groups",
+        "key": "item:/key"
+      },
+      "item": {
+        "kind": "planeSeat",
+        "props": {
+          "left": "item:/left",
+          "top": "item:/top",
+          "width": "item:/width",
+          "height": "item:/height"
+        },
+        "children": [
+          {
+            "kind": "Seat",
+            "props": {
+              "name": "group"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "Each",
+      "props": {
+        "items": "/cards",
+        "key": "item:/key"
+      },
+      "item": {
+        "kind": "Switch",
+        "on": "item:/body",
+        "cases": {
+          "card": {
+            "kind": "planeSeat",
+            "props": {
+              "left": "item:/left",
+              "top": "item:/top",
+              "width": "item:/width",
+              "height": "item:/height"
+            },
+            "children": [
+              {
+                "kind": "Seat",
+                "props": {
+                  "name": "card"
+                }
+              }
+            ]
+          },
+          "sidebar": {
+            "kind": "planeSeat",
+            "props": {
+              "left": "item:/left",
+              "top": "item:/top",
+              "width": "item:/width",
+              "height": "item:/height"
+            },
+            "children": [
+              {
+                "kind": "Region",
+                "props": {
+                  "name": "sidebar",
+                  "state": "item:/sidebar"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "kind": "planeSeat",
+      "props": {
+        "left": "/rail/left",
+        "top": "/rail/top",
+        "width": "/rail/width",
+        "height": "/rail/height"
+      },
+      "when": {
+        "not": {
+          "empty": "/rail"
+        }
+      },
+      "children": [
+        {
+          "kind": "planeRail"
+        }
+      ]
+    },
+    {
+      "kind": "Each",
+      "props": {
+        "items": "/dividers",
+        "key": "item:/key"
+      },
+      "item": {
+        "kind": "planeSeat",
+        "props": {
+          "left": "item:/left",
+          "top": "item:/top",
+          "width": "item:/width",
+          "height": "item:/height"
+        },
+        "children": [
+          {
+            "kind": "planeDivider",
+            "props": {
+              "axis": "item:/axis",
+              "grip": "item:/grip",
+              "held": "item:/held"
+            },
+            "expose": "core.divider"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "planeSeat",
+      "props": {
+        "left": "/drop/left",
+        "top": "/drop/top",
+        "width": "/drop/width",
+        "height": "/drop/height"
+      },
+      "when": {
+        "not": {
+          "empty": "/drop"
+        }
+      },
+      "children": [
+        {
+          "kind": "planeDropPreview",
+          "props": {
+            "label": "/drop/label"
+          },
+          "expose": "core.drop"
+        }
+      ]
+    }
+  ]
+}

@@ -1563,6 +1563,55 @@
       }
     },
     {
+      "name": "planeSeat",
+      "family": "card",
+      "summary": "the place of one part of the plane at the rect that the card grid gives: a card, a group card, a window sidebar, a rule, a divider, the rail or the drop preview, which fills it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "placed": true
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "plane-seat"
+        }
+      },
+      "place": {
+        "position": "absolute",
+        "left": "left",
+        "top": "top",
+        "width": "width",
+        "height": "height"
+      }
+    },
+    {
       "name": "cardFrame",
       "family": "card",
       "summary": "the frame of a content card",

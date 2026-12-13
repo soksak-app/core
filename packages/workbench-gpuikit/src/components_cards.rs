@@ -2019,6 +2019,75 @@ impl PlaneGutter {
 
 // generated:end planeGutter
 
+// generated:begin planeSeat by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneSeat is the place of one part of the plane at the rect that the card grid gives: a card, a group card, a window sidebar, a rule, a
+/// divider, the rail or the drop preview, which fills it: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct PlaneSeat {
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl PlaneSeat {
+    /// new returns the place of one part of the plane at the rect that the card grid gives: a card, a group card, a window sidebar, a rule, a divider, the rail or the drop preview, which fills it.
+    pub fn new(left: Pixels, top: Pixels, width: Pixels, height: Pixels, _look: FrameLook) -> Self {
+        Self {
+            left,
+            top,
+            width,
+            height,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for PlaneSeat {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for PlaneSeat {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .w(self.width)
+            .h(self.height)
+            .children(self.children)
+    }
+}
+
+// generated:end planeSeat
+
 /// card_status composes the content of the status line of a card: the status text in color and, before it, the failed state of the
 /// surface of the shown tab when failed holds that tab and the press of its control: cardSurfaceStatus of the spec with its dot, the
 /// state label Surface error in color, whose reason the error display shows, and the Reload button of the element `core.tab.reload`

@@ -489,6 +489,27 @@ export function planeGutterElement(root) {
 }
 // generated:end planeGutter
 
+// generated:begin planeSeat by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the place of one part of the plane at the rect that the card grid gives: a card, a group card, a window sidebar, a rule, a divider, the rail or the drop preview, which fills it in the document doc and returns it. */
+export function planeSeatElement(doc) {
+  return planeSeatApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of planeSeat on root, an element that the caller holds, and returns root. */
+export function planeSeatApply(root) {
+  root.className = "plane-seat";
+  return root;
+}
+/** Places el, an element of planeSeat, at the lengths left, top, width, height in px, and returns el. */
+export function planeSeatPlace(el, { left, top, width, height } = {}) {
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
+  el.style.width = `${typeof width === "number" ? `${width}px` : width}`;
+  el.style.height = `${typeof height === "number" ? `${height}px` : height}`;
+  return el;
+}
+// generated:end planeSeat
+
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */
 export function cardButtonElement(doc, { name, label, item = "", title = null, accessible = null, disabled = false, fill = false } = {}) {

@@ -1,0 +1,384 @@
+{
+  "summary": "The cases of the region plane (docs/spec/regions/plane.json, F2190), in the form of settings-accounts.json. The host gives each part at the rect of the card grid (packages/placement, notes/card-grid.md), so a case holds the order of the parts and that each child fills its place; the sizes of the cards have their cases in docs/spec/cases/placement/card-grid.json.",
+  "region": "plane",
+  "lengths": {
+    "bw": 1
+  },
+  "cases": [
+    {
+      "name": "an even grid of two by two: each card and each line at its rect of the card grid",
+      "state": {
+        "rules": [
+          {
+            "key": "x:1",
+            "left": 805.5,
+            "top": 0,
+            "width": 1,
+            "height": 1012,
+            "virtual": false
+          },
+          {
+            "key": "y:1",
+            "left": 0,
+            "top": 505.5,
+            "width": 1612,
+            "height": 1,
+            "virtual": false
+          }
+        ],
+        "groups": [],
+        "cards": [
+          {
+            "key": "card-1",
+            "left": 0,
+            "top": 0,
+            "width": 800,
+            "height": 500,
+            "body": "card"
+          },
+          {
+            "key": "card-2",
+            "left": 812,
+            "top": 0,
+            "width": 800,
+            "height": 500,
+            "body": "card"
+          },
+          {
+            "key": "card-3",
+            "left": 0,
+            "top": 512,
+            "width": 800,
+            "height": 500,
+            "body": "card"
+          },
+          {
+            "key": "card-4",
+            "left": 812,
+            "top": 512,
+            "width": 800,
+            "height": 500,
+            "body": "card"
+          }
+        ],
+        "rail": null,
+        "dividers": [
+          {
+            "key": "x:1:0",
+            "left": 800,
+            "top": 0,
+            "width": 12,
+            "height": 1012,
+            "axis": "x",
+            "grip": true,
+            "held": false
+          },
+          {
+            "key": "y:1:0",
+            "left": 0,
+            "top": 500,
+            "width": 1612,
+            "height": 12,
+            "axis": "y",
+            "grip": true,
+            "held": true
+          }
+        ],
+        "drop": null
+      },
+      "seat": {
+        "w": 1612,
+        "h": 1012
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1612,
+          "h": 1012
+        },
+        "0/0/0": {
+          "x": 805.5,
+          "y": 0,
+          "w": 1,
+          "h": 1012
+        },
+        "0/0/0/0": {
+          "x": 805.5,
+          "y": 0,
+          "w": 1,
+          "h": 1012
+        },
+        "0/0/1": {
+          "x": 0,
+          "y": 505.5,
+          "w": 1612,
+          "h": 1
+        },
+        "0/2/0/card": {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 500
+        },
+        "0/2/1/card": {
+          "x": 812,
+          "y": 0,
+          "w": 800,
+          "h": 500
+        },
+        "0/2/2/card": {
+          "x": 0,
+          "y": 512,
+          "w": 800,
+          "h": 500
+        },
+        "0/2/3/card": {
+          "x": 812,
+          "y": 512,
+          "w": 800,
+          "h": 500
+        },
+        "0/2/3/card/0": {
+          "x": 812,
+          "y": 512,
+          "w": 800,
+          "h": 500
+        },
+        "0/3": null,
+        "0/4/0": {
+          "x": 800,
+          "y": 0,
+          "w": 12,
+          "h": 1012
+        },
+        "0/4/0/0": {
+          "x": 800,
+          "y": 0,
+          "w": 12,
+          "h": 1012
+        },
+        "0/4/1": {
+          "x": 0,
+          "y": 500,
+          "w": 1612,
+          "h": 12
+        },
+        "0/5": null
+      },
+      "items": {}
+    },
+    {
+      "name": "a group card under its card, a window sidebar, the rail around the focused card and the drop preview",
+      "state": {
+        "rules": [],
+        "groups": [
+          {
+            "key": "group-1",
+            "left": 0,
+            "top": 0,
+            "width": 800,
+            "height": 1012
+          }
+        ],
+        "cards": [
+          {
+            "key": "card-1",
+            "left": 12,
+            "top": 40,
+            "width": 776,
+            "height": 960,
+            "body": "card"
+          },
+          {
+            "key": "left",
+            "left": 812,
+            "top": 0,
+            "width": 190,
+            "height": 1012,
+            "body": "sidebar",
+            "sidebar": {
+              "sidebars": [
+                {
+                  "id": "left",
+                  "form": "window",
+                  "side": "left",
+                  "sideName": "왼쪽",
+                  "order": 1,
+                  "scope": "common",
+                  "hovered": false,
+                  "set": null,
+                  "title": null,
+                  "layout": null,
+                  "horizontalList": false,
+                  "tabs": [],
+                  "sections": []
+                }
+              ]
+            }
+          },
+          {
+            "key": "card-2",
+            "left": 1014,
+            "top": 0,
+            "width": 598,
+            "height": 1012,
+            "body": "card"
+          }
+        ],
+        "rail": {
+          "left": 812,
+          "top": 0,
+          "width": 800,
+          "height": 1012
+        },
+        "dividers": [],
+        "drop": {
+          "left": 1014,
+          "top": 0,
+          "width": 299,
+          "height": 1012,
+          "label": "여기에 놓기"
+        }
+      },
+      "seat": {
+        "w": 1612,
+        "h": 1012
+      },
+      "measure": {},
+      "rects": {
+        "0/1/0": {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 1012
+        },
+        "0/1/0/0": {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 1012
+        },
+        "0/2/0/card": {
+          "x": 12,
+          "y": 40,
+          "w": 776,
+          "h": 960
+        },
+        "0/2/0/card/0": {
+          "x": 12,
+          "y": 40,
+          "w": 776,
+          "h": 960
+        },
+        "0/2/1/sidebar": {
+          "x": 812,
+          "y": 0,
+          "w": 190,
+          "h": 1012
+        },
+        "0/2/1/sidebar/0/0/window": {
+          "x": 812,
+          "y": 0,
+          "w": 190,
+          "h": 1012
+        },
+        "0/2/2/card/0": {
+          "x": 1014,
+          "y": 0,
+          "w": 598,
+          "h": 1012
+        },
+        "0/3": {
+          "x": 812,
+          "y": 0,
+          "w": 800,
+          "h": 1012
+        },
+        "0/3/0": {
+          "x": 812,
+          "y": 0,
+          "w": 800,
+          "h": 1012
+        },
+        "0/5": {
+          "x": 1014,
+          "y": 0,
+          "w": 299,
+          "h": 1012
+        },
+        "0/5/0": {
+          "x": 1014,
+          "y": 0,
+          "w": 299,
+          "h": 1012
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "a card in fullscreen fills the plane, with no line",
+      "state": {
+        "rules": [],
+        "groups": [],
+        "cards": [
+          {
+            "key": "card-1",
+            "left": 0,
+            "top": 0,
+            "width": 1612,
+            "height": 1012,
+            "body": "card"
+          }
+        ],
+        "rail": null,
+        "dividers": [],
+        "drop": null
+      },
+      "seat": {
+        "w": 1612,
+        "h": 1012
+      },
+      "measure": {},
+      "rects": {
+        "0/2/0/card/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1612,
+          "h": 1012
+        },
+        "0/3": null,
+        "0/5": null
+      },
+      "items": {}
+    },
+    {
+      "name": "a plane without a card",
+      "state": {
+        "rules": [],
+        "groups": [],
+        "cards": [],
+        "rail": null,
+        "dividers": [],
+        "drop": null
+      },
+      "seat": {
+        "w": 1612,
+        "h": 1012
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1612,
+          "h": 1012
+        },
+        "0/3": null,
+        "0/5": null
+      },
+      "items": {}
+    }
+  ]
+}

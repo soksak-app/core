@@ -471,6 +471,10 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 .stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;position:relative;flex:1 1 auto;min-height:0;padding:calc(var(--stage-pad) + var(--plane-grid-top)) calc(var(--stage-pad) + var(--plane-grid-right)) calc(var(--stage-pad) + var(--plane-grid-bottom)) calc(var(--stage-pad) + var(--plane-grid-left))}
 .plane{position:relative;width:var(--fill);height:var(--fill)}
 /* generated:end planeGutter */
+
+/* generated:begin planeSeat by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.plane-seat{position:absolute;display:flex}
+/* generated:end planeSeat */
 /* The turn of a mark that turns: the surface state of a card, a toast and a progress notice. */
 @keyframes surface-status-spin{to{transform:rotate(360deg)}}
 

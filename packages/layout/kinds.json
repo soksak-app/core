@@ -461,6 +461,14 @@
    },
    "modifiers": []
   },
+  "planeSeat": {
+   "holder": true,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
   "controlsLink": {
    "holder": false,
    "look": {

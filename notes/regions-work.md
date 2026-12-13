@@ -50,8 +50,10 @@ regions project-column and space-row), `bw` 1:
 | `right` | 0, 0, 1136, 31 | 0, 31, 1136, 669 | 0, 30, 1137, 671 |
 | `bottom` | 0, 0, 1200, 31 | 0, 31, 1200, 634 | 0, 30, 1200, 636 |
 
-The tree is not written yet. Each of its leaves is another region (project-column, space-row, plane, settings-frame), and a surface spec has
-no node that gives a seat to a region; `planeStage` is no kind either.
+The tree is `docs/spec/regions/work-area.json`. The stage belongs to this region and not to the plane: which bar it shares a line with is known
+here, so the state holds the place of the project tabs once. `planeStage` takes `place`, `seam` and `inset`, the room between its line and the
+plane: the gap less that line, 0 at the seam. The settings tab is a `Seat` until a tree `settings-frame` exists, because a `Region` whose name
+has no tree is refused at the mount; then it becomes that `Region`.
 
 ## card
 
@@ -106,6 +108,15 @@ parts around them:
 Rects by hand, stage 1200 x 669: gap 12, the plane is 12, 12, 1176, 645, with the line of the stage in the inset; at the seam it is
 1, 1, 1198, 667.
 
+The tree is `docs/spec/regions/plane.json`, in paint order: rules, group cards, cards and window sidebars, rail, dividers, drop preview.
+
+- Each part stands in a `planeSeat`, the one component that takes a rect of the card grid, and fills it. So a rule, a card and a sidebar need no
+  placement props of their own, and `planeRailBox` has no use when the hosts draw the tree.
+- `planeFocusMark` goes around the surface of a card, and `planeDropLabel` is the label of the drop target of a layer (`plane.js:4573`), so
+  neither is in the tree: the first moves to the region card, the second to layers.
+- A card and a group card are a `Seat` until their trees exist. A window sidebar is the region sidebar in the state of its card.
+- The drag of a divider (`core.boundary.move`, `core.boundary.center`) stays in `planeDivider`: a spec has no event of a drag.
+
 ## document
 
 One box over the window, the background in the same box behind every part. The three hosts agree; a window of 1200 x 700 gives both
@@ -158,6 +169,7 @@ So the plane is one tree of seats, with the lines drawn over it from the answer 
 | Key | Component | Why |
 | --- | --- | --- |
 | `Region` and `Seat` nodes, `slot` on a child | work-area | the column, the space row, the plane and the settings tab are regions |
+| `flex: 1 1 0` with `min-width: 0` | `sidebarWindow` in a seat of the plane | it fills its place only as a root |
 | `margin` below zero | `planeStage` | the stage shares the line of each bar at the seam |
 | a kind | `cardFrame`, `cardHead`, `cardTab`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, the parts of the plane but `planeDropLabel`, the parts of the document | `SPEC_DRAWN_FAMILIES` of `generate-components.mjs` leaves them out |
 | `margin` | `workEmptyLine`, `workPlaceholderLine` (below, token `size`), `homeBrand` (below, `home-brand-below`) | the room under the line |

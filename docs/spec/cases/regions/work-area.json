@@ -1,0 +1,719 @@
+{
+  "summary": "The cases of the region work-area (docs/spec/regions/work-area.json, F2190), in the form of settings-accounts.json: the work area of 1200 x 700 with the project tabs at each place, with a gap of 12 and at the seam, and behind the settings tab. The rects of a column, the space row and the row are those of their own regions; their tabs have cases there. inset is the room between the line of the stage and the plane: the gap less that line, 0 at the seam.",
+  "region": "work-area",
+  "lengths": {
+    "bw": 1
+  },
+  "cases": [
+    {
+      "name": "the project tabs at top, a gap of 12",
+      "state": {
+        "front": "work",
+        "seam": false,
+        "inset": 11,
+        "projects": {
+          "place": "top",
+          "projects": []
+        },
+        "spaces": {
+          "closable": false,
+          "spaces": []
+        },
+        "plane": {
+          "rules": [],
+          "groups": [],
+          "cards": [
+            {
+              "key": "card-1",
+              "body": "card",
+              "left": 0,
+              "top": 0,
+              "width": 1176,
+              "height": 645
+            }
+          ],
+          "rail": null,
+          "dividers": [],
+          "drop": null
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 700
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 700
+        },
+        "0/1/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 31
+        },
+        "0/1/1": {
+          "x": 0,
+          "y": 31,
+          "w": 1200,
+          "h": 669
+        },
+        "0/1/1/0": {
+          "x": 12,
+          "y": 43,
+          "w": 1176,
+          "h": 645
+        },
+        "0/1/1/0/2/0/card": {
+          "x": 12,
+          "y": 43,
+          "w": 1176,
+          "h": 645
+        },
+        "0/1/1/0/2/0/card/0": {
+          "x": 12,
+          "y": 43,
+          "w": 1176,
+          "h": 645
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project tabs at top, no gap: the stage shares one line with each bar beside it",
+      "state": {
+        "front": "work",
+        "seam": true,
+        "inset": 0,
+        "projects": {
+          "place": "top",
+          "projects": []
+        },
+        "spaces": {
+          "closable": false,
+          "spaces": []
+        },
+        "plane": {
+          "rules": [],
+          "groups": [],
+          "cards": [
+            {
+              "key": "card-1",
+              "body": "card",
+              "left": 0,
+              "top": 0,
+              "width": 1198,
+              "height": 669
+            }
+          ],
+          "rail": null,
+          "dividers": [],
+          "drop": null
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 700
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 700
+        },
+        "0/1/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 31
+        },
+        "0/1/1": {
+          "x": 0,
+          "y": 30,
+          "w": 1200,
+          "h": 671
+        },
+        "0/1/1/0": {
+          "x": 1,
+          "y": 31,
+          "w": 1198,
+          "h": 669
+        },
+        "0/1/1/0/2/0/card": {
+          "x": 1,
+          "y": 31,
+          "w": 1198,
+          "h": 669
+        },
+        "0/1/1/0/2/0/card/0": {
+          "x": 1,
+          "y": 31,
+          "w": 1198,
+          "h": 669
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project tabs at left, a gap of 12",
+      "state": {
+        "front": "work",
+        "seam": false,
+        "inset": 11,
+        "projects": {
+          "place": "left",
+          "projects": []
+        },
+        "spaces": {
+          "closable": false,
+          "spaces": []
+        },
+        "plane": {
+          "rules": [],
+          "groups": [],
+          "cards": [
+            {
+              "key": "card-1",
+              "body": "card",
+              "left": 0,
+              "top": 0,
+              "width": 1112,
+              "height": 645
+            }
+          ],
+          "rail": null,
+          "dividers": [],
+          "drop": null
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 700
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 700
+        },
+        "0/1/0": {
+          "x": 64,
+          "y": 0,
+          "w": 1136,
+          "h": 31
+        },
+        "0/1/1": {
+          "x": 64,
+          "y": 31,
+          "w": 1136,
+          "h": 669
+        },
+        "0/1/1/0": {
+          "x": 76,
+          "y": 43,
+          "w": 1112,
+          "h": 645
+        },
+        "0/1/1/0/2/0/card": {
+          "x": 76,
+          "y": 43,
+          "w": 1112,
+          "h": 645
+        },
+        "0/1/1/0/2/0/card/0": {
+          "x": 76,
+          "y": 43,
+          "w": 1112,
+          "h": 645
+        },
+        "0/0/left": {
+          "x": 0,
+          "y": 0,
+          "w": 64,
+          "h": 700
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project tabs at left, no gap: the stage shares one line with each bar beside it",
+      "state": {
+        "front": "work",
+        "seam": true,
+        "inset": 0,
+        "projects": {
+          "place": "left",
+          "projects": []
+        },
+        "spaces": {
+          "closable": false,
+          "spaces": []
+        },
+        "plane": {
+          "rules": [],
+          "groups": [],
+          "cards": [
+            {
+              "key": "card-1",
+              "body": "card",
+              "left": 0,
+              "top": 0,
+              "width": 1135,
+              "height": 669
+            }
+          ],
+          "rail": null,
+          "dividers": [],
+          "drop": null
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 700
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 700
+        },
+        "0/1/0": {
+          "x": 64,
+          "y": 0,
+          "w": 1136,
+          "h": 31
+        },
+        "0/1/1": {
+          "x": 63,
+          "y": 30,
+          "w": 1137,
+          "h": 671
+        },
+        "0/1/1/0": {
+          "x": 64,
+          "y": 31,
+          "w": 1135,
+          "h": 669
+        },
+        "0/1/1/0/2/0/card": {
+          "x": 64,
+          "y": 31,
+          "w": 1135,
+          "h": 669
+        },
+        "0/1/1/0/2/0/card/0": {
+          "x": 64,
+          "y": 31,
+          "w": 1135,
+          "h": 669
+        },
+        "0/0/left": {
+          "x": 0,
+          "y": 0,
+          "w": 64,
+          "h": 700
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project tabs at right, a gap of 12",
+      "state": {
+        "front": "work",
+        "seam": false,
+        "inset": 11,
+        "projects": {
+          "place": "right",
+          "projects": []
+        },
+        "spaces": {
+          "closable": false,
+          "spaces": []
+        },
+        "plane": {
+          "rules": [],
+          "groups": [],
+          "cards": [
+            {
+              "key": "card-1",
+              "body": "card",
+              "left": 0,
+              "top": 0,
+              "width": 1112,
+              "height": 645
+            }
+          ],
+          "rail": null,
+          "dividers": [],
+          "drop": null
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 700
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 700
+        },
+        "0/1/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1136,
+          "h": 31
+        },
+        "0/1/1": {
+          "x": 0,
+          "y": 31,
+          "w": 1136,
+          "h": 669
+        },
+        "0/1/1/0": {
+          "x": 12,
+          "y": 43,
+          "w": 1112,
+          "h": 645
+        },
+        "0/1/1/0/2/0/card": {
+          "x": 12,
+          "y": 43,
+          "w": 1112,
+          "h": 645
+        },
+        "0/1/1/0/2/0/card/0": {
+          "x": 12,
+          "y": 43,
+          "w": 1112,
+          "h": 645
+        },
+        "0/2/right": {
+          "x": 1136,
+          "y": 0,
+          "w": 64,
+          "h": 700
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project tabs at right, no gap: the stage shares one line with each bar beside it",
+      "state": {
+        "front": "work",
+        "seam": true,
+        "inset": 0,
+        "projects": {
+          "place": "right",
+          "projects": []
+        },
+        "spaces": {
+          "closable": false,
+          "spaces": []
+        },
+        "plane": {
+          "rules": [],
+          "groups": [],
+          "cards": [
+            {
+              "key": "card-1",
+              "body": "card",
+              "left": 0,
+              "top": 0,
+              "width": 1135,
+              "height": 669
+            }
+          ],
+          "rail": null,
+          "dividers": [],
+          "drop": null
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 700
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 700
+        },
+        "0/1/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1136,
+          "h": 31
+        },
+        "0/1/1": {
+          "x": 0,
+          "y": 30,
+          "w": 1137,
+          "h": 671
+        },
+        "0/1/1/0": {
+          "x": 1,
+          "y": 31,
+          "w": 1135,
+          "h": 669
+        },
+        "0/1/1/0/2/0/card": {
+          "x": 1,
+          "y": 31,
+          "w": 1135,
+          "h": 669
+        },
+        "0/1/1/0/2/0/card/0": {
+          "x": 1,
+          "y": 31,
+          "w": 1135,
+          "h": 669
+        },
+        "0/2/right": {
+          "x": 1136,
+          "y": 0,
+          "w": 64,
+          "h": 700
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project tabs at bottom, a gap of 12",
+      "state": {
+        "front": "work",
+        "seam": false,
+        "inset": 11,
+        "projects": {
+          "place": "bottom",
+          "projects": []
+        },
+        "spaces": {
+          "closable": false,
+          "spaces": []
+        },
+        "plane": {
+          "rules": [],
+          "groups": [],
+          "cards": [
+            {
+              "key": "card-1",
+              "body": "card",
+              "left": 0,
+              "top": 0,
+              "width": 1176,
+              "height": 610
+            }
+          ],
+          "rail": null,
+          "dividers": [],
+          "drop": null
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 700
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 700
+        },
+        "0/1/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 31
+        },
+        "0/1/1": {
+          "x": 0,
+          "y": 31,
+          "w": 1200,
+          "h": 634
+        },
+        "0/1/1/0": {
+          "x": 12,
+          "y": 43,
+          "w": 1176,
+          "h": 610
+        },
+        "0/1/1/0/2/0/card": {
+          "x": 12,
+          "y": 43,
+          "w": 1176,
+          "h": 610
+        },
+        "0/1/1/0/2/0/card/0": {
+          "x": 12,
+          "y": 43,
+          "w": 1176,
+          "h": 610
+        },
+        "0/1/3/bottom": {
+          "x": 0,
+          "y": 665,
+          "w": 1200,
+          "h": 35
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project tabs at bottom, no gap: the stage shares one line with each bar beside it",
+      "state": {
+        "front": "work",
+        "seam": true,
+        "inset": 0,
+        "projects": {
+          "place": "bottom",
+          "projects": []
+        },
+        "spaces": {
+          "closable": false,
+          "spaces": []
+        },
+        "plane": {
+          "rules": [],
+          "groups": [],
+          "cards": [
+            {
+              "key": "card-1",
+              "body": "card",
+              "left": 0,
+              "top": 0,
+              "width": 1198,
+              "height": 634
+            }
+          ],
+          "rail": null,
+          "dividers": [],
+          "drop": null
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 700
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 700
+        },
+        "0/1/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 31
+        },
+        "0/1/1": {
+          "x": 0,
+          "y": 30,
+          "w": 1200,
+          "h": 636
+        },
+        "0/1/1/0": {
+          "x": 1,
+          "y": 31,
+          "w": 1198,
+          "h": 634
+        },
+        "0/1/1/0/2/0/card": {
+          "x": 1,
+          "y": 31,
+          "w": 1198,
+          "h": 634
+        },
+        "0/1/1/0/2/0/card/0": {
+          "x": 1,
+          "y": 31,
+          "w": 1198,
+          "h": 634
+        },
+        "0/1/3/bottom": {
+          "x": 0,
+          "y": 665,
+          "w": 1200,
+          "h": 35
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the settings tab in front takes the room of the space row and the stage, and the column stays",
+      "state": {
+        "front": "settings",
+        "seam": false,
+        "inset": 11,
+        "projects": {
+          "place": "left",
+          "projects": []
+        },
+        "spaces": {
+          "closable": false,
+          "spaces": []
+        },
+        "plane": {
+          "rules": [],
+          "groups": [],
+          "cards": [],
+          "rail": null,
+          "dividers": [],
+          "drop": null
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 700
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 700
+        },
+        "0/0/left": {
+          "x": 0,
+          "y": 0,
+          "w": 64,
+          "h": 700
+        },
+        "0/1": {
+          "x": 64,
+          "y": 0,
+          "w": 1136,
+          "h": 700
+        },
+        "0/1/0": null,
+        "0/1/1": null,
+        "0/1/2": {
+          "x": 64,
+          "y": 0,
+          "w": 1136,
+          "h": 700
+        }
+      },
+      "items": {}
+    }
+  ]
+}

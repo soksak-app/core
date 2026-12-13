@@ -1,0 +1,97 @@
+{
+  "kind": "workArea",
+  "children": [
+    {
+      "kind": "Region",
+      "props": {
+        "name": "project-column",
+        "state": "/projects"
+      },
+      "when": {
+        "eq": [
+          "/projects/place",
+          "left"
+        ]
+      }
+    },
+    {
+      "kind": "workScreen",
+      "children": [
+        {
+          "kind": "Region",
+          "props": {
+            "name": "space-row",
+            "state": "/spaces"
+          },
+          "when": {
+            "eq": [
+              "/front",
+              "work"
+            ]
+          }
+        },
+        {
+          "kind": "planeStage",
+          "props": {
+            "place": "/projects/place",
+            "seam": "/seam",
+            "inset": "/inset"
+          },
+          "when": {
+            "eq": [
+              "/front",
+              "work"
+            ]
+          },
+          "children": [
+            {
+              "kind": "Region",
+              "props": {
+                "name": "plane",
+                "state": "/plane"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "Seat",
+          "props": {
+            "name": "settings"
+          },
+          "when": {
+            "eq": [
+              "/front",
+              "settings"
+            ]
+          }
+        },
+        {
+          "kind": "Region",
+          "props": {
+            "name": "project-column",
+            "state": "/projects"
+          },
+          "when": {
+            "eq": [
+              "/projects/place",
+              "bottom"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "Region",
+      "props": {
+        "name": "project-column",
+        "state": "/projects"
+      },
+      "when": {
+        "eq": [
+          "/projects/place",
+          "right"
+        ]
+      }
+    }
+  ]
+}

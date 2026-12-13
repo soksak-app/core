@@ -50,8 +50,10 @@ tree는 `left`의 열, `workScreen`, `right`의 열을 가진 `workArea`다. wor
 | `right` | 0, 0, 1136, 31 | 0, 31, 1136, 669 | 0, 30, 1137, 671 |
 | `bottom` | 0, 0, 1200, 31 | 0, 31, 1200, 634 | 0, 30, 1200, 636 |
 
-tree는 아직 쓰지 않았다. 잎이 모두 다른 region(project-column, space-row, plane, settings-frame)인데 surface spec에는 region에 자리를 주는
-node가 없고, `planeStage`도 kind가 아니다.
+tree는 `docs/spec/regions/work-area.json`이다. stage는 plane이 아니라 이 region에 속한다. 어느 막대와 선을 공유하는지 여기서 알기 때문에
+프로젝트 탭의 자리가 state에 한 번만 있다. `planeStage`는 `place`, `seam`, `inset`을 받는다. `inset`은 stage의 선과 plane 사이의 공간으로,
+갭에서 그 선을 뺀 값이며 seam에서 0이다. tree가 없는 이름의 `Region`은 mount에서 거부되므로 설정 탭은 `settings-frame` tree가 생길 때까지
+`Seat`이고, 그 뒤 그 `Region`이 된다.
 
 ## card
 
@@ -102,6 +104,15 @@ native의 사이드바 배치와 page의 grid는 같다: 왼쪽과 오른쪽은 
 
 손으로 센 rect. stage 1200 x 669: 갭 12에서 plane은 12, 12, 1176, 645이고 stage의 선은 inset 안에 있다. seam에서는 1, 1, 1198, 667이다.
 
+tree는 `docs/spec/regions/plane.json`이고 그리는 순서대로 선, 그룹 카드, 카드와 창 사이드바, rail, divider, drop preview다.
+
+- 각 부분은 카드 격자의 rect를 받는 하나의 component인 `planeSeat` 안에 서서 그것을 채운다. 그래서 선, 카드, 사이드바에 배치 prop이 따로
+  필요 없고, host가 tree를 그리면 `planeRailBox`는 쓰이지 않는다.
+- `planeFocusMark`는 카드의 surface를 두르고 `planeDropLabel`은 layer의 drop target의 이름이므로(`plane.js:4573`) 둘 다 tree에 없다. 앞은
+  region card로, 뒤는 layers로 간다.
+- 카드와 그룹 카드는 그 tree가 생길 때까지 `Seat`이다. 창 사이드바는 그 카드의 state로 그리는 region sidebar다.
+- divider의 drag(`core.boundary.move`, `core.boundary.center`)는 `planeDivider`에 남는다. spec에는 drag의 event가 없다.
+
 ## document
 
 창 전체의 상자 하나이고, 배경은 모든 부분 뒤의 같은 상자다. 세 host가 같다. 1200 x 700의 창에서 둘 다 0, 0, 1200, 700이다. `viewTheme`와
@@ -149,6 +160,7 @@ padding `[head-h + gap, u, u, u]`의 column이다.
 | key | component | 이유 |
 | --- | --- | --- |
 | `Region`과 `Seat` node, 자식의 `slot` | work-area | 열, space row, plane, 설정 탭이 region이다 |
+| `flex: 1 1 0`과 `min-width: 0` | plane의 자리 안의 `sidebarWindow` | 뿌리일 때만 자리를 채운다 |
 | 0보다 작은 `margin` | `planeStage` | seam에서 stage가 각 막대의 선을 공유한다 |
 | kind | `cardFrame`, `cardHead`, `cardTab`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, `planeDropLabel`을 뺀 plane의 부품, document의 부품 | `generate-components.mjs`의 `SPEC_DRAWN_FAMILIES`가 뺀다 |
 | `margin` | `workEmptyLine`, `workPlaceholderLine`(아래, token `size`), `homeBrand`(아래, `home-brand-below`) | 줄 아래의 자리 |

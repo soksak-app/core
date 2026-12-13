@@ -61,6 +61,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardSpecSurface"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardSpecSurface(c, children)
 	}
+	kinds["planeSeat"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.planeSeat(c, children, specLength(n, "left"), specLength(n, "top"), specLength(n, "width"), specLength(n, "height"))
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}
@@ -1158,6 +1161,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["layerChipGhost"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "title", Kind: "text", Required: true}, {Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}}
 	props["groupHead"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "head", Kind: "color", Required: true}, {Name: "line", Kind: "color", Required: true}}
 	props["cardTabClose"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
+	props["planeSeat"] = []SpecProp{{Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}, {Name: "width", Kind: "length", Required: true}, {Name: "height", Kind: "length", Required: true}}
 	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}
 	props["controlsValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsSegmented"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}

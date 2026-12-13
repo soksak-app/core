@@ -432,6 +432,17 @@ func (s *Shell) planeGutterPlane(c *ui.Context, name string, inset, width, heigh
 
 // generated:end planeGutter
 
+// generated:begin planeSeat by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeSeat draws the place of one part of the plane at the rect that the card grid gives: a card, a group card, a window sidebar, a rule,
+// a divider, the rail or the drop preview, which fills it: a row of no element name, and children draws its items. It returns the row,
+// which its caller places.
+func (s *Shell) planeSeat(c *ui.Context, children func(), left, top, width, height float32) ui.Element {
+	return ui.Row(c).AlignItems(ui.Stretch).Absolute().Left(left).Top(top).Width(width).Height(height).Children(children)
+}
+
+// generated:end planeSeat
+
 // panelIcon returns the declared icon of a side of a card at the named stroke icon.
 func (s *Shell) panelIcon(side layout.Side) *ui.SVG {
 	return s.declaredIcon("panel-"+string(side), "icon")
