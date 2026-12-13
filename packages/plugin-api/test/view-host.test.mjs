@@ -181,6 +181,23 @@ const FIXTURES = {
   // The plugin of the view declares surface.unload, so its view keeps tab files (docs/spec/native-surfaces.md#data-files); the plugin of
   // view-calls-data-file-tab-refused declares none, as the base.
   "view-calls-data-file-tab": () => ({ ...base(), state: { read: () => null, write: () => {} } }),
+  // The service fixture-unload of the plugin fixture-unload, which declares surface.unload, so its mounted spec tab tab-spec1 keeps tab files
+  // (docs/spec/native-surfaces.md#data-files). The service is the caller: its surface is the service, and the spec tab is named by its params.
+  "view-calls-data-file-spec-tab": () => ({
+    ...base(),
+    plugin: "fixture-unload",
+    surface: "service/main/fixture-unload",
+    specTabs: { "tab-spec1": { plugin: "fixture-unload", state: { read: () => null, write: () => {} } } },
+  }),
+  // The service of fixture-unload reports to its mounted spec tab tab-spec2. The window holds notice-1 before the case, so the first notice
+  // that the case adds is notice-2. The spec tab of fixture-unload keeps its state, as the plugin declares surface.unload.
+  "view-calls-service-tab-reports": () => ({
+    ...base(),
+    plugin: "fixture-unload",
+    surface: "service/main/fixture-unload",
+    notices: 1,
+    specTabs: { "tab-spec2": { plugin: "fixture-unload", state: { read: () => null, write: () => {} } } },
+  }),
   "view-calls-tab-state-write": () => ({ ...base(), state: { read: () => null, write: () => {} } }),
   "view-calls-text-size": () => ({ ...base(), textSize: 1.5 }),
   "view-calls-status-unwatch-closed-surface": () => ({
@@ -453,4 +470,44 @@ test("settled resolves after the pending fixture promise resolves", async () => 
   await waiting;
   assert.equal(done, true);
   assert.equal(await answer, null);
+});
+
+// A service of a plugin answers the spec tabs that its plugin mounts (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface): a
+// tab of another plugin and a surface that is not mounted are refused as the workbench refuses them (surface-modules.js specTabOf).
+const SERVICE = () => ({
+  ...base(),
+  plugin: "fixture-unload",
+  surface: "service/main/fixture-unload",
+  specTabs: {
+    "tab-spec1": { plugin: "fixture-unload", state: { read: () => null, write: () => {} } },
+    "tab-other": { plugin: "other-plugin" },
+  },
+});
+
+test("a service call to a mounted spec tab reports its error and keeps its data file", async () => {
+  const host = createTestHost(SERVICE());
+  assert.equal(await answerViewCall({ id: 1, command: "tab.error", params: { surface: "tab-spec1", text: "failed" } }, host.options), null);
+  assert.deepEqual(host.observed.specTabs["tab-spec1"].error, "failed");
+  assert.deepEqual(await answerViewCall({
+    id: 2, command: "runtime.dataFile.append", params: { name: "room.jsonl", text: "x\n", tab: true, surface: "tab-spec1" },
+  }, host.options), { offset: 0, size: 2 });
+});
+
+test("a service call to a spec tab of another plugin or to an unmounted surface is refused as the workbench refuses it", async () => {
+  const host = createTestHost(SERVICE());
+  for (const surface of ["tab-other", "tab-none"]) {
+    await assert.rejects(answerViewCall({ id: 1, command: "tab.error", params: { surface, text: "x" } }, host.options),
+      { message: `ui ${surface}: not a mounted spec surface of fixture-unload` }, `tab.error of ${surface}`);
+    await assert.rejects(answerViewCall({
+      id: 2, command: "runtime.dataFile.append", params: { name: "room.jsonl", text: "x", tab: true, surface },
+    }, host.options), { message: `ui ${surface}: not a mounted spec surface of fixture-unload` }, `dataFile.append of ${surface}`);
+  }
+  assert.deepEqual(host.observed.specTabs, {}, "a refused spec tab records no report");
+});
+
+test("a spec tab without surface.unload keeps no tab files, as the workbench answers them", async () => {
+  const host = createTestHost({ ...SERVICE(), specTabs: { "tab-spec1": { plugin: "fixture-unload" } } });
+  await assert.rejects(answerViewCall({
+    id: 1, command: "runtime.dataFile.append", params: { name: "room.jsonl", text: "x", tab: true, surface: "tab-spec1" },
+  }, host.options), { message: "view call runtime.dataFile.append: plugin fixture-unload declares no surface.unload, so its view keeps no tab files" });
 });
