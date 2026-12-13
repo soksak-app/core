@@ -1,5 +1,5 @@
 //! The time of the resolver on a list of 1,000 rows of four nodes: the first state, one changed row, a typed text and a row inserted
-//! above, the median of 50 (docs/spec/plugin-ui.md#the-resolver). The input is the file of packages/resolve/speed.mjs on stdin.
+//! above, the least and the median of 50 (docs/spec/plugin-ui.md#the-resolver). The input is the file of packages/resolve/speed.mjs on stdin.
 
 use std::io::Read;
 use std::time::Instant;
@@ -23,6 +23,11 @@ fn main() {
     }
     for (name, times) in input["names"].as_array().unwrap().iter().zip(&mut times) {
         times.sort_by(f64::total_cmp);
-        println!("native {}: {:.2} ms", name.as_str().unwrap(), times[times.len() / 2]);
+        println!(
+            "native {}: least {:.2} ms, median {:.2} ms",
+            name.as_str().unwrap(),
+            times[0],
+            times[times.len() / 2]
+        );
     }
 }

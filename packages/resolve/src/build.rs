@@ -265,13 +265,29 @@ impl<'a> Builder<'a> {
                 let name = word(&on).filter(|_| !on.is_null());
                 if let Some((name, case)) = name.and_then(|name| cases.get_key_value(&name)) {
                     let path = format!("{}/{}", spot.path, token(name));
-                    return self.node(case, scope, Spot { path: &path, ..spot }, paths);
+                    return self.node(
+                        case,
+                        scope,
+                        Spot {
+                            path: &path,
+                            ..spot
+                        },
+                        paths,
+                    );
                 }
                 let Some(default) = default else {
                     return Ok(());
                 };
                 let path = format!("{}/default", spot.path);
-                self.node(default, scope, Spot { path: &path, ..spot }, paths)
+                self.node(
+                    default,
+                    scope,
+                    Spot {
+                        path: &path,
+                        ..spot
+                    },
+                    paths,
+                )
             }
             Body::Each { items, key, item } => {
                 self.each(&node.at, items, key, item, scope, spot, paths)
@@ -375,7 +391,9 @@ impl<'a> Builder<'a> {
                 .props
                 .iter()
                 .any(|prop| prop.color && prop.name == *name)
-                && !value.as_str().is_some_and(|color| self.tokens.contains(color))
+                && !value
+                    .as_str()
+                    .is_some_and(|color| self.tokens.contains(color))
             {
                 let mut shown = String::new();
                 match value.as_ref() {
@@ -445,7 +463,15 @@ impl<'a> Builder<'a> {
         let mut children = Vec::new();
         for (i, child) in element.children.iter().enumerate() {
             let path = format!("{}/{i}", spot.path);
-            self.node(child, scope, Spot { path: &path, ..inside }, &mut children)?;
+            self.node(
+                child,
+                scope,
+                Spot {
+                    path: &path,
+                    ..inside
+                },
+                &mut children,
+            )?;
         }
         if let (Some((id, stick)), Some(item)) = (&element.list, &element.item) {
             self.list(&mut json, id, stick, item, scope, inside, &mut children)?;
@@ -606,7 +632,8 @@ impl<'a> Builder<'a> {
             let Some(row) = index.checked_sub(held_from).and_then(|at| rows.get(at)) else {
                 // A row that is not held has no key yet, so its index names it.
                 let path = format!("{}/#{index}", spot.path);
-                let text = format!("{{\"path\":\"{path}\",\"kind\":\"{EMPTY_ROW}\",\"props\":{{}}}}");
+                let text =
+                    format!("{{\"path\":\"{path}\",\"kind\":\"{EMPTY_ROW}\",\"props\":{{}}}}");
                 self.out.nodes += 1;
                 self.out.drawn.push((path.clone(), text.into()));
                 paths.push(path);

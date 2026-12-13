@@ -45,5 +45,9 @@ if (process.argv[2] === "--input") {
     });
     surface.drop();
   }
-  names.forEach((name, i) => console.log(`node ${name}: ${times[i].sort((a, b) => a - b)[ROUNDS / 2].toFixed(2)} ms`));
+  // The least is the cost of the work; the median also holds the wait for a core on a machine that runs other programs.
+  names.forEach((name, i) => {
+    const sorted = times[i].sort((a, b) => a - b);
+    console.log(`node ${name}: least ${sorted[0].toFixed(2)} ms, median ${sorted[ROUNDS / 2].toFixed(2)} ms`);
+  });
 }

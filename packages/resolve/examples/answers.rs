@@ -15,7 +15,12 @@ fn main() {
         match Surface::mount_json(each["mount"].as_str().unwrap().as_bytes()) {
             Ok(mut surface) => {
                 for update in each["updates"].as_array().unwrap() {
-                    writeln!(out, "{}", surface.update_json(update.as_str().unwrap().as_bytes())).unwrap();
+                    writeln!(
+                        out,
+                        "{}",
+                        surface.update_json(update.as_str().unwrap().as_bytes())
+                    )
+                    .unwrap();
                 }
             }
             Err(error) => writeln!(out, "{}", serde_json::json!({ "error": error })).unwrap(),

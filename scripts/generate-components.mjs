@@ -18938,11 +18938,8 @@ function specParts(components) {
   }));
 }
 
-/** The slots of component: the params that take child nodes; the only one, or the one named children, is the slot children. */
-function specSlots(component) {
-  const names = component.params.filter((param) => param.kind === "children").map((param) => specPropName(component, param.name));
-  return names.length === 1 ? ["children"] : names;
-}
+/** The slots of component: the names of the params that take child nodes. */
+const specSlots = (component) => component.params.filter((param) => param.kind === "children").map((param) => specPropName(component, param.name));
 
 /** What the one resolver reads of each kind (docs/spec/plugin-ui.md#trees-slots-and-seats): a member that a kind lacks is left out. */
 function resolverKinds(components) {

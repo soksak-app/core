@@ -43,7 +43,8 @@ fn same(got: &Value, want: &Value) -> bool {
                 _ => Value::Null,
             };
             let got = got.get(name).unwrap_or(&nothing);
-            if name == "params" || name == "props" && want.get("text").is_some_and(Value::is_object) {
+            if name == "params" || name == "props" && want.get("text").is_some_and(Value::is_object)
+            {
                 spec_resolve::text::equal(got, want)
             } else {
                 same(got, want)
@@ -64,10 +65,14 @@ struct Drawn {
 impl Drawn {
     fn take(&mut self, answer: &Value) {
         for path in answer["gone"].as_array().into_iter().flatten() {
-            assert!(self.nodes.remove(path.as_str().unwrap()).is_some(), "{path} was not drawn");
+            assert!(
+                self.nodes.remove(path.as_str().unwrap()).is_some(),
+                "{path} was not drawn"
+            );
         }
         for node in answer["set"].as_array().into_iter().flatten() {
-            self.nodes.insert(node["path"].as_str().unwrap().into(), node.clone());
+            self.nodes
+                .insert(node["path"].as_str().unwrap().into(), node.clone());
         }
         if let Some(root) = answer["root"].as_array() {
             self.root.clone_from(root);
@@ -119,7 +124,10 @@ fn the_resolver_gives_the_answers_of_each_case() {
             (Err(error), Some(want)) if error == want => continue,
             (Ok(surface), None) => surface,
             (mounted, want) => {
-                failures.push(format!("{name}: mount gives {:?}, want {want:?}", mounted.err()));
+                failures.push(format!(
+                    "{name}: mount gives {:?}, want {want:?}",
+                    mounted.err()
+                ));
                 continue;
             }
         };
@@ -132,7 +140,10 @@ fn the_resolver_gives_the_answers_of_each_case() {
                 serde_json::from_str(&surface.update_json(b"[{\"do\":\"tree\"}]")).unwrap();
             let mut anew = Drawn::default();
             anew.take(&whole);
-            assert_eq!(anew.nodes, drawn.nodes, "{name}, step {i}: the changes miss a node");
+            assert_eq!(
+                anew.nodes, drawn.nodes,
+                "{name}, step {i}: the changes miss a node"
+            );
             let tree = drawn.tree(&drawn.root);
             let mut shown = Vec::new();
             texts(&tree, &mut shown);
@@ -142,12 +153,20 @@ fn the_resolver_gives_the_answers_of_each_case() {
             answer["set"] = set.map(|node| node["path"].clone()).collect();
             for (member, want) in step.as_object().unwrap() {
                 if member != "do" && !same(&answer, &json!({member: want})) {
-                    failures.push(format!("{name}, step {i}: {member} = {}\n   want {want}", answer[member.as_str()]));
+                    failures.push(format!(
+                        "{name}, step {i}: {member} = {}\n   want {want}",
+                        answer[member.as_str()]
+                    ));
                 }
             }
         }
     }
-    assert!(failures.is_empty(), "{} failures\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} failures\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 #[test]

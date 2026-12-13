@@ -32,16 +32,24 @@ pub struct Mount {
 #[serde(tag = "do", rename_all = "camelCase", deny_unknown_fields)]
 enum Request {
     /// A message of the service (plugin-ui.md#messages).
-    Message { call: String, params: Value },
+    Message {
+        call: String,
+        params: Value,
+    },
     /// The rows of a list that the host shows, and a list that it no longer draws.
     View {
         list: String,
         first: usize,
         visible: usize,
     },
-    Hide { list: String },
+    Hide {
+        list: String,
+    },
     /// The ui.scroll of the service.
-    Scroll { list: String, to: String },
+    Scroll {
+        list: String,
+        to: String,
+    },
     /// A text typed into a field.
     Type {
         name: String,
@@ -68,7 +76,10 @@ enum Request {
         composing: bool,
     },
     /// The command that read the fields names ran.
-    Clear { names: Vec<String>, row: String },
+    Clear {
+        names: Vec<String>,
+        row: String,
+    },
     /// The open suggestion list of a field at caret, after the key key or the mark of a row.
     Suggest {
         name: String,
@@ -285,7 +296,8 @@ impl Surface {
                 first,
                 visible,
             } => {
-                turn.local |= self.local.views.insert(list, (first, visible)) != Some((first, visible));
+                turn.local |=
+                    self.local.views.insert(list, (first, visible)) != Some((first, visible));
                 done()
             }
             Request::Hide { list } => {
@@ -344,7 +356,12 @@ impl Surface {
                 for name in names {
                     let key = (name, row.clone());
                     // A field of a prop follows its prop instead.
-                    if self.local.fields.get(&key).is_some_and(|field| field.base.is_none()) {
+                    if self
+                        .local
+                        .fields
+                        .get(&key)
+                        .is_some_and(|field| field.base.is_none())
+                    {
                         self.set_text(key, String::new(), turn);
                     }
                 }
@@ -405,7 +422,9 @@ impl Surface {
     /// message applies a message of the service; a reply to another request than the last of its list is stale.
     fn message(&mut self, call: &str, params: &Value, turn: &mut Turn) -> Reply {
         let outcome = |outcome: &str, current: u64| {
-            Reply::Message(format!("{{\"outcome\":\"{outcome}\",\"current\":{current}}}"))
+            Reply::Message(format!(
+                "{{\"outcome\":\"{outcome}\",\"current\":{current}}}"
+            ))
         };
         if call == "ui.rows.reply" && !self.requested(params) {
             return outcome("stale", self.state.revision);
@@ -566,7 +585,9 @@ impl Surface {
     /// answer writes the answer of an update; a member that has nothing to tell is left out.
     fn answer(&mut self, turn: Turn, changes: Option<String>) -> String {
         if turn.whole {
-            self.asked.values_mut().for_each(|asked| asked.waits = false);
+            self.asked
+                .values_mut()
+                .for_each(|asked| asked.waits = false);
         }
         for list in &turn.waits {
             if let Some(asked) = self.asked.get_mut(list) {
@@ -627,8 +648,7 @@ impl Surface {
             if self.asked.get(list).is_some_and(|asked| asked.waits) {
                 continue;
             }
-            let (from, end) =
-                window(&self.state, &self.local.views, self.caps.window_rows, list);
+            let (from, end) = window(&self.state, &self.local.views, self.caps.window_rows, list);
             let (_, held_from, count) = held(&self.state, list);
             if end <= from || held_from <= from && end <= held_from + count {
                 continue;
@@ -679,14 +699,21 @@ impl Surface {
             return call_text(None, true);
         }
         let mut params = drawn["params"].as_object().cloned().unwrap_or_default(); // default: an event is always written with its params
-        let row = node.and_then(|node| node["row"].as_str()).unwrap_or_default(); // default: a node outside a row has the empty row key
+        let row = node
+            .and_then(|node| node["row"].as_str())
+            .unwrap_or_default(); // default: a node outside a row has the empty row key
         let mut reads: BTreeSet<String> = BTreeSet::new();
         for (param, field) in drawn["reads"].as_object().into_iter().flatten() {
             let field = field.as_str().unwrap_or_default(); // default: a field is always written as its name
             reads.insert(field.into());
             let key = (field.to_string(), row.to_string());
             // A field that holds no text leaves its param out.
-            if let Some(field) = self.local.fields.get(&key).filter(|field| !field.text.is_empty()) {
+            if let Some(field) = self
+                .local
+                .fields
+                .get(&key)
+                .filter(|field| !field.text.is_empty())
+            {
                 params.insert(param.clone(), field.text.clone().into());
             }
         }
@@ -708,13 +735,19 @@ impl Surface {
             .named
             .get(&key)
             .and_then(|named| self.node_at(&named.path));
-        let Some(commit) = node.as_ref().map(|node| &node["commit"]).filter(|commit| commit.is_object()) else {
+        let Some(commit) = node
+            .as_ref()
+            .map(|node| &node["commit"])
+            .filter(|commit| commit.is_object())
+        else {
             return call_text(None, false);
         };
         if self.state.inert {
             return call_text(None, true);
         }
-        let named = commit["on"].as_array().is_some_and(|all| all.iter().any(|each| each == on));
+        let named = commit["on"]
+            .as_array()
+            .is_some_and(|all| all.iter().any(|each| each == on));
         if composing && on == "enter" || !named {
             return call_text(None, false);
         }
@@ -744,7 +777,8 @@ impl Surface {
             .chain(self.spec.trees.values())
             .find_map(|tree| suggest_of(tree, &at.0));
         let text = self.local.fields.get(&at).map_or("", |field| &field.text);
-        let word = suggest_word(text, caret).filter(|_| command.is_some_and(Value::is_string) && !self.state.inert);
+        let word = suggest_word(text, caret)
+            .filter(|_| command.is_some_and(Value::is_string) && !self.state.inert);
         let (Some(suggest), Some(prefix)) = (suggest, word) else {
             self.opens.remove(&at);
             return closed();
@@ -797,7 +831,9 @@ impl Surface {
                 );
                 let path = format!("suggest/{}", crate::text::token(&row.key));
                 let drawn = match &suggest.item {
-                    Some(item) => builder.row(item, self.tree.states.get(&at), &row.value, &row.key, &path),
+                    Some(item) => {
+                        builder.row(item, self.tree.states.get(&at), &row.value, &row.key, &path)
+                    }
                     None => Ok(Build::default()),
                 };
                 let build = match drawn {

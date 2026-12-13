@@ -79,16 +79,39 @@ test("the resolver draws the generic kinds of the shared cases", { timeout: 600_
     const surface = resolver(JSON.stringify({ surface: "tab-1", spec, kinds: kinds.kinds, tokens: kinds.tokens, caps }));
     const answer = surface.update([state(1, each.state, lists)]);
     assert.equal(answer.refused, undefined, each.name);
-    const nodes = new Map(answer.set.map((node) => [node.path, node]));
+    const nodes = new Map((answer.set ?? []).map((node) => [node.path, node]));
     const holds = (path, want) => {
       const node = nodes.get(path);
       assert.equal(node.kind, want.kind, each.name);
+      if (want.expose !== undefined) assert.equal(node.name, want.expose, each.name);
+      if (want.item !== undefined) assert.equal(node.row, want.item, each.name);
+      for (const [event, { command, params }] of Object.entries(want.events ?? {})) {
+        assert.equal(node.events[event].command, command, each.name);
+        assert.deepEqual(node.events[event].params ?? {}, params, each.name);
+      }
       for (const [prop, value] of Object.entries(want.props ?? {})) assert.deepEqual({ ...node.props, length: node.list?.length, from: node.list?.from }[prop], value, `${each.name}: ${prop}`);
       assert.equal((node.children ?? []).length, (want.children ?? []).length, each.name);
       (want.children ?? []).forEach((child, i) => holds(node.children[i], child));
     };
-    const root = each.row === undefined ? answer.root : nodes.get("0").children;
+    // A tree that is empty from its first draw changes nothing, so the answer has no root.
+    const root = each.row === undefined ? answer.root ?? [] : nodes.get("0").children;
     assert.equal(root.length, each.drawn.length, each.name);
     each.drawn.forEach((want, i) => holds(root[i], want));
   }
+});
+
+test("a text nested too deep is refused, and none of the requests of its update runs", { timeout: 600_000 }, async () => {
+  const resolver = await resolverOf(readFileSync(resolveWasm()));
+  const mount = (spec) => resolver(JSON.stringify({ surface: "tab-1", spec, kinds: kinds.kinds, tokens: kinds.tokens, caps }));
+  const text = { kind: "Text", props: { text: "/a" } };
+  const tree = (levels) => Array.from({ length: levels - 1 }).reduce((node) => ({ kind: "Column", children: [node] }), text);
+  assert.equal(mount(tree(63)).update([state(1, { a: "x" })]).nodes, 63);
+  assert.throws(() => mount(tree(64)), /^Error: mount: recursion limit exceeded/);
+  const surface = mount(text);
+  surface.update([state(1, { a: "first" })]);
+  const deep = Array.from({ length: 200 }).reduce((value) => [value], 1);
+  assert.match(surface.update([state(2, { a: "second" }), state(3, { a: deep })]).error, /^requests: recursion limit exceeded/);
+  const after = surface.update([{ do: "tree" }]);
+  assert.equal(after.revision, 1);
+  assert.match(JSON.stringify(after), /"first"/);
 });

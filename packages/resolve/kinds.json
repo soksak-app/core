@@ -312,7 +312,7 @@
   },
   "controlsBox": {
    "slots": [
-    "children"
+    "rows"
    ],
    "props": [
     {
@@ -694,17 +694,17 @@
   },
   "debugActions": {
    "slots": [
-    "children"
+    "buttons"
    ]
   },
   "debugSaveRow": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "debugRows": {
    "slots": [
-    "children"
+    "lines"
    ],
    "props": [
     {
@@ -715,7 +715,7 @@
   },
   "debugFileActions": {
    "slots": [
-    "children"
+    "actions"
    ]
   },
   "debugFileSpace": {
@@ -723,7 +723,7 @@
   },
   "debugFileRow": {
    "slots": [
-    "children"
+    "cells"
    ],
    "props": [
     {
@@ -734,7 +734,7 @@
   },
   "debugHead": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "debugClose": {
@@ -752,17 +752,17 @@
   },
   "debugFilterRow": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "debugBar": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "debugChoiceRow": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "debugFileText": {
@@ -808,12 +808,12 @@
   },
   "debugTimelineRow": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "debugScrim": {
    "slots": [
-    "children"
+    "card"
    ],
    "props": [
     {
@@ -824,7 +824,7 @@
   },
   "debugCard": {
    "slots": [
-    "children"
+    "parts"
    ],
    "props": [
     {
@@ -942,22 +942,22 @@
   },
   "homeScreen": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "homePad": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "homePanel": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "homeBrand": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "homeLogo": {
@@ -984,7 +984,7 @@
   },
   "homeActions": {
    "slots": [
-    "children"
+    "buttons"
    ]
   },
   "homeActionButton": {
@@ -1002,7 +1002,7 @@
   },
   "homeList": {
    "slots": [
-    "children"
+    "rows"
    ],
    "props": [
     {
@@ -1022,7 +1022,7 @@
   },
   "homeEntry": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "homeEntryHint": {
@@ -1079,7 +1079,7 @@
   },
   "homeRowName": {
    "slots": [
-    "children"
+    "badge"
    ],
    "props": [
     {
@@ -1104,7 +1104,7 @@
   },
   "homeRowConfirmButtons": {
    "slots": [
-    "children"
+    "buttons"
    ]
   },
   "homeRowPath": {
@@ -1127,7 +1127,7 @@
   },
   "homeRowMeta": {
    "slots": [
-    "children"
+    "lines"
    ]
   },
   "homeRowMetaLine": {
@@ -1141,7 +1141,7 @@
   },
   "homeRowActions": {
    "slots": [
-    "children"
+    "buttons"
    ]
   },
   "homeRowPin": {
@@ -1172,12 +1172,12 @@
   },
   "homeFoot": {
    "slots": [
-    "children"
+    "pairs"
    ]
   },
   "homeFootKey": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "homeFootCap": {
@@ -1263,7 +1263,7 @@
   },
   "setupControl": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "setupFile": {
@@ -1324,7 +1324,7 @@
   },
   "chromeBell": {
    "slots": [
-    "children"
+    "count"
    ],
    "props": [
     {
@@ -1404,7 +1404,7 @@
   },
   "pickerLayer": {
    "slots": [
-    "children"
+    "items"
    ],
    "props": [
     {
@@ -1415,7 +1415,7 @@
   },
   "dialogBackdrop": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "pickerHead": {
@@ -1886,7 +1886,7 @@
   },
   "settingsMenuItem": {
    "slots": [
-    "children"
+    "end"
    ],
    "props": [
     {
@@ -1948,17 +1948,17 @@
   },
   "settingsFoldTitle": {
    "slots": [
-    "children"
+    "head"
    ]
   },
   "settingsFoldBox": {
    "slots": [
-    "children"
+    "box"
    ]
   },
   "settingsFold": {
    "slots": [
-    "children"
+    "end"
    ],
    "props": [
     {
@@ -1991,7 +1991,7 @@
   },
   "settingsPluginList": {
    "slots": [
-    "children"
+    "rows"
    ]
   },
   "settingsPluginRow": {
@@ -2029,17 +2029,17 @@
   },
   "settingsAccountList": {
    "slots": [
-    "children"
+    "rows"
    ]
   },
   "settingsPluginActions": {
    "slots": [
-    "children"
+    "actions"
    ]
   },
   "settingsSetList": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsSetCard": {
@@ -2084,7 +2084,7 @@
   },
   "settingsSetRowsCard": {
    "slots": [
-    "children"
+    "rows"
    ]
   },
   "settingsSetEditor": {
@@ -2197,17 +2197,17 @@
   },
   "settingsSetNew": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsPluginNeeds": {
    "slots": [
-    "children"
+    "needs"
    ]
   },
   "settingsPluginNeed": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsPluginNeedName": {
@@ -2221,12 +2221,12 @@
   },
   "settingsPluginRemoval": {
    "slots": [
-    "children"
+    "buttons"
    ]
   },
   "settingsThemeGrid": {
    "slots": [
-    "children"
+    "swatches"
    ]
   },
   "settingsThemeSwatch": {
@@ -2300,7 +2300,7 @@
   },
   "settingsPreview": {
    "slots": [
-    "children"
+    "cards"
    ],
    "props": [
     {
@@ -2321,7 +2321,7 @@
   },
   "settingsPreviewBody": {
    "slots": [
-    "children"
+    "lines"
    ]
   },
   "settingsPreviewSpan": {
@@ -2335,12 +2335,12 @@
   },
   "settingsFoot": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsFootLine": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsFootOk": {
@@ -2372,32 +2372,32 @@
   },
   "settingsHeadScope": {
    "slots": [
-    "children"
+    "parts"
    ]
   },
   "settingsBrowseHead": {
    "slots": [
-    "children"
+    "lines"
    ]
   },
   "settingsBrowseTop": {
    "slots": [
-    "children"
+    "cells"
    ]
   },
   "settingsBrowseSearch": {
    "slots": [
-    "children"
+    "field"
    ]
   },
   "settingsBrowseSort": {
    "slots": [
-    "children"
+    "sort"
    ]
   },
   "settingsSideList": {
    "slots": [
-    "children"
+    "items"
    ],
    "props": [
     {
@@ -2425,7 +2425,7 @@
   },
   "settingsSideSelect": {
    "slots": [
-    "children"
+    "field"
    ]
   },
   "settingsSideNote": {
@@ -2439,7 +2439,7 @@
   },
   "settingsSideMoves": {
    "slots": [
-    "children"
+    "moves"
    ]
   },
   "settingsBrowseCategory": {
@@ -2456,12 +2456,12 @@
   },
   "settingsBrowseSub": {
    "slots": [
-    "children"
+    "cells"
    ]
   },
   "settingsBrowseCount": {
    "slots": [
-    "children"
+    "count"
    ]
   },
   "settingsHeadFolder": {
@@ -2475,12 +2475,12 @@
   },
   "settingsPluginTool": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsToolSearch": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsToolFill": {
@@ -2488,17 +2488,17 @@
   },
   "settingsBrowseCard": {
    "slots": [
-    "children"
+    "box"
    ]
   },
   "settingsBrowseBox": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsBrowseText": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsBrowseTitle": {
@@ -2512,7 +2512,7 @@
   },
   "settingsPluginSections": {
    "slots": [
-    "children"
+    "chips"
    ]
   },
   "settingsChips": {
@@ -2522,7 +2522,7 @@
   },
   "settingsPluginWarn": {
    "slots": [
-    "children"
+    "items"
    ]
   },
   "settingsPluginWarnMark": {

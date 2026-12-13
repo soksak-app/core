@@ -653,6 +653,14 @@ build-layout-wasm: check-cargo
 	@mkdir -p build/layout
 	@target=$(cargo-target) && cp "$$target/wasm32-unknown-unknown/release/soksak_layout.wasm" build/layout/soksak_layout.wasm
 
+# Builds the one resolver of spec surfaces (packages/resolve, docs/spec/plugin-ui.md#the-resolver) for wasm32 and stages it as
+# build/resolve/spec_resolve.wasm, as the layout engine. The module is built, never committed (F2190).
+.PHONY: build-resolve-wasm
+build-resolve-wasm: check-cargo
+	@$(CARGO) build --release --locked -p soksak-resolve --lib --target wasm32-unknown-unknown
+	@mkdir -p build/resolve
+	@target=$(cargo-target) && cp "$$target/wasm32-unknown-unknown/release/spec_resolve.wasm" build/resolve/spec_resolve.wasm
+
 build-native:
 	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)
 

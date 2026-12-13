@@ -17,7 +17,11 @@ pub fn number(value: f64) -> String {
     let body = if count <= point && point <= 21 {
         format!("{digits}{}", "0".repeat((point - count) as usize))
     } else if 0 < point && point <= 21 {
-        format!("{}.{}", &digits[..point as usize], &digits[point as usize..])
+        format!(
+            "{}.{}",
+            &digits[..point as usize],
+            &digits[point as usize..]
+        )
     } else if -6 < point && point <= 0 {
         format!("0.{}{digits}", "0".repeat(-point as usize))
     } else {
@@ -29,7 +33,11 @@ pub fn number(value: f64) -> String {
         };
         format!("{}{rest}e{sign}{}", &digits[..1], (point - 1).abs())
     };
-    if value < 0.0 { format!("-{body}") } else { body }
+    if value < 0.0 {
+        format!("-{body}")
+    } else {
+        body
+    }
 }
 
 /// word is the text of a value: a text, a number, true or false, and the empty text for null; none for an array or an object.

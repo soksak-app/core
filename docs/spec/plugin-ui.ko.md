@@ -76,7 +76,7 @@ surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다
 
 **이름 하나에 입력란 하나.** 입력란에 친 글은 요소 이름 `expose`와 행 key에 속한다. 그래서 입력란과 이름과 key가 같은 노드를 하나 더 그리면 `ui <surface>: element <name> of row <key> is drawn twice`(행이 없으면 `element <name> is drawn twice`)로 거부한다. 그래서 행 안의 `Each`는 `{"format": "{account} {model}", "values": {...}}`처럼 둘을 합쳐 key를 만들고, 상태는 key에 필요한 멤버를 원소에 넣는다. 입력란이 아닌 노드는 레이어의 여덟 모서리처럼 이름을 함께 쓸 수 있다. 이벤트는 이름이 아니라 사람이 누른 노드에서 실행한다. 한 `id`의 `List`는 한 번만 그린다. 어기면 `ui <surface>: list <list> is drawn twice`다.
 
-**슬롯.** 컴포넌트는 자식이 들어갈 곳을 둘 이상 가질 수 있다. 컴포넌트 스펙에서 종류가 `children`인 param 하나하나가 그 param 이름의 *슬롯*이다. 자식의 멤버 `slot`은 자기를 받을 부모의 슬롯을 가리키고, `slot`이 없는 자식은 `children`에 들어간다. `Each`, `Switch`, `Region`은 요소를 그리지 않으므로 자기 `slot`을 자기가 그리는 노드에 넘긴다. 자기 `slot`이 있는 노드는 그것을 지킨다. 부모의 종류에 없는 이름, 트리의 루트나 `List`의 행에 쓴 `slot`은 마운트에서 `ui <surface>: node at <path> names no slot <slot> of <kind>`로 거부한다.
+**슬롯.** 컴포넌트는 자식이 들어갈 곳을 둘 이상 가질 수 있다. 컴포넌트 스펙에서 종류가 `children`인 param 하나하나가 그 param 이름의 *슬롯*이다. 자식의 멤버 `slot`은 자기를 받을 부모의 슬롯을 가리키고, `slot`이 없는 자식은 `children`에, 슬롯이 하나뿐인 컴포넌트에서는 그 슬롯에 들어간다. `Each`, `Switch`, `Region`은 요소를 그리지 않으므로 자기 `slot`을 자기가 그리는 노드에 넘긴다. 자기 `slot`이 있는 노드는 그것을 지킨다. 부모의 종류에 없는 이름, 트리의 루트나 `List`의 행에 쓴 `slot`은 마운트에서 `ui <surface>: node at <path> names no slot <slot> of <kind>`로 거부한다.
 
 **Region.** `{"kind": "Region", "props": {"name": "<tree>", "state": <state>}}`는 그 자리에 트리 `<tree>`를 그린다. `name`은 리터럴 텍스트다. `state`는 값이거나 값의 객체이고, 트리 안의 포인터 `/...`는 그것만 읽는다. `state`가 없으면 `null`을 읽는다. 트리 안의 `item:`은 그 트리의 반복이 행을 주기 전까지 `null`을 읽는다. 그래서 트리는 필요한 것을 모두 `state`로 받는다. 놓인 곳의 행 key는 트리 노드의 행 key로 남는다. 여러 트리가 함께 쓰는 부품도 똑같은 트리이며 따로 둔 규칙은 없다. 트리가 없는 이름은 마운트에서 `ui <surface>: Region at <path> names no tree <name>`으로 거부한다. 트리는 자기 자신을 담을 수 있고, 끝나지 않는 트리는 상한 `depth`가 막는다. 트리 안의 경로는 `<tree>#<pointer>`로 쓴다. 트리는 호스트가 리졸버에 주는 것이다. 워크벤치에는 워크벤치의 region(`docs/spec/regions`)이고, 플러그인의 surface에는 없다.
 
@@ -94,6 +94,8 @@ surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다
 - **갱신**은 요청의 배열을 받아 순서대로 실행하고 그 뒤 한 번 그린다. 요청은 `message {call, params}`, `view {list, first, visible}`, `hide {list}`, `scroll {list, to}`, `type {name, row, text}`, `press {path, event, value?}`(`path` 대신 `name`과 `row`), `commit {name, row, on, composing?}`, 초안을 읽은 이벤트의 명령이 성공한 뒤의 `clear {names, row}`, `suggest {name, row, caret, key?, mark?}`, `suggested {name, row, answer}`, 서비스가 끝났을 때의 `end`, `elements`, `tree`다.
 - **답** `{replies, revision, inert, nodes, root?, set?, gone?, rows?, scrolled?, scrolls?, refused?, problems?}`에서 알릴 것이 없는 멤버는 빠진다. `set`은 바뀐 노드 전부, `gone`은 끝난 경로다. 호스트는 경로에서 노드로 가는 표를 두고 `root`부터 그린다. `rows`와 `scrolled`는 `ui.rows`와 `ui.scrolled`의 본문이고, `scrolls`는 호스트가 스크롤할 목록이다.
 - **노드** `{path, kind, row?, name?, slot?, props, events?, draft?, commit?, suggest?, context?, list?, children?}`에서 `children`은 경로다. 행의 경로는 번호가 아니라 key로 끝난다. 그래서 넣기, 빼기, 옮기기가 다른 행을 바꾸지 않는다. 코어가 갖지 않은 행은 `#<index>`에 있는 종류 `ListEmptyRow`다. 이벤트는 `command`와 `params`를, `reads` 아래에는 실행할 때 친 글이 param으로 들어가는 입력란을 적는다. 트리는 친 글을 그 입력란 밖에 담지 않는다.
+
+마운트나 갱신의 JSON 텍스트는 배열과 객체를 128겹 미만으로 중첩한다. `children`으로 63단계인 트리다. 더 깊게 그리는 트리는 트리 안의 트리(`Region`)로 만든다. 이를 넘는 마운트는 `mount: <reason>`으로 거부한다. 이 이유든 다른 이유든 읽을 수 없는 갱신은 `{"error": "requests: <reason>"}`를 주고, 그 요청은 하나도 실행하지 않는다.
 
 공유 case는 `docs/spec/cases/resolve.json`이다.
 

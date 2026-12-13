@@ -210,8 +210,9 @@ impl Holder<'_> {
             (None, None) => true,
             (Some(_), None) => false,
             (None, Some(_)) if self.given => true,
-            // default: a child without slot goes into children.
-            (slot, Some(slots)) => slots.iter().any(|each| each == slot.unwrap_or("children")),
+            (Some(slot), Some(slots)) => slots.iter().any(|each| each == slot),
+            // A child without slot goes into children, or into the only slot of its holder.
+            (None, Some(slots)) => slots.len() == 1 || slots.iter().any(|each| each == "children"),
         }
     }
 }
@@ -452,14 +453,16 @@ impl Reader<'_> {
             if slot == "suggest" && !event.get("list").is_some_and(is_text) {
                 return Err(self.form(at, &here("list"), text));
             }
-            if event.get("params").is_some_and(|params| !params.is_object()) {
+            if event
+                .get("params")
+                .is_some_and(|params| !params.is_object())
+            {
                 return Err(self.form(at, &here("params"), "an object"));
             }
             if event.get("valueName").is_some_and(|name| !is_text(name)) {
                 return Err(self.form(at, &here("valueName"), text));
             }
-            let trigger =
-                |on: &Value| matches!(on.as_str(), Some("enter" | "blur" | "input"));
+            let trigger = |on: &Value| matches!(on.as_str(), Some("enter" | "blur" | "input"));
             if event.get("on").is_some_and(|on| {
                 !on.as_array()
                     .is_some_and(|on| !on.is_empty() && on.iter().all(trigger))
@@ -511,9 +514,9 @@ impl Reader<'_> {
                     let value = &params[name];
                     let param = match alone(value, "draft").filter(|_| slot != "commit") {
                         Some(field) => Param::Draft(field.into()),
-                        None => Param::Value(
-                            self.value(value, &format!("{at}/params/{}", token(name))),
-                        ),
+                        None => {
+                            Param::Value(self.value(value, &format!("{at}/params/{}", token(name))))
+                        }
                     };
                     (name.clone(), param)
                 })
@@ -538,13 +541,7 @@ impl Reader<'_> {
     }
 
     /// node checks the node at the place at and the nodes inside it, and reads them.
-    fn node(
-        &self,
-        node: &Value,
-        at: &str,
-        holder: Holder,
-        found: &mut Found,
-    ) -> Read<Node> {
+    fn node(&self, node: &Value, at: &str, holder: Holder, found: &mut Found) -> Read<Node> {
         let Some(object) = node.as_object() else {
             return Err(self.say(&format!("node at {at} must be an object")));
         };
@@ -669,7 +666,12 @@ impl Reader<'_> {
                     cases.insert(name.clone(), self.node(case, &case_at, holder, found)?);
                 }
                 let default = match object.get("default") {
-                    Some(node) => Some(Box::new(self.node(node, &format!("{at}/default"), holder, found)?)),
+                    Some(node) => Some(Box::new(self.node(
+                        node,
+                        &format!("{at}/default"),
+                        holder,
+                        found,
+                    )?)),
                     None => None,
                 };
                 let on = object.get("on").unwrap_or(&Value::Null); // default: a Switch without on takes its default
