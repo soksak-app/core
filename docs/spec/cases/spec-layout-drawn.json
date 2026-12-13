@@ -1,6 +1,43 @@
 {
-  "summary": "The cases of the layout engine on the drawn tree of a host (docs/spec/spec-layout.md, F2183): each case is the drawn roots of a spec surface (kind, path, props, children, as the renderer of every host resolves them), the seat, the length of each token of the default theme (text 13, radius 6) and the box [w, h] of each leaf by its path, as its generated component draws it. The engine places the roots in the generated root cardSpecSurface by the kinds table of packages/layout/kinds.json and gives the rect of each node by its path. Native and wasm give the rects exactly; each host draws each node at its rect.",
-  "lengths": { "u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "set-plugin-row-pad-x": 14, "set-input-pad": 10, "field-pad-y": 5, "divider": 6, "section-min-h": 32, "bw": 1, "field-h": 28, "button-sm-h": 24, "set-btn-pad": 12, "set-btn-sm-pad": 8 },
+  "summary": "The cases of the layout engine on the drawn tree of a host (docs/spec/spec-layout.md, F2183): each case is the drawn roots of a spec surface (kind, path, props, children, as the renderer of every host resolves them), the seat, the length of each token of the kinds table in the default theme, which every host resolves to the same number, and the box [w, h] of each leaf by its path, as its generated component draws it. The engine places the roots in the generated root cardSpecSurface by the kinds table of packages/layout/kinds.json and gives the rect of each node by its path. Native and wasm give the rects exactly; each host draws each node at its rect.",
+  "lengths": {
+    "button-sm-h": 24, "bw": 1, "card-acts-gap": 1, "card-acts-pad": 1, "card-button": 20, "card-group-frame-pad": 1,
+    "card-head-gap": 8, "chrome-row-h": 36, "dbg-bar-gap": 12, "dbg-row-gap": 12, "dbg-row-h": 30, "drop-label-pad-x": 10,
+    "field-h": 28, "field-pad-y": 5, "foot-h": 22, "gutter": 12, "head-h": 28, "home-acts-gap": 6, "home-acts-h": 32,
+    "home-brand-gap": 10, "home-empty-gap": 10, "home-empty-pad-x": 14, "home-empty-pad-y": 18, "home-foot-gap": 14,
+    "home-foot-pad-x": 4, "home-foot-pad-y": 2, "home-group-pad-bottom": 4, "home-group-pad-top": 8, "home-group-pad-x": 12,
+    "home-kbd-gap": 4, "home-kbd-pad-x": 4, "home-name-gap": 6, "home-pad-bottom": 28, "home-pad-top": 48, "home-pad-x": 24,
+    "home-ra-gap": 2, "home-row-min-h": 48, "home-row-pad-y": 7, "home-search-gap": 10, "home-search-h": 46, "home-search-pad-end": 11,
+    "home-search-pad-start": 13, "mark": 28, "notice-act-gap": 12, "notice-badge-min": 14, "notice-bar-pad-bottom": 10,
+    "notice-bar-pad-left": 14, "notice-bar-pad-right": 12, "notice-center-w": 380, "notice-empty-pad-x": 20, "notice-empty-pad-y": 40,
+    "notice-foot-pad-x": 14, "notice-foot-pad-y": 8, "notice-group-pad-bottom": 4, "notice-group-pad-top": 10,
+    "notice-group-pad-x": 14, "notice-head-pad-bottom": 8, "notice-head-pad-left": 14, "notice-head-pad-right": 8,
+    "notice-head-pad-top": 10, "notice-line-gap": 6, "notice-line-h": 22, "notice-meta-gap": 6, "order-badge-min": 16,
+    "placeholder-gap": 10, "project-chip-h": 24, "project-column-gap": 4, "project-column-pad": 5, "project-column-w": 64,
+    "project-tab-add-h": 24, "set-account-kind-w": 110, "set-actions-gap": 8, "set-back-pad-y": 3, "set-badge-h": 20,
+    "set-badge-pad": 7, "set-browse-card-gap": 12, "set-browse-card-mt": 14, "set-browse-card-pad-x": 14, "set-browse-card-pad-y": 12,
+    "set-browse-cats-gap": 6, "set-browse-sort-w": 150, "set-browse-sub-gap": 12, "set-browse-top-gap": 8, "set-btn-pad": 12,
+    "set-btn-sm-pad": 8, "set-caption-gap": 10, "set-card-gap": 10, "set-card-head-gap": 8, "set-card-head-h": 44,
+    "set-card-head-pad-end": 8, "set-card-head-pad-start": 16, "set-card-line-gap": 6, "set-card-name-gap": 6, "set-card-pad-x": 12,
+    "set-card-pad-y": 10, "set-card-top": 72, "set-chip-badge-h": 16, "set-chip-badge-pad": 5, "set-chip-gap": 5, "set-chip-h": 24,
+    "set-control-w": 260, "set-desc-after-gap": 10, "set-foot-h": 34, "set-grp-d-gap": 8, "set-grp-indent": 2, "set-grp-t-gap": 2,
+    "set-head-desc-gap": 2, "set-head-pad-b": 14, "set-input-pad": 10, "set-kbd-h": 18, "set-keys-gap-x": 14, "set-label-w": 72,
+    "set-lead-gap": 12, "set-menu-gap": 1, "set-menu-item-h": 30, "set-menu-item-pad-start": 10, "set-menu-pad-x": 8,
+    "set-menu-pad-y": 10, "set-menu-w": 204, "set-order-pad-end": 4, "set-order-pad-start": 8, "set-order-row-h": 32,
+    "set-order-select-w": 200, "set-pad-x": 24, "set-plugin-lab-gap": 6, "set-plugin-lab-min-h": 22, "set-plugin-meta-gap": 2,
+    "set-plugin-row-gap": 16, "set-plugin-row-pad-x": 14, "set-plugin-row-pad-y": 10, "set-preview-height": 128,
+    "set-preview-pad-y": 10, "set-range-h": 4, "set-range-min-w": 60, "set-row-gap": 16, "set-row-h": 36, "set-row-pad-x": 14,
+    "set-row-pad-y": 10, "set-seg-pad": 2, "set-side-pad-end": 8, "set-side-pad-start": 14, "set-side-pad-y": 6,
+    "set-side-row-min-h": 44, "set-slider-gap": 10, "set-status-pad-y": 7, "set-toast-h": 26, "set-toast-pad-l": 10,
+    "set-toggle-h": 20, "set-toggle-w": 34, "set-tool-search-w": 210, "set-unit-in-pad-start": 3, "sidebar-head-gap": 6,
+    "sidebar-section-mb": 2, "sidebar-section-mt": 6, "sidebar-tab-pad-x": 6, "sidebar-tab-pad-y": 1, "space-tab-h": 22,
+    "space-tabs-gap": 4, "space-tabs-pad-x": 8, "space-tabs-pad-y": 4, "statusbar-gap": 14, "statusbar-h": 24, "surface-status-gap": 4,
+    "tab-x-pad": 2, "tabs-gap": 4, "theme-box-h": 38, "theme-dot": 5, "theme-grid-gap": 6, "theme-grid-margin": 0, "theme-pair-gap": 4,
+    "theme-pair-inset": 6, "theme-pair-left": 9, "theme-rail-w": 3, "theme-swatch-gap": 4, "theme-swatch-pad": 4, "toast-gap": 8,
+    "toast-line-h": 36, "toast-more-pad-x": 10, "toast-pad-bottom": 12, "toast-pad-right": 10, "toast-pad-top": 11, "toast-pad-x": 12,
+    "toast-width": 330, "u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "w-debug-card": 640, "w-number-box": 76,
+    "w-picker-min": 168, "w-step": 26, "w-step-number": 40
+  },
   "cases": [
     {
       "name": "room column bands: the composer stands at the bottom",
@@ -98,11 +135,35 @@
         { "kind": "controlsButton", "path": "0/0", "props": { "iconOnly": true } },
         { "kind": "controlsButton", "path": "0/1", "props": { "iconOnly": true, "size": "sm" } },
         { "kind": "controlsButton", "path": "0/2", "props": { "label": "add" } } ] } ],
-      "measure": { "0/0": [16, 16], "0/1": [16, 16], "0/2": [40, 16] },
+      "measure": { "0/0": [16, 16], "0/1": [16, 16], "0/2": [66, 28] },
       "rects": {
         "0/0": { "x": 0, "y": 0, "w": 28, "h": 28 },
         "0/1": { "x": 34, "y": 2, "w": 24, "h": 24 },
         "0/2": { "x": 64, "y": 0, "w": 66, "h": 28 }
+      }
+    },
+    {
+      "name": "a component whose look wraps breaks its items into lines",
+      "seat": { "w": 200, "h": 100 },
+      "drawn": [ { "kind": "settingsChips", "path": "0", "props": {}, "children": [
+        { "kind": "Text", "path": "0/0", "props": { "text": "one" } },
+        { "kind": "Text", "path": "0/1", "props": { "text": "two" } } ] } ],
+      "measure": { "0/0": [120, 16], "0/1": [100, 16] },
+      "rects": { "0/0": { "x": 0, "y": 0, "w": 120, "h": 16 }, "0/1": { "x": 0, "w": 100, "h": 16 } }
+    },
+    {
+      "name": "a seat of no height takes the height of its content",
+      "seat": { "w": 400, "h": null },
+      "drawn": [ { "kind": "Column", "path": "0", "props": {}, "children": [
+        { "kind": "Text", "path": "0/0", "props": { "text": "one" } },
+        { "kind": "Column", "path": "0/1", "props": { "fill": true }, "children": [ { "kind": "Text", "path": "0/1/0", "props": { "text": "two" } } ] } ] } ],
+      "measure": { "0/0": [20, 16], "0/1/0": [30, 32] },
+      "rects": {
+        "": { "x": 0, "y": 0, "w": 400, "h": 54 },
+        "0": { "x": 0, "y": 0, "w": 400, "h": 54 },
+        "0/0": { "x": 0, "y": 0, "w": 400, "h": 16 },
+        "0/1": { "x": 0, "y": 22, "w": 400, "h": 32 },
+        "0/1/0": { "x": 0, "y": 22, "w": 400, "h": 32 }
       }
     },
     {

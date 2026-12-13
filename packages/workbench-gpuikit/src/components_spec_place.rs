@@ -14,7 +14,9 @@ use gpui_kit::{
 };
 use soksak_layout::{Drawn, DrawnInput, Rect, Seat};
 
-use crate::{components::FrameLook, spec_surface::SpecDrawn};
+use crate::{
+    components::FrameLook, components_spec_kinds::spec_theme_length, spec_surface::SpecDrawn,
+};
 
 /// SpecPlaced is the box of a drawn node or part of a spec surface at its path, around the element that its drawer built: an absolute node
 /// at the rect that the engine gave the path, which the element fills. A leaf measures its content in a layout of its own for the next
@@ -52,12 +54,6 @@ impl SpecPlaced {
     pub fn is_leaf(kind: &str) -> bool {
         kinds().holder.get(kind) != Some(&true)
     }
-}
-
-thread_local! {
-    /// HOLDERS is the path of each box of the draw under way by the path of the box that holds it: a box records the box being laid out
-    /// around it as its holder, so a part of a List stands in the part that draws it.
-    static HOLDING: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 /// SpecRects is the placement of the draw of one spec surface: the rect of each path that the engine gave, the content size that each
@@ -118,69 +114,41 @@ fn kinds() -> &'static Kinds {
         // default: the crate embeds the table that its own tests read, so it parses.
         let table: serde_json::Value =
             serde_json::from_str(soksak_layout::kinds_json()).unwrap_or_default();
-        let mut holder = BTreeMap::new();
-        let mut tokens = std::collections::BTreeSet::from(["bw".to_string()]);
-        let mut add = |look: &serde_json::Value| {
-            for key in ["gap", "minHeight", "minWidth"] {
-                if let Some(name) = look.get(key).and_then(serde_json::Value::as_str) {
-                    tokens.insert(name.into());
-                }
-            }
-            for side in look
-                .get("padding")
-                .and_then(serde_json::Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                if let Some(name) = side.as_str() {
-                    tokens.insert(name.into());
-                }
-            }
-        };
-        for (name, kind) in table
+        let holder = table
             .get("kinds")
             .and_then(serde_json::Value::as_object)
             .into_iter()
             .flatten()
-        {
-            holder.insert(
-                name.clone(),
-                kind.get("holder").and_then(serde_json::Value::as_bool) == Some(true),
-            );
-            add(&kind["look"]);
-            for modifier in kind
-                .get("modifiers")
-                .and_then(serde_json::Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                add(&modifier["look"]);
-            }
-        }
-        tokens.remove("u-0");
-        Kinds {
-            holder,
-            tokens: tokens.into_iter().collect(),
-        }
+            .map(|(name, kind)| {
+                let holds = kind.get("holder").and_then(serde_json::Value::as_bool) == Some(true);
+                (name.clone(), holds)
+            })
+            .collect();
+        let tokens = table
+            .get("tokens")
+            .and_then(serde_json::Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|name| name.as_str().map(String::from))
+            .collect();
+        Kinds { holder, tokens }
     })
 }
 
-/// The length in points of each token that the kinds table names on gpuikit: a step of the scale, a chrome length, and bw the border
-/// width of the palette, each at the frame factor of look.
-fn spec_lengths(look: FrameLook) -> BTreeMap<String, f32> {
+/// The length in points of each token that the kinds table names on gpuikit: a step of the scale or a chrome length at the
+/// frame factor of look, or a theme length of its palette.
+pub fn spec_lengths(look: FrameLook) -> BTreeMap<String, f32> {
     let declared = crate::declarations::declarations();
     let steps = declared.scale_steps(look.size, f32::from(look.palette.r));
     let mut lengths = BTreeMap::new();
     for name in &kinds().tokens {
-        let value = if name == "bw" {
-            Some(f32::from(look.palette.bw))
-        } else {
+        let value = spec_theme_length(&look, name).map(f32::from).or_else(|| {
             steps
                 .get(name)
                 .copied()
                 .or_else(|| declared.chrome_number(name))
                 .map(|value| value * look.frame)
-        };
+        });
         if let Some(value) = value {
             lengths.insert(name.clone(), value);
         }
@@ -202,13 +170,16 @@ impl CardSpecPlaced {
     /// new returns the root of a spec surface of the drawn tree tree, whose roots drew the boxes roots at rects, with the token lengths
     /// of look.
     pub fn new(
-        roots: Vec<AnyElement>,
+        roots: impl IntoIterator<Item = impl IntoElement>,
         tree: Vec<SpecDrawn>,
         look: FrameLook,
         rects: SpecRects,
     ) -> Self {
         Self {
-            roots,
+            roots: roots
+                .into_iter()
+                .map(IntoElement::into_any_element)
+                .collect(),
             tree,
             lengths: spec_lengths(look),
             rects,
@@ -246,13 +217,16 @@ impl Element for CardSpecPlaced {
             Some((w, h)) => {
                 let input = DrawnInput {
                     drawn: drawn_of(&self.tree, &|kind| kinds().holder.get(kind) == Some(&true)),
-                    seat: Seat { w, h },
+                    seat: Seat { w, h: Some(h) },
                     lengths: self.lengths.clone(),
                     measure: measured,
                 };
-                // silent: a tree that the engine refuses stands unplaced; the case tests of the engine refuse such a tree.
-                if let Ok(rects) = soksak_layout::solve_drawn(&input) {
-                    self.rects.0.borrow_mut().rects = rects;
+                // A tree that the engine refuses stands at its last rects, and the refusal goes to the errors of the draw, once a text.
+                match soksak_layout::solve_drawn(&input) {
+                    Ok(rects) => self.rects.0.borrow_mut().rects = rects,
+                    Err(refusal) => crate::components::draw_error(format!(
+                        "the layout engine of spec surfaces: {refusal}"
+                    )),
                 }
             }
             None => window.request_animation_frame(),
@@ -332,16 +306,7 @@ impl Element for SpecPlaced {
             .element
             .take()
             .unwrap_or_else(|| gpui_kit::div().into_any_element());
-        // The holder of the box is the box whose layout is under way around it, the surface root for a root.
-        let holder_path = HOLDING.with(|holding| holding.borrow().last().cloned());
-        let (rect, holder) = {
-            let placement = self.rects.0.borrow();
-            let rect = placement.rects.get(&self.path).copied();
-            (
-                rect,
-                holder_path.and_then(|path| placement.rects.get(&path).copied()),
-            )
-        };
+        let rect = self.rects.0.borrow().rects.get(&self.path).copied();
         if let Some(mut measure) = self.measure.take() {
             // A leaf measures its content in a layout of its own: at max-content, and its height at the width of its rect when that is
             // less, so the next placement solves with its size.
@@ -377,7 +342,6 @@ impl Element for SpecPlaced {
         }
         // The box is an absolute node of the size of its rect; prepaint moves it to the place of its rect in the window, relative to the
         // root of the surface, whatever wrapper of a component stands between it and its holder.
-        let _ = holder;
         let mut style = Style {
             position: Position::Absolute,
             ..Style::default()
@@ -386,10 +350,7 @@ impl Element for SpecPlaced {
             style.size.width = px(rect.w).into();
             style.size.height = px(rect.h).into();
         }
-        // The boxes of the children lay out inside the element: they stand in this box.
-        HOLDING.with(|holding| holding.borrow_mut().push(self.path.clone()));
         let id = element.request_layout(window, cx);
-        HOLDING.with(|holding| holding.borrow_mut().pop());
         (window.request_layout(style, [id], cx), element)
     }
 

@@ -1078,14 +1078,22 @@ impl SpecSurface {
                 return Vec::new();
             };
             let item_at = format!("{at}/item");
+            // The prop key is the row key of the nodes under an element; without it they keep the row key of the holder.
+            let key = node.props.get("key");
+            let key_at = format!("{at}/props/key");
             return elements
                 .iter()
                 .enumerate()
                 .flat_map(|(i, element)| {
+                    let own = key.map_or_else(
+                        || item.to_string(),
+                        // default: a key of no text is the empty row key, as on the page.
+                        |key| word(&self.value(key, element, &key_at, path)).unwrap_or_default(),
+                    );
                     self.resolve(
                         template,
                         element,
-                        item,
+                        &own,
                         &format!("{path}/{i}"),
                         &item_at,
                         nodes,

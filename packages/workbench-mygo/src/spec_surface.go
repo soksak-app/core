@@ -568,9 +568,19 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		if node.Item == nil {
 			return nil
 		}
+		// The prop key is the row key of the nodes under an element; without it they keep the row key of the holder.
+		key, keyed := node.Props["key"]
 		var drawn []SpecDrawn
 		for i, element := range elements {
-			drawn = append(drawn, s.resolve(*node.Item, element, item, path+"/"+strconv.Itoa(i), at+"/item", nodes)...)
+			own := item
+			if keyed {
+				// default: a key of no text is the empty row key, as on the page.
+				own = ""
+				if word, ok := specWord(s.value(key, element, at+"/props/key", path)); ok {
+					own = word
+				}
+			}
+			drawn = append(drawn, s.resolve(*node.Item, element, own, path+"/"+strconv.Itoa(i), at+"/item", nodes)...)
 		}
 		return drawn
 	}

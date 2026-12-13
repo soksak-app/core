@@ -124,11 +124,12 @@ pub struct Input {
     pub measure: BTreeMap<String, [f32; 2]>,
 }
 
-/// Seat is the size of the seat of a spec surface.
+/// Seat is the size of the seat of a spec surface; a seat of no height, such as a region of a scrolling page, takes the height of its
+/// content, which the rect of the root gives.
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct Seat {
     pub w: f32,
-    pub h: f32,
+    pub h: Option<f32>,
 }
 
 /// The taffy style of node in a holder of axis holder (None for the root), every field set.
@@ -306,7 +307,10 @@ pub fn solve(input: &Input) -> Result<BTreeMap<String, Rect>, String> {
     let root = build(&mut taffy, &input.tree, None, &input.measure, &mut ids)?;
     let seat = taffy::Size {
         width: AvailableSpace::Definite(input.seat.w),
-        height: AvailableSpace::Definite(input.seat.h),
+        height: input
+            .seat
+            .h
+            .map_or(AvailableSpace::MaxContent, AvailableSpace::Definite),
     };
     taffy
         .compute_layout_with_measure(root, seat, |input: LayoutInput, _node, leaf, _style| {
@@ -374,6 +378,14 @@ fn place(
 /// The kinds table of the generator (packages/layout/kinds.json): the layout of the look of each spec-drawn kind and of its modifiers.
 const KINDS: &str = include_str!("../kinds.json");
 
+/// Extent is a width or a height of a look: "fill", a token, or the prop of the drawn node that holds its length in points.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum Extent {
+    Token(String),
+    Prop { prop: String },
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 struct KindLook {
     axis: Option<String>,
@@ -382,8 +394,8 @@ struct KindLook {
     border: Option<[bool; 4]>,
     cross: Option<String>,
     grow: Option<bool>,
-    width: Option<String>,
-    height: Option<String>,
+    width: Option<Extent>,
+    height: Option<Extent>,
     scroll: Option<String>,
     #[serde(rename = "minHeight")]
     min_height: Option<String>,
@@ -565,12 +577,18 @@ fn node_of(
     }
     let axis = look.axis.clone().unwrap_or_else(|| "row".into()); // default: a look of no direction is a row, as the page writes it
     let along_row = holder_axis == Some("row");
-    let fill = |declared: &Option<String>, main: bool| -> Result<Size, String> {
-        match declared.as_deref() {
-            Some("fill") => return Ok(Size::Fill(1.)),
+    let extent = |declared: &Option<Extent>, main: bool| -> Result<Size, String> {
+        match declared {
+            Some(Extent::Token(token)) if token == "fill" => return Ok(Size::Fill(1.)),
             // A size of a token is that fixed length.
-            Some(token) if token != "content" => return Ok(Size::Px(length(token)?)),
-            _ => {}
+            Some(Extent::Token(token)) => return Ok(Size::Px(length(token)?)),
+            // A size of a prop is the length that the node gives; a node that gives none takes its content.
+            Some(Extent::Prop { prop }) => {
+                if let Some(given) = drawn.props.get(prop).and_then(serde_json::Value::as_f64) {
+                    return Ok(Size::Px(given as f32));
+                }
+            }
+            None => {}
         }
         if main && look.grow == Some(true) {
             return Ok(Size::Fill(1.));
@@ -578,8 +596,8 @@ fn node_of(
         Ok(Size::Content)
     };
     // A node of a fill on an axis takes the room of its holder there; a node of none takes its content, a leaf its measured box.
-    let mut width = fill(&look.width, along_row)?;
-    let height = fill(&look.height, !along_row && holder_axis.is_some())?;
+    let mut width = extent(&look.width, along_row)?;
+    let height = extent(&look.height, !along_row && holder_axis.is_some())?;
     // A square box is as wide as its fixed height.
     if look.square == Some(true)
         && let Size::Px(side) = height

@@ -17,6 +17,7 @@ import { layoutWasm } from "../../../scripts/layout-wasm.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
 const CASES = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/spec-layout.json"), "utf8"));
+const DRAWN = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/spec-layout-drawn.json"), "utf8"));
 const BROWSER = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 // The profile of the browser lives in the build folder of the repository, which git ignores.
 const PROFILE = join(REPOSITORY, "build/spec-layout/profile");
@@ -32,7 +33,7 @@ addEventListener("error", (e) => { document.documentElement.dataset.failed = Str
 import { installChromeMetrics } from "/packages/workbench/chrome-metrics.js";
 import { cardBodyElement, cardFrameElement, cardHeadElement, cardSpecSurfaceElement, cardStatusElement } from "/packages/workbench/components-card.js";
 import { SpecDispatcher, SpecSurface } from "/packages/workbench/spec-surface.js";
-import { specLayoutEngine, specPlace } from "/packages/workbench/spec-place.js";
+import { specLayoutEngine, specLengths, specPlace } from "/packages/workbench/spec-place.js";
 import { generatedSpecKinds } from "/packages/workbench/spec-kinds.js";
 import { defaultTokens } from "/packages/workbench/theme-tokens.js";
 import cases from "/docs/spec/cases/spec-layout.json" with { type: "json" };
@@ -85,6 +86,8 @@ const out = cards.map((card) => {
   return rects;
 });
 document.body.dataset.rects = JSON.stringify(out);
+// The lengths of the page itself: the card of a case sets its head and status heights to 0 for its slot.
+document.body.dataset.lengths = JSON.stringify(specLengths(solver, root));
 // The rect of the engine and the laid-out box of each placed path of each case, relative to the root of the surface.
 document.body.dataset.placed = JSON.stringify(engines.map(({ rects, boxes, root }) => {
   const at = root.getBoundingClientRect();
@@ -134,8 +137,9 @@ async function laidOut() {
     const attribute = /data-rects="([^"]*)"/.exec(dumped);
     assert.ok(attribute, `the browser wrote no rects: ${/data-failed="([^"]*)"/.exec(dumped)?.[1] ?? "no error"}`);
     const placed = /data-placed="([^"]*)"/.exec(dumped);
-    const { window } = new JSDOM(`<p title="${attribute[1]}"></p><i title="${placed?.[1] ?? "[]"}"></i>`);
-    return { rects: JSON.parse(window.document.querySelector("p").title), placed: JSON.parse(window.document.querySelector("i").title) };
+    const lengths = /data-lengths="([^"]*)"/.exec(dumped);
+    const { window } = new JSDOM(`<p title="${attribute[1]}"></p><i title="${placed?.[1] ?? "[]"}"></i><b title="${lengths?.[1] ?? "{}"}"></b>`);
+    return { lengths: JSON.parse(window.document.querySelector("b").title), rects: JSON.parse(window.document.querySelector("p").title), placed: JSON.parse(window.document.querySelector("i").title) };
   } finally {
     server.close();
   }
@@ -144,7 +148,9 @@ async function laidOut() {
 const KEYS = { x: (r) => r.x, y: (r) => r.y, w: (r) => r.w, h: (r) => r.h, right: (r) => r.x + r.w, bottom: (r) => r.y + r.h, centerX: (r) => r.x + r.w / 2 };
 
 test("page: the spec layout cases place each named node", async () => {
-  const { rects: all, placed } = await laidOut();
+  const { rects: all, placed, lengths } = await laidOut();
+  // Every host gives the engine the same length of each token of the kinds table.
+  assert.deepEqual(lengths, DRAWN.lengths);
   const failures = [];
   CASES.cases.forEach((each, i) => {
     const rects = all[i];

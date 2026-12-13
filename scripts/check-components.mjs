@@ -111,8 +111,9 @@ const STYLE_ALLOWANCE = Object.freeze({
   "debug-ui.js": { props: ["visibility"], tokens: [] },
   // The one writer of the geometry of a spec node (F2183, docs/spec/spec-layout.md#placement): the rect of the layout engine is the only
   // geometry a spec node gets, so spec-place.js puts each node in an absolute box at its rect and frees a leaf to measure its box; no other
-  // file writes the position or the size of a spec node.
-  "spec-place.js": { props: ["position", "left", "top", "width", "height"], tokens: [] },
+  // file writes the position or the size of a spec node. It reads the length of a token of an expression as the scroll margin of the root,
+  // which places nothing.
+  "spec-place.js": { props: ["position", "left", "top", "width", "height", "scrollMarginTop"], tokens: [] },
 });
 const tokenAllowed = (token, entries) => entries.some((entry) => entry === "*" || entry === token || (entry.endsWith("*") && token.startsWith(entry.slice(0, -1))));
 

@@ -426,7 +426,13 @@ export class SpecSurface {
       // Each draws its item once per element of its array, with the element as the row item: (docs/spec/spec-renderer.md#generic-kinds).
       const items = this.value(isObject(node.props) ? node.props.items : undefined, row, `${at}/props/items`, path);
       if (!Array.isArray(items) || !isObject(node.item)) return [];
-      return items.flatMap((element, i) => this.resolve(node.item, element, item, `${path}/${i}`, `${at}/item`, count));
+      // The prop key is the row key of the nodes under an element; without it they keep the row key of the holder.
+      const key = node.props.key;
+      return items.flatMap((element, i) => {
+        // default: a key of no text is the empty row key.
+        const own = key === undefined ? item : specWord(this.value(key, element, `${at}/props/key`, path)) ?? "";
+        return this.resolve(node.item, element, own, `${path}/${i}`, `${at}/item`, count);
+      });
     }
     count.nodes++;
     // default: a node without expose has the empty element name.

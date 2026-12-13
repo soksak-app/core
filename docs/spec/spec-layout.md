@@ -30,7 +30,8 @@ A `fill` on the cross axis of the holder means the whole cross room of the holde
 
 `solve(tree, seat, measure)` returns the rectangle `{x, y, w, h}` of each node, relative to the seat, for the tree, the seat size
 `{w, h}` and `measure(node, width)`, which gives the size `{w, h}` of the content of a leaf node (a text, a field) laid out at most
-`width` wide. The root takes the seat: its rectangle is `{0, 0, seat.w, seat.h}`. Each holder of a known rectangle then places its
+`width` wide. The root takes the seat: its rectangle is `{0, 0, seat.w, seat.h}`. A seat whose `h` is null, the
+seat of a region in a scrolling page, has the height of its content: the rectangle of the root gives that height. Each holder of a known rectangle then places its
 children by these steps, and each child places its own children the same way.
 
 0. Each measured size of a leaf is taken up to the next 1/64 of a point, on each axis, before the solver reads it: the grid of the
@@ -66,10 +67,12 @@ it paints.
 
 A host sends the engine its drawn tree, not layout nodes: each drawn node as its kind, its path, its props and its children, the seat,
 the length in points of each token that the kinds table names (`packages/layout/kinds.json`, which the generator writes from the look of
-each component and its modifiers) and the box of each leaf. The engine reads the look of each kind and of each modifier whose prop holds,
-adds the border width `bw` to the padding of each bordered side, and places the roots in the generated root `cardSpecSurface`. A List
-puts each child in its row part at `<path>/row/<index>`; a windowed list stands in its scroll at `<path>/scroll` between the spaces of the
-rows before and after its drawn rows, at `<path>/before` and `<path>/after`.
+each component and its modifiers, with the list `tokens` of those names: a step of the scale, a chrome metric or a theme length) and the
+box of each leaf. The engine reads the look of each kind and of each modifier whose prop holds, places a height or a width that names a
+length parameter of the component at the prop of the node of that name, makes a `square` node as wide as its fixed height, adds the border
+width `bw` to the padding of each bordered side, and places the roots in the generated root `cardSpecSurface`. A List puts each child in
+its row part at `<path>/row/<index>`; a windowed list stands in its scroll at `<path>/scroll` between the spaces of the rows before and
+after its drawn rows, at `<path>/before` and `<path>/after`.
 
 ### Leaves
 

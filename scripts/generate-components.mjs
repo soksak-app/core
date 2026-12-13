@@ -10667,8 +10667,12 @@ export const LAYOUT = Object.freeze({
  * place its children, as token names that the host resolves to lengths. A holder that leaves a field out has its documented value: axis
  * row unless the direction is column, gap and padding none, cross stretch (the page default align-items) unless an align names it.
  */
-function engineLook(look) {
+function engineLook(look, component) {
   const out = {};
+  // A length of a look is a token of the scale or the chrome metrics, or the length parameter of its component that it names, which the
+  // drawn node holds as a prop.
+  const lengths = new Map((component?.params ?? []).filter((param) => param.kind === "length").map((param) => [param.name, param.prop ?? param.name]));
+  const length = (value) => (lengths.has(value) ? { prop: lengths.get(value) } : value);
   if (look.direction !== undefined) out.axis = look.direction === "column" ? "column" : "row";
   if (look.gap !== undefined) out.gap = look.gap;
   if (look.padding !== undefined) out.padding = paddingSides(look.padding);
@@ -10680,14 +10684,15 @@ function engineLook(look) {
   if (look.width === "fill") out.width = "fill";
   if (look.fillHeight === true) out.height = "fill";
   // A height or a width of a chrome metric is a fixed length, by its token; a square box is as wide as it is high.
-  if (typeof look.height === "string") out.height = look.height;
-  if (typeof look.width === "string" && look.width !== "fill") out.width = look.width;
+  if (typeof look.height === "string") out.height = length(look.height);
+  if (typeof look.width === "string" && look.width !== "fill") out.width = length(look.width);
   if (look.square === true) out.square = true;
   if (look.scroll === "y" || look.scroll === true) out.scroll = "y";
   if (look.minHeight !== undefined) out.minHeight = look.minHeight;
   if (look.minWidth !== undefined) out.minWidth = look.minWidth;
   if (look.flow === "row" || look.flow === "wrap") out.axis = "row";
-  if (look.flow === "wrap") out.wrap = true;
+  // A row look of wrap breaks its items into lines; a text look names how its text wraps instead.
+  if (look.flow === "wrap" || look.wrap === true) out.wrap = true;
   return out;
 }
 
@@ -10703,13 +10708,13 @@ export function engineKinds(components) {
     // A list draws each child in the row of its parts, a holder of its own look (genericListRow): the engine places that row too.
     kinds[specKindName(component)] = {
       holder,
-      look: { axis: "row", cross: "stretch", ...engineLook(component.look ?? {}) },
+      look: { axis: "row", cross: "stretch", ...engineLook(component.look ?? {}, component) },
       // The parts that every host draws around the children of a list (specList): each child in a row of its parts, and a windowed
       // list in its scroll between the spaces of the rows before and after the drawn rows (genericListSpace).
       ...(typeof component.parts.rows === "string" ? { rows: component.parts.rows } : {}),
       ...(typeof component.parts.scroll === "string" ? { scroll: component.parts.scroll, space: "genericListSpace" } : {}),
       modifiers: (component.modifiers ?? []).map((modifier) => ({ prop: params.get(modifier.modifier) ?? modifier.modifier, ...(modifier.value === undefined ? {} : { value: modifier.value }),
-        look: engineLook(modifier.look) })).filter((modifier) => Object.keys(modifier.look).length > 0),
+        look: engineLook(modifier.look, component) })).filter((modifier) => Object.keys(modifier.look).length > 0),
     };
   }
   // The parts that a drawer draws around its children, as the scroll, the rows and the spaces of a windowed list (genericListScroll,
@@ -10718,13 +10723,29 @@ export function engineKinds(components) {
     for (const name of Object.values(component.parts)) {
       const part = typeof name === "string" ? components.find((each) => each.name === name) : undefined;
       if (part === undefined || kinds[part.name] !== undefined) continue;
-      kinds[part.name] = { holder: part.parts.kind === "row", look: { axis: "row", cross: "stretch", ...engineLook(part.look ?? {}) }, modifiers: [] };
+      kinds[part.name] = { holder: part.parts.kind === "row", look: { axis: "row", cross: "stretch", ...engineLook(part.look ?? {}, part) }, modifiers: [] };
     }
   }
   // The space before and after the drawn rows of a windowed list is a box of a fixed height that the host gives as its measure.
   const space = components.find((each) => each.name === "genericListSpace");
   if (space !== undefined) kinds[space.name] = { holder: false, look: { axis: "row", cross: "stretch" }, modifiers: [] };
   return kinds;
+}
+
+/**
+ * The names of the lengths that the kinds table reads, sorted: each step of the scale, chrome metric and theme length of a look or of a
+ * modifier, and bw, the border width that a bordered side adds to its padding. Every host gives the engine the length of each.
+ */
+export function engineTokens(kinds) {
+  const names = new Set(["bw"]);
+  for (const kind of Object.values(kinds)) {
+    for (const look of [kind.look, ...kind.modifiers.map((modifier) => modifier.look)]) {
+      for (const value of [look.gap, look.width, look.height, look.minWidth, look.minHeight, ...(look.padding ?? [])]) {
+        if (typeof value === "string" && value !== "fill" && value !== "u-0") names.add(value);
+      }
+    }
+  }
+  return [...names].sort();
 }
 
 /** The layout row of the key and value of a modifier, or undefined for a key that is no layout key. */
@@ -18914,7 +18935,8 @@ function specPartsLines(components, language) {
   if (language === "mygo") return [
     "// generatedSpecParts gives the element suffixes that the generated drawer of each kind draws.",
     "var generatedSpecParts = map[string][]string{",
-    ...Object.entries(parts).map(([kind, suffixes]) => `\t${JSON.stringify(kind)}: {${suffixes.map(JSON.stringify).join(", ")}},`),
+    // gofmt aligns the values of the keys: one space after the colon of the longest key.
+    ...Object.entries(parts).map(([kind, suffixes]) => `\t${`${JSON.stringify(kind)}:`.padEnd(Math.max(...Object.keys(parts).map((each) => each.length)) + 4)}{${suffixes.map(JSON.stringify).join(", ")}},`),
     "}", "",
   ];
   if (language === "gpuikit") return [
@@ -19063,6 +19085,11 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     // gofmt aligns the values of the keys: one space after the colon of the longest key.
     ...tokens.map((token) => `\t\t${`${JSON.stringify(token)}:`.padEnd(Math.max(...tokens.map((each) => each.length)) + 4)}p.${goName(token, true)},`),
     "\t}", "}", "",
+    "// specThemeLength is the theme length name in points, which the palette holds and no scale or chrome metric does, and false for another",
+    "// name: the layout engine reads it as a token of the kinds table (docs/spec/spec-layout.md#the-drawn-tree).",
+    "func (s *Shell) specThemeLength(name string) (float32, bool) {", "\tswitch name {", '\tcase "bw":', "\t\treturn s.palette.BorderWidth, true",
+    ...Object.entries(THEME_LENGTHS).flatMap(([name, each]) => [`\tcase ${JSON.stringify(name)}:`, `\t\treturn ${each.go}, true`]),
+    "\t}", "\treturn 0, false", "}", "",
     "// specIsToken reports whether name is a theme token that a color prop may name.",
     "func specIsToken(name string) bool {", "\t_, ok := specPaletteColors(Palette{})[name]", "\treturn ok", "}", "");
   const provides = specProvides(drawn);
@@ -19122,6 +19149,12 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "#[rustfmt::skip]",
     "pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {", "    let p = &look.palette;", "    Some(match name {",
     ...tokens.map((token) => `        ${JSON.stringify(token)} => p.${rustField(token)},`), "        _ => return None,", "    })", "}", "",
+    "/// spec_theme_length is the theme length name of the palette of look, which no scale or chrome metric holds, none for another name: the",
+    "/// layout engine reads it as a token of the kinds table (docs/spec/spec-layout.md#the-drawn-tree).",
+    "#[rustfmt::skip]",
+    "pub fn spec_theme_length(look: &FrameLook, name: &str) -> Option<gpui_kit::Pixels> {", "    Some(match name {", '        "bw" => look.palette.bw,',
+    ...Object.entries(THEME_LENGTHS).map(([name, each]) => `        ${JSON.stringify(name)} => ${each.rust.replace("self.look.", "look.")},`),
+    "        _ => return None,", "    })", "}", "",
     "/// spec_provide gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too:",
     "/// a node of a kind provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).",
     "#[rustfmt::skip]",
@@ -19137,10 +19170,11 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
   const goTypes = [`// ${SPEC_KIND_HEADER}`, "", "package workbench", "", 'import "github.com/egoist/mygo/ui"', "",
     "// PaletteColor is a color of the theme that a part of the set draws, as a color prop of a spec node names it.", "type PaletteColor = ui.Color", "",
     "// SpecTextKey is a key that a text field of the set takes, which the suggestion list of a spec text area reads.", "type SpecTextKey = ui.TextKey", ""];
+  const kinds = engineKinds(components);
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
     [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n"),
     // The kinds table of the one layout engine, which the crate embeds (packages/layout, F2183).
-    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, kinds: engineKinds(components) }, null, 1)}\n` };
+    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds }, null, 1)}\n` };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */
