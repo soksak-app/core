@@ -40,19 +40,19 @@
 
 ## surface 스펙
 
-surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다음 선택 멤버만 갖는 객체다. `props`(그 종류의 prop 객체), `children`(노드 배열), `id`(`List`의 목록 이름), `item`(`List`의 각 행에 그리는 노드), `on`, `cases`, `default`(`Switch`의 멤버), `when`, `expose`, `press`, `commit`, `select`, `region`, `virtual`, `stick`, `suggest`, `keys`, `autoFocus`. 렌더러는 다른 멤버를 `ui <surface>: node at <path> has no member <name>`으로 거부한다. `<path>`는 스펙 안 노드의 JSON 포인터다.
+surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다음 선택 멤버만 갖는 객체다. `props`(그 종류의 prop 객체), `children`(노드 배열), `id`(`List`의 목록 이름), `item`(`List`의 각 행에 그리는 노드), `on`, `cases`, `default`(`Switch`의 멤버), `when`, `expose`, `press`, `commit`, `select`, `region`, `virtual`, `stick`, `suggest`, `keys`, `autoFocus`, `slot`. 렌더러는 다른 멤버를 `ui <surface>: node at <path> has no member <name>`으로 거부한다. `<path>`는 스펙 안 노드의 JSON 포인터다.
 
 *값*(prop, 이벤트 슬롯의 param, 검사의 피연산자, format의 값)은 다음 중 하나다.
 
 | 값 | 읽는 것 |
 | --- | --- |
 | `/`로 시작하는 텍스트 | 그 JSON 포인터의 surface 상태. 값이 없으면 `null`을 읽는다 |
-| `item:/`로 시작하는 텍스트 | 가장 가까운 `List`의 현재 행 값에서 그 포인터(`item:`에 빈 포인터가 이어지면 값 전체를 읽는다) |
+| `item:/`로 시작하는 텍스트 | 가장 가까운 `List`나 `Each`의 현재 행 값에서 그 포인터(`item:`에 빈 포인터가 이어지면 값 전체를 읽는다) |
 | `{"text": "<text>"}` | 슬롯으로 읽힐 텍스트를 위한 리터럴 텍스트 |
 | `{"format": "<template>", "values": {"<name>": <value>}}` | 템플릿의 각 `{name}`을 그 값의 텍스트로 바꾼 텍스트 |
 | 그 밖의 JSON 값 | 그 자체 |
 
-`format`: `{{`와 `}}`는 중괄호 하나를 쓴다. 이름이 `values`의 멤버가 아닌 `{name}`은 `ui <surface>: format at <path> names no value <name>`으로, 짝 없는 중괄호는 `ui <surface>: format at <path> has an unclosed brace`로 거부한다. 값의 텍스트는 텍스트 자체, 같은 수로 다시 읽히는 가장 짧은 형태의 수(JSON이 쓰는 형태), `true`나 `false`, `null`이면 빈 텍스트다. 배열이나 객체는 그릴 때 `ui <surface>: format at <path> value <name> is not a text, number, boolean or null`로 거부하고, 노드는 마지막 텍스트를 유지한다. `format`은 유일한 텍스트 연산이다.
+`format`: `{{`와 `}}`는 중괄호 하나를 쓴다. 이름이 `values`의 멤버가 아닌 `{name}`은 `ui <surface>: format at <path> names no value <name>`으로, 짝 없는 중괄호는 `ui <surface>: format at <path> has an unclosed brace`로 거부한다. 값의 텍스트는 텍스트 자체, 같은 수로 다시 읽히는 가장 짧은 형태의 수(JSON이 쓰는 형태), `true`나 `false`, `null`이면 빈 텍스트다. 수는 JSON.parse가 읽는 IEEE 배정밀도다. 그래서 `-0`은 `0`, `0.000001`은 `0.000001`이고, 2^53을 넘는 정수는 가장 가까운 배정밀도 수로 쓴다. 배열이나 객체는 그릴 때 `ui <surface>: format at <path> value <name> is not a text, number, boolean or null`로 거부하고, 스펙 경로와 행 key가 같은 노드는 마지막 텍스트를, 새 행은 빈 텍스트를 보인다. `format`은 유일한 텍스트 연산이다.
 
 `when`은 검사다. 검사가 거짓인 노드는 그리지 않는다(호스트 노드도 요소 항목도 없다). 검사는 멤버가 정확히 하나인 객체다.
 
@@ -64,9 +64,25 @@ surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다
 | `{"empty": a}` | `a`가 `null`, `""`, `[]`, `{}` |
 | `{"not": test}` | 그 검사가 거짓 |
 
-다른 형태는 `ui <surface>: when at <path> must be one of eq, ne, in, empty, not`으로 거부한다. `Switch {on, cases, default?}`는 이름이 값 `on`의 텍스트(텍스트, JSON 형태의 수, `true`, `false`)와 같은 `cases`의 노드를 그리고, 없으면 `default`를, 그것도 없으면 아무것도 그리지 않는다. `when`과 `Switch`만이 제어 흐름이다. 그 밖의 것은 모두 플러그인이 상태에 계산해 넣는다.
+다른 형태는 `ui <surface>: when at <path> must be one of eq, ne, in, empty, not`으로 거부한다. `Switch {on, cases, default?}`는 이름이 값 `on`의 텍스트(텍스트, JSON 형태의 수, `true`, `false`)와 같은 `cases`의 노드를 그리고, 없으면 `default`를, 그것도 없으면 아무것도 그리지 않는다. `when`, `Switch`, 반복 `Each`만이 제어 흐름이다. 그 밖의 것은 모두 플러그인이 상태에 계산해 넣는다.
 
 노드의 JSON Schema는 `docs/spec/plugin-ui-node.schema.json`이다.
+
+### 트리, 슬롯, 자리
+
+이 절의 문법은 하나뿐인 리졸버 `packages/resolve`(F2190)가 읽는다. 호스트의 렌더러는 이 리졸버로 그리기 전까지 `slot`, `Region`, `Seat`를 읽지 않는다.
+
+**반복.** `Each`는 배열 `items`의 원소마다 `item`을 한 번 그린다. prop `key`는 필수다. 원소를 행으로 읽는 값이고, 그 텍스트가 원소의 이름이다. 노드의 이름과 입력한 글은 원소의 위치가 아니라 key를 따른다. 그래서 행을 넣거나 빼거나 옮겨도 다른 행의 글, 누르기, 초안을 받지 않는다. `key`가 없는 `Each`는 마운트에서 `ui <surface>: Each at <path> needs a key`로 거부한다. 그릴 때의 거부는 테마 토큰이 아닌 색처럼 그 프레임의 메시지를 이유 `shape`로 거부하고, surface는 마지막 트리를 유지한다. 비었거나 배열이나 객체인 key는 그릴 때 `ui <surface>: Each at <path> element <i> has no key`로, 두 원소가 가진 key는 `ui <surface>: Each at <path> holds the key <key> twice`로 거부한다.
+
+**이름 하나에 입력란 하나.** 입력란에 친 글은 요소 이름 `expose`와 행 key에 속한다. 그래서 입력란과 이름과 key가 같은 노드를 하나 더 그리면 `ui <surface>: element <name> of row <key> is drawn twice`(행이 없으면 `element <name> is drawn twice`)로 거부한다. 그래서 행 안의 `Each`는 `{"format": "{account} {model}", "values": {...}}`처럼 둘을 합쳐 key를 만들고, 상태는 key에 필요한 멤버를 원소에 넣는다. 입력란이 아닌 노드는 레이어의 여덟 모서리처럼 이름을 함께 쓸 수 있다. 이벤트는 이름이 아니라 사람이 누른 노드에서 실행한다. 한 `id`의 `List`는 한 번만 그린다. 어기면 `ui <surface>: list <list> is drawn twice`다.
+
+**슬롯.** 컴포넌트는 자식이 들어갈 곳을 둘 이상 가질 수 있다. 컴포넌트 스펙에서 종류가 `children`인 param 하나하나가 그 param 이름의 *슬롯*이다. 자식의 멤버 `slot`은 자기를 받을 부모의 슬롯을 가리키고, `slot`이 없는 자식은 `children`에 들어간다. `Each`, `Switch`, `Region`은 요소를 그리지 않으므로 자기 `slot`을 자기가 그리는 노드에 넘긴다. 자기 `slot`이 있는 노드는 그것을 지킨다. 부모의 종류에 없는 이름, 트리의 루트나 `List`의 행에 쓴 `slot`은 마운트에서 `ui <surface>: node at <path> names no slot <slot> of <kind>`로 거부한다.
+
+**Region.** `{"kind": "Region", "props": {"name": "<tree>", "state": <state>}}`는 그 자리에 트리 `<tree>`를 그린다. `name`은 리터럴 텍스트다. `state`는 값이거나 값의 객체이고, 트리 안의 포인터 `/...`는 그것만 읽는다. `state`가 없으면 `null`을 읽는다. 트리 안의 `item:`은 그 트리의 반복이 행을 주기 전까지 `null`을 읽는다. 그래서 트리는 필요한 것을 모두 `state`로 받는다. 놓인 곳의 행 key는 트리 노드의 행 key로 남는다. 여러 트리가 함께 쓰는 부품도 똑같은 트리이며 따로 둔 규칙은 없다. 트리가 없는 이름은 마운트에서 `ui <surface>: Region at <path> names no tree <name>`으로 거부한다. 트리는 자기 자신을 담을 수 있고, 끝나지 않는 트리는 상한 `depth`가 막는다. 트리 안의 경로는 `<tree>#<pointer>`로 쓴다. 트리는 호스트가 리졸버에 주는 것이다. 워크벤치에는 워크벤치의 region(`docs/spec/regions`)이고, 플러그인의 surface에는 없다.
+
+**Seat.** `{"kind": "Seat", "props": {"name": "<seat>"}}`는 대화 상자의 본문이나 네이티브 뷰처럼 호스트가 직접 그리는 본문의 자리다. 자기 상자를 가진 노드 하나이고 자식이 없다. 이름과 행 key가 같은 자리는 한 번만 그린다. 어기면 `ui <surface>: seat <name> is drawn twice`다.
+
+**명령.** `press`, `select`, `commit`, `suggest`의 `command`는 값이다. 텍스트가 빈 명령은 노드에 이벤트를 주지 않는다.
 
 ## surface 상태
 
@@ -160,6 +176,8 @@ surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다
 | 상한 | 이름 | 거부 |
 | --- | --- | --- |
 | 창으로 나눈 뒤 surface당 그리는 노드 | `nodes` | `ui <surface>: <n> nodes exceed the cap <cap>`(렌더러가 트리를 만들 때 검사) |
+| 노드 안의 노드의 깊이(`Region`의 트리 포함) | `depth` | `ui <surface>: the tree is deeper than the cap <cap>` |
+| 트리 하나를 위해 읽는 스펙 노드(아무것도 그리지 않는 것 포함) | `steps` | `ui <surface>: the tree takes more than <cap> steps` |
 | surface 상태의 바이트 | `stateBytes` | `ui <surface>: state of <n> bytes exceeds <cap>` |
 | 패치당 op | `patchOps` | `ui <surface>: patch of <n> ops exceeds <cap>` |
 | `ui.state`와 행 응답의 창 하나의 행 | `windowRows` | `ui <surface>: list <list> window of <n> rows exceeds <cap>`, `ui <surface>: rows reply of <n> exceeds <cap>` |

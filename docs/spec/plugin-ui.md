@@ -40,19 +40,19 @@ The readers of `@soksak/plugin-api`, the Go `sok` and the Rust `sok` refuse each
 
 ## Surface spec
 
-A surface spec (`ui/<surface>.json`) is one node. A node is an object with `kind` and these optional members, and no other: `props` (an object of the props of its kind), `children` (an array of nodes), `id` (the list name of a `List`), `item` (the node drawn for each row of a `List`), `on`, `cases` and `default` (of a `Switch`), `when`, `expose`, `press`, `commit`, `select`, `region`, `virtual`, `stick`, `suggest`, `keys` and `autoFocus`. The renderer refuses another member with `ui <surface>: node at <path> has no member <name>`, where `<path>` is the JSON pointer of the node in the spec.
+A surface spec (`ui/<surface>.json`) is one node. A node is an object with `kind` and these optional members, and no other: `props` (an object of the props of its kind), `children` (an array of nodes), `id` (the list name of a `List`), `item` (the node drawn for each row of a `List`), `on`, `cases` and `default` (of a `Switch`), `when`, `expose`, `press`, `commit`, `select`, `region`, `virtual`, `stick`, `suggest`, `keys`, `autoFocus` and `slot`. The renderer refuses another member with `ui <surface>: node at <path> has no member <name>`, where `<path>` is the JSON pointer of the node in the spec.
 
 A *value* (a prop, a param of an event slot, an operand of a test, a value of a format) is one of:
 
 | Value | Reads |
 | --- | --- |
 | a text that starts with `/` | the surface state at that JSON pointer; a missing value reads `null` |
-| a text that starts with `item:/` | the value of the current row of the nearest `List` at that pointer (`item:/` alone is not allowed; `item:` followed by an empty pointer reads the whole value) |
+| a text that starts with `item:/` | the value of the current row of the nearest `List` or `Each` at that pointer (`item:/` alone is not allowed; `item:` followed by an empty pointer reads the whole value) |
 | `{"text": "<text>"}` | the literal text, for a text that would read as a slot |
 | `{"format": "<template>", "values": {"<name>": <value>}}` | a text: the template with each `{name}` replaced by the text of its value |
 | any other JSON value | itself |
 
-`format`: `{{` and `}}` write one brace; a `{name}` whose name is not a member of `values` is refused with `ui <surface>: format at <path> names no value <name>`, and a lone brace with `ui <surface>: format at <path> has an unclosed brace`. The text of a value is the text itself, a number in the shortest form that reads back as the same number (as JSON writes it), `true` or `false`, and the empty text for `null`; an array or an object is refused when drawn with `ui <surface>: format at <path> value <name> is not a text, number, boolean or null`, and the node keeps its last text. `format` is the only text operation.
+`format`: `{{` and `}}` write one brace; a `{name}` whose name is not a member of `values` is refused with `ui <surface>: format at <path> names no value <name>`, and a lone brace with `ui <surface>: format at <path> has an unclosed brace`. The text of a value is the text itself, a number in the shortest form that reads back as the same number (as JSON writes it), `true` or `false`, and the empty text for `null`. Numbers are IEEE doubles, as JSON.parse reads them, so `-0` writes `0`, `0.000001` writes `0.000001` and an integer beyond 2^53 writes the double next to it. An array or an object is refused when drawn with `ui <surface>: format at <path> value <name> is not a text, number, boolean or null`, and the node of the same spec path and row key keeps its last text, a new row the empty text. `format` is the only text operation.
 
 `when` is a test; a node whose test is false is not drawn (it has no host node and no element item). A test is an object with exactly one member:
 
@@ -64,9 +64,25 @@ A *value* (a prop, a param of an event slot, an operand of a test, a value of a 
 | `{"empty": a}` | `a` is `null`, `""`, `[]` or `{}` |
 | `{"not": test}` | the test is false |
 
-Another form is refused with `ui <surface>: when at <path> must be one of eq, ne, in, empty, not`. `Switch {on, cases, default?}` draws the node of `cases` whose name equals the text of the value `on` (a text, a number in its JSON form, `true` or `false`), else `default`, else nothing. `when` and `Switch` are the only control flow; everything else is computed by the plugin into the state.
+Another form is refused with `ui <surface>: when at <path> must be one of eq, ne, in, empty, not`. `Switch {on, cases, default?}` draws the node of `cases` whose name equals the text of the value `on` (a text, a number in its JSON form, `true` or `false`), else `default`, else nothing. `when`, `Switch` and the repeat `Each` are the only control flow; everything else is computed by the plugin into the state.
 
 The JSON Schema of a node is `docs/spec/plugin-ui-node.schema.json`.
+
+### Trees, slots and seats
+
+The one resolver `packages/resolve` (F2190) reads the grammar of this section. The renderers of the hosts do not read `slot`, `Region` and `Seat` until they draw with it.
+
+**Repeat.** `Each` draws its `item` once for each element of the array `items`. Its prop `key` is required: a value, read with the element as the row, whose text names the element. The name and the typed text of a node follow the key and never the place of the element, so a row that is inserted, removed or moved takes no text, no press and no draft of another row. An `Each` without `key` is refused at the mount with `ui <surface>: Each at <path> needs a key`. A refusal when drawn refuses the messages of the frame with the reason `shape`, and the surface keeps its last tree, as a color that is no theme token does. A key that is empty, an array or an object is refused when drawn with `ui <surface>: Each at <path> element <i> has no key`, and a key that two elements have with `ui <surface>: Each at <path> holds the key <key> twice`.
+
+**One name, one field.** The typed text of a field belongs to its element name `expose` and its row key, so a second drawn node of the name and key of a field is refused with `ui <surface>: element <name> of row <key> is drawn twice` (without a row: `element <name> is drawn twice`). An `Each` inside a row therefore makes its key from both, as `{"format": "{account} {model}", "values": {...}}`; the state gives an element the members that its key needs. Nodes that are no field may share a name, as the eight edges of a layer do: an event runs on the drawn node that the person pressed, not on its name. A `List` of one `id` is drawn once: `ui <surface>: list <list> is drawn twice`.
+
+**Slot.** A component can have more than one place for children: each param of the kind `children` of its spec is a *slot* with the name of the param. The member `slot` of a child names the slot of its holder that takes it, and a child without `slot` goes into `children`. `Each`, `Switch` and `Region` draw no element, so they give their own `slot` to the nodes that they draw; a node with a `slot` of its own keeps it. A name that the kind of the holder lacks, and a `slot` on the root of a tree or on a row of a `List`, is refused at the mount with `ui <surface>: node at <path> names no slot <slot> of <kind>`.
+
+**Region.** `{"kind": "Region", "props": {"name": "<tree>", "state": <state>}}` draws the tree `<tree>` in its place. `name` is a literal text. `state` is a value or an object of values, and a pointer `/...` inside the tree reads it and nothing else; without `state` it reads `null`. `item:` inside the tree reads `null` until a repeat of the tree gives a row, so a tree names everything that it needs in its `state`. The row key of the place stays the row key of the nodes of the tree. A part that several trees share is a tree like any other; there is no second rule for it. A name without a tree is refused at the mount with `ui <surface>: Region at <path> names no tree <name>`. A tree may hold itself; the cap `depth` ends a tree that never does. A path inside a tree is written `<tree>#<pointer>`. The trees are those that the host gives the resolver: the regions of the workbench (`docs/spec/regions`) for the workbench, and none for the surface of a plugin.
+
+**Seat.** `{"kind": "Seat", "props": {"name": "<seat>"}}` is the place of a body that the host draws itself, such as the body of a dialog or a native view. It is one node with its own box, without children. A seat of one name and one row key is drawn once: `ui <surface>: seat <name> is drawn twice`.
+
+**Command.** The `command` of `press`, `select`, `commit` and `suggest` is a value. One whose text is empty gives the node no event.
 
 ## Surface state
 
@@ -160,6 +176,8 @@ A message beyond a cap is refused with its text; the surface keeps its last appl
 | Cap | Name | Refusal |
 | --- | --- | --- |
 | nodes drawn per surface, after windowing | `nodes` | `ui <surface>: <n> nodes exceed the cap <cap>` (checked by the renderer when it builds the tree) |
+| levels of nodes inside nodes, with the trees of `Region` | `depth` | `ui <surface>: the tree is deeper than the cap <cap>` |
+| spec nodes read for one tree, with those that draw nothing | `steps` | `ui <surface>: the tree takes more than <cap> steps` |
 | bytes of the surface state | `stateBytes` | `ui <surface>: state of <n> bytes exceeds <cap>` |
 | ops per patch | `patchOps` | `ui <surface>: patch of <n> ops exceeds <cap>` |
 | rows of one window, of `ui.state` and of a rows reply | `windowRows` | `ui <surface>: list <list> window of <n> rows exceeds <cap>` and `ui <surface>: rows reply of <n> exceeds <cap>` |
