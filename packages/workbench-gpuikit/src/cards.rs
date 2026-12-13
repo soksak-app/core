@@ -691,14 +691,49 @@ pub struct RuleStretch {
     pub r#virtual: bool,
 }
 
-/// plane_rules returns the stretches of the boundary lines that the plane of tree draws at the seam, in plane points: each rule of a
-/// line, the solid ones where cards meet and the virtual one across the plane, cut where it would cross the header of a group card
-/// ([drawing](../../../docs/spec/groups.md#drawing)).
-pub fn plane_rules(tree: &GroupTree, fullscreen: Option<&str>, _pad: f64) -> Vec<RuleStretch> {
+/// The span of rect across a line of axis and along it. A line of the axis `x` runs along y.
+fn spans(axis: Axis, rect: &Rect) -> ((f64, f64), (f64, f64)) {
+    let (x, y) = ((rect.x, rect.x + rect.w), (rect.y, rect.y + rect.h));
+    match axis {
+        Axis::X => (x, y),
+        Axis::Y => (y, x),
+    }
+}
+
+/// How near the edge of the plane an end of a rule stands to be at that edge, in points.
+const RULE_EDGE: f64 = 0.5;
+
+/// plane_rules returns the stretches of the boundary lines that the plane of tree draws, in plane points, none while a card is
+/// fullscreen: each rule of a line, the solid ones where cards meet and the virtual one across the plane, cut where it would cross the
+/// header of a group card. A stretch inside a group card is cut to the inside of its frame below its header. A stretch outside every
+/// group card is cut where it would cross a frame, and its end at the edge of the plane goes on across pad, the margin between the
+/// plane and the border of the stage ([drawing](../../../docs/spec/groups.md#drawing)).
+pub fn plane_rules(tree: &GroupTree, fullscreen: Option<&str>, pad: f64) -> Vec<RuleStretch> {
     if fullscreen.is_some() {
         return Vec::new();
     }
     let heads = tree.head_rects();
+    // The frame of each group card and the inside of the frame below its header.
+    let frames: Vec<(Rect, Rect)> = tree
+        .cards()
+        .iter()
+        .filter_map(|id| {
+            let (frame, head) = (tree.rect(id)?, tree.head_rect(id)?);
+            let top = head.y + head.h;
+            let inner = Rect {
+                y: top,
+                h: frame.y + frame.h - top,
+                ..frame
+            };
+            Some((frame, inner))
+        })
+        .collect();
+    let plane = Rect {
+        x: 0.,
+        y: 0.,
+        w: tree.grid().width(),
+        h: tree.grid().height(),
+    };
     let mut stretches = Vec::new();
     for line in tree.grid().rules() {
         let r#virtual = line["virtual"] == true;
@@ -712,25 +747,70 @@ pub fn plane_rules(tree: &GroupTree, fullscreen: Option<&str>, _pad: f64) -> Vec
         };
         // A rule no wider than it is high is the rule of a line of the axis x.
         let axis = if whole.w <= whole.h { Axis::X } else { Axis::Y };
-        for (from, to) in clear_of_heads(axis, whole, &heads) {
-            let rect = match axis {
-                Axis::X => Rect {
-                    x: whole.x,
-                    y: from,
-                    w: whole.w,
-                    h: to - from,
-                },
-                Axis::Y => Rect {
-                    x: from,
-                    y: whole.y,
-                    w: to - from,
-                    h: whole.h,
-                },
-            };
-            stretches.push(RuleStretch { rect, r#virtual });
+        let length = spans(axis, &plane).1.1;
+        for part in clear_of_heads(axis, whole, &heads) {
+            for (mut from, mut to, outside) in clear_of_frames(axis, &whole, part, &frames) {
+                if outside && from <= RULE_EDGE {
+                    from -= pad;
+                }
+                if outside && to >= length - RULE_EDGE {
+                    to += pad;
+                }
+                let rect = stretch_of(axis, &whole, (from, to));
+                stretches.push(RuleStretch { rect, r#virtual });
+            }
         }
     }
     stretches
+}
+
+/// The stretch from..to along the line of axis of the rule whole.
+fn stretch_of(axis: Axis, whole: &Rect, (from, to): (f64, f64)) -> Rect {
+    match axis {
+        Axis::X => Rect {
+            y: from,
+            h: to - from,
+            ..*whole
+        },
+        Axis::Y => Rect {
+            x: from,
+            w: to - from,
+            ..*whole
+        },
+    }
+}
+
+/// clear_of_frames cuts the stretch part of the rule whole of a line of axis by the group cards, each its frame and the inside of it
+/// below its header: inside the innermost frame that holds the middle of the stretch and the line, the stretch keeps only that inside;
+/// outside every frame, it loses every stretch where it would cross a frame. Each cut states whether it stands outside every frame.
+fn clear_of_frames(
+    axis: Axis,
+    whole: &Rect,
+    part: (f64, f64),
+    frames: &[(Rect, Rect)],
+) -> Vec<(f64, f64, bool)> {
+    let (a0, a1) = spans(axis, whole).0;
+    let middle = (part.0 + part.1) / 2.;
+    let holder = frames
+        .iter()
+        .filter(|(frame, _)| {
+            let ((c0, c1), (s0, s1)) = spans(axis, frame);
+            a0 >= c0 && a1 <= c1 && middle > s0 && middle < s1
+        })
+        .min_by(|(a, _), (b, _)| (a.w * a.h).total_cmp(&(b.w * b.h)));
+    if let Some((_, inner)) = holder {
+        let (s0, s1) = spans(axis, inner).1;
+        let (from, to) = (part.0.max(s0), part.1.min(s1));
+        return match to > from {
+            true => vec![(from, to, false)],
+            false => Vec::new(),
+        };
+    }
+    let outer: Vec<Rect> = frames.iter().map(|(frame, _)| *frame).collect();
+    clear_of_heads(axis, stretch_of(axis, whole, part), &outer)
+        .into_iter()
+        .map(|(from, to)| (from, to, true))
+        .collect()
 }
 
 /// rule_drawn tells whether a stretch, virtual or solid, draws in the layer under the cards or, when over, in the layer over them and
