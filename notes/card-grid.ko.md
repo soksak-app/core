@@ -7,7 +7,7 @@ gpuikit의 `layout` module(Rust).
 
 ## 순수 CSS가 주는 것
 
-`node packages/card-grid/css/compare.mjs --seed 7 --count 300`은 무작위 tree를 flex style(`css/grid-css.mjs`)로 쓰고 Chrome과
+`node packages/placement/css/compare.mjs --seed 7 --count 300`은 무작위 tree를 flex style(`css/grid-css.mjs`)로 쓰고 Chrome과
 라이브러리를 비교한다. style에는 plane의 크기가 필요 없다. 몫의 100배가 `flex-grow`, frame이 `flex-basis`, 안의 비용이 최소 크기다. px 크기는
 비율대로 줄고 fixed card는 마지막에 줄며, px 크기 옆의 kid는 최소 카드 하나에서 자기 몫만큼을 최소로 가진다. 칸마다 tree 300개이고, 숫자는
 0.25포인트 넘게 다른 tree의 수, 괄호는 그중 모든 cut이 비용을 담고 간격이 온전한 tree의 수다.

@@ -1,7 +1,7 @@
-// Verifies the flex styles that state the sizes of the card grid (packages/card-grid/css/grid-css.mjs) by numbers counted by hand.
+// Verifies the flex styles that state the sizes of the card grid (packages/placement/css/grid-css.mjs) by numbers counted by hand.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gridStyles } from "../../card-grid/css/grid-css.mjs";
+import { gridStyles } from "../../placement/css/grid-css.mjs";
 
 const least = { width: 126, height: 96 };
 const card = (id, given = {}) => ({ card: id, ...given });

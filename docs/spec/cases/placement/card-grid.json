@@ -1,0 +1,911 @@
+{
+ "description": "Card grids whose rects are counted by hand from R5 of packages/soksak/docs/layout.md. rects holds each card inside the heads of its boxes, and each box.",
+ "cases": [
+  {
+   "name": "two rows whose px sizes are higher than the plane share it, and each px size leaves one least card",
+   "input": {
+    "tree": {
+     "cut": "y",
+     "kids": [
+      {
+       "share": 0.5,
+       "node": {
+        "cut": "x",
+        "kids": [
+         {
+          "share": 0.5,
+          "node": {
+           "cut": "y",
+           "kids": [
+            {
+             "share": 0.5,
+             "node": {
+              "card": "a",
+              "height": 400
+             }
+            },
+            {
+             "share": 0.5,
+             "node": {
+              "card": "b"
+             }
+            }
+           ]
+          }
+         },
+         {
+          "share": 0.5,
+          "node": {
+           "card": "c"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "share": 0.5,
+       "node": {
+        "cut": "x",
+        "kids": [
+         {
+          "share": 0.5,
+          "node": {
+           "cut": "y",
+           "kids": [
+            {
+             "share": 0.5,
+             "node": {
+              "card": "d",
+              "height": 400
+             }
+            },
+            {
+             "share": 0.5,
+             "node": {
+              "card": "e"
+             }
+            }
+           ]
+          }
+         },
+         {
+          "share": 0.5,
+          "node": {
+           "card": "f"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "width": 900,
+    "height": 600,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {},
+    "frames": "corridor"
+   },
+   "corridor": [
+    12,
+    12
+   ],
+   "rects": {
+    "a": {
+     "x": 0,
+     "y": 0,
+     "w": 444,
+     "h": 186
+    },
+    "b": {
+     "x": 0,
+     "y": 198,
+     "w": 444,
+     "h": 96
+    },
+    "c": {
+     "x": 456,
+     "y": 0,
+     "w": 444,
+     "h": 294
+    },
+    "d": {
+     "x": 0,
+     "y": 306,
+     "w": 444,
+     "h": 186
+    },
+    "e": {
+     "x": 0,
+     "y": 504,
+     "w": 444,
+     "h": 96
+    },
+    "f": {
+     "x": 456,
+     "y": 306,
+     "w": 444,
+     "h": 294
+    }
+   }
+  },
+  {
+   "name": "a px size beside a room below one least card leaves the whole room",
+   "input": {
+    "tree": {
+     "cut": "x",
+     "kids": [
+      {
+       "share": 0.5,
+       "node": {
+        "card": "a",
+        "width": 100
+       }
+      },
+      {
+       "share": 0.5,
+       "node": {
+        "card": "b"
+       }
+      }
+     ]
+    },
+    "width": 80,
+    "height": 600,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {},
+    "frames": "corridor"
+   },
+   "corridor": [
+    12,
+    12
+   ],
+   "rects": {
+    "a": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 600
+    },
+    "b": {
+     "x": 12,
+     "y": 0,
+     "w": 68,
+     "h": 600
+    }
+   }
+  },
+  {
+   "name": "gaps longer than the plane share it",
+   "input": {
+    "tree": {
+     "cut": "x",
+     "kids": [
+      {
+       "share": 0.125,
+       "node": {
+        "card": "a1"
+       }
+      },
+      {
+       "share": 0.125,
+       "node": {
+        "card": "a2"
+       }
+      },
+      {
+       "share": 0.125,
+       "node": {
+        "card": "a3"
+       }
+      },
+      {
+       "share": 0.125,
+       "node": {
+        "card": "a4"
+       }
+      },
+      {
+       "share": 0.125,
+       "node": {
+        "card": "a5"
+       }
+      },
+      {
+       "share": 0.125,
+       "node": {
+        "card": "a6"
+       }
+      },
+      {
+       "share": 0.125,
+       "node": {
+        "card": "a7"
+       }
+      },
+      {
+       "share": 0.125,
+       "node": {
+        "card": "a8"
+       }
+      }
+     ]
+    },
+    "width": 80,
+    "height": 600,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {},
+    "frames": "corridor"
+   },
+   "corridor": [
+    11.428571428571429,
+    12
+   ],
+   "rects": {
+    "a1": {
+     "x": 0.0,
+     "y": 0,
+     "w": 0,
+     "h": 600
+    },
+    "a2": {
+     "x": 11.428571428571429,
+     "y": 0,
+     "w": 0,
+     "h": 600
+    },
+    "a3": {
+     "x": 22.857142857142858,
+     "y": 0,
+     "w": 0,
+     "h": 600
+    },
+    "a4": {
+     "x": 34.285714285714285,
+     "y": 0,
+     "w": 0,
+     "h": 600
+    },
+    "a5": {
+     "x": 45.714285714285715,
+     "y": 0,
+     "w": 0,
+     "h": 600
+    },
+    "a6": {
+     "x": 57.142857142857146,
+     "y": 0,
+     "w": 0,
+     "h": 600
+    },
+    "a7": {
+     "x": 68.57142857142857,
+     "y": 0,
+     "w": 0,
+     "h": 600
+    },
+    "a8": {
+     "x": 80.0,
+     "y": 0,
+     "w": 0,
+     "h": 600
+    }
+   }
+  },
+  {
+   "name": "the longest row alone decides the corridor, not the lines of all rows",
+   "input": {
+    "tree": {
+     "cut": "y",
+     "kids": [
+      {
+       "share": 0.5,
+       "node": {
+        "cut": "x",
+        "kids": [
+         {
+          "share": 0.25,
+          "node": {
+           "card": "a1"
+          }
+         },
+         {
+          "share": 0.25,
+          "node": {
+           "card": "a2"
+          }
+         },
+         {
+          "share": 0.25,
+          "node": {
+           "card": "a3"
+          }
+         },
+         {
+          "share": 0.25,
+          "node": {
+           "card": "a4"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "share": 0.5,
+       "node": {
+        "cut": "x",
+        "kids": [
+         {
+          "share": 0.3333333333333333,
+          "node": {
+           "card": "b1"
+          }
+         },
+         {
+          "share": 0.3333333333333333,
+          "node": {
+           "card": "b2"
+          }
+         },
+         {
+          "share": 0.3333333333333333,
+          "node": {
+           "card": "b3"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "width": 36,
+    "height": 112,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {},
+    "frames": "corridor"
+   },
+   "corridor": [
+    12,
+    12
+   ],
+   "rects": {
+    "a1": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 50
+    },
+    "a2": {
+     "x": 12,
+     "y": 0,
+     "w": 0,
+     "h": 50
+    },
+    "a3": {
+     "x": 24,
+     "y": 0,
+     "w": 0,
+     "h": 50
+    },
+    "a4": {
+     "x": 36,
+     "y": 0,
+     "w": 0,
+     "h": 50
+    },
+    "b1": {
+     "x": 0,
+     "y": 62,
+     "w": 4,
+     "h": 50
+    },
+    "b2": {
+     "x": 16,
+     "y": 62,
+     "w": 4,
+     "h": 50
+    },
+    "b3": {
+     "x": 32,
+     "y": 62,
+     "w": 4,
+     "h": 50
+    }
+   }
+  },
+  {
+   "name": "the frames of a group card narrow with the gap",
+   "input": {
+    "tree": {
+     "cut": "x",
+     "kids": [
+      {
+       "share": 0.5,
+       "node": {
+        "box": "g",
+        "inner": {
+         "card": "a"
+        }
+       }
+      },
+      {
+       "share": 0.5,
+       "node": {
+        "card": "b"
+       }
+      }
+     ]
+    },
+    "width": 30,
+    "height": 100,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {
+     "g": 20
+    },
+    "frames": "corridor"
+   },
+   "corridor": [
+    10,
+    12
+   ],
+   "rects": {
+    "g": {
+     "x": 0,
+     "y": 0,
+     "w": 20,
+     "h": 100
+    },
+    "a": {
+     "x": 10,
+     "y": 20,
+     "w": 0,
+     "h": 68
+    },
+    "b": {
+     "x": 30,
+     "y": 0,
+     "w": 0,
+     "h": 100
+    }
+   }
+  },
+  {
+   "name": "heads higher than the plane share it",
+   "input": {
+    "tree": {
+     "cut": "y",
+     "kids": [
+      {
+       "share": 0.5,
+       "node": {
+        "box": "g",
+        "inner": {
+         "card": "a"
+        }
+       }
+      },
+      {
+       "share": 0.5,
+       "node": {
+        "box": "k",
+        "inner": {
+         "card": "b"
+        }
+       }
+      }
+     ]
+    },
+    "width": 200,
+    "height": 50,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {
+     "g": 40,
+     "k": 60
+    },
+    "frames": "corridor"
+   },
+   "corridor": [
+    12,
+    0
+   ],
+   "rects": {
+    "g": {
+     "x": 0,
+     "y": 0,
+     "w": 200,
+     "h": 20
+    },
+    "a": {
+     "x": 12,
+     "y": 20,
+     "w": 176,
+     "h": 0
+    },
+    "k": {
+     "x": 0,
+     "y": 20,
+     "w": 200,
+     "h": 30
+    },
+    "b": {
+     "x": 12,
+     "y": 50,
+     "w": 176,
+     "h": 0
+    }
+   }
+  },
+  {
+   "name": "a group card without frames is as wide as the px size inside it",
+   "input": {
+    "tree": {
+     "cut": "x",
+     "kids": [
+      {
+       "share": 0.5,
+       "node": {
+        "box": "g",
+        "inner": {
+         "card": "a",
+         "width": 100
+        }
+       }
+      },
+      {
+       "share": 0.5,
+       "node": {
+        "card": "b"
+       }
+      }
+     ]
+    },
+    "width": 400,
+    "height": 300,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {
+     "g": 20
+    },
+    "frames": "none"
+   },
+   "corridor": [
+    12,
+    12
+   ],
+   "rects": {
+    "g": {
+     "x": 0,
+     "y": 0,
+     "w": 100,
+     "h": 300
+    },
+    "a": {
+     "x": 0,
+     "y": 20,
+     "w": 100,
+     "h": 280
+    },
+    "b": {
+     "x": 112,
+     "y": 0,
+     "w": 288,
+     "h": 300
+    }
+   }
+  },
+  {
+   "name": "px sizes alone cover the plane in their proportion",
+   "input": {
+    "tree": {
+     "cut": "x",
+     "kids": [
+      {
+       "share": 0.5,
+       "node": {
+        "card": "a",
+        "width": 200
+       }
+      },
+      {
+       "share": 0.5,
+       "node": {
+        "card": "b",
+        "width": 300
+       }
+      }
+     ]
+    },
+    "width": 1612,
+    "height": 100,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {},
+    "frames": "corridor"
+   },
+   "corridor": [
+    12,
+    12
+   ],
+   "rects": {
+    "a": {
+     "x": 0,
+     "y": 0,
+     "w": 640,
+     "h": 100
+    },
+    "b": {
+     "x": 652,
+     "y": 0,
+     "w": 960,
+     "h": 100
+    }
+   }
+  },
+  {
+   "name": "a fixed card keeps its px size and the other px size covers the rest",
+   "input": {
+    "tree": {
+     "cut": "x",
+     "kids": [
+      {
+       "share": 0.5,
+       "node": {
+        "card": "a",
+        "width": 200,
+        "fixed": true
+       }
+      },
+      {
+       "share": 0.5,
+       "node": {
+        "card": "b",
+        "width": 300
+       }
+      }
+     ]
+    },
+    "width": 600,
+    "height": 100,
+    "gap": 0,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {},
+    "frames": "corridor"
+   },
+   "corridor": [
+    0,
+    0
+   ],
+   "rects": {
+    "a": {
+     "x": 0,
+     "y": 0,
+     "w": 200,
+     "h": 100
+    },
+    "b": {
+     "x": 200,
+     "y": 0,
+     "w": 400,
+     "h": 100
+    }
+   }
+  },
+  {
+   "name": "px sizes of zero alone cover the plane by their shares",
+   "input": {
+    "tree": {
+     "cut": "x",
+     "kids": [
+      {
+       "share": 0.25,
+       "node": {
+        "card": "a",
+        "width": 0
+       }
+      },
+      {
+       "share": 0.75,
+       "node": {
+        "card": "b",
+        "width": 0
+       }
+      }
+     ]
+    },
+    "width": 412,
+    "height": 100,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {},
+    "frames": "corridor"
+   },
+   "corridor": [
+    12,
+    12
+   ],
+   "rects": {
+    "a": {
+     "x": 0,
+     "y": 0,
+     "w": 100,
+     "h": 100
+    },
+    "b": {
+     "x": 112,
+     "y": 0,
+     "w": 300,
+     "h": 100
+    }
+   }
+  },
+  {
+   "name": "the lines of a card beside two",
+   "input": {
+    "tree": {
+     "cut": "x",
+     "kids": [
+      {
+       "share": 0.5,
+       "node": {
+        "card": "a"
+       }
+      },
+      {
+       "share": 0.5,
+       "node": {
+        "cut": "y",
+        "kids": [
+         {
+          "share": 0.5,
+          "node": {
+           "card": "b"
+          }
+         },
+         {
+          "share": 0.5,
+          "node": {
+           "card": "c"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "width": 212,
+    "height": 112,
+    "gap": 12,
+    "least": {
+     "width": 126,
+     "height": 96
+    },
+    "heads": {},
+    "frames": "corridor"
+   },
+   "corridor": [
+    12,
+    12
+   ],
+   "rects": {
+    "a": {
+     "x": 0,
+     "y": 0,
+     "w": 100,
+     "h": 112
+    },
+    "b": {
+     "x": 112,
+     "y": 0,
+     "w": 100,
+     "h": 50
+    },
+    "c": {
+     "x": 112,
+     "y": 62,
+     "w": 100,
+     "h": 50
+    }
+   },
+   "grab": 11,
+   "lines": {
+    "rules": [
+     {
+      "key": "vx:1",
+      "axis": "x",
+      "line": 1,
+      "virtual": true,
+      "x": 105.5,
+      "y": 0,
+      "w": 1,
+      "h": 112
+     },
+     {
+      "key": "sx:1:0",
+      "axis": "x",
+      "line": 1,
+      "virtual": false,
+      "x": 105.5,
+      "y": 0,
+      "w": 1,
+      "h": 112
+     },
+     {
+      "key": "vy:1",
+      "axis": "y",
+      "line": 1,
+      "virtual": true,
+      "x": 0,
+      "y": 55.5,
+      "w": 212,
+      "h": 1
+     },
+     {
+      "key": "sy:1:1",
+      "axis": "y",
+      "line": 1,
+      "virtual": false,
+      "x": 106,
+      "y": 55.5,
+      "w": 106,
+      "h": 1
+     }
+    ],
+    "dividers": [
+     {
+      "key": "x:1:0",
+      "axis": "x",
+      "line": 1,
+      "x": 100,
+      "y": 0,
+      "w": 12,
+      "h": 112
+     },
+     {
+      "key": "y:1:1",
+      "axis": "y",
+      "line": 1,
+      "x": 112,
+      "y": 50,
+      "w": 100,
+      "h": 12
+     }
+    ]
+   }
+  }
+ ]
+}

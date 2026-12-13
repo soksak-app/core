@@ -7,7 +7,7 @@ package of mygo (Go) and the `layout` module of gpuikit (Rust).
 
 ## What plain CSS gives
 
-`node packages/card-grid/css/compare.mjs --seed 7 --count 300` writes random slicing trees as flex styles (`css/grid-css.mjs`) and compares
+`node packages/placement/css/compare.mjs --seed 7 --count 300` writes random slicing trees as flex styles (`css/grid-css.mjs`) and compares
 Chrome with the library. The styles need no size of the plane: a share times 100 as `flex-grow`, the frames as `flex-basis`, the costs inside
 as a minimum, a px size that shrinks in its proportion, a fixed card that shrinks last, and beside a px size the part of one least card that
 each kid holds. 300 trees per cell; the cell is the trees that differ by more than 0.25 points, and in brackets those where each cut holds

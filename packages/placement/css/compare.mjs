@@ -1,16 +1,19 @@
 // Compares the rects of the card grid (packages/soksak) with those of Chrome for the styles of grid-css.mjs, on random slicing trees:
-//   node packages/card-grid/css/compare.mjs [--seed <n>] [--count <n>] [--show <n>]
+//   node packages/placement/css/compare.mjs [--seed <n>] [--count <n>] [--show <n>] [--write <file>]
 // A tree is named by the seed and its number, so a run gives the same trees again. --show prints the first trees that differ. Chrome
-// rounds each length to 1/64 of a point, so rects are equal within 0.25 points.
+// rounds each length to 1/64 of a point, so rects are equal within 0.25 points. --write records the trees with room and the rects of
+// Chrome as cases of packages/placement (docs/spec/cases/placement/card-grid-chrome.json), with the lines of the library.
+import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { Soksak } from "../../soksak/dist/index.js";
 import { measure } from "../../layout/css/chrome.mjs";
 import { gridStyles } from "./grid-css.mjs";
 
-const { values } = parseArgs({ options: { seed: { type: "string", default: "7" }, count: { type: "string", default: "300" }, show: { type: "string", default: "0" } } });
+const { values } = parseArgs({ options: { seed: { type: "string", default: "7" }, count: { type: "string", default: "300" }, show: { type: "string", default: "0" }, write: { type: "string" } } });
 const [seed, count, show] = [values.seed, values.count, values.show].map(Number);
 const LEAST = { width: 126, height: 96 };
 const HEAD = 28;
+const GRAB = 11;
 const NEAR = 0.25;
 const KINDS = { shares: {}, "px sizes": { px: true }, "group cards": { boxes: true }, "px sizes and group cards": { px: true, boxes: true } };
 
@@ -55,7 +58,7 @@ for (const gap of [1, 12]) for (const plane of [{ w: 1600, h: 1000 }, { w: 900, 
   for (let number = 0; number < count; number += 1) {
     const tree = randomTree(stream(seed * 1_000_003 + number), options);
     const heads = Object.fromEntries(boxesOf(tree).map((box) => [box, HEAD + gap]));
-    const grid = new Soksak({ root: bare(tree) }, { gap, minWidth: LEAST.width, minHeight: LEAST.height });
+    const grid = new Soksak({ root: bare(tree) }, { gap, minWidth: LEAST.width, minHeight: LEAST.height, grabSize: GRAB });
     grid.setHeads(heads);
     grid.resize(plane.w, plane.h);
     const want = Object.fromEntries([...grid.rects()].map(([id, rect]) => { const above = grid.headsAbove(id); return [id, { x: rect.x, y: rect.y + above, w: rect.w, h: rect.h - above }]; }));
@@ -63,7 +66,7 @@ for (const gap of [1, 12]) for (const plane of [{ w: 1600, h: 1000 }, { w: 900, 
     // the tree is laid once more with the corridor that it ended with.
     const unit = { ...grid.unit };
     const crowded = Object.values(grid.lay(unit, true)).includes(true);
-    entries.push({ name: `${seed}/${number}`, kind, gap, plane, tree, want, crowded, whole: !crowded && unit.x === gap && unit.y === gap, styles: gridStyles(tree, { u: gap, heads, least: LEAST }) });
+    entries.push({ name: `${seed}/${number}`, kind, gap, plane, tree, want, crowded, whole: !crowded && unit.x === gap && unit.y === gap, heads, lines: { rules: grid.rules(), dividers: grid.dividers() }, styles: gridStyles(tree, { u: gap, heads, least: LEAST }) });
   }
 }
 const drawn = await measure(entries.map((entry, index) => ({ name: String(index), seat: entry.plane, tree: entry.styles })));
@@ -89,3 +92,18 @@ entries.forEach((entry, index) => {
 });
 console.log("trees | a cut over its room | with room and the full gap | differ | differ with room | largest difference | with room");
 for (const [key, line] of lines) console.log(`${key}: ${line.trees} | ${line.crowded} | ${line.whole} | ${line.off} | ${line.offWhole} | ${line.worst.toFixed(2)} | ${line.worstWhole.toFixed(2)}`);
+
+if (values.write !== undefined) {
+  // Whole points of Chrome are kept to its 1/64; the lines are those of the library, to a billionth.
+  const round = (value) => JSON.parse(JSON.stringify(value, (key, part) => (typeof part === "number" ? Number(part.toFixed(9)) : part)));
+  const cases = entries.flatMap((entry, index) => {
+    if (!entry.whole) return [];
+    const names = new Set([...Object.keys(entry.want), ...Object.keys(entry.heads)]);
+    return [round({ name: `${entry.kind}, ${entry.plane.w} x ${entry.plane.h}, gap ${entry.gap}, tree ${entry.name}`,
+      input: { tree: bare(entry.tree), width: entry.plane.w, height: entry.plane.h, gap: entry.gap, least: LEAST, heads: entry.heads, frames: "corridor" },
+      corridor: [entry.gap, entry.gap], rects: Object.fromEntries(Object.entries(drawn[index].rects).filter(([id]) => names.has(id))), grab: GRAB, lines: entry.lines })];
+  });
+  const description = `Random card grids of seed ${seed} in which every cut has room. The rects are those of Chrome for the styles of packages/placement/css/grid-css.mjs, equal within ${NEAR} points; the lines are those of packages/soksak. Written by packages/placement/css/compare.mjs.`;
+  writeFileSync(values.write, `{"description":${JSON.stringify(description)},"near":${NEAR},"cases":[\n${cases.map((each) => JSON.stringify(each)).join(",\n")}\n]}\n`);
+  console.log(`${cases.length} cases in ${values.write}`);
+}
