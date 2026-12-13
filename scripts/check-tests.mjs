@@ -166,6 +166,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/soksak/scripts/workspace-copy.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("spec layout check", "js-ts", ["scripts/check-spec-layout.mjs"], ["scripts/test/check-spec-layout.test.mjs"]),
+  lane("workbench region check", "js-ts", ["scripts/check-workbench-regions.mjs"], ["scripts/test/check-workbench-regions.test.mjs"]),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
   lane("card and sidebar parts of the component inventory", "declaration", ["docs/spec/component-inventory.json"], ["scripts/test/components-card.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("gpuikit layer order", "js-ts", ["scripts/check-layer-order.mjs"], ["scripts/test/check-layer-order.test.mjs"]),
@@ -27706,6 +27707,18 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/test/wire-kept-object.test.mjs", id: "a kept object payload variable holds the object that the page sent, not its reference" },
     ],
     expected: "A kept page variable of a chosen object payload holds the object that the page sent.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2190.1",
+    implementation: [
+      { file: "scripts/check-workbench-regions.mjs", symbol: "export function auditRegions(record, layout, components) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-workbench-regions.test.mjs", id: "the record refuses a new function, a higher count, a stale count and a component of no region" },
+      { file: "scripts/test/check-workbench-regions.test.mjs", id: "the record holds every region of the repository" },
+    ],
+    expected: "Every function that lays out a region of the workbench by hand and every component stands in one region, and the hand count only goes down.",
     levels: ["unit"],
   },
   {
