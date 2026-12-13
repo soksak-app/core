@@ -21,7 +21,7 @@ fn window() -> Window {
     );
     app.window_of(Arc::new(FixtureFrontend::at_address(
         "main",
-        "index.html?project=gone",
+        "app/index.html?project=one",
     )))
 }
 
@@ -109,11 +109,10 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
         emit(cx, "unheard", Value::Null),
         Err("the gpuikit workbench reads no event unheard".to_string())
     );
-    // The project of the address is not in the registry, so the window shows the project home once its start ended, and the next
-    // start of its workbench begins there.
-    cx.run_until_parked();
+    // No host call answered, so the start of the window still opens the project of its address, and the workbench writes that project
+    // to the address at its end: the next start opens it ([project opening](../../../docs/spec/projects.md#project-opening)).
     cx.update(|_, cx| workbench.close(&host, cx));
-    assert_eq!(host.address().as_deref(), Some("index.html"));
+    assert_eq!(host.address().as_deref(), Some("index.html?project=one"));
     assert_eq!(
         emit(cx, "appearance", json!({"mode": "dark"})),
         Err("the event appearance arrived for window main, which has no workbench".to_string())
