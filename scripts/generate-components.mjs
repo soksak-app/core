@@ -10728,7 +10728,7 @@ export function engineKinds(components) {
   }
   // The space before and after the drawn rows of a windowed list is a box of a fixed height that the host gives as its measure.
   const space = components.find((each) => each.name === "genericListSpace");
-  if (space !== undefined) kinds[space.name] = { holder: false, look: { axis: "row", cross: "stretch" }, modifiers: [] };
+  if (space !== undefined) kinds[space.name] = { holder: false, fixed: true, look: { axis: "row", cross: "stretch" }, modifiers: [] };
   return kinds;
 }
 

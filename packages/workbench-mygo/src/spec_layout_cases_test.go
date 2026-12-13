@@ -129,15 +129,16 @@ func TestSpecLayoutCases(t *testing.T) {
 			specLayoutRects(tester.ElementTree(), slot, rects)
 			// Each drawn node stands at the rect that the engine gave it, exactly: the engine is the only geometry of a spec node. The
 			// root of the surface is the seat, at the slot.
-			if len(s.spec.placed) == 0 {
+			placement := s.spec.placements["tab-1"]
+			if placement == nil || len(placement.answer.Rects) == 0 {
 				t.Fatal("the engine placed no node")
 			}
 			// The boxes are those that the last frame laid out, which the draw of the frame after it reads; the tester draws one more
 			// frame so the last placement is laid out.
 			tester.Frame()
-			drawn := s.spec.lastDrawn["tab-1"]
+			placed, drawn := placement.answer.Rects, placement.drawn
 			for path, box := range drawn {
-				want, ok := s.spec.placed[path]
+				want, ok := placed[path]
 				if !ok {
 					t.Errorf("%s (%s) is drawn but not placed by the engine", path, box.kind)
 					continue
@@ -148,9 +149,9 @@ func TestSpecLayoutCases(t *testing.T) {
 			}
 			// The rects of each case, and the drawn box of each, go to build/spec-layout/mygo-<case>.txt, which git ignores, for the
 			// comparison with the page; a failure logs them.
-			specLayoutWrite(t, each.Name, s.spec.placed, drawn)
+			specLayoutWrite(t, each.Name, placed, drawn)
 			if t.Failed() {
-				t.Logf("engine rects %v", specLayoutDump(s.spec.placed))
+				t.Logf("engine rects %v", specLayoutDump(placed))
 			}
 			defer func() {
 				if t.Failed() {

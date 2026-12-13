@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -36,10 +39,12 @@ func (b *specBoxes) record(path, kind string, element ui.Element) {
 	b.elements[path] = specBox{kind: kind, element: element}
 }
 
-// specLayoutKinds is the kinds table of the engine: whether each kind holds children, and the tokens that its looks name.
+// specLayoutKinds is the kinds table of the engine: whether each kind holds children, whether a look of it scrolls, and the tokens that
+// its looks name.
 type specLayoutKinds struct {
-	holder map[string]bool
-	tokens []string
+	holder  map[string]bool
+	scrolls map[string]bool
+	tokens  []string
 }
 
 // readSpecLayoutKinds reads the kinds table that the engine embeds.
@@ -47,18 +52,71 @@ func readSpecLayoutKinds(table []byte) (specLayoutKinds, error) {
 	var file struct {
 		Tokens []string `json:"tokens"`
 		Kinds  map[string]struct {
-			Holder bool `json:"holder"`
+			Holder    bool           `json:"holder"`
+			Look      specLayoutLook `json:"look"`
+			Modifiers []struct {
+				Look specLayoutLook `json:"look"`
+			} `json:"modifiers"`
 		} `json:"kinds"`
 	}
 	if err := json.Unmarshal(table, &file); err != nil {
 		return specLayoutKinds{}, fmt.Errorf("the kinds table of the layout engine: %w", err)
 	}
-	kinds := specLayoutKinds{holder: map[string]bool{}, tokens: file.Tokens}
+	kinds := specLayoutKinds{holder: map[string]bool{}, scrolls: map[string]bool{}, tokens: file.Tokens}
 	for name, kind := range file.Kinds {
 		kinds.holder[name] = kind.Holder
+		kinds.scrolls[name] = kind.Look.Scroll != ""
+		for _, modifier := range kind.Modifiers {
+			kinds.scrolls[name] = kinds.scrolls[name] || modifier.Look.Scroll != ""
+		}
 	}
 	return kinds, nil
 }
+
+// specLayoutLook is the part of a look of the kinds table that mygo reads.
+type specLayoutLook struct {
+	Scroll string `json:"scroll"`
+}
+
+// specLayoutInput is one call of the engine on a drawn tree (docs/spec/spec-layout.md#the-drawn-tree).
+type specLayoutInput struct {
+	Drawn   []specLayoutDrawn     `json:"drawn"`
+	Seat    specLayoutSeat        `json:"seat"`
+	Lengths map[string]float32    `json:"lengths"`
+	Measure map[string][2]float32 `json:"measure"`
+	Heights map[string][2]float32 `json:"heights"`
+}
+
+// specLayoutSeat is the size of the seat of a surface.
+type specLayoutSeat struct {
+	W float32 `json:"w"`
+	// H is nil for a region, whose height is that of its content.
+	H *float32 `json:"h"`
+}
+
+// specPlacement is the last placement of a surface, which the status core.ui.layout reports
+// (docs/spec/spec-layout.md#the-recorded-placement): the input of the engine, its answer or its refusal, and the box of each path.
+type specPlacement struct {
+	input  specLayoutInput
+	answer LayoutAnswer
+	drawn  map[string]specDrawnBox
+}
+
+// specContentPath is the path of the space of the content of the scroll at path: the boxes in a scroll are absolute and give it no
+// height, so a space of the content height of the engine stands in it, as on the page and in gpuikit.
+func specContentPath(path string) string { return path + "/content" }
+
+// specContent draws the space of the content of the scroll at path of the surface under way.
+func (s *Shell) specContent(c *ui.Context, boxes *specBoxes, path string) {
+	if boxes == nil {
+		return
+	}
+	s.genericListSpace(c, 0, func() {})
+	boxes.record(specContentPath(path), specContentKind, c.Last())
+}
+
+// specContentKind is the kind of the box of the space of the content of a scroll, which is no node of the engine.
+const specContentKind = "content"
 
 // specLayoutDrawn is a node of the drawn tree of the engine.
 type specLayoutDrawn struct {
@@ -131,64 +189,125 @@ func (s *Shell) specLayoutLength(name string) (float32, bool) {
 	return 0, false
 }
 
-// specPlace places the drawn nodes of a surface at the rects of the engine in the seat of width and height, and reports a refusal of the
-// engine. The space of a windowed list has the height of the rows that it stands for (spaces). With content the seat has no height, and the
-// returned height is that of the content.
-func (s *Shell) specPlace(engine *LayoutEngine, kinds specLayoutKinds, nodes []SpecDrawn, boxes *specBoxes, seat ui.Rect, spaces map[string]float32, content bool) (float32, error) {
+// specPlace places the drawn nodes of the surface id at the rects of the engine in the seat of width and height, and returns a refusal of
+// the engine, by the one measuring procedure of every host (docs/spec/spec-layout.md#leaves): the natural box of each leaf, then the
+// height of each leaf that the engine asks for at its width. The space of a windowed list has the height of the rows that it stands for
+// (spaces). With content the seat has no height, and the returned height is that of the content.
+func (s *Shell) specPlace(id string, engine *LayoutEngine, kinds specLayoutKinds, nodes []SpecDrawn, boxes *specBoxes, seat ui.Rect, spaces map[string]float32, content bool) (float32, error) {
 	var leaves []string
-	drawn := specDrawnOf(kinds, nodes, boxes, &leaves)
-	lengths := s.specLayoutLengths(kinds.tokens)
-	measure := map[string][2]float32{}
+	input := specLayoutInput{Seat: specLayoutSeat{W: seat.W, H: &seat.H}, Lengths: s.specLayoutLengths(kinds.tokens),
+		Measure: map[string][2]float32{}, Heights: map[string][2]float32{}}
+	input.Drawn = specDrawnOf(kinds, nodes, boxes, &leaves)
 	for _, path := range leaves {
 		if height, ok := spaces[path]; ok {
-			measure[path] = [2]float32{0, height}
+			input.Measure[path] = [2]float32{0, height}
 			continue
 		}
 		w, h := boxes.elements[path].element.Measure(0)
-		measure[path] = [2]float32{w, h}
+		input.Measure[path] = [2]float32{w, h}
 	}
-	room := map[string]any{"w": seat.W, "h": seat.H}
 	if content {
-		room["h"] = nil
+		input.Seat.H = nil
 	}
-	input := map[string]any{"drawn": drawn, "seat": room, "lengths": lengths, "measure": measure}
 	answer, err := engine.Solve(context.Background(), input)
-	if err != nil {
-		return 0, err
+	for err == nil && answer.Error == "" && len(answer.Ask) > 0 {
+		for path, width := range answer.Ask {
+			_, h := boxes.elements[path].element.Measure(width)
+			input.Heights[path] = [2]float32{width, h}
+		}
+		answer, err = engine.Solve(context.Background(), input)
 	}
+	if err != nil {
+		answer.Error = err.Error()
+	}
+	placement := s.spec.placements[id]
+	placement.input, placement.answer = input, answer
 	if answer.Error != "" {
 		return 0, fmt.Errorf("%s", answer.Error)
 	}
-	// A leaf whose height follows its width takes the height of its box at the width of its rect.
-	again := false
-	for _, path := range leaves {
-		if _, ok := spaces[path]; ok {
-			continue
-		}
-		if rect, ok := answer.Rects[path]; ok && rect.W < measure[path][0] {
-			_, h := boxes.elements[path].element.Measure(rect.W)
-			if h != measure[path][1] {
-				measure[path] = [2]float32{measure[path][0], h}
-				again = true
-			}
-		}
-	}
-	if again {
-		if answer, err = engine.Solve(context.Background(), input); err != nil {
-			return 0, err
-		}
-		if answer.Error != "" {
-			return 0, fmt.Errorf("%s", answer.Error)
-		}
-	}
 	s.specPlaceAt(nodes, boxes, answer.Rects, answer.Rects[""])
-	s.spec.placed = answer.Rects
+	specPlaceContent(boxes, answer.Rects)
 	var height float32
 	for _, node := range nodes {
 		rect := answer.Rects[node.Path]
 		height = max(height, rect.Y+rect.H)
 	}
 	return height, nil
+}
+
+// specPlaceContent gives the space of the content of each box that scrolls the content height of the engine. The scroll places its boxes
+// by their rects, so its padding gives no room: the content height holds it.
+func specPlaceContent(boxes *specBoxes, rects map[string]LayoutEngineRect) {
+	for path, box := range boxes.elements {
+		if box.kind != specContentKind {
+			continue
+		}
+		scroll := strings.TrimSuffix(path, specContentPath(""))
+		if rect := rects[scroll]; rect.Content > 0 {
+			boxes.elements[scroll].element.Padding(0, 0, 0, 0)
+			box.element.Height(rect.Content - rect.Inset[1])
+		}
+	}
+}
+
+// specDrawnBoxes is the box of the last frame of each placed path of boxes relative to the seat, at no scroll: the space of the content of
+// a scroll stands at the top of its content, so it tells how far the scroll is.
+func specDrawnBoxes(boxes *specBoxes, seat ui.Rect, rects map[string]LayoutEngineRect) map[string]specDrawnBox {
+	drawn := map[string]specDrawnBox{}
+	for path, box := range boxes.elements {
+		if box.kind == specContentKind {
+			continue
+		}
+		b := box.element.LayoutBounds()
+		drawn[path] = specDrawnBox{kind: box.kind, rect: ui.Rect{X: b.X - seat.X, Y: b.Y - seat.Y, W: b.W, H: b.H}}
+	}
+	for path, box := range boxes.elements {
+		if box.kind != specContentKind {
+			continue
+		}
+		scroll := strings.TrimSuffix(path, specContentPath(""))
+		if rects[scroll].Content == 0 {
+			// The box scrolls in another state alone, so its padding still stands before the space.
+			continue
+		}
+		offset := box.element.LayoutBounds().Y - boxes.elements[scroll].element.LayoutBounds().Y - rects[scroll].Inset[1]
+		if offset == 0 {
+			continue
+		}
+		// The scroll of a windowed list at <list>/scroll holds the list itself and its other parts.
+		list, windowed := strings.CutSuffix(scroll, "/scroll")
+		for inner, each := range drawn {
+			if inner != scroll && (windowed && inner == list || strings.HasPrefix(inner, scroll+"/") || windowed && strings.HasPrefix(inner, list+"/")) {
+				each.rect.Y -= offset
+				drawn[inner] = each
+			}
+		}
+	}
+	return drawn
+}
+
+// specLayoutState is the value of core.ui.layout: the last placement of each drawn spec surface, ordered by surface
+// (docs/spec/spec-layout.md#the-recorded-placement).
+func (s *Shell) specLayoutState() any {
+	surfaces := []map[string]any{}
+	if s.spec != nil {
+		for _, id := range slices.Sorted(maps.Keys(s.spec.placements)) {
+			placement := s.spec.placements[id]
+			if placement.input.Drawn == nil {
+				continue
+			}
+			answer := map[string]any{"error": placement.answer.Error}
+			if placement.answer.Error == "" {
+				answer = map[string]any{"rects": placement.answer.Rects}
+			}
+			drawn := map[string][4]float32{}
+			for path, box := range placement.drawn {
+				drawn[path] = [4]float32{box.rect.X, box.rect.Y, box.rect.W, box.rect.H}
+			}
+			surfaces = append(surfaces, map[string]any{"surface": id, "input": placement.input, "answer": answer, "drawn": drawn})
+		}
+	}
+	return map[string]any{"surfaces": surfaces}
 }
 
 // specPlaceRoot gives the root of a region the height of its content.

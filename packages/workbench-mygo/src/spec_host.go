@@ -66,10 +66,8 @@ type specHost struct {
 	boxes          map[string]*specBoxes
 	spaceHeights   map[string]float32
 	layoutReported map[string]bool
-	// placed is the rects of the engine of the last placement, by path, and lastBoxes the boxes of the last draw of each surface, which a
-	// check compares.
-	placed    map[string]LayoutEngineRect
-	lastDrawn map[string]map[string]specDrawnBox
+	// placements is the last placement of each surface: the input and the answer of the engine, and the boxes of the last frame.
+	placements map[string]*specPlacement
 }
 
 // specListKept is the scroll of a drawn list, which its scroll container keeps, and the geometry of its last frame: its drawn rows, its
@@ -149,7 +147,7 @@ func (s *Shell) specs() *specHost {
 				}
 			}}}
 		s.spec.dispatcher = NewSpecDispatcher("mygo", s.options.Report, generatedSpecKinds())
-		s.spec.boxes, s.spec.lastDrawn, s.spec.spaceHeights, s.spec.layoutReported = map[string]*specBoxes{}, map[string]map[string]specDrawnBox{}, map[string]float32{}, map[string]bool{}
+		s.spec.boxes, s.spec.placements, s.spec.spaceHeights, s.spec.layoutReported = map[string]*specBoxes{}, map[string]*specPlacement{}, map[string]float32{}, map[string]bool{}
 		s.spec.layout, s.spec.layoutKinds = s.newSpecLayout()
 	}
 	return s.spec
@@ -245,6 +243,7 @@ func (s *Shell) unmountSpec(id string) {
 	}
 	delete(s.spec.surfaces, id)
 	delete(s.spec.names, id)
+	delete(s.spec.placements, id)
 	delete(s.spec.drawn, id)
 	s.spec.elements.Unregister(id)
 	if s.spec.subscribed[surface.plugin] {
@@ -416,19 +415,21 @@ func (s *Shell) drawSpecTree(c *ui.Context, id string, surface *SpecSurface, con
 	root := c.Last()
 	delete(s.spec.boxes, id)
 	seat := root.LayoutBounds()
-	// The boxes of the last frame of each placed path, where the layout placed them, relative to the seat, which a check compares with
-	// the rects of the engine; an element is of this pass only, so the check reads these numbers.
-	drawnAt := map[string]specDrawnBox{}
-	for path, box := range boxes.elements {
-		b := box.element.LayoutBounds()
-		drawnAt[path] = specDrawnBox{kind: box.kind, rect: ui.Rect{X: b.X - seat.X, Y: b.Y - seat.Y, W: b.W, H: b.H}}
+	placement := s.spec.placements[id]
+	if placement == nil {
+		placement = &specPlacement{}
+		s.spec.placements[id] = placement
 	}
-	s.spec.lastDrawn[id] = drawnAt
-	if s.spec.layout == nil || seat.W == 0 && seat.H == 0 {
-		// The first frame has no seat yet: the next frame places the tree.
-		if s.options.Invalidate != nil {
+	// The boxes of the last frame, whose rects the placement of that frame gave; an element is of this pass only, so the status reads
+	// these numbers.
+	placement.drawn = specDrawnBoxes(boxes, seat, placement.answer.Rects)
+	// The layout of this frame gives the seat that the root has: a seat of another size places the tree again at the next frame.
+	root.AfterLayout(func(now ui.Rect) {
+		if (now.W != seat.W || now.H != seat.H) && s.options.Invalidate != nil {
 			s.options.Invalidate()
 		}
+	})
+	if s.spec.layout == nil || seat.W == 0 && seat.H == 0 {
 		return
 	}
 	spaces := map[string]float32{}
@@ -437,7 +438,7 @@ func (s *Shell) drawSpecTree(c *ui.Context, id string, surface *SpecSurface, con
 			spaces[path] = s.spec.spaceHeights[id+"\x00"+path]
 		}
 	}
-	height, err := s.specPlace(s.spec.layout, s.spec.layoutKinds, tree, boxes, seat, spaces, content)
+	height, err := s.specPlace(id, s.spec.layout, s.spec.layoutKinds, tree, boxes, seat, spaces, content)
 	if err != nil {
 		s.reportSpecLayout(id, err)
 		return
@@ -908,6 +909,8 @@ func (s *Shell) registerSpecCommands() {
 		process := func(surface *SpecSurface) string { return s.serviceID(surface.plugin) }
 		return map[string]any{"plugins": SpecLoadOf(surfaces, process, specMonotonic())}
 	})
+	// core.ui.layout is the last placement of each drawn spec surface by the layout engine (docs/spec/spec-layout.md#the-recorded-placement).
+	s.registry.Status("core.ui.layout", s.specLayoutState)
 	s.registry.Command("core.ui.field.set", func(raw json.RawMessage) (any, error) {
 		var params struct {
 			Surface string `json:"surface"`
@@ -1000,6 +1003,7 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 		box(rows)
 		boxes.record(n.Path, n.Kind, c.Last())
 		space(n.Path+"/after", kept.after)
+		s.specContent(c, boxes, n.Path+"/scroll")
 	}, &kept.scroll)
 	boxes.record(n.Path+"/scroll", "genericListScroll", c.Last())
 	// The view of the last frame, from the scroll that the container wrote and the heights that its rows measured; a list of no last
