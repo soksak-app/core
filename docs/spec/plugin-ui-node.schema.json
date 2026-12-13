@@ -61,7 +61,7 @@
         "command": { "type": "string", "minLength": 1 },
         "params": { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" } },
         "valueName": { "type": "string", "minLength": 1, "default": "value" },
-        "on": { "type": "array", "items": { "enum": ["enter", "blur"] }, "minItems": 1, "uniqueItems": true, "default": ["enter", "blur"] }
+        "on": { "type": "array", "items": { "enum": ["enter", "blur", "input"] }, "minItems": 1, "uniqueItems": true, "default": ["enter", "blur"] }
       }
     },
     "value": {

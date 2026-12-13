@@ -18929,6 +18929,30 @@ function specParts(components) {
   }));
 }
 
+/** The text prop that each generated field kind shows (docs/spec/spec-renderer.md#local-input). */
+function specFieldLines(components, language) {
+  const fields = components.filter((component) => component.parts.kind === "field")
+    .map((component) => [specKindName(component), specPropName(component, component.parts.value)]);
+  if (language === "mygo") return [
+    "// generatedSpecFields gives the text prop of each generated field kind, which a text widget of the host draws.",
+    "var generatedSpecFields = map[string]string{",
+    ...fields.map(([kind, prop]) => `\t${`${JSON.stringify(kind)}:`.padEnd(Math.max(...fields.map(([each]) => each.length)) + 4)}${JSON.stringify(prop)},`),
+    "}", "",
+  ];
+  if (language === "gpuikit") return [
+    "/// generated_spec_field gives the text prop of a generated field kind, which a text widget of the host draws; None for another kind.",
+    "pub fn generated_spec_field(kind: &str) -> Option<&'static str> {", "    match kind {",
+    ...fields.map(([kind, prop]) => `        ${JSON.stringify(kind)} => Some(${JSON.stringify(prop)}),`),
+    "        _ => None,", "    }", "}", "",
+  ];
+  return [
+    "/** The text prop of each generated field kind, which a text widget of the host draws. */",
+    "export const generatedSpecFields = Object.freeze({",
+    ...fields.map(([kind, prop]) => `  ${JSON.stringify(kind)}: ${JSON.stringify(prop)},`),
+    "});", "",
+  ];
+}
+
 /** The part element suffixes that a spec node of each generated kind draws. */
 function specPartsLines(components, language) {
   const parts = specParts(components);
@@ -18996,7 +19020,7 @@ function pageSpecKinds(components) {
     " */",
     "export const generatedSpecKinds = () => ({");
   for (const [component, call] of calls) lines.push(`  ${JSON.stringify(specKindName(component))}: (doc, n, children, ctx) => ${call},`);
-  lines.push("});", ...provideLines, "", ...specPartsLines(components, "page"));
+  lines.push("});", ...provideLines, "", ...specFieldLines(components, "page"), ...specPartsLines(components, "page"));
   return lines.join("\n");
 }
 
@@ -19069,7 +19093,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
   for (const component of drawn) {
     goLines.push(`\tkinds[${JSON.stringify(specKindName(component))}] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {`, `\t\t${goSpecCall(component)}`, "\t}");
   }
-  goLines.push("\treturn kinds", "}", "", ...specPartsLines(drawn, "mygo"),
+  goLines.push("\treturn kinds", "}", "", ...specFieldLines(drawn, "mygo"), ...specPartsLines(drawn, "mygo"),
     "// generatedSpecProps is the props of each generated component by the surface spec.",
     "// param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
     "func generatedSpecProps() map[string][]SpecProp {", "\tprops := map[string][]SpecProp{}");
@@ -19129,7 +19153,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     if (optionalOwn) rustLines.push(`    // default: a component with no optional element name is constructed with an empty name.`);
     rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}SpecDrawer::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) });`);
   }
-  rustLines.push("    kinds", "}", "", ...specPartsLines(drawn, "gpuikit"),
+  rustLines.push("    kinds", "}", "", ...specFieldLines(drawn, "gpuikit"), ...specPartsLines(drawn, "gpuikit"),
     "/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:",
     "/// a param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
     "#[rustfmt::skip]",

@@ -404,6 +404,16 @@ export function provideSpecContexts(tree, held = []) {
   }
 }
 
+/** The text prop of each generated field kind, which a text widget of the host draws. */
+export const generatedSpecFields = Object.freeze({
+  "controlsTextInput": "now",
+  "controlsStepValue": "value",
+  "controlsSliderValue": "value",
+  "controlsSearchField": "now",
+  "TextArea": "draft",
+  "homeSearchField": "now",
+});
+
 /** The element suffixes that the generated drawer of each kind draws. */
 export const generatedSpecParts = Object.freeze({
   "controlsSegmented": ["choice"],

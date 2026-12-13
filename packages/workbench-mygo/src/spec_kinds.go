@@ -1119,6 +1119,16 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	return kinds
 }
 
+// generatedSpecFields gives the text prop of each generated field kind, which a text widget of the host draws.
+var generatedSpecFields = map[string]string{
+	"controlsTextInput":   "now",
+	"controlsStepValue":   "value",
+	"controlsSliderValue": "value",
+	"controlsSearchField": "now",
+	"TextArea":            "draft",
+	"homeSearchField":     "now",
+}
+
 // generatedSpecParts gives the element suffixes that the generated drawer of each kind draws.
 var generatedSpecParts = map[string][]string{
 	"controlsSegmented":      {"choice"},

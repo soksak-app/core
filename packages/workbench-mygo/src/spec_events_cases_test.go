@@ -34,6 +34,17 @@ type specEventCases struct {
 		Spec  json.RawMessage `json:"spec"`
 		Error string          `json:"error"`
 	} `json:"refusals"`
+	Fields []struct {
+		Name  string          `json:"name"`
+		Spec  json.RawMessage `json:"spec"`
+		Steps []struct {
+			State  json.RawMessage `json:"state"`
+			Type   *string         `json:"type"`
+			Commit string          `json:"commit"`
+			Call   map[string]any  `json:"call"`
+			Text   string          `json:"text"`
+		} `json:"steps"`
+	} `json:"fields"`
 }
 
 func specEventsOf(nodes []SpecDrawn) []map[string]SpecCall {
@@ -100,6 +111,46 @@ func TestSpecEventsCases(t *testing.T) {
 		t.Run(each.Name, func(t *testing.T) {
 			if _, err := NewSpecSurface("probe", "tab-1", each.Spec, sok.DefaultUICaps); err == nil || err.Error() != each.Error {
 				t.Errorf("the spec is refused with %v, want %s", err, each.Error)
+			}
+		})
+	}
+	for _, each := range file.Fields {
+		t.Run(each.Name, func(t *testing.T) {
+			surface, err := NewSpecSurface("probe", "tab-1", each.Spec, sok.DefaultUICaps)
+			if err != nil {
+				t.Fatal(err)
+			}
+			expose := surface.spec.Expose
+			revision := 0
+			for i, step := range each.Steps {
+				if step.State != nil {
+					revision++
+					state, err := json.Marshal(map[string]any{"surface": "tab-1", "revision": revision, "state": step.State, "lists": map[string]any{}})
+					if err != nil {
+						t.Fatal(err)
+					}
+					surface.Offer("ui.state", state, func(_ SpecReply, err error) {
+						if err != nil {
+							t.Errorf("step %d: %v", i, err)
+						}
+					})
+					surface.Frame()
+				}
+				if step.Type != nil {
+					surface.SetDraft(expose, "", *step.Type)
+				}
+				if step.Commit != "" {
+					call, ok := surface.Commit(expose, "", step.Commit, false)
+					if ok != (step.Call != nil) || ok && !reflect.DeepEqual(call.Params, step.Call) {
+						t.Errorf("step %d commits %v (%v), want %v", i, call.Params, ok, step.Call)
+					}
+					if ok && step.Commit == "enter" {
+						surface.Committed(expose, "")
+					}
+				}
+				if got := surface.Tree()[0].Draft; got != step.Text {
+					t.Errorf("step %d shows %q, want %q", i, got, step.Text)
+				}
 			}
 		})
 	}

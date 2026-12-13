@@ -73,3 +73,43 @@ fn each_spec_event_refusal_gives_its_error() {
         );
     }
 }
+
+#[test]
+fn each_spec_field_case_shows_its_text() {
+    for each in cases()["fields"].as_array().unwrap() {
+        let name = &each["name"];
+        let mut surface =
+            SpecSurface::new("probe", "tab-1", &each["spec"].to_string(), DEFAULT_UI_CAPS).unwrap();
+        let expose = each["spec"]["expose"].as_str().unwrap();
+        let mut revision = 0;
+        for (i, step) in each["steps"].as_array().unwrap().iter().enumerate() {
+            if step["state"].is_object() {
+                revision += 1;
+                surface.offer(
+                    "ui.state",
+                    json!({"surface": "tab-1", "revision": revision, "state": step["state"], "lists": {}}),
+                    Box::new(|reply| {
+                        reply.unwrap();
+                    }),
+                );
+                surface.frame();
+            }
+            if let Some(text) = step["type"].as_str() {
+                surface.set_draft(expose, "", text);
+            }
+            if let Some(trigger) = step["commit"].as_str() {
+                let call = surface.commit(expose, "", trigger, false);
+                let params = call.map_or(Value::Null, |call| Value::Object(call.params));
+                assert_eq!(params, step["call"], "{name}: step {i}");
+                if params.is_object() && trigger == "enter" {
+                    surface.committed(expose, "");
+                }
+            }
+            assert_eq!(
+                surface.tree()[0].draft.as_str(),
+                step["text"].as_str().unwrap(),
+                "{name}: step {i}"
+            );
+        }
+    }
+}

@@ -439,7 +439,7 @@ impl SpecHost {
     }
 
     /// input takes the report of the text widget expose in the row item of the mounted surface id: "draft" with its text sets
-    /// the draft, "caret" with its caret in code points places the suggestion list, "Enter", "Shift+Enter" and "Mod+Enter" commit by
+    /// the draft and commits on input, "caret" with its caret in code points places the suggestion list, "Enter", "Shift+Enter" and "Mod+Enter" commit by
     /// the key, and "blur" hides the list and commits on blur. While the suggestion list is open, "ArrowDown", "ArrowUp", "Escape",
     /// "Enter" and "Tab" are its keys (suggest_key), "pick" with the key of a row runs it (suggest_pick) and "mark" marks it
     /// (suggest_mark). It returns None for another report or a surface that is not mounted. The widget reports no key during a
@@ -463,7 +463,11 @@ impl SpecHost {
             "draft" => {
                 // default: a draft report without a text empties the draft.
                 surface.set_draft(expose, item, text.unwrap_or_default());
-                return Some(SpecInput::Drafted);
+                return Some(
+                    surface
+                        .commit(expose, item, "input", false)
+                        .map_or(SpecInput::Drafted, |call| SpecInput::Commit(call, false)),
+                );
             }
             "caret" => {
                 // default: a caret that is no count places no list.
