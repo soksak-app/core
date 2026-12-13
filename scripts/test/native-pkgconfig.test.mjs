@@ -137,7 +137,7 @@ test("per-host checks build only the selected host and core frontend", { timeout
     const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", target], {
       cwd: workspace, encoding: "utf8",
     });
-    assert.match(output, new RegExp(`sok-copy-frontend src/frontend --layout \\S*/build/layout/soksak_layout\\.wasm --diagnostics`), output);
+    assert.match(output, new RegExp(`sok-copy-frontend src/frontend --layout \\S*/build/layout/soksak_engine\\.wasm --diagnostics`), output);
     assert.match(output, new RegExp(`test-hosts\\.mjs --host ${host}`), output);
     assert.doesNotMatch(output, NO_PLUGIN_REPOSITORY, output);
     assert.doesNotMatch(output, new RegExp(`--host ${host === "wailsv3" ? "tauriv2" : "wailsv3"}`), output);
@@ -145,7 +145,7 @@ test("per-host checks build only the selected host and core frontend", { timeout
 });
 
 test("the mygo application stages its view root, not a main page", { timeout: 10000 }, () => {
-  for (const [target, flags] of [["copy-frontend-mygo", /sok-copy-frontend src\/frontend --no-main-page --layout \S*\/build\/layout\/soksak_layout\.wasm --diagnostics$/m], ["build-mygo", /sok-copy-frontend src\/frontend --no-main-page --layout \S*\/build\/layout\/soksak_layout\.wasm --diagnostics$/m], ["build-mygo-release", /sok-copy-frontend src\/frontend --no-main-page --layout \S*\/build\/layout\/soksak_layout\.wasm/]]) {
+  for (const [target, flags] of [["copy-frontend-mygo", /sok-copy-frontend src\/frontend --no-main-page --layout \S*\/build\/layout\/soksak_engine\.wasm --diagnostics$/m], ["build-mygo", /sok-copy-frontend src\/frontend --no-main-page --layout \S*\/build\/layout\/soksak_engine\.wasm --diagnostics$/m], ["build-mygo-release", /sok-copy-frontend src\/frontend --no-main-page --layout \S*\/build\/layout\/soksak_engine\.wasm/]]) {
     const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", target], { cwd: workspace, encoding: "utf8" });
     assert.match(output, flags, output);
   }
@@ -185,7 +185,7 @@ test("Rust clippy stages only the core frontend and builds no plugin repository"
   const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "check-rust-clippy"], {
     cwd: workspace, encoding: "utf8",
   });
-  assert.match(output, /sok-copy-frontend src\/frontend --layout \S*\/build\/layout\/soksak_layout\.wasm --diagnostics/, output);
+  assert.match(output, /sok-copy-frontend src\/frontend --layout \S*\/build\/layout\/soksak_engine\.wasm --diagnostics/, output);
   assert.match(output, /cargo clippy --locked/, output);
   assert.doesNotMatch(output, NO_PLUGIN_REPOSITORY, output);
 });
@@ -195,7 +195,7 @@ test("native and paired host contract checks use core-only frontend stages", { t
     const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", target], {
       cwd: workspace, encoding: "utf8",
     });
-    assert.match(output, /sok-copy-frontend src\/frontend --layout \S*\/build\/layout\/soksak_layout\.wasm --diagnostics/, output);
+    assert.match(output, /sok-copy-frontend src\/frontend --layout \S*\/build\/layout\/soksak_engine\.wasm --diagnostics/, output);
     assert.match(output, /test-hosts\.mjs/, output);
     assert.doesNotMatch(output, NO_PLUGIN_REPOSITORY, output);
   }

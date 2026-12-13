@@ -8399,6 +8399,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "soksak-engine-wasm"
+version = "0.0.77"
+dependencies = [
+ "soksak-layout",
+ "soksak-placement",
+]
+
+[[package]]
 name = "soksak-host"
 version = "0.0.77"
 dependencies = [

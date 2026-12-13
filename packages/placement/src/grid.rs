@@ -104,7 +104,7 @@ pub struct Plan {
 }
 
 /// Rule is a drawn line: a virtual one across the plane, or a stretch at which cards meet.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 pub struct Rule {
     pub key: String,
     pub axis: Axis,
@@ -116,7 +116,7 @@ pub struct Rule {
 }
 
 /// Divider is the grab area of a stretch at which cards meet.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 pub struct Divider {
     pub key: String,
     pub axis: Axis,
@@ -126,7 +126,7 @@ pub struct Divider {
 }
 
 /// Lines is the answer of lines.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 pub struct Lines {
     pub rules: Vec<Rule>,
     pub dividers: Vec<Divider>,
@@ -648,4 +648,71 @@ fn meetings(cards: &[Placed], axis: Axis, line: usize) -> Vec<(usize, usize)> {
         .flat_map(|a| after.iter().map(|b| (a.0.max(b.0), a.1.min(b.1))))
         .filter(|(from, to)| from < to)
         .collect()
+}
+
+/// Pixels is the device pixel grid of the window: the place of the plane in the window, the size of the plane and the device pixels of a
+/// point.
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct Pixels {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    pub scale: f64,
+}
+
+impl Pixels {
+    /// An edge of the plane at the nearest device pixel of the window that the plane holds; halfway takes the larger.
+    fn edge(&self, at: f64, axis: Axis) -> f64 {
+        let (origin, extent) = (axis.of(self.x, self.y), axis.of(self.width, self.height));
+        let low = (origin * self.scale - NEAR).ceil();
+        let high = ((origin + extent) * self.scale + NEAR).floor().max(low);
+        let pixel = ((origin + at) * self.scale + 0.5 + NEAR).floor();
+        pixel.clamp(low, high) / self.scale - origin
+    }
+
+    fn rect(&self, rect: &mut Rect) {
+        let (x, y) = (self.edge(rect.x, Axis::X), self.edge(rect.y, Axis::Y));
+        rect.w = self.edge(rect.x + rect.w, Axis::X) - x;
+        rect.h = self.edge(rect.y + rect.h, Axis::Y) - y;
+        (rect.x, rect.y) = (x, y);
+    }
+
+    fn check(&self) -> Result<(), String> {
+        for (name, value) in [("plane width", self.width), ("plane height", self.height)] {
+            measure(name, value)?;
+        }
+        if self.x.is_finite() && self.y.is_finite() && self.scale.is_finite() && self.scale > 0.0 {
+            return Ok(());
+        }
+        Err(format!(
+            "placement: the plane stands at {}, {} on {} device pixels per point",
+            self.x, self.y, self.scale
+        ))
+    }
+}
+
+/// plan_on_pixels puts the cards and the boxes of a plan on the device pixels. It is the last step of drawing: the lines are computed from the
+/// plan before it, and no size is computed from its answer.
+pub fn plan_on_pixels(mut plan: Plan, pixels: &Pixels) -> Result<Plan, String> {
+    pixels.check()?;
+    for card in &mut plan.cards {
+        pixels.rect(&mut card.rect);
+    }
+    for rect in plan.boxes.values_mut() {
+        pixels.rect(rect);
+    }
+    Ok(plan)
+}
+
+/// lines_on_pixels puts the rules and the dividers on the device pixels, as plan_on_pixels puts the cards.
+pub fn lines_on_pixels(mut lines: Lines, pixels: &Pixels) -> Result<Lines, String> {
+    pixels.check()?;
+    for rule in &mut lines.rules {
+        pixels.rect(&mut rule.rect);
+    }
+    for divider in &mut lines.dividers {
+        pixels.rect(&mut divider.rect);
+    }
+    Ok(lines)
 }

@@ -1,0 +1,18 @@
+[package]
+name = "soksak-engine-wasm"
+version = "0.0.77"
+edition = "2024"
+license = "MIT"
+description = "The one wasm32 module of the pure engines: the layout engine and the placement rules, with a versioned ABI and no rule of its own"
+publish = false
+
+# rlib lets a test of the workspace name the crate; the module is the cdylib.
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+soksak-layout = { path = "../layout" }
+soksak-placement = { path = "../placement" }
+
+[lints]
+workspace = true

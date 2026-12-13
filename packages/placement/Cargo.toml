@@ -3,11 +3,8 @@ name = "soksak-placement"
 version = "0.0.77"
 edition = "2024"
 license = "MIT"
-description = "The placement rules that no CSS style states: the card grid, native and as wasm32"
+description = "The placement rules that no CSS style states: the card grid"
 publish = false
-
-[lib]
-crate-type = ["rlib", "cdylib"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

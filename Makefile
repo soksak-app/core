@@ -266,7 +266,7 @@ copy-frontend-browser: check-cargo build-sok build-layout-wasm
 	@target=$(cargo-target) || exit 1; \
 	  ids=$$(node -e "const env = require('$(CURDIR)/apps/browser/environment.json'); fetch(env.registry).then((r) => { if (!r.ok) throw new Error(env.registry + ': ' + r.status); return r.json(); }).then((index) => { const pack = index.packs.find((p) => p.name === env.install); if (!pack) throw new Error(env.registry + ' lists no pack ' + env.install + ', which apps/browser/environment.json names in install'); console.log(pack.plugins.join(' ')); })") || exit 1; \
 	  for id in $$ids; do "$$target/debug/sok" plugin install $$id --config-dir $(BROWSER_CONFIG) || exit 1; done
-	@pnpm -F @soksak/browser exec sok-copy-frontend build --installed $(CURDIR)/$(BROWSER_CONFIG) --layout $(CURDIR)/build/layout/soksak_layout.wasm
+	@pnpm -F @soksak/browser exec sok-copy-frontend build --installed $(CURDIR)/$(BROWSER_CONFIG) --layout $(CURDIR)/build/layout/soksak_engine.wasm
 
 run-browser: copy-frontend-browser
 	@python3 -m http.server 8749 -d apps/browser/build
@@ -642,14 +642,14 @@ export PKG_CONFIG_PATH := $(CURDIR)/packages/native/build
 export MACOSX_DEPLOYMENT_TARGET = $(MACOS_MINIMUM)
 
 
-# Builds the one layout engine of spec surfaces (packages/layout, docs/spec/spec-layout.md) for wasm32 and stages it as
-# build/layout/soksak_layout.wasm, which the page serves and mygo runs with wazero; gpuikit links the crate natively. The module is built,
+# Builds the module of the pure engines (packages/engine-wasm: layout, docs/spec/spec-layout.md, and placement) for wasm32 and stages it as
+# build/layout/soksak_engine.wasm, which the page serves and mygo runs with wazero; gpuikit links the crate natively. The module is built,
 # never committed (F2183).
 .PHONY: build-layout-wasm
 build-layout-wasm: check-cargo
-	@$(CARGO) build --release --locked -p soksak-layout --lib --target wasm32-unknown-unknown
+	@$(CARGO) build --release --locked -p soksak-engine-wasm --lib --target wasm32-unknown-unknown
 	@mkdir -p build/layout
-	@target=$(cargo-target) && cp "$$target/wasm32-unknown-unknown/release/soksak_layout.wasm" build/layout/soksak_layout.wasm
+	@target=$(cargo-target) && cp "$$target/wasm32-unknown-unknown/release/soksak_engine_wasm.wasm" build/layout/soksak_engine.wasm
 
 build-native:
 	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)
@@ -696,12 +696,12 @@ build-fixture-registry-from-sok:
 # include it. Plugins and sidecars are not put in the bundle; they are installed into the configuration folder. The staged environment.json
 # keeps the registry that the application declares, in debug and release builds alike; a window check sets the fixture registry in each
 # configuration with `sok registry use` (scripts/test-app.mjs).
-copy-wailsv3 = pnpm -F @soksak/wailsv3 exec sok-copy-frontend src/frontend --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
-copy-tauriv2 = pnpm -F @soksak/tauriv2 exec sok-copy-frontend src/frontend --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
+copy-wailsv3 = pnpm -F @soksak/wailsv3 exec sok-copy-frontend src/frontend --layout $(CURDIR)/build/layout/soksak_engine.wasm $(1)
+copy-tauriv2 = pnpm -F @soksak/tauriv2 exec sok-copy-frontend src/frontend --layout $(CURDIR)/build/layout/soksak_engine.wasm $(1)
 # No page runs the workbench on the mygo host, so its staging is the view root.
-copy-mygo = pnpm -F @soksak/mygo exec sok-copy-frontend src/frontend --no-main-page --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
+copy-mygo = pnpm -F @soksak/mygo exec sok-copy-frontend src/frontend --no-main-page --layout $(CURDIR)/build/layout/soksak_engine.wasm $(1)
 # The gpuikit application reads the staged page files beside its executable, so its staging folder is the bundle folder.
-copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
+copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend --layout $(CURDIR)/build/layout/soksak_engine.wasm $(1)
 
 # Staging does not touch the bundle. The bundle is rebuilt only by the build targets. This keeps the executable of the debug app that checks use
 # from being removed by the staging of a check target such as test-native.

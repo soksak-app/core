@@ -1,5 +1,5 @@
-// Builds the one layout engine of spec surfaces (packages/layout, docs/spec/spec-layout.md, F2183) for wasm32 and returns the path of the
-// module, so a test of the page or of mygo runs on a clean checkout: cargo builds the module into its target folder, and builds nothing
+// Builds the module of the pure engines (packages/engine-wasm: the layout engine of docs/spec/spec-layout.md, F2183, and the placement
+// rules, F2190) for wasm32 and returns its path, so a test of the page or of mygo runs on a clean checkout: cargo builds the module into its target folder, and builds nothing
 // when it is current. make build-layout-wasm stages the same module for the apps.
 //
 //   node scripts/layout-wasm.mjs   prints the path of the module
@@ -20,8 +20,8 @@ function targetFolder(root) {
 
 /** Builds the module of the layout engine of the workspace at root and returns its path. */
 export function layoutWasm(root = ROOT) {
-  execFileSync(cargoCommand(), ["build", "--release", "--locked", "-q", "-p", "soksak-layout", "--lib", "--target", "wasm32-unknown-unknown"], { cwd: root, stdio: ["ignore", "ignore", "inherit"] });
-  return join(targetFolder(root), "wasm32-unknown-unknown", "release", "soksak_layout.wasm");
+  execFileSync(cargoCommand(), ["build", "--release", "--locked", "-q", "-p", "soksak-engine-wasm", "--lib", "--target", "wasm32-unknown-unknown"], { cwd: root, stdio: ["ignore", "ignore", "inherit"] });
+  return join(targetFolder(root), "wasm32-unknown-unknown", "release", "soksak_engine_wasm.wasm");
 }
 
 if (isProgram(import.meta.url)) console.log(layoutWasm());

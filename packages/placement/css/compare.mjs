@@ -3,13 +3,16 @@
 // A tree is named by the seed and its number, so a run gives the same trees again. --show prints the first trees that differ. Chrome
 // rounds each length to 1/64 of a point, so rects are equal within 0.25 points. --write records the trees with room and the rects of
 // Chrome as cases of packages/placement (docs/spec/cases/placement/card-grid-chrome.json), with the lines of the library.
+// --crate compares the library with the native crate instead of Chrome and counts the trees whose answer the crate changes.
+import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { cargoCommand } from "@soksak/window-check/cargo.mjs";
 import { Soksak } from "../../soksak/dist/index.js";
 import { measure } from "../../layout/css/chrome.mjs";
 import { gridStyles } from "./grid-css.mjs";
 
-const { values } = parseArgs({ options: { seed: { type: "string", default: "7" }, count: { type: "string", default: "300" }, show: { type: "string", default: "0" }, write: { type: "string" } } });
+const { values } = parseArgs({ options: { seed: { type: "string", default: "7" }, count: { type: "string", default: "300" }, show: { type: "string", default: "0" }, write: { type: "string" }, crate: { type: "boolean", default: false } } });
 const [seed, count, show] = [values.seed, values.count, values.show].map(Number);
 const LEAST = { width: 126, height: 96 };
 const HEAD = 28;
@@ -68,6 +71,27 @@ for (const gap of [1, 12]) for (const plane of [{ w: 1600, h: 1000 }, { w: 900, 
     const crowded = Object.values(grid.lay(unit, true)).includes(true);
     entries.push({ name: `${seed}/${number}`, kind, gap, plane, tree, want, crowded, whole: !crowded && unit.x === gap && unit.y === gap, heads, lines: { rules: grid.rules(), dividers: grid.dividers() }, styles: gridStyles(tree, { u: gap, heads, least: LEAST }) });
   }
+}
+if (values.crate) {
+  const requests = entries.map((entry) => JSON.stringify({ run: "sizes", tree: bare(entry.tree), width: entry.plane.w, height: entry.plane.h, gap: entry.gap, least: LEAST, heads: entry.heads, frames: "corridor" }));
+  const answers = execFileSync(cargoCommand(), ["run", "--release", "--locked", "-q", "-p", "soksak-placement", "--example", "placement_answer"], { input: `${requests.join("\n")}\n`, encoding: "utf8", maxBuffer: 1 << 28 }).trimEnd().split("\n").map((text) => JSON.parse(text));
+  const counts = new Map();
+  let printed = 0;
+  entries.forEach((entry, index) => {
+    const plan = answers[index];
+    if (plan.error !== undefined) throw new Error(`${entry.name}: ${plan.error}`);
+    const rects = { ...Object.fromEntries(plan.cards.map((card) => [card.id, card])), ...plan.boxes };
+    const off = Math.max(...Object.entries(entry.want).flatMap(([id, rect]) => ["x", "y", "w", "h"].map((side) => Math.abs(rect[side] - rects[id][side]))));
+    const key = `${entry.plane.w}x${entry.plane.h} gap ${entry.gap} ${entry.kind}`;
+    const count = counts.get(key) ?? counts.set(key, { trees: 0, changed: 0, whole: 0, worst: 0 }).get(key);
+    count.trees += 1;
+    count.worst = Math.max(count.worst, off);
+    if (off > 1e-6) { count.changed += 1; if (entry.whole) count.whole += 1; }
+    if (off > 1e-6 && printed < show) { printed += 1; console.log(`${key} tree ${entry.name}, corridor ${plan.corridor}: ${requests[index]}\n  library ${JSON.stringify(entry.want)}\n  crate ${JSON.stringify(rects)}`); }
+  });
+  console.log("trees | changed | changed with room for every cut | largest difference");
+  for (const [key, count] of counts) console.log(`${key}: ${count.trees} | ${count.changed} | ${count.whole} | ${count.worst.toFixed(2)}`);
+  process.exit(0);
 }
 const drawn = await measure(entries.map((entry, index) => ({ name: String(index), seat: entry.plane, tree: entry.styles })));
 const lines = new Map();
