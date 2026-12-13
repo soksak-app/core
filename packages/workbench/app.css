@@ -17,21 +17,18 @@
   --text-control:calc(var(--size) * var(--text-control-at-base) / var(--text-base));
   --text-small:calc(var(--size) * var(--text-small-at-base) / var(--text-base));
   --text-caption:calc(var(--size) * var(--text-caption-at-base) / var(--text-base));
-  --sidebar-head-font-size:calc(var(--size) * var(--sidebar-head-at-base) / var(--text-base));
   --bar-tab-font-size:calc(var(--size) * var(--bar-tab-at-base) / var(--text-base));
   --card-tab-font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
 
 
-  /* Radius scale. There are five rounded boxes and three values. The card is the base and the others derive
-     from it, so when a theme changes --r, all five move together.
+  /* Radius scale. The card is the base and the others derive from it, so when a theme changes --r, all
+     of them move together.
        --r       card, sidebar
-       --r-sm    modal, picker list
        --r-2     tab name, icon group, controls inside it: the radius step r-2 of the scale, --r less two units
        --r-rail  rail and plane that wrap the cards from outside the passage
 
-     Multiplying by the ratio produces fractions. With --r of 10px the result is 7.5px, which falls between
-     pixels at a scale of 1. The value is rounded to whole pixels. */
-  --r-sm:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));
+     A modal and the picker list take --r times r-sm-ratio in their own rules, rounded to whole pixels: with --r of 10px the product
+     is 7.5px, which falls between pixels at a scale of 1. */
   --r-rail:calc(var(--r) + var(--half-gap));
   /* The theme lengths of a look (F1987-61.04): the gutter, the whole gap between two cards, and the border width back, the margin by
      which a card stands over the line of the card before it at the seam. */

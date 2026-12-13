@@ -112,8 +112,6 @@ test("the head name and layout word draw the design text sizes, weight and color
   assert.match(word, /font-size:var\(--size-control\)/, "the layout word is the control step of the scale");
   assert.match(word, /font-weight:var\(--weight-strong\)/, "the layout word is the strong weight of the scale");
   assert.match(word, /color:var\(--fg3\)/, "the layout word is fg3");
-  assert.match(css, /--sidebar-head-font-size:calc\(var\(--size\) \* var\(--sidebar-head-at-base\) \/ var\(--text-base\)\)/);
-  assert.equal(declared.chrome["sidebar-head-at-base"], "11");
   assert.equal(declared.chrome["sidebar-head-font"], "mono-system");
 });
 

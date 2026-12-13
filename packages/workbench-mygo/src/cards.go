@@ -534,7 +534,7 @@ func (s *Shell) tabText() (float32, string) {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.cardTabAtBase / s.metrics.textBase, s.metrics.cardTabFont
 }
 
-// radiusMiddle is --r-sm of packages/workbench/app.css, the radius of a card of a dialog.
+// radiusMiddle is the theme radius times r-sm-ratio, the radius of a card of a dialog.
 func (s *Shell) radiusMiddle() float32 {
 	return float32(math.Round(float64(s.palette.Radius * s.metrics.radiusMiddleRatio)))
 }

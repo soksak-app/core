@@ -110,7 +110,7 @@ where the table says nothing else.
 | `barTabs`, new | `flex: 0 1 auto; min-width: 0; align-self: stretch; align-items: center; gap: 4; overflow-x: scroll` | the part that scrolls |
 | `barTabs`, `place: column` | `flex: 0 1 auto; min-height: 0; flex-direction: column; gap: 4; overflow-y: scroll` | |
 | `spaceTab`, `projectTab` | `align-items: center; gap: 6; height: 22` (`projectTab` 24)`; padding: 0 10; max-width: 220; flex-shrink: 1` | the least width is that of its content: 59 with the close button |
-| `barTabName`, new | `flex-shrink: 1; min-width: 24` and an ellipsis; `min-width: 0` in the column | the new token `bar-tab-name-min-w`; a text that is cut has the least content width 0, every other text its own width |
+| `barTabName`, new | `flex-shrink: 1; min-width: 24` and an ellipsis; `min-width: 0` in the column | the new token `bar-tab-name-min-w`, declared when the component specs read it; a text that is cut has the least content width 0, every other text its own width |
 | `spaceTabClose`, `projectTabClose` | `flex-shrink: 0` | |
 | `tabRenameField` | `height: 26; width: 180; flex-shrink: 0`; `width: 100%` with `fill` | |
 | `chromeBarAdd` | `height: 22` at `space`, else 24; `flex-shrink: 0` | |
@@ -188,11 +188,13 @@ with the specs. What a person wrote for them is the set of variables in `:root` 
 | --- | --- |
 | sidebar | `--section-height` (`sidebar-sections.js:184`) with `section-heights.js`; `flex` gives the heights |
 | status-bar | nothing |
-| space-row, project-column, title-bar | `--bar-tab-font-size` (`app.css:21`) and `--chip-hover` (`app.css:43`), with the last of the three |
-| title-bar | `--controls-w` (`app.css:81`, `index.html:518`); `--chrome-row` (`app.css:89`) too, once `dialogSeat` and `notice-view.js:258` do not read it |
+| space-row, project-column, title-bar | `--bar-tab-font-size` (`app.css:20`) and `--chip-hover` (`app.css:40`), with the last of the three |
+| title-bar | `--controls-w` (`app.css:78`, `index.html:518`); `--chrome-row` (`app.css:86`) too, once `dialogSeat` and `notice-view.js:258` do not read it |
 
-`--inset` (`sidebarFold`) and `--text-caption` serve other regions too and go away with the last reader. No rule reads `--chip`, `--chip-on`,
-`--chip-sel`, `--r-sm` and `--sidebar-head-font-size` (`app.css:20,34,42,44,45`) now, so they wait for no region.
+`--inset` (`sidebarFold`) and `--text-caption` serve other regions too and go away with the last reader. No rule of the core
+reads `--chip`, `--chip-on` and `--chip-sel` (`app.css:39,41,42`), but plugins name them: `--chip` in jipil (`ui/jipil.css:30`), `--chip-on` in
+editor (`ui/editor.js:33`), `--chip-sel` in agents (`ui/tree-view.js:59`) and files (`ui/tree.js:81`). A surface module draws in a shadow root of
+the page (`surface-modules.js:1175`) and inherits them. The document of a view gets only `themeTokens`, which holds none of the three.
 
 ## Rects in Chrome
 

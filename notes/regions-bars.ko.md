@@ -108,7 +108,7 @@ CSS 밖에서 필요한 것:
 | `barTabs`, 새 부품 | `flex: 0 1 auto; min-width: 0; align-self: stretch; align-items: center; gap: 4; overflow-x: scroll` | 스크롤하는 부분 |
 | `barTabs`, `place: column` | `flex: 0 1 auto; min-height: 0; flex-direction: column; gap: 4; overflow-y: scroll` | |
 | `spaceTab`, `projectTab` | `align-items: center; gap: 6; height: 22` (`projectTab` 24)`; padding: 0 10; max-width: 220; flex-shrink: 1` | 최소 너비는 내용의 너비다. 닫기 버튼이 있으면 59 |
-| `barTabName`, 새 부품 | `flex-shrink: 1; min-width: 24`와 말줄임표. 열에서는 `min-width: 0` | 새 토큰 `bar-tab-name-min-w`. 잘리는 글의 최소 내용 너비는 0이고, 다른 글은 자기 너비다 |
+| `barTabName`, 새 부품 | `flex-shrink: 1; min-width: 24`와 말줄임표. 열에서는 `min-width: 0` | 새 토큰 `bar-tab-name-min-w`는 컴포넌트 spec이 읽을 때 선언한다. 잘리는 글의 최소 내용 너비는 0이고, 다른 글은 자기 너비다 |
 | `spaceTabClose`, `projectTabClose` | `flex-shrink: 0` | |
 | `tabRenameField` | `height: 26; width: 180; flex-shrink: 0`; `width: 100%` (`fill`) | |
 | `chromeBarAdd` | `height: 22` (`space`), 그 밖에는 24; `flex-shrink: 0` | |
@@ -185,11 +185,13 @@ point가 필요하다. 시작 여백 12, 창 버튼 69, 이름이 있는 마크 
 | --- | --- |
 | sidebar | `--section-height`(`sidebar-sections.js:184`)와 `section-heights.js`. 높이는 `flex`가 준다 |
 | status-bar | 없음 |
-| space-row, project-column, title-bar | `--bar-tab-font-size`(`app.css:21`)와 `--chip-hover`(`app.css:43`). 셋 가운데 마지막 region과 함께 |
-| title-bar | `--controls-w`(`app.css:81`, `index.html:518`). `--chrome-row`(`app.css:89`)는 `dialogSeat`와 `notice-view.js:258`이 읽지 않게 된 뒤 |
+| space-row, project-column, title-bar | `--bar-tab-font-size`(`app.css:20`)와 `--chip-hover`(`app.css:40`). 셋 가운데 마지막 region과 함께 |
+| title-bar | `--controls-w`(`app.css:78`, `index.html:518`). `--chrome-row`(`app.css:86`)는 `dialogSeat`와 `notice-view.js:258`이 읽지 않게 된 뒤 |
 
-`--inset`(`sidebarFold`)과 `--text-caption`은 다른 region도 써서 마지막으로 읽는 곳과 함께 없어진다. `--chip`, `--chip-on`, `--chip-sel`,
-`--r-sm`, `--sidebar-head-font-size`(`app.css:20,34,42,44,45`)는 지금 읽는 규칙이 없어서 region을 기다리지 않는다.
+`--inset`(`sidebarFold`)과 `--text-caption`은 다른 region도 써서 마지막으로 읽는 곳과 함께 없어진다. core에는 `--chip`, `--chip-on`,
+`--chip-sel`(`app.css:39,41,42`)을 읽는 규칙이 없지만 플러그인이 이 이름을 쓴다. `--chip`은 jipil(`ui/jipil.css:30`), `--chip-on`은
+editor(`ui/editor.js:33`), `--chip-sel`은 agents(`ui/tree-view.js:59`)와 files(`ui/tree.js:81`)다. surface module은 page의 shadow root에
+그려서(`surface-modules.js:1175`) 이 변수를 물려받는다. view의 문서는 `themeTokens`만 받고, 거기에는 셋 다 없다.
 
 ## Rects in Chrome
 
