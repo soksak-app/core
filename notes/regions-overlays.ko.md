@@ -110,8 +110,10 @@ Seat는 창 전체다. 기본 theme의 수: 폭 1280인 창의 종은 1248, 7.5�
 | `noticePanel`, `drawer` | `position: absolute; inset: 38 0 0 auto; width: 380; max-width: 100%` | 제목줄 row 아래의 창 높이 |
 | `noticeHead`, `noticeFilters`, `noticeFoot` | `flex-shrink: 0` | 목록이 스크롤되는 동안 그대로 있다 |
 | `noticeGroups` | `flex: 1 1 auto; min-height: 0; overflow-y: scroll` | 목록이 스크롤된다 |
-| `noticeEntry` | `display: grid; grid-template-columns: 18 1fr auto; column-gap: 8; align-items: start` | mark, body, side column |
-| `noticeEntryMark` | `justify-self: start` | mark는 18의 column에서 12를 지킨다 |
+| `noticeEntry` | `gap: 8; align-items: flex-start` | 표시, 본문, side column |
+| `noticeEntryBody` | `flex: 1 1 0; min-width: 0` | 본문이 남은 폭을 쓴다 |
+| `noticeSide` | `flex-shrink: 0; align-items: flex-end; gap: 8` | side column이 폭을 지킨다 |
+| `noticeEntryMark` | `flex-shrink: 0; margin-right: 6` | 12 point의 표시가 18의 칸을 쓴다 |
 | `noticeEntryText`, `noticeMeta` | `margin-top: 4` | body의 줄 |
 | `noticeProgressBar`, `noticeEntryActions` | `margin-top: 5` | body의 줄 |
 | `noticeGroupLabel`, `noticeFoot` | `justify-content: space-between` | 오른쪽 끝의 버튼 |
@@ -291,8 +293,8 @@ Spec의 어디에도 창의 최소 크기가 없고 어느 host도 그것을 정
 | `debugPane` | `flex: 0 1 auto; min-height: 0; flex-direction: column; padding: 14 18 0` | bar가 그대로 있다 |
 | `debugBody`, 새것 | `flex: 0 1 auto; min-height: 0; overflow-y: scroll; padding-bottom: 18` | 스크롤되는 내용 |
 | `debugView`, 새것 | `flex-direction: column; flex-shrink: 0` | 화면의 부분들; gpuikit은 `debug_rows`에서 손으로 배치한다 |
-| `debugFileRow` | `display: grid; grid-template-columns: 1fr auto auto` | 파일의 칸 |
-| `debugFileActions` | `display: grid; grid-template-columns: 56 56 56` | 파일의 동작 |
+| `debugFileRow` | `gap: 12; align-items: center` | 파일의 칸; 경로가 남은 폭을 쓴다 |
+| `debugFileActions` | `gap: 8; flex-shrink: 0`, 각 자식 `flex-shrink: 0; width: 56` | 파일의 동작 |
 | `debugFilterRow` | `flex-wrap: wrap` | 거르기 |
 | `debugFilterRow`, 각 자식 | `flex: 1 1 152; min-width: 0` | 거르기의 항목 |
 | `debugTitle`, `debugPath`, `debugLine`, `debugFileSpace`, `debugProgressBar`, row 안 | `flex: 1 1 0; min-width: 0` | 줄의 글 |
@@ -319,6 +321,7 @@ picker 40, dialogs 34, layers 92, debug 90이다. Case는 tree가 그린 leaf만
 - 높이를 자른 wrap row는 레이어 머리줄의 순서를 주지 않는다. Row의 첫 항목은 줄을 바꾸지 않으므로 폭 200에서 토글이 잘린 채 남는다. 칩이 121.5이면
   412보다 좁을 때 옮기는 자리가 사라진다. 줄이 바뀐 버튼은 `overflow: hidden`과 `overflow: clip`에서 모두 키보드 focus를 받는다. 그래서 상태가
   control을 뺀다.
+- Grid는 필요 없다. 이 region의 grid 셋, 곧 항목, 파일, 파일의 동작은 각각 한 줄이고, flex로도 Chrome의 rect 402개가 모두 같다.
 - `debugCard`의 비율 74%는 holder의 content 상자로 센다. 그래서 `debugScrim`에는 위아래 padding이 없다.
 
 ## 메뉴의 자리 정하기

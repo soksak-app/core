@@ -112,8 +112,10 @@ Plain CSS at the default theme; each number is a token of the spec.
 | `noticePanel`, `drawer` | `position: absolute; inset: 38 0 0 auto; width: 380; max-width: 100%` | as high as the window below the title bar row |
 | `noticeHead`, `noticeFilters`, `noticeFoot` | `flex-shrink: 0` | they stay while the list scrolls |
 | `noticeGroups` | `flex: 1 1 auto; min-height: 0; overflow-y: scroll` | the list scrolls |
-| `noticeEntry` | `display: grid; grid-template-columns: 18 1fr auto; column-gap: 8; align-items: start` | the mark, the body and the side column |
-| `noticeEntryMark` | `justify-self: start` | the mark keeps its 12 points in the column of 18 |
+| `noticeEntry` | `gap: 8; align-items: flex-start` | the mark, the body and the side column |
+| `noticeEntryBody` | `flex: 1 1 0; min-width: 0` | the body takes the rest |
+| `noticeSide` | `flex-shrink: 0; align-items: flex-end; gap: 8` | the side column keeps its width |
+| `noticeEntryMark` | `flex-shrink: 0; margin-right: 6` | the mark of 12 points takes a column of 18 |
 | `noticeEntryText`, `noticeMeta` | `margin-top: 4` | the rows of the body |
 | `noticeProgressBar`, `noticeEntryActions` | `margin-top: 5` | the rows of the body |
 | `noticeGroupLabel`, `noticeFoot` | `justify-content: space-between` | the button at the right end |
@@ -294,8 +296,8 @@ Plain CSS at the default theme; each number is a token of the spec.
 | `debugPane` | `flex: 0 1 auto; min-height: 0; flex-direction: column; padding: 14 18 0` | the bar stays |
 | `debugBody`, new | `flex: 0 1 auto; min-height: 0; overflow-y: scroll; padding-bottom: 18` | the content that scrolls |
 | `debugView`, new | `flex-direction: column; flex-shrink: 0` | the parts of a view; gpuikit lays them out by hand in `debug_rows` |
-| `debugFileRow` | `display: grid; grid-template-columns: 1fr auto auto` | the cells of a file |
-| `debugFileActions` | `display: grid; grid-template-columns: 56 56 56` | the actions of a file |
+| `debugFileRow` | `gap: 12; align-items: center` | the cells of a file; the path takes the rest |
+| `debugFileActions` | `gap: 8; flex-shrink: 0`, each child `flex-shrink: 0; width: 56` | the actions of a file |
 | `debugFilterRow` | `flex-wrap: wrap` | the filter |
 | `debugFilterRow`, each child | `flex: 1 1 152; min-width: 0` | the items of the filter |
 | `debugTitle`, `debugPath`, `debugLine`, `debugFileSpace`, `debugProgressBar`, in a row | `flex: 1 1 0; min-width: 0` | the text of a row |
@@ -322,6 +324,8 @@ the thirteenth place button of a modal still fits the first line. Three forms we
 - A wrapping row with a clipped height does not give the order of the layer head. At a frame of 200 the toggles are cut and never leave,
   because the first item of a row does not wrap; with a chip of 121.5 the move area is gone below 412; a wrapped button keeps the keyboard focus
   with `overflow: hidden` and with `overflow: clip`. So the state leaves the controls out.
+- A grid is not needed: the three grids of these regions, an entry, a file and its actions, are one row each, and with flex Chrome gives the
+  same 402 rects.
 - The share 74% of `debugCard` counts the content box of its holder, so `debugScrim` has no padding above and below.
 
 ## Placement of a menu
