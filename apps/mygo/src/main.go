@@ -54,12 +54,18 @@ func newWorkbench() (*workbenchPort, error) {
 	if err != nil {
 		return nil, fmt.Errorf("environment declaration: %w", err)
 	}
-	return &workbenchPort{environment: environment}, nil
+	// The view root holds the module of the layout engine of spec surfaces, staged by --layout (docs/spec/spec-layout.md, F2183).
+	layout, err := assets.ReadFile("frontend/layout.wasm")
+	if err != nil {
+		return nil, fmt.Errorf("layout engine module: %w", err)
+	}
+	return &workbenchPort{environment: environment, layout: layout}, nil
 }
 
 // workbenchPort connects the workbench of the application to the framework adapter, which knows the host once it prepared it.
 type workbenchPort struct {
 	environment []byte
+	layout      []byte
 	*workbench.App
 }
 
@@ -67,6 +73,7 @@ type workbenchPort struct {
 func (p *workbenchPort) Prepared(h *host.Host) {
 	app, err := workbench.NewApp(workbench.AppOptions{
 		Environment:      p.environment,
+		Layout:           p.layout,
 		Post:             mygo.App.WhenReady,
 		Table:            workbench.HostTable(h),
 		Report:           func(line string) { host.LogError("workbench", errors.New(line)) },

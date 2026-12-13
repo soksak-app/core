@@ -8585,6 +8585,7 @@ dependencies = [
  "serde_json",
  "soksak-host",
  "soksak-host-test-support",
+ "soksak-layout",
  "soksak-sok",
  "svgtypes",
  "sys-locale",

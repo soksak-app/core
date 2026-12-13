@@ -31,6 +31,8 @@ pub mod components_settings;
 pub mod components_setup;
 pub mod components_sidebar;
 pub mod components_spec;
+pub mod components_spec_place;
+pub mod regions;
 pub mod components_spec_kinds;
 pub mod components_top;
 pub mod components_work;

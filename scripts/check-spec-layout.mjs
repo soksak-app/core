@@ -20,8 +20,10 @@ export const RENDERERS = Object.freeze([
   "packages/workbench/spec-place.js",
   "packages/workbench-mygo/src/spec_surface.go",
   "packages/workbench-mygo/src/spec_host.go",
+  "packages/workbench-mygo/src/spec_place.go",
   "packages/workbench-gpuikit/src/spec_surface.rs",
   "packages/workbench-gpuikit/src/components_spec.rs",
+  "packages/workbench-gpuikit/src/components_spec_place.rs",
 ]);
 
 /** The layout calls of each language. */
@@ -36,6 +38,11 @@ export const LAYOUT_CALLS = Object.freeze({
  * no place of its own: it holds a native part of its host that no component spec can describe.
  */
 export const ADAPTERS = Object.freeze({
+  "packages/workbench-mygo/src/spec_place.go": Object.freeze({
+    specPlaceRoot: "gives the root of a region the height of the content that the engine placed, as specPlace of the page does",
+    specPlaceAt: "puts the element that each drawn node built in the absolute box of its rect of the engine, the only geometry a spec node gets on mygo; it lays out no flex",
+    specPlaceContent: "gives the space of the content of a scroll the content height of the engine, so the scroll reaches its last box, which is absolute and gives it no height; the boxes keep their rects",
+  }),
   "packages/workbench/spec-place.js": Object.freeze({
     clearWritten: "clears the size of the rect that the last placement wrote on a box, so a leaf is measured at the box of its component",
     measureLeaves: "frees each leaf of the engine from its holder in a box of its own content width, or of the width of its rect, to read the box that its component draws (docs/spec/spec-layout.md#leaves)",

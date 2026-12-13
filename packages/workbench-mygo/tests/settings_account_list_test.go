@@ -31,9 +31,9 @@ func TestTheAccountListDrawsTheBadgeAndTheExpiryLineOfEachAccount(t *testing.T) 
 		}
 	}
 	wantRows := []string{
-		"work claude 로그인됨"+localInstant("2026-12-01T09:00:00+09:00")+"까지5시간 42% · "+localInstant("2026-11-26T15:00:00+09:00")+" 초기화로그아웃work 계정 제거",
-		"personal codex 로그인 안 됨로그인personal 계정 제거",
-		"external claude 로그인 안 됨로그인external 계정 제거",
+		"workclaude로그인됨"+localInstant("2026-12-01T09:00:00+09:00")+"까지5시간 42% · "+localInstant("2026-11-26T15:00:00+09:00")+" 초기화로그아웃",
+		"personalcodex로그인 안 됨로그인",
+		"externalclaude로그인 안 됨로그인",
 	}
 	if !reflect.DeepEqual(rows, wantRows) {
 		t.Fatalf("the rows are %q, want %q", rows, wantRows)

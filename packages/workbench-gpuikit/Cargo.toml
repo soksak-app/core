@@ -27,6 +27,9 @@ serde = { version = "1", features = ["derive"] }
 # The host calls of the workbench run the handlers of the Rust language host library (src/host_calls.rs), and the workbench checks the
 # params of a command with its check of command parameters (src/declarations.rs).
 soksak-host = { workspace = true }
+# The one layout engine of spec surfaces (packages/layout), which places every spec node at its rect natively
+# ([placement](../../docs/spec/spec-layout.md#placement), F2183).
+soksak-layout = { path = "../layout" }
 # The font stacks of workbench.json are CSS font-family lists, which svgtypes parses; GPUI reads one family name.
 svgtypes = "0.16"
 # The ids of a new project, its first space and its tabs are drawn from the random source of the system (src/projects.rs).

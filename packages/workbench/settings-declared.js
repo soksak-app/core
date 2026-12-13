@@ -315,7 +315,7 @@ const COMPONENTS = {
   AccountList: (item) => {
     const status = sourceOf(item);
     // default: a status that is not loaded yet lists no plugin.
-    const rows = (status?.plugins ?? []).map((entry) => accountPluginRow(entry.plugin, entry.accounts, item.commands));
+    const rows = (status?.plugins ?? []).map((entry) => accountPluginRow(entry.plugin, entry.accounts));
     const list = set.settingsAccountListElement(document);
     list.append(...rows);
     return { control: list, wide: true };

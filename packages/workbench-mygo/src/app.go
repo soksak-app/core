@@ -80,6 +80,9 @@ func addressOfProject(project, held string) string {
 type AppOptions struct {
 	// Environment is the text of the environment declaration.
 	Environment []byte
+	// Layout is the module of the layout engine of spec surfaces (packages/layout built for wasm32, staged as layout.wasm), which every
+	// window runs with wazero (docs/spec/spec-layout.md, F2183).
+	Layout []byte
 	// Post runs a task as a later step of the main thread.
 	Post func(task func())
 	// Table returns the host calls of a window.
@@ -170,7 +173,7 @@ func (a *App) Build(window host.Frontend) func(c *ui.Context) {
 	}
 	painted := window.(Painted)
 	shell, err := NewShell(ShellOptions{Now: time.Now, Declared: declared, Calls: NewCalls(a.options.Table(window), a.options.Post),
-		Environment: a.options.Environment, Installed: a.options.Installed(),
+		Environment: a.options.Environment, Layout: a.options.Layout, Installed: a.options.Installed(),
 		Reload: func() {
 			Running(1)
 			routine.Go("workbench-reload", func() {

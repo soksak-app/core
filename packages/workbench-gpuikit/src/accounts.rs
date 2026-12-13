@@ -218,6 +218,21 @@ pub fn model_errors(models: &[Value], interface: &str) -> Vec<Option<&'static st
         .collect()
 }
 
+/// account_id_line returns the line under the identifier field of the row New account for the typed id: the form of an identifier for a
+/// text outside it, the held identifier for one that a record of accounts holds, and None otherwise.
+pub fn account_id_line(id: &str, accounts: &[Value]) -> Option<&'static str> {
+    if id.is_empty() {
+        return None;
+    }
+    if !is_account_id(id) {
+        return Some(ID_FORM);
+    }
+    accounts
+        .iter()
+        .any(|account| account["id"] == id)
+        .then_some(ID_HELD)
+}
+
 /// Read is what the window read of an account: the state that its `status` run printed, or whether the keychain holds the key of an
 /// account of a custom provider, each or its failure.
 #[derive(Clone, Debug, PartialEq)]
@@ -459,36 +474,6 @@ impl Model {
             _ => return Err(format!("{command} is no field of the row 새 계정")),
         }
         Ok(Value::Null)
-    }
-
-    /// new_account returns the typed identifier of the row New account of plugin and its kind, the chosen one or the first declared kind,
-    /// which [declared] requires.
-    pub fn new_account(&self, plugin: &str) -> Result<(String, String), String> {
-        let declared = self.account_plugin(plugin)?;
-        // default: a plugin whose row New account was never typed in holds no identifier and no chosen kind.
-        let fields = self.accounts.new.get(plugin).cloned().unwrap_or_default();
-        let kind = match fields.kind {
-            Some(kind) => kind,
-            None => declared.kinds[0].0.clone(),
-        };
-        Ok((fields.id, kind))
-    }
-
-    /// new_account_error returns the line under the identifier field of the row New account of plugin: the form of an identifier for a
-    /// typed text outside it, the held identifier for one that a record holds, and None otherwise.
-    pub fn new_account_error(&self, plugin: &str) -> Result<Option<&'static str>, String> {
-        let (id, _) = self.new_account(plugin)?;
-        if id.is_empty() {
-            return Ok(None);
-        }
-        if !is_account_id(&id) {
-            return Ok(Some(ID_FORM));
-        }
-        let held = self
-            .account_records(plugin)?
-            .iter()
-            .any(|record| record["id"] == id.as_str());
-        Ok(held.then_some(ID_HELD))
     }
 
     /// clear_new_ids clears the identifier of the row New account of each plugin, which a finished add and another page clear.
