@@ -2,7 +2,6 @@
   "kind": "toastStack",
   "props": {
     "form": "/form",
-    "spread": "/spread",
     "drawer": "/drawer"
   },
   "children": [
@@ -45,6 +44,9 @@
       },
       "item": {
         "kind": "toastBox",
+        "props": {
+          "behind": "item:/behind"
+        },
         "children": [
           {
             "kind": "toastBody",

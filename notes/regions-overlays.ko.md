@@ -17,9 +17,10 @@
 | Action 요소의 item | 없음, `notice-view.js:171` | notice id, 두 action이 같음, `errors_screen.go:928` | `<id>:<label>`, `screens.rs:116` | `<id>:<n>` |
 | 한 줄 모양의 폭 | 부분들의 폭 | 더미 전체, `errors_screen.go:814` | 부분들의 폭 | 부분들의 폭, 더미를 넘지 않음 |
 | 한 줄 모양의 긴 title | 줄이 바뀌고 잘림 | 좁힌 열에서 줄이 바뀜 | 줄이 바뀌고 잘림 | 한 줄, 말줄임표 |
-| 접힌 덱의 간격 | 8 - 10 = -2 | -2 | -2 | -10, lift만 |
+| 접힌 덱에서 뒤 toast의 자리 | 흐름 안, 간격 8 - 10 = -2라서 거의 전부 보인다 | 같음 | 같음 | 앞 toast의 상자를 10의 n배만큼 올린 것; 앞 toast만 자리를 차지한다 |
+| 접힌 덱의 toast 수 | 전부, `notice-view.js:210` | 전부 | 전부, `screens.rs:47` | 전부; design에는 수가 없다 |
 | 펼친 덱의 간격 | 8 + 8 = 16 | 16 | 16 | 본문대로 8 |
-| 뒤 toast의 배율 | transform, 자리는 그대로 | transform | 더 작은 배치, `components_errors.rs`의 `ToastStack::behind` | 가운데 기준 배율, 자리는 그대로 |
+| 뒤 toast의 배율 | transform, 자리는 그대로 | transform | 더 작은 배치, `components_errors.rs`의 `ToastStack::behind` | 뒤의 모든 toast에 같은 배율 0.96, 윗변의 가운데 기준 |
 | 알림 센터가 열릴 때의 toast | 보이던 것은 남음, `notices.js:105` | 남음, `errors_screen.go:275` | 모두 숨김, `toasts.rs:191` | 남는다 |
 | 서랍 옆의 자리 | 서랍 아래 | 서랍 아래 | 그리지 않음 | 서랍의 왼쪽 |
 | Info mark의 색 | `rail` | `rail` | `rail` | `rail`; parity 본문은 `focus`라고 했다 |
@@ -36,7 +37,7 @@
 
 Host는 `form`, `spread`, `drawer`, `shown`(그리는 toast의 수), `rest`(나머지의 수), `openNext`(수를 누르면 정하는 값), `cards`(상자로
 그리는 toast, 새것이 마지막), `line`(없거나 하나)을 준다. Toast는 `id`, `kind`, `title`, `count`, `text`, `turning`, `actions`(`id`,
-`action`, `label`; `line`에는 첫째만), `left`(timer가 없으면 null), `time`, `held`다.
+`action`, `label`; `line`에는 첫째만), `left`(timer가 없으면 null), `time`, `held`다. `cards`의 toast에는 `behind`도 있다. 접힌 덱에서 앞에 선 toast의 수이고, 다른 곳에서는 0이다.
 
 ### 필요한 것
 
@@ -46,7 +47,7 @@ Host는 `form`, `spread`, `drawer`, `shown`(그리는 toast의 수), `rest`(나�
 | Offset이 길이의 합인 두 축의 anchor: token 목록인 `right`, `left`, `bottom`과 왼쪽과 오른쪽 사이의 자리(`end`, `center`) | `toastStack`의 look, engine | 오른쪽 12와 아래 24 + 10; engine에는 한 변의 offset 하나만 있다 |
 | 왼쪽과 오른쪽 offset 사이의 자리로 정하는 `maxWidth` | `toastStack`의 look, engine | 좁은 창 |
 | Seat의 비율인 `maxHeight`(`toast-stack-share`) | `toastStack`의 look, engine | 창의 절반을 넘으면 스크롤된다 |
-| 음수 `gap` | look modifier `form` `deck`, engine | 접힌 덱; `spread`는 gap을 `toast-gap`으로 되돌린다 |
+| 흐름 밖의 inset: top은 `behind`와 `toast-deck-lift`의 곱, bottom은 부호를 바꾼 같은 값, left와 right는 0 | `toastBox`의 param과 look, engine | 뒤의 toast; 펼친 덱과 다른 모양에서는 `behind`가 0이라 흐름에 선다 |
 | 끝에서 시작해 끝을 따르는 상자의 스크롤(`stick` `end`) | `toastStack`의 look, host | 가장 새 toast가 계속 보인다 |
 | Border 안, padding 밖의 anchor와 폭 `fill` | `toastBar`의 look, engine | 막대는 상자의 아랫변에 놓인다 |
 | Engine의 `shrink` `width`, 그리고 `wrap` `ellipsis`인 text의 줄어듦 | `toastHead`와 `toastLineTitle`의 look | title이 자리를 내주고 action, 수, 닫기 control은 그대로다 |
@@ -267,3 +268,21 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 ### Page의 재생
 
 열 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind debugPane`에서 멈춘다.
+
+## Engine의 field
+
+위의 필요한 것을 taffy에 대응하는 배치 노드의 일반 field로 쓴 것이다. 길이는 token, 길이 prop, 그리고 token과 수 prop의 곱을 더한 값이다.
+
+| Field | 대응 | 쓰는 곳 |
+| --- | --- | --- |
+| `position` `absolute`와 `inset` `[top, right, bottom, left]`, 각각 길이나 `auto` | `position`, `inset` | `toastStack`, `toastBox`, `toastBar`, `noticePanel`, `noticeUnreadDot`, `modalFrame`, `layerFrame`, `layerLine`, `layerEdge`, `layerDropTarget`, `layerChipGhost`; `dialogBackdrop`, `debugScrim`, `layerStack`은 inset 0 |
+| 축마다 `size`, `min`, `max`: 길이, holder의 비율, 여럿 중 가장 작은 값 | `size`, `min_size`, `max_size` | `toastStack`, `noticePanel`, `pickerLayer`, `layerChip`, `debugCard` |
+| 수로 쓰는 `grow`, `shrink`, `basis` | `flex_grow`, `flex_shrink`, `flex_basis` | title들, `noticeGroups`, `pickerList`, `modalSeat`, `layerBody`, `debugBody`, `debugFilterRow` |
+| 변마다 `margin`, `auto` 포함 | `margin` | `noticeEntryText`, `noticeProgressBar`, `noticeMeta`, `noticeEntryActions`, `debugActions`, `toastStack`의 가운데 |
+| `justify` `between`, `alignSelf` | `justify_content`, `align_self` | `noticeGroupLabel`, `noticeFoot`, `layerMove` |
+| 길이, `fr`, `auto`의 `columns` | `grid_template_columns` | `noticeEntry`, `debugFileRow`, `debugFileActions` |
+| `grow`, `shrink`와 함께 쓰는 `scroll` `y` | `overflow` | `toastStack`, `noticeGroups`, `pickerList`, `debugBody` |
+| Holder의 폭보다 좁으면 `display` `none`, 오늘 look에 있는 `below` | `display` | `layerHead`의 배지, 원래 카드 버튼, 토글 |
+
+메뉴만 이것으로 부족하다. Anchor의 아래와 위 중 어디에 설지는 풀린 높이에 달려 있다. 그것은 풀이 다음의 단계이고, anchor, 크기, 창을 받아
+모든 host가 함께 쓰는 함수 하나이며, engine의 field가 아니다.
