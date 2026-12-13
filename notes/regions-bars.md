@@ -99,7 +99,7 @@ Beside the CSS:
 | The greatest width of 220 points: on the page it is the width of the tab, on mygo and gpuikit the width of its name | `app.css:461`, `components_cards.go` `spaceTab`, `components_cards.rs:1272` | the width of the tab, as the 200 points of a card tab are |
 
 The three hosts cut the last tabs and the add button in a short row or column, so a person cannot press them. That is a defect on each host: the tabs
-scroll, the active tab is brought into view and the add button always shows (F2196).
+scroll, the active tab is brought into view and the add button always shows (F2197).
 
 Plain CSS at the default theme; each number is a token of the spec. A node has `display: flex`, `box-sizing: border-box` and `position: relative`
 where the table says nothing else.

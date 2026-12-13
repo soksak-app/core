@@ -44,3 +44,8 @@ export function applicationSign(application) {
 export function textBoxes(png) {
   return ['swift', [fileURLToPath(new URL('./text-boxes.swift', import.meta.url)), png]];
 }
+
+/** Runs screen-pixels.swift: `diff <a.png> <b.png> <threshold>` prints the regions where two captures differ, `sample <png> <boxes.json>` the colors and ink box of each box. */
+export function screenPixels(...values) {
+  return ['swift', [fileURLToPath(new URL('./screen-pixels.swift', import.meta.url)), ...values]];
+}

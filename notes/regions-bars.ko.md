@@ -96,7 +96,7 @@ CSS 밖에서 필요한 것:
 | 최대 너비 220 point: 페이지는 탭의 너비, mygo와 gpuikit은 이름의 너비다 | `app.css:461`, `components_cards.go` `spaceTab`, `components_cards.rs:1272` | 카드 탭의 200 point처럼 탭의 너비 |
 
 세 호스트는 짧은 줄이나 열에서 마지막 탭들과 추가 버튼을 자르므로 누를 수 없다. 이것은 모든 호스트의 결함이다. 탭은 스크롤하고,
-활성 탭은 보이게 되며, 추가 버튼은 항상 보인다(F2196).
+활성 탭은 보이게 되며, 추가 버튼은 항상 보인다(F2197).
 
 기본 테마의 순수한 CSS다. 각 수는 스펙의 토큰이다. 표에 다른 말이 없으면 노드는 `display: flex`, `box-sizing: border-box`,
 `position: relative`를 가진다.
