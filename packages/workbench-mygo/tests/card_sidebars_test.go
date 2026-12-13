@@ -485,7 +485,11 @@ func TestASectionIsMountedOnceItsViewAnswers(t *testing.T) {
 // contract: grid.window-sidebar.is-a-card-without-a-status
 func TestTheGridListsAWindowSidebarWithoutAStatus(t *testing.T) {
 	f, _ := surfaceShellOf(t, sidebarsInstalled)
-	for _, entry := range f.read("core.grid")["cards"].([]any) {
+	grid, err := f.shell.Registry().Read("core.grid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range asJSON(t, grid).(map[string]any)["cards"].([]any) {
 		card := entry.(map[string]any)
 		if card["id"] != "left" {
 			continue

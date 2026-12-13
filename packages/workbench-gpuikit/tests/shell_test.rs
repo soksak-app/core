@@ -797,6 +797,9 @@ fn data_window_of<'a>(
             tab["origin"] = json!({"directory": null});
         }
     }
+    // The hidden tab of the other space mounts at startup too, so it records its origin as every stored view tab does.
+    shown.record["spaces"][1]["layout"]["state"]["root"]["data"]["tabs"][0]["origin"] =
+        json!({"directory": null});
     model.projects = vec![shown];
     let (binder, shell, cx) = open_on(app, model, host);
     press(&binder, cx, "core.home.open", 0);
