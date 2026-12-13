@@ -24,21 +24,30 @@ element의 item이 된다.
 | 접힌 변의 손잡이는 두께 6인데 자리가 5라서 -1에서 시작한다 | `app.css:415`, `shell_sidebars.go:196` | 선 안쪽 자리 5 point를 차지한다. 상자는 잘리는 부모 밖으로 나가지 않아야 한다 |
 | `sidebarStatus`와 `sidebarLineHold`는 부르는 곳이 없다. 상태 줄이 있는 사이드바가 없다 | `docs/spec/example-model.md`, `external-sidebars.md` | 트리에 넣지 않는다. 호스트 조립을 지울 때 함께 지운다 |
 
-엔진에 필요한 것과, 없으면 실패하는 이유:
+기본 테마의 순수한 CSS다. 각 수는 스펙의 토큰이다. 표에 다른 말이 없으면 노드는 `display: flex`, `box-sizing: border-box`,
+`position: relative`를 가진다.
 
-| 필요 | 컴포넌트 | 이유 |
+| 컴포넌트 | CSS | 이유 |
 | --- | --- | --- |
-| 영역의 하나뿐인 뿌리 노드가 자리를 차지한다 | `sidebarWindow`(`place`에 너비와 높이가 있다) | 지금은 내용 높이라서 세트의 높이가 없다 |
-| `padX`를 왼쪽과 오른쪽 padding으로 | `sidebarHead`(`card-head-pad`), `sidebarStatus`, `statusBar` | 생성기가 버린다 |
-| 빈칸의 `grow: 1` | `statusSpacer` | `grow: true`만 읽는다 |
-| `wrap: ellipsis` 글자는 줄어든다: shrink 1, 최소 너비 0 | `sidebarHeadTitle`, `sidebarSectionName` | 제목이 접기 버튼을 머리 밖으로 민다 |
-| 자리 없는 노드: look `hidden`의 prop `hidden`, prop `hovered`가 참이 아닌 `reveal` 행, holder look `hidden`. 그 노드와 아래 노드에 rect가 없고 gap도 없다 | `sidebarSection`, `sidebarFoldHold`, `sidebarEdge`, 접힌 `sidebarCard` 안의 `sidebarSet` | element는 트리에 남는다 |
-| holder look: holder의 prop에 따른 `holders`의 look | `sidebarCard` 안의 `sidebarSet`(`side`, `folded`) | 손잡이 띠의 여백 |
-| 변마다의 `margin` | `sidebarTabStrip`(`sidebar-tabs-mb`), `sidebarSet`(`divider`) | 생성기가 버린다 |
-| `sectionHeight` 대신 flex 항목의 수. 세로 세트에서 `fill` 섹션은 grow 1, shrink 1, basis는 내용, 최소 높이는 내용이고, 본문은 grow 1, shrink 1, basis 0, 최소 높이 `section-min-h`다. 높이가 있는 섹션은 grow 0, shrink 1, basis는 내용, 최소 높이 0이고, 본문은 grow 0, shrink 1, basis `{height}`, 최소 높이 0이다. 머리는 shrink 0이다. `horizontalList` 세트에서 섹션은 grow 1, shrink 1, basis 0, 최소 너비 0이고 세트의 높이를 가지며, 본문은 grow 1, basis 0이다 | `sidebarSection`(prop `fill`, `hidden`), `sidebarSectionBody`(prop `height`) | 아래의 공유 케이스 다섯 개 |
-| 변마다 inset을 가진 흐름 밖의 상자. `left`에서는 top 0, right 0, bottom 0, 너비 `divider`, 최대 너비 100%이고, 다른 변도 같은 방식으로 담는 노드의 선 안쪽에서 잰다 | `sidebarGrip` | 6 point 띠, 그리고 선이 있는 6 point짜리 접힌 변에서는 5 point |
-| 같은 상자에 point나 담는 노드의 비율인 inset: `left`에서는 left `sidebar-edge-inset`, top과 bottom `sidebar-edge-offset`(30%), 너비 `sidebar-edge-w`. 그리고 `justify: center` | `sidebarEdge` | 가장자리는 무대의 네 변에 선다 |
-| 테두리 `width: card`를 별도의 길이로 | `sidebarWindow` | 테마의 seam이 선이면 0이고, 그때도 `bw`는 1이다 |
+| `sidebarWindow` | 자리 전체; `flex-direction: column; border: 1` | |
+| `sidebarHead` | `align-items: center; gap: 6; height: 28; padding: 0 10; flex-shrink: 0` | |
+| `sidebarHeadOrder`, `sidebarHeadLayout`, `sidebarFold` | `flex-shrink: 0` | |
+| `sidebarHeadTitle`, `sidebarSectionName` | `flex-shrink: 1; min-width: 0` | 제목이 접기 버튼보다 먼저 줄어든다 |
+| `statusSpacer` | `flex: 1 1 0` | |
+| `sidebarFoldHold` | `flex-shrink: 0`; `display: none` `hovered`가 참이 아닐 때 | element는 남는다 |
+| `sidebarSet` | `flex: 1 1 auto; min-height: 0; flex-direction: column; overflow-y: scroll`; `flex-direction: row` (`horizontalList`) | |
+| `sidebarSet` in `sidebarCard` | `margin: 0 6 0 0` at `left`, 다른 변에서는 안쪽 변; `display: none` `folded`일 때 | 손잡이의 띠 |
+| `sidebarTabStrip` | `flex-wrap: wrap; gap: 4; margin-bottom: 6; flex-shrink: 0` | |
+| `sidebarSection` | `fill`: `flex: 1 1 auto`; 높이가 있는 섹션: `flex: 0 1 auto; min-height: 0`; `horizontalList` 안: `flex: 1 1 0; min-width: 0`; `hidden`: `display: none` | 아래의 다섯 케이스 |
+| `sidebarSectionHeader` | `align-items: center; gap: 6; height: 24; padding: 6 8 2; flex-shrink: 0` | |
+| `sidebarSectionBody` | `fill`: `flex: 1 1 0; min-height: 32`; 높이가 있는 섹션: `flex: 0 1 {height}; min-height: 0`; `horizontalList` 안: `flex: 1 1 0; min-height: 0` | |
+| `sidebarCard` | 자리 전체; `flex-direction: column`; 안쪽 변에 1인 테두리 | |
+| `sidebarGrip` | `left`: `position: absolute; inset: 0 0 0 auto; width: 6; max-width: 100%`. 다른 변도 같다 | 접힌 변에서는 5 point |
+| `sidebarEdge` | `left`: `position: absolute; inset: 30% auto 30% 2; width: 22; align-items: center; justify-content: center`; `display: none` `hovered`가 참이 아닐 때 | |
+
+CSS 밖에서 필요한 것:
+
+- 트리가 이름으로 부르는 공유 부품: 세트.
 
 `docs/spec/cases/layout/section-heights.json`의 공유 케이스 다섯 개가 섹션의 수에서 나온다. 손으로 계산했다:
 
@@ -64,16 +73,21 @@ element의 item이 된다.
 | 레이어 버튼과 접힘 버튼의 높이는 24인데 자리는 23이라, 접힘 버튼의 테두리가 창 아래로 0.5 point 나간다 | `status.json` `statusLayerIcon`, `statusFold`(`button-sm-h`) | 자리와 같은 23 point |
 | 막대보다 긴 프로젝트 이름이 모든 호스트에서 단축키 안내를 창 밖으로 민다 | `status.json` `statusText`(`wrap: none`) | 프로젝트 이름만 줄어든다 |
 
-엔진에 필요한 것:
+기본 테마의 순수한 CSS다. 각 수는 스펙의 토큰이다. 표에 다른 말이 없으면 노드는 `display: flex`, `box-sizing: border-box`,
+`position: relative`를 가진다.
 
-| 필요 | 컴포넌트 | 이유 |
+| 컴포넌트 | CSS | 이유 |
 | --- | --- | --- |
-| `borderTop`을 위쪽 변의 테두리로 | `statusBar`, `sidebarStatus` | 생성기가 `border`와 `sides`만 읽어 항목이 0.5 point 높이 선다 |
-| sidebar와 같은 `padX`, `grow: 1` | `statusBar`, `statusSpacer` | |
-| look이 `wrap: ellipsis`인 flag `cut` | `statusText` | 프로젝트 이름이 줄어든다 |
-| 높이 `button-sm-h` 대신 `fillHeight` | `statusLayerIcon`, `statusFold` | 선 안쪽의 자리 |
-| 새 부품 `statusLayer`: `gap: statusbar-gap`, `align: center`, `fixed`, `fillHeight`인 행 | status 묶음 | `Each`는 항목마다 노드 하나를 그리는데 레이어는 활동 아이콘과 버튼을 가진다 |
-| `activityIcon`을 spec 종류로, 그리고 토큰 이름을 받는 길이 prop(`text: statusbar-text`) | `activityIcon` | 이름 있는 아이콘은 종류 표에 없다 |
+| `statusBar` | `align-items: center; gap: 14; height: 24; padding: 0 10; border-top: 1` | |
+| `statusText` | `flex-shrink: 0`; 새 flag `cut`: `flex-shrink: 1; min-width: 0`와 말줄임표 | 프로젝트 이름만 줄어든다 |
+| `statusLayer`, 새 부품 | `align-items: center; gap: 14; align-self: stretch; flex-shrink: 0` | 레이어는 활동 아이콘과 버튼을 가진다 |
+| `statusLayerIcon`, `statusFold` | `align-self: stretch; flex-shrink: 0` | 선 안쪽의 23 point |
+| `statusButton`, `statusWaiting`, `activityIcon` | `flex-shrink: 0` | |
+| `statusSpacer` | `flex: 1 1 0` | |
+
+CSS 밖에서 필요한 것:
+
+- 토큰 이름을 받는 길이 prop: `activityIcon`의 `text`. 이 컴포넌트는 트리가 부를 수 있는 종류여야 한다.
 
 ## 3. space-row
 
@@ -81,17 +95,27 @@ element의 item이 된다.
 | --- | --- | --- |
 | 최대 너비 220 point: 페이지는 탭의 너비, mygo와 gpuikit은 이름의 너비다 | `app.css:461`, `components_cards.go` `spaceTab`, `components_cards.rs:1272` | 카드 탭의 200 point처럼 탭의 너비 |
 
-짧은 줄이 마지막 탭들과 추가 버튼을 자르는 것은 세 호스트가 같고, 이제 스펙 본문이 그렇게 말한다. 그때 사람에게는 그 탭을 보이는 누름이 없으므로,
-앞에 있는 탭까지 스크롤하는 줄은 따로 다룰 동작 변경이며 이 영역에 넣지 않았다.
+세 호스트는 짧은 줄이나 열에서 마지막 탭들과 추가 버튼을 자르므로 누를 수 없다. 이것은 모든 호스트의 결함이다. 탭은 스크롤하고,
+활성 탭은 보이게 되며, 추가 버튼은 항상 보인다(F2196).
 
-엔진에 필요한 것:
+기본 테마의 순수한 CSS다. 각 수는 스펙의 토큰이다. 표에 다른 말이 없으면 노드는 `display: flex`, `box-sizing: border-box`,
+`position: relative`를 가진다.
 
-| 필요 | 컴포넌트 | 이유 |
+| 컴포넌트 | CSS | 이유 |
 | --- | --- | --- |
-| 보통 행인 탭: `height`, `padX`, `gap`, 여백을 포함한 최대 너비 220, shrink 0. 이름은 따로 있는 자식인 새 부품 `barTabName`(바 탭의 글꼴과 크기, `wrap: ellipsis`: shrink 1, 최소 너비 0)이며 활동 아이콘과 닫기 control 사이에 선다 | `spaceTab`, `projectTab`, `projectColumnTab`, `barTabName` | 탭만의 규칙을 두지 않는다. prop `label`은 접근성 이름과 툴팁이다 |
-| `padX`와 shrink 0을 가진 잎인 닫기 control | `spaceTabClose`, `projectTabClose` | |
-| `height`와 `width`를 가진 잎인 이름 변경 필드, flag `fill`이면 담는 노드의 너비 | `tabRenameField` | |
-| 노드의 이벤트: `doublePress`, 편집의 끝(Enter와 포커스 잃음이 `core.rename.commit` 실행), `cancel`(Escape). 입력마다의 commit과 함께 쓴다 | `spaceTab`, `projectTab`, `projectColumnTab`, `tabRenameField` | `core.rename.begin`, `core.rename.commit`, `core.rename.cancel`을 놓을 자리가 트리에 없다. `commit`은 명령 하나만 가진다 |
+| `spaceRow` | `align-items: center; gap: 4; height: 31; padding: 0 8; border-bottom: 1` | 위아래 여백을 없애 스크롤하는 부분의 높이가 30이 되고, 26인 이름 변경 필드를 자르지 않는다 |
+| `barTabs`, 새 부품 | `flex: 0 1 auto; min-width: 0; align-self: stretch; align-items: center; gap: 4; overflow-x: scroll` | 스크롤하는 부분 |
+| `barTabs`, `place: column` | `flex: 0 1 auto; min-height: 0; flex-direction: column; gap: 4; overflow-y: scroll` | |
+| `spaceTab`, `projectTab` | `align-items: center; gap: 6; height: 22` (`projectTab` 24)`; padding: 0 10; max-width: 220; flex-shrink: 0` | |
+| `barTabName`, 새 부품 | `flex-shrink: 1; min-width: 0`와 말줄임표 | 220 point 안에서 이름이 줄어든다 |
+| `spaceTabClose`, `projectTabClose` | `flex-shrink: 0` | |
+| `tabRenameField` | `height: 26; width: 180; flex-shrink: 0`; `width: 100%` (`fill`) | |
+| `chromeBarAdd` | `height: 22` (`space`), 그 밖에는 24; `flex-shrink: 0` | |
+
+CSS 밖에서 필요한 것:
+
+- 탭과 이름 변경 필드의 `reveal`: 스크롤하는 노드가 그것을 [보이게 한다](../docs/spec/projects.ko.md#scroll-of-the-tabs).
+- 이벤트 `doublePress`(`core.rename.begin`), Enter나 포커스 잃음으로 끝나는 편집(`core.rename.commit`), Escape의 `cancel`(`core.rename.cancel`). 입력마다의 commit과 함께 쓴다.
 
 ## 4. project-column
 
@@ -102,14 +126,20 @@ element의 item이 된다.
 | 열 안의 이름 변경 필드: 페이지와 mygo는 열의 자리, gpuikit은 180 point라 열이 자른다 | `app.css:458`, `chrome.go` `drawProjectTab`, `cards.rs` `project_column` | 열의 자리 |
 | 행의 탭의 최대 너비 220 point, space-row 영역과 같다 | `home.css:165`, `components_home.rs:3512` | 탭의 너비 |
 
-space-row 영역의 필요에 더해 엔진에 필요한 것:
+기본 테마의 순수한 CSS다. 각 수는 스펙의 토큰이다. 표에 다른 말이 없으면 노드는 `display: flex`, `box-sizing: border-box`,
+`position: relative`를 가진다.
 
-| 필요 | 컴포넌트 | 이유 |
+| 컴포넌트 | CSS | 이유 |
 | --- | --- | --- |
-| 담는 노드의 너비와 `justify: center` | `projectColumnTab` | 아이콘과 이름이 함께 가운데에 선다 |
-| top과 right inset이 `project-tab-x-inset`인 흐름 밖의 상자 | `projectColumnTabClose` | |
-| 토큰만이 아니라 state의 색을 받는 색 prop | `projectTab`, `projectColumnTab`(`tint`) | 프로젝트의 색은 프로젝트마다 다르다 |
-| `Each`의 행을 다른 행 위로 끄는 이벤트 자리 | `projectTab`, `projectColumnTab` | 프로젝트 순서, `core.project.move {id, delta}` |
+| `projectColumn` | `flex-direction: column; gap: 4; width: 64; padding: 5`; 안쪽 변에 1인 테두리 | |
+| `projectRow` | `align-items: center; gap: 4; height: 35; padding: 0 5; border-top: 1` | `spaceRow`와 같다 |
+| `projectColumnTab` | `align-items: center; justify-content: center; gap: 6; height: 36; padding: 0 4; flex-shrink: 0` | |
+| `projectColumnTabClose` | `position: absolute; inset: 2 2 auto auto` | |
+
+CSS 밖에서 필요한 것:
+
+- state의 색을 받는 색 prop: 프로젝트 탭의 `tint`.
+- `Each`의 행을 다른 행 위로 끄는 이벤트: `core.project.move {id, delta}`.
 
 ## 5. title-bar
 
@@ -121,18 +151,35 @@ space-row 영역의 필요에 더해 엔진에 필요한 것:
 | 탭이 앞에 오면 칩의 묶음에 테두리가 생겨 2 point 커진다 | `app.css:113`, `components_chrome.go` `chromeSettingsChip` | 묶음이 항상 테두리의 자리를 지키고, 여는 버튼은 디자인 `.tgroup .tchip`처럼 자기 테두리가 없다 |
 | 벨의 숫자: 모든 호스트가 양옆에 10 point, 디자인 `.tb-n`은 3 point | `menu.json` `chromeBellCount`(`toast-more-pad-x`) | 3 point |
 
-space-row 영역의 필요에 더해 엔진에 필요한 것:
+기본 테마의 순수한 CSS다. 각 수는 스펙의 토큰이다. 표에 다른 말이 없으면 노드는 `display: flex`, `box-sizing: border-box`,
+`position: relative`를 가진다.
 
-| 필요 | 컴포넌트 | 이유 |
+| 컴포넌트 | CSS | 이유 |
 | --- | --- | --- |
-| `titleBar`: 길이 prop `controls`를 시작 여백에 더함 | `chromeBar` | |
-| 부품 `lead` 대신 `chromeBrand` look의 로고 다음 여백 `u-1` | `chromeBrand`, `chromeBar` | 트리의 담는 노드는 자식 목록이 하나다 |
-| `align: center`, `alignSelf: center`, 자르면서 `shrink: width`. `alignItems: stretch`, `paddingBlock`, 프로젝트 홈의 `hidden`은 없앤다 | `projectTabs` | |
-| `fixed`를 줄지 않음으로 | `chromeTools`, `chromeSettingsChip` | |
-| `icon.width`, `icon.height`, `icon.square`를 버튼의 크기로, 아이콘은 가운데 | `chromeAct`, `chromeSwitch`, `chromeBell`, `chromeSettingsChipClose` | 엔진에서 이 종류들은 크기가 없다 |
-| 종류 `rule`: 높이 `length`, 너비 `bw`, 양옆 `inset` | `chromeToolSeparator` | |
-| 여백 `start`, 그리고 오른쪽 위 모서리에서 `offset`인 흐름 밖의 자식 `badge` | `chromeBell` | 벨은 지금 잎이다 |
-| 3 point 여백을 새 토큰 `notice-badge-pad`로 | `chromeBellCount` | |
-| 두 상태 모두 `border`, 색은 `active`일 때만. `edge` 없음 | `chromeSettingsChip`, `chromeSettingsChipOpen` | |
-| `height: {text, space}` | `chromeSettingsChipOpen` | 기본 텍스트의 줄에서 나오는 24 point |
-| 프로젝트 홈의 밀기를 없앰 | `chromeTools` | 탭의 행이 그 자리를 차지한다 |
+| `chromeBar` | `align-items: center; gap: 12; height: {height}; padding: 0 8 0 calc(12 + {controls}); border-bottom: 1` | |
+| `chromeBrand` | `margin-right: 2; flex-shrink: 0` | 부품 `lead` 대신 |
+| `projectTabs` | `flex: 1 1 0; min-width: 0; height: 36; align-items: center; gap: 4` | `stretch`와 위아래 여백이 없고 프로젝트 홈에서 숨기지 않는다 |
+| `chromeSettingsChip` | `align-items: center; padding-right: 2; border: 1; flex-shrink: 0` | 테두리의 색만 `active`를 따른다 |
+| `chromeSettingsChipOpen` | `height: 24; flex-shrink: 0`; 테두리 없음 | |
+| `chromeSettingsChipClose` | `width: 20; height: 20; flex-shrink: 0` | |
+| `chromeTools` | `align-items: center; gap: 2; flex-shrink: 0` | 프로젝트 홈의 밀기가 없다 |
+| `chromeAct`, `chromeSwitch`, `chromeBell` | `width: 24; height: 22; flex-shrink: 0`; `chromeBell`: `margin-left: 2` | |
+| `chromeToolSeparator` | `width: 1; height: 16; margin: 0 4; flex-shrink: 0` | |
+| `chromeBellCount` | `position: absolute; inset: -3 -3 auto auto; height: 14; min-width: 14; padding: 0 3` | 새 토큰 `notice-badge-pad` |
+
+## Rects in Chrome
+
+각 케이스를 Chrome 159가 위 표의 CSS와 케이스가 준 잎의 크기로 배치했다. 적힌 rect 234개 중 234개가 Chrome의 rect와 같다. sidebar 89, status-bar 40,
+space-row 23, project-column 34, title-bar 48이다. 고친 rect는 없다. 잎의 크기는 상자 전체이므로 케이스의 크기 두 개를 고쳤다. 설정 칩의 버튼은
+70 × 24, 벨의 숫자는 12 × 14다.
+
+페이지 재생의 틀린 좌표는 지금 엔진이 받지 않는 선언에서 나온다. 엔진이 종류를 모두 아는 13개 케이스에서 엔진은 틀린 rect 85개를 주고, 다음 선언을
+빼면 Chrome도 그중 84개를 똑같이 준다:
+
+- 영역의 뿌리의 너비와 높이
+- `sidebarHead`와 `statusBar`의 옆 여백, `statusBar`의 `border-top`
+- `statusSpacer`의 `flex-grow`, `sidebarSection`과 `sidebarSectionBody`의 모든 flex 수
+- 모든 노드의 `flex-shrink`, `sidebarTabStrip`의 `margin`
+- `display: none`, 그리고 `sidebarEdge`의 inset, 크기, `justify-content`
+
+남은 하나는 숨은 섹션의 본문이다. 엔진에서는 너비가 140이고 이 실행에서는 0인데, 상자가 없어야 한다.

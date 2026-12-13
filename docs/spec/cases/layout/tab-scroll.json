@@ -1,0 +1,13 @@
+{
+  "description": "The place of the scrolled part of the space tabs and the project tabs after a tab is brought into view (docs/spec/projects.md#scroll-of-the-tabs): the room of the part, the length of all tabs, the place before and the start and the size of the tab along the axis, in points. at is the place after it.",
+  "cases": [
+    {"name": "the tabs fit", "room": 300, "content": 200, "offset": 0, "tab": {"start": 120, "size": 80}, "at": 0},
+    {"name": "the active tab stands before the room", "room": 215, "content": 600, "offset": 300, "tab": {"start": 120, "size": 75}, "at": 120},
+    {"name": "the active tab stands after the room", "room": 215, "content": 600, "offset": 0, "tab": {"start": 400, "size": 75}, "at": 260},
+    {"name": "the active tab shows, so the place stays", "room": 215, "content": 600, "offset": 100, "tab": {"start": 150, "size": 75}, "at": 100},
+    {"name": "the active tab is cut at the end", "room": 89, "content": 144, "offset": 0, "tab": {"start": 81, "size": 63}, "at": 55},
+    {"name": "a tab longer than the room shows its start", "room": 80, "content": 300, "offset": 0, "tab": {"start": 100, "size": 120}, "at": 100},
+    {"name": "a tab was closed and the place was after the new end", "room": 215, "content": 400, "offset": 300, "tab": {"start": 250, "size": 75}, "at": 185},
+    {"name": "the room grew and all tabs fit", "room": 500, "content": 400, "offset": 185, "tab": {"start": 0, "size": 75}, "at": 0}
+  ]
+}

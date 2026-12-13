@@ -2,83 +2,93 @@
   "kind": "spaceRow",
   "children": [
     {
-      "kind": "Each",
+      "kind": "barTabs",
       "props": {
-        "items": "/spaces",
-        "key": "item:/id"
+        "place": "row"
       },
-      "item": {
-        "kind": "Switch",
-        "on": "item:/renaming",
-        "cases": {
-          "false": {
-            "kind": "spaceTab",
-            "props": {
-              "label": "item:/title",
-              "on": "item:/on"
-            },
-            "expose": "core.space-tab",
-            "press": {
-              "command": "core.space.activate",
-              "params": {
-                "id": "item:/id"
-              }
-            },
-            "children": [
-              {
-                "kind": "activityIcon",
+      "children": [
+        {
+          "kind": "Each",
+          "props": {
+            "items": "/spaces",
+            "key": "item:/id"
+          },
+          "item": {
+            "kind": "Switch",
+            "on": "item:/renaming",
+            "cases": {
+              "false": {
+                "kind": "spaceTab",
                 "props": {
-                  "activity": "item:/activity",
-                  "label": "item:/activityName",
-                  "text": "text-control"
+                  "label": "item:/title",
+                  "on": "item:/on",
+                  "reveal": "item:/on"
                 },
-                "expose": "core.activity.space",
-                "when": {
-                  "not": {
-                    "empty": "item:/activity"
-                  }
-                }
-              },
-              {
-                "kind": "barTabName",
-                "props": {
-                  "text": "item:/title"
-                }
-              },
-              {
-                "kind": "spaceTabClose",
-                "expose": "core.space-tab.close",
-                "when": {
-                  "eq": [
-                    "/closable",
-                    true
-                  ]
-                },
+                "expose": "core.space-tab",
                 "press": {
-                  "command": "core.space.close",
+                  "command": "core.space.activate",
                   "params": {
                     "id": "item:/id"
                   }
+                },
+                "children": [
+                  {
+                    "kind": "activityIcon",
+                    "props": {
+                      "activity": "item:/activity",
+                      "label": "item:/activityName",
+                      "text": "text-control"
+                    },
+                    "expose": "core.activity.space",
+                    "when": {
+                      "not": {
+                        "empty": "item:/activity"
+                      }
+                    }
+                  },
+                  {
+                    "kind": "barTabName",
+                    "props": {
+                      "text": "item:/title"
+                    }
+                  },
+                  {
+                    "kind": "spaceTabClose",
+                    "expose": "core.space-tab.close",
+                    "when": {
+                      "eq": [
+                        "/closable",
+                        true
+                      ]
+                    },
+                    "press": {
+                      "command": "core.space.close",
+                      "params": {
+                        "id": "item:/id"
+                      }
+                    }
+                  }
+                ]
+              },
+              "true": {
+                "kind": "tabRenameField",
+                "props": {
+                  "value": "item:/draft",
+                  "reveal": true
+                },
+                "expose": "core.rename.input",
+                "commit": {
+                  "command": "core.rename.set",
+                  "valueName": "value",
+                  "on": [
+                    "input"
+                  ]
                 }
               }
-            ]
-          },
-          "true": {
-            "kind": "tabRenameField",
-            "props": {
-              "value": "item:/draft"
-            },
-            "expose": "core.rename.input",
-            "commit": {
-              "command": "core.rename.set",
-              "valueName": "value",
-              "on": [
-                "input"
-              ]
             }
           }
         }
-      }
+      ]
     },
     {
       "kind": "chromeBarAdd",

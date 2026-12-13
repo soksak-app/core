@@ -25,21 +25,30 @@ sidebar of the seat, or one entry for each edge; the row key of the `Each` gives
 | The grip of a folded side is 6 points thick in a room of 5, so it starts at -1 | `app.css:415`, `shell_sidebars.go:196` | it takes the room inside the line, 5 points: the box must not extend beyond its clipped parent |
 | `sidebarStatus` and `sidebarLineHold` have no caller: no sidebar has a status line | `docs/spec/example-model.md`, `external-sidebars.md` | not in the tree; they are removed with the host composition |
 
-What the engine needs, with the case that is red without it:
+Plain CSS at the default theme; each number is a token of the spec. A node has `display: flex`, `box-sizing: border-box` and `position: relative`
+where the table says nothing else.
 
-| Need | Component | Why |
+| Component | CSS | Why |
 | --- | --- | --- |
-| The one root node of a region takes the seat | `sidebarWindow` (its `place` has width and height) | it has the height of its content today, so the set has none |
-| `padX` as a padding of the left and right side | `sidebarHead` (`card-head-pad`), and `sidebarStatus`, `statusBar` | the generator drops it |
-| `grow: 1` of a space | `statusSpacer` | only `grow: true` is read |
-| A text of `wrap: ellipsis` gives way: shrink 1, least width 0 | `sidebarHeadTitle`, `sidebarSectionName` | the title pushes the fold control out of the head |
-| A node of no place: the prop `hidden` of a look `hidden`; a row of `reveal` while its prop `hovered` is not true; a holder look `hidden`. No rect for it and the nodes under it, and no gap | `sidebarSection`, `sidebarFoldHold`, `sidebarEdge`, `sidebarSet` in a folded `sidebarCard` | the element stays in the tree |
-| A holder look: the look of `holders` by the prop of the holder | `sidebarSet` in `sidebarCard` (`side`, `folded`) | the margin of the grip band |
-| `margin` by side | `sidebarTabStrip` (`sidebar-tabs-mb`), `sidebarSet` (`divider`) | the generator drops it |
-| Numbers of a flex item in place of `sectionHeight`. In a column set a section of `fill` has grow 1, shrink 1, basis content, least height its content, and its body grow 1, shrink 1, basis 0, least height `section-min-h`. A section of a height has grow 0, shrink 1, basis content, least height 0, and its body grow 0, shrink 1, basis `{height}`, least height 0. A caption has shrink 0. In a set of `horizontalList` a section has grow 1, shrink 1, basis 0, least width 0 and the height of the set, and its body grow 1, basis 0 | `sidebarSection` (props `fill`, `hidden`), `sidebarSectionBody` (prop `height`) | see the five shared cases below |
-| A box out of the flow with an inset on each side. At the side `left`: top 0, right 0, bottom 0, width `divider`, greatest width 100%; the other sides in the same way, counted from inside the line of the holder | `sidebarGrip` | a band of 6 points, and 5 in the folded side of 6 with its line |
-| The same box with an inset of points or of a share of the holder: at the side `left`, left `sidebar-edge-inset`, top and bottom `sidebar-edge-offset` (30%), width `sidebar-edge-w`; and `justify: center` | `sidebarEdge` | the edges stand on the four sides of the stage |
-| The border `width: card` as a length of its own | `sidebarWindow` | it is 0 while the seam of the theme is a line, where `bw` stays 1 |
+| `sidebarWindow` | the seat; `flex-direction: column; border: 1` | |
+| `sidebarHead` | `align-items: center; gap: 6; height: 28; padding: 0 10; flex-shrink: 0` | |
+| `sidebarHeadOrder`, `sidebarHeadLayout`, `sidebarFold` | `flex-shrink: 0` | |
+| `sidebarHeadTitle`, `sidebarSectionName` | `flex-shrink: 1; min-width: 0` | the title gives way before the fold control |
+| `statusSpacer` | `flex: 1 1 0` | |
+| `sidebarFoldHold` | `flex-shrink: 0`; `display: none` while `hovered` is not true | the element stays |
+| `sidebarSet` | `flex: 1 1 auto; min-height: 0; flex-direction: column; overflow-y: scroll`; `flex-direction: row` with `horizontalList` | |
+| `sidebarSet` in `sidebarCard` | `margin: 0 6 0 0` at `left`, the inner side at the others; `display: none` while `folded` | the band of the grip |
+| `sidebarTabStrip` | `flex-wrap: wrap; gap: 4; margin-bottom: 6; flex-shrink: 0` | |
+| `sidebarSection` | `fill`: `flex: 1 1 auto`; a height: `flex: 0 1 auto; min-height: 0`; in a `horizontalList`: `flex: 1 1 0; min-width: 0`; `hidden`: `display: none` | the five cases below |
+| `sidebarSectionHeader` | `align-items: center; gap: 6; height: 24; padding: 6 8 2; flex-shrink: 0` | |
+| `sidebarSectionBody` | `fill`: `flex: 1 1 0; min-height: 32`; a height: `flex: 0 1 {height}; min-height: 0`; in a `horizontalList`: `flex: 1 1 0; min-height: 0` | |
+| `sidebarCard` | the seat; `flex-direction: column`; a border of 1 at the inner side | |
+| `sidebarGrip` | at `left`: `position: absolute; inset: 0 0 0 auto; width: 6; max-width: 100%`; the others in the same way | 5 points in the folded side |
+| `sidebarEdge` | at `left`: `position: absolute; inset: 30% auto 30% 2; width: 22; align-items: center; justify-content: center`; `display: none` while `hovered` is not true | |
+
+Beside the CSS:
+
+- A shared part that a tree refers to by its name: the set.
 
 The five shared cases of `docs/spec/cases/layout/section-heights.json` follow from the numbers of the sections, computed by hand:
 
@@ -67,16 +76,21 @@ of the layer buttons before it draws, by the steps of the overflow, and gives it
 | The layer and fold buttons are 24 points high in a room of 23, so the border of a fold button ends half a point below the window | `status.json` `statusLayerIcon`, `statusFold` (`button-sm-h`) | they are as high as the room, 23 points |
 | A name of the project that is longer than the bar pushes the key hint out of the window on every host | `status.json` `statusText` (`wrap: none`) | the name of the project gives way, and no other item |
 
-What the engine needs:
+Plain CSS at the default theme; each number is a token of the spec. A node has `display: flex`, `box-sizing: border-box` and `position: relative`
+where the table says nothing else.
 
-| Need | Component | Why |
+| Component | CSS | Why |
 | --- | --- | --- |
-| `borderTop` as the border of the top side | `statusBar`, `sidebarStatus` | the generator reads only `border` and `sides`, so each item stands half a point too high |
-| `padX`, `grow: 1`, as for the sidebar | `statusBar`, `statusSpacer` | |
-| A flag `cut` whose look is `wrap: ellipsis` | `statusText` | the name of the project gives way |
-| `fillHeight` in place of the height `button-sm-h` | `statusLayerIcon`, `statusFold` | the room inside the line |
-| A new part `statusLayer`: a row of `gap: statusbar-gap`, `align: center`, `fixed`, `fillHeight` | status family | an `Each` draws one node for each element, and a layer has its activity icon and its button |
-| `activityIcon` as a spec kind, and a length prop that names a token (`text: statusbar-text`) | `activityIcon` | a named icon has no drawer in the kinds table |
+| `statusBar` | `align-items: center; gap: 14; height: 24; padding: 0 10; border-top: 1` | |
+| `statusText` | `flex-shrink: 0`; with the new flag `cut`: `flex-shrink: 1; min-width: 0` and an ellipsis | the name of the project gives way |
+| `statusLayer`, new | `align-items: center; gap: 14; align-self: stretch; flex-shrink: 0` | a layer has its activity icon and its button |
+| `statusLayerIcon`, `statusFold` | `align-self: stretch; flex-shrink: 0` | 23 points, the room inside the line |
+| `statusButton`, `statusWaiting`, `activityIcon` | `flex-shrink: 0` | |
+| `statusSpacer` | `flex: 1 1 0` | |
+
+Beside the CSS:
+
+- A length prop that names a token: `text` of `activityIcon`, which is also a kind that a tree may name.
 
 ## 3. space-row
 
@@ -84,17 +98,27 @@ What the engine needs:
 | --- | --- | --- |
 | The greatest width of 220 points: on the page it is the width of the tab, on mygo and gpuikit the width of its name | `app.css:461`, `components_cards.go` `spaceTab`, `components_cards.rs:1272` | the width of the tab, as the 200 points of a card tab are |
 
-The three hosts agree that a short row cuts its last tabs and the add button. The spec text now says so. A person then has no press that
-shows such a tab, so a row that scrolls to the tab in front is a change of behavior of its own and is not part of this region.
+The three hosts cut the last tabs and the add button in a short row or column, so a person cannot press them. That is a defect on each host: the tabs
+scroll, the active tab is brought into view and the add button always shows (F2196).
 
-What the engine needs:
+Plain CSS at the default theme; each number is a token of the spec. A node has `display: flex`, `box-sizing: border-box` and `position: relative`
+where the table says nothing else.
 
-| Need | Component | Why |
+| Component | CSS | Why |
 | --- | --- | --- |
-| A tab as a plain row: `height`, `padX`, `gap`, the greatest width of 220 with the padding, shrink 0. Its name is a child of its own, the new part `barTabName` (the font and size of a bar tab, `wrap: ellipsis`: shrink 1, least width 0), between the activity icon and the close control | `spaceTab`, `projectTab`, `projectColumnTab`, `barTabName` | no rule of its own for a tab; the prop `label` is its accessible name and its tooltip |
-| The close control as a leaf with `padX` and shrink 0 | `spaceTabClose`, `projectTabClose` | |
-| The rename field as a leaf with `height` and `width`, and by the flag `fill` the width of its holder | `tabRenameField` | |
-| Events of a node: `doublePress`, the end of an edit (Enter and the loss of the focus run `core.rename.commit`) and `cancel` (Escape), beside the commit of each input | `spaceTab`, `projectTab`, `projectColumnTab`, `tabRenameField` | `core.rename.begin`, `core.rename.commit` and `core.rename.cancel` have no slot in a tree; `commit` holds one command |
+| `spaceRow` | `align-items: center; gap: 4; height: 31; padding: 0 8; border-bottom: 1` | the padding above and below is gone, so the scrolled part is 30 high and does not cut the rename field of 26 |
+| `barTabs`, new | `flex: 0 1 auto; min-width: 0; align-self: stretch; align-items: center; gap: 4; overflow-x: scroll` | the part that scrolls |
+| `barTabs`, `place: column` | `flex: 0 1 auto; min-height: 0; flex-direction: column; gap: 4; overflow-y: scroll` | |
+| `spaceTab`, `projectTab` | `align-items: center; gap: 6; height: 22` (`projectTab` 24)`; padding: 0 10; max-width: 220; flex-shrink: 0` | |
+| `barTabName`, new | `flex-shrink: 1; min-width: 0` and an ellipsis | the name gives way in the 220 points |
+| `spaceTabClose`, `projectTabClose` | `flex-shrink: 0` | |
+| `tabRenameField` | `height: 26; width: 180; flex-shrink: 0`; `width: 100%` with `fill` | |
+| `chromeBarAdd` | `height: 22` at `space`, else 24; `flex-shrink: 0` | |
+
+Beside the CSS:
+
+- `reveal` of a tab and of the rename field: the holder that scrolls [brings it into view](../docs/spec/projects.md#scroll-of-the-tabs).
+- The events `doublePress` (`core.rename.begin`), the end of an edit by Enter or the loss of the focus (`core.rename.commit`) and `cancel` by Escape (`core.rename.cancel`), beside the commit of each input.
 
 ## 4. project-column
 
@@ -105,14 +129,20 @@ The tree holds the three places outside the title bar: `left`, `right` and `bott
 | The rename field in the column: the room of the column on the page and mygo, 180 points on gpuikit, which the column cuts | `app.css:458`, `chrome.go` `drawProjectTab`, `cards.rs` `project_column` | the room of the column |
 | The greatest width of 220 points of a tab of the row, as in the region space-row | `home.css:165`, `components_home.rs:3512` | the width of the tab |
 
-What the engine needs, beside the needs of the region space-row:
+Plain CSS at the default theme; each number is a token of the spec. A node has `display: flex`, `box-sizing: border-box` and `position: relative`
+where the table says nothing else.
 
-| Need | Component | Why |
+| Component | CSS | Why |
 | --- | --- | --- |
-| The width of the holder and `justify: center` | `projectColumnTab` | the icon and the name stand in the middle together |
-| A box out of the flow with the insets top and right `project-tab-x-inset` | `projectColumnTabClose` | |
-| A color prop that takes a color of the state, not only a token | `projectTab`, `projectColumnTab` (`tint`) | the color of a project is its own |
-| An event slot for a drag of a row of `Each` onto another row | `projectTab`, `projectColumnTab` | the order of the projects, `core.project.move {id, delta}` |
+| `projectColumn` | `flex-direction: column; gap: 4; width: 64; padding: 5`; a border of 1 at the inner side | |
+| `projectRow` | `align-items: center; gap: 4; height: 35; padding: 0 5; border-top: 1` | as `spaceRow` |
+| `projectColumnTab` | `align-items: center; justify-content: center; gap: 6; height: 36; padding: 0 4; flex-shrink: 0` | |
+| `projectColumnTabClose` | `position: absolute; inset: 2 2 auto auto` | |
+
+Beside the CSS:
+
+- A color prop that takes a color of the state: `tint` of a project tab.
+- An event of a row of `Each` dragged onto another row: `core.project.move {id, delta}`.
 
 ## 5. title-bar
 
@@ -124,18 +154,35 @@ What the engine needs, beside the needs of the region space-row:
 | The group of the chip gets a border when the tab comes to the front and grows by 2 points | `app.css:113`, `components_chrome.go` `chromeSettingsChip` | the group always keeps the room of the border, and the open button has no border of its own, as `.tgroup .tchip` of the design |
 | The number of the bell has 10 points at each side on every host, the design `.tb-n` has 3 | `menu.json` `chromeBellCount` (`toast-more-pad-x`) | 3 points |
 
-What the engine needs, beside the needs of the region space-row:
+Plain CSS at the default theme; each number is a token of the spec. A node has `display: flex`, `box-sizing: border-box` and `position: relative`
+where the table says nothing else.
 
-| Need | Component | Why |
+| Component | CSS | Why |
 | --- | --- | --- |
-| `titleBar`: the length prop `controls` added to the start padding | `chromeBar` | |
-| The margin `u-1` after the logo in the look of `chromeBrand`, in place of the part `lead` | `chromeBrand`, `chromeBar` | a holder of a tree has one list of children |
-| `align: center`, `alignSelf: center`, `shrink: width` with the clip; without `alignItems: stretch`, `paddingBlock` and `hidden` on the project home | `projectTabs` | |
-| `fixed` as no shrink | `chromeTools`, `chromeSettingsChip` | |
-| `icon.width`, `icon.height` and `icon.square` as the size of a button, and its icon in the middle | `chromeAct`, `chromeSwitch`, `chromeBell`, `chromeSettingsChipClose` | these kinds have no size in the engine |
-| The kind `rule`: `length` high, `bw` wide, `inset` at each side | `chromeToolSeparator` | |
-| The margin `start`, and the child `badge` out of the flow at `offset` from the top right corner | `chromeBell` | the bell is a leaf today |
-| A padding of 3 points as a new token `notice-badge-pad` | `chromeBellCount` | |
-| `border` in both states, its color only while `active`; no `edge` | `chromeSettingsChip`, `chromeSettingsChipOpen` | |
-| `height: {text, space}` | `chromeSettingsChipOpen` | 24 points from the line of the base text |
-| Without the push of the project home | `chromeTools` | the row of the tabs takes the room |
+| `chromeBar` | `align-items: center; gap: 12; height: {height}; padding: 0 8 0 calc(12 + {controls}); border-bottom: 1` | |
+| `chromeBrand` | `margin-right: 2; flex-shrink: 0` | in place of the part `lead` |
+| `projectTabs` | `flex: 1 1 0; min-width: 0; height: 36; align-items: center; gap: 4` | no `stretch`, no block padding, not hidden on the project home |
+| `chromeSettingsChip` | `align-items: center; padding-right: 2; border: 1; flex-shrink: 0` | only the color of the border depends on `active` |
+| `chromeSettingsChipOpen` | `height: 24; flex-shrink: 0`; no border | |
+| `chromeSettingsChipClose` | `width: 20; height: 20; flex-shrink: 0` | |
+| `chromeTools` | `align-items: center; gap: 2; flex-shrink: 0` | no push on the project home |
+| `chromeAct`, `chromeSwitch`, `chromeBell` | `width: 24; height: 22; flex-shrink: 0`; `chromeBell`: `margin-left: 2` | |
+| `chromeToolSeparator` | `width: 1; height: 16; margin: 0 4; flex-shrink: 0` | |
+| `chromeBellCount` | `position: absolute; inset: -3 -3 auto auto; height: 14; min-width: 14; padding: 0 3` | the new token `notice-badge-pad` |
+
+## Rects in Chrome
+
+Each case was laid out by Chrome 159 with the CSS of the tables above and the leaves at the sizes of the case: 234 of 234 stated rects are the rects
+of Chrome, sidebar 89, status-bar 40, space-row 23, project-column 34 and title-bar 48. No rect had to change. Two sizes of the cases did, because
+the size of a leaf is its whole box: the button of the settings chip is 70 by 24 and the number of the bell 12 by 14.
+
+The wrong coordinates of the page replay come from declarations that the current engine does not take. In the 13 cases whose kinds it knows it
+gives 85 wrong rects, and Chrome gives 84 of them too when these are left out:
+
+- the width and the height of the root of a region
+- the side padding of `sidebarHead` and `statusBar`, and the `border-top` of `statusBar`
+- `flex-grow` of `statusSpacer`, and each flex number of `sidebarSection` and `sidebarSectionBody`
+- `flex-shrink` of every node, and the `margin` of `sidebarTabStrip`
+- `display: none`, and the insets, the size and `justify-content` of `sidebarEdge`
+
+The last one is the body of a hidden section, which has a width of 140 in the engine and of 0 in that run; it must have no box.

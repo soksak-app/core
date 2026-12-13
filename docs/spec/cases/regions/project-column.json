@@ -61,26 +61,26 @@
         "h": 600
       },
       "measure": {
-        "0/left/0/0/false/1": [20, 16],
-        "0/left/0/1/false/1": [30, 16],
-        "0/left/0/0/false/2": [9, 16],
-        "0/left/0/1/false/2": [9, 16],
+        "0/left/0/0/0/false/1": [20, 16],
+        "0/left/0/0/1/false/1": [30, 16],
+        "0/left/0/0/0/false/2": [9, 16],
+        "0/left/0/0/1/false/2": [9, 16],
         "0/left/1": [25, 19],
-        "0/left/0/0/false/0": [14, 14]
+        "0/left/0/0/0/false/0": [14, 14]
       },
       "rects": {
         "0/left": { "x": 0, "y": 0, "w": 64, "h": 600 },
-        "0/left/0/0/false": { "x": 5, "y": 5, "w": 53, "h": 36 },
-        "0/left/0/0/false/0": { "x": 11.5, "y": 16, "w": 14, "h": 14 },
-        "0/left/0/0/false/1": { "x": 31.5, "y": 15, "w": 20, "h": 16 },
-        "0/left/0/0/false/2": { "x": 47, "y": 7, "w": 9, "h": 16 },
-        "0/left/0/1/false": { "x": 5, "y": 45, "w": 53, "h": 36 },
+        "0/left/0/0/0/false": { "x": 5, "y": 5, "w": 53, "h": 36 },
+        "0/left/0/0/0/false/0": { "x": 11.5, "y": 16, "w": 14, "h": 14 },
+        "0/left/0/0/0/false/1": { "x": 31.5, "y": 15, "w": 20, "h": 16 },
+        "0/left/0/0/0/false/2": { "x": 47, "y": 7, "w": 9, "h": 16 },
+        "0/left/0/0/1/false": { "x": 5, "y": 45, "w": 53, "h": 36 },
         "0/left/1": { "x": 5, "y": 85, "w": 53, "h": 24 }
       },
       "items": {
-        "0/left/0/0/false": "p1",
-        "0/left/0/0/false/0": "p1",
-        "0/left/0/1/false/2": "p2"
+        "0/left/0/0/0/false": "p1",
+        "0/left/0/0/0/false/0": "p1",
+        "0/left/0/0/1/false/2": "p2"
       }
     },
     {
@@ -115,18 +115,18 @@
         "h": 600
       },
       "measure": {
-        "0/right/0/0/false/1": [20, 16],
-        "0/right/0/1/false/1": [300, 16],
-        "0/right/0/0/false/2": [9, 16],
-        "0/right/0/1/false/2": [9, 16],
+        "0/right/0/0/0/false/1": [20, 16],
+        "0/right/0/0/1/false/1": [300, 16],
+        "0/right/0/0/0/false/2": [9, 16],
+        "0/right/0/0/1/false/2": [9, 16],
         "0/right/1": [25, 19]
       },
       "rects": {
         "0/right": { "x": 0, "y": 0, "w": 64, "h": 600 },
-        "0/right/0/0/false": { "x": 6, "y": 5, "w": 53, "h": 36 },
-        "0/right/0/1/false": { "x": 6, "y": 45, "w": 53, "h": 36 },
-        "0/right/0/1/false/1": { "x": 10, "y": 55, "w": 45, "h": 16 },
-        "0/right/0/1/false/2": { "x": 48, "y": 47, "w": 9, "h": 16 },
+        "0/right/0/0/0/false": { "x": 6, "y": 5, "w": 53, "h": 36 },
+        "0/right/0/0/1/false": { "x": 6, "y": 45, "w": 53, "h": 36 },
+        "0/right/0/0/1/false/1": { "x": 10, "y": 55, "w": 45, "h": 16 },
+        "0/right/0/0/1/false/2": { "x": 48, "y": 47, "w": 9, "h": 16 },
         "0/right/1": { "x": 6, "y": 85, "w": 53, "h": 24 }
       },
       "items": {}
@@ -163,21 +163,21 @@
         "h": 600
       },
       "measure": {
-        "0/left/0/1/false/1": [30, 16],
-        "0/left/0/1/false/2": [9, 16],
+        "0/left/0/0/1/false/1": [30, 16],
+        "0/left/0/0/1/false/2": [9, 16],
         "0/left/1": [25, 19]
       },
       "rects": {
-        "0/left/0/0/true": { "x": 5, "y": 5, "w": 53, "h": 26 },
-        "0/left/0/1/false": { "x": 5, "y": 35, "w": 53, "h": 36 },
+        "0/left/0/0/0/true": { "x": 5, "y": 5, "w": 53, "h": 26 },
+        "0/left/0/0/1/false": { "x": 5, "y": 35, "w": 53, "h": 36 },
         "0/left/1": { "x": 5, "y": 75, "w": 53, "h": 24 }
       },
       "items": {
-        "0/left/0/0/true": "p1"
+        "0/left/0/0/0/true": "p1"
       }
     },
     {
-      "name": "a short column cuts the tabs that it has no room for",
+      "name": "a short column: the tabs scroll above the add button",
       "state": {
         "place": "left",
         "projects": [
@@ -208,16 +208,64 @@
         "h": 60
       },
       "measure": {
-        "0/left/0/0/false/1": [20, 16],
-        "0/left/0/1/false/1": [30, 16],
-        "0/left/0/0/false/2": [9, 16],
-        "0/left/0/1/false/2": [9, 16],
+        "0/left/0/0/0/false/1": [20, 16],
+        "0/left/0/0/1/false/1": [30, 16],
+        "0/left/0/0/0/false/2": [9, 16],
+        "0/left/0/0/1/false/2": [9, 16],
         "0/left/1": [25, 19]
       },
       "rects": {
         "0/left": { "x": 0, "y": 0, "w": 64, "h": 60 },
-        "0/left/0/1/false": { "x": 5, "y": 45, "w": 53, "h": 36 },
-        "0/left/1": { "x": 5, "y": 85, "w": 53, "h": 24 }
+        "0/left/0": { "x": 5, "y": 5, "w": 53, "h": 22 },
+        "0/left/0/0/1/false": { "x": 5, "y": 45, "w": 53, "h": 36 },
+        "0/left/1": { "x": 5, "y": 31, "w": 53, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a narrow row: the tabs scroll before the add button",
+      "state": {
+        "place": "bottom",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "soksak",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p2",
+            "title": "core",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          }
+        ]
+      },
+      "seat": {
+        "w": 120,
+        "h": 35
+      },
+      "measure": {
+        "0/bottom/0/0/0/false/1": [20, 16],
+        "0/bottom/0/0/1/false/1": [30, 16],
+        "0/bottom/0/0/0/false/2": [9, 16],
+        "0/bottom/0/0/1/false/2": [9, 16],
+        "0/bottom/1": [25, 19]
+      },
+      "rects": {
+        "0/bottom": { "x": 0, "y": 0, "w": 120, "h": 35 },
+        "0/bottom/0": { "x": 5, "y": 1, "w": 81, "h": 34 },
+        "0/bottom/0/0/0/false": { "x": 5, "y": 6, "w": 55, "h": 24 },
+        "0/bottom/0/0/1/false": { "x": 64, "y": 6, "w": 65, "h": 24 },
+        "0/bottom/1": { "x": 90, "y": 6, "w": 25, "h": 24 }
       },
       "items": {}
     },
@@ -253,22 +301,22 @@
         "h": 35
       },
       "measure": {
-        "0/bottom/0/0/false/1": [20, 16],
-        "0/bottom/0/1/false/1": [30, 16],
-        "0/bottom/0/0/false/2": [9, 16],
-        "0/bottom/0/1/false/2": [9, 16],
+        "0/bottom/0/0/0/false/1": [20, 16],
+        "0/bottom/0/0/1/false/1": [30, 16],
+        "0/bottom/0/0/0/false/2": [9, 16],
+        "0/bottom/0/0/1/false/2": [9, 16],
         "0/bottom/1": [25, 19]
       },
       "rects": {
         "0/bottom": { "x": 0, "y": 0, "w": 1200, "h": 35 },
-        "0/bottom/0/0/false": { "x": 5, "y": 6, "w": 55, "h": 24 },
-        "0/bottom/0/0/false/1": { "x": 15, "y": 10, "w": 20, "h": 16 },
-        "0/bottom/0/0/false/2": { "x": 41, "y": 10, "w": 9, "h": 16 },
-        "0/bottom/0/1/false": { "x": 64, "y": 6, "w": 65, "h": 24 },
+        "0/bottom/0/0/0/false": { "x": 5, "y": 6, "w": 55, "h": 24 },
+        "0/bottom/0/0/0/false/1": { "x": 15, "y": 10, "w": 20, "h": 16 },
+        "0/bottom/0/0/0/false/2": { "x": 41, "y": 10, "w": 9, "h": 16 },
+        "0/bottom/0/0/1/false": { "x": 64, "y": 6, "w": 65, "h": 24 },
         "0/bottom/1": { "x": 133, "y": 6, "w": 25, "h": 24 }
       },
       "items": {
-        "0/bottom/0/1/false": "p2"
+        "0/bottom/0/0/1/false": "p2"
       }
     },
     {
@@ -297,7 +345,7 @@
       },
       "rects": {
         "0/bottom": { "x": 0, "y": 0, "w": 1200, "h": 35 },
-        "0/bottom/0/0/true": { "x": 5, "y": 5, "w": 180, "h": 26 },
+        "0/bottom/0/0/0/true": { "x": 5, "y": 5, "w": 180, "h": 26 },
         "0/bottom/1": { "x": 189, "y": 6, "w": 25, "h": 24 }
       },
       "items": {}
