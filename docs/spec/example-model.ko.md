@@ -70,6 +70,19 @@ Workbench의 메뉴는 창 위의 선택 레이어 하나다. 더하기와 분�
 - **크기.** 폭은 가장 넓은 줄의 폭이고 168(`w-picker-min`)부터 264(`w-picker`)까지, 항목이 묶음으로 서면 304(`w-picker-grouped`)까지며, 창에서 4를 뺀 폭을 넘지 않는다. 높이는 238(`picker-max-h`) 이하다. 묶음이 있는 레이어는 480(`picker-grouped-max-h`) 이하이고 창에서 24(`u-12`)를 뺀 높이 이하다. 레이어가 선 쪽의 자리보다 높아지지 않는다.
 - **내용.** 질문은 맨 위에 있고, 그 아래의 목록이 스크롤되는 동안 그대로 있다. 제목이 없는 탭의 메뉴처럼 질문이 없는 레이어는 첫 항목부터 시작한다. 들어가지 않는 이름은 줄임표로 끝나고 질문은 줄이 바뀐다.
 
+<a id="place-of-a-menu"></a>**메뉴의 자리 정하기.** 이 규칙은 배치 engine 밖에 있고 모든 host가 함께 쓰는 순수 함수 하나다. Anchor의 상자, 레이어의 크기, 창의 크기, `gap` 6, `inside` 2, 맞추는 쪽을 받아 레이어의 상자를 준다. Engine이 먼저 창 없이 레이어만 배치해 그 크기를 얻는다. 묶음이 있는 레이어의 높이는 여기서 창에서 24를 뺀 높이를 넘지 않게 한다. 그다음 engine이 상자 `left`, `top`, `w`, `h` 안에 레이어를 배치하므로, 높이를 잃은 목록은 스크롤된다.
+
+```text
+w     = min(size.w, window.w - 2 * inside)
+below = window.h - inside - (anchor.y + anchor.h + gap)
+above = anchor.y - gap - inside
+up    = size.h > below and above > below
+h     = min(size.h, max(0, up ? above : below))
+x     = align is end ? anchor.x + anchor.w - w : anchor.x
+left  = min(max(x, inside), window.w - inside - w)
+top   = up ? anchor.y - gap - h : anchor.y + anchor.h + gap
+```
+
 ## 빈 카드
 
 탭이 없는 content card는 빈 카드다. 새 space는 빈 카드 하나로 시작하고, 닫을 수 없는 card를 떠나는 마지막 탭은 그 card를 빈 카드로 남긴다([레이아웃 다루기](cli.ko.md#레이아웃에-동작하기)). 빈 카드의 body는 빈 상태를 보이므로, 사람은 빈 body 대신 card에 탭이 없다는 것과 할 일을 읽는다. 빈 상태는 body 가운데에 놓인 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가(element `core.card.empty-add`)이며, 불러오지 않은 plugin의 placeholder의 component와 theme token을 쓴다([불러오지 않은 플러그인](plugins.ko.md#불러오지-않은-플러그인)). 줄은 body 글자 크기의 muted 글자색이고, button은 placeholder button의 모양이며, 둘 사이에는 body 글자 크기와 `placeholder-gap`의 간격이 있다. 줄은 `workbench.json`의 `cardTools`의 `empty`이고 button label은 `add`이므로, button은 머리의 탭 추가 도구의 이름을 가진다.

@@ -42,19 +42,26 @@ that a press on the count sets), `cards` (the toasts drawn as boxes, the newest 
 
 ### Needed
 
-| Needed | Where | Why |
+Plain CSS at the default theme; each number is a token of the spec.
+
+| Component | CSS | Why |
 | --- | --- | --- |
-| `toastStack` and `toastBar` in the kinds table | generator, `engineKinds` | the part kinds `stack` and `countdown` are no kind of the engine |
-| An anchor of two axes whose offset is a sum of lengths: `right`, `left` and `bottom` as lists of tokens, and the place between left and right (`end`, `center`) | look of `toastStack`, engine | right 12 and bottom 24 + 10; the engine has one edge of one offset |
-| `maxWidth` by the room between the left and right offsets | look of `toastStack`, engine | the narrow window |
-| `maxHeight` as a share of the seat (`toast-stack-share`) | look of `toastStack`, engine | half of the window, then it scrolls |
-| Insets out of the flow: top `behind` times `toast-deck-lift`, bottom the same with the other sign, left and right 0 | params and look of `toastBox`, engine | a toast behind; its `behind` is 0 in the spread deck and in the other forms, which keeps it in the flow |
-| Scroll that starts at the end and follows it (`stick` `end`) on a box | look of `toastStack`, hosts | the newest toast stays in view |
-| An anchor inside the border and outside the padding, with the width `fill` | look of `toastBar`, engine | the bar lies on the bottom edge of its box |
-| `shrink` `width` in the engine, and for a text of `wrap` `ellipsis` | look of `toastHead` and `toastLineTitle` | the title gives way, the action, the count and the close control do not |
-| A fixed width is at most the room across its holder | engine | step 3 of the solver says so; a `toastBox` of 330 in a room of 296 stands at 330 today |
-| `toastLineTitle`, the title of the line form: `wrap` `ellipsis` | component of `toast.json`, made with the host part | the title of the card form wraps |
-| `role` `alert` or `status` with the title as its label | `toastBox`, `toastLine` | the tree has no prop for it |
+| `toastStack` | `position: absolute; inset: auto 12 34 12; max-width: 330; margin-left: auto; max-height: 50%; flex-direction: column; gap: 8; align-items: flex-end; overflow-y: scroll` | the right edge, the narrow window and half of the window |
+| `toastStack`, `line` | `inset: auto 12 36 12; margin-right: auto; align-items: center` | one line at the center |
+| `toastStack`, `drawer` | `inset: auto 392 34 12` | left of the drawer |
+| `toastBox` | `align-self: stretch; flex-shrink: 0` | as wide as the stack |
+| `toastBox`, `behind` above 0 | `position: absolute; inset: calc(-10 * behind) 0 calc(10 * behind) 0` | the box of the front toast, moved up |
+| `toastBody` | `flex: 1 1 0; min-width: 0` | the close control at the end |
+| `toastHead`, `toastTitle`, `toastLineTitle` | `flex-shrink: 1; min-width: 0` | the title gives way |
+| `toastLine` | `max-width: 100%; flex-shrink: 0` | the longest line ends at the width of the stack |
+| `toastMark`, `toastAction`, `toastMore`, `toastClose`, `toastLineClose` | `flex-shrink: 0` | the controls keep their width |
+| `toastBar` | `position: absolute; inset: auto 0 0 0; height: 2` | the bottom edge inside the border |
+
+Beside the CSS:
+
+- Scroll that starts at the end and follows it (`stick` `end`): `toastStack`, hosts.
+- `toastLineTitle`, the title of the line form with `wrap` `ellipsis`, a component of `toast.json`.
+- The role `alert` or `status` with the title as its label: `toastBox`, `toastLine`.
 
 ### Replay on the page
 
@@ -93,18 +100,28 @@ one that arrived in the last second), `reveal` and `actions`.
 
 ### Needed
 
-| Needed | Where | Why |
+Plain CSS at the default theme; each number is a token of the spec.
+
+| Component | CSS | Why |
 | --- | --- | --- |
-| Offsets from the top and the right edge by tokens, with the modifier `drawer` | look of `noticePanel`, engine | its `place` takes lengths of the host today; `below` and `room` then leave the params |
-| `maxWidth` by the room between two offsets; `maxHeight` as the least of a token and the room below the top offset; `height` as that room | look of `noticePanel`, engine | the popover, the drawer and the narrow window |
-| `shrink` `height` with `scroll` `y`, and `grow` in the modifier `drawer` | look of `noticeGroups`; `noticePanel` then scrolls no more | the list scrolls, the rest stays |
-| Columns `[length, fr, auto]` | look of `noticeEntry`, which has no kind in the table, engine | the mark, the body and the side column |
-| `margin` | `noticeEntryText`, `noticeProgressBar`, `noticeMeta`, `noticeEntryActions`, engine | the rooms of 4 and 5 points between the rows of the body |
-| `justify` `between` | `noticeGroupLabel`, `noticeFoot`, engine | the button at the right end |
-| `grow` `1` read as `true` | `noticeSpacer`, `engineLook` | the space between the title and the buttons takes no room today |
-| A `place` of two offsets inside the border, outside the flow and the columns | `noticeUnreadDot`, engine | the dot at 5 and 15 |
-| `shrink` `width` of a text that wraps | `noticeFootText`, engine | a long foot text leaves the button its width |
-| Values inside an array of a prop | surface spec | the texts of the filters stand in the state and not in the tree |
+| `noticeSeat`, new | `position: absolute; inset: 36 12 0 12; flex-direction: column; align-items: flex-end` | the room that the panel may take; it takes no pointer itself |
+| `noticeSeat`, `drawer` | `inset: 36 0 0 0` | to the edges of the window |
+| `noticePanel` | `width: 380; max-width: 100%; max-height: 460; min-height: 0; flex: 0 1 auto` | as high as its content, at most 460 and at most the room |
+| `noticePanel`, `drawer` | `max-height: none; flex: 1 1 auto` | as high as the room |
+| `noticeHead`, `noticeFilters`, `noticeFoot` | `flex-shrink: 0` | they stay while the list scrolls |
+| `noticeGroups` | `flex: 1 1 auto; min-height: 0; overflow-y: scroll` | the list scrolls |
+| `noticeEntry` | `display: grid; grid-template-columns: 18 1fr auto; column-gap: 8; align-items: start` | the mark, the body and the side column |
+| `noticeEntryMark` | `justify-self: start` | the mark keeps its 12 points in the column of 18 |
+| `noticeEntryText`, `noticeMeta` | `margin-top: 4` | the rows of the body |
+| `noticeProgressBar`, `noticeEntryActions` | `margin-top: 5` | the rows of the body |
+| `noticeGroupLabel`, `noticeFoot` | `justify-content: space-between` | the button at the right end |
+| `noticeFootText` | `flex-shrink: 1; min-width: 0` | a long text leaves the button its width |
+| `noticeSpacer` | `flex: 1 1 0` | the space after the title |
+| `noticeUnreadDot` | `position: absolute; inset: 15 auto auto 5` | the dot of an unread entry |
+
+Beside the CSS:
+
+- Values inside an array of a prop: until the tree can state them, the texts of the filters stand in the state.
 
 ### Replay on the page
 
@@ -139,12 +156,15 @@ row has `kind`: `group` with `key`, `name`, `depth` and `map`, or `item`, `keep`
 
 ### Needed
 
-| Needed | Where | Why |
+Plain CSS at the default theme; each number is a token of the spec.
+
+| Component | CSS | Why |
 | --- | --- | --- |
-| An anchor at a box of the state: `anchor`, `align`, the gap `u-3`, above when the room below is too low, `u-1` inside the window | params and `place` of `pickerLayer`, engine | the place of every menu |
-| `maxWidth` and `maxHeight`, the second the least of a token, the window less a token and the room of the side; the window wins over `minWidth` | `pickerLayer`, whose `maxHeight` `kinds.json` leaves out, engine | the size rules |
-| Component `pickerList`: a column of `scroll` `y` and `shrink` `height` | `menu.json`, engine | the question stays; mygo and gpuikit lay it out by hand |
-| A leaf in place of a holder | `pickerGroup`, whose icon and name are parts | the table calls it a holder, so its height would be its padding |
+| `pickerLayer`, first layout | `width: max-content; min-width: 168; max-width: 264; max-height: 238` | the size of the layer, in a seat without an end |
+| `pickerLayer`, first layout, `grouped` | `max-width: 304; max-height: 480` | the size with groups |
+| `pickerLayer`, second layout | `position: absolute; left: x; top: y; width: w; height: h` | the box of the placement below |
+| `pickerList`, new | `flex: 0 1 auto; min-height: 0; flex-direction: column; overflow-y: scroll` | the question stays; mygo and gpuikit lay it out by hand |
+| `pickerHead`, `pickerItem`, `pickerGroup` | `flex-shrink: 0; min-width: 0` | a row keeps its height and cuts its name; `pickerGroup` is a leaf |
 
 ### Replay on the page
 
@@ -176,14 +196,17 @@ card. `frameSheet` and `kitSheet` hold style sheets and stand in no tree. The di
 
 ### Needed
 
-| Needed | Where | Why |
+Plain CSS at the default theme; each number is a token of the spec.
+
+| Component | CSS | Why |
 | --- | --- | --- |
-| The components of the family `frames` in the kinds table | `kinds.json`, which holds none of them | `modalHead`, `modalTitle`, `modalWaiting`, `modalPlaces`, `modalPlacesCaption` |
-| `modalFrame` as a column of `padding` `u-8`, below `chrome-row-h`, as high as the rest | look of `modalFrame`, engine | the place of the frame |
-| Component `modalSeat`: a leaf that takes the rest of the height, from 0 | `frames.json`, engine | the card |
-| A seat as a leaf that fills its holder, below `chrome-row-h` | `dialogSeat`, engine | the seat of a dialog |
-| `cover`: the holder fills the window | `dialogBackdrop`, engine | the root |
-| `grow` `1` with a text that gives up its width first | `modalTitle`, `engineLook` | the buttons stay in the head |
+| `dialogBackdrop` | `position: absolute; inset: 0` | the window |
+| `dialogSeat` | `position: absolute; inset: 36 0 0 0` | a leaf below the title row |
+| `modalFrame` | `position: absolute; inset: 36 0 0 0; flex-direction: column; padding: 16` | the frame |
+| `modalHead` | `flex-shrink: 0` | it keeps its height |
+| `modalPlaces` | `flex-wrap: wrap; flex-shrink: 0` | it keeps its height |
+| `modalTitle` | `flex: 1 1 0; min-width: 0` | the buttons stay in the head |
+| `modalSeat`, new | `flex: 1 1 0; min-height: 0` | the card, a leaf of the height that is left |
 
 ### Replay on the page
 
@@ -208,23 +231,28 @@ the whole frame, and stays with the hosts.
 
 ### State
 
-`layers` in the order of their raises: `tab`, `plugin`, `title`, `icon`, `activity`, `home`, `homeName`, `frame` and `overlays` (`overlay`,
-`label`, `shown`, `next`). `target` is the box of the card under a drag, or null. `ghost` is `x`, `y` and `title`, or null.
+`layers` in the order of their raises: `tab`, `plugin`, `title`, `icon`, `activity`, `badge`, `home`, `homeName`, `frame` and `overlays`
+(`overlay`, `label`, `shown`, `next`). `badge` is the activity; it and `home` are null below a frame width of 480, and `overlays` is empty
+below 320. `target` is the box of the card under a drag, or null. `ghost` is `x`, `y` and `title`, or null.
 
 ### Needed
 
-| Needed | Where | Why |
+Plain CSS at the default theme; each number is a token of the spec.
+
+| Component | CSS | Why |
 | --- | --- | --- |
-| A box by the lengths `left`, `top`, `width` and `height` of the props | `layerFrame`, `layerDropTarget`, `layerChipGhost`, engine | the frame of a layer, the target and the ghost |
-| Component `layerStack`: fills the window and takes no pointer outside its children | `frames.json`, engine | the root |
-| Component `layerBody`: a leaf seat that takes the rest of the height; `layerFrame` as a column | `frames.json`, engine | the tree or the view below the head |
-| Component `layerToggles`: a row of `gap` `u-3` | `frames.json`, engine | one holder to leave out |
-| `maxWidth` by a share of the holder, and a child that gives up its width first | `layerChip` (`layer-chip-max-w`), `layerChipTitle`, engine | the chip and its title |
-| A look that leaves a node out below a width of the holder: 480 and 320 | `layerHead`, engine | the narrow head |
-| A part of a holder takes room beside its children | `layerChip`, whose grip is a part, engine | the width of the chip |
-| A leaf in place of a holder | `layerChipGhost`, whose grip and title are parts | the table calls it a holder |
-| `place` by two or three edges, over the border and outside the flow | `layerLine`, `layerEdge`, engine | the line and the edges |
-| `alignSelf` `stretch` | `layerMove`, engine | the height of the move area |
+| `layerStack`, new | `position: absolute; inset: 0` | the window; it takes no pointer outside its children |
+| `layerFrame` | `position: absolute; left: x; top: y; width: w; height: h; flex-direction: column` | the stored frame, from the props |
+| `layerDropTarget` | `position: absolute; left: x; top: y; width: w; height: h; border: 2` | the card under the drag, from the props |
+| `layerChipGhost` | `position: absolute; left: x; top: y` | a leaf at the point |
+| `layerChip` | `flex: 0 1 auto; min-width: 0; max-width: 50%` | the chip; its grip is a child of it with `flex-shrink: 0` |
+| `layerChipTitle` | `flex-shrink: 1; min-width: 0` | the title gives way first |
+| `layerMove` | `flex: 1 1 0; align-self: stretch` | the move area |
+| `layerToggles`, new | `gap: 6; flex-shrink: 0` | the toggles |
+| `layerBody`, new | `flex: 1 1 0; min-height: 0` | the tree or the view, a leaf |
+| `layerLine` | `position: absolute; inset: 0` | the line |
+| `layerEdge`, a side, such as `n` | `position: absolute; inset: 0 6 auto 6; height: 4` | the edges |
+| `layerEdge`, a corner, such as `ne` | `position: absolute; inset: 0 0 auto auto; width: 6; height: 6` | the corners |
 
 ### Replay on the page
 
@@ -253,39 +281,71 @@ texts, `state`), `file` (`path`, `size`, `truncated`, `text` or `image`, `tail`)
 
 ### Needed
 
-| Needed | Where | Why |
+Plain CSS at the default theme; each number is a token of the spec.
+
+| Component | CSS | Why |
 | --- | --- | --- |
-| `cover`: the holder fills the window | `debugScrim`, engine | the middle of the window |
-| `maxWidth` by the window less `u-8` twice; `maxHeight` as the least of 74% of the window and the room below the card less `u-8` | `debugCard`, whose `maxHeight` `kinds.json` leaves out, engine | the size of the card |
-| `debugPane` in the kinds table: a column of `grow` and `shrink` that scrolls no more, without its bottom padding | `debugPane`, engine | the bar stays |
-| Component `debugBody`: `scroll` `y`, `grow`, `shrink`, with `dbg-pane-pad-bottom` | `debug.json`, engine | the content that scrolls |
-| Component `debugView`: a column of `width` `fill` | `debug.json`, engine | the parts of a view; gpuikit lays them out by hand in `debug_rows` |
-| Columns `[fr, auto, auto]` and three of `dbg-act-w` | `debugFileRow`, `debugFileActions`, engine | the cells of a file |
-| `wrap` with a `basis`, whose items grow | `debugFilterRow`, engine; `kinds.json` leaves `wrap` out | the filter |
-| `margin` | `debugActions`, engine | 10 below the actions |
-| `grow` `1` read as `true`, along a row only | `debugTitle`, `debugPath`, `debugLine`, `debugFileSpace`, `engineLook` | the title, the path and the text of a row |
-| `width` `fill` of a select in a row, and no `fill` of the filter items | `controlsSelect` in `debugChoiceRow`, engine | the compared state file |
-| `debugImage` in the kinds table | `debug.json` | the image of a file |
+| `debugScrim` | `position: absolute; inset: 0; flex-direction: column; align-items: center; padding: 0 16` | the middle of the window |
+| `debugCard` | `width: 640; max-width: 100%; max-height: 74%; margin: 72 0 16; flex: 0 1 auto; min-height: 0` | the share counts the window, as the scrim has no padding above and below |
+| `debugPane` | `flex: 0 1 auto; min-height: 0; flex-direction: column; padding: 14 18 0` | the bar stays |
+| `debugBody`, new | `flex: 0 1 auto; min-height: 0; overflow-y: scroll; padding-bottom: 18` | the content that scrolls |
+| `debugView`, new | `flex-direction: column; flex-shrink: 0` | the parts of a view; gpuikit lays them out by hand in `debug_rows` |
+| `debugFileRow` | `display: grid; grid-template-columns: 1fr auto auto` | the cells of a file |
+| `debugFileActions` | `display: grid; grid-template-columns: 56 56 56` | the actions of a file |
+| `debugFilterRow` | `flex-wrap: wrap` | the filter |
+| `debugFilterRow`, each child | `flex: 1 1 152; min-width: 0` | the items of the filter |
+| `debugTitle`, `debugPath`, `debugLine`, `debugFileSpace`, `debugProgressBar`, in a row | `flex: 1 1 0; min-width: 0` | the text of a row |
+| `controlsSelect`, in `debugChoiceRow` | `flex: 1 1 0; min-width: 0` | the compared state file |
+| `controlsTextInput` | `width: 100%; min-width: 0` | the field takes the rest of the bar |
+| `debugActions` | `margin-bottom: 10` | the room below the actions |
+
+Beside the CSS:
+
+- `debugImage` in the table of kinds.
 
 ### Replay on the page
 
 The ten cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind debugPane`.
 
-## Engine fields
+## Rects in Chrome
 
-Every need above, in general fields of a layout node that map to taffy. Each length is a sum of tokens, of length props and of a token times
-a count prop.
+Each case was laid out by Chrome 159 with the CSS of the tables above, the leaves at the sizes of the case: 377 of 377 stated rects are the
+rects of Chrome, toasts 68, notice-center 75, picker 40, dialogs 37, layers 67 and debug 90. One rect by hand was wrong and is corrected:
+the thirteenth place button of a modal still fits the first line. Three forms were chosen by what Chrome did:
 
-| Field | Maps to | Used by |
+- A box with the insets 36 12 0 12 and `max-height: 460` is 460 high with a content of 120, because both insets stretch it. With
+  `align-self: start` it is 460 high in a window of 300, where the room is 264. So `noticeSeat` has the insets, and `noticePanel` shrinks in it.
+- A wrapping row with a clipped height does not give the order of the layer head. At a frame of 200 the toggles are cut and never leave,
+  because the first item of a row does not wrap; with a chip of 121.5 the move area is gone below 412; a wrapped button keeps the keyboard focus
+  with `overflow: hidden` and with `overflow: clip`. So the state leaves the controls out.
+- The share 74% of `debugCard` counts the content box of its holder, so `debugScrim` has no padding above and below.
+
+## Placement of a menu
+
+The placement is a pure function outside the engine ([place of a menu](../docs/spec/example-model.md#place-of-a-menu)). Floating UI, MIT,
+does the same work, so it was run first:
+
+| Run | Result |
+| --- | --- |
+| `@floating-ui/core` 1.8.0, its tests at its tag | 27 of 27 pass |
+| `offset` 6, `flip` without the cross axis and the alignment, `shift` 2, `size` 2, on the nine picker cases | 9 of 9 equal to the stated rects |
+| The same on 100000 random anchors, sizes and windows | 100000 equal to the function |
+| The Rust port `floating-ui-core` at 0.6.0, the port of 1.7.3: its tests with `floating-ui-utils` | all pass; the picker cases are not run yet |
+| Time of one call in Node 26 | 0.1 microseconds for the function, 9 to 30 for Floating UI |
+
+Decision: learn from it. The function has eight lines and needs no element, no platform object and no promise, and the JavaScript package
+answers with a promise, which a synchronous layout step cannot wait for. No Go version was looked for or run. Floating UI stays the
+reference: a change of the function is compared with it again.
+
+## Old paths of a notice press
+
+[The commands of a notice press](../docs/spec/exposure.md#commands-of-a-notice-press) replace these, and the host part removes them:
+
+| Host | Place | What it does today |
 | --- | --- | --- |
-| `position` `absolute` with `inset` `[top, right, bottom, left]`, each a length or `auto` | `position`, `inset` | `toastStack`, `toastBox`, `toastBar`, `noticePanel`, `noticeUnreadDot`, `modalFrame`, `layerFrame`, `layerLine`, `layerEdge`, `layerDropTarget`, `layerChipGhost`; insets of 0 for `dialogBackdrop`, `debugScrim` and `layerStack` |
-| `size`, `min` and `max` on each axis: a length, a share of the holder, or the least of several | `size`, `min_size`, `max_size` | `toastStack`, `noticePanel`, `pickerLayer`, `layerChip`, `debugCard` |
-| `grow`, `shrink` and `basis` as numbers | `flex_grow`, `flex_shrink`, `flex_basis` | the titles, `noticeGroups`, `pickerList`, `modalSeat`, `layerBody`, `debugBody`, `debugFilterRow` |
-| `margin` on each side, with `auto` | `margin` | `noticeEntryText`, `noticeProgressBar`, `noticeMeta`, `noticeEntryActions`, `debugActions`, the center of `toastStack` |
-| `justify` `between`, `alignSelf` | `justify_content`, `align_self` | `noticeGroupLabel`, `noticeFoot`, `layerMove` |
-| `columns` of lengths, `fr` and `auto` | `grid_template_columns` | `noticeEntry`, `debugFileRow`, `debugFileActions` |
-| `scroll` `y` together with `grow` and `shrink` | `overflow` | `toastStack`, `noticeGroups`, `pickerList`, `debugBody` |
-| `display` `none` below a width of the holder, the `below` that looks have today | `display` | the badge, the home button and the toggles of `layerHead` |
-
-The menu is the one part that needs more than these: whether it stands below or above its anchor depends on its solved height. That is a
-step after the solver, one function of the anchor, the size and the window that every host shares, and no field of the engine.
+| page | `packages/workbench/notice-view.js:173` | a listener closes the toast after the command of the action |
+| page | `packages/workbench/notice-view.js:363` to `369` | the entry runs `core.notices.read`, and a listener focuses the card |
+| page, mygo | the actions of an entry and of the card status line | run the command of the action, and close nothing |
+| mygo | `packages/workbench-mygo/src/notice_center_draw.go:170` | the entry runs two commands |
+| gpuikit | `packages/workbench-gpuikit/src/screens.rs:524` to `533` | the entry runs two commands |
+| gpuikit | `packages/workbench-gpuikit/src/screens.rs:111` to `119` | a toast draws `카드로 가기` alone, without the actions of the notice and without `자세히` |

@@ -41,19 +41,26 @@ Host는 `form`, `spread`, `drawer`, `shown`(그리는 toast의 수), `rest`(나�
 
 ### 필요한 것
 
-| 필요한 것 | 곳 | 이유 |
+기본 theme의 CSS다. 수는 모두 spec의 token이다.
+
+| Component | CSS | 이유 |
 | --- | --- | --- |
-| kinds 표의 `toastStack`과 `toastBar` | generator의 `engineKinds` | 부분 kind `stack`과 `countdown`은 engine의 kind가 아니다 |
-| Offset이 길이의 합인 두 축의 anchor: token 목록인 `right`, `left`, `bottom`과 왼쪽과 오른쪽 사이의 자리(`end`, `center`) | `toastStack`의 look, engine | 오른쪽 12와 아래 24 + 10; engine에는 한 변의 offset 하나만 있다 |
-| 왼쪽과 오른쪽 offset 사이의 자리로 정하는 `maxWidth` | `toastStack`의 look, engine | 좁은 창 |
-| Seat의 비율인 `maxHeight`(`toast-stack-share`) | `toastStack`의 look, engine | 창의 절반을 넘으면 스크롤된다 |
-| 흐름 밖의 inset: top은 `behind`와 `toast-deck-lift`의 곱, bottom은 부호를 바꾼 같은 값, left와 right는 0 | `toastBox`의 param과 look, engine | 뒤의 toast; 펼친 덱과 다른 모양에서는 `behind`가 0이라 흐름에 선다 |
-| 끝에서 시작해 끝을 따르는 상자의 스크롤(`stick` `end`) | `toastStack`의 look, host | 가장 새 toast가 계속 보인다 |
-| Border 안, padding 밖의 anchor와 폭 `fill` | `toastBar`의 look, engine | 막대는 상자의 아랫변에 놓인다 |
-| Engine의 `shrink` `width`, 그리고 `wrap` `ellipsis`인 text의 줄어듦 | `toastHead`와 `toastLineTitle`의 look | title이 자리를 내주고 action, 수, 닫기 control은 그대로다 |
-| 고정 폭은 holder의 교차 축 자리를 넘지 않는다 | engine | 풀이의 3단계가 그렇게 말한다; 오늘은 296인 자리의 `toastBox`가 330으로 놓인다 |
-| 한 줄 모양의 title `toastLineTitle`: `wrap` `ellipsis` | `toast.json`의 component, host 단계에서 만든다 | 카드 모양의 title은 줄이 바뀐다 |
-| Title을 label로 갖는 `role` `alert`나 `status` | `toastBox`, `toastLine` | tree에 그 prop이 없다 |
+| `toastStack` | `position: absolute; inset: auto 12 34 12; max-width: 330; margin-left: auto; max-height: 50%; flex-direction: column; gap: 8; align-items: flex-end; overflow-y: scroll` | 오른쪽 변, 좁은 창, 창의 절반 |
+| `toastStack`, `line` | `inset: auto 12 36 12; margin-right: auto; align-items: center` | 가운데의 한 줄 |
+| `toastStack`, `drawer` | `inset: auto 392 34 12` | 서랍의 왼쪽 |
+| `toastBox` | `align-self: stretch; flex-shrink: 0` | 더미의 폭 |
+| `toastBox`, 0보다 큰 `behind` | `position: absolute; inset: calc(-10 * behind) 0 calc(10 * behind) 0` | 앞 toast의 상자를 위로 옮긴 것 |
+| `toastBody` | `flex: 1 1 0; min-width: 0` | 끝의 닫기 control |
+| `toastHead`, `toastTitle`, `toastLineTitle` | `flex-shrink: 1; min-width: 0` | title이 자리를 내준다 |
+| `toastLine` | `max-width: 100%; flex-shrink: 0` | 가장 긴 줄은 더미의 폭에서 끝난다 |
+| `toastMark`, `toastAction`, `toastMore`, `toastClose`, `toastLineClose` | `flex-shrink: 0` | control은 폭을 지킨다 |
+| `toastBar` | `position: absolute; inset: auto 0 0 0; height: 2` | border 안의 아랫변 |
+
+CSS가 아닌 것:
+
+- 끝에서 시작해 끝을 따르는 스크롤(`stick` `end`): `toastStack`, host.
+- 한 줄 모양의 title `toastLineTitle`, `wrap` `ellipsis`, `toast.json`의 component.
+- Title을 label로 갖는 role `alert`나 `status`: `toastBox`, `toastLine`.
 
 ### Page의 재생
 
@@ -92,18 +99,28 @@ Seat는 창 전체다. 기본 theme의 수: 두 모양의 윗변은 seat의 윗�
 
 ### 필요한 것
 
-| 필요한 것 | 곳 | 이유 |
+기본 theme의 CSS다. 수는 모두 spec의 token이다.
+
+| Component | CSS | 이유 |
 | --- | --- | --- |
-| Token으로 정한 윗변과 오른쪽 변의 offset, modifier `drawer` | `noticePanel`의 look, engine | 지금의 `place`는 host의 길이를 받는다; 그 뒤 `below`와 `room`은 param에서 빠진다 |
-| 두 offset 사이의 자리로 정하는 `maxWidth`; token과 위 offset 아래의 자리 중 작은 `maxHeight`; 그 자리인 `height` | `noticePanel`의 look, engine | 팝오버, 서랍, 좁은 창 |
-| `scroll` `y`와 함께 쓰는 `shrink` `height`, modifier `drawer`의 `grow` | `noticeGroups`의 look; `noticePanel`은 더 스크롤되지 않는다 | 목록만 스크롤된다 |
-| Column `[길이, fr, auto]` | 표에 kind가 없는 `noticeEntry`의 look, engine | mark, body, side column |
-| `margin` | `noticeEntryText`, `noticeProgressBar`, `noticeMeta`, `noticeEntryActions`, engine | body의 줄 사이 4와 5 point |
-| `justify` `between` | `noticeGroupLabel`, `noticeFoot`, engine | 오른쪽 끝의 버튼 |
-| `true`로 읽는 `grow` `1` | `noticeSpacer`, `engineLook` | title과 버튼 사이의 빈 곳이 오늘은 자리를 차지하지 않는다 |
-| Border 안의 두 offset으로 정하고 흐름과 column 밖에 있는 `place` | `noticeUnreadDot`, engine | 5와 15에 놓인 점 |
-| 줄이 바뀌는 text의 `shrink` `width` | `noticeFootText`, engine | 긴 바닥글이 버튼의 폭을 남긴다 |
-| Prop의 배열 안에 있는 값 | surface spec | 거르기의 글이 tree가 아니라 상태에 있다 |
+| `noticeSeat`, 새것 | `position: absolute; inset: 36 12 0 12; flex-direction: column; align-items: flex-end` | panel이 쓸 수 있는 자리; 자신은 pointer를 받지 않는다 |
+| `noticeSeat`, `drawer` | `inset: 36 0 0 0` | 창의 변까지 |
+| `noticePanel` | `width: 380; max-width: 100%; max-height: 460; min-height: 0; flex: 0 1 auto` | 내용의 높이, 460 이하, 자리 이하 |
+| `noticePanel`, `drawer` | `max-height: none; flex: 1 1 auto` | 자리의 높이 |
+| `noticeHead`, `noticeFilters`, `noticeFoot` | `flex-shrink: 0` | 목록이 스크롤되는 동안 그대로 있다 |
+| `noticeGroups` | `flex: 1 1 auto; min-height: 0; overflow-y: scroll` | 목록이 스크롤된다 |
+| `noticeEntry` | `display: grid; grid-template-columns: 18 1fr auto; column-gap: 8; align-items: start` | mark, body, side column |
+| `noticeEntryMark` | `justify-self: start` | mark는 18의 column에서 12를 지킨다 |
+| `noticeEntryText`, `noticeMeta` | `margin-top: 4` | body의 줄 |
+| `noticeProgressBar`, `noticeEntryActions` | `margin-top: 5` | body의 줄 |
+| `noticeGroupLabel`, `noticeFoot` | `justify-content: space-between` | 오른쪽 끝의 버튼 |
+| `noticeFootText` | `flex-shrink: 1; min-width: 0` | 긴 글이 버튼의 폭을 남긴다 |
+| `noticeSpacer` | `flex: 1 1 0` | title 뒤의 빈 곳 |
+| `noticeUnreadDot` | `position: absolute; inset: 15 auto auto 5` | 읽지 않은 항목의 점 |
+
+CSS가 아닌 것:
+
+- Prop의 배열 안에 있는 값: tree가 적을 수 있을 때까지 거르기의 글은 상태에 있다.
 
 ### Page의 재생
 
@@ -138,12 +155,15 @@ panel에 없는 offset만큼 어긋난다. 항목의 rect는 손으로만 계산
 
 ### 필요한 것
 
-| 필요한 것 | 곳 | 이유 |
+기본 theme의 CSS다. 수는 모두 spec의 token이다.
+
+| Component | CSS | 이유 |
 | --- | --- | --- |
-| 상태의 상자에 붙는 anchor: `anchor`, `align`, 사이 `u-3`, 아래가 낮으면 위, 창에서 `u-1` 안쪽 | `pickerLayer`의 param과 `place`, engine | 모든 메뉴의 자리 |
-| `maxWidth`, 그리고 token, 창에서 token을 뺀 높이, 그 쪽의 자리 중 가장 작은 `maxHeight`; 창이 `minWidth`보다 앞선다 | `kinds.json`에 `maxHeight`가 없는 `pickerLayer`, engine | 크기 규칙 |
-| Component `pickerList`: `scroll` `y`와 `shrink` `height`의 column | `menu.json`, engine | 질문은 그대로 있다; mygo와 gpuikit은 손으로 배치한다 |
-| Holder가 아니라 leaf | 아이콘과 이름이 part인 `pickerGroup` | 표가 holder라고 해서 높이가 padding뿐이 된다 |
+| `pickerLayer`, 첫 배치 | `width: max-content; min-width: 168; max-width: 264; max-height: 238` | 끝이 없는 seat에서 정하는 레이어의 크기 |
+| `pickerLayer`, 첫 배치, `grouped` | `max-width: 304; max-height: 480` | 묶음이 있을 때의 크기 |
+| `pickerLayer`, 둘째 배치 | `position: absolute; left: x; top: y; width: w; height: h` | 아래의 자리 정하기가 준 상자 |
+| `pickerList`, 새것 | `flex: 0 1 auto; min-height: 0; flex-direction: column; overflow-y: scroll` | 질문은 그대로 있다; mygo와 gpuikit은 손으로 배치한다 |
+| `pickerHead`, `pickerItem`, `pickerGroup` | `flex-shrink: 0; min-width: 0` | 줄은 높이를 지키고 이름을 자른다; `pickerGroup`은 leaf다 |
 
 ### Page의 재생
 
@@ -175,14 +195,17 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 
 ### 필요한 것
 
-| 필요한 것 | 곳 | 이유 |
+기본 theme의 CSS다. 수는 모두 spec의 token이다.
+
+| Component | CSS | 이유 |
 | --- | --- | --- |
-| Family `frames`의 component를 kind 표에 넣기 | 하나도 없는 `kinds.json` | `modalHead`, `modalTitle`, `modalWaiting`, `modalPlaces`, `modalPlacesCaption` |
-| `padding` `u-8`의 column이고 `chrome-row-h` 아래에서 남은 높이를 차지하는 `modalFrame` | `modalFrame`의 look, engine | 틀의 자리 |
-| Component `modalSeat`: 남은 높이를 0부터 차지하는 leaf | `frames.json`, engine | 카드 |
-| `chrome-row-h` 아래에서 holder를 채우는 leaf인 seat | `dialogSeat`, engine | dialog의 seat |
-| `cover`: holder가 창을 채운다 | `dialogBackdrop`, engine | root |
-| 먼저 폭을 내주는 text의 `grow` `1` | `modalTitle`, `engineLook` | 버튼이 머리 안에 남는다 |
+| `dialogBackdrop` | `position: absolute; inset: 0` | 창 |
+| `dialogSeat` | `position: absolute; inset: 36 0 0 0` | 제목줄 아래의 leaf |
+| `modalFrame` | `position: absolute; inset: 36 0 0 0; flex-direction: column; padding: 16` | 틀 |
+| `modalHead` | `flex-shrink: 0` | 높이를 지킨다 |
+| `modalPlaces` | `flex-wrap: wrap; flex-shrink: 0` | 높이를 지킨다 |
+| `modalTitle` | `flex: 1 1 0; min-width: 0` | 버튼이 머리 안에 남는다 |
+| `modalSeat`, 새것 | `flex: 1 1 0; min-height: 0` | 카드, 남은 높이의 leaf |
 
 ### Page의 재생
 
@@ -206,23 +229,28 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 
 ### 상태
 
-올린 순서의 `layers`: `tab`, `plugin`, `title`, `icon`, `activity`, `home`, `homeName`, `frame`, `overlays`(`overlay`, `label`, `shown`,
-`next`). `target`은 끄는 동안 점 아래 카드의 상자나 null이다. `ghost`는 `x`, `y`, `title`이나 null이다.
+올린 순서의 `layers`: `tab`, `plugin`, `title`, `icon`, `activity`, `badge`, `home`, `homeName`, `frame`,
+`overlays`(`overlay`, `label`, `shown`, `next`). `badge`는 activity다. 틀의 폭이 480보다 좁으면 `badge`와 `home`은 null이고, 320보다 좁으면
+`overlays`는 비어 있다. `target`은 끄는 동안 점 아래 카드의 상자나 null이다. `ghost`는 `x`, `y`, `title`이나 null이다.
 
 ### 필요한 것
 
-| 필요한 것 | 곳 | 이유 |
+기본 theme의 CSS다. 수는 모두 spec의 token이다.
+
+| Component | CSS | 이유 |
 | --- | --- | --- |
-| Prop의 길이 `left`, `top`, `width`, `height`로 정한 상자 | `layerFrame`, `layerDropTarget`, `layerChipGhost`, engine | 레이어의 틀, 놓을 곳, ghost |
-| Component `layerStack`: 창을 채우고 자식 밖에서 pointer를 받지 않는다 | `frames.json`, engine | root |
-| Component `layerBody`: 남은 높이를 차지하는 leaf seat; column인 `layerFrame` | `frames.json`, engine | 머리줄 아래의 tree나 view |
-| Component `layerToggles`: `gap` `u-3`의 row | `frames.json`, engine | 함께 빠지는 holder 하나 |
-| Holder의 비율로 정한 `maxWidth`, 그리고 먼저 폭을 내주는 자식 | `layerChip`(`layer-chip-max-w`), `layerChipTitle`, engine | 칩과 제목 |
-| Holder의 폭이 480과 320보다 좁으면 노드를 빼는 look | `layerHead`, engine | 좁은 머리줄 |
-| 자식 옆에서 자리를 차지하는 holder의 part | 손잡이가 part인 `layerChip`, engine | 칩의 폭 |
-| Holder가 아니라 leaf | 손잡이와 제목이 part인 `layerChipGhost` | 표가 holder라고 한다 |
-| Border 위, 흐름 밖에서 두세 변으로 정하는 `place` | `layerLine`, `layerEdge`, engine | 선과 가장자리 |
-| `alignSelf` `stretch` | `layerMove`, engine | 옮기는 자리의 높이 |
+| `layerStack`, 새것 | `position: absolute; inset: 0` | 창; 자식 밖에서 pointer를 받지 않는다 |
+| `layerFrame` | `position: absolute; left: x; top: y; width: w; height: h; flex-direction: column` | prop으로 받은 저장한 틀 |
+| `layerDropTarget` | `position: absolute; left: x; top: y; width: w; height: h; border: 2` | prop으로 받은 끄는 점 아래의 카드 |
+| `layerChipGhost` | `position: absolute; left: x; top: y` | 점에 놓인 leaf |
+| `layerChip` | `flex: 0 1 auto; min-width: 0; max-width: 50%` | 칩; 손잡이는 `flex-shrink: 0`인 자식이다 |
+| `layerChipTitle` | `flex-shrink: 1; min-width: 0` | title이 먼저 자리를 내준다 |
+| `layerMove` | `flex: 1 1 0; align-self: stretch` | 옮기는 자리 |
+| `layerToggles`, 새것 | `gap: 6; flex-shrink: 0` | 토글 |
+| `layerBody`, 새것 | `flex: 1 1 0; min-height: 0` | tree나 view, leaf다 |
+| `layerLine` | `position: absolute; inset: 0` | 선 |
+| `layerEdge`, 변, 예컨대 `n` | `position: absolute; inset: 0 6 auto 6; height: 4` | 가장자리 |
+| `layerEdge`, 모서리, 예컨대 `ne` | `position: absolute; inset: 0 0 auto auto; width: 6; height: 6` | 모서리 |
 
 ### Page의 재생
 
@@ -251,38 +279,70 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 
 ### 필요한 것
 
-| 필요한 것 | 곳 | 이유 |
+기본 theme의 CSS다. 수는 모두 spec의 token이다.
+
+| Component | CSS | 이유 |
 | --- | --- | --- |
-| `cover`: holder가 창을 채운다 | `debugScrim`, engine | 창의 가운데 |
-| 창에서 `u-8` 둘을 뺀 `maxWidth`; 창의 74%와 카드 아래의 자리에서 `u-8`을 뺀 것 중 작은 `maxHeight` | `kinds.json`에 `maxHeight`가 없는 `debugCard`, engine | 카드의 크기 |
-| Kind 표의 `debugPane`: `grow`와 `shrink`의 column이고 더 스크롤되지 않으며 아래 padding이 없다 | `debugPane`, engine | bar가 그대로 있다 |
-| Component `debugBody`: `scroll` `y`, `grow`, `shrink`, `dbg-pane-pad-bottom` | `debug.json`, engine | 스크롤되는 내용 |
-| Component `debugView`: `width` `fill`의 column | `debug.json`, engine | 화면의 부분들; gpuikit은 `debug_rows`에서 손으로 배치한다 |
-| Column `[fr, auto, auto]`와 `dbg-act-w` 셋 | `debugFileRow`, `debugFileActions`, engine | 파일의 칸 |
-| 항목이 자라는 `basis`가 있는 `wrap` | `debugFilterRow`, engine; `kinds.json`에 `wrap`이 없다 | 거르기 |
-| `margin` | `debugActions`, engine | 동작 버튼 아래의 10 |
-| Row의 방향에서만 `true`로 읽는 `grow` `1` | `debugTitle`, `debugPath`, `debugLine`, `debugFileSpace`, `engineLook` | 제목, 경로, 줄의 글 |
-| Row 안의 select의 `width` `fill`; 거르기 항목에는 `fill` 없음 | `debugChoiceRow`의 `controlsSelect`, engine | 비교할 상태 파일 |
-| Kind 표의 `debugImage` | `debug.json` | 파일의 이미지 |
+| `debugScrim` | `position: absolute; inset: 0; flex-direction: column; align-items: center; padding: 0 16` | 창의 가운데 |
+| `debugCard` | `width: 640; max-width: 100%; max-height: 74%; margin: 72 0 16; flex: 0 1 auto; min-height: 0` | scrim에 위아래 padding이 없어서 비율은 창의 비율이다 |
+| `debugPane` | `flex: 0 1 auto; min-height: 0; flex-direction: column; padding: 14 18 0` | bar가 그대로 있다 |
+| `debugBody`, 새것 | `flex: 0 1 auto; min-height: 0; overflow-y: scroll; padding-bottom: 18` | 스크롤되는 내용 |
+| `debugView`, 새것 | `flex-direction: column; flex-shrink: 0` | 화면의 부분들; gpuikit은 `debug_rows`에서 손으로 배치한다 |
+| `debugFileRow` | `display: grid; grid-template-columns: 1fr auto auto` | 파일의 칸 |
+| `debugFileActions` | `display: grid; grid-template-columns: 56 56 56` | 파일의 동작 |
+| `debugFilterRow` | `flex-wrap: wrap` | 거르기 |
+| `debugFilterRow`, 각 자식 | `flex: 1 1 152; min-width: 0` | 거르기의 항목 |
+| `debugTitle`, `debugPath`, `debugLine`, `debugFileSpace`, `debugProgressBar`, row 안 | `flex: 1 1 0; min-width: 0` | 줄의 글 |
+| `controlsSelect`, `debugChoiceRow` 안 | `flex: 1 1 0; min-width: 0` | 비교할 상태 파일 |
+| `controlsTextInput` | `width: 100%; min-width: 0` | 입력칸이 bar의 남은 자리를 쓴다 |
+| `debugActions` | `margin-bottom: 10` | 동작 버튼 아래의 자리 |
+
+CSS가 아닌 것:
+
+- Kind 표의 `debugImage`.
 
 ### Page의 재생
 
 열 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind debugPane`에서 멈춘다.
 
-## Engine의 field
+## Chrome의 rect
 
-위의 필요한 것을 taffy에 대응하는 배치 노드의 일반 field로 쓴 것이다. 길이는 token, 길이 prop, 그리고 token과 수 prop의 곱을 더한 값이다.
+각 case를 위 표의 CSS와 case의 leaf 크기로 Chrome 159가 배치했다. 적힌 rect 377개가 모두 Chrome의 rect와 같다. toasts 68, notice-center 75,
+picker 40, dialogs 37, layers 67, debug 90이다. 손으로 계산한 rect 하나가 틀려서 고쳤다. 모달의 열세 번째 place 버튼은 아직 첫 줄에 들어간다.
+세 모양은 Chrome의 결과로 골랐다.
 
-| Field | 대응 | 쓰는 곳 |
+- Inset 36 12 0 12와 `max-height: 460`인 상자는 두 inset이 늘리므로 내용이 120이어도 높이가 460이다. `align-self: start`이면 자리가 264인
+  높이 300의 창에서도 460이다. 그래서 `noticeSeat`이 inset을 갖고 `noticePanel`이 그 안에서 줄어든다.
+- 높이를 자른 wrap row는 레이어 머리줄의 순서를 주지 않는다. Row의 첫 항목은 줄을 바꾸지 않으므로 폭 200에서 토글이 잘린 채 남는다. 칩이 121.5이면
+  412보다 좁을 때 옮기는 자리가 사라진다. 줄이 바뀐 버튼은 `overflow: hidden`과 `overflow: clip`에서 모두 키보드 focus를 받는다. 그래서 상태가
+  control을 뺀다.
+- `debugCard`의 비율 74%는 holder의 content 상자로 센다. 그래서 `debugScrim`에는 위아래 padding이 없다.
+
+## 메뉴의 자리 정하기
+
+자리 정하기는 engine 밖의 순수 함수다([메뉴의 자리 정하기](../docs/spec/example-model.ko.md#place-of-a-menu)). MIT인 Floating UI가 같은 일을
+하므로 먼저 실행했다.
+
+| 실행 | 결과 |
+| --- | --- |
+| `@floating-ui/core` 1.8.0, 그 tag의 시험 | 27개 중 27개 통과 |
+| 교차 축과 맞춤을 뺀 `flip`, `offset` 6, `shift` 2, `size` 2로 picker case 아홉 | 9개 중 9개가 적힌 rect와 같다 |
+| 무작위 anchor, 크기, 창 100000개 | 100000개가 함수와 같다 |
+| Rust port `floating-ui-core` 0.6.0(1.7.3의 port): `floating-ui-utils`와 함께 자기 시험 | 모두 통과; picker case는 아직 실행하지 않았다 |
+| Node 26에서 한 번의 시간 | 함수 0.1 마이크로초, Floating UI 9에서 30 마이크로초 |
+
+결정: 배우기만 한다. 함수는 여덟 줄이고 element, platform 객체, promise가 필요 없다. JavaScript package는 promise로 답하므로 동기 배치 단계가
+기다릴 수 없다. Go 버전은 찾거나 실행하지 않았다. Floating UI는 기준으로 남는다. 함수를 바꾸면 다시 비교한다.
+
+## 알림 누르기의 옛 path
+
+[알림 누르기의 명령](../docs/spec/exposure.ko.md#알림-누르기의-명령)이 아래를 대신하며, host 부분에서 지운다.
+
+| Host | 곳 | 오늘 하는 일 |
 | --- | --- | --- |
-| `position` `absolute`와 `inset` `[top, right, bottom, left]`, 각각 길이나 `auto` | `position`, `inset` | `toastStack`, `toastBox`, `toastBar`, `noticePanel`, `noticeUnreadDot`, `modalFrame`, `layerFrame`, `layerLine`, `layerEdge`, `layerDropTarget`, `layerChipGhost`; `dialogBackdrop`, `debugScrim`, `layerStack`은 inset 0 |
-| 축마다 `size`, `min`, `max`: 길이, holder의 비율, 여럿 중 가장 작은 값 | `size`, `min_size`, `max_size` | `toastStack`, `noticePanel`, `pickerLayer`, `layerChip`, `debugCard` |
-| 수로 쓰는 `grow`, `shrink`, `basis` | `flex_grow`, `flex_shrink`, `flex_basis` | title들, `noticeGroups`, `pickerList`, `modalSeat`, `layerBody`, `debugBody`, `debugFilterRow` |
-| 변마다 `margin`, `auto` 포함 | `margin` | `noticeEntryText`, `noticeProgressBar`, `noticeMeta`, `noticeEntryActions`, `debugActions`, `toastStack`의 가운데 |
-| `justify` `between`, `alignSelf` | `justify_content`, `align_self` | `noticeGroupLabel`, `noticeFoot`, `layerMove` |
-| 길이, `fr`, `auto`의 `columns` | `grid_template_columns` | `noticeEntry`, `debugFileRow`, `debugFileActions` |
-| `grow`, `shrink`와 함께 쓰는 `scroll` `y` | `overflow` | `toastStack`, `noticeGroups`, `pickerList`, `debugBody` |
-| Holder의 폭보다 좁으면 `display` `none`, 오늘 look에 있는 `below` | `display` | `layerHead`의 배지, 원래 카드 버튼, 토글 |
-
-메뉴만 이것으로 부족하다. Anchor의 아래와 위 중 어디에 설지는 풀린 높이에 달려 있다. 그것은 풀이 다음의 단계이고, anchor, 크기, 창을 받아
-모든 host가 함께 쓰는 함수 하나이며, engine의 field가 아니다.
+| page | `packages/workbench/notice-view.js:173` | action의 명령 뒤에 listener가 toast를 닫는다 |
+| page | `packages/workbench/notice-view.js:363`부터 `369` | 항목이 `core.notices.read`를 실행하고 listener가 card에 focus를 준다 |
+| page, mygo | 항목과 card status line의 action | action의 명령을 실행하고 아무것도 닫지 않는다 |
+| mygo | `packages/workbench-mygo/src/notice_center_draw.go:170` | 항목이 명령 둘을 실행한다 |
+| gpuikit | `packages/workbench-gpuikit/src/screens.rs:524`부터 `533` | 항목이 명령 둘을 실행한다 |
+| gpuikit | `packages/workbench-gpuikit/src/screens.rs:111`부터 `119` | toast가 `카드로 가기`만 그리고, notice의 action과 `자세히`가 없다 |

@@ -70,6 +70,19 @@ A menu of the workbench is one selection layer over the window: the add and spli
 - **Size.** A layer is as wide as its widest row, from 168 (`w-picker-min`) to 264 (`w-picker`), or to 304 (`w-picker-grouped`) when its items stand in groups, and never wider than the window less 4. It is at most 238 (`picker-max-h`) high; a layer of groups is at most 480 (`picker-grouped-max-h`) and at most the window less 24 (`u-12`). It is never higher than its room on the side of the anchor where it stands.
 - **Content.** The question stands at the top and stays there while the list under it scrolls. A layer without a question, such as the menu of a tab without a title, starts with its first item. A name that does not fit ends in an ellipsis, and a question wraps.
 
+<a id="place-of-a-menu"></a>**Place of a menu.** These rules are one pure function outside the layout engine, which every host shares: it takes the box of the anchor, the size of the layer, the size of the window, `gap` 6, `inside` 2 and the alignment, and gives the box of the layer. The engine first lays the layer out alone, without a window, which gives its size; for a layer of groups the height is then at most the window less 24. The engine then lays the layer out in the box `left`, `top`, `w`, `h`, so a list that lost height scrolls.
+
+```text
+w     = min(size.w, window.w - 2 * inside)
+below = window.h - inside - (anchor.y + anchor.h + gap)
+above = anchor.y - gap - inside
+up    = size.h > below and above > below
+h     = min(size.h, max(0, up ? above : below))
+x     = align is end ? anchor.x + anchor.w - w : anchor.x
+left  = min(max(x, inside), window.w - inside - w)
+top   = up ? anchor.y - gap - h : anchor.y + anchor.h + gap
+```
+
 ## Empty card
 
 A content card without tabs is an empty card: a new space starts with one, and the last tab that leaves a card that cannot close leaves it ([acting on a layout](cli.md#acting-on-a-layout)). Its body shows the empty state, so the person reads that the card holds no tab and what to do instead of a blank body. The empty state is the line 열린 탭이 없습니다. above the button 탭 추가 (element `core.card.empty-add`), centred in the body, in the components and the theme tokens of the placeholder of a plugin that is not loaded ([plugins that are not loaded](plugins.md#plugins-that-are-not-loaded)): the line in the muted text color at the body text size, the button in the look of the placeholder button, with the body text size and the gap `placeholder-gap` between them. The line is `empty` and the button label is `add` of `cardTools` in `workbench.json`, so the button carries the name of the add tool of the head.
