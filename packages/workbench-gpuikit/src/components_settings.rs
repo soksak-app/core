@@ -8611,7 +8611,7 @@ fn provider_parts(
     let models = models.part(
         button(
             "core.settings-tab.account-model-add",
-            "+ 모델".into(),
+            "모델".into(),
             id.clone(),
             Some("settings-plus"),
             "secondary",

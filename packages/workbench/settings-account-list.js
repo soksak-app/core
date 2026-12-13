@@ -59,7 +59,7 @@ function providerParts({ account, provider, own }) {
     const model = plugAccountModel({ row, alias, children });
     return line.error === null ? [model] : [model, plugAccountError(line.error)];
   }).flat();
-  const add = componentButton({ label: "+ 모델", size: "sm", command: "core.accounts.model-add", params: own, expose: "core.settings-tab.account-model-add" });
+  const add = componentButton({ label: "모델", icon: "settings-plus", size: "sm", command: "core.accounts.model-add", params: own, expose: "core.settings-tab.account-model-add" });
   return [plugAccountKey([keyField, set, clear]), plugAccountModels([...rows, add])];
 }
 

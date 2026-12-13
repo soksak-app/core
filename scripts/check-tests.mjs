@@ -541,6 +541,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2189-4",
+    implementation: [
+      { file: "packages/workbench/settings-account-list.js", symbol: 'label: "모델", icon: "settings-plus", size: "sm",' },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: '"core.settings-tab.account-model-add", "모델"' },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: '"모델".into(),' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "the model rows of a provider account draw the alias select, the model field, the remove button and the error line, and + adds a row" },
+      { file: "packages/workbench-mygo/tests/accounts_provider_test.go", id: "TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows" },
+      { file: "packages/workbench-gpuikit/tests/accounts_provider_test.rs", id: "the_row_of_a_provider_account_draws_the_key_and_the_model_rows" },
+    ],
+    expected: "The button that adds a row to the model mapping draws the icon settings-plus once and the text of the shared case account-model-add.json on every workbench.",
+    levels: ["unit"],
+  },
+  {
     id: "F2007-1",
     implementation: [
       { file: "packages/workbench/settings-account-list.js", symbol: "export function instantText(instant) {" },
