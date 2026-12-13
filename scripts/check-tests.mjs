@@ -256,6 +256,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("spec surface layout engine", "rust", ["packages/layout/src/**/*.rs"], ["packages/layout/tests/**/*.rs"]),
   lane("spec surface layout engine module", "js-ts", ["scripts/layout-wasm.mjs"], ["packages/workbench/test/layout-engine.test.mjs"], { sharedTests: true }),
   lane("placement rules outside the layout engine", "rust", ["packages/placement/src/**/*.rs"], ["packages/placement/tests/**/*.rs"]),
+  lane("place of a menu by Floating UI", "js-ts", ["packages/placement/floating/*.mjs"], ["packages/workbench/test/place-floating.test.mjs"], { sharedTests: true }),
   lane("card grid as CSS read in Chrome", "js-ts", ["packages/placement/css/*.mjs"], ["packages/workbench/test/card-grid-css.test.mjs"], { sharedTests: true }),
   lane("cases of the layout engine read in Chrome", "js-ts", ["packages/layout/css/*.mjs"], ["packages/workbench/test/layout-css-chrome.test.mjs", "packages/workbench/test/layout-css-cases.test.mjs"], { sharedTests: true }),
   lane("native answers of the layout engine", "rust", ["packages/layout/examples/*.rs"], ["packages/workbench/test/layout-css-cases.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
