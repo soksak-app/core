@@ -39,3 +39,25 @@ element의 item이 된다.
 | seam 종류: `side`에 따라 holder의 안쪽 변에 서고, 두께는 `thick`이되 그 자리를 넘지 않으며, 변을 따라 전체 자리를 차지한다 | `sidebarGrip` | `kinds.json`에 이 종류가 없다 |
 | 한 축의 두 offset을 함께 가진 `place`, 자리에 대한 비율 길이(`sidebar-edge-offset`은 30%), `justify: center` | `sidebarEdge` | 가장자리는 무대의 네 변에 선다 |
 | 테두리 `width: card`를 별도의 길이로 | `sidebarWindow` | 테마의 seam이 선이면 0이고, 그때도 `bw`는 1이다 |
+
+## 2. status-bar
+
+`docs/spec/components/status.json`의 `statusBar`가 가진 두 막대는 생성기가 호스트마다 쓰므로 순서와 글은 이미 같다. 영역은 같은 slot을 트리 하나에 담고,
+`state.screen`의 `work`와 `home`으로 나눈다. 레이어 버튼의 형태는 호스트가 그리기 전에 넘침 단계로 골라 state에 넣는다.
+
+| 차이 | 위치 | 결정 |
+| --- | --- | --- |
+| 간격이 0일 때 막대 위쪽 선: mygo는 그리지 않고 페이지와 gpuikit은 `bw`로 그린다 | `statusbar.go:38`, `app.css:185`, `chrome.rs:303` | 막대가 항상 그린다. 무대가 위 막대의 선을 함께 쓰듯 이 선도 함께 쓴다. 그것은 work-area 영역의 아래 가장자리다 |
+| 레이어 버튼과 접힘 버튼의 높이는 24인데 자리는 23이라, 접힘 버튼의 테두리가 창 아래로 0.5 point 나간다 | `status.json` `statusLayerIcon`, `statusFold`(`button-sm-h`) | 자리와 같은 23 point |
+| 막대보다 긴 프로젝트 이름이 모든 호스트에서 단축키 안내를 창 밖으로 민다 | `status.json` `statusText`(`wrap: none`) | 프로젝트 이름만 줄어든다 |
+
+엔진에 필요한 것:
+
+| 필요 | 컴포넌트 | 이유 |
+| --- | --- | --- |
+| `borderTop`을 위쪽 변의 테두리로 | `statusBar`, `sidebarStatus` | 생성기가 `border`와 `sides`만 읽어 항목이 0.5 point 높이 선다 |
+| sidebar와 같은 `padX`, `grow: 1` | `statusBar`, `statusSpacer` | |
+| look이 `wrap: ellipsis`인 flag `cut` | `statusText` | 프로젝트 이름이 줄어든다 |
+| 높이 `button-sm-h` 대신 `fillHeight` | `statusLayerIcon`, `statusFold` | 선 안쪽의 자리 |
+| 새 부품 `statusLayer`: `gap: statusbar-gap`, `align: center`, `fixed`, `fillHeight`인 행 | status 묶음 | `Each`는 항목마다 노드 하나를 그리는데 레이어는 활동 아이콘과 버튼을 가진다 |
+| `activityIcon`을 spec 종류로, 그리고 토큰 이름을 받는 길이 prop(`text: statusbar-text`) | `activityIcon` | 이름 있는 아이콘은 종류 표에 없다 |

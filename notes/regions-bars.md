@@ -40,3 +40,26 @@ What the engine needs, with the case that is red without it:
 | The kind of a seam: at the inner edge of its holder by `side`, `thick` and at most the room there, the whole room along the side | `sidebarGrip` | `kinds.json` has no such kind |
 | `place` with both offsets of an axis, a share of the seat as a length (`sidebar-edge-offset` is 30%), and `justify: center` | `sidebarEdge` | the edges stand on the four sides of the stage |
 | The border `width: card` as a length of its own | `sidebarWindow` | it is 0 while the seam of the theme is a line, where `bw` stays 1 |
+
+## 2. status-bar
+
+Both bars of `statusBar` in `docs/spec/components/status.json` are written by the generator for each host, so the order and the texts are
+already equal. The region holds the same slots as one tree, with the cases `work` and `home` of `state.screen`. The host chooses the form
+of the layer buttons before it draws, by the steps of the overflow, and gives it in the state.
+
+| Difference | Where | Decision |
+| --- | --- | --- |
+| The top line of the bar at a gap of 0: mygo draws none, the page and gpuikit draw `bw` | `statusbar.go:38`, `app.css:185`, `chrome.rs:303` | the bar always draws it. The stage shares it, as it shares the line of the bar above it; this is the bottom edge of the region work-area |
+| The layer and fold buttons are 24 points high in a room of 23, so the border of a fold button ends half a point below the window | `status.json` `statusLayerIcon`, `statusFold` (`button-sm-h`) | they are as high as the room, 23 points |
+| A name of the project that is longer than the bar pushes the key hint out of the window on every host | `status.json` `statusText` (`wrap: none`) | the name of the project gives way, and no other item |
+
+What the engine needs:
+
+| Need | Component | Why |
+| --- | --- | --- |
+| `borderTop` as the border of the top side | `statusBar`, `sidebarStatus` | the generator reads only `border` and `sides`, so each item stands half a point too high |
+| `padX`, `grow: 1`, as for the sidebar | `statusBar`, `statusSpacer` | |
+| A flag `cut` whose look is `wrap: ellipsis` | `statusText` | the name of the project gives way |
+| `fillHeight` in place of the height `button-sm-h` | `statusLayerIcon`, `statusFold` | the room inside the line |
+| A new part `statusLayer`: a row of `gap: statusbar-gap`, `align: center`, `fixed`, `fillHeight` | status family | an `Each` draws one node for each element, and a layer has its activity icon and its button |
+| `activityIcon` as a spec kind, and a length prop that names a token (`text: statusbar-text`) | `activityIcon` | a named icon has no drawer in the kinds table |
