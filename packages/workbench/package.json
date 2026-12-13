@@ -74,6 +74,7 @@
     "dormant-surface.js",
     "image-detach-waits.js",
     "surface-composition-kind.js",
+    "menu-view.js",
     "modal-order.js",
     "scroll-keep.js",
     "overlay-content.js",
