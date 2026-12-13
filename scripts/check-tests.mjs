@@ -253,6 +253,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Go file watch library and its case runner", "go", ["packages/watch/go/src/**/*.go", "packages/watch/go/cases/**/*.go"], ["packages/watch/go/tests/**/*.go", "packages/watch/candidates/go/**/*.go"]),
   lane("spec surface layout engine", "rust", ["packages/layout/src/**/*.rs"], ["packages/layout/tests/**/*.rs"]),
   lane("spec surface layout engine module", "js-ts", ["scripts/layout-wasm.mjs"], ["packages/workbench/test/layout-engine.test.mjs"], { sharedTests: true }),
+  lane("card grid as CSS read in Chrome", "js-ts", ["packages/card-grid/css/*.mjs"], ["packages/workbench/test/card-grid-css.test.mjs"], { sharedTests: true }),
   lane("cases of the layout engine read in Chrome", "js-ts", ["packages/layout/css/*.mjs"], ["packages/workbench/test/layout-css-chrome.test.mjs", "packages/workbench/test/layout-css-cases.test.mjs"], { sharedTests: true }),
   lane("native answers of the layout engine", "rust", ["packages/layout/examples/*.rs"], ["packages/workbench/test/layout-css-cases.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Rust file watch library and its case runner", "rust", ["packages/watch/rust/src/**/*.rs", "packages/watch/rust/cases/**/*.rs"], ["packages/watch/rust/tests/**/*.rs", "packages/watch/candidates/rust/tests/**/*.rs"]),
