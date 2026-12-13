@@ -1610,6 +1610,17 @@
         "clip": true,
         "frame": true
       },
+      "css": {
+        "flex-direction": "column",
+        "row-gap": "project-column-gap",
+        "column-gap": "project-column-gap",
+        "width": "project-column-w",
+        "padding-top": "project-column-pad",
+        "padding-right": "project-column-pad",
+        "padding-bottom": "project-column-pad",
+        "padding-left": "project-column-pad",
+        "border-right-width": "bw"
+      },
       "states": [],
       "modifiers": [
         {
@@ -1619,6 +1630,10 @@
             "sides": [
               "left"
             ]
+          },
+          "css": {
+            "border-right-width": 0,
+            "border-left-width": "bw"
           }
         }
       ],
@@ -1666,6 +1681,24 @@
         "fixed": true,
         "clip": true,
         "frame": true
+      },
+      "css": {
+        "align-items": "center",
+        "row-gap": "tabs-gap",
+        "column-gap": "tabs-gap",
+        "height": {
+          "sum": [
+            "project-column-pad",
+            "project-chip-h",
+            "project-column-pad",
+            "bw"
+          ]
+        },
+        "padding-top": 0,
+        "padding-right": "project-column-pad",
+        "padding-bottom": 0,
+        "padding-left": "project-column-pad",
+        "border-top-width": "bw"
       },
       "states": [],
       "behaviors": [],
@@ -1725,6 +1758,18 @@
         },
         "hover": "chip"
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "bar-tab-gap",
+        "column-gap": "bar-tab-gap",
+        "max-width": "bar-tab-max-w",
+        "flex-shrink": 1,
+        "height": "project-chip-h",
+        "padding-top": 0,
+        "padding-right": "project-chip-pad",
+        "padding-bottom": 0,
+        "padding-left": "project-chip-pad"
+      },
       "states": [],
       "behaviors": [
         "press"
@@ -1755,6 +1800,9 @@
         "gap": "bar-tab-gap",
         "padX": "bar-tab-x-pad",
         "opacity": "bar-tab-x-opacity"
+      },
+      "css": {
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [
@@ -1817,6 +1865,19 @@
         "hover": "chip",
         "column": "project-tab-x-inset"
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "bar-tab-gap",
+        "column-gap": "bar-tab-gap",
+        "max-width": "bar-tab-max-w",
+        "flex-shrink": 0,
+        "height": "project-tab-h",
+        "padding-top": 0,
+        "padding-right": "project-tab-pad",
+        "padding-bottom": 0,
+        "padding-left": "project-tab-pad",
+        "justify-content": "center"
+      },
       "states": [],
       "behaviors": [
         "press"
@@ -1849,6 +1910,11 @@
         "padX": "bar-tab-x-pad",
         "opacity": "bar-tab-x-opacity",
         "inset": "project-tab-x-inset"
+      },
+      "css": {
+        "position": "absolute",
+        "top": "project-tab-x-inset",
+        "right": "project-tab-x-inset"
       },
       "states": [],
       "behaviors": [

@@ -87,7 +87,9 @@
         "spaceRow",
         "tabRenameField",
         "spaceTab",
-        "spaceTabClose"
+        "spaceTabClose",
+        "barTabs",
+        "barTabName"
       ],
       "hand": {
         "page": {},
@@ -300,7 +302,8 @@
         "statusFold",
         "statusSpacer",
         "statusDot",
-        "activityIcon"
+        "activityIcon",
+        "statusLayer"
       ],
       "hand": {
         "page": {},

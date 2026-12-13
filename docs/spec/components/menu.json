@@ -35,6 +35,10 @@
         },
         "frame": true
       },
+      "css": {
+        "flex-shrink": 0,
+        "margin-right": "u-1"
+      },
       "states": [],
       "behaviors": [
         "press"
@@ -80,6 +84,11 @@
         "radius": "r-2",
         "color": "fg2",
         "frame": true
+      },
+      "css": {
+        "width": "act-w",
+        "height": "act-h",
+        "flex-shrink": 0
       },
       "states": [
         {
@@ -144,6 +153,11 @@
         "color": "fg2",
         "frame": true
       },
+      "css": {
+        "width": "act-w",
+        "height": "act-h",
+        "flex-shrink": 0
+      },
       "states": [
         {
           "state": "pressed",
@@ -194,6 +208,12 @@
         "fixed": true,
         "frame": true
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "u-1",
+        "column-gap": "u-1",
+        "flex-shrink": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -227,6 +247,13 @@
         "inset": "u-2",
         "fill": "line2",
         "frame": true
+      },
+      "css": {
+        "flex-shrink": 0,
+        "width": "bw",
+        "height": "u-8",
+        "margin-left": "u-2",
+        "margin-right": "u-2"
       },
       "states": [],
       "behaviors": [],
@@ -288,6 +315,12 @@
           "offset": "notice-badge-offset"
         },
         "frame": true
+      },
+      "css": {
+        "width": "act-w",
+        "height": "act-h",
+        "flex-shrink": 0,
+        "margin-left": "u-1"
       },
       "states": [
         {
@@ -356,6 +389,13 @@
         "align": "center",
         "frame": true
       },
+      "css": {
+        "position": "absolute",
+        "top": "notice-badge-offset",
+        "right": "notice-badge-offset",
+        "height": "notice-badge-min",
+        "min-width": "notice-badge-min"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -400,6 +440,15 @@
         "radius": "r-2",
         "frame": true,
         "hidden": true
+      },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 10000,
+        "padding-right": "u-1",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw"
       },
       "states": [
         {
@@ -480,6 +529,18 @@
         "edge": true,
         "frame": true
       },
+      "css": {
+        "flex-shrink": 1,
+        "min-width": {
+          "sum": [
+            "u-6",
+            "act-icon",
+            "u-3",
+            "u-6"
+          ]
+        },
+        "height": "project-chip-h"
+      },
       "states": [
         {
           "state": "active",
@@ -539,6 +600,21 @@
         "radius": "set-r-in",
         "color": "fg3",
         "frame": true
+      },
+      "css": {
+        "flex-shrink": 0,
+        "width": {
+          "sum": [
+            "set-menu-icon",
+            "u-2"
+          ]
+        },
+        "height": {
+          "sum": [
+            "set-menu-icon",
+            "u-2"
+          ]
+        }
       },
       "states": [
         {
@@ -641,6 +717,26 @@
         "width": "fill",
         "fixed": true
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "u-6",
+        "column-gap": "u-6",
+        "height": {
+          "prop": "height"
+        },
+        "padding-top": 0,
+        "padding-right": "u-4",
+        "padding-bottom": 0,
+        "padding-left": {
+          "sum": [
+            "u-6",
+            {
+              "prop": "controls"
+            }
+          ]
+        },
+        "border-bottom-width": "bw"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -692,6 +788,10 @@
         "radius": "bar-tab-radius",
         "frame": true
       },
+      "css": {
+        "flex-shrink": 0,
+        "height": "project-chip-h"
+      },
       "states": [
         {
           "state": "hover",
@@ -716,7 +816,10 @@
           "look": {
             "height": "space-tab-h"
           },
-          "design": "docs/design/settings-projects-plugins.html, .ptab"
+          "design": "docs/design/settings-projects-plugins.html, .ptab",
+          "css": {
+            "height": "space-tab-h"
+          }
         },
         {
           "modifier": "place",
@@ -725,7 +828,10 @@
             "height": "project-tab-add-h",
             "width": "fill"
           },
-          "design": "docs/design/settings-projects-plugins.html, .pos-left .ptabs"
+          "design": "docs/design/settings-projects-plugins.html, .pos-left .ptabs",
+          "css": {
+            "height": "project-tab-add-h"
+          }
         }
       ],
       "behaviors": [
@@ -1493,6 +1599,16 @@
         "clip": true,
         "alignSelf": "center",
         "frame": true
+      },
+      "css": {
+        "align-items": "center",
+        "row-gap": "tabs-gap",
+        "column-gap": "tabs-gap",
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": "title-tabs-room",
+        "min-width": 0,
+        "height": "chrome-row-h"
       },
       "states": [],
       "behaviors": [],

@@ -22,9 +22,6 @@
       "children": [
         {
           "kind": "barTabs",
-          "props": {
-            "place": "row"
-          },
           "children": [
             {
               "kind": "Each",

@@ -2,7 +2,8 @@
   "kind": "sidebarSet",
   "props": {
     "label": "/id",
-    "horizontalList": "/horizontalList"
+    "horizontalList": "/horizontalList",
+    "folded": "/folded"
   },
   "children": [
     {

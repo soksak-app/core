@@ -376,6 +376,29 @@ export function spaceTabCloseElement(doc, { name }) {
   return el;
 }
 // generated:end spaceTabClose
+
+// generated:begin barTabs by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the space tabs or the project tabs of a row or a column, which scroll along it before the add button in the document doc and returns it. */
+export function barTabsElement(doc) {
+  return barTabsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of barTabs on root, an element that the caller holds, and returns root. */
+export function barTabsApply(root) {
+  root.className = "bar-tabs";
+  return root;
+}
+// generated:end barTabs
+
+// generated:begin barTabName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the name of a space tab or a project tab, in one line that ends in an ellipsis where the tab cuts it in the document doc, showing text. */
+export function barTabNameElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "bar-tabs__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end barTabName
 // generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the header of the head row of a content card in the document doc and returns it. */
 export function cardHeadElement(doc) {

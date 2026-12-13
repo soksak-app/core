@@ -13,7 +13,7 @@
         {
           "kind": "barTabs",
           "props": {
-            "place": "column"
+            "column": true
           },
           "children": [
             {
@@ -59,7 +59,7 @@
                       {
                         "kind": "barTabName",
                         "props": {
-                          "place": "column",
+                          "column": true,
                           "text": "item:/title"
                         }
                       },
@@ -120,7 +120,7 @@
         {
           "kind": "barTabs",
           "props": {
-            "place": "column"
+            "column": true
           },
           "children": [
             {
@@ -166,7 +166,7 @@
                       {
                         "kind": "barTabName",
                         "props": {
-                          "place": "column",
+                          "column": true,
                           "text": "item:/title"
                         }
                       },
@@ -224,9 +224,6 @@
       "children": [
         {
           "kind": "barTabs",
-          "props": {
-            "place": "row"
-          },
           "children": [
             {
               "kind": "Each",

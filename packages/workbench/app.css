@@ -219,6 +219,9 @@ button.statusbar__fold.statusbar__fold--attention{border-color:var(--warn)}
 button.statusbar__fold:hover{color:var(--fg)}
 button.statusbar__fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end statusFold */
+/* generated:begin statusLayer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+.statusbar__layer-group{display:flex}
+/* generated:end statusLayer */
 
 /* generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap}
@@ -464,6 +467,12 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 .tabs--space .bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
 .tabs--space .bar-tab__x:hover{opacity:var(--opaque)}
 /* generated:end spaceTabClose */
+/* generated:begin barTabs by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.bar-tabs{display:flex}
+/* generated:end barTabs */
+/* generated:begin barTabName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.bar-tabs__name{font-family:var(--font-mono);font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* generated:end barTabName */
 /* generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;position:relative;flex:1 1 auto;min-height:0;padding:calc(var(--stage-pad) + var(--plane-grid-top)) calc(var(--stage-pad) + var(--plane-grid-right)) calc(var(--stage-pad) + var(--plane-grid-bottom)) calc(var(--stage-pad) + var(--plane-grid-left))}
 .plane{position:relative;width:var(--fill);height:var(--fill)}

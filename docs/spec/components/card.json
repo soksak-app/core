@@ -480,6 +480,24 @@
           "color": "line"
         }
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "space-tabs-gap",
+        "column-gap": "space-tabs-gap",
+        "height": {
+          "sum": [
+            "space-tabs-pad-y",
+            "space-tab-h",
+            "space-tabs-pad-y",
+            "bw"
+          ]
+        },
+        "padding-top": 0,
+        "padding-right": "space-tabs-pad-x",
+        "padding-bottom": 0,
+        "padding-left": "space-tabs-pad-x",
+        "border-bottom-width": "bw"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -1483,6 +1501,12 @@
           "kind": "text"
         }
       ],
+      "cssParams": [
+        {
+          "name": "fill",
+          "kind": "flag"
+        }
+      ],
       "parts": {
         "kind": "rename",
         "value": "value"
@@ -1503,6 +1527,11 @@
           "text": "text-small"
         }
       },
+      "css": {
+        "flex-shrink": 0,
+        "height": "bar-tab-root-h",
+        "width": "bar-tab-root-w"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -1511,7 +1540,15 @@
           "grow": "group__rename",
           "fill": "project-column"
         }
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "fill",
+          "css": {
+            "width": "100%"
+          }
+        }
+      ]
     },
     {
       "name": "spaceTab",
@@ -1552,6 +1589,18 @@
         },
         "hover": "chip"
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "bar-tab-gap",
+        "column-gap": "bar-tab-gap",
+        "max-width": "bar-tab-max-w",
+        "flex-shrink": 1,
+        "height": "space-tab-h",
+        "padding-top": 0,
+        "padding-right": "space-tab-pad",
+        "padding-bottom": 0,
+        "padding-left": "space-tab-pad"
+      },
       "states": [],
       "behaviors": [
         "press"
@@ -1583,6 +1632,9 @@
         "gap": "bar-tab-gap",
         "padX": "bar-tab-x-pad",
         "opacity": "bar-tab-x-opacity"
+      },
+      "css": {
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [
@@ -1764,6 +1816,113 @@
           "tag": "header"
         }
       }
+    },
+    {
+      "name": "barTabs",
+      "family": "card",
+      "summary": "the space tabs or the project tabs of a row or a column, which scroll along it before the add button",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "cssParams": [
+        {
+          "name": "column",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "css": {
+        "align-items": "center",
+        "row-gap": "tabs-gap",
+        "column-gap": "tabs-gap",
+        "flex-shrink": 1,
+        "min-width": 0,
+        "align-self": "stretch",
+        "overflow-x": "scroll"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "bar-tabs",
+          "tag": "div"
+        }
+      },
+      "modifiers": [
+        {
+          "modifier": "column",
+          "css": {
+            "flex-direction": "column",
+            "align-items": "stretch",
+            "min-width": "auto",
+            "min-height": 0,
+            "align-self": "auto",
+            "overflow-x": "visible",
+            "overflow-y": "scroll"
+          }
+        }
+      ]
+    },
+    {
+      "name": "barTabName",
+      "family": "card",
+      "summary": "the name of a space tab or a project tab, in one line that ends in an ellipsis where the tab cuts it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "color",
+          "kind": "color"
+        }
+      ],
+      "cssParams": [
+        {
+          "name": "column",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "card-tab-at-base",
+        "mono": true,
+        "wrap": "ellipsis",
+        "color": "color"
+      },
+      "css": {
+        "flex-shrink": 1,
+        "min-width": "bar-tab-name-min-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "bar-tabs__name"
+        }
+      },
+      "modifiers": [
+        {
+          "modifier": "column",
+          "css": {
+            "min-width": 0
+          }
+        }
+      ]
     }
   ]
 }

@@ -292,3 +292,13 @@ func (s *Shell) statusFold(c *ui.Context, name, command, label, item string, par
 }
 
 // generated:end statusFold
+
+// generated:begin statusLayer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusLayer draws a layer in the status bar: the icon of its tab, its activity and its count stand together: a row of no element name,
+// and children draws its items.
+func (s *Shell) statusLayer(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Stretch).Children(children)
+}
+
+// generated:end statusLayer

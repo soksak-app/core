@@ -199,6 +199,26 @@ func (s *Shell) spaceTabClose(c *ui.Context, closing ui.Element, color ui.Color,
 }
 
 // generated:end spaceTabClose
+
+// generated:begin barTabs by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// barTabs draws the space tabs or the project tabs of a row or a column, which scroll along it before the add button: a row of no element
+// name, and children draws its items.
+func (s *Shell) barTabs(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Stretch).Children(children)
+}
+
+// generated:end barTabs
+
+// generated:begin barTabName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// barTabName draws the name of a space tab or a project tab, in one line that ends in an ellipsis where the tab cuts it, showing text in
+// the color color. It is no element.
+func (s *Shell) barTabName(c *ui.Context, text string, color ui.Color) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.textAt(s.metrics.cardTabAtBase)).FixedLineHeight(lineBox(s.textAt(s.metrics.cardTabAtBase), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textAt(s.metrics.cardTabAtBase) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
+}
+
+// generated:end barTabName
 // generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardHeader draws the head row of a content card of the card id, a band of width and height at the top of the card: the element

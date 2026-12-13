@@ -244,6 +244,19 @@ export function statusFoldElement(doc, { name, label, item = "", attention = fal
 }
 // generated:end statusFold
 
+// generated:begin statusLayer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the div of a layer in the status bar: the icon of its tab, its activity and its count stand together in the document doc and returns it. */
+export function statusLayerElement(doc) {
+  return statusLayerApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of statusLayer on root, an element that the caller holds, and returns root. */
+export function statusLayerApply(root) {
+  root.className = "statusbar__layer-group";
+  return root;
+}
+// generated:end statusLayer
+
 
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */
 export function cardToolbarElement(doc) {

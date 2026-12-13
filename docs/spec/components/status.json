@@ -48,6 +48,7 @@
         },
         "hidden": true
       },
+      "css": { "align-items": "center", "row-gap": "statusbar-gap", "column-gap": "statusbar-gap", "height": "statusbar-h", "padding-top": 0, "padding-right": "statusbar-pad", "padding-bottom": 0, "padding-left": "statusbar-pad", "border-top-width": "bw" },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -281,6 +282,7 @@
           "kind": "color"
         }
       ],
+      "cssParams": [{ "name": "cut", "kind": "flag" }],
       "parts": {
         "kind": "text",
         "text": "text"
@@ -293,6 +295,10 @@
         "color": "color",
         "hidden": true
       },
+      "css": { "flex-shrink": 0 },
+      "modifiers": [
+        { "modifier": "cut", "css": { "flex-shrink": 1, "min-width": 0 } }
+      ],
       "states": [],
       "behaviors": [],
       "targets": {
@@ -334,6 +340,7 @@
         "color": "color",
         "hidden": true
       },
+      "css": { "flex-shrink": 0 },
       "states": [
         {
           "state": "hover",
@@ -379,6 +386,7 @@
         ]
       },
       "look": { "gap": "u-2", "padding": ["u-0", "u-0"], "height": "button-sm-h", "radius": "r-2", "color": "muted", "fixed": true },
+      "css": { "flex-shrink": 0, "align-self": "stretch" },
       "modifiers": [
         { "modifier": "activity", "value": "attention", "look": { "color": "focus" } },
         { "modifier": "activity", "value": "running", "look": { "color": "rail" } },
@@ -408,6 +416,7 @@
       ],
       "parts": { "kind": "button", "text": "label" },
       "look": { "font": "ui-mono-font", "size": "statusbar-text", "line": "line-height", "wrap": "none", "color": "fg3", "hidden": true },
+      "css": { "flex-shrink": 0 },
       "states": [
         { "state": "hover", "look": { "color": "fg", "underline": true }, "design": "docs/design/settings-projects-plugins.html, .sbar button:hover" }
       ],
@@ -436,6 +445,7 @@
         ]
       },
       "look": { "height": "button-sm-h", "padding": ["u-0", "u-4"], "radius": "r-2", "color": "fg2", "background": "bg2", "border": "rule", "edge": true, "fixed": true },
+      "css": { "flex-shrink": 0, "align-self": "stretch" },
       "modifiers": [
         { "modifier": "attention", "look": { "border": "warn" }, "design": "Layers.dc.html, 상태줄이 좁을 때: the lump with border 1px solid var(--warn)" }
       ],
@@ -460,6 +470,7 @@
       "look": {
         "grow": 1
       },
+      "css": { "flex-grow": 1, "flex-shrink": 1, "flex-basis": 0 },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -554,6 +565,7 @@
         "color": "muted",
         "layout": "inline-grid"
       },
+      "css": { "flex-shrink": 0 },
       "modifiers": [
         {
           "modifier": "activity",
@@ -764,6 +776,39 @@
       "targets": {
         "page": {
           "class": "work-empty__line"
+        }
+      }
+    },
+    {
+      "name": "statusLayer",
+      "family": "status",
+      "summary": "a layer in the status bar: the icon of its tab, its activity and its count stand together",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "css": {
+        "align-items": "center",
+        "row-gap": "statusbar-gap",
+        "column-gap": "statusbar-gap",
+        "flex-shrink": 0,
+        "align-self": "stretch"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "statusbar__layer-group",
+          "tag": "div"
         }
       }
     }

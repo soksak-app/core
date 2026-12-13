@@ -61,6 +61,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardSpecSurface"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardSpecSurface(c, children)
 	}
+	kinds["barTabs"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.barTabs(c, children)
+	}
+	kinds["barTabName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.barTabName(c, specText(n, "text"), specColor(s, n, "color"))
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}
@@ -1089,6 +1095,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["workEmptyLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.workEmptyLine(c, specText(n, "text"))
 	}
+	kinds["statusLayer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.statusLayer(c, children)
+	}
 	kinds["toastBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.toastBox(c, children)
 	}
@@ -1167,6 +1176,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["layerChipGhost"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "title", Kind: "text", Required: true}, {Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}}
 	props["groupHead"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "head", Kind: "color", Required: true}, {Name: "line", Kind: "color", Required: true}}
 	props["cardTabClose"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
+	props["barTabName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "color", Kind: "color", Required: true}}
 	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}
 	props["controlsValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsSegmented"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
