@@ -201,6 +201,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Node repeat tests", "js-ts", ["scripts/repeat-node.mjs"], ["scripts/test/repeat-node.test.mjs", "scripts/test/fixtures/repeat-node/**/*"]),
   lane("benchmark runner tests", "js-ts", ["scripts/benchmarks.mjs"], ["scripts/test/platform/darwin/system/benchmark-runner.test.mjs", "scripts/test/platform/darwin/system/benchmarks.test.mjs", "scripts/test/fixtures/benchmarks/**/*"], { testExtensions: new Set([".mjs", ".go", ".mod", ".c", ".h", ".rs", ".toml", ".lock"]) }),
   lane("Go repeat inputs", "js-ts", ["scripts/go-repeat-inputs.mjs"], ["scripts/test/go-repeat-inputs.test.mjs"], { sharedTests: true }),
+  lane("input of a child process", "js-ts", ["scripts/child-input.mjs", "scripts/measure-child-input.mjs"], ["scripts/test/child-input.test.mjs"]),
   lane("Temporary folders of runs", "js-ts", ["scripts/temporary-folder.mjs"], ["scripts/test/temporary-folder.test.mjs"]),
   lane("fixture registry", "js-ts", ["scripts/fixture-registry.mjs"], ["scripts/test/fixture-registry.test.mjs", "scripts/test/fixtures/fixture-registry/**/*"], { testExtensions: new Set([".mjs", ".json", "worker"]) }),
   lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/check-platform-files.test.mjs"]),
@@ -835,6 +836,17 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/exposure_test.rs", id: "a_forward_of_a_served_status_carries_served_to_the_service" },
     ],
     expected: "A spec mount reports its status, the tab files of a spec tab go to the host with that tab, a spec section is no host seat, gpuikit watches a held spec tab and accepts the names of its tree, plugin keys live in the plugin data on gpuikit, and both hosts pass served on in a forward.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2196",
+    implementation: [{ file: "scripts/child-input.mjs", symbol: "export function execWithInput(" }, { file: "scripts/child-input.mjs", symbol: "export function spawnWithInput(" }],
+    tests: [
+      { file: "scripts/test/child-input.test.mjs", id: "a child reads 20 MB of input byte for byte" },
+      { file: "scripts/test/child-input.test.mjs", id: "a failed child gives the error of execFileSync: its message, status, output and errors" },
+      { file: "scripts/test/child-input.test.mjs", id: "no script gives a child its input through a socket: each call with an input is one of scripts/child-input.mjs" },
+    ],
+    expected: "A check gives a child process its input from a file, so a large input never waits for a wakeup of a socket, and the end of the child is reported as before.",
     levels: ["unit"],
   },
   {
