@@ -41,7 +41,8 @@ func TestTheNameOfAnInstalledRowStandsInTheMiddleOfTheNameLine(t *testing.T) {
 				walk(node.Children)
 			}
 		}
-		walk(f.tester.ElementTree())
+		// The menu names the plugin too (docs/spec/settings.md#menu), so the search stays in the pane.
+		walk(exposedNodeOf(f, "core.settings-tab.pane", "").Children)
 		if found == nil {
 			t.Fatalf("Installed has no text %q at %v", label, size)
 		}

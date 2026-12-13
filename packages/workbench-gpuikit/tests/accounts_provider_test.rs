@@ -471,6 +471,7 @@ fn the_row_of_a_provider_account_draws_the_key_and_the_model_rows() {
             .collect()
     };
     assert!(texts("core.settings-tab.account-state").iter().any(|text| text == "키 없음"));
+    assert_eq!(texts("core.settings-tab.account-model-add"), ["모델"], "the plus is the icon of the button");
     // An icon-only button states its title as its accessible label, which the binder does not record as a text.
     let buttons: Vec<String> = cx.update(|window, cx| {
         window.refresh();
@@ -481,6 +482,20 @@ fn the_row_of_a_provider_account_draws_the_key_and_the_model_rows() {
             .filter_map(|snapshot| snapshot.label().map(str::to_string))
             .collect()
     });
+    // The icon is the plus of the add button, so its text holds none (docs/spec/cases/account-model-add.json).
+    let add_case: Value = serde_json::from_str(
+        &std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/spec/cases/account-model-add.json"
+        ))
+        .expect("the shared case"),
+    )
+    .expect("the JSON of the case");
+    let add_text = add_case["button"]["text"].as_str().expect("the text");
+    assert!(
+        buttons.iter().any(|label| label == add_text),
+        "{add_text} is not among {buttons:?}"
+    );
     for title in ["1번 줄 제거", "2번 줄 제거"] {
         assert!(buttons.iter().any(|label| label == title), "{title} is not among {buttons:?}");
     }
@@ -501,7 +516,7 @@ fn the_row_of_a_provider_account_draws_the_key_and_the_model_rows() {
     let add = elements(&binder, "core.settings-tab.account-model-add")[0]
         .press
         .clone()
-        .expect("+ 모델 runs");
+        .expect("the add button runs");
     cx.update(|window, cx| add(window, cx));
     redraw(cx);
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.read_workspace(cx)));

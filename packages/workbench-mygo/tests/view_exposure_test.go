@@ -286,6 +286,30 @@ func TestAStatusOfAViewAnswersThroughItsSubscription(t *testing.T) {
 	}
 }
 
+// A request for a status that a service registered on a spec surface carries served, which the view receives as the host sent it.
+// contract: view.exposure.request-reaches-the-view-with-served
+func TestARequestReachesTheViewWithServed(t *testing.T) {
+	r := newViewRelay(t)
+	surface := r.surface()
+	r.call(surface, "runtime.native.on", map[string]any{"name": "exposure-request"})
+	params := map[string]any{"name": "textprobe.screen"}
+	r.emit("exposure-request", map[string]any{"id": 5, "surface": surface, "method": "status.get", "params": params})
+	r.emit("exposure-request", map[string]any{"id": 6, "surface": surface, "served": "spec-tab", "method": "status.get", "params": params})
+	var served []any
+	r.f.until(func() bool {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		served = nil
+		for _, event := range r.pushed {
+			served = append(served, event["data"].(map[string]any)["served"])
+		}
+		return len(served) == 2
+	})
+	if served[0] != nil || served[1] != "spec-tab" {
+		t.Fatalf("the view received served %v, want it only with the request that carries it", served)
+	}
+}
+
 func TestAWatchedStatusOfAViewReachesTheHost(t *testing.T) {
 	r := newViewRelay(t)
 	surface := r.surface()

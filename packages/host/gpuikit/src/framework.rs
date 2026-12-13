@@ -265,6 +265,7 @@ fn open_window(
         .map_err(|error| port::Error::from(format!("open window: {error}")))?;
     let record = Arc::new(Record::new(options.label.clone()));
     record.set_root(handle);
+    record.set_address(&options.url);
     let main_page = crate::platform::current().main_page();
     match main_page {
         Some(page) => open_main_page(page, app, &options, handle, &record, cx)?,

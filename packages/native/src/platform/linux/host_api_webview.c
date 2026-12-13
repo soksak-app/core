@@ -520,10 +520,13 @@ static void topLayerAdoptOnMain(void *context) {
 
 static void topLayerItemsOnMain(void *context) {
     topLayerCall *call = context;
-    if (!WEBKIT_IS_WEB_VIEW(call->view) || !g_object_get_data(G_OBJECT(call->view), topItemsKey)) {
-        sp_log_error("top layer", "the items name no adopted web view of the top layer");
+    if (!WEBKIT_IS_WEB_VIEW(call->view)) {
+        sp_log_error("top layer", "the items name no web view");
         return;
     }
+    // A web view that is not adopted, the modal web view of a menu, takes the rule with its first items.
+    if (!g_object_get_data(G_OBJECT(call->view), topItemsKey))
+        g_signal_connect_after(call->view, "realize", G_CALLBACK(topViewRealized), NULL);
     setTopItems(call->view, call->items, call->count);
 }
 

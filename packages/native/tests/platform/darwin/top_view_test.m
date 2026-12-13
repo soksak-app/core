@@ -78,6 +78,20 @@ static void checkTopView(void) {
     check(sp_top_view_adopt(window, layer, NULL) == 1 && gpui.subviews.lastObject == layer, @"a second adoption keeps the layer");
     sp_top_view_remove(layer);
     check(layer.superview == nil, @"the removal takes the layer out of the window");
+
+    // The modal web view of a menu is not adopted: it keeps its frame, and takes a press on its card and none on the shadow around it.
+    SPLayerView *menu = [[[SPLayerView alloc] initWithFrame:NSMakeRect(100, 100, 200, 100)] autorelease];
+    [gpui addSubview:menu];
+    double top = gpui.bounds.size.height - 200;
+    check(hit(window, 105, top + 5) == menu, @"a view without items takes a press on every point of it");
+    double card[] = {16, 10, 160, 60, 8};
+    check(sp_top_view_set_items(menu, card, 1) == 1, @"a view that is not adopted takes its items");
+    check(NSEqualRects(menu.frame, NSMakeRect(100, 100, 200, 100)) && menu.superview == gpui, @"the items move no view");
+    check(hit(window, 150, top + 40) == menu, @"a press on the card goes to the menu");
+    check(hit(window, 105, top + 40) != menu, @"a press on the shadow beside the card goes below the menu");
+    check(hit(window, 150, top + 80) != menu, @"a press on the shadow below the card goes below the menu");
+    [menu removeFromSuperview];
+
     check(sp_top_view_adopt(window, gpui, &error) == 0 && error != NULL, @"the content view is no layer");
     free(error);
     [window close];
@@ -159,7 +173,7 @@ static void checkObservedLayerWindow(void) {
     own.title = @"again";
     check(observer.heard == 2, @"after the removal the observed window still notifies its observer");
     [own removeObserver:observer forKeyPath:@"title"];
-    check(object_getClass(layer) == viewClass, @"the removal gives the view of the layer back its runtime class");
+    check(object_getClass(layer) == viewClass, @"the adoption and the removal keep the runtime class of the view of the layer");
     NSWindow *plain = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 10, 10) styleMask:NSWindowStyleMaskBorderless
         backing:NSBackingStoreBuffered defer:NO];
     plain.releasedWhenClosed = NO;
@@ -168,9 +182,10 @@ static void checkObservedLayerWindow(void) {
     Class plainClass = object_getClass(plain);
     check(sp_top_view_adopt(window, second, &error) == 1, @"the plain window of the layer is adopted");
     free(error);
-    check(object_getClass(plain) != plainClass, @"the adoption gives the plain window of the layer the forwarding class");
+    check(plain.contentView == second, @"the plain window of the layer states the adopted view as its content view");
+    check(object_getClass(plain) == plainClass, @"the adoption keeps the runtime class of the plain window of the layer");
     sp_top_view_remove(second);
-    check(object_getClass(plain) == plainClass, @"the removal gives the plain window of the layer back its runtime class");
+    check(object_getClass(plain) == plainClass, @"the removal keeps the runtime class of the plain window of the layer");
     [plain close];
     [plain release];
     [own close];

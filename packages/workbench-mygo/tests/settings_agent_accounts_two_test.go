@@ -54,12 +54,8 @@ func TestTheAgentPageKeepsOneDraftForEachAccountList(t *testing.T) {
 	if !reflect.DeepEqual(rows, wantRows) {
 		t.Fatalf("the agent page rows are %q, want %q", rows, wantRows)
 	}
-	heads := map[string]int{}
-	for _, text := range f.tester.Texts() {
-		if text == "에이전트" || text == "도구" {
-			heads[text]++
-		}
-	}
+	// The menu names both plugins too (docs/spec/settings.md#menu), so only the pane counts.
+	heads := map[string]int{"에이전트": paneTexts(f, "에이전트"), "도구": paneTexts(f, "도구")}
 	if heads["에이전트"] != 1 || heads["도구"] != 1 {
 		t.Fatalf("the list heads are drawn %v; the texts are %q", heads, f.tester.Texts())
 	}

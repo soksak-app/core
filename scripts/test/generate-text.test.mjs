@@ -118,6 +118,18 @@ const elided = (look = {}) => ({
 
 // F1987-6.5: a text that elides its end is one line, takes no width of its own (min-width 0) and ends in … where its row cuts it, as
 // the hand-written texts of a card notice line do (.notice-line__text, noticeCardTitle and the truncate of gpuikit).
+// The unit px of the value box of a slider shrank beside its filling number on mygo and showed an ellipsis (F2189-1).
+test("a text of one line keeps its own width in its holder in the three hosts", () => {
+  const unit = (wrap) => readSpec({ components: [textButton({
+    element: null, role: null, params: [{ name: "label", kind: "text" }], parts: { kind: "text", text: "label" }, behaviors: [],
+    look: { size: "size-caption", color: "muted", wrap }, targets: { page: { class: "sample-unit" } },
+  })] }, DECLARATION)[0];
+  assert.ok(writerOf("page", 1)(unit("none")).includes("flex:none;white-space:nowrap"), writerOf("page", 1)(unit("none")));
+  assert.ok(writerOf("mygo")(unit("none")).includes(".Shrink(0).SingleLine()"), writerOf("mygo")(unit("none")));
+  assert.ok(/\.flex_none\(\)\s*\.whitespace_nowrap\(\)/.test(writerOf("gpuikit")(unit("none"))), writerOf("gpuikit")(unit("none")));
+  assert.ok(!writerOf("mygo")(unit("ellipsis")).includes(".Shrink(0)"));
+});
+
 test("a text that elides its end shrinks to no width and ends in an ellipsis in the three hosts", () => {
   const [component] = readSpec({ components: [elided()] }, DECLARATION);
   assert.equal(writerOf("page", 1)(component),

@@ -1,6 +1,7 @@
 // The accounts of a plugin in the region settings-accounts: the state that the page gives it, and what the region then draws and runs
 // (docs/spec/settings.md#plugin-page, docs/spec/regions/settings-accounts.json).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { accountRegionState } from "../settings-account-state.js";
@@ -90,4 +91,14 @@ test("a provider account shows its key state and its model rows, each error unde
   assert.ok(root.textContent.includes("이미 있는 별칭이다."));
   const codex = drawn({ accounts: [provided({ kind: "mesh-codex", models: [{ alias: "fast", model: "gpt-5.6-luna", error: null }] })] });
   assert.deepEqual([codex.at("account-model-alias", "mesh:1").tagName, codex.at("account-model-alias", "mesh:1").value], ["INPUT", "fast"]);
+});
+
+test("the button that adds a model row draws its plus as its icon once and the text of the shared case", () => {
+  const { button } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/account-model-add.json", import.meta.url), "utf8"));
+  const { root, ran } = drawn({ accounts: [provided({})] });
+  const add = root.querySelector(`[data-expose="${button.element}"]`);
+  assert.equal(add.textContent, button.text);
+  assert.equal(add.querySelectorAll("svg").length, 1, "the add button draws its plus icon once");
+  add.click();
+  assert.deepEqual(ran, [[button.command, { plugin: "agents", id: "mesh" }]]);
 });

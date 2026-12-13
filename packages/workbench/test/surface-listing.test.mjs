@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { retainedSurfaceEntries, storedSpaceTabs, surfaceKindOf } from "../surface-listing.js";
+import { retainedSurfaceEntries, specSurfaceEntries, storedSpaceTabs, surfaceKindOf } from "../surface-listing.js";
 
 test("a mounted view outside the seated record is listed with its exposes and no placement", () => {
   const mounts = [
@@ -24,6 +24,24 @@ test("a mount of another composition outside the seated record is not listed", (
       status: { phase: "ready", error: null }, state: "loaded" },
   ];
   assert.deepEqual(retainedSurfaceEntries(mounts, new Set()), []);
+});
+
+// The page draws a spec surface in its slot, so no record holds it; a section that follows a room tab finds the tab in this list.
+// contract: surfaces.spec-row
+test("core.surfaces lists each mounted spec surface with its slot, and a spec surface without a slot as not visible", () => {
+  const mount = (surface, composition, kind, sidebar) => ({ surface, plugin: "probe", exposes: ["status probe.rows"], composition,
+    status: { phase: "ready", error: null }, state: "loaded", kind, sidebar });
+  const mounts = [mount("tab-room", "spec", "tab", null), mount("tab-view", "view", "tab", null), mount("spc-aaaaaa/right/probe.rows", "spec", "section", "right"),
+    mount("tab-kept", "spec", "tab", null)];
+  const frame = { x: 10, y: 20, w: 200, h: 100 };
+  const seats = new Map([["tab-room", { visible: true, dim: true, frame }], ["spc-aaaaaa/right/probe.rows", { visible: false, dim: false, frame }]]);
+  const row = { plugin: "probe", applied: null, exposes: ["status probe.rows"], status: { phase: "ready", error: null }, placeholder: null,
+    composition: "spec", state: "loaded", dialog: null };
+  assert.deepEqual(specSurfaceEntries(mounts, seats), [
+    { ...row, surface: "tab-room", visible: true, dim: true, declared: frame, kind: "tab", sidebar: null },
+    { ...row, surface: "spc-aaaaaa/right/probe.rows", visible: false, dim: false, declared: frame, kind: "section", sidebar: "right" },
+    { ...row, surface: "tab-kept", visible: false, dim: null, declared: null, kind: "tab", sidebar: null },
+  ]);
 });
 
 test("the retained entries reject a mount list or a seated set of another type", () => {

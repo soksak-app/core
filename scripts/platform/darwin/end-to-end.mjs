@@ -1,5 +1,5 @@
 // The macOS operations of the end-to-end run (docs/operations/examples.md#end-to-end-run).
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
@@ -74,6 +74,38 @@ export function crashReports(app, since, { folder = join(homedir(), 'Library', '
     .map((name) => join(folder, name))
     .filter((file) => statSync(file).mtimeMs >= since)
     .map((file) => ({ report: file, fault: crashFault(readFileSync(file, 'utf8'), file) }));
+}
+
+/** The process that the crash report `text` is about, or null while the system has not written the whole report. */
+function reportPid(text) {
+  try { return JSON.parse(text.slice(text.indexOf('\n') + 1)).pid ?? null; } catch { return null; }
+}
+
+/**
+ * The file of the .ips report of the process `pid` of `app` since `since` (ms). The system writes it after the process ended, 37
+ * seconds later in one case, so the call looks at each change of the folder. A process that quit by itself gets no report and no
+ * event says so: `limitMs` is the last resort that ends the wait with null.
+ */
+export function crashReportOf(app, pid, since, { folder = join(homedir(), 'Library', 'Logs', 'DiagnosticReports'), limitMs = 90_000 } = {}) {
+  const find = () => readdirSync(folder)
+    .filter((name) => name.startsWith(`sok-${app}-`) && name.endsWith('.ips'))
+    .map((name) => join(folder, name))
+    .find((file) => statSync(file).mtimeMs >= since && reportPid(readFileSync(file, 'utf8')) === pid) ?? null;
+  if (!existsSync(folder)) return Promise.resolve(null);
+  return new Promise((resolve, reject) => {
+    let limit;
+    const end = (settle, value) => { clearTimeout(limit); watcher.close(); settle(value); };
+    const look = () => {
+      try {
+        const file = find();
+        if (file !== null) end(resolve, file);
+      } catch (error) { end(reject, error); }
+    };
+    const watcher = watch(folder, look);
+    watcher.on('error', (error) => end(reject, error));
+    limit = setTimeout(() => end(resolve, null), limitMs);
+    look();
+  });
 }
 
 /**

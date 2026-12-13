@@ -57,6 +57,25 @@ export function retainedSurfaceEntries(mounts, seatedIds) {
 }
 
 /**
+ * Returns the entries of the mounted spec surfaces, which the page draws in their slots, so the compositor record holds none of them
+ * (docs/spec/exposure.md#plugin-processes). seats holds the seat {visible, dim, frame} of each spec surface with a slot, its frame in
+ * window points; a spec surface without a slot is not visible and has no placement. No host frame is applied to a spec surface.
+ */
+export function specSurfaceEntries(mounts, seats) {
+  return mounts.filter((mount) => mount.composition === "spec").map((mount) => {
+    // default: a mounted spec surface without a slot has no seat.
+    const seat = seats.get(mount.surface) ?? null;
+    return {
+      surface: mount.surface, plugin: mount.plugin, visible: seat !== null && seat.visible, dim: seat === null ? null : seat.dim,
+      declared: seat === null ? null : seat.frame, applied: null, exposes: mount.exposes, status: mount.status, placeholder: null,
+      composition: mount.composition, state: mount.state, kind: mount.kind, sidebar: mount.sidebar,
+      // default: a mount whose descriptor is no dialog has the dialog null of core.surfaces.
+      dialog: mount.dialog ?? null,
+    };
+  });
+}
+
+/**
  * Returns each tab of the stored layouts of the spaces of projects with its card and the holder that names its space and project,
  * as { tab, card, holder }. skip(project, space) leaves out a space whose layout the current plane holds.
  */

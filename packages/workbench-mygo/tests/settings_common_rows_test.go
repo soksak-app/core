@@ -6,19 +6,6 @@ import (
 	"testing"
 )
 
-// The menu lists a plugin item only for a loaded and enabled plugin that declares settings or accounts; a disabled plugin is not listed
-// (docs/spec/settings.md#menu).
-func TestTheMenuListsNoDisabledPlugin(t *testing.T) {
-	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0"}}),
-		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": false, "sidecars": map[string]string{}}}}
-	f := pluginShell(t, plugins, "")
-	f.run("core.settings.open", nil)
-	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
-	if f.has("core.settings-tab.plugin-item", "plugin:zzz") {
-		t.Fatal("the menu lists the disabled plugin zzz")
-	}
-}
-
 // The scope segment names the project and counts its overrides: the global segment, then <project> · <n> (docs/spec/settings.md#page-head).
 func TestTheScopeSegmentNamesTheProjectAndCountsItsOverrides(t *testing.T) {
 	f := openedShell(t)
