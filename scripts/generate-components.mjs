@@ -11893,7 +11893,9 @@ function pageTextRules(component) {
   if (boxed(component) || height !== undefined) declarations.push("box-sizing:border-box");
   // A button of children lays its row at the start, so a box of a modifier centers the row, as a button of the page centers its text.
   if (children !== undefined && boxed(component)) declarations.push("justify-content:center");
-  const color = pageColor(component, component.look.color);
+  // A color parameter without a default is the color of the holder, which a text inherits and a button does not by itself: the
+  // style of the browser gives a button the button text color of the system.
+  const color = pageColor(component, component.look.color) ?? (component.parts.kind === "button" && component.look.color !== undefined ? "inherit" : null);
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
   const rules = [`${selector}{${declarations.join(";")}}`];
