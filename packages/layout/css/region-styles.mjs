@@ -6,8 +6,10 @@
 //
 // --write writes the trees of styles with the rects of Chrome as cases/regions-<group>.json. --drop leaves each declaration out alone and
 // prints how many stated rects then differ; a declaration of 0 is an initial value of CSS or has no case.
+//
+// The exit code is 1 when a stated rect differs, and 3 when Chrome ended twice without an answer, so nothing was compared.
 import { readFileSync, readdirSync } from "node:fs";
-import { chromeVersion, measure } from "./chrome.mjs";
+import { ChromeStopped, chromeVersion, measure } from "./chrome.mjs";
 import { writeCases } from "./cases.mjs";
 import { isProgram } from "../../../scripts/program.mjs";
 import { SpecSurface } from "../../workbench/spec-surface.js";
@@ -114,7 +116,13 @@ async function dropped(cases) {
   return counts;
 }
 
-if (isProgram(import.meta.url)) {
+/** The exit code of a run in which Chrome gave no answer. */
+export const STOPPED = 3;
+
+/** The exit code of an error that says nothing about a rect; null for every other error. */
+export const exitCodeOf = (error) => (error instanceof ChromeStopped ? STOPPED : null);
+
+async function main() {
   const argv = process.argv.slice(2);
   const named = argv.filter((each) => !each.startsWith("--"));
   const text = (rect) => (rect === null ? "no box" : `x ${rect.x} y ${rect.y} w ${rect.w} h ${rect.h}`);
@@ -132,4 +140,12 @@ if (isProgram(import.meta.url)) {
         source: `docs/spec/regions and packages/layout/css/regions/${group}.mjs` }, cases.map(bare));
     }
   }
+}
+
+if (isProgram(import.meta.url)) {
+  await main().catch((error) => {
+    if (exitCodeOf(error) === null) throw error;
+    console.error(error.message);
+    process.exitCode = exitCodeOf(error);
+  });
 }

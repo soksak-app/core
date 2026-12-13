@@ -80,12 +80,26 @@ section div { border: 0 solid; scrollbar-width: none; }`;
 /** The text that a script element holds without ending at a tag of its own. */
 const scriptText = (value) => JSON.stringify(value).replaceAll("<", "\\u003c");
 
+/** Chrome ended twice without an answer, as it does on a machine with no time left for it: nothing was measured, so no rect is wrong. */
+export class ChromeStopped extends Error {
+  constructor(cause) {
+    super(`Chrome ended twice without an answer, so no rect was compared: ${cause.message}`, { cause });
+  }
+}
+
+/** Opens the page in a headless Chrome with the profile and gives the document that it leaves. */
+const startChrome = (page, profile) => new Promise((done, fail) => execFile(BROWSER, ["--headless=new", "--disable-gpu", "--no-first-run", "--force-device-scale-factor=1",
+  "--allow-file-access-from-files", `--user-data-dir=${profile}`, "--dump-dom", pathToFileURL(page).href],
+{ encoding: "utf8", maxBuffer: 1 << 28 }, (error, stdout) => (error ? fail(error) : done(stdout))));
+
 /**
  * Runs run(...args) in a page of head and returns its JSON value. run is sent as its source text, so it reads no name of its module. The
  * answer is the content of the element that the page writes last; an error of the page is an error here.
+ * A Chrome that ends without an answer is started once more with a new profile, and a second such end is a ChromeStopped. start stands in
+ * for the process in the tests.
  */
-export async function inChrome(run, args, head = "") {
-  if (!existsSync(BROWSER)) throw new Error(`the layout is read in ${BROWSER}, which is not installed`);
+export async function inChrome(run, args, head = "", start = startChrome) {
+  if (start === startChrome && !existsSync(BROWSER)) throw new Error(`the layout is read in ${BROWSER}, which is not installed`);
   // A profile and a page of their own let two runs stand side by side.
   const folder = join(WORK, `${process.pid}-${(inChrome.runs = (inChrome.runs ?? 0) + 1)}`);
   mkdirSync(folder, { recursive: true });
@@ -97,11 +111,12 @@ document.body.replaceChildren();
 document.documentElement.dataset.answer = btoa(Array.from(new TextEncoder().encode(JSON.stringify(answer)), (byte) => String.fromCharCode(byte)).join(""));
 </script></body></html>`);
   try {
-    const text = await new Promise((done, fail) => execFile(BROWSER, ["--headless=new", "--disable-gpu", "--no-first-run", "--force-device-scale-factor=1",
-      "--allow-file-access-from-files", `--user-data-dir=${join(folder, "profile")}`, "--dump-dom", pathToFileURL(page).href],
-    { encoding: "utf8", maxBuffer: 1 << 28 }, (error, stdout) => (error ? fail(error) : done(stdout))));
-    const found = /data-answer="([^"]*)"/.exec(text);
-    if (found === null) throw new Error("the page wrote no answer");
+    const read = async (profile) => {
+      const found = /data-answer="([^"]*)"/.exec(await start(page, join(folder, profile)));
+      if (found === null) throw new Error("the page wrote no answer");
+      return found;
+    };
+    const found = await read("profile").catch(() => read("profile-2")).catch((error) => { throw new ChromeStopped(error); });
     const answer = JSON.parse(Buffer.from(found[1], "base64").toString("utf8"));
     if (answer.error !== undefined) throw new Error(`the page: ${answer.error}`);
     return answer.value;
