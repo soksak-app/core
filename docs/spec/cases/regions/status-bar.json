@@ -1,0 +1,273 @@
+{
+  "summary": "The cases of the region status-bar (docs/spec/regions/status-bar.json, F2190), in the form of settings-accounts.json. The room inside the top line of 1 point is 23 points, so a text of 15 points stands at 5. The host gives the layer buttons in the form that the overflow steps chose (docs/spec/cases/layer-overflow-drawn.json).",
+  "region": "status-bar",
+  "lengths": {
+    "u-1": 2,
+    "u-2": 4,
+    "u-4": 8,
+    "bw": 1,
+    "statusbar-h": 24,
+    "statusbar-pad": 10,
+    "statusbar-gap": 14,
+    "statusbar-text": 11,
+    "button-sm-h": 24,
+    "w-layer-short": 84
+  },
+  "cases": [
+    {
+      "name": "the work screen without a layer",
+      "state": {
+        "screen": "work",
+        "project": "soksak",
+        "cards": 1,
+        "theme": "soksak",
+        "mode": "dark",
+        "settingsKey": "⌘,",
+        "layers": [],
+        "folds": [],
+        "rooms": []
+      },
+      "seat": {
+        "w": 1200,
+        "h": 24
+      },
+      "measure": {
+        "0/work/0": [10, 15],
+        "0/work/1": [54, 15],
+        "0/work/2": [33, 15],
+        "0/work/3": [102, 15],
+        "0/work/8": [52, 15]
+      },
+      "rects": {
+        "0/work": { "x": 0, "y": 0, "w": 1200, "h": 24 },
+        "0/work/0": { "x": 10, "y": 5, "w": 10, "h": 15 },
+        "0/work/1": { "x": 34, "y": 5, "w": 54, "h": 15 },
+        "0/work/2": { "x": 102, "y": 5, "w": 33, "h": 15 },
+        "0/work/3": { "x": 149, "y": 5, "w": 102, "h": 15 },
+        "0/work/7": { "x": 265, "y": 12.5, "w": 859, "h": 0 },
+        "0/work/8": { "x": 1138, "y": 5, "w": 52, "h": 15 }
+      },
+      "items": {
+        "0/work/0": ""
+      }
+    },
+    {
+      "name": "the work screen with a running layer, a shown layer, the running fold and the waiting button of a room",
+      "state": {
+        "screen": "work",
+        "project": "soksak",
+        "cards": 1,
+        "theme": "soksak",
+        "mode": "dark",
+        "settingsKey": "⌘,",
+        "layers": [
+          {
+            "tab": "tab-a",
+            "name": "빌드",
+            "icon": "",
+            "activity": "running",
+            "activityName": "진행 중",
+            "activityOrIdle": "running",
+            "shown": false,
+            "form": "title"
+          },
+          {
+            "tab": "tab-b",
+            "name": "메모",
+            "icon": "",
+            "activity": null,
+            "activityName": null,
+            "activityOrIdle": "idle",
+            "shown": true,
+            "form": "title"
+          }
+        ],
+        "folds": [
+          {
+            "kind": "fold",
+            "attention": 0,
+            "count": 3
+          }
+        ],
+        "rooms": [
+          {
+            "room": "card-1",
+            "count": 2
+          }
+        ]
+      },
+      "seat": {
+        "w": 1200,
+        "h": 24
+      },
+      "measure": {
+        "0/work/0": [10, 15],
+        "0/work/1": [54, 15],
+        "0/work/2": [33, 15],
+        "0/work/3": [102, 15],
+        "0/work/8": [52, 15],
+        "0/work/4/0/0": [13, 14],
+        "0/work/4/0/1/false": [60, 24],
+        "0/work/4/1/1/true": [50, 24],
+        "0/work/5/0/fold": [70, 24],
+        "0/work/6/0": [36, 15]
+      },
+      "rects": {
+        "0/work/4/0": { "x": 265, "y": 1, "w": 87, "h": 23 },
+        "0/work/4/0/0": { "x": 265, "y": 5.5, "w": 13, "h": 14 },
+        "0/work/4/0/1/false": { "x": 292, "y": 1, "w": 60, "h": 23 },
+        "0/work/4/1": { "x": 366, "y": 1, "w": 50, "h": 23 },
+        "0/work/4/1/1/true": { "x": 366, "y": 1, "w": 50, "h": 23 },
+        "0/work/5/0/fold": { "x": 430, "y": 1, "w": 70, "h": 23 },
+        "0/work/6/0": { "x": 514, "y": 5, "w": 36, "h": 15 },
+        "0/work/7": { "x": 564, "y": 12.5, "w": 560, "h": 0 },
+        "0/work/8": { "x": 1138, "y": 5, "w": 52, "h": 15 }
+      },
+      "items": {
+        "0/work/4/0/0": "tab-a",
+        "0/work/4/0/1/false": "tab-a",
+        "0/work/4/1/1/true": "tab-b",
+        "0/work/5/0/fold": "fold",
+        "0/work/6/0": "card-1"
+      }
+    },
+    {
+      "name": "a narrow bar: only the long name of the project gives way",
+      "state": {
+        "screen": "work",
+        "project": "이름이 아주 긴 프로젝트 soksak-workbench-regions",
+        "cards": 1,
+        "theme": "soksak",
+        "mode": "dark",
+        "settingsKey": "⌘,",
+        "layers": [],
+        "folds": [
+          {
+            "kind": "lump",
+            "attention": 1,
+            "count": 4
+          }
+        ],
+        "rooms": []
+      },
+      "seat": {
+        "w": 480,
+        "h": 24
+      },
+      "measure": {
+        "0/work/0": [10, 15],
+        "0/work/1": [300, 15],
+        "0/work/2": [33, 15],
+        "0/work/3": [102, 15],
+        "0/work/8": [52, 15],
+        "0/work/5/0/lump": [110, 24]
+      },
+      "rects": {
+        "0/work/0": { "x": 10, "y": 5, "w": 10, "h": 15 },
+        "0/work/1": { "x": 34, "y": 5, "w": 69, "h": 15 },
+        "0/work/2": { "x": 117, "y": 5, "w": 33, "h": 15 },
+        "0/work/3": { "x": 164, "y": 5, "w": 102, "h": 15 },
+        "0/work/5/0/lump": { "x": 280, "y": 1, "w": 110, "h": 23 },
+        "0/work/7": { "x": 404, "y": 12.5, "w": 0, "h": 0 },
+        "0/work/8": { "x": 418, "y": 5, "w": 52, "h": 15 }
+      },
+      "items": {
+        "0/work/5/0/lump": "lump"
+      }
+    },
+    {
+      "name": "a project of no name and no key of the settings",
+      "state": {
+        "screen": "work",
+        "project": "",
+        "cards": 1,
+        "theme": "soksak",
+        "mode": "dark",
+        "settingsKey": "",
+        "layers": [],
+        "folds": [],
+        "rooms": []
+      },
+      "seat": {
+        "w": 400,
+        "h": 24
+      },
+      "measure": {
+        "0/work/0": [10, 15],
+        "0/work/2": [33, 15],
+        "0/work/3": [102, 15]
+      },
+      "rects": {
+        "0/work/0": { "x": 10, "y": 5, "w": 10, "h": 15 },
+        "0/work/2": { "x": 34, "y": 5, "w": 33, "h": 15 },
+        "0/work/3": { "x": 81, "y": 5, "w": 102, "h": 15 },
+        "0/work/7": { "x": 197, "y": 12.5, "w": 193, "h": 0 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project home with a work screen to return to",
+      "state": {
+        "screen": "home",
+        "projects": 3,
+        "open": 1,
+        "plugins": {
+          "enabled": 4,
+          "installed": 5
+        },
+        "canReturn": true
+      },
+      "seat": {
+        "w": 1200,
+        "h": 24
+      },
+      "measure": {
+        "0/home/0": [60, 15],
+        "0/home/1": [6, 15],
+        "0/home/2": [40, 15],
+        "0/home/3": [66, 15],
+        "0/home/4": [96, 15],
+        "0/home/6": [45, 15]
+      },
+      "rects": {
+        "0/home": { "x": 0, "y": 0, "w": 1200, "h": 24 },
+        "0/home/0": { "x": 10, "y": 5, "w": 60, "h": 15 },
+        "0/home/1": { "x": 84, "y": 5, "w": 6, "h": 15 },
+        "0/home/2": { "x": 104, "y": 5, "w": 40, "h": 15 },
+        "0/home/3": { "x": 158, "y": 5, "w": 66, "h": 15 },
+        "0/home/4": { "x": 238, "y": 5, "w": 96, "h": 15 },
+        "0/home/5": { "x": 348, "y": 12.5, "w": 783, "h": 0 },
+        "0/home/6": { "x": 1145, "y": 5, "w": 45, "h": 15 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project home before the first read of the plugins, with no work screen",
+      "state": {
+        "screen": "home",
+        "projects": 0,
+        "open": 0,
+        "plugins": null,
+        "canReturn": false
+      },
+      "seat": {
+        "w": 400,
+        "h": 24
+      },
+      "measure": {
+        "0/home/0": [60, 15],
+        "0/home/1": [6, 15],
+        "0/home/2": [40, 15],
+        "0/home/6": [45, 15]
+      },
+      "rects": {
+        "0/home/0": { "x": 10, "y": 5, "w": 60, "h": 15 },
+        "0/home/1": { "x": 84, "y": 5, "w": 6, "h": 15 },
+        "0/home/2": { "x": 104, "y": 5, "w": 40, "h": 15 },
+        "0/home/5": { "x": 158, "y": 12.5, "w": 173, "h": 0 },
+        "0/home/6": { "x": 345, "y": 5, "w": 45, "h": 15 }
+      },
+      "items": {}
+    }
+  ]
+}

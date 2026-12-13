@@ -78,3 +78,7 @@ wailsv3와 tauriv2 workbench는 spec surface를 workbench 문서 안, 그 tab이
 - host frame은 문서의 다음 animation frame이다. surface의 message는 그 frame을 기다리고, page에는 표시된 frame의 callback이 없으므로 `workbench.ui.presented`는 revision을 그린 frame 다음의 animation frame에서 기록한다.
 - page는 tree를 생성된 factory(`spec-kinds.js`)의 element로 그리고, 적용된 frame마다 surface의 tree 전체를 다시 그리며 두 tree를 비교하지 않는다. focus를 가진 element는 element 이름과 row key로 다시 focus되므로, key가 있는 row는 적용 사이에 focus를 유지한다.
 - element의 press는 page의 command registry를 거쳐 plugin의 service에서 그 event를 실행하고, 요청에 `ui {surface, revision}`을 싣는다. service의 view process가 끝나면 surface는 inert가 된다.
+
+## 워크벤치의 region
+
+워크벤치의 region은 plugin 없는 surface spec인 `docs/spec/regions/<region>.json`에서 이 renderer가 그린다(F2190). host는 region에 JSON 값 하나인 state를 주고, 값이 바뀌면 다시 그린다. root와 친 글과 focus는 남는다. `press`, `select`, `commit`은 slot의 params로 core의 명령 registry에서 command를 실행한다. region의 element는 core의 element다. spec surface의 어떤 group에도 없고, region은 `core.ui.load`의 항목이 아니다. page에서 이벤트의 element는 자기 command와 slot의 params를 이름으로 가지며, 친 글은 넣지 않는다. region은 자기 자리의 폭과 내용의 높이를 가지며, 워크벤치가 높이가 정해진 자리를 주면 그 높이를 가진다. `scripts/generate-regions.mjs`가 page와 mygo의 tree를 쓰고, gpuikit은 build에서 `docs/spec`의 파일을 넣는다. 공유 case는 `docs/spec/cases/regions`이다.

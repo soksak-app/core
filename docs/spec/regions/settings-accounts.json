@@ -30,7 +30,8 @@
                     "props": {
                       "text": "item:/kind",
                       "tip": "item:/kindLabel"
-                    }
+                    },
+                    "expose": "core.settings-tab.account-kind-value"
                   },
                   {
                     "kind": "Switch",
@@ -161,7 +162,6 @@
                   {
                     "kind": "controlsTextInput",
                     "props": {
-                      "now": "",
                       "secret": true,
                       "label": {
                         "format": "{id} API 키",
@@ -233,116 +233,144 @@
                       "key": "item:/key"
                     },
                     "item": {
-                      "kind": "settingsAccountModel",
-                      "props": {
-                        "label": {
-                          "format": "{row}번 줄",
-                          "values": {
-                            "row": "item:/row"
-                          }
-                        }
-                      },
-                      "children": [
-                        {
-                          "kind": "settingsAccountKindBox",
+                      "kind": "Switch",
+                      "on": "item:/line",
+                      "cases": {
+                        "model": {
+                          "kind": "settingsAccountModel",
+                          "props": {
+                            "label": {
+                              "format": "{row}번 줄",
+                              "values": {
+                                "row": "item:/row"
+                              }
+                            }
+                          },
                           "children": [
                             {
-                              "kind": "controlsSelect",
-                              "props": {
-                                "label": "별칭",
-                                "options": "item:/options",
-                                "now": "item:/alias"
-                              },
-                              "expose": "core.settings-tab.account-model-alias",
-                              "when": {
-                                "eq": [
-                                  "item:/interface",
-                                  "claude"
-                                ]
-                              },
-                              "select": {
-                                "command": "core.accounts.model-set",
-                                "params": {
-                                  "plugin": "item:/plugin",
-                                  "id": "item:/id",
-                                  "row": "item:/row",
-                                  "model": "item:/model"
+                              "kind": "settingsAccountKindBox",
+                              "children": [
+                                {
+                                  "kind": "controlsSelect",
+                                  "props": {
+                                    "label": "별칭",
+                                    "options": "item:/options",
+                                    "now": "item:/alias"
+                                  },
+                                  "expose": "core.settings-tab.account-model-alias",
+                                  "when": {
+                                    "eq": [
+                                      "item:/interface",
+                                      "claude"
+                                    ]
+                                  },
+                                  "select": {
+                                    "command": "core.accounts.model-set",
+                                    "params": {
+                                      "plugin": "item:/plugin",
+                                      "id": "item:/id",
+                                      "row": "item:/row",
+                                      "model": "item:/model"
+                                    },
+                                    "valueName": "alias"
+                                  }
                                 },
-                                "valueName": "alias"
-                              }
+                                {
+                                  "kind": "controlsTextInput",
+                                  "props": {
+                                    "now": "item:/alias",
+                                    "mono": true,
+                                    "placeholder": "별칭"
+                                  },
+                                  "expose": "core.settings-tab.account-model-alias",
+                                  "when": {
+                                    "eq": [
+                                      "item:/interface",
+                                      "codex"
+                                    ]
+                                  },
+                                  "commit": {
+                                    "command": "core.accounts.model-set",
+                                    "params": {
+                                      "plugin": "item:/plugin",
+                                      "id": "item:/id",
+                                      "row": "item:/row",
+                                      "model": "item:/model"
+                                    },
+                                    "valueName": "alias"
+                                  }
+                                }
+                              ]
                             },
                             {
                               "kind": "controlsTextInput",
                               "props": {
-                                "now": "item:/alias",
+                                "now": "item:/model",
                                 "mono": true,
-                                "placeholder": "별칭"
+                                "placeholder": "모델"
                               },
-                              "expose": "core.settings-tab.account-model-alias",
-                              "when": {
-                                "eq": [
-                                  "item:/interface",
-                                  "codex"
-                                ]
-                              },
+                              "expose": "core.settings-tab.account-model-name",
                               "commit": {
                                 "command": "core.accounts.model-set",
                                 "params": {
                                   "plugin": "item:/plugin",
                                   "id": "item:/id",
                                   "row": "item:/row",
-                                  "model": "item:/model"
+                                  "alias": "item:/alias"
                                 },
-                                "valueName": "alias"
+                                "valueName": "model"
+                              }
+                            },
+                            {
+                              "kind": "controlsButton",
+                              "props": {
+                                "label": {
+                                  "format": "{row}번 줄 제거",
+                                  "values": {
+                                    "row": "item:/row"
+                                  }
+                                },
+                                "icon": "settings-close",
+                                "iconOnly": true,
+                                "variant": "ghost",
+                                "size": "sm"
+                              },
+                              "expose": "core.settings-tab.account-model-remove",
+                              "press": {
+                                "command": "core.accounts.model-remove",
+                                "params": {
+                                  "plugin": "item:/plugin",
+                                  "id": "item:/id",
+                                  "row": "item:/row"
+                                }
+                              }
+                            }
+                          ],
+                          "expose": "core.settings-tab.account-model"
+                        },
+                        "error": {
+                          "kind": "controlsHelpLine",
+                          "props": {
+                            "shown": true
+                          },
+                          "expose": "core.settings-tab.text-error",
+                          "children": [
+                            {
+                              "kind": "controlsHelpIcon",
+                              "props": {
+                                "icon": "badge-warn",
+                                "tone": "no"
+                              }
+                            },
+                            {
+                              "kind": "controlsHelpText",
+                              "props": {
+                                "text": "item:/error"
                               }
                             }
                           ]
-                        },
-                        {
-                          "kind": "controlsTextInput",
-                          "props": {
-                            "now": "item:/model",
-                            "mono": true,
-                            "placeholder": "모델"
-                          },
-                          "expose": "core.settings-tab.account-model-name",
-                          "commit": {
-                            "command": "core.accounts.model-set",
-                            "params": {
-                              "plugin": "item:/plugin",
-                              "id": "item:/id",
-                              "row": "item:/row",
-                              "alias": "item:/alias"
-                            },
-                            "valueName": "model"
-                          }
-                        },
-                        {
-                          "kind": "controlsButton",
-                          "props": {
-                            "label": {
-                              "format": "{row}번 줄 제거",
-                              "values": {
-                                "row": "item:/row"
-                              }
-                            },
-                            "icon": "settings-close",
-                            "iconOnly": true,
-                            "variant": "ghost",
-                            "size": "sm"
-                          },
-                          "expose": "core.settings-tab.account-model-remove",
-                          "press": {
-                            "command": "core.accounts.model-remove",
-                            "params": {
-                              "plugin": "item:/plugin",
-                              "id": "item:/id",
-                              "row": "item:/row"
-                            }
-                          }
                         }
-                      ],
-                      "expose": "core.settings-tab.account-model"
+                      }
                     }
                   },
                   {
@@ -513,7 +541,6 @@
             {
               "kind": "controlsTextInput",
               "props": {
-                "now": "",
                 "secret": true,
                 "label": "API 키"
               },
@@ -539,11 +566,43 @@
                 "params": {
                   "plugin": "/plugin",
                   "id": "/fresh/id",
+                  "kind": "/fresh/kind"
+                }
+              },
+              "when": {
+                "not": {
+                  "eq": [
+                    "/fresh/provider",
+                    true
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "controlsButton",
+              "props": {
+                "label": "추가",
+                "variant": "primary",
+                "icon": "settings-plus",
+                "disabled": "/fresh/blocked"
+              },
+              "expose": "core.settings-tab.account-add",
+              "press": {
+                "command": "core.accounts.add",
+                "params": {
+                  "plugin": "/plugin",
+                  "id": "/fresh/id",
                   "kind": "/fresh/kind",
                   "key": {
                     "draft": "core.settings-tab.account-new-key"
                   }
                 }
+              },
+              "when": {
+                "eq": [
+                  "/fresh/provider",
+                  true
+                ]
               }
             }
           ]

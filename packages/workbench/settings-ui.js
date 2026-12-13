@@ -17,7 +17,7 @@ import { badge, backLink, foot, mainColumn, menu, menuGroup, navButton, pageHead
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
 import { headScope, scopeSegment, setupWarnings } from "./settings-pages.js";
 import { setRowOf } from "./settings-sets.js";
-import { installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
+import { accountsRegion, installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
 import { searchPage, searchResults } from "./settings-search.js";
 import { tabErrors } from "./settings-errors.js";
 import { dismissUndo, onUndoChange, showUndo, undoAction, undoElement, undoState } from "./settings-toast.js";
@@ -723,7 +723,7 @@ export function installSettingsTab(sink) {
     accountPlugin(plugin);
     if (typeof id !== "string") throw invalid("id must be a string");
     setDraft(plugin, { id });
-    draw();
+    drawAccounts(plugin);
   });
   registry.command("core.settings-tab.account-kind", ({ plugin, kind }) => {
     requireOpen();
@@ -732,7 +732,7 @@ export function installSettingsTab(sink) {
     // The select lists the kinds and then the providers (docs/spec/plugins.md#accounts).
     if (!kinds.some((item) => item.value === kind) && !providers.some((item) => item.id === kind)) throw invalid(`account kind ${kind} is not declared`);
     setDraft(plugin, { kind });
-    draw();
+    drawAccounts(plugin);
   });
   // A finished add clears the identifier of the new account row (docs/spec/settings.md#plugin-page).
   accounts.onFinished((command, plugin) => {
@@ -748,6 +748,12 @@ export function installSettingsTab(sink) {
 function draftOf(plugin) {
   // default: a plugin without accounts state has no accounts.
   return state.accounts[plugin] ?? { id: "", kind: null };
+}
+
+/** Draws the accounts of plugin again alone: the person types in the region, which a new page would take the focus from. */
+function drawAccounts(plugin) {
+  accountsRegion(plugin);
+  publish();
 }
 
 /** Keeps the fields of the accounts group of one plugin in the state of the tab. */

@@ -166,7 +166,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/soksak/scripts/workspace-copy.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("spec layout check", "js-ts", ["scripts/check-spec-layout.mjs"], ["scripts/test/check-spec-layout.test.mjs"]),
-  lane("workbench region check", "js-ts", ["scripts/check-workbench-regions.mjs"], ["scripts/test/check-workbench-regions.test.mjs"]),
+  lane("workbench region check", "js-ts", ["scripts/check-workbench-regions.mjs", "scripts/generate-regions.mjs"], ["scripts/test/check-workbench-regions.test.mjs", "scripts/test/generate-regions.test.mjs"]),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
   lane("card and sidebar parts of the component inventory", "declaration", ["docs/spec/component-inventory.json"], ["scripts/test/components-card.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("gpuikit layer order", "js-ts", ["scripts/check-layer-order.mjs"], ["scripts/test/check-layer-order.test.mjs"]),
@@ -194,6 +194,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("B3 measurement output", "js-ts", ["scripts/b3-out.mjs"], ["scripts/test/b3-out.test.mjs"]),
   lane("measurement footprints", "js-ts", ["scripts/footprints.mjs"], ["scripts/test/footprints.test.mjs"]),
   lane("room tab measurement of the hosts", "js-ts", ["scripts/measure-room-hosts.mjs"], ["scripts/test/measure-room-hosts.test.mjs"]),
+  lane("screen measurement of the hosts", "js-ts", ["scripts/measure-host-screens.mjs"], ["scripts/test/measure-host-screens.test.mjs"]),
   lane("frame records", "js-ts", ["scripts/frame-records.mjs"], ["scripts/test/frame-records.test.mjs"]),
   lane("application update check", "js-ts", ["scripts/check-app-update.mjs"], ["scripts/test/check-app-update.test.mjs"]),
   lane("Go native package declaration", "declaration", ["scripts/go-native-packages.json"], ["scripts/test/go-repeat-inputs.test.mjs", "scripts/test/repeat-go.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
@@ -201,6 +202,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Node repeat tests", "js-ts", ["scripts/repeat-node.mjs"], ["scripts/test/repeat-node.test.mjs", "scripts/test/fixtures/repeat-node/**/*"]),
   lane("benchmark runner tests", "js-ts", ["scripts/benchmarks.mjs"], ["scripts/test/platform/darwin/system/benchmark-runner.test.mjs", "scripts/test/platform/darwin/system/benchmarks.test.mjs", "scripts/test/fixtures/benchmarks/**/*"], { testExtensions: new Set([".mjs", ".go", ".mod", ".c", ".h", ".rs", ".toml", ".lock"]) }),
   lane("Go repeat inputs", "js-ts", ["scripts/go-repeat-inputs.mjs"], ["scripts/test/go-repeat-inputs.test.mjs"], { sharedTests: true }),
+  lane("input of a child process", "js-ts", ["scripts/child-input.mjs", "scripts/measure-child-input.mjs"], ["scripts/test/child-input.test.mjs"]),
   lane("Temporary folders of runs", "js-ts", ["scripts/temporary-folder.mjs"], ["scripts/test/temporary-folder.test.mjs"]),
   lane("fixture registry", "js-ts", ["scripts/fixture-registry.mjs"], ["scripts/test/fixture-registry.test.mjs", "scripts/test/fixtures/fixture-registry/**/*"], { testExtensions: new Set([".mjs", ".json", "worker"]) }),
   lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/check-platform-files.test.mjs"]),
@@ -254,6 +256,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Go file watch library and its case runner", "go", ["packages/watch/go/src/**/*.go", "packages/watch/go/cases/**/*.go"], ["packages/watch/go/tests/**/*.go", "packages/watch/candidates/go/**/*.go"]),
   lane("spec surface layout engine", "rust", ["packages/layout/src/**/*.rs"], ["packages/layout/tests/**/*.rs"]),
   lane("spec surface layout engine module", "js-ts", ["scripts/layout-wasm.mjs"], ["packages/workbench/test/layout-engine.test.mjs"], { sharedTests: true }),
+  lane("cases of the layout engine read in Chrome", "js-ts", ["packages/layout/css/*.mjs", "packages/layout/css/regions/*.mjs"], ["packages/workbench/test/layout-css-chrome.test.mjs", "packages/workbench/test/layout-css-regions.test.mjs"], { sharedTests: true }),
   lane("Rust file watch library and its case runner", "rust", ["packages/watch/rust/src/**/*.rs", "packages/watch/rust/cases/**/*.rs"], ["packages/watch/rust/tests/**/*.rs", "packages/watch/candidates/rust/tests/**/*.rs"]),
   lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["apps/wailsv3/tests/**/*.go", "apps/wailsv3/src/main_test.go", "e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs", "e2e/fixtures/sidecars/*/src/platform/**/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("grant probe sidecar", "go", ["e2e/fixtures/sidecars/grantprobe/main.go"], ["e2e/grant-folder.test.mjs", "e2e/fixtures/sidecars/grantprobe/main.go", "e2e/fixtures/sidecars/grantprobe/resolve_test.go"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
@@ -456,13 +459,13 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/accounts.js", symbol: "  async function keySet({ plugin, id, value }) {" },
       { file: "packages/workbench/accounts.js", symbol: "export function modelErrors(models, cli) {" },
-      { file: "packages/workbench/settings-account-list.js", symbol: "function providerParts({ account, provider, own }) {" },
+      { file: "packages/workbench/settings-account-state.js", symbol: "export function accountRegionState(" },
       { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings, accountKeys) {" },
     ],
     tests: [
       { file: "packages/workbench/test/accounts.test.mjs", id: "an add of a provider account stores the models of the provider and its key in the keychain, and a remove deletes the key" },
       { file: "packages/workbench/test/accounts.test.mjs", id: "the key of a provider account is set and cleared, and a kind account has no key" },
-      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "a provider account shows 키 없음 and a masked key field with 설정 and 지우기, and no login button" },
+      { file: "packages/workbench/test/settings-account-state.test.mjs", id: "a provider account shows its key state and its model rows, each error under its row" },
       { file: "packages/workbench/test/owned-sessions-secrets.test.mjs", id: "no call of the page other than the env message holds the value" },
     ],
     expected: "The page adds a provider account with the models of its provider and its key through accountKeySet, keeps no key in a record or status, runs no account program for it, draws the key field from the generated components and adds the key to a deferred session only in the env message.",
@@ -472,12 +475,12 @@ const FEATURE_LINKS = [
     id: "F2176-7",
     implementation: [
       { file: "packages/workbench/accounts.js", symbol: "  const modelAdd = ({ plugin, id }) => changeModels(plugin, id, (models) => [...models, { alias: \"\", model: \"\" }]);" },
-      { file: "packages/workbench/settings-account-list.js", symbol: "function providerParts({ account, provider, own }) {" },
+      { file: "packages/workbench/settings-account-state.js", symbol: "export function accountRegionState(" },
     ],
     tests: [
       { file: "packages/workbench/test/accounts.test.mjs", id: "the + button appends a row, a row is set and removed, and an empty or repeated alias is an error line of its row" },
-      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "the model rows of a provider account draw the alias select, the model field, the remove button and the error line, and + adds a row" },
-      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "a codex provider row takes its alias in a text field, and the new account row shows a key field only for a provider" },
+      { file: "packages/workbench/test/settings-account-state.test.mjs", id: "a provider account shows its key state and its model rows, each error under its row" },
+      { file: "packages/workbench/test/settings-account-state.test.mjs", id: "the new account of a provider takes a key, and an empty key is left out" },
     ],
     expected: "The + button appends an empty row, a row is set and removed by its number, an empty, repeated or non-claude alias shows its error line under the row, and the record keeps the rows and no key.",
     levels: ["unit"],
@@ -517,7 +520,7 @@ const FEATURE_LINKS = [
   {
     id: "F2007-1",
     implementation: [
-      { file: "packages/workbench/settings-account-list.js", symbol: "export function instantText(instant) {" },
+      { file: "packages/workbench/settings-account-state.js", symbol: "export function instantText(instant) {" },
       { file: "packages/workbench-mygo/src/accounts.go", symbol: "func instantText(instant string, zone *time.Location) string {" },
       { file: "packages/workbench-gpuikit/src/accounts.rs", symbol: "pub fn instant_text(text: &str, zone: &jiff::tz::TimeZone) -> String {" },
     ],
@@ -761,6 +764,17 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/exposure_test.rs", id: "a_forward_of_a_served_status_carries_served_to_the_service" },
     ],
     expected: "A spec mount reports its status, the tab files of a spec tab go to the host with that tab, a spec section is no host seat, gpuikit watches a held spec tab and accepts the names of its tree, plugin keys live in the plugin data on gpuikit, and both hosts pass served on in a forward.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2196",
+    implementation: [{ file: "scripts/child-input.mjs", symbol: "export function execWithInput(" }, { file: "scripts/child-input.mjs", symbol: "export function spawnWithInput(" }],
+    tests: [
+      { file: "scripts/test/child-input.test.mjs", id: "a child reads 20 MB of input byte for byte" },
+      { file: "scripts/test/child-input.test.mjs", id: "a failed child gives the error of execFileSync: its message, status, output and errors" },
+      { file: "scripts/test/child-input.test.mjs", id: "no script gives a child its input through a socket: each call with an input is one of scripts/child-input.mjs" },
+    ],
+    expected: "A check gives a child process its input from a file, so a large input never waits for a wakeup of a socket, and the end of the child is reported as before.",
     levels: ["unit"],
   },
   {
@@ -5443,11 +5457,11 @@ const FEATURE_LINKS = [
   {
     id: "F1400",
     implementation: [
-      { file: "packages/workbench/settings-account-list.js", symbol: 'source.dataset.expose = "core.settings-tab.account-source";' },
+      { file: "docs/spec/regions/settings-accounts.json", symbol: '"expose": "core.settings-tab.account-source"' },
       { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: 'content.source = b.add(SettingsControl{Name: "core.settings-tab.account-source", Label: *account.Source, kind: controlCaption})' },
     ],
     tests: [
-      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "the source of a login is the element core.settings-tab.account-source of its row" },
+      { file: "packages/workbench/test/settings-account-state.test.mjs", id: "an account row shows its identifier, its kind value with the label as tooltip, its login and its captions" },
       { file: "packages/workbench-mygo/tests/settings_account_list_test.go", id: "TestTheSourceOfALoginIsTheElementOfItsRow" },
     ],
     expected: "A logged-in account with a source draws the source caption as the element core.settings-tab.account-source of its row, with the source text as its label, on the web and the mygo host.",
@@ -26160,9 +26174,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1343",
-    implementation: [{ file: "packages/workbench/package.json", symbol: "\"settings-account-list.js\"," }],
+    implementation: [{ file: "packages/workbench/package.json", symbol: "\"settings-account-state.js\"," }],
     tests: [{ file: "packages/workbench/test/exposure.test.mjs", id: "the core declaration file is valid and every main-page entry is registered by a staged module or marked in markup" }],
-    expected: "The workbench package declares settings-account-list.js in its files, so the exposure check reads the names of the account rows.",
+    expected: "The workbench package declares settings-account-state.js in its files, so the exposure check reads the names of the account rows.",
     levels: ["unit"],
   },
   {
@@ -27398,13 +27412,13 @@ const FEATURE_LINKS = [
     id: "F1315",
     implementation: [
       { file: "packages/workbench/accounts.js", symbol: "export const ACCOUNT_ID = /^[a-z0-9_-]{1,40}$/;" },
-      { file: "packages/workbench/settings-account-list.js", symbol: "export function accountIdError(id, accounts) {" },
+      { file: "packages/workbench/settings-account-state.js", symbol: "export function accountIdError(id, accounts) {" },
       { file: "packages/workbench-mygo/src/accounts.go", symbol: "func accountIDError(id string) error {" },
     ],
     tests: [
       { file: "packages/workbench/test/accounts.test.mjs", id: "the commands refuse what the contract refuses before any host call" },
       { file: "packages/workbench/test/settings-accounts-id-error.test.mjs", id: "an identifier outside the form or held by an account shows its error with the warn icon, keeps the typed text and disables 추가" },
-      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "an identifier outside the form or held by an account disables 추가 and gives its error line with the warn icon" },
+      { file: "packages/workbench/test/settings-account-state.test.mjs", id: "the new account takes no press for an identifier that is empty, outside the form or held, and shows the error" },
       { file: "packages/workbench-mygo/tests/accounts_test.go", id: "TestTheNewAccountIdentifierShowsTheErrorOfAnIdentifierOutsideTheFormOrHeldByAnAccount" },
       { file: "packages/workbench-mygo/tests/accounts_test.go", id: "TestTheAccountCommandsRefuseWhatTheContractRefuses" },
       { file: "packages/workbench-mygo/tests/settings_agent_accounts_test.go", id: "TestTheAccountRowDrawsItsIdentifierAtSetTextAndItsCLIAsADescription" },

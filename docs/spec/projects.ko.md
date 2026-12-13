@@ -81,9 +81,15 @@ Git 가져오기(`core.home.clone {address}`)는 폼을 보이지 않고, 시스
 
 설정한 글꼴과 기본 크기는 두 화면에 적용한다. 기본 크기 13px에서 프로젝트 이름과 컨트롤은 12px, 보조 콘텐츠는 11px, 메타데이터와 상태 문구는 10px을 쓴다. 이 크기들은 기본 크기에 비례해 조정된다. 본문과 컨트롤은 같은 행간과 일반 자간을 쓰며, 섹션 제목은 자간 값 하나를 공유한다. 화면 제목은 별도의 큰 표시 스타일 대신 기본 크기를 쓴다.
 
-제목줄 위쪽 프로젝트 탭은 높이 `project-chip-h`(24 point, 상단 바의 디자인 칩 `.tchip` 높이), 가로 여백 `project-chip-pad`(10 point)의 칩이다. 바 탭의 이름은 글꼴 `mono-system`, 크기 `bar-tab-at-base`(기본 텍스트 크기에서 11.5 point)로 그린다. 선택되지 않은 바 탭은 채우기가 없고 이름을 `fg3`로 그린다. 칩의 모서리 반지름은 `bar-tab-radius`(5 point)이고, 공간 탭은 높이 `space-tab-h`를 유지한다. 제목줄 아래의 공간 줄, 즉 공간 탭의 줄은 디자인 `.ptabs` 높이다(docs/design/settings-projects-plugins.html): 22 point 공간 탭(`space-tab-h`), 그 위아래의 padding `space-tabs-pad-y`(4 point), 줄 아래의 1 point 선이며, 줄은 31 point 높이이고 각 탭은 줄 위에서 4 point 아래에서 시작한다. 줄의 양 끝은 `space-tabs-pad-x`(8 point)로 띄운다. 프로젝트 표지는 [Mark](#mark)에서 설명한다.
+제목줄 위쪽 프로젝트 탭은 높이 `project-chip-h`(24 point, 상단 바의 디자인 칩 `.tchip` 높이), 가로 여백 `project-chip-pad`(10 point)의 칩이다. 바 탭의 이름은 글꼴 `mono-system`, 크기 `bar-tab-at-base`(기본 텍스트 크기에서 11.5 point)로 그린다. 선택되지 않은 바 탭은 채우기가 없고 이름을 `fg3`로 그린다. 칩의 모서리 반지름은 `bar-tab-radius`(5 point)이고, 공간 탭은 높이 `space-tab-h`를 유지한다. 제목줄 아래의 공간 줄, 즉 공간 탭의 줄은 디자인 `.ptabs` 높이다(docs/design/settings-projects-plugins.html): 22 point 공간 탭(`space-tab-h`), 그 위아래의 padding `space-tabs-pad-y`(4 point), 줄 아래의 1 point 선이며, 줄은 31 point 높이이고 각 탭은 줄 위에서 4 point 아래에서 시작한다. 줄의 양 끝은 `space-tabs-pad-x`(8 point)로 띄운다. 바 탭의 너비는 여백, 활동 아이콘, 닫기 control을 포함해 최대 `bar-tab-max-w`(220 point)이고, 더 긴 이름은 말줄임표로 끝난다. 바 탭은 너비를 지키며, 탭이 자리보다 길면 [스크롤](#scroll-of-the-tabs)한다. 탭의 이름 변경 필드는 높이가 `bar-tab-root-h`(26 point)이고 줄의 가운데에 서므로, 여백의 일부를 쓰고 아무것도 움직이지 않는다. 프로젝트 탭의 열은 너비 `project-column-w`(64 point), 여백 `project-column-pad`(5 point)이고 안쪽에 `bw` 선이 있다. 그 안의 탭, 이름 변경 필드, 추가 버튼은 열의 자리와 같은 53 point 너비다. 열의 탭에서는 활동 아이콘과 이름이 함께 가운데에 서고, 닫기 control은 오른쪽 위 모서리에서 `project-tab-x-inset`(2 point) 떨어져 이름 위에 선다. 짧은 열의 탭은 [스크롤](#scroll-of-the-tabs)한다. 프로젝트 표지는 [Mark](#mark)에서 설명한다.
 
 프로젝트 홈의 컨트롤, 폼, 줄, 키 안내 줄은 작업 화면의 조밀한 간격과 테마에서 얻은 테두리와 모서리를 쓴다. 글꼴, 크기, 테마, 모서리 설정을 바꾸면 두 화면에 같은 정의가 적용된다.
+
+### Scroll of the tabs
+
+창의 크기가 어떻든 모든 탭을 누를 수 있다. 공간 탭과 각 자리의 프로젝트 탭은 줄이나 열 안에서 그 방향으로 스크롤하는 부분에 선다. 추가 버튼은 스크롤 밖에서 그 부분 다음에 선다. 탭이 다 들어가면 마지막 탭 바로 다음에, 들어가지 않으면 자리의 끝에 서므로 항상 보인다. 이 부분은 스크롤 막대를 그리지 않는다. 그 위의 휠이나 트랙패드는 그 방향으로 스크롤하고, 줄에서는 세로 휠도 스크롤한다.
+
+활성 탭은 활성이 될 때, 그리고 활성 탭의 상자나 자리가 바뀔 때 보이게 된다. 키보드 포커스를 받거나 이름 변경 필드가 된 탭도 그때 보이게 된다. 이 부분은 탭 전체가 보이는 가장 짧은 거리만 스크롤하고, 탭이 자리만큼 길거나 더 길면 탭의 시작으로 스크롤한다. 그 밖의 때에는 사람이 스크롤한 위치를 지키되 탭의 끝을 넘지 않는다. 공유 케이스 `docs/spec/cases/layout/tab-scroll.json`은 자리, 탭 전체의 길이, 이전 위치, 탭의 상자에서 나오는 위치를 준다.
 
 ### Mark
 

@@ -48,7 +48,6 @@ await (await import("../installed-plugins.js")).pluginOperations.refresh();
 const { installAccountsExposure } = await import("../accounts-exposure.js");
 installAccountsExposure({ showError: (plugin, text) => shown.push([plugin, text]), changed: () => ctx.core.redrawSettings() });
 const settled = () => new Promise((resolve) => setImmediate(resolve));
-const params = (el) => JSON.parse(el.dataset.params);
 
 test("the identifier field is the Text of the component set, and an identifier outside the form or held by an account shows its error with the warn icon, keeps the typed text and disables 추가", async () => {
   await openSettingsTab(ctx);
@@ -60,7 +59,7 @@ test("the identifier field is the Text of the component set, and an identifier o
   assert.ok(field?.matches("input.set-input.set-input--mono"), `the identifier field is not the Text of the component set: ${field?.className}`);
   // The search box of the tab is a component of the spec (components-form.js, input.set-search-input), so it is not an input drawn by hand.
   assert.deepEqual([...document.querySelectorAll("#settingsTab input:not(.set-input):not(.set-search-input)")].map((el) => el.className), [], "the tab draws an input outside the Text");
-  const error = () => document.querySelector('[data-expose="core.settings-tab.text-error"][data-key="account-id:agents"]');
+  const error = () => document.querySelector('[data-expose="core.settings-tab.text-error"][data-key=""], [data-expose="core.settings-tab.text-error"]:not([data-key])');
   const add = () => document.querySelector('[data-expose="core.settings-tab.account-add"]');
   for (const [id, text] of [["Bad", "소문자, 숫자, _ - 만 쓸 수 있다."], ["work", "이미 있는 식별자다."]]) {
     await ctx.run("core.settings-tab.account-id", { plugin: "agents", id });
@@ -70,7 +69,7 @@ test("the identifier field is the Text of the component set, and an identifier o
     assert.equal(document.querySelector('[data-expose="core.settings-tab.account-id"]').value, id, "the field does not keep the typed identifier");
   }
   await ctx.run("core.settings-tab.account-id", { plugin: "agents", id: "" });
-  assert.equal(error()?.textContent, "", "the empty identifier shows an error");
+  assert.equal(error(), null, "the empty identifier shows an error");
   assert.deepEqual(shown, [], "the error of the identifier showed a toast");
   await wire.finish();
 });

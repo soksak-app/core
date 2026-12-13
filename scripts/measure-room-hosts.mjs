@@ -94,7 +94,7 @@ export function sameText(a, b) {
  * The rows of a host with each text key that is sameText of a key of `known` and not one of them renamed to that key, so a misread
  * character does not split one text into two rows; the row keeps the text that the host showed.
  */
-function pairTexts(rows, known) {
+export function pairTexts(rows, known) {
   const own = new Set(rows.map((row) => row.key));
   return rows.map((row) => {
     if (row.kind !== "text" || known.has(row.key)) return row;
@@ -177,7 +177,7 @@ export function markdownTable(comparison, errors = {}) {
 }
 
 /** The answer of one sok command: {status, stdout, stderr}. */
-function run(command, args) {
+export function run(command, args) {
   return new Promise((resolve) => {
     execFile(command, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
       resolve({ status: error ? (typeof error.code === "number" ? error.code : 1) : 0, stdout, stderr: stderr || (error && typeof error.code !== "number" ? error.message : "") });
@@ -185,7 +185,7 @@ function run(command, args) {
   });
 }
 
-function sokOf(sok, config) {
+export function sokOf(sok, config) {
   const call = async (...args) => run(sok, [...args, "--config-dir", config]);
   const json = async (...args) => {
     const answer = await call(...args);
@@ -196,7 +196,7 @@ function sokOf(sok, config) {
 }
 
 /** Waits until host.window reports the window settled, by watching its status (no timer), then for host.window.presented on a host that counts no frames. */
-function settled(sok, config, window) {
+export function settled(sok, config, window) {
   return new Promise((done, fail) => {
     const child = spawn(sok, ["status", "host.window", "--window", window, "--watch", "--config-dir", config], { stdio: ["ignore", "pipe", "pipe"] });
     let buffer = "", stderr = "", finished = false;
