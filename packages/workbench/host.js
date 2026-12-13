@@ -115,7 +115,8 @@ function cardFrame(el) {
 /** The frame of the native view of el, whose card stands at rect. The view of a menu also holds the shadow of its card, and cardFrame names the place of the card in it. */
 function overlayFrame(el, rect) {
   if (el.dataset.nativeModal === "dialog") return { x: 0, y: 0, w: innerWidth, h: innerHeight };
-  const frame = menuFrame(toPage(rect), getComputedStyle(el).boxShadow, { width: innerWidth, height: innerHeight });
+  const { innerWidth: width, innerHeight: height } = el.ownerDocument.defaultView;
+  const frame = menuFrame(toPage(rect), getComputedStyle(el).boxShadow, { width, height });
   menuCard = frame.card;
   return frame.rect;
 }
