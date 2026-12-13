@@ -3,7 +3,7 @@ name = "soksak-placement"
 version = "0.0.77"
 edition = "2024"
 license = "MIT"
-description = "The placement rules that no CSS style states: the card grid, native and as wasm32"
+description = "The placement rules that no CSS style states: the card grid and the place of a menu, native and as wasm32"
 publish = false
 
 [lib]

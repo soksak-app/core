@@ -1,8 +1,9 @@
 //! The placement rules that no CSS style states (F2190), as pure functions over JSON: the sizes and the lines of the card grid
-//! ([R5](../../soksak/docs/layout.md#the-rules)). gpuikit links this crate; the page and mygo call the same functions built for wasm32.
+//! ([R5](../../soksak/docs/layout.md#the-rules)) and the place of a menu. gpuikit links this crate; the page and mygo call the same functions built for wasm32.
 //! The layout engine (packages/layout) knows CSS alone and none of these rules.
 
 pub mod grid;
+pub mod place;
 
 use serde::Deserialize;
 
@@ -16,6 +17,7 @@ enum Request {
         gap: f64,
         grab: f64,
     },
+    Place(place::Menu),
 }
 
 /// answer_json runs the function that the JSON input names and returns its JSON answer, or {"error": text} for an input that it refuses.
@@ -27,6 +29,7 @@ pub fn answer_json(input: &[u8]) -> Vec<u8> {
             Request::Lines { plan, gap, grab } => {
                 grid::lines(&plan, gap, grab).map(|lines| serde_json::json!(lines))
             }
+            Request::Place(menu) => place::place(&menu).map(|rect| serde_json::json!(rect)),
         })
         .unwrap_or_else(|error| serde_json::json!({ "error": error }));
     answer.to_string().into_bytes()
