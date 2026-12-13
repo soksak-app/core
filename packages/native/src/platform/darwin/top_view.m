@@ -194,7 +194,7 @@ int sp_top_view_adopt(void *window, void *view, char **error) {
     return 1;
 }
 
-int sp_top_view_set_items(void *view, const double *items, size_t count) {
+void sp_top_view_set_items(void *view, const double *items, size_t count) {
     NSCAssert(NSThread.isMainThread, @"the top layer belongs to the UI thread");
     if (!objc_getAssociatedObject((id)view, &layerKey)) {
         overrideHitTest((NSView *)view);
@@ -202,7 +202,6 @@ int sp_top_view_set_items(void *view, const double *items, size_t count) {
     }
     NSData *data = count == 0 ? [NSData data] : [NSData dataWithBytes:items length:count * 5 * sizeof(double)];
     objc_setAssociatedObject((id)view, &itemsKey, data, OBJC_ASSOCIATION_RETAIN);
-    return 1;
 }
 
 void sp_top_view_remove(void *view) {

@@ -85,7 +85,7 @@ static void checkTopView(void) {
     double top = gpui.bounds.size.height - 200;
     check(hit(window, 105, top + 5) == menu, @"a view without items takes a press on every point of it");
     double card[] = {16, 10, 160, 60, 8};
-    check(sp_top_view_set_items(menu, card, 1) == 1, @"a view that is not adopted takes its items");
+    sp_top_view_set_items(menu, card, 1);
     check(NSEqualRects(menu.frame, NSMakeRect(100, 100, 200, 100)) && menu.superview == gpui, @"the items move no view");
     check(hit(window, 150, top + 40) == menu, @"a press on the card goes to the menu");
     check(hit(window, 105, top + 40) != menu, @"a press on the shadow beside the card goes below the menu");
