@@ -870,6 +870,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsSearchCrumb"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSearchCrumb(c, specText(n, "text"))
 	}
+	kinds["settingsHeadText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsHeadText(c, children)
+	}
 	kinds["settingsHeadScope"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsHeadScope(c, children)
 	}

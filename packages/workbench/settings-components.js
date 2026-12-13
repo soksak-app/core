@@ -1136,6 +1136,19 @@ export function settingsBrowseHeadApply(root) {
 }
 // generated:end settingsBrowseHead
 
+// generated:begin settingsHeadText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the title block of the page head, the back link of a plugin page, the title and the description, one under the other at its start, which wraps inside the head in the document doc and returns it. */
+export function settingsHeadTextElement(doc) {
+  return settingsHeadTextApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsHeadText on root, an element that the caller holds, and returns root. */
+export function settingsHeadTextApply(root) {
+  root.className = "set-head__text";
+  return root;
+}
+// generated:end settingsHeadText
+
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them in the document doc and returns it. */
 export function settingsHeadScopeElement(doc) {

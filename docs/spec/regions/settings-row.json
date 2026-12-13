@@ -9,6 +9,18 @@
       },
       "children": [
         {
+          "kind": "settingsSearchCrumb",
+          "slot": "label",
+          "props": {
+            "text": "/crumb"
+          },
+          "when": {
+            "not": {
+              "empty": "/crumb"
+            }
+          }
+        },
+        {
           "kind": "controlsRowName",
           "slot": "label",
           "props": {
@@ -636,6 +648,18 @@
         "sub": "/sub"
       },
       "children": [
+        {
+          "kind": "settingsSearchCrumb",
+          "slot": "label",
+          "props": {
+            "text": "/crumb"
+          },
+          "when": {
+            "not": {
+              "empty": "/crumb"
+            }
+          }
+        },
         {
           "kind": "controlsRowName",
           "slot": "label",

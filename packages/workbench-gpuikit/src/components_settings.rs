@@ -1311,6 +1311,65 @@ impl RenderOnce for SettingsBrowseHead {
 
 // generated:end settingsBrowseHead
 
+// generated:begin settingsHeadText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsHeadText is the title block of the page head, the back link of a plugin page, the title and the description, one under the other
+/// at its start, which wraps inside the head: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsHeadText {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsHeadText {
+    /// new returns the title block of the page head, the back link of a plugin page, the title and the description, one under the other at its start, which wraps inside the head.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsHeadText {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsHeadText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .min_w_0()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsHeadText
+
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsHeadScope is the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at

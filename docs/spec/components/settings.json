@@ -2928,6 +2928,35 @@
       }
     },
     {
+      "name": "settingsHeadText",
+      "family": "settings",
+      "summary": "the title block of the page head, the back link of a plugin page, the title and the description, one under the other at its start, which wraps inside the head",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "parts",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "parts"
+      },
+      "look": {
+        "direction": "column",
+        "align": "start",
+        "shrink": "width"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__text"
+        }
+      }
+    },
+    {
       "name": "settingsHeadScope",
       "family": "settings",
       "summary": "the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them",

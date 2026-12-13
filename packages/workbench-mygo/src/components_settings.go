@@ -764,6 +764,16 @@ func (s *Shell) settingsBrowseHead(c *ui.Context, lines func()) {
 
 // generated:end settingsBrowseHead
 
+// generated:begin settingsHeadText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsHeadText draws the title block of the page head, the back link of a plugin page, the title and the description, one under the
+// other at its start, which wraps inside the head: a row of no element name, and parts draws its items.
+func (s *Shell) settingsHeadText(c *ui.Context, parts func()) {
+	ui.Column(c).MinWidth(0).AlignItems(ui.Start).Children(parts)
+}
+
+// generated:end settingsHeadText
+
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsHeadScope draws the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked

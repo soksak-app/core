@@ -26,3 +26,24 @@
 필요한 surface spec 규칙, engine key와 component param은 영어 문서의 표와 같다. `slot`, `Region`, 값인 `command`, `commit.on`의 `input`,
 range의 `select`; part와 그 rect, `breakpoints`, `maxWidth`, `justify`, `padStart`와 `padEnd`, `between`과 `borderTop`, `margin`, `gapY`,
 줄을 바꾸는 행의 `fill`, `controlsSelect`의 `width`, `controlsSliderRange`의 `grow`, `controlsHelpText`의 줄어듦; `controlsStepButton`의 제목.
+
+## settings-frame
+
+tree는 `settings-frame.json` 하나이며 메뉴, 머리, pane, 발을 가진다. pane은 페이지의 상태로 영역 settings-rows를 담고, 그다음 맞는 것이 없는
+검색의 줄과 카탈로그 카드를 담는다. 자리는 작업 영역이다.
+
+| 부분 | page | mygo | gpuikit | 결정 |
+| --- | --- | --- | --- | --- |
+| 검색의 머리 | pane의 첫 부분이라 스크롤되고 padding이 두 번 든다 | pane 위 | pane 위 | pane 위 |
+| 검색 결과의 묶음 이름 | padding 없는 상자의 자기 줄, 아래에 구분선 | 행의 위, padding 밖 | mygo와 같다 | 라벨 칸의 첫 줄 |
+| 검색의 플러그인 설정 | 설정마다 묶음 | page와 같다 | 플러그인마다 묶음 | 플러그인마다 묶음 (spec 글) |
+| 검색 머리가 세는 플러그인 | 설치된 것 | 설치된 것 | 설치된 것과 카탈로그 | 설치된 것 |
+| 메뉴의 배지 | 색조, 제목, 수 | 색조, 제목, 수 | 페이지 item에는 배지와 수가 없고 배지는 모두 neutral | spec의 메뉴 표 |
+| 메뉴 페이지의 item | `nav:<page>` | `nav:<page>` | `<page>` | `nav:<page>` |
+| 머리의 제목 블록 | 규칙 없는 class | 줄지 않는 칸 | 줄지 않는 칸 | 새 `settingsHeadText`: 줄어드는 칸 |
+| 설정이 없는 페이지의 머리 | 빈 옆 블록, 프로젝트 범위에서는 폴더 | 빈 옆 블록 | 빈 옆 블록 | 옆 블록과 폴더가 없다 |
+
+`settingsSurface`와 `settingsFold` 세 개는 어느 tree에도 없다. 설정 탭에는 접는 묶음이 없고 `settingsSurface`는 플러그인 view의 문서이므로,
+영역이 아니라 플러그인의 form kit에 속한다. `settingsToolSearch`와 `settingsToolFill`은 settings-plugins의 설치됨 도구 줄에 선다.
+
+필요한 것은 영어 문서의 표와 같다.

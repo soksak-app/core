@@ -1,0 +1,558 @@
+{
+  "summary": "The cases of the settings screen (docs/spec/regions/settings-frame.json, F2190): the menu, the head, the pane, which holds the region settings-rows, and the foot. The seat is the work area of the window. Every rect is computed from the numbers of docs/spec/settings.md; a part of a kind stands at <path>/<key> of its slot.",
+  "region": "settings-frame",
+  "lengths": {
+    "bw": 1,
+    "u-1": 2,
+    "u-2": 4,
+    "u-3": 6,
+    "u-4": 8,
+    "u-6": 12,
+    "u-8": 16,
+    "field-h": 28,
+    "button-sm-h": 24,
+    "w-step": 26,
+    "w-step-number": 40,
+    "w-number-box": 76,
+    "w-reading": 600,
+    "bp-row-narrow": 480,
+    "bp-row-stack": 320,
+    "set-row-label-max": 0.45,
+    "set-control-w": 260,
+    "set-row-h": 36,
+    "set-row-gap": 16,
+    "set-row-pad-x": 14,
+    "set-row-pad-y": 10,
+    "set-row-sub-pad": 36,
+    "set-grp-gap": 22,
+    "set-grp-t-gap": 2,
+    "set-grp-d-gap": 8,
+    "set-grp-indent": 2,
+    "set-desc-after-gap": 10,
+    "set-keys-gap-x": 14,
+    "set-keys-gap-y": 6,
+    "set-slider-gap": 10,
+    "set-range-h": 4,
+    "set-range-min-w": 60,
+    "set-unit-in-pad-start": 3,
+    "set-toggle-w": 34,
+    "set-toggle-h": 20,
+    "set-seg-pad": 2,
+    "set-input-pad": 10,
+    "set-btn-pad": 12,
+    "set-btn-sm-pad": 8,
+    "set-badge-h": 20,
+    "set-badge-pad": 7,
+    "set-chip-h": 24,
+    "set-chip-gap": 5,
+    "set-chip-rm-pad": 3,
+    "set-chip-x": 18,
+    "set-kbd-h": 18,
+    "set-menu-icon": 16,
+    "set-side-n": 18,
+    "set-side-name-w": 56,
+    "set-side-row-min-h": 44,
+    "set-side-pad-y": 6,
+    "set-side-pad-end": 8,
+    "set-side-pad-start": 14,
+    "set-order-select-w": 200,
+    "set-order-row-h": 32,
+    "set-order-n": 14,
+    "set-order-pad-start": 8,
+    "set-order-pad-end": 4,
+    "set-status-badge-w": 78,
+    "set-status-pad-y": 7,
+    "set-menu-w": 204,
+    "set-menu-pad-y": 10,
+    "set-menu-pad-x": 8,
+    "set-menu-gap": 1,
+    "set-menu-item-h": 30,
+    "set-menu-item-pad-start": 10,
+    "set-back-pad-y": 3,
+    "set-back-space": 4,
+    "set-foot-h": 34,
+    "set-pad-x": 24,
+    "set-head-pad-b": 14,
+    "set-head-desc-gap": 2,
+    "set-pane-pad-b": 56,
+    "set-toast-h": 26,
+    "set-toast-pad-l": 10,
+    "set-browse-card-gap": 12,
+    "set-browse-card-mt": 14,
+    "set-browse-card-pad-y": 12,
+    "set-browse-card-pad-x": 14
+  },
+  "cases": [
+    {
+      "name": "the look page of a project: the menu with each end, the scope control over the folder, one section and the foot",
+      "state": {
+        "find": {
+          "query": "",
+          "key": "⌘F"
+        },
+        "menu": [
+          {
+            "kind": "label",
+            "key": "group:settings",
+            "label": "설정"
+          },
+          {
+            "kind": "page",
+            "key": "nav:look",
+            "page": "look",
+            "label": "모양",
+            "icon": "look",
+            "selected": true,
+            "end": null
+          },
+          {
+            "kind": "page",
+            "key": "nav:agents",
+            "page": "agents",
+            "label": "에이전트 연동",
+            "icon": "agents",
+            "selected": false,
+            "end": "badge",
+            "count": "2",
+            "tone": "warn",
+            "tip": "2개가 다름"
+          },
+          {
+            "kind": "label",
+            "key": "group:plugins",
+            "label": "플러그인"
+          },
+          {
+            "kind": "page",
+            "key": "nav:installed",
+            "page": "installed",
+            "label": "설치됨",
+            "icon": "installed",
+            "selected": false,
+            "end": "count",
+            "count": "7"
+          },
+          {
+            "kind": "label",
+            "key": "group:declared",
+            "label": "설정이 있는 플러그인"
+          },
+          {
+            "kind": "plugin",
+            "key": "plugin:a",
+            "plugin": "a",
+            "label": "가",
+            "icon": "chevron",
+            "selected": false,
+            "end": "dot"
+          },
+          {
+            "kind": "plugin",
+            "key": "plugin:b",
+            "plugin": "b",
+            "label": "나",
+            "icon": "chevron",
+            "selected": false,
+            "end": "off"
+          }
+        ],
+        "page": {
+          "project": "soksak",
+          "sections": [
+            {
+              "id": "info",
+              "label": null,
+              "description": null,
+              "box": "plain",
+              "line": null,
+              "note": null,
+              "rows": [
+                {
+                  "shape": "caption",
+                  "key": "none",
+                  "text": "이 플러그인에는 설정이 없다."
+                }
+              ]
+            }
+          ]
+        },
+        "empty": false,
+        "more": null,
+        "undo": null,
+        "head": {
+          "back": null,
+          "title": "page",
+          "text": "모양",
+          "line": "page",
+          "description": "창과 카드의 모습을 정한다.",
+          "settings": null,
+          "plugins": null,
+          "side": "scope",
+          "scopes": [
+            {
+              "value": "common",
+              "text": "전역"
+            },
+            {
+              "value": "project",
+              "text": "soksak · 2"
+            }
+          ],
+          "scope": "project",
+          "folder": "/Users/a/soksak"
+        }
+      },
+      "seat": {
+        "w": 900,
+        "h": 600
+      },
+      "measure": {
+        "0/0/0/0": [16, 16],
+        "0/0/0/1": [80, 16],
+        "0/0/0/2/0": [20, 13],
+        "0/0/1/0/label": [40, 31],
+        "0/0/1/3/label": [60, 31],
+        "0/0/1/5/label": [110, 31],
+        "0/0/1/2/page/0/badge": [18, 20],
+        "0/0/1/4/page/0/count": [14, 16],
+        "0/0/1/6/plugin/0/dot": [6, 6],
+        "0/0/1/7/plugin/0/off": [32, 20],
+        "0/0/1/1/page": [187, 30],
+        "0/0/1/2/page": [187, 30],
+        "0/0/1/4/page": [187, 30],
+        "0/0/1/6/plugin": [187, 30],
+        "0/0/1/7/plugin": [187, 30],
+        "0/1/2/0/0": [16, 16],
+        "0/1/2/0/1": [130, 15],
+        "0/1/0/0/1/page": [120, 22],
+        "0/1/0/0/2/page": [260, 19],
+        "0/1/0/1/scope/0": [180, 28],
+        "0/1/0/1/scope/1": [200, 15],
+        "0/1/1/0/0/2/plain/0/0/caption/0": [160, 15]
+      },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 900, "h": 600 },
+        "0/0": { "x": 0, "y": 0, "w": 204, "h": 600 },
+        "0/0/0": { "x": 8, "y": 10, "w": 187, "h": 28 },
+        "0/0/0/0": { "x": 17, "y": 16, "w": 16, "h": 16 },
+        "0/0/0/1": { "x": 39, "y": 16, "w": 113, "h": 16 },
+        "0/0/0/2": { "x": 158, "y": 15, "w": 30, "h": 18 },
+        "0/0/1/0/label": { "x": 8, "y": 39, "w": 187, "h": 31 },
+        "0/0/1/1/page": { "x": 8, "y": 71, "w": 187, "h": 30 },
+        "0/0/1/2/page": { "x": 8, "y": 102, "w": 187, "h": 30 },
+        "0/0/1/2/page/0/badge": { "x": 169, "y": 107, "w": 18, "h": 20 },
+        "0/0/1/3/label": { "x": 8, "y": 133, "w": 187, "h": 31 },
+        "0/0/1/4/page": { "x": 8, "y": 165, "w": 187, "h": 30 },
+        "0/0/1/4/page/0/count": { "x": 173, "y": 172, "w": 14, "h": 16 },
+        "0/0/1/5/label": { "x": 8, "y": 196, "w": 187, "h": 31 },
+        "0/0/1/6/plugin": { "x": 8, "y": 228, "w": 187, "h": 30 },
+        "0/0/1/6/plugin/0/dot": { "x": 181, "y": 240, "w": 6, "h": 6 },
+        "0/0/1/7/plugin": { "x": 8, "y": 259, "w": 187, "h": 30 },
+        "0/0/1/7/plugin/0/off": { "x": 155, "y": 264, "w": 32, "h": 20 },
+        "0/1": { "x": 204, "y": 0, "w": 696, "h": 600 },
+        "0/1/0": { "x": 204, "y": 0, "w": 696, "h": 74 },
+        "0/1/0/0": { "x": 228, "y": 16, "w": 260, "h": 41 },
+        "0/1/0/0/1/page": { "x": 228, "y": 16, "w": 120, "h": 22 },
+        "0/1/0/0/2/page": { "x": 228, "y": 38, "w": 260, "h": 19 },
+        "0/1/0/1/scope": { "x": 676, "y": 16, "w": 200, "h": 43 },
+        "0/1/0/1/scope/0": { "x": 676, "y": 16, "w": 180, "h": 28 },
+        "0/1/0/1/scope/1": { "x": 676, "y": 44, "w": 200, "h": 15 },
+        "0/1/1": { "x": 204, "y": 74, "w": 696, "h": 492 },
+        "0/1/1/0/0": { "x": 228, "y": 90, "w": 648, "h": 37 },
+        "0/1/1/0/0/2/plain/0/0/caption/0": { "x": 243, "y": 101, "w": 618, "h": 15 },
+        "0/1/2": { "x": 204, "y": 566, "w": 696, "h": 34 },
+        "0/1/2/0": { "x": 220, "y": 575.5, "w": 154, "h": 16 },
+        "0/1/2/0/0": { "x": 220, "y": 575.5, "w": 16, "h": 16 },
+        "0/1/2/0/1": { "x": 244, "y": 576, "w": 130, "h": 15 }
+      },
+      "items": {
+        "0/0/1/1/page": "nav:look",
+        "0/0/1/6/plugin/0/dot": "plugin:a"
+      }
+    },
+    {
+      "name": "a plugin page before its installation: the back link over the title, and a head of no side",
+      "state": {
+        "find": {
+          "query": "",
+          "key": "⌘F"
+        },
+        "menu": [],
+        "page": {
+          "project": null,
+          "sections": []
+        },
+        "empty": false,
+        "more": null,
+        "undo": null,
+        "head": {
+          "back": "browse",
+          "title": "page",
+          "text": "가",
+          "line": "plugin",
+          "description": "설명.",
+          "settings": null,
+          "plugins": null,
+          "side": null,
+          "scopes": [],
+          "scope": null,
+          "folder": null
+        }
+      },
+      "seat": {
+        "w": 900,
+        "h": 600
+      },
+      "measure": {
+        "0/0/0/0": [16, 16],
+        "0/0/0/1": [80, 16],
+        "0/0/0/2/0": [20, 13],
+        "0/1/2/0/0": [16, 16],
+        "0/1/2/0/1": [130, 15],
+        "0/1/0/0/0/browse": [90, 22],
+        "0/1/0/0/1/page": [20, 22],
+        "0/1/0/0/2/plugin": [40, 19]
+      },
+      "rects": {
+        "0/1/0": { "x": 204, "y": 0, "w": 696, "h": 98 },
+        "0/1/0/0": { "x": 228, "y": 16, "w": 90, "h": 67 },
+        "0/1/0/0/0/browse": { "x": 228, "y": 16, "w": 90, "h": 22 },
+        "0/1/0/0/1/page": { "x": 228, "y": 42, "w": 20, "h": 22 },
+        "0/1/0/0/2/plugin": { "x": 228, "y": 64, "w": 40, "h": 19 },
+        "0/1/1": { "x": 204, "y": 98, "w": 696, "h": 468 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a narrow tab: the description wraps and the side stands under the title block",
+      "state": {
+        "find": {
+          "query": "",
+          "key": "⌘F"
+        },
+        "menu": [],
+        "page": {
+          "project": null,
+          "sections": []
+        },
+        "empty": false,
+        "more": null,
+        "undo": null,
+        "head": {
+          "back": null,
+          "title": "page",
+          "text": "모양",
+          "line": "page",
+          "description": "창과 카드의 모습을 정한다.",
+          "settings": null,
+          "plugins": null,
+          "side": "scope",
+          "scopes": [
+            {
+              "value": "common",
+              "text": "전역"
+            },
+            {
+              "value": "project",
+              "text": "soksak · 2"
+            }
+          ],
+          "scope": "project",
+          "folder": "/Users/a/work/a-long-folder"
+        }
+      },
+      "seat": {
+        "w": 460,
+        "h": 600
+      },
+      "measure": {
+        "0/0/0/0": [16, 16],
+        "0/0/0/1": [80, 16],
+        "0/0/0/2/0": [20, 13],
+        "0/1/2/0/0": [16, 16],
+        "0/1/2/0/1": [130, 15],
+        "0/1/0/0/1/page": [120, 22],
+        "0/1/0/0/2/page": [208, 36],
+        "0/1/0/1/scope/0": [180, 28],
+        "0/1/0/1/scope/1": [208, 30]
+      },
+      "rects": {
+        "0/1": { "x": 204, "y": 0, "w": 256, "h": 600 },
+        "0/1/0": { "x": 204, "y": 0, "w": 256, "h": 163 },
+        "0/1/0/0": { "x": 228, "y": 16, "w": 208, "h": 58 },
+        "0/1/0/0/2/page": { "x": 228, "y": 38, "w": 208, "h": 36 },
+        "0/1/0/1/scope": { "x": 228, "y": 90, "w": 208, "h": 58 },
+        "0/1/0/1/scope/1": { "x": 228, "y": 118, "w": 208, "h": 30 },
+        "0/1/1": { "x": 204, "y": 163, "w": 256, "h": 403 },
+        "0/1/2": { "x": 204, "y": 566, "w": 256, "h": 34 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a search without a setting: the head stays above the pane, and the card of the catalog stands in it",
+      "state": {
+        "find": {
+          "query": "mesh",
+          "key": ""
+        },
+        "menu": [],
+        "page": {
+          "project": null,
+          "sections": []
+        },
+        "empty": false,
+        "more": {
+          "count": 2,
+          "names": "가, 나",
+          "query": "mesh"
+        },
+        "undo": null,
+        "head": {
+          "back": null,
+          "title": "search",
+          "text": "mesh",
+          "line": "settings",
+          "description": "창과 카드의 모습을 정한다.",
+          "settings": 0,
+          "plugins": null,
+          "side": "global",
+          "scopes": [],
+          "scope": null,
+          "folder": null
+        }
+      },
+      "seat": {
+        "w": 900,
+        "h": 600
+      },
+      "measure": {
+        "0/0/0/0": [16, 16],
+        "0/0/0/1": [80, 16],
+        "0/1/2/0/0": [16, 16],
+        "0/1/2/0/1": [130, 15],
+        "0/1/0/0/1/search": [110, 22],
+        "0/1/0/0/2/settings": [50, 19],
+        "0/1/0/1/global/0": [62, 20],
+        "0/1/1/2/0/0/0": [130, 15],
+        "0/1/1/2/0/0/1": [40, 15],
+        "0/1/1/2/0/1": [120, 24]
+      },
+      "rects": {
+        "0/0/0/1": { "x": 39, "y": 16, "w": 149, "h": 16 },
+        "0/1/0": { "x": 204, "y": 0, "w": 696, "h": 72 },
+        "0/1/0/0": { "x": 228, "y": 16, "w": 110, "h": 41 },
+        "0/1/0/1/global": { "x": 814, "y": 16, "w": 62, "h": 20 },
+        "0/1/1": { "x": 204, "y": 72, "w": 696, "h": 494 },
+        "0/1/1/2": { "x": 228, "y": 88, "w": 648, "h": 70 },
+        "0/1/1/2/0": { "x": 228, "y": 102, "w": 648, "h": 56 },
+        "0/1/1/2/0/0": { "x": 243, "y": 115, "w": 486, "h": 30 },
+        "0/1/1/2/0/0/0": { "x": 243, "y": 115, "w": 486, "h": 15 },
+        "0/1/1/2/0/0/1": { "x": 243, "y": 130, "w": 486, "h": 15 },
+        "0/1/1/2/0/1": { "x": 741, "y": 118, "w": 120, "h": 24 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a search of no match says so",
+      "state": {
+        "find": {
+          "query": "zz",
+          "key": ""
+        },
+        "menu": [],
+        "page": {
+          "project": null,
+          "sections": []
+        },
+        "empty": true,
+        "more": null,
+        "undo": null,
+        "head": {
+          "back": null,
+          "title": "search",
+          "text": "zz",
+          "line": "settings",
+          "description": "창과 카드의 모습을 정한다.",
+          "settings": 0,
+          "plugins": null,
+          "side": "global",
+          "scopes": [],
+          "scope": null,
+          "folder": null
+        }
+      },
+      "seat": {
+        "w": 900,
+        "h": 600
+      },
+      "measure": {
+        "0/0/0/0": [16, 16],
+        "0/0/0/1": [80, 16],
+        "0/1/2/0/0": [16, 16],
+        "0/1/2/0/1": [130, 15],
+        "0/1/0/0/1/search": [90, 22],
+        "0/1/0/0/2/settings": [50, 19],
+        "0/1/0/1/global/0": [62, 20],
+        "0/1/1/1": [130, 15]
+      },
+      "rects": {
+        "0/1/1": { "x": 204, "y": 72, "w": 696, "h": 494 },
+        "0/1/1/1": { "x": 228, "y": 88, "w": 648, "h": 15 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a long toast is cut in the room that the line of saving leaves",
+      "state": {
+        "find": {
+          "query": "",
+          "key": "⌘F"
+        },
+        "menu": [],
+        "page": {
+          "project": null,
+          "sections": []
+        },
+        "empty": false,
+        "more": null,
+        "undo": "통로: 8 → 12",
+        "head": {
+          "back": null,
+          "title": "page",
+          "text": "모양",
+          "line": "page",
+          "description": "창과 카드의 모습을 정한다.",
+          "settings": null,
+          "plugins": null,
+          "side": null,
+          "scopes": [],
+          "scope": null,
+          "folder": null
+        }
+      },
+      "seat": {
+        "w": 700,
+        "h": 600
+      },
+      "measure": {
+        "0/0/0/0": [16, 16],
+        "0/0/0/1": [80, 16],
+        "0/0/0/2/0": [20, 13],
+        "0/1/2/0/0": [16, 16],
+        "0/1/2/0/1": [130, 15],
+        "0/1/0/0/1/page": [120, 22],
+        "0/1/0/0/2/page": [260, 19],
+        "0/1/2/1/0": [400, 15],
+        "0/1/2/1/1": [60, 24]
+      },
+      "rects": {
+        "0/1/2": { "x": 204, "y": 566, "w": 496, "h": 34 },
+        "0/1/2/0": { "x": 220, "y": 575.5, "w": 154, "h": 16 },
+        "0/1/2/1": { "x": 382, "y": 570.5, "w": 302, "h": 26 },
+        "0/1/2/1/0": { "x": 393, "y": 576, "w": 218, "h": 15 },
+        "0/1/2/1/1": { "x": 619, "y": 571.5, "w": 60, "h": 24 }
+      },
+      "items": {}
+    }
+  ]
+}

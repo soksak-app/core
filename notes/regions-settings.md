@@ -57,3 +57,39 @@ The acceptance text of the spec said that the first row has no ↑; the text of 
 
 - `controlsStepButton` takes a title: the page writes `줄이기` and `늘리기` by hand on the element.
 - `controlsStepButton` has no look key for its height; it stretches in its box.
+
+## settings-frame
+
+One tree, `settings-frame.json`: the menu, the head, the pane and the foot. The pane holds the region settings-rows with the state of the page,
+then the line of a search without a match and the card of the catalog. The seat is the work area.
+
+| Part | Page | mygo | gpuikit | Decision |
+| --- | --- | --- | --- | --- |
+| the head of a search | `settings-search.js:35` the first part of the pane, so it scrolls and is padded twice | above the pane | above the pane | above the pane |
+| the group name of a search result | `settings-search.js:43` a line of the box of its own, without padding, with a rule line under it | `components_settings.go:17` over the row, outside its padding | `components_settings.rs:303` as mygo | the first line of the label area, in line with the label |
+| a plugin setting in a search | `settings-search.js:50` a section for each setting | `settings_search.go:280` as the page | a group for each plugin | a section for each plugin (the spec text) |
+| the plugins counted in the head of a search | the installed | the installed | `settings_tab_view.rs:1695` the installed and the catalog | the installed |
+| the badges of the menu | a tone, a title, a count | a tone, a title, a count | `settings_tab_view.rs:657` gives a page no badge and no count; `components_settings.rs:641` draws every badge neutral | as the menu table of the spec |
+| the item of a page in the menu | `nav:<page>` | `nav:<page>` | `<page>` | `nav:<page>` |
+| the title block of the head | a class without a rule | a column that does not shrink | a column that does not shrink | `settingsHeadText`, new: a column that shrinks, so a description wraps |
+| the head of a page without settings | an empty side, and the folder in the project scope | an empty side | an empty side | no side and no folder |
+
+`settingsSurface`, `settingsFold`, `settingsFoldTitle` and `settingsFoldBox` stand in no tree: the settings tab has no folding section, and
+`settingsSurface` is the document of a plugin view. They belong to the form kit of plugins, not to a region. `settingsToolSearch` and
+`settingsToolFill` stand in the toolbar of Installed, in settings-plugins.
+
+### Needed for settings-frame
+
+| Need | Component | Why |
+| --- | --- | --- |
+| a spec kind, its scroll a local value of the renderer | settingsBody | it has no kind, since its `position` is a param of the kind `scroll` |
+| a scroll key, whose change starts the scroll at the top | settingsBody | another page, scope, plugin, set or search |
+| the place of the children `end`, at the end of the item | settingsMenuItem | a button has one slot and no look in the table |
+| `justify` `between` | settingsPageHead, settingsFoot, settingsBrowseBox | the side and the toast at the end |
+| shrink of a holder in a row | settingsHeadText, settingsHeadScope, toastUndo | a wrapped text, a cut toast |
+| `grow` | toastUndoText | the undo button at the end |
+| `after` | settingsBackLink | 4 points under the link |
+| the size of a dot | settingsMenuDot | 6 points |
+| the name of a segment | controlsSegmented | the box is `core.settings-tab.segmented` and a segment `core.settings-tab.scope` |
+| a `label` param | settingsMenu | the page names the menu `설정 메뉴` by hand |
+| Escape empties a field and commits | controlsSearchField | the page does it by hand |

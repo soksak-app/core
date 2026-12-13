@@ -74,6 +74,7 @@
         "sub": false,
         "label": "통로",
         "description": "카드 사이의 너비.",
+        "crumb": null,
         "disabled": false,
         "marks": [
           {
@@ -95,28 +96,28 @@
         "h": null
       },
       "measure": {
-        "0/row/0": [24, 18],
-        "0/row/1": [150, 17],
-        "0/row/2/slider/0": [129, 4],
-        "0/row/2/slider/1/0": [50, 16],
-        "0/row/2/slider/1/1": [14, 16],
-        "0/row/3/0/applied": [80, 20]
+        "0/row/1": [24, 18],
+        "0/row/2": [150, 17],
+        "0/row/3/slider/0": [129, 4],
+        "0/row/3/slider/1/0": [50, 16],
+        "0/row/3/slider/1/1": [14, 16],
+        "0/row/4/0/applied": [80, 20]
       },
       "rects": {
         "0/row": { "x": 0, "y": 0, "w": 700, "h": 76 },
         "0/row/label": { "x": 14, "y": 18.5, "w": 396, "h": 39 },
-        "0/row/0": { "x": 14, "y": 18.5, "w": 396, "h": 18 },
-        "0/row/1": { "x": 14, "y": 40.5, "w": 396, "h": 17 },
+        "0/row/1": { "x": 14, "y": 18.5, "w": 396, "h": 18 },
+        "0/row/2": { "x": 14, "y": 40.5, "w": 396, "h": 17 },
         "0/row/control": { "x": 426, "y": 10, "w": 260, "h": 56 },
-        "0/row/2/slider": { "x": 426, "y": 10, "w": 260, "h": 28 },
-        "0/row/2/slider/0": { "x": 426, "y": 22, "w": 174, "h": 4 },
-        "0/row/2/slider/1": { "x": 610, "y": 10, "w": 76, "h": 28 },
-        "0/row/2/slider/1/0": { "x": 611, "y": 16, "w": 50, "h": 16 },
-        "0/row/2/slider/1/1": { "x": 663, "y": 16, "w": 14, "h": 16 },
-        "0/row/3/0/applied": { "x": 606, "y": 46, "w": 80, "h": 20 }
+        "0/row/3/slider": { "x": 426, "y": 10, "w": 260, "h": 28 },
+        "0/row/3/slider/0": { "x": 426, "y": 22, "w": 174, "h": 4 },
+        "0/row/3/slider/1": { "x": 610, "y": 10, "w": 76, "h": 28 },
+        "0/row/3/slider/1/0": { "x": 611, "y": 16, "w": 50, "h": 16 },
+        "0/row/3/slider/1/1": { "x": 663, "y": 16, "w": 14, "h": 16 },
+        "0/row/4/0/applied": { "x": 606, "y": 46, "w": 80, "h": 20 }
       },
       "items": {
-        "0/row/3/0/applied": "applied:gap"
+        "0/row/4/0/applied": "applied:gap"
       }
     },
     {
@@ -131,6 +132,7 @@
           "sub": true,
           "label": "닫힐 때까지",
           "description": null,
+          "crumb": null,
           "disabled": false,
           "marks": [
             {
@@ -160,31 +162,31 @@
         "h": null
       },
       "measure": {
-        "0/sub/0/row/0": [60, 18],
-        "0/sub/0/row/2/number/0": [26, 20],
-        "0/sub/0/row/2/number/1/0": [40, 16],
-        "0/sub/0/row/2/number/2/0": [24, 16],
-        "0/sub/0/row/2/number/3": [26, 20],
-        "0/sub/0/row/3/0/override": [58, 20],
-        "0/sub/0/row/3/1/reset": [24, 24]
+        "0/sub/0/row/1": [60, 18],
+        "0/sub/0/row/3/number/0": [26, 20],
+        "0/sub/0/row/3/number/1/0": [40, 16],
+        "0/sub/0/row/3/number/2/0": [24, 16],
+        "0/sub/0/row/3/number/3": [26, 20],
+        "0/sub/0/row/4/0/override": [58, 20],
+        "0/sub/0/row/4/1/reset": [24, 24]
       },
       "rects": {
         "0/sub": { "x": 0, "y": 0, "w": 700, "h": 48 },
         "0/sub/0/row": { "x": 0, "y": 0, "w": 700, "h": 48 },
         "0/sub/0/row/label": { "x": 36, "y": 15, "w": 374, "h": 18 },
         "0/sub/0/row/control": { "x": 426, "y": 10, "w": 260, "h": 28 },
-        "0/sub/0/row/2/number": { "x": 468, "y": 10, "w": 120, "h": 28 },
-        "0/sub/0/row/2/number/0": { "x": 469, "y": 11, "w": 26, "h": 26 },
-        "0/sub/0/row/2/number/1": { "x": 495, "y": 11, "w": 41, "h": 26 },
-        "0/sub/0/row/2/number/1/0": { "x": 496, "y": 11, "w": 40, "h": 26 },
-        "0/sub/0/row/2/number/2": { "x": 536, "y": 11, "w": 25, "h": 26 },
-        "0/sub/0/row/2/number/2/0": { "x": 536, "y": 16, "w": 24, "h": 16 },
-        "0/sub/0/row/2/number/3": { "x": 561, "y": 11, "w": 26, "h": 26 },
-        "0/sub/0/row/3/0/override": { "x": 596, "y": 14, "w": 58, "h": 20 },
-        "0/sub/0/row/3/1/reset": { "x": 662, "y": 12, "w": 24, "h": 24 }
+        "0/sub/0/row/3/number": { "x": 468, "y": 10, "w": 120, "h": 28 },
+        "0/sub/0/row/3/number/0": { "x": 469, "y": 11, "w": 26, "h": 26 },
+        "0/sub/0/row/3/number/1": { "x": 495, "y": 11, "w": 41, "h": 26 },
+        "0/sub/0/row/3/number/1/0": { "x": 496, "y": 11, "w": 40, "h": 26 },
+        "0/sub/0/row/3/number/2": { "x": 536, "y": 11, "w": 25, "h": 26 },
+        "0/sub/0/row/3/number/2/0": { "x": 536, "y": 16, "w": 24, "h": 16 },
+        "0/sub/0/row/3/number/3": { "x": 561, "y": 11, "w": 26, "h": 26 },
+        "0/sub/0/row/4/0/override": { "x": 596, "y": 14, "w": 58, "h": 20 },
+        "0/sub/0/row/4/1/reset": { "x": 662, "y": 12, "w": 24, "h": 24 }
       },
       "items": {
-        "0/sub/0/row/3/1/reset": "problemToastDismissSeconds"
+        "0/sub/0/row/4/1/reset": "problemToastDismissSeconds"
       }
     },
     {
@@ -197,6 +199,7 @@
         "sub": false,
         "label": "아주 긴 이름을 가진 설정의 라벨이 잘리는 경우",
         "description": null,
+        "crumb": null,
         "disabled": false,
         "marks": [],
         "warn": null,
@@ -218,15 +221,15 @@
         "h": null
       },
       "measure": {
-        "0/row/0": [230, 18],
-        "0/row/2/select": [120, 28]
+        "0/row/1": [230, 18],
+        "0/row/3/select": [120, 28]
       },
       "rects": {
         "0/row": { "x": 0, "y": 0, "w": 424, "h": 36 },
         "0/row/label": { "x": 12, "y": 9, "w": 180, "h": 18 },
-        "0/row/0": { "x": 12, "y": 9, "w": 180, "h": 18 },
+        "0/row/1": { "x": 12, "y": 9, "w": 180, "h": 18 },
         "0/row/control": { "x": 204, "y": 4, "w": 208, "h": 28 },
-        "0/row/2/select": { "x": 204, "y": 4, "w": 208, "h": 28 }
+        "0/row/3/select": { "x": 204, "y": 4, "w": 208, "h": 28 }
       },
       "items": {}
     },
@@ -240,6 +243,7 @@
         "sub": false,
         "label": "주소",
         "description": null,
+        "crumb": null,
         "disabled": false,
         "marks": [],
         "warn": null,
@@ -254,20 +258,20 @@
         "h": null
       },
       "measure": {
-        "0/row/0": [24, 18],
-        "0/row/2/text/0": [200, 28],
-        "0/row/2/text/1/0": [16, 16],
-        "0/row/2/text/1/1": [150, 16]
+        "0/row/1": [24, 18],
+        "0/row/3/text/0": [200, 28],
+        "0/row/3/text/1/0": [16, 16],
+        "0/row/3/text/1/1": [150, 16]
       },
       "rects": {
         "0/row": { "x": 0, "y": 0, "w": 300, "h": 86 },
         "0/row/label": { "x": 12, "y": 8, "w": 276, "h": 18 },
         "0/row/control": { "x": 12, "y": 30, "w": 276, "h": 48 },
-        "0/row/2/text": { "x": 12, "y": 30, "w": 276, "h": 48 },
-        "0/row/2/text/0": { "x": 12, "y": 30, "w": 276, "h": 28 },
-        "0/row/2/text/1": { "x": 12, "y": 62, "w": 276, "h": 16 },
-        "0/row/2/text/1/0": { "x": 12, "y": 62, "w": 16, "h": 16 },
-        "0/row/2/text/1/1": { "x": 32, "y": 62, "w": 150, "h": 16 }
+        "0/row/3/text": { "x": 12, "y": 30, "w": 276, "h": 48 },
+        "0/row/3/text/0": { "x": 12, "y": 30, "w": 276, "h": 28 },
+        "0/row/3/text/1": { "x": 12, "y": 62, "w": 276, "h": 16 },
+        "0/row/3/text/1/0": { "x": 12, "y": 62, "w": 16, "h": 16 },
+        "0/row/3/text/1/1": { "x": 32, "y": 62, "w": 150, "h": 16 }
       },
       "items": {}
     },
@@ -281,6 +285,7 @@
         "sub": false,
         "label": "",
         "description": null,
+        "crumb": null,
         "disabled": true,
         "marks": [
           {
@@ -298,15 +303,15 @@
         "h": null
       },
       "measure": {
-        "0/row/2/toggle": [34, 20],
-        "0/row/3/0/global": [62, 20]
+        "0/row/3/toggle": [34, 20],
+        "0/row/4/0/global": [62, 20]
       },
       "rects": {
         "0/row": { "x": 0, "y": 0, "w": 700, "h": 40 },
         "0/row/label": { "x": 14, "y": 20, "w": 396, "h": 0 },
         "0/row/control": { "x": 426, "y": 10, "w": 260, "h": 20 },
-        "0/row/2/toggle": { "x": 582, "y": 10, "w": 34, "h": 20 },
-        "0/row/3/0/global": { "x": 624, "y": 10, "w": 62, "h": 20 }
+        "0/row/3/toggle": { "x": 582, "y": 10, "w": 34, "h": 20 },
+        "0/row/4/0/global": { "x": 624, "y": 10, "w": 62, "h": 20 }
       },
       "items": {}
     },
@@ -320,6 +325,7 @@
         "sub": false,
         "label": "토큰",
         "description": null,
+        "crumb": null,
         "disabled": false,
         "marks": [],
         "warn": null,
@@ -333,20 +339,20 @@
         "h": null
       },
       "measure": {
-        "0/row/0": [24, 18],
-        "0/row/2/secret/0": [60, 28],
-        "0/row/2/secret/1/unset": [64, 20],
-        "0/row/2/secret/2": [39, 24],
-        "0/row/2/secret/3": [49, 24]
+        "0/row/1": [24, 18],
+        "0/row/3/secret/0": [60, 28],
+        "0/row/3/secret/1/unset": [64, 20],
+        "0/row/3/secret/2": [39, 24],
+        "0/row/3/secret/3": [49, 24]
       },
       "rects": {
         "0/row": { "x": 0, "y": 0, "w": 700, "h": 48 },
         "0/row/label": { "x": 14, "y": 15, "w": 396, "h": 18 },
-        "0/row/2/secret": { "x": 426, "y": 10, "w": 260, "h": 28 },
-        "0/row/2/secret/0": { "x": 426, "y": 10, "w": 84, "h": 28 },
-        "0/row/2/secret/1/unset": { "x": 518, "y": 14, "w": 64, "h": 20 },
-        "0/row/2/secret/2": { "x": 590, "y": 12, "w": 39, "h": 24 },
-        "0/row/2/secret/3": { "x": 637, "y": 12, "w": 49, "h": 24 }
+        "0/row/3/secret": { "x": 426, "y": 10, "w": 260, "h": 28 },
+        "0/row/3/secret/0": { "x": 426, "y": 10, "w": 84, "h": 28 },
+        "0/row/3/secret/1/unset": { "x": 518, "y": 14, "w": 64, "h": 20 },
+        "0/row/3/secret/2": { "x": 590, "y": 12, "w": 39, "h": 24 },
+        "0/row/3/secret/3": { "x": 637, "y": 12, "w": 49, "h": 24 }
       },
       "items": {}
     },
@@ -360,6 +366,7 @@
         "sub": false,
         "label": "보기 프로세스",
         "description": "길어서 두 줄이 되는 설명",
+        "crumb": null,
         "disabled": false,
         "marks": [],
         "warn": "메모리가 늘어난다.",
@@ -381,22 +388,22 @@
         "h": null
       },
       "measure": {
-        "0/row/0": [80, 18],
-        "0/row/1": [396, 34],
-        "0/row/2/segmented": [150, 28],
-        "0/row/4/0/0": [16, 16],
-        "0/row/4/0/1": [120, 16]
+        "0/row/1": [80, 18],
+        "0/row/2": [396, 34],
+        "0/row/3/segmented": [150, 28],
+        "0/row/5/0/0": [16, 16],
+        "0/row/5/0/1": [120, 16]
       },
       "rects": {
         "0/row": { "x": 0, "y": 0, "w": 700, "h": 76 },
         "0/row/label": { "x": 14, "y": 10, "w": 396, "h": 56 },
-        "0/row/1": { "x": 14, "y": 32, "w": 396, "h": 34 },
+        "0/row/2": { "x": 14, "y": 32, "w": 396, "h": 34 },
         "0/row/control": { "x": 426, "y": 10, "w": 260, "h": 56 },
-        "0/row/2/segmented": { "x": 536, "y": 10, "w": 150, "h": 28 },
-        "0/row/4": { "x": 426, "y": 46, "w": 260, "h": 20 },
-        "0/row/4/0": { "x": 426, "y": 50, "w": 260, "h": 16 },
-        "0/row/4/0/0": { "x": 426, "y": 50, "w": 16, "h": 16 },
-        "0/row/4/0/1": { "x": 446, "y": 50, "w": 120, "h": 16 }
+        "0/row/3/segmented": { "x": 536, "y": 10, "w": 150, "h": 28 },
+        "0/row/5": { "x": 426, "y": 46, "w": 260, "h": 20 },
+        "0/row/5/0": { "x": 426, "y": 50, "w": 260, "h": 16 },
+        "0/row/5/0/0": { "x": 426, "y": 50, "w": 16, "h": 16 },
+        "0/row/5/0/1": { "x": 446, "y": 50, "w": 120, "h": 16 }
       },
       "items": {}
     },
@@ -410,6 +417,7 @@
         "sub": false,
         "label": "프로젝트 폴더",
         "description": null,
+        "crumb": null,
         "disabled": false,
         "marks": [],
         "warn": null,
@@ -422,16 +430,16 @@
         "h": null
       },
       "measure": {
-        "0/row/0": [80, 18],
-        "0/row/2/folder/0": [260, 30],
-        "0/row/2/folder/1": [63, 24]
+        "0/row/1": [80, 18],
+        "0/row/3/folder/0": [260, 30],
+        "0/row/3/folder/1": [63, 24]
       },
       "rects": {
         "0/row": { "x": 0, "y": 0, "w": 700, "h": 82 },
         "0/row/label": { "x": 14, "y": 32, "w": 396, "h": 18 },
-        "0/row/2/folder": { "x": 426, "y": 10, "w": 260, "h": 62 },
-        "0/row/2/folder/0": { "x": 426, "y": 10, "w": 260, "h": 30 },
-        "0/row/2/folder/1": { "x": 426, "y": 48, "w": 63, "h": 24 }
+        "0/row/3/folder": { "x": 426, "y": 10, "w": 260, "h": 62 },
+        "0/row/3/folder/0": { "x": 426, "y": 10, "w": 260, "h": 30 },
+        "0/row/3/folder/1": { "x": 426, "y": 48, "w": 63, "h": 24 }
       },
       "items": {}
     },
@@ -589,6 +597,7 @@
         "sub": false,
         "label": "순서",
         "description": null,
+        "crumb": null,
         "disabled": false,
         "marks": [],
         "warn": null,
@@ -677,42 +686,42 @@
         "h": null
       },
       "measure": {
-        "0/wide/0": [24, 18],
-        "0/wide/2/order/0/0/n": [14, 14],
-        "0/wide/2/order/0/0/name": [24, 18],
-        "0/wide/2/order/0/0/0/0/up": [24, 24],
-        "0/wide/2/order/0/0/0/1/down": [24, 24],
-        "0/wide/2/order/0/1/n": [14, 14],
-        "0/wide/2/order/0/1/name": [24, 18],
-        "0/wide/2/order/0/1/0/0/up": [24, 24],
-        "0/wide/2/order/0/1/0/1/down": [24, 24],
-        "0/wide/2/order/0/2/n": [14, 14],
-        "0/wide/2/order/0/2/name": [24, 18],
-        "0/wide/2/order/0/2/0/0/up": [24, 24],
-        "0/wide/2/order/0/2/0/1/down": [24, 24],
-        "0/wide/2/order/0/3/n": [14, 14],
-        "0/wide/2/order/0/3/name": [24, 18],
-        "0/wide/2/order/0/3/0/0/up": [24, 24],
-        "0/wide/2/order/0/3/0/1/down": [24, 24]
+        "0/wide/1": [24, 18],
+        "0/wide/3/order/0/0/n": [14, 14],
+        "0/wide/3/order/0/0/name": [24, 18],
+        "0/wide/3/order/0/0/0/0/up": [24, 24],
+        "0/wide/3/order/0/0/0/1/down": [24, 24],
+        "0/wide/3/order/0/1/n": [14, 14],
+        "0/wide/3/order/0/1/name": [24, 18],
+        "0/wide/3/order/0/1/0/0/up": [24, 24],
+        "0/wide/3/order/0/1/0/1/down": [24, 24],
+        "0/wide/3/order/0/2/n": [14, 14],
+        "0/wide/3/order/0/2/name": [24, 18],
+        "0/wide/3/order/0/2/0/0/up": [24, 24],
+        "0/wide/3/order/0/2/0/1/down": [24, 24],
+        "0/wide/3/order/0/3/n": [14, 14],
+        "0/wide/3/order/0/3/name": [24, 18],
+        "0/wide/3/order/0/3/0/0/up": [24, 24],
+        "0/wide/3/order/0/3/0/1/down": [24, 24]
       },
       "rects": {
         "0/wide": { "x": 0, "y": 0, "w": 700, "h": 176 },
         "0/wide/label": { "x": 14, "y": 10, "w": 672, "h": 18 },
         "0/wide/control": { "x": 14, "y": 36, "w": 672, "h": 130 },
         "0/wide/main": { "x": 14, "y": 36, "w": 672, "h": 130 },
-        "0/wide/2/order": { "x": 14, "y": 36, "w": 672, "h": 130 },
-        "0/wide/2/order/0/0": { "x": 15, "y": 37, "w": 670, "h": 32 },
-        "0/wide/2/order/0/0/n": { "x": 23, "y": 46, "w": 14, "h": 14 },
-        "0/wide/2/order/0/0/name": { "x": 45, "y": 44, "w": 580, "h": 18 },
-        "0/wide/2/order/0/0/moves": { "x": 633, "y": 41, "w": 48, "h": 24 },
-        "0/wide/2/order/0/0/0/0/up": { "x": 633, "y": 41, "w": 24, "h": 24 },
-        "0/wide/2/order/0/0/0/1/down": { "x": 657, "y": 41, "w": 24, "h": 24 },
-        "0/wide/2/order/0/1": { "x": 15, "y": 69, "w": 670, "h": 32 },
-        "0/wide/2/order/0/1/moves": { "x": 633, "y": 73.5, "w": 48, "h": 24 },
-        "0/wide/2/order/0/3": { "x": 15, "y": 133, "w": 670, "h": 32 }
+        "0/wide/3/order": { "x": 14, "y": 36, "w": 672, "h": 130 },
+        "0/wide/3/order/0/0": { "x": 15, "y": 37, "w": 670, "h": 32 },
+        "0/wide/3/order/0/0/n": { "x": 23, "y": 46, "w": 14, "h": 14 },
+        "0/wide/3/order/0/0/name": { "x": 45, "y": 44, "w": 580, "h": 18 },
+        "0/wide/3/order/0/0/moves": { "x": 633, "y": 41, "w": 48, "h": 24 },
+        "0/wide/3/order/0/0/0/0/up": { "x": 633, "y": 41, "w": 24, "h": 24 },
+        "0/wide/3/order/0/0/0/1/down": { "x": 657, "y": 41, "w": 24, "h": 24 },
+        "0/wide/3/order/0/1": { "x": 15, "y": 69, "w": 670, "h": 32 },
+        "0/wide/3/order/0/1/moves": { "x": 633, "y": 73.5, "w": 48, "h": 24 },
+        "0/wide/3/order/0/3": { "x": 15, "y": 133, "w": 670, "h": 32 }
       },
       "items": {
-        "0/wide/2/order/0/1/0/0/up": "p.order:right:up"
+        "0/wide/3/order/0/1/0/0/up": "p.order:right:up"
       }
     },
     {
@@ -725,6 +734,7 @@
         "sub": false,
         "label": "태그",
         "description": null,
+        "crumb": null,
         "disabled": false,
         "marks": [],
         "warn": null,
@@ -749,24 +759,63 @@
         "h": null
       },
       "measure": {
-        "0/wide/0": [24, 18],
-        "0/wide/2/chips/0/0/0": [40, 16],
-        "0/wide/2/chips/0/0/1": [18, 18],
-        "0/wide/2/chips/0/1/0": [60, 16],
-        "0/wide/2/chips/0/1/1": [18, 18]
+        "0/wide/1": [24, 18],
+        "0/wide/3/chips/0/0/0": [40, 16],
+        "0/wide/3/chips/0/0/1": [18, 18],
+        "0/wide/3/chips/0/1/0": [60, 16],
+        "0/wide/3/chips/0/1/1": [18, 18]
       },
       "rects": {
         "0/wide": { "x": 0, "y": 0, "w": 700, "h": 70 },
-        "0/wide/2/chips": { "x": 14, "y": 36, "w": 672, "h": 24 },
-        "0/wide/2/chips/0/0": { "x": 14, "y": 36, "w": 76, "h": 24 },
-        "0/wide/2/chips/0/0/0": { "x": 23, "y": 40, "w": 40, "h": 16 },
-        "0/wide/2/chips/0/0/1": { "x": 68, "y": 39, "w": 18, "h": 18 },
-        "0/wide/2/chips/0/1": { "x": 94, "y": 36, "w": 96, "h": 24 },
-        "0/wide/2/chips/0/1/0": { "x": 103, "y": 40, "w": 60, "h": 16 },
-        "0/wide/2/chips/0/1/1": { "x": 168, "y": 39, "w": 18, "h": 18 }
+        "0/wide/3/chips": { "x": 14, "y": 36, "w": 672, "h": 24 },
+        "0/wide/3/chips/0/0": { "x": 14, "y": 36, "w": 76, "h": 24 },
+        "0/wide/3/chips/0/0/0": { "x": 23, "y": 40, "w": 40, "h": 16 },
+        "0/wide/3/chips/0/0/1": { "x": 68, "y": 39, "w": 18, "h": 18 },
+        "0/wide/3/chips/0/1": { "x": 94, "y": 36, "w": 96, "h": 24 },
+        "0/wide/3/chips/0/1/0": { "x": 103, "y": 40, "w": 60, "h": 16 },
+        "0/wide/3/chips/0/1/1": { "x": 168, "y": 39, "w": 18, "h": 18 }
       },
       "items": {
-        "0/wide/2/chips/0/1/1": "b"
+        "0/wide/3/chips/0/1/1": "b"
+      }
+    },
+    {
+      "name": "a row of a search result names its group above its label, at the gap of the label area",
+      "state": {
+        "shape": "row",
+        "key": "gap",
+        "scope": "common",
+        "project": "soksak",
+        "sub": false,
+        "label": "흐리게",
+        "description": null,
+        "crumb": "모양 · 표시",
+        "disabled": false,
+        "marks": [],
+        "warn": null,
+        "form": "toggle",
+        "now": true,
+        "next": false
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/row/0": [70, 14],
+        "0/row/1": [36, 18],
+        "0/row/3/toggle": [34, 20]
+      },
+      "rects": {
+        "0/row": { "x": 0, "y": 0, "w": 700, "h": 56 },
+        "0/row/label": { "x": 14, "y": 10, "w": 396, "h": 36 },
+        "0/row/0": { "x": 14, "y": 10, "w": 396, "h": 14 },
+        "0/row/1": { "x": 14, "y": 28, "w": 396, "h": 18 },
+        "0/row/control": { "x": 426, "y": 18, "w": 260, "h": 20 },
+        "0/row/3/toggle": { "x": 652, "y": 18, "w": 34, "h": 20 }
+      },
+      "items": {
+        "0/row/3/toggle": "gap"
       }
     }
   ]

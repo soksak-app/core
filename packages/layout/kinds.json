@@ -4085,6 +4085,14 @@
    },
    "modifiers": []
   },
+  "settingsHeadText": {
+   "holder": true,
+   "look": {
+    "axis": "column",
+    "cross": "start"
+   },
+   "modifiers": []
+  },
   "settingsHeadScope": {
    "holder": true,
    "look": {
