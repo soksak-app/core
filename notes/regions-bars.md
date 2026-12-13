@@ -30,7 +30,7 @@ where the table says nothing else.
 
 | Component | CSS | Why |
 | --- | --- | --- |
-| `sidebarWindow` | the seat; `flex-direction: column; border: 1` | |
+| `sidebarWindow` | the seat; `flex: 1 1 0; min-width: 0; min-height: 0; flex-direction: column; border: 1` | |
 | `sidebarHead` | `align-items: center; gap: 6; height: 28; padding: 0 10; flex-shrink: 0` | |
 | `sidebarHeadOrder`, `sidebarHeadLayout`, `sidebarFold` | `flex-shrink: 0` | |
 | `sidebarHeadTitle`, `sidebarSectionName` | `flex-shrink: 1; min-width: 0` | the title gives way before the fold control |
@@ -109,8 +109,8 @@ where the table says nothing else.
 | `spaceRow` | `align-items: center; gap: 4; height: 31; padding: 0 8; border-bottom: 1` | the padding above and below is gone, so the scrolled part is 30 high and does not cut the rename field of 26 |
 | `barTabs`, new | `flex: 0 1 auto; min-width: 0; align-self: stretch; align-items: center; gap: 4; overflow-x: scroll` | the part that scrolls |
 | `barTabs`, `place: column` | `flex: 0 1 auto; min-height: 0; flex-direction: column; gap: 4; overflow-y: scroll` | |
-| `spaceTab`, `projectTab` | `align-items: center; gap: 6; height: 22` (`projectTab` 24)`; padding: 0 10; max-width: 220; flex-shrink: 0` | |
-| `barTabName`, new | `flex-shrink: 1; min-width: 0` and an ellipsis | the name gives way in the 220 points |
+| `spaceTab`, `projectTab` | `align-items: center; gap: 6; height: 22` (`projectTab` 24)`; padding: 0 10; max-width: 220; flex-shrink: 1` | the least width is that of its content: 59 with the close button |
+| `barTabName`, new | `flex-shrink: 1; min-width: 24` and an ellipsis; `min-width: 0` in the column | the new token `bar-tab-name-min-w`; a text that is cut has the least content width 0, every other text its own width |
 | `spaceTabClose`, `projectTabClose` | `flex-shrink: 0` | |
 | `tabRenameField` | `height: 26; width: 180; flex-shrink: 0`; `width: 100%` with `fill` | |
 | `chromeBarAdd` | `height: 22` at `space`, else 24; `flex-shrink: 0` | |
@@ -172,11 +172,12 @@ where the table says nothing else.
 
 ## The width that the title bar needs
 
-The case `a window of 480 with the window buttons and one tab of a long name: only the tab is cut` states every rect of the title bar. Without
+The cases of the widths 480 and 560 state every rect of the title bar. Without
 the tabs it takes 391 points: the start padding 12, the window buttons 69, the mark with the name 80 and its margin 2, the gap 12, the gap 4
 and the add button 25, the gap 12, the tools 167 and the end padding 8. The rest of the window is the room of the part that scrolls the tabs,
-89 points at 480. A tab takes 35 points and its name: two paddings of 10, the gap of 6 and the close button of 9. No token states a least
-width of its name. Without window buttons the sum is 322. The chip of the settings tab adds 106.
+89 points at 480. A tab takes 35 points and its name: two paddings of 10, the gap of 6 and the close button of 9. Its name has 24 points at
+least, so the smallest tab has 59. Without window buttons the sum is 322. The chip of the settings tab adds 106. The bar with the
+chip and the smallest tab takes 556 points, and the smallest window has 560. Below 497 points with the chip the part of the tabs has no width.
 
 ## Hand-written CSS that goes away
 
@@ -196,8 +197,8 @@ with the specs. What a person wrote for them is the set of variables in `:root` 
 ## Rects in Chrome
 
 `node packages/layout/css/region-styles.mjs bars` compares the cases with Chrome; its table `regions/bars.mjs` holds the CSS above until the
-component specs state it. Each case was laid out by Chrome 159 with the CSS of the tables above and the leaves at the sizes of the case: 251 of 251 stated rects are the rects
-of Chrome, sidebar 89, status-bar 40, space-row 23, project-column 34 and title-bar 65. No rect had to change. Two sizes of the cases did, because
+component specs state it. Each case was laid out by Chrome 159 with the CSS of the tables above and the leaves at the sizes of the case: 306 of 306 stated rects are the rects
+of Chrome, sidebar 89, status-bar 40, space-row 30, project-column 34 and title-bar 113. No rect had to change. Two sizes of the cases did, because
 the size of a leaf is its whole box: the button of the settings chip is 70 by 24 and the number of the bell 12 by 14.
 
 The wrong coordinates of the page replay come from declarations that the current engine does not take. In the 13 cases whose kinds it knows it

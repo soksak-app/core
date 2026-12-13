@@ -13,6 +13,7 @@
     "bar-tab-gap": 6,
     "bar-tab-x-pad": 1,
     "bar-tab-max-w": 220,
+    "bar-tab-name-min-w": 24,
     "bar-tab-root-h": 26,
     "bar-tab-root-w": 180,
     "bar-tab-root-pad": 8,
@@ -156,7 +157,54 @@
       }
     },
     {
-      "name": "a narrow row: a long name ends at 220 points of its tab, and the tabs scroll before the add button",
+      "name": "a long name ends at 220 points of its tab",
+      "state": {
+        "closable": true,
+        "spaces": [
+          {
+            "id": "s1",
+            "title": "이름이 아주 긴 공간의 탭 하나",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": ""
+          },
+          {
+            "id": "s2",
+            "title": "공간 2",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": ""
+          }
+        ]
+      },
+      "seat": {
+        "w": 480,
+        "h": 31
+      },
+      "measure": {
+        "0/0/0/0/false/1": [400, 16],
+        "0/0/0/1/false/1": [40, 16],
+        "0/0/0/0/false/2": [9, 16],
+        "0/0/0/1/false/2": [9, 16],
+        "0/1": [25, 19]
+      },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 480, "h": 31 },
+        "0/0/0/0/false": { "x": 8, "y": 4, "w": 220, "h": 22 },
+        "0/0/0/0/false/1": { "x": 18, "y": 7, "w": 185, "h": 16 },
+        "0/0/0/0/false/2": { "x": 209, "y": 7, "w": 9, "h": 16 },
+        "0/0": { "x": 8, "y": 0, "w": 299, "h": 30 },
+        "0/0/0/1/false": { "x": 232, "y": 4, "w": 75, "h": 22 },
+        "0/1": { "x": 311, "y": 4, "w": 25, "h": 22 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a narrow row: the names give way, and the smallest has 24 points",
       "state": {
         "closable": true,
         "spaces": [
@@ -193,11 +241,11 @@
       },
       "rects": {
         "0": { "x": 0, "y": 0, "w": 260, "h": 31 },
-        "0/0/0/0/false": { "x": 8, "y": 4, "w": 220, "h": 22 },
-        "0/0/0/0/false/1": { "x": 18, "y": 7, "w": 185, "h": 16 },
-        "0/0/0/0/false/2": { "x": 209, "y": 7, "w": 9, "h": 16 },
+        "0/0/0/0/false": { "x": 8, "y": 4, "w": 152, "h": 22 },
+        "0/0/0/0/false/1": { "x": 18, "y": 7, "w": 117, "h": 16 },
+        "0/0/0/0/false/2": { "x": 141, "y": 7, "w": 9, "h": 16 },
         "0/0": { "x": 8, "y": 0, "w": 215, "h": 30 },
-        "0/0/0/1/false": { "x": 232, "y": 4, "w": 75, "h": 22 },
+        "0/0/0/1/false": { "x": 164, "y": 4, "w": 59, "h": 22 },
         "0/1": { "x": 227, "y": 4, "w": 25, "h": 22 }
       },
       "items": {}

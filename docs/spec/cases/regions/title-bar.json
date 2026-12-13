@@ -13,6 +13,7 @@
     "bar-tab-gap": 6,
     "bar-tab-x-pad": 1,
     "bar-tab-max-w": 220,
+    "bar-tab-name-min-w": 24,
     "bar-tab-root-h": 26,
     "bar-tab-root-w": 180,
     "bar-tab-root-pad": 8,
@@ -363,7 +364,7 @@
       "items": {}
     },
     {
-      "name": "a narrow window of no window buttons: the tabs keep their width and scroll before the add button",
+      "name": "a narrow window without window buttons: the tabs at their smallest scroll before the add button",
       "state": {
         "height": 38,
         "controls": 0,
@@ -438,16 +439,16 @@
       "rects": {
         "0/0": { "x": 12, "y": 8.5, "w": 80, "h": 20 },
         "0/1": { "x": 106, "y": 0.5, "w": 118, "h": 36 },
-        "0/1/0/0/0/false": { "x": 106, "y": 6.5, "w": 77, "h": 24 },
+        "0/1/0/0/0/false": { "x": 106, "y": 6.5, "w": 59, "h": 24 },
         "0/1/0": { "x": 106, "y": 0.5, "w": 89, "h": 36 },
-        "0/1/0/0/1/false": { "x": 187, "y": 6.5, "w": 63, "h": 24 },
+        "0/1/0/0/1/false": { "x": 169, "y": 6.5, "w": 59, "h": 24 },
         "0/1/1": { "x": 199, "y": 6.5, "w": 25, "h": 24 },
         "0/3": { "x": 236, "y": 7.5, "w": 167, "h": 22 }
       },
       "items": {}
     },
     {
-      "name": "a window of 480 with the window buttons and one tab of a long name: only the tab is cut",
+      "name": "a holder of 480, narrower than the smallest window: only the name of the tab is cut",
       "state": {
         "height": 38,
         "controls": 69,
@@ -512,9 +513,9 @@
         "0/0": { "x": 81, "y": 8.5, "w": 80, "h": 20 },
         "0/1": { "x": 175, "y": 0.5, "w": 118, "h": 36 },
         "0/1/0": { "x": 175, "y": 0.5, "w": 89, "h": 36 },
-        "0/1/0/0/0/false": { "x": 175, "y": 6.5, "w": 220, "h": 24 },
-        "0/1/0/0/0/false/1": { "x": 185, "y": 10.5, "w": 185, "h": 16 },
-        "0/1/0/0/0/false/2": { "x": 376, "y": 10.5, "w": 9, "h": 16 },
+        "0/1/0/0/0/false": { "x": 175, "y": 6.5, "w": 89, "h": 24 },
+        "0/1/0/0/0/false/1": { "x": 185, "y": 10.5, "w": 54, "h": 16 },
+        "0/1/0/0/0/false/2": { "x": 245, "y": 10.5, "w": 9, "h": 16 },
         "0/1/1": { "x": 268, "y": 6.5, "w": 25, "h": 24 },
         "0/2": null,
         "0/3": { "x": 305, "y": 7.5, "w": 167, "h": 22 },
@@ -525,6 +526,233 @@
         "0/3/4": { "x": 413, "y": 10.5, "w": 1, "h": 16 },
         "0/3/5": { "x": 420, "y": 7.5, "w": 24, "h": 22 },
         "0/3/6/read": { "x": 448, "y": 7.5, "w": 24, "h": 22 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the smallest window of 560 with the settings tab open: only the name of the tab is cut",
+      "state": {
+        "height": 38,
+        "controls": 69,
+        "screen": "work",
+        "place": "top",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "a project with a name longer than a tab",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          }
+        ],
+        "settings": {
+          "open": true,
+          "front": false
+        },
+        "sides": {
+          "left": {
+            "on": true,
+            "next": false,
+            "scope": "common"
+          },
+          "right": {
+            "on": false,
+            "next": true,
+            "scope": "common"
+          },
+          "top": {
+            "on": false,
+            "next": true,
+            "scope": "common"
+          },
+          "bottom": {
+            "on": false,
+            "next": true,
+            "scope": "project"
+          }
+        },
+        "notices": {
+          "open": false,
+          "unread": 0,
+          "tone": "read"
+        }
+      },
+      "seat": {
+        "w": 560,
+        "h": 38
+      },
+      "measure": {
+        "0/0": [80, 20],
+        "0/1/0/0/0/false/1": [240, 16],
+        "0/1/0/0/0/false/2": [9, 16],
+        "0/1/1": [25, 19],
+        "0/2/0": [70, 24]
+      },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 560, "h": 38 },
+        "0/0": { "x": 81, "y": 8.5, "w": 80, "h": 20 },
+        "0/1": { "x": 175, "y": 0.5, "w": 92, "h": 36 },
+        "0/1/0": { "x": 175, "y": 0.5, "w": 63, "h": 36 },
+        "0/1/0/0/0/false": { "x": 175, "y": 6.5, "w": 63, "h": 24 },
+        "0/1/0/0/0/false/1": { "x": 185, "y": 10.5, "w": 28, "h": 16 },
+        "0/1/0/0/0/false/2": { "x": 219, "y": 10.5, "w": 9, "h": 16 },
+        "0/1/1": { "x": 242, "y": 6.5, "w": 25, "h": 24 },
+        "0/2": { "x": 279, "y": 5.5, "w": 94, "h": 26 },
+        "0/2/0": { "x": 280, "y": 6.5, "w": 70, "h": 24 },
+        "0/2/1": { "x": 350, "y": 8.5, "w": 20, "h": 20 },
+        "0/3": { "x": 385, "y": 7.5, "w": 167, "h": 22 },
+        "0/3/0": { "x": 385, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/1": { "x": 411, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/2": { "x": 437, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/3": { "x": 463, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/4": { "x": 493, "y": 10.5, "w": 1, "h": 16 },
+        "0/3/5": { "x": 500, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/6/read": { "x": 528, "y": 7.5, "w": 24, "h": 22 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the smallest window of 560 with five tabs: the tabs at their smallest scroll before the add button",
+      "state": {
+        "height": 38,
+        "controls": 69,
+        "screen": "work",
+        "place": "top",
+        "projects": [
+          {
+            "id": "p1",
+            "title": "project 1",
+            "on": true,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p2",
+            "title": "project 2",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p3",
+            "title": "project 3",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p4",
+            "title": "project 4",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          },
+          {
+            "id": "p5",
+            "title": "project 5",
+            "on": false,
+            "activity": null,
+            "activityName": null,
+            "renaming": false,
+            "draft": "",
+            "color": "#e0af68"
+          }
+        ],
+        "settings": {
+          "open": false,
+          "front": false
+        },
+        "sides": {
+          "left": {
+            "on": true,
+            "next": false,
+            "scope": "common"
+          },
+          "right": {
+            "on": false,
+            "next": true,
+            "scope": "common"
+          },
+          "top": {
+            "on": false,
+            "next": true,
+            "scope": "common"
+          },
+          "bottom": {
+            "on": false,
+            "next": true,
+            "scope": "project"
+          }
+        },
+        "notices": {
+          "open": false,
+          "unread": 0,
+          "tone": "read"
+        }
+      },
+      "seat": {
+        "w": 560,
+        "h": 38
+      },
+      "measure": {
+        "0/0": [80, 20],
+        "0/1/0/0/0/false/1": [60, 16],
+        "0/1/0/0/0/false/2": [9, 16],
+        "0/1/0/0/1/false/1": [60, 16],
+        "0/1/0/0/1/false/2": [9, 16],
+        "0/1/0/0/2/false/1": [60, 16],
+        "0/1/0/0/2/false/2": [9, 16],
+        "0/1/0/0/3/false/1": [60, 16],
+        "0/1/0/0/3/false/2": [9, 16],
+        "0/1/0/0/4/false/1": [60, 16],
+        "0/1/0/0/4/false/2": [9, 16],
+        "0/1/1": [25, 19]
+      },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 560, "h": 38 },
+        "0/0": { "x": 81, "y": 8.5, "w": 80, "h": 20 },
+        "0/1": { "x": 175, "y": 0.5, "w": 198, "h": 36 },
+        "0/1/0": { "x": 175, "y": 0.5, "w": 169, "h": 36 },
+        "0/1/0/0/0/false": { "x": 175, "y": 6.5, "w": 59, "h": 24 },
+        "0/1/0/0/0/false/1": { "x": 185, "y": 10.5, "w": 24, "h": 16 },
+        "0/1/0/0/0/false/2": { "x": 215, "y": 10.5, "w": 9, "h": 16 },
+        "0/1/0/0/1/false": { "x": 238, "y": 6.5, "w": 59, "h": 24 },
+        "0/1/0/0/1/false/1": { "x": 248, "y": 10.5, "w": 24, "h": 16 },
+        "0/1/0/0/1/false/2": { "x": 278, "y": 10.5, "w": 9, "h": 16 },
+        "0/1/0/0/2/false": { "x": 301, "y": 6.5, "w": 59, "h": 24 },
+        "0/1/0/0/2/false/1": { "x": 311, "y": 10.5, "w": 24, "h": 16 },
+        "0/1/0/0/2/false/2": { "x": 341, "y": 10.5, "w": 9, "h": 16 },
+        "0/1/0/0/3/false": { "x": 364, "y": 6.5, "w": 59, "h": 24 },
+        "0/1/0/0/3/false/1": { "x": 374, "y": 10.5, "w": 24, "h": 16 },
+        "0/1/0/0/3/false/2": { "x": 404, "y": 10.5, "w": 9, "h": 16 },
+        "0/1/0/0/4/false": { "x": 427, "y": 6.5, "w": 59, "h": 24 },
+        "0/1/0/0/4/false/1": { "x": 437, "y": 10.5, "w": 24, "h": 16 },
+        "0/1/0/0/4/false/2": { "x": 467, "y": 10.5, "w": 9, "h": 16 },
+        "0/1/1": { "x": 348, "y": 6.5, "w": 25, "h": 24 },
+        "0/2": null,
+        "0/3": { "x": 385, "y": 7.5, "w": 167, "h": 22 },
+        "0/3/0": { "x": 385, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/1": { "x": 411, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/2": { "x": 437, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/3": { "x": 463, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/4": { "x": 493, "y": 10.5, "w": 1, "h": 16 },
+        "0/3/5": { "x": 500, "y": 7.5, "w": 24, "h": 22 },
+        "0/3/6/read": { "x": 528, "y": 7.5, "w": 24, "h": 22 }
       },
       "items": {}
     },
