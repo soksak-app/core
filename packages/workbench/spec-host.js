@@ -66,15 +66,12 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
   /** The context of the renderer for the nodes of the entry: its reports, presses, selects, drafts and commits. */
   const contextOf = (entry) => ({
     report,
-    press: (node) => runEvent(entry, entry.surface.pressDrawn(node, "press")),
-    select: (node, value) => {
-      const call = entry.surface.pressDrawn(node, "select");
-      if (call !== null) runEvent(entry, { ...call, params: { ...call.params, value } });
-    },
+    press: (node) => running(entry, node, "press", entry.surface.pressDrawn(node, "press")),
+    select: (node, value) => running(entry, node, "select", entry.surface.pressDrawn(node, "select", value)),
     draft: (node, value) => entry.surface.setDraft(node.expose, node.item, value),
-    commit: (node, trigger, composing) => committing(entry, node, entry.surface.commit(node.expose, node.item, trigger, composing)),
+    commit: (node, trigger, composing) => committing(entry, node, trigger, entry.surface.commit(node.expose, node.item, trigger, composing)),
     // An Enter of no modifier commits the draft, unless a composition or the open suggestion list takes it.
-    key: (node, key, composing) => committing(entry, node, entry.surface.commitKey(node.expose, node.item, key, composing, false)),
+    key: (node, key, composing) => committing(entry, node, "enter", entry.surface.commitKey(node.expose, node.item, key, composing, false)),
     // The label of an elapsed text at the clock of the frame; the entry keeps the earliest next change of its labels.
     // The box of each drawn node by its path, which the layout engine places (spec-place.js), and the work that places them again.
     boxes: entry.boxes,
@@ -151,16 +148,30 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       });
   }
 
-  /** Runs the commit call of the text widget of node, and clears its draft when the command succeeded; tells whether a call ran. */
-  function committing(entry, node, call) {
+  /**
+   * Runs the commit call of the text widget of node on trigger, and clears its draft when a command of Enter succeeded, since Enter sends
+   * the text; a blur and an input keep it. Tells whether a call ran.
+   */
+  function committing(entry, node, trigger, call) {
     if (call === null) return false;
     runEvent(entry, call).then((ran) => {
-      if (!ran) return;
+      if (!ran || trigger !== "enter") return;
       entry.surface.committed(node.expose, node.item);
       entry.redraw = true;
       schedule();
     });
     return true;
+  }
+
+  /** Runs call, the event of node, and clears the drafts that it read when the command succeeded, as a commit clears its own. */
+  function running(entry, node, event, call) {
+    runEvent(entry, call).then((ran) => {
+      // default: an event that reads no draft names none.
+      if (!ran || node.drafts?.[event] === undefined) return;
+      entry.surface.eventRan(node, event);
+      entry.redraw = true;
+      schedule();
+    });
   }
 
   /** Runs call of the entry on the service of its plugin, with the surface as caller and ui {surface, revision}; tells whether it ran. */
@@ -178,7 +189,9 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
   function draw(entry) {
     const doc = entry.root.ownerDocument;
     const focused = doc.activeElement;
-    const kept = entry.root.contains(focused) ? { expose: focused.dataset.expose, key: focused.dataset.key } : null;
+    // default: an element that holds no text has no selection.
+    const kept = entry.root.contains(focused) ? { expose: focused.dataset.expose, key: focused.dataset.key,
+      from: focused.selectionStart ?? null, to: focused.selectionEnd ?? null } : null;
     entry.next = null;
     entry.placed = new Map();
     entry.boxes = new Map();
@@ -200,6 +213,8 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     if (kept?.expose !== undefined) {
       const again = [...entry.root.querySelectorAll("[data-expose]")].find((el) => el.dataset.expose === kept.expose && el.dataset.key === kept.key);
       again?.focus();
+      // The new field has the caret where the person left it.
+      if (kept.from !== null && typeof again?.setSelectionRange === "function") again.setSelectionRange(kept.from, kept.to);
     }
     for (const problem of entry.surface.problems()) report(problem);
     drawn.add(entry.id);
@@ -220,7 +235,9 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       for (const rows of result.rows) subscribed.get(entry.plugin)?.("ui.rows", rows);
       entry.surface.tree();
       if (result.applied || entry.surface.builds !== before || entry.redraw) {
-        entry.redraw = false;
+        // A draw replaces the fields, which would end a composition of the input method: the draw waits for its end.
+        entry.redraw = entry.composing;
+        if (entry.composing) continue;
         draw(entry);
       }
     }
@@ -247,10 +264,15 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       root.dataset.surface = surfaceId;
       slot.append(root);
       // next is the earliest next change of its elapsed labels; lists holds the kept scroll of each drawn list {row, top, atEnd}, and placed the work of each list of the draw under way.
-      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, lists: new Map(), placed: null, next: null, boxes: undefined };
+      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, composing: false, lists: new Map(), placed: null, next: null, boxes: undefined };
       // A root of a new size, as a card that resizes, places its tree again; a leaf of a new size, as a field that grows with its text,
       // too.
       entry.unresize = resized(root, () => place(entry));
+      root.addEventListener("compositionstart", () => { entry.composing = true; });
+      root.addEventListener("compositionend", () => {
+        entry.composing = false;
+        if (entry.redraw) schedule();
+      });
       surfaces.set(surfaceId, entry);
       // silent: a plugin that did not subscribe takes no ui.mounted event.
       subscribed.get(pluginId)?.("ui.mounted", mountedData(entry));
@@ -391,7 +413,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     commit(name, item, trigger, composing) {
       const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));
       if (entry === undefined) return false;
-      committing(entry, { expose: name, item }, entry.surface.commit(name, item, trigger, composing));
+      committing(entry, { expose: name, item }, trigger, entry.surface.commit(name, item, trigger, composing));
       return true;
     },
 

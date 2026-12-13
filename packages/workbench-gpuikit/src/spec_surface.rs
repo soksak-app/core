@@ -5,14 +5,16 @@
 //! code of this module draws. It holds the same rules as spec_surface.go of the mygo workbench.
 
 use std::{
-    cell::RefCell,
+    cell::{RefCell, RefMut},
     collections::{BTreeMap, BTreeSet, HashMap},
     rc::Rc,
     sync::LazyLock,
 };
 
 pub use crate::components_spec::*;
-use crate::components_spec_kinds::{SPEC_TOKENS, generated_spec_parts, generated_spec_props};
+use crate::components_spec_kinds::{
+    SPEC_TOKENS, generated_spec_field, generated_spec_parts, generated_spec_props,
+};
 use crate::events::Event;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -97,6 +99,10 @@ pub struct SpecDrawn {
     /// The contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
     pub context: Vec<String>,
     commit: Option<SpecCommit>,
+    /// drafts names, for each event, the field whose draft a param reads at the event; the tree never holds the typed text, which can
+    /// be a secret. value_name is the param of the value that a select chose.
+    drafts: BTreeMap<String, BTreeMap<String, String>>,
+    value_name: String,
     suggest: Option<DrawnSuggest>,
     /// suggestion is the open suggestion list of a text widget at the caret that its host reported (set_caret); its rows are drawn as
     /// the children of the node, the nodes of each row one after the other.
@@ -208,11 +214,64 @@ struct SpecSuggestSpec {
 pub const SPEC_EMPTY_ROW: &str = "ListEmptyRow";
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct SpecEvent {
     #[serde(default)]
     command: String,
     #[serde(default)]
     params: Map<String, Value>,
+    #[serde(default = "spec_commit_value_name")]
+    value_name: String,
+}
+
+/// draft_name is the field that a value of the form {draft} names: the typed text of that field of the same row.
+fn draft_name(value: &Value) -> Option<&str> {
+    let object = value.as_object().filter(|object| object.len() == 1)?;
+    object.get("draft")?.as_str()
+}
+
+/// check_drafts refuses a press or a select of the spec whose param reads the draft of an element that the spec does not declare.
+fn check_drafts(surface: &str, spec: &SpecNode) -> Result<(), String> {
+    fn walk(
+        node: &SpecNode,
+        at: &str,
+        names: &mut BTreeSet<String>,
+        drafts: &mut Vec<(String, String)>,
+    ) {
+        if !node.expose.is_empty() {
+            names.insert(node.expose.clone());
+        }
+        for (slot, event) in [("press", &node.press), ("select", &node.select)] {
+            let Some(event) = event else { continue };
+            let mut params: Vec<_> = event.params.iter().collect();
+            params.sort_by_key(|(name, _)| name.as_str());
+            for (name, value) in params {
+                if let Some(field) = draft_name(value) {
+                    drafts.push((format!("{at}/{slot}/params/{}", token(name)), field.into()));
+                }
+            }
+        }
+        for (i, child) in node.children.iter().enumerate() {
+            walk(child, &format!("{at}/children/{i}"), names, drafts);
+        }
+        if let Some(item) = &node.item {
+            walk(item, &format!("{at}/item"), names, drafts);
+        }
+        for (name, each) in &node.cases {
+            walk(each, &format!("{at}/cases/{}", token(name)), names, drafts);
+        }
+        if let Some(default) = &node.default {
+            walk(default, &format!("{at}/default"), names, drafts);
+        }
+    }
+    let (mut names, mut drafts) = (BTreeSet::new(), Vec::new());
+    walk(spec, "", &mut names, &mut drafts);
+    match drafts.iter().find(|(_, name)| !names.contains(name)) {
+        Some((at, name)) => Err(format!(
+            "ui {surface}: draft at {at} names no element {name}"
+        )),
+        None => Ok(()),
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -279,6 +338,15 @@ struct SpecMessage {
     answer: SpecAnswer,
 }
 
+/// FieldState is a text widget: text is the text that it shows; clean is the text that it last took from its prop or sent by a commit, so
+/// a person typed while text differs from it; base is the last value of its prop, None for a widget of none.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct FieldState {
+    text: String,
+    clean: String,
+    base: Option<String>,
+}
+
 /// SpecSurface is the shadow tree of one mounted spec surface.
 pub struct SpecSurface {
     plugin: String,
@@ -306,7 +374,8 @@ pub struct SpecSurface {
     lists: SpecListReports,
     asked: HashMap<String, SpecRowsRequest>,
     in_flight: BTreeSet<String>,
-    drafts: HashMap<(String, String), String>,
+    /// drafts holds each text widget by its element name and row item; a build of the tree gives a widget the new text of its prop.
+    drafts: RefCell<HashMap<(String, String), FieldState>>,
     /// suggests holds the suggestion list of each text widget, and carets the caret in code points that its host reported, by element
     /// name and row item.
     suggests: HashMap<(String, String), SuggestState>,
@@ -353,6 +422,7 @@ impl SpecSurface {
         check_node(surface, &raw, "")?;
         let spec: SpecNode =
             serde_json::from_value(raw).map_err(|error| format!("ui {surface}: spec: {error}"))?;
+        check_drafts(surface, &spec)?;
         Ok(Self {
             plugin: plugin.into(),
             surface: surface.into(),
@@ -374,7 +444,7 @@ impl SpecSurface {
             lists: SpecListReports::default(),
             asked: HashMap::new(),
             in_flight: BTreeSet::new(),
-            drafts: HashMap::new(),
+            drafts: RefCell::default(),
             suggests: HashMap::new(),
             carets: HashMap::new(),
             updates: 0,
@@ -1138,16 +1208,37 @@ impl SpecSurface {
         }
         for (name, event) in [("press", &node.press), ("select", &node.select)] {
             if let Some(event) = event {
+                let (mut values, mut drafts) = (Map::new(), BTreeMap::new());
+                for (param, value) in &event.params {
+                    match draft_name(value) {
+                        Some(field) => {
+                            drafts.insert(param.clone(), field.to_string());
+                        }
+                        None => {
+                            values.insert(param.clone(), value.clone());
+                        }
+                    }
+                }
+                if !drafts.is_empty() {
+                    drawn.drafts.insert(name.into(), drafts);
+                }
+                if name == "select" {
+                    drawn.value_name = event.value_name.clone();
+                }
                 let call = SpecCall {
                     command: event.command.clone(),
-                    params: self.params(&event.params, row, &format!("{at}/{name}/params"), path),
+                    params: self.params(&values, row, &format!("{at}/{name}/params"), path),
                     revision: self.state.revision,
                 };
                 drawn.events.insert(name.into(), call);
             }
         }
-        if node.commit.is_some() || node.kind == "Field" || node.kind == "TextArea" {
-            drawn.draft = self.draft(&node.expose, item);
+        let field = generated_spec_field(&node.kind);
+        if node.commit.is_some() || field.is_some() {
+            let now = field
+                .and_then(|prop| drawn.props.get(prop))
+                .and_then(Value::as_str);
+            drawn.draft = self.field_text(&node.expose, item, now);
             drawn.commit = node.commit.as_ref().map(|commit| SpecCommit {
                 params: self.params(&commit.params, row, &format!("{at}/commit/params"), path),
                 ..commit.clone()
@@ -1360,17 +1451,39 @@ impl SpecSurface {
 
     /// set_draft sets the draft of the text widget expose in the row item, as the widget and core.ui.field.set set it.
     pub fn set_draft(&mut self, expose: &str, item: &str, value: &str) {
-        self.drafts
-            .insert((expose.into(), item.into()), value.into());
+        self.field_of(expose, item).text = value.into();
         self.dirty = true;
     }
 
+    /// field_of is the text widget expose in the row item.
+    fn field_of(&self, expose: &str, item: &str) -> RefMut<'_, FieldState> {
+        RefMut::map(self.drafts.borrow_mut(), |drafts| {
+            drafts
+                .entry((expose.into(), item.into()))
+                .or_default() // default: a text widget drawn for the first time holds no text
+        })
+    }
+
+    /// field_text is the text of the text widget expose in the row item, whose prop is now: a new prop replaces the text unless a person
+    /// typed since.
+    fn field_text(&self, expose: &str, item: &str, now: Option<&str>) -> String {
+        let mut field = self.field_of(expose, item);
+        if let Some(now) = now.filter(|now| field.base.as_deref() != Some(now)) {
+            field.base = Some(now.into());
+            if field.text == field.clean {
+                field.text = now.into();
+                field.clean = now.into();
+            }
+        }
+        field.text.clone()
+    }
+
     /// set_field sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; a name that is no
-    /// drawn Field or TextArea of the surface is refused ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+    /// drawn field of the surface is refused ([local input](../../../docs/spec/spec-renderer.md#local-input)).
     pub fn set_field(&mut self, expose: &str, item: &str, value: &str) -> Result<(), String> {
         let text = self
             .drawn_of(expose, item)
-            .is_some_and(|node| node.kind == "Field" || node.kind == "TextArea");
+            .is_some_and(|node| generated_spec_field(&node.kind).is_some());
         if !text {
             return Err(match item {
                 "" => format!("ui {}: {expose} is no drawn text field", self.surface),
@@ -1387,8 +1500,9 @@ impl SpecSurface {
     /// draft is the draft of the text widget expose in the row item.
     pub fn draft(&self, expose: &str, item: &str) -> String {
         self.drafts
+            .borrow()
             .get(&(expose.to_string(), item.to_string()))
-            .cloned()
+            .map(|field| field.text.clone())
             .unwrap_or_default() // default: a text widget that took no draft yet shows the empty draft
     }
 
@@ -1406,8 +1520,9 @@ impl SpecSurface {
         find(&self.tree(), expose, item)
     }
 
-    /// commit returns the command that the text widget expose in the row item commits on trigger, enter or blur: none while the
-    /// surface is inert, for an Enter during a composition, or for a trigger that its commit does not name. The draft stays.
+    /// commit returns the command that the text widget expose in the row item commits on trigger, enter, blur or input: none while the
+    /// surface is inert, for an Enter during a composition, for a trigger that its commit does not name, or for the blur of a widget that
+    /// shows its prop as it is. The draft stays.
     pub fn commit(
         &mut self,
         expose: &str,
@@ -1424,6 +1539,13 @@ impl SpecSurface {
         }
         if !commit.on.iter().any(|on| on == trigger) {
             return None;
+        }
+        {
+            let mut field = self.field_of(expose, item);
+            if trigger == "blur" && field.base.is_some() && field.text == field.clean {
+                return None;
+            }
+            field.clean = field.text.clone();
         }
         let mut params = commit.params;
         params.insert(commit.value_name, Value::String(self.draft(expose, item)));
@@ -1451,17 +1573,46 @@ impl SpecSurface {
         self.commit(expose, item, "enter", composing)
     }
 
-    /// committed clears the draft of the text widget expose in the row item after its commit ran.
+    /// committed clears the draft of the text widget expose in the row item after its commit by Enter ran; a widget of a prop now follows its
+    /// prop instead.
     pub fn committed(&mut self, expose: &str, item: &str) {
-        self.set_draft(expose, item, "");
+        if self.field_of(expose, item).base.is_none() {
+            self.set_draft(expose, item, "");
+        }
+    }
+
+    /// event_drafts names the fields whose drafts the event event of the element expose in the row item reads.
+    pub fn event_drafts(&mut self, expose: &str, item: &str, event: &str) -> Vec<String> {
+        self.drawn_of(expose, item)
+            .and_then(|mut drawn| drawn.drafts.remove(event))
+            .into_iter()
+            .flat_map(BTreeMap::into_values)
+            .collect()
     }
 
     /// press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
-    pub fn press(&mut self, expose: &str, item: &str, event: &str) -> Option<SpecCall> {
-        let call = self.drawn_of(expose, item)?.events.remove(event)?;
+    /// The params of the form {draft} read the typed text of their field now, and chosen, the value of a select, goes under its
+    /// valueName.
+    pub fn press(
+        &mut self,
+        expose: &str,
+        item: &str,
+        event: &str,
+        chosen: Option<&str>,
+    ) -> Option<SpecCall> {
+        let mut drawn = self.drawn_of(expose, item)?;
+        let mut call = drawn.events.remove(event)?;
         if self.state.inert {
             self.record_inert();
             return None;
+        }
+        for (param, field) in drawn.drafts.remove(event).into_iter().flatten() {
+            call.params
+                .insert(param, Value::String(self.draft(&field, item)));
+        }
+        if let Some(chosen) = chosen.filter(|_| event == "select") {
+            call.params
+                .insert(drawn.value_name, Value::String(chosen.to_string()));
         }
         Some(call)
     }
