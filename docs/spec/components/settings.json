@@ -1956,7 +1956,8 @@
       },
       "look": {
         "direction": "column",
-        "width": "set-account-kind-w"
+        "width": "set-account-kind-w",
+        "fixed": true
       },
       "states": [],
       "behaviors": [],

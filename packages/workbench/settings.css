@@ -230,7 +230,7 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:end settingsAccountNew */
 
 /* generated:begin settingsAccountKindBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-account-new__kind{display:flex;flex-direction:column;width:var(--set-account-kind-w)}
+.set-account-new__kind{display:flex;flex-direction:column;flex:0 0 auto;width:var(--set-account-kind-w)}
 /* generated:end settingsAccountKindBox */
 
 /* generated:begin settingsAccountKey by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */

@@ -4535,6 +4535,7 @@ impl RenderOnce for SettingsAccountKindBox {
         div()
             .flex()
             .flex_col()
+            .flex_none()
             .w(self.look.length("set-account-kind-w"))
             .children(self.children)
     }
