@@ -109,11 +109,16 @@ pub fn account_region_state(
                 .as_str()
                 .filter(|_| account["login"] == true)
                 .map(|until| instant_text(until, zone));
-            let usage: Vec<String> = account["usage"]
+            // default: account records passed the record check, which requires a text id.
+            let id = account["id"].as_str().unwrap_or_default();
+            let usage: Vec<Value> = account["usage"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(|usage| usage_line(usage, zone))
+                .enumerate()
+                .map(|(index, usage)| {
+                    json!({"key": format!("{id}:usage:{}", index + 1), "text": usage_line(usage, zone)})
+                })
                 .collect();
             json!({
                 "plugin": plugin, "id": account["id"], "kind": kind, "kindLabel": declared.label(kind),
