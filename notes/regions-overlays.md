@@ -89,12 +89,15 @@ Sources: `packages/workbench/notice-view.js:240` (page), `packages/workbench-myg
 | Highlight of an entry that arrives | none | none | none | `bg` for one second, which the text asks for |
 | Width in a narrow window | 380, beyond the left edge | the same | the same | at most the window less 24, the drawer at most the window |
 
-The seat is the whole window. The numbers at the default theme: the top edge of both forms at offset 36 from the top edge of the seat; the
-popover at offset 12 from the right edge, 380 wide and at most 460 high; the drawer at offset 0, 380 wide and 36 less than the seat high.
+The seat is the whole window. The numbers at the default theme: the bell of a window of 1280
+is 24 by 22 at 1248, 7.5, so the popover is at 888, 35.5. Its right end is 12 from the edge, not the 8 of the bell, because `inside` holds it;
+its top is 35.5 where the fixed place had 36, and the bell decides. With window buttons of 138 at the right end the popover follows the bell to
+754. The drawer is at offset 38 from the top and 0 from the right, 380 wide. The title bar row is `max(38, 36 × frame factor)` high; an earlier
+state of these cases had 36 for the drawer and the dialogs, which was wrong.
 
 ### State
 
-`style`, `filter`, `filters` (`value` and `text` of each choice), `allRead`, `quiet`, `quietNext` and `groups`: `group` and its `entries`. An
+`style`, `anchor` (the box of the bell in the window), `filter`, `filters` (`value` and `text` of each choice), `allRead`, `quiet`, `quietNext` and `groups`: `group` and its `entries`. An
 entry is `id`, `kind`, `title`, `count`, `text`, `source`, `sourceName`, `progress`, `time`, `read`, `closable`, `marked` (the shown entry, or
 one that arrived in the last second), `reveal` and `actions`.
 
@@ -104,10 +107,9 @@ Plain CSS at the default theme; each number is a token of the spec.
 
 | Component | CSS | Why |
 | --- | --- | --- |
-| `noticeSeat`, new | `position: absolute; inset: 36 12 0 12; flex-direction: column; align-items: flex-end` | the room that the panel may take; it takes no pointer itself |
-| `noticeSeat`, `drawer` | `inset: 36 0 0 0` | to the edges of the window |
-| `noticePanel` | `width: 380; max-width: 100%; max-height: 460; min-height: 0; flex: 0 1 auto` | as high as its content, at most 460 and at most the room |
-| `noticePanel`, `drawer` | `max-height: none; flex: 1 1 auto` | as high as the room |
+| `noticePanel`, first layout | `width: 380; max-height: 460` | the size of the popover, in a seat without an end |
+| `noticePanel`, second layout | `position: absolute; left: x; top: y; width: w; height: h` | the box of the placement at the bell, with `inside` 12 |
+| `noticePanel`, `drawer` | `position: absolute; inset: 38 0 0 auto; width: 380; max-width: 100%` | as high as the window below the title bar row |
 | `noticeHead`, `noticeFilters`, `noticeFoot` | `flex-shrink: 0` | they stay while the list scrolls |
 | `noticeGroups` | `flex: 1 1 auto; min-height: 0; overflow-y: scroll` | the list scrolls |
 | `noticeEntry` | `display: grid; grid-template-columns: 18 1fr auto; column-gap: 8; align-items: start` | the mark, the body and the side column |
@@ -125,7 +127,8 @@ Beside the CSS:
 
 ### Replay on the page
 
-The eight cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind noticeSeat`.
+The nine cases resolve without a problem and each row has its key. The four without an entry are drawn at other rects, because
+the looks of the table above are missing, and five stop at `the engine has no kind noticeEntry`.
 
 ## picker
 
@@ -182,7 +185,7 @@ implementation, so the hosts do not differ on it. What was open:
 | Frame of a modal of a spec surface, which has no view | no host draws it: I found no use of `modalHead` outside the view kit | the window draws the same frame around the tree |
 | Numbers of the frame | only in the look `modalFrame`, `u-8` | 16 points, now in the text |
 | Top of the card before the frame is measured | `set-card-top`, 72 | the bottom of the row of the places, which the engine gives in the first frame |
-| Low window | the card has no rule | the rest of the height, from 0 |
+| Low window | the card has no rule | the head and the places keep their height, the card gives way and its content scrolls |
 | Dim of the title bar | none, the seat leaves it out | none; the backdrop covers it, blurs it and takes its pointer |
 
 `modalFrame` and `dialogFrame` are view frames of a document; the tree names `modalFrame` as the holder of the head, the places and the
@@ -200,8 +203,8 @@ Plain CSS at the default theme; each number is a token of the spec.
 | Component | CSS | Why |
 | --- | --- | --- |
 | `dialogBackdrop` | `position: absolute; inset: 0` | the window |
-| `dialogSeat` | `position: absolute; inset: 36 0 0 0` | a leaf below the title row |
-| `modalFrame` | `position: absolute; inset: 36 0 0 0; flex-direction: column; padding: 16` | the frame |
+| `dialogSeat` | `position: absolute; inset: 38 0 0 0` | a leaf below the title bar row |
+| `modalFrame` | `position: absolute; inset: 38 0 0 0; flex-direction: column; padding: 16` | the frame |
 | `modalHead` | `flex-shrink: 0` | it keeps its height |
 | `modalPlaces` | `flex-wrap: wrap; flex-shrink: 0` | it keeps its height |
 | `modalTitle` | `flex: 1 1 0; min-width: 0` | the buttons stay in the head |
@@ -209,7 +212,9 @@ Plain CSS at the default theme; each number is a token of the spec.
 
 ### Replay on the page
 
-The six cases resolve without a problem and each row has its key. One stops at `the engine has no kind dialogSeat`, five at `modalFrame`.
+The five cases resolve without a problem and each row has its key. One stops at `the engine has no kind dialogSeat`, four at `modalFrame`.
+
+No part of the spec names a least size of a window, and no host sets one, so no case stands at that size.
 
 ## layers
 
@@ -244,10 +249,10 @@ Plain CSS at the default theme; each number is a token of the spec.
 | `layerFrame` | `position: absolute; left: x; top: y; width: w; height: h; flex-direction: column` | the stored frame, from the props |
 | `layerDropTarget` | `position: absolute; left: x; top: y; width: w; height: h; border: 2` | the card under the drag, from the props |
 | `layerChipGhost` | `position: absolute; left: x; top: y` | a leaf at the point |
-| `layerChip` | `flex: 0 1 auto; min-width: 0; max-width: 50%` | the chip; its grip is a child of it with `flex-shrink: 0` |
+| `layerChip` | `flex: 0 1000 auto; min-width: 62; max-width: 50%` | the chip gives way before the toggles; its grip is a child of it with `flex-shrink: 0` |
 | `layerChipTitle` | `flex-shrink: 1; min-width: 0` | the title gives way first |
 | `layerMove` | `flex: 1 1 0; align-self: stretch` | the move area |
-| `layerToggles`, new | `gap: 6; flex-shrink: 0` | the toggles |
+| `layerToggles`, new | `gap: 6; flex: 0 1 auto; min-width: 0; overflow-x: scroll`, each child `flex-shrink: 0` | more toggles than the room holds scroll |
 | `layerBody`, new | `flex: 1 1 0; min-height: 0` | the tree or the view, a leaf |
 | `layerLine` | `position: absolute; inset: 0` | the line |
 | `layerEdge`, a side, such as `n` | `position: absolute; inset: 0 6 auto 6; height: 4` | the edges |
@@ -255,7 +260,7 @@ Plain CSS at the default theme; each number is a token of the spec.
 
 ### Replay on the page
 
-The seven cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind layerStack`.
+The eleven cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind layerStack`.
 
 ## debug
 
@@ -268,7 +273,7 @@ Sources: `packages/workbench/debug-ui.js` and `debugCard` of `packages/workbench
 | 모두 저장 and 타임라인 | in every view, the template of `debugCard` | in every view, `drawDebugPane` | in the list only | in the list only |
 | Progress of a save | in every view | in every view | in the list only | in every view |
 | Bar of a file, a state file or the timeline | in the part that scrolls, with the look `sticky` | in the part that scrolls, with the look `sticky` | outside the part that scrolls | outside the part that scrolls |
-| Time of a file | `2026/12/13 오후 2:05:09` | by the locale, `2026. 12. 13. 오후 2:05:09` | the same as mygo | the form of the page |
+| Time of a file | `2026/12/13 오후 2:05:09` | by the locale, `2026. 12. 13. 오후 2:05:09` | the same as mygo | the `instant` text of the application, `2026. 12. 13. 14:05` |
 | Window lower than about 340 | 74% of the window from 72, so the card passes the bottom edge | the same look | the same look | ends 16 above the bottom edge |
 | Window narrower than 672 | 640 wide, by the look | the same look | the same look | the window less 32 |
 
@@ -308,12 +313,12 @@ The ten cases resolve without a problem and each row has its key. Each of them s
 
 ## Rects in Chrome
 
-Each case was laid out by Chrome 159 with the CSS of the tables above, the leaves at the sizes of the case: 377 of 377 stated rects are the
-rects of Chrome, toasts 68, notice-center 75, picker 40, dialogs 37, layers 67 and debug 90. One rect by hand was wrong and is corrected:
+Each case was laid out by Chrome 159 with the CSS of the tables above, the leaves at the sizes of the case: 402 of 402 stated rects are the
+rects of Chrome, toasts 68, notice-center 78, picker 40, dialogs 34, layers 92 and debug 90. A case measures only leaves that its tree draws. One rect by hand was wrong and is corrected:
 the thirteenth place button of a modal still fits the first line. Three forms were chosen by what Chrome did:
 
-- A box with the insets 36 12 0 12 and `max-height: 460` is 460 high with a content of 120, because both insets stretch it. With
-  `align-self: start` it is 460 high in a window of 300, where the room is 264. So `noticeSeat` has the insets, and `noticePanel` shrinks in it.
+- A box with both insets and `max-height: 460` is 460 high with a content of 120, because the insets stretch it. So the popover has no insets:
+  the placement gives its box.
 - A wrapping row with a clipped height does not give the order of the layer head. At a frame of 200 the toggles are cut and never leave,
   because the first item of a row does not wrap; with a chip of 121.5 the move area is gone below 412; a wrapped button keeps the keyboard focus
   with `overflow: hidden` and with `overflow: clip`. So the state leaves the controls out.
@@ -329,11 +334,13 @@ does the same work, so it was run first:
 | `@floating-ui/core` 1.8.0, its tests at its tag | 27 of 27 pass |
 | `offset` 6, `flip` without the cross axis and the alignment, `shift` 2, `size` 2, on the nine picker cases | 9 of 9 equal to the stated rects |
 | The same on 100000 random anchors, sizes and windows | 100000 equal to the function |
-| The Rust port `floating-ui-core` at 0.6.0, the port of 1.7.3: its tests with `floating-ui-utils` | all pass; the picker cases are not run yet |
-| Time of one call in Node 26 | 0.1 microseconds for the function, 9 to 30 for Floating UI |
+| The Rust port `floating-ui-core` at 0.6.0, the port of 1.7.3: its tests with `floating-ui-utils` | all pass; 9 of 9 picker cases and 2000 of 2000 random boxes equal to the function |
+| Time of one call in Node 26 | 0.1 microseconds for the function, 9 to 30 for Floating UI, 3.5 for the Rust port |
+| taffy 0.15.1 with the forms of the popover, content 120 and 900, windows 1280 by 800 and 300 by 300 | the rects of Chrome, the stretch by both insets too |
 
 Decision: learn from it. The function has eight lines and needs no element, no platform object and no promise, and the JavaScript package
-answers with a promise, which a synchronous layout step cannot wait for. No Go version was looked for or run. Floating UI stays the
+answers with a promise, which a synchronous layout step cannot wait for. The Rust port answers at once and gives the same boxes, but it serves
+one of the three languages, and the page and mygo would keep the function beside it. No Go version was looked for or run. Floating UI stays the
 reference: a change of the function is compared with it again.
 
 ## Old paths of a notice press
@@ -348,3 +355,27 @@ reference: a change of the function is compared with it again.
 | mygo | `packages/workbench-mygo/src/notice_center_draw.go:170` | the entry runs two commands |
 | gpuikit | `packages/workbench-gpuikit/src/screens.rs:524` to `533` | the entry runs two commands |
 | gpuikit | `packages/workbench-gpuikit/src/screens.rs:111` to `119` | a toast draws `카드로 가기` alone, without the actions of the notice and without `자세히` |
+
+## Margins of the collapsed deck to delete
+
+The spec gives the deck one token with one meaning: `toast-deck-lift` is 10 points, and the look of the deck subtracts it. Today the declaration
+says -10px, and each host uses it as a margin. These lines go when the host draws the stack from the tree, and the value of the declaration
+(`packages/workbench/workbench.json:1516` and its copies) changes in the same commit, because 10px as a margin would push the deck apart:
+
+| Host | Place |
+| --- | --- |
+| generator | `scripts/generate-components.mjs:10108` (page), `:10158` (mygo), `:10239` (gpuikit) |
+| mygo | `packages/workbench-mygo/src/errors_screen.go:836`, the field `toastDeckLift` of `shell.go:211` and `:533`, and `tests/notice_path_test.go:279` |
+| gpuikit | `packages/workbench-gpuikit/src/components_errors.rs:382` and `:461` |
+| tests | `packages/workbench/test/error-display.test.mjs:88`, `scripts/test/generate-toast-stack.test.mjs:99` |
+
+## Rules of the spec that changed
+
+These are changes of the text and not readings of it:
+
+| Rule | Before | Now | Reason |
+| --- | --- | --- | --- |
+| `지우기` of a group | each group | each group but `진행 중` | a progress entry ends with its work, and its command refuses it |
+| `core.notices.clear-all` | every entry | every entry but the progress entries | the same |
+| Head of a layer and frame of a modal of a spec surface | no workbench draws them | the window draws them | such a surface has no view, so the person could not move or end it |
+| Head of a narrow layer | no rule | the two limits of the width | the buttons left the frame of a layer of 200 |

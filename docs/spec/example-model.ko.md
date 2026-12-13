@@ -70,7 +70,7 @@ Workbench의 메뉴는 창 위의 선택 레이어 하나다. 더하기와 분�
 - **크기.** 폭은 가장 넓은 줄의 폭이고 168(`w-picker-min`)부터 264(`w-picker`)까지, 항목이 묶음으로 서면 304(`w-picker-grouped`)까지며, 창에서 4를 뺀 폭을 넘지 않는다. 높이는 238(`picker-max-h`) 이하다. 묶음이 있는 레이어는 480(`picker-grouped-max-h`) 이하이고 창에서 24(`u-12`)를 뺀 높이 이하다. 레이어가 선 쪽의 자리보다 높아지지 않는다.
 - **내용.** 질문은 맨 위에 있고, 그 아래의 목록이 스크롤되는 동안 그대로 있다. 제목이 없는 탭의 메뉴처럼 질문이 없는 레이어는 첫 항목부터 시작한다. 들어가지 않는 이름은 줄임표로 끝나고 질문은 줄이 바뀐다.
 
-<a id="place-of-a-menu"></a>**메뉴의 자리 정하기.** 이 규칙은 배치 engine 밖에 있고 모든 host가 함께 쓰는 순수 함수 하나다. Anchor의 상자, 레이어의 크기, 창의 크기, `gap` 6, `inside` 2, 맞추는 쪽을 받아 레이어의 상자를 준다. Engine이 먼저 창 없이 레이어만 배치해 그 크기를 얻는다. 묶음이 있는 레이어의 높이는 여기서 창에서 24를 뺀 높이를 넘지 않게 한다. 그다음 engine이 상자 `left`, `top`, `w`, `h` 안에 레이어를 배치하므로, 높이를 잃은 목록은 스크롤된다.
+<a id="place-of-a-menu"></a>**메뉴의 자리 정하기.** 이 규칙은 배치 engine 밖에 있고 모든 host가 함께 쓰는 순수 함수 하나다. Anchor의 상자, 레이어의 크기, 창의 크기, `gap` 6, `inside` 2, 맞추는 쪽을 받아 레이어의 상자를 준다. Engine이 먼저 창 없이 레이어만 배치해 그 크기를 얻는다. 묶음이 있는 레이어의 높이는 여기서 창에서 24를 뺀 높이를 넘지 않게 한다. 그다음 engine이 상자 `left`, `top`, `w`, `h` 안에 레이어를 배치하므로, 높이를 잃은 목록은 스크롤된다. 알림 센터의 팝오버도 종을 anchor로, `inside`를 12로 하여 같은 함수로 놓는다([알림 센터](notifications.ko.md#알림-센터)).
 
 ```text
 w     = min(size.w, window.w - 2 * inside)
@@ -82,6 +82,14 @@ x     = align is end ? anchor.x + anchor.w - w : anchor.x
 left  = min(max(x, inside), window.w - inside - w)
 top   = up ? anchor.y - gap - h : anchor.y + anchor.h + gap
 ```
+
+<a id="dates-and-times"></a>
+## 날짜와 시각
+
+Region이 보이는 모든 날짜와 시각은 애플리케이션의 formatter 하나가 시스템의 지역 시간대로 쓴 글이다. Region의 상태는 완성된 글을 담고, tree는 날짜를 조립하지 않는다. Formatter의 형식은 둘이다.
+
+- `day`는 24시간 단위가 아니라 달력의 날을 센다. 오늘, 어제, 2일부터 6일 전까지는 `<n>일 전`, 그보다 이전은 `<M>월 <D>일`이다. 프로젝트를 마지막으로 연 날이 쓴다([프로젝트](projects.ko.md)).
+- `instant`는 `YYYY. MM. DD. HH:mm`이다. 24시간제이고 연도를 뺀 모든 칸이 두 자리이며 초가 없다([공유 case](cases/account-times.json)). 계정의 행([계정](plugins.ko.md#계정-home))과 디버그 화면의 파일([디버그](debug.ko.md))이 쓴다.
 
 ## 빈 카드
 

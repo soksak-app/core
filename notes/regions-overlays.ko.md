@@ -88,12 +88,14 @@ CSS가 아닌 것:
 | 도착한 항목의 강조 | 없음 | 없음 | 없음 | 본문이 요구하는 대로 1초 동안 `bg` |
 | 좁은 창의 폭 | 380, 왼쪽 변을 넘는다 | 같음 | 같음 | 창에서 24를 뺀 폭 이하, 서랍은 창 이하 |
 
-Seat는 창 전체다. 기본 theme의 수: 두 모양의 윗변은 seat의 윗변에서 offset 36이다. 팝오버는 오른쪽 변에서 offset 12, 폭 380, 높이 460
-이하다. 서랍은 offset 0, 폭 380이고 높이는 seat보다 36 작다.
+Seat는 창 전체다. 기본 theme의 수: 폭 1280인 창의 종은 1248, 7.5에 있는 24 x 22이므로
+팝오버는 888, 35.5에 선다. 오른쪽 끝은 종의 8이 아니라 12 떨어진다. `inside`가 그 자리를 지킨다. 고정된 자리의 윗변은 36이었지만 이제 종이
+정하는 35.5다. 오른쪽 끝에 폭 138의 창 버튼이 있으면 팝오버는 종을 따라 754에 선다. 서랍은 위에서 offset 38, 오른쪽에서 0이고 폭은 380이다.
+제목줄 row의 높이는 `max(38, 36 × frame 배율)`이다. 이 case들의 이전 상태는 서랍과 dialog에 36을 썼고, 그것은 틀렸다.
 
 ### 상태
 
-`style`, `filter`, `filters`(각 선택의 `value`와 `text`), `allRead`, `quiet`, `quietNext`, `groups`(`group`과 그 `entries`)다. 항목은 `id`,
+`style`, `anchor`(창 안 종의 상자), `filter`, `filters`(각 선택의 `value`와 `text`), `allRead`, `quiet`, `quietNext`, `groups`(`group`과 그 `entries`)다. 항목은 `id`,
 `kind`, `title`, `count`, `text`, `source`, `sourceName`, `progress`, `time`, `read`, `closable`, `marked`(보여 준 항목이나 지난 1초 안에 도착한
 항목), `reveal`, `actions`다.
 
@@ -103,10 +105,9 @@ Seat는 창 전체다. 기본 theme의 수: 두 모양의 윗변은 seat의 윗�
 
 | Component | CSS | 이유 |
 | --- | --- | --- |
-| `noticeSeat`, 새것 | `position: absolute; inset: 36 12 0 12; flex-direction: column; align-items: flex-end` | panel이 쓸 수 있는 자리; 자신은 pointer를 받지 않는다 |
-| `noticeSeat`, `drawer` | `inset: 36 0 0 0` | 창의 변까지 |
-| `noticePanel` | `width: 380; max-width: 100%; max-height: 460; min-height: 0; flex: 0 1 auto` | 내용의 높이, 460 이하, 자리 이하 |
-| `noticePanel`, `drawer` | `max-height: none; flex: 1 1 auto` | 자리의 높이 |
+| `noticePanel`, 첫 배치 | `width: 380; max-height: 460` | 끝이 없는 seat에서 얻는 팝오버의 크기 |
+| `noticePanel`, 둘째 배치 | `position: absolute; left: x; top: y; width: w; height: h` | `inside` 12로 종에 맞춘 상자 |
+| `noticePanel`, `drawer` | `position: absolute; inset: 38 0 0 auto; width: 380; max-width: 100%` | 제목줄 row 아래의 창 높이 |
 | `noticeHead`, `noticeFilters`, `noticeFoot` | `flex-shrink: 0` | 목록이 스크롤되는 동안 그대로 있다 |
 | `noticeGroups` | `flex: 1 1 auto; min-height: 0; overflow-y: scroll` | 목록이 스크롤된다 |
 | `noticeEntry` | `display: grid; grid-template-columns: 18 1fr auto; column-gap: 8; align-items: start` | mark, body, side column |
@@ -124,7 +125,8 @@ CSS가 아닌 것:
 
 ### Page의 재생
 
-여덟 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind noticeSeat`에서 멈춘다.
+아홉 case가 문제 없이 풀리고 줄마다 key가 맞다. 항목이 없는 넷은 위 표의 look이 없어서 다른 rect에 그려지고, 다섯은 `the engine has no kind noticeEntry`에서
+멈춘다.
 
 ## picker
 
@@ -181,7 +183,7 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 | View가 없는 spec surface의 모달 틀 | 그리는 host가 없다: view kit 밖에서 `modalHead`를 쓰는 곳을 찾지 못했다 | 창이 tree 둘레에 같은 틀을 그린다 |
 | 틀의 수 | look `modalFrame`의 `u-8`에만 있다 | 16 point, 이제 본문에 있다 |
 | 틀을 재기 전 카드의 위쪽 | `set-card-top`, 72 | 다른 곳의 줄의 아랫변이고, engine이 첫 frame에 준다 |
-| 낮은 창 | 카드의 규칙이 없다 | 남은 높이, 0부터 |
+| 낮은 창 | 카드의 규칙이 없다 | 머리와 다른 곳의 줄은 높이를 지키고, 카드가 내주며 그 내용이 스크롤된다 |
 | 제목줄의 어두움 | 없다, seat가 뺀다 | 없다; backdrop이 덮고 흐리게 하며 pointer를 받는다 |
 
 `modalFrame`과 `dialogFrame`은 문서의 view frame이다. Tree는 `modalFrame`을 머리, 다른 곳의 줄, 카드의 holder로 쓴다. `frameSheet`와
@@ -199,8 +201,8 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 | Component | CSS | 이유 |
 | --- | --- | --- |
 | `dialogBackdrop` | `position: absolute; inset: 0` | 창 |
-| `dialogSeat` | `position: absolute; inset: 36 0 0 0` | 제목줄 아래의 leaf |
-| `modalFrame` | `position: absolute; inset: 36 0 0 0; flex-direction: column; padding: 16` | 틀 |
+| `dialogSeat` | `position: absolute; inset: 38 0 0 0` | 제목줄 row 아래의 leaf |
+| `modalFrame` | `position: absolute; inset: 38 0 0 0; flex-direction: column; padding: 16` | 틀 |
 | `modalHead` | `flex-shrink: 0` | 높이를 지킨다 |
 | `modalPlaces` | `flex-wrap: wrap; flex-shrink: 0` | 높이를 지킨다 |
 | `modalTitle` | `flex: 1 1 0; min-width: 0` | 버튼이 머리 안에 남는다 |
@@ -208,7 +210,9 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 
 ### Page의 재생
 
-여섯 case가 문제 없이 풀리고 줄마다 key가 맞다. 하나는 `the engine has no kind dialogSeat`에서, 다섯은 `modalFrame`에서 멈춘다.
+다섯 case가 문제 없이 풀리고 줄마다 key가 맞다. 하나는 `the engine has no kind dialogSeat`에서, 넷은 `modalFrame`에서 멈춘다.
+
+Spec의 어디에도 창의 최소 크기가 없고 어느 host도 그것을 정하지 않으므로, 그 크기의 case는 없다.
 
 ## layers
 
@@ -242,10 +246,10 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 | `layerFrame` | `position: absolute; left: x; top: y; width: w; height: h; flex-direction: column` | prop으로 받은 저장한 틀 |
 | `layerDropTarget` | `position: absolute; left: x; top: y; width: w; height: h; border: 2` | prop으로 받은 끄는 점 아래의 카드 |
 | `layerChipGhost` | `position: absolute; left: x; top: y` | 점에 놓인 leaf |
-| `layerChip` | `flex: 0 1 auto; min-width: 0; max-width: 50%` | 칩; 손잡이는 `flex-shrink: 0`인 자식이다 |
+| `layerChip` | `flex: 0 1000 auto; min-width: 62; max-width: 50%` | 토글보다 먼저 폭을 내준다; 손잡이는 `flex-shrink: 0`인 자식이다 |
 | `layerChipTitle` | `flex-shrink: 1; min-width: 0` | title이 먼저 자리를 내준다 |
 | `layerMove` | `flex: 1 1 0; align-self: stretch` | 옮기는 자리 |
-| `layerToggles`, 새것 | `gap: 6; flex-shrink: 0` | 토글 |
+| `layerToggles`, 새것 | `gap: 6; flex: 0 1 auto; min-width: 0; overflow-x: scroll`, 각 자식 `flex-shrink: 0` | 자리보다 많은 토글은 스크롤된다 |
 | `layerBody`, 새것 | `flex: 1 1 0; min-height: 0` | tree나 view, leaf다 |
 | `layerLine` | `position: absolute; inset: 0` | 선 |
 | `layerEdge`, 변, 예컨대 `n` | `position: absolute; inset: 0 6 auto 6; height: 4` | 가장자리 |
@@ -253,7 +257,7 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 
 ### Page의 재생
 
-일곱 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind layerStack`에서 멈춘다.
+열한 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind layerStack`에서 멈춘다.
 
 ## debug
 
@@ -266,7 +270,7 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 | 모두 저장과 타임라인 | 모든 화면, `debugCard`의 template | 모든 화면, `drawDebugPane` | 목록에만 | 목록에만 |
 | 저장의 진행 | 모든 화면 | 모든 화면 | 목록에만 | 모든 화면 |
 | 파일, 상태 파일, 타임라인의 bar | 스크롤되는 곳 안, look `sticky` | 스크롤되는 곳 안, look `sticky` | 스크롤되는 곳 밖 | 스크롤되는 곳 밖 |
-| 파일의 시각 | `2026/12/13 오후 2:05:09` | locale에 따라 `2026. 12. 13. 오후 2:05:09` | mygo와 같음 | page의 형식 |
+| 파일의 시각 | `2026/12/13 오후 2:05:09` | locale에 따라 `2026. 12. 13. 오후 2:05:09` | mygo와 같음 | 애플리케이션의 `instant` 글, `2026. 12. 13. 14:05` |
 | 약 340보다 낮은 창 | 72부터 창의 74%라서 카드가 아랫변을 넘는다 | 같은 look | 같은 look | 아랫변에서 16 위에서 끝난다 |
 | 672보다 좁은 창 | look에 따라 폭 640 | 같은 look | 같은 look | 창에서 32를 뺀 폭 |
 
@@ -306,12 +310,12 @@ CSS가 아닌 것:
 
 ## Chrome의 rect
 
-각 case를 위 표의 CSS와 case의 leaf 크기로 Chrome 159가 배치했다. 적힌 rect 377개가 모두 Chrome의 rect와 같다. toasts 68, notice-center 75,
-picker 40, dialogs 37, layers 67, debug 90이다. 손으로 계산한 rect 하나가 틀려서 고쳤다. 모달의 열세 번째 place 버튼은 아직 첫 줄에 들어간다.
+각 case를 위 표의 CSS와 case의 leaf 크기로 Chrome 159가 배치했다. 적힌 rect 402개가 모두 Chrome의 rect와 같다. toasts 68, notice-center 78,
+picker 40, dialogs 34, layers 92, debug 90이다. Case는 tree가 그린 leaf만 잰다. 손으로 계산한 rect 하나가 틀려서 고쳤다. 모달의 열세 번째 place 버튼은 아직 첫 줄에 들어간다.
 세 모양은 Chrome의 결과로 골랐다.
 
-- Inset 36 12 0 12와 `max-height: 460`인 상자는 두 inset이 늘리므로 내용이 120이어도 높이가 460이다. `align-self: start`이면 자리가 264인
-  높이 300의 창에서도 460이다. 그래서 `noticeSeat`이 inset을 갖고 `noticePanel`이 그 안에서 줄어든다.
+- 두 inset과 `max-height: 460`을 가진 상자는 inset이 늘리므로 내용이 120이어도 높이가 460이다. 그래서 팝오버에는 inset이 없고
+  자리 정하기가 그 상자를 준다.
 - 높이를 자른 wrap row는 레이어 머리줄의 순서를 주지 않는다. Row의 첫 항목은 줄을 바꾸지 않으므로 폭 200에서 토글이 잘린 채 남는다. 칩이 121.5이면
   412보다 좁을 때 옮기는 자리가 사라진다. 줄이 바뀐 버튼은 `overflow: hidden`과 `overflow: clip`에서 모두 키보드 focus를 받는다. 그래서 상태가
   control을 뺀다.
@@ -327,10 +331,11 @@ picker 40, dialogs 37, layers 67, debug 90이다. 손으로 계산한 rect 하�
 | `@floating-ui/core` 1.8.0, 그 tag의 시험 | 27개 중 27개 통과 |
 | 교차 축과 맞춤을 뺀 `flip`, `offset` 6, `shift` 2, `size` 2로 picker case 아홉 | 9개 중 9개가 적힌 rect와 같다 |
 | 무작위 anchor, 크기, 창 100000개 | 100000개가 함수와 같다 |
-| Rust port `floating-ui-core` 0.6.0(1.7.3의 port): `floating-ui-utils`와 함께 자기 시험 | 모두 통과; picker case는 아직 실행하지 않았다 |
-| Node 26에서 한 번의 시간 | 함수 0.1 마이크로초, Floating UI 9에서 30 마이크로초 |
+| Rust port `floating-ui-core` 0.6.0(1.7.3의 port): `floating-ui-utils`와 함께 자기 시험 | 모두 통과; picker case 9개 중 9개, 무작위 상자 2000개 중 2000개가 함수와 같다 |
+| Node 26에서 한 번의 시간 | 함수 0.1 마이크로초, Floating UI 9에서 30 마이크로초, Rust port 3.5 마이크로초 |
+| 팝오버의 모양으로 taffy 0.15.1, 내용 120과 900, 창 1280 x 800과 300 x 300 | Chrome의 rect와 같다. 두 inset의 늘림도 같다 |
 
-결정: 배우기만 한다. 함수는 여덟 줄이고 element, platform 객체, promise가 필요 없다. JavaScript package는 promise로 답하므로 동기 배치 단계가
+결정: 배우기만 한다. Rust port는 바로 답하고 상자도 같지만, 세 언어 중 하나만 쓰므로 page와 mygo에는 함수가 그대로 남는다. 함수는 여덟 줄이고 element, platform 객체, promise가 필요 없다. JavaScript package는 promise로 답하므로 동기 배치 단계가
 기다릴 수 없다. Go 버전은 찾거나 실행하지 않았다. Floating UI는 기준으로 남는다. 함수를 바꾸면 다시 비교한다.
 
 ## 알림 누르기의 옛 path
@@ -345,3 +350,27 @@ picker 40, dialogs 37, layers 67, debug 90이다. 손으로 계산한 rect 하�
 | mygo | `packages/workbench-mygo/src/notice_center_draw.go:170` | 항목이 명령 둘을 실행한다 |
 | gpuikit | `packages/workbench-gpuikit/src/screens.rs:524`부터 `533` | 항목이 명령 둘을 실행한다 |
 | gpuikit | `packages/workbench-gpuikit/src/screens.rs:111`부터 `119` | toast가 `카드로 가기`만 그리고, notice의 action과 `자세히`가 없다 |
+
+## 지울 접힌 덱의 margin
+
+Spec의 덱은 뜻이 하나인 token 하나를 쓴다. `toast-deck-lift`는 10 point이고 덱의 look이 그것을 뺀다. 지금 선언은 -10px이고 각 host가 margin으로 쓴다.
+아래 줄은 host가 더미를 tree에서 그릴 때 지운다. 선언의 값(`packages/workbench/workbench.json:1516`과 그 사본)도 같은 commit에서 바꾼다. Margin 10px은
+덱을 벌리기 때문이다.
+
+| Host | 자리 |
+| --- | --- |
+| generator | `scripts/generate-components.mjs:10108`(page), `:10158`(mygo), `:10239`(gpuikit) |
+| mygo | `packages/workbench-mygo/src/errors_screen.go:836`, `shell.go:211`과 `:533`의 field `toastDeckLift`, `tests/notice_path_test.go:279` |
+| gpuikit | `packages/workbench-gpuikit/src/components_errors.rs:382`와 `:461` |
+| 시험 | `packages/workbench/test/error-display.test.mjs:88`, `scripts/test/generate-toast-stack.test.mjs:99` |
+
+## 바뀐 spec의 규칙
+
+본문의 해석이 아니라 본문의 변경이다.
+
+| 규칙 | 이전 | 지금 | 이유 |
+| --- | --- | --- | --- |
+| 묶음의 `지우기` | 모든 묶음 | `진행 중`이 아닌 묶음 | 진행 항목은 그 작업과 함께 끝나고, command도 거부한다 |
+| `core.notices.clear-all` | 모든 항목 | 진행 항목이 아닌 모든 항목 | 같음 |
+| Spec surface의 레이어 머리줄과 모달 틀 | 어느 workbench도 그리지 않는다 | 창이 그린다 | 그 surface에는 view가 없어서 사람이 옮기거나 끝낼 수 없었다 |
+| 좁은 레이어의 머리줄 | 규칙이 없다 | 폭의 두 한계 | 폭 200인 레이어에서 버튼이 틀을 벗어났다 |

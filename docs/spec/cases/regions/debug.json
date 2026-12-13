@@ -41,13 +41,13 @@
           {
             "path": "logs/state-20261213T050509Z.json",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": true
           },
           {
             "path": "logs/events.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           }
         ],
@@ -65,8 +65,6 @@
         "0/0/1/1/0/list/0": [602, 30],
         "0/0/1/1/0/list/1/0": [90, 28],
         "0/0/1/1/0/list/1/1": [80, 28],
-        "0/0/1/1/0/list/2/0": [0, 4],
-        "0/0/1/1/0/list/2/1": [80, 15],
         "0/0/1/1/0/list/3/0/0": [200, 16],
         "0/0/1/1/0/list/3/0/1": [150, 15],
         "0/0/1/1/0/list/3/0/2/0": [40, 28],
@@ -123,13 +121,13 @@
           {
             "path": "logs/state-20261213T050509Z.json",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": true
           },
           {
             "path": "logs/events.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           }
         ],
@@ -179,241 +177,241 @@
           {
             "path": "logs/events-0.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-1.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-2.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-3.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-4.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-5.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-6.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-7.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-8.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-9.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-10.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-11.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-12.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-13.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-14.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-15.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-16.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-17.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-18.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-19.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-20.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-21.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-22.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-23.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-24.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-25.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-26.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-27.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-28.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-29.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-30.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-31.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-32.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-33.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-34.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-35.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-36.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-37.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-38.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           },
           {
             "path": "logs/events-39.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           }
         ],
@@ -431,8 +429,6 @@
         "0/0/1/1/0/list/0": [602, 30],
         "0/0/1/1/0/list/1/0": [90, 28],
         "0/0/1/1/0/list/1/1": [80, 28],
-        "0/0/1/1/0/list/2/0": [0, 4],
-        "0/0/1/1/0/list/2/1": [80, 15],
         "0/0/1/1/0/list/3/0/0": [200, 16],
         "0/0/1/1/0/list/3/0/1": [150, 15],
         "0/0/1/1/0/list/3/0/2/1": [0, 0],
@@ -665,9 +661,7 @@
         "0/0/0/1": [24, 22],
         "0/0/1/1/0/list/0": [602, 30],
         "0/0/1/1/0/list/1/0": [90, 28],
-        "0/0/1/1/0/list/1/1": [80, 28],
-        "0/0/1/1/0/list/2/0": [0, 4],
-        "0/0/1/1/0/list/2/1": [80, 15]
+        "0/0/1/1/0/list/1/1": [80, 28]
       },
       "rects": {
         "0/0": { "x": 320, "y": 72, "w": 640, "h": 146 },
@@ -685,13 +679,13 @@
           {
             "path": "logs/state-20261213T050509Z.json",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": true
           },
           {
             "path": "logs/events.jsonl",
             "size": "12.0 KB",
-            "time": "2026/12/13 오후 2:05:09",
+            "time": "2026. 12. 13. 14:05",
             "state": false
           }
         ],
@@ -709,8 +703,6 @@
         "0/0/1/1/0/list/0": [602, 30],
         "0/0/1/1/0/list/1/0": [90, 28],
         "0/0/1/1/0/list/1/1": [80, 28],
-        "0/0/1/1/0/list/2/0": [0, 4],
-        "0/0/1/1/0/list/2/1": [80, 15],
         "0/0/1/1/0/list/3/0/0": [200, 16],
         "0/0/1/1/0/list/3/0/1": [150, 15],
         "0/0/1/1/0/list/3/0/2/0": [40, 28],
@@ -799,7 +791,6 @@
         "0/0/0/1": [24, 22],
         "0/0/1/0/file/0": [50, 28],
         "0/0/1/0/file/1": [900, 16],
-        "0/0/1/0/file/2": [70, 15],
         "0/0/1/1/0/file/2": [602, 301]
       },
       "rects": {
@@ -944,7 +935,6 @@
         "0/0/1/0/timeline/0": [50, 28],
         "0/0/1/0/timeline/1": [90, 28],
         "0/0/1/0/timeline/3": [60, 28],
-        "0/0/1/0/timeline/4": [140, 15],
         "0/0/1/0/timeline/5": [160, 28],
         "0/0/1/1/0/timeline/1/0": [160, 28],
         "0/0/1/1/0/timeline/1/1": [160, 28],
@@ -1049,7 +1039,6 @@
         "0/0/0/1": [24, 22],
         "0/0/1/0/timeline/0": [50, 28],
         "0/0/1/0/timeline/1": [90, 28],
-        "0/0/1/0/timeline/3": [60, 28],
         "0/0/1/0/timeline/4": [140, 15],
         "0/0/1/0/timeline/5": [160, 28],
         "0/0/1/1/0/timeline/1/0": [160, 28],

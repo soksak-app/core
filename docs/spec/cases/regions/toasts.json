@@ -10,7 +10,7 @@
     "toast-bottom": 10,
     "toast-line-bottom": 12,
     "toast-gap": 8,
-    "toast-deck-lift": -10,
+    "toast-deck-lift": 10,
     "toast-pad-top": 11,
     "toast-pad-right": 10,
     "toast-pad-bottom": 12,

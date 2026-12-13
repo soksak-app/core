@@ -70,7 +70,7 @@ A menu of the workbench is one selection layer over the window: the add and spli
 - **Size.** A layer is as wide as its widest row, from 168 (`w-picker-min`) to 264 (`w-picker`), or to 304 (`w-picker-grouped`) when its items stand in groups, and never wider than the window less 4. It is at most 238 (`picker-max-h`) high; a layer of groups is at most 480 (`picker-grouped-max-h`) and at most the window less 24 (`u-12`). It is never higher than its room on the side of the anchor where it stands.
 - **Content.** The question stands at the top and stays there while the list under it scrolls. A layer without a question, such as the menu of a tab without a title, starts with its first item. A name that does not fit ends in an ellipsis, and a question wraps.
 
-<a id="place-of-a-menu"></a>**Place of a menu.** These rules are one pure function outside the layout engine, which every host shares: it takes the box of the anchor, the size of the layer, the size of the window, `gap` 6, `inside` 2 and the alignment, and gives the box of the layer. The engine first lays the layer out alone, without a window, which gives its size; for a layer of groups the height is then at most the window less 24. The engine then lays the layer out in the box `left`, `top`, `w`, `h`, so a list that lost height scrolls.
+<a id="place-of-a-menu"></a>**Place of a menu.** These rules are one pure function outside the layout engine, which every host shares: it takes the box of the anchor, the size of the layer, the size of the window, `gap` 6, `inside` 2 and the alignment, and gives the box of the layer. The engine first lays the layer out alone, without a window, which gives its size; for a layer of groups the height is then at most the window less 24. The engine then lays the layer out in the box `left`, `top`, `w`, `h`, so a list that lost height scrolls. The popover of the notice center is placed by the same function with the bell as its anchor and `inside` 12 ([notice center](notifications.md#notice-center)).
 
 ```text
 w     = min(size.w, window.w - 2 * inside)
@@ -82,6 +82,14 @@ x     = align is end ? anchor.x + anchor.w - w : anchor.x
 left  = min(max(x, inside), window.w - inside - w)
 top   = up ? anchor.y - gap - h : anchor.y + anchor.h + gap
 ```
+
+<a id="dates-and-times"></a>
+## Dates and times
+
+Every date and time that a region shows is text that one formatter of the application writes in the local time zone of the system. The state of a region holds the finished text, and no tree puts a date together. The formatter has two forms:
+
+- `day` counts calendar days, not periods of 24 hours: 오늘, 어제, `<n>일 전` for 2 to 6 days ago, and `<M>월 <D>일` for an older day. The last-opened day of a project uses it ([projects](projects.md)).
+- `instant` is `YYYY. MM. DD. HH:mm` with a 24-hour clock, every field of two digits but the year and no seconds ([shared cases](cases/account-times.json)). The rows of an account ([accounts](plugins.md#accounts)) and the files of the debug view ([debug](debug.md)) use it.
 
 ## Empty card
 
