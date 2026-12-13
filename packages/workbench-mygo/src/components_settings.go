@@ -1276,7 +1276,7 @@ func (s *Shell) settingsAccountNew(c *ui.Context, children func()) {
 // settingsAccountKindBox draws the box of the kind select of a new account, set-account-kind-w wide: a row of no element name, and children
 // draws its items.
 func (s *Shell) settingsAccountKindBox(c *ui.Context, children func()) {
-	ui.Column(c).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Children(children)
+	ui.Column(c).Shrink(0).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Children(children)
 }
 
 // generated:end settingsAccountKindBox

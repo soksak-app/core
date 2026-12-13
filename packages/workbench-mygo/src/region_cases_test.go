@@ -22,6 +22,7 @@ type regionCases struct {
 		State   json.RawMessage       `json:"state"`
 		Seat    json.RawMessage       `json:"seat"`
 		Measure map[string][2]float32 `json:"measure"`
+		Heights map[string][2]float32 `json:"heights"`
 		Rects   map[string]struct{ X, Y, W, H float32 }
 		Items   map[string]string `json:"items"`
 	} `json:"cases"`
@@ -96,9 +97,12 @@ func TestEachRegionCaseStandsAtItsRects(t *testing.T) {
 				surface.Frame()
 				items := map[string]string{}
 				drawn := regionNodes(t, kinds, surface.Tree(), items)
-				answer, err := engine.Solve(ctx, map[string]any{"drawn": drawn, "seat": each.Seat, "lengths": file.Lengths, "measure": each.Measure})
+				answer, err := engine.Solve(ctx, map[string]any{"drawn": drawn, "seat": each.Seat, "lengths": file.Lengths, "measure": each.Measure, "heights": each.Heights})
 				if err != nil || answer.Error != "" {
 					t.Fatalf("the engine refuses the region: %v %s", err, answer.Error)
+				}
+				if len(answer.Ask) > 0 {
+					t.Errorf("the case gives no height of %v", answer.Ask)
 				}
 				for path, want := range each.Rects {
 					got, ok := answer.Rects[path]

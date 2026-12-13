@@ -68,6 +68,7 @@ fn each_region_case_stands_at_its_rects() {
             assert_eq!(surface.problems(), Vec::<String>::new(), "{name}");
             let input: DrawnInput = serde_json::from_value(json!({
                 "drawn": drawn, "seat": each["seat"], "lengths": file["lengths"], "measure": each["measure"],
+                "heights": each["heights"],
             }))
             .unwrap();
             let answer = solve_drawn(&input).unwrap_or_else(|error| panic!("{name}: {error}"));
