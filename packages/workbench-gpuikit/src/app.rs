@@ -69,7 +69,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "modal-rendered",
     "overlay-pick",
     "page-ready",
-    "project-activate",
     "run-began",
     "run-ended",
     "surface-input",
@@ -77,6 +76,27 @@ pub const EVENTS_LEFT: &[&str] = &[
     "view-source-ended",
     "view-source-registered",
 ];
+
+/// PAGE is the address of a window that names no project, and QUERY the part that names one, as the host library writes the address of
+/// a window that it opens for a project ([project opening](../../../docs/spec/projects.md#project-opening)).
+const PAGE: &str = "index.html";
+const QUERY: &str = "?project=";
+
+/// project_of returns the project that the window address address names, or None for an address that names none.
+fn project_of(address: &str) -> Option<String> {
+    address
+        .split_once(QUERY)
+        .map(|(_, project)| project.to_string())
+        .filter(|project| !project.is_empty())
+}
+
+/// address_of returns the address of a window that shows project, or of one that shows the project home for None.
+fn address_of(project: Option<&str>) -> String {
+    match project {
+        Some(project) => format!("{PAGE}{QUERY}{project}"),
+        None => PAGE.to_string(),
+    }
+}
 
 /// App is the workbench of the application.
 pub struct App {
@@ -129,7 +149,7 @@ impl App {
             shell.read_workspace(cx);
             shell.read_notices(cx);
             shell.recover_sessions(cx);
-            shell.window_ready(cx);
+            shell.start_at(window.address().as_deref().and_then(project_of), cx);
         });
         self.shells
             .borrow_mut()
@@ -173,8 +193,13 @@ impl App {
     }
 
     /// close ends the shell of window, which draws no more.
-    pub fn close(&self, window: &Window, _cx: &GpuiApp) {
-        self.shells.borrow_mut().remove(window.label());
+    pub fn close(&self, window: &Window, cx: &GpuiApp) {
+        let ended = self.shells.borrow_mut().remove(window.label());
+        // The address keeps the project that the window shows over a start of its workbench
+        // ([project opening](../../../docs/spec/projects.md#project-opening)).
+        if let Some(shell) = ended {
+            window.set_address(&address_of(shell.read(cx).addressed()));
+        }
     }
 
     /// emit delivers the event name with payload to the shell of window. An event that the shell does not read and that no window
@@ -311,6 +336,10 @@ impl App {
             // ([memory pressure](../../../docs/spec/hosts.md#memory-pressure)).
             "memory-pressure" => {
                 shell.memory_pressure(payload, cx);
+                Ok(())
+            }
+            "project-activate" => {
+                shell.project_activated(payload, cx);
                 Ok(())
             }
             "plugins-changed" => {

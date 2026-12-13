@@ -3211,6 +3211,8 @@ pub struct Shell {
     command_runs: HashMap<u64, (String, std::time::Instant)>,
     /// applied holds the requests of `core.plugins.apply` that wait for the running apply.
     applied: Vec<Asker>,
+    /// starting is the project of the address of the window while the start of the workbench opens it.
+    starting: Option<String>,
     /// restart starts the workbench of the window again, None until the application connects it.
     restart: Option<Restart>,
     /// restart_due is whether the window starts its workbench again after it sent its replies.
@@ -3382,6 +3384,7 @@ impl Shell {
             replies: Vec::new(),
             command_runs: HashMap::new(),
             applied: Vec::new(),
+            starting: None,
             restart: None,
             restart_due: false,
             data_watches: HashSet::new(),
@@ -11264,19 +11267,59 @@ impl Shell {
 
     /// start_at shows the project that the address of the window names and then reports the window ready; a window whose address names
     /// no project starts at the project home ([project opening](../../../docs/spec/projects.md#project-opening)).
-    pub fn start_at(&mut self, _project: Option<String>, cx: &mut Context<Self>) {
-        self.window_ready(cx);
+    pub fn start_at(&mut self, project: Option<String>, cx: &mut Context<Self>) {
+        let Some(id) = project else {
+            self.window_ready(cx);
+            return;
+        };
+        self.starting = Some(id.clone());
+        // The registry read that the window started gives the project record.
+        self.then_in_order(
+            "workspace-read",
+            |_| (),
+            move |shell, (), cx| {
+                // default: a project that left the registry opens nothing, so the window starts at the project home.
+                if shell.model.project(&id).is_some() {
+                    shell.perform("core.project.activate", &json!({"id": id}), cx);
+                }
+                shell.then_in_order(
+                    "projects",
+                    |_| (),
+                    |shell, (), cx| {
+                        shell.starting = None;
+                        shell.window_ready(cx);
+                    },
+                    cx,
+                );
+            },
+            cx,
+        );
     }
 
     /// addressed returns the project that the address of the window names for the next start of its workbench: the project that the
     /// start still opens or that the window shows, and None for a window that shows the project home.
     pub fn addressed(&self) -> Option<&str> {
-        None
+        self.starting.as_deref().or_else(|| {
+            self.model
+                .shown
+                .as_deref()
+                .filter(|_| !self.model.browsing)
+        })
     }
 
     /// project_activated answers the event `project-activate`, with which the host asks this window to show the project that it owns
     /// ([project opening](../../../docs/spec/projects.md#project-opening)).
-    pub fn project_activated(&mut self, _payload: &Value, _cx: &mut Context<Self>) {}
+    pub fn project_activated(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let params = json!({"id": payload});
+        // Another window may have added the project, so the window reads the registry first.
+        self.read_workspace(cx);
+        self.then_in_order(
+            "workspace-read",
+            |_| (),
+            move |shell, (), cx| shell.perform("core.project.activate", &params, cx),
+            cx,
+        );
+    }
 
     /// close_request answers the event `project-close-request`, in which the host asks the window to close for a close or a quit
     /// ([window close](crate::window_close)): the close waits for the registry reads that the window started before it (`registry`),
