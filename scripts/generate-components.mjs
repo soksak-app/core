@@ -18934,6 +18934,28 @@ function specParts(components) {
   }));
 }
 
+/** The slots of component: the params that take child nodes; the only one, or the one named children, is the slot children. */
+function specSlots(component) {
+  const names = component.params.filter((param) => param.kind === "children").map((param) => specPropName(component, param.name));
+  return names.length === 1 ? ["children"] : names;
+}
+
+/** What the one resolver reads of each kind (docs/spec/plugin-ui.md#trees-slots-and-seats): a member that a kind lacks is left out. */
+function resolverKinds(components) {
+  const parts = specParts(components);
+  const provides = specProvides(components);
+  return Object.fromEntries(components.map((component) => {
+    const kind = specKindName(component);
+    const props = specProps(component).map((prop) => ({ name: prop.name, ...(prop.required ? { required: true } : {}), ...(prop.kind === "color" ? { color: true } : {}) }));
+    const gives = provides.filter((each) => each.kind === kind).map((each) => ({ param: each.prop, value: each.value, context: each.context }));
+    return [kind, { slots: specSlots(component),
+      ...(component.parts.kind === "field" ? { field: specPropName(component, component.parts.value) } : {}),
+      ...(parts[kind] === undefined ? {} : { parts: parts[kind] }),
+      ...(props.length === 0 ? {} : { props }),
+      ...(gives.length === 0 ? {} : { provides: gives }) }];
+  }));
+}
+
 /** The text prop that each generated field kind shows (docs/spec/spec-renderer.md#local-input). */
 function specFieldLines(components, language) {
   const fields = components.filter((component) => component.parts.kind === "field")
@@ -19203,7 +19225,9 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
     [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n"),
     // The kinds table of the one layout engine, which the crate embeds (packages/layout, F2183).
-    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds }, null, 1)}\n` };
+    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds }, null, 1)}\n`,
+    // The kinds table that a host gives the one resolver at the mount of a surface (packages/resolve, F2190).
+    "packages/resolve/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens, kinds: resolverKinds(drawn) }, null, 1)}\n` };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */

@@ -3,25 +3,10 @@
 // when it is current. make build-layout-wasm stages the same module for the apps.
 //
 //   node scripts/layout-wasm.mjs   prints the path of the module
-import { execFileSync } from "node:child_process";
-import { join } from "node:path";
-import { cargoCommand } from "@soksak/window-check/cargo.mjs";
+import { crateWasm } from "./crate-wasm.mjs";
 import { isProgram } from "./program.mjs";
-import { urlPath } from "./url-path.mjs";
-
-const ROOT = urlPath(new URL("../", import.meta.url));
-
-/** The target folder of cargo for the workspace at root: CARGO_TARGET_DIR, the build.target-dir of its configuration or target/. */
-function targetFolder(root) {
-  const metadata = JSON.parse(execFileSync(cargoCommand(), ["metadata", "--format-version", "1", "--no-deps", "--locked"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }));
-  if (typeof metadata.target_directory !== "string" || metadata.target_directory === "") throw new Error("cargo metadata reports no target_directory");
-  return metadata.target_directory;
-}
 
 /** Builds the module of the layout engine of the workspace at root and returns its path. */
-export function layoutWasm(root = ROOT) {
-  execFileSync(cargoCommand(), ["build", "--release", "--locked", "-q", "-p", "soksak-layout", "--lib", "--target", "wasm32-unknown-unknown"], { cwd: root, stdio: ["ignore", "ignore", "inherit"] });
-  return join(targetFolder(root), "wasm32-unknown-unknown", "release", "soksak_layout.wasm");
-}
+export const layoutWasm = (root) => crateWasm("soksak-layout", "soksak_layout", root);
 
 if (isProgram(import.meta.url)) console.log(layoutWasm());

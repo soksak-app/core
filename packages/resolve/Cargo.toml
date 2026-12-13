@@ -1,0 +1,19 @@
+[package]
+name = "soksak-resolve"
+version = "0.0.77"
+edition = "2024"
+license = "MIT"
+description = "The one resolver of spec surfaces: a spec, its state and the local input give the drawn tree, native and as wasm32"
+publish = false
+
+[lib]
+name = "spec_resolve"
+crate-type = ["rlib", "cdylib"]
+
+# float_roundtrip reads each number as the double that JSON.parse reads, so every host writes the same text of it.
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

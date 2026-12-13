@@ -149,7 +149,7 @@
     {
       "name": "each draws its item once per element of its array with the element as item:",
       "member": "Each",
-      "spec": { "kind": "Row", "children": [{ "kind": "Each", "props": { "items": "item:/tags" }, "item": { "kind": "Text", "props": { "text": "item:" } } }] },
+      "spec": { "kind": "Row", "children": [{ "kind": "Each", "props": { "items": "item:/tags", "key": "item:" }, "item": { "kind": "Text", "props": { "text": "item:" } } }] },
       "state": {},
       "row": { "tags": ["a", "b"] },
       "drawn": [{ "kind": "Row", "children": [{ "kind": "Text", "props": { "text": "a" } }, { "kind": "Text", "props": { "text": "b" } }] }]

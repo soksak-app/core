@@ -8511,6 +8511,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "soksak-resolve"
+version = "0.0.77"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "soksak-rust-syntax"
 version = "0.0.77"
 dependencies = [

@@ -82,7 +82,20 @@ The one resolver `packages/resolve` (F2190) reads the grammar of this section. T
 
 **Seat.** `{"kind": "Seat", "props": {"name": "<seat>"}}` is the place of a body that the host draws itself, such as the body of a dialog or a native view. It is one node with its own box, without children. A seat of one name and one row key is drawn once: `ui <surface>: seat <name> is drawn twice`.
 
-**Command.** The `command` of `press`, `select`, `commit` and `suggest` is a value. One whose text is empty gives the node no event.
+**Command.** The `command` of `press`, `select`, `commit` and `suggest` is a value. One whose text is empty gives the node no event, and one that is an array or an object is refused when drawn with `ui <surface>: command at <path> is no text`.
+
+**Form.** A member of another form than the schema gives it is refused at the mount with `ui <surface>: node at <path> member <member> must be <form>`. A field, a node of a field kind or of a `commit`, needs an `expose`, because its typed text belongs to that name.
+
+### The resolver
+
+`packages/resolve` is one Rust crate without a name of a host: gpuikit links it, and the page and mygo run it as a wasm32 module, which gives the same bytes. It takes JSON and gives JSON.
+
+- **Mount** `{surface, spec, trees?, kinds, tokens, caps, maxBytes?}` gives a surface or a refusal. `kinds` and `tokens` are the table `packages/resolve/kinds.json`, which `scripts/generate-components.mjs` writes from the component specs, and `caps` are the `caps` and the `treeCaps` of `plugin-ui.json` in one object.
+- **Update** takes an array of requests, runs them in their order and draws once after them. The requests are `message {call, params}`, `view {list, first, visible}`, `hide {list}`, `scroll {list, to}`, `type {name, row, text}`, `press {path, event, value?}` (or `name` and `row` for `path`), `commit {name, row, on, composing?}`, `clear {names, row}` after the command of an event that read drafts succeeded, `suggest {name, row, caret, key?, mark?}`, `suggested {name, row, answer}`, `end` when the service ended, `elements` and `tree`.
+- **Answer** `{replies, revision, inert, nodes, root?, set?, gone?, rows?, scrolled?, scrolls?, refused?, problems?}`; a member that has nothing to tell is left out. `set` holds each node that changed and `gone` the paths that ended, so a host keeps a table from paths to nodes and draws from `root`. `rows` and `scrolled` are the bodies of `ui.rows` and `ui.scrolled`, and `scrolls` the lists that the host scrolls.
+- **Node** `{path, kind, row?, name?, slot?, props, events?, draft?, commit?, suggest?, context?, list?, children?}`; `children` are paths. The path of a row ends with its key and not with its index, so an insertion, a removal or a move changes no other row. A row that core does not hold is the kind `ListEmptyRow` at `#<index>`. An event names its `command` and `params`, and under `reads` the fields whose typed texts go into its params when it runs; the tree never holds a typed text outside its field.
+
+The shared cases are `docs/spec/cases/resolve.json`.
 
 ## Surface state
 
@@ -171,7 +184,7 @@ List ops have these effects and refusals, `[from, end)` being the held range bef
 
 ### Caps
 
-A message beyond a cap is refused with its text; the surface keeps its last applied state and tree, and the refusal is counted in `core.ui.load`. The values are `caps` of `plugin-ui.json`.
+A message beyond a cap is refused with its text; the surface keeps its last applied state and tree, and the refusal is counted in `core.ui.load`. The values are `caps` of `plugin-ui.json`, and those of `depth` and `steps` its `treeCaps`, which only the resolver reads.
 
 | Cap | Name | Refusal |
 | --- | --- | --- |

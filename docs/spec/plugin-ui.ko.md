@@ -82,7 +82,20 @@ surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다
 
 **Seat.** `{"kind": "Seat", "props": {"name": "<seat>"}}`는 대화 상자의 본문이나 네이티브 뷰처럼 호스트가 직접 그리는 본문의 자리다. 자기 상자를 가진 노드 하나이고 자식이 없다. 이름과 행 key가 같은 자리는 한 번만 그린다. 어기면 `ui <surface>: seat <name> is drawn twice`다.
 
-**명령.** `press`, `select`, `commit`, `suggest`의 `command`는 값이다. 텍스트가 빈 명령은 노드에 이벤트를 주지 않는다.
+**명령.** `press`, `select`, `commit`, `suggest`의 `command`는 값이다. 텍스트가 빈 명령은 노드에 이벤트를 주지 않고, 배열이나 객체인 명령은 그릴 때 `ui <surface>: command at <path> is no text`로 거부한다.
+
+**모양.** 스키마와 다른 모양의 멤버는 마운트에서 `ui <surface>: node at <path> member <member> must be <form>`으로 거부한다. 입력란, 곧 field kind이거나 `commit`이 있는 노드에는 `expose`가 있어야 한다. 친 글이 그 이름에 속하기 때문이다.
+
+### 리졸버
+
+`packages/resolve`는 호스트의 이름을 모르는 Rust crate 하나다. gpuikit은 이것을 링크하고, 페이지와 mygo는 같은 바이트를 주는 wasm32 모듈로 실행한다. JSON을 받아 JSON을 준다.
+
+- **마운트** `{surface, spec, trees?, kinds, tokens, caps, maxBytes?}`는 surface나 거부를 준다. `kinds`와 `tokens`는 `scripts/generate-components.mjs`가 컴포넌트 스펙에서 쓰는 표 `packages/resolve/kinds.json`이고, `caps`는 `plugin-ui.json`의 `caps`와 `treeCaps`를 합친 객체다.
+- **갱신**은 요청의 배열을 받아 순서대로 실행하고 그 뒤 한 번 그린다. 요청은 `message {call, params}`, `view {list, first, visible}`, `hide {list}`, `scroll {list, to}`, `type {name, row, text}`, `press {path, event, value?}`(`path` 대신 `name`과 `row`), `commit {name, row, on, composing?}`, 초안을 읽은 이벤트의 명령이 성공한 뒤의 `clear {names, row}`, `suggest {name, row, caret, key?, mark?}`, `suggested {name, row, answer}`, 서비스가 끝났을 때의 `end`, `elements`, `tree`다.
+- **답** `{replies, revision, inert, nodes, root?, set?, gone?, rows?, scrolled?, scrolls?, refused?, problems?}`에서 알릴 것이 없는 멤버는 빠진다. `set`은 바뀐 노드 전부, `gone`은 끝난 경로다. 호스트는 경로에서 노드로 가는 표를 두고 `root`부터 그린다. `rows`와 `scrolled`는 `ui.rows`와 `ui.scrolled`의 본문이고, `scrolls`는 호스트가 스크롤할 목록이다.
+- **노드** `{path, kind, row?, name?, slot?, props, events?, draft?, commit?, suggest?, context?, list?, children?}`에서 `children`은 경로다. 행의 경로는 번호가 아니라 key로 끝난다. 그래서 넣기, 빼기, 옮기기가 다른 행을 바꾸지 않는다. 코어가 갖지 않은 행은 `#<index>`에 있는 종류 `ListEmptyRow`다. 이벤트는 `command`와 `params`를, `reads` 아래에는 실행할 때 친 글이 param으로 들어가는 입력란을 적는다. 트리는 친 글을 그 입력란 밖에 담지 않는다.
+
+공유 case는 `docs/spec/cases/resolve.json`이다.
 
 ## surface 상태
 
@@ -171,7 +184,7 @@ surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다
 
 ### 상한
 
-상한을 넘는 메시지는 그 문구로 거부한다. surface는 마지막으로 적용된 상태와 트리를 유지하고, 거부는 `core.ui.load`에 집계된다. 값은 `plugin-ui.json`의 `caps`다.
+상한을 넘는 메시지는 그 문구로 거부한다. surface는 마지막으로 적용된 상태와 트리를 유지하고, 거부는 `core.ui.load`에 집계된다. 값은 `plugin-ui.json`의 `caps`이고, `depth`와 `steps`의 값은 리졸버만 읽는 `treeCaps`다.
 
 | 상한 | 이름 | 거부 |
 | --- | --- | --- |
