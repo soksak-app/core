@@ -967,6 +967,35 @@
       }
     },
     {
+     "name": "settingsPluginAbout",
+     "family": "settings",
+     "summary": "the description of a plugin in a row of Browse, one line at set-text-help in the muted color, which ends with an ellipsis",
+     "element": null,
+     "role": "paragraph",
+     "params": [
+      {
+       "name": "text",
+       "kind": "text"
+      }
+     ],
+     "parts": {
+      "kind": "text",
+      "text": "text"
+     },
+     "look": {
+      "size": "set-text-help",
+      "wrap": "ellipsis",
+      "color": "muted"
+     },
+     "states": [],
+     "behaviors": [],
+     "targets": {
+      "page": {
+       "class": "set-plugin-about"
+      }
+     }
+    },
+    {
       "name": "settingsPluginOperation",
       "family": "settings",
       "summary": "the wrapped operation caption of a plugin row in muted help size",
@@ -1078,7 +1107,17 @@
           "set-plugin-row-pad-y",
           "set-plugin-row-pad-x"
         ],
-        "width": "fill"
+        "width": "fill",
+        "breakpoints": [
+         {
+          "below": "bp-row-narrow",
+          "look": {
+           "direction": "column",
+           "align": "stretch",
+           "gap": "u-2"
+          }
+         }
+        ]
       },
       "states": [],
       "behaviors": [],
@@ -1190,7 +1229,17 @@
           "set-plugin-row-pad-y",
           "set-plugin-row-pad-x"
         ],
-        "width": "fill"
+        "width": "fill",
+        "breakpoints": [
+         {
+          "below": "bp-row-narrow",
+          "look": {
+           "direction": "column",
+           "align": "stretch",
+           "gap": "u-2"
+          }
+         }
+        ]
       },
       "states": [],
       "behaviors": [],
@@ -3625,6 +3674,63 @@
       }
     },
     {
+     "name": "settingsBrowseHide",
+     "family": "settings",
+     "summary": "the switch Hide installed of Browse with its visible text after it, u-4 apart",
+     "element": null,
+     "role": null,
+     "params": [
+      {
+       "name": "items",
+       "kind": "children"
+      }
+     ],
+     "parts": {
+      "kind": "row",
+      "children": "items"
+     },
+     "look": {
+      "align": "center",
+      "gap": "u-4"
+     },
+     "states": [],
+     "behaviors": [],
+     "targets": {
+      "page": {
+       "class": "set-browse-hide",
+       "tag": "div"
+      }
+     }
+    },
+    {
+     "name": "settingsBrowseHideText",
+     "family": "settings",
+     "summary": "the visible text of the switch Hide installed of Browse, at set-text-sm in fg2",
+     "element": null,
+     "role": "paragraph",
+     "params": [
+      {
+       "name": "text",
+       "kind": "text"
+      }
+     ],
+     "parts": {
+      "kind": "text",
+      "text": "text"
+     },
+     "look": {
+      "size": "set-text-sm",
+      "color": "fg2"
+     },
+     "states": [],
+     "behaviors": [],
+     "targets": {
+      "page": {
+       "class": "set-browse-hide__text"
+      }
+     }
+    },
+    {
       "name": "settingsHeadFolder",
       "family": "settings",
       "summary": "the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs in the muted color, breaking after a space, a hyphen and a path separator",
@@ -3695,6 +3801,35 @@
           "tag": "div"
         }
       }
+    },
+    {
+     "name": "settingsPluginPage",
+     "family": "settings",
+     "summary": "the column of the parts of a plugin page, the tool row, the card of the rows and the card of Browse, or the box and its note, each of which keeps its own space",
+     "element": null,
+     "role": null,
+     "params": [
+      {
+       "name": "parts",
+       "kind": "children"
+      }
+     ],
+     "parts": {
+      "kind": "row",
+      "children": "parts"
+     },
+     "look": {
+      "direction": "column",
+      "width": "fill"
+     },
+     "states": [],
+     "behaviors": [],
+     "targets": {
+      "page": {
+       "class": "set-plugin-page",
+       "tag": "div"
+      }
+     }
     },
     {
       "name": "settingsToolSearch",

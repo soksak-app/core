@@ -154,6 +154,8 @@ const RULES = [
   { css: ".set-browse-card__title", design: ".pl-browse b", inherit: true },
   { css: ".set-plugin-list>*+*", design: ".c-row", only: ["border-top"] },
   { css: ".set-plugin-meta", design: ".pl-meta" },
+  { css: ".set-plugin-about", design: ".c-desc" },
+  { css: ".set-browse-hide__text", design: ".bl-tg", only: ["color"] },
   { css: ".set-plugin-row__operation", design: ".c-desc" },
   { css: ".set-need__name", design: ".pl-v" },
   { css: ".set-preview", design: ".c-pv" },

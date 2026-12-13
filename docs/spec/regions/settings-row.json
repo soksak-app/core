@@ -1265,6 +1265,13 @@
         "name": "settings-look",
         "state": "/look"
       }
+    },
+    "plugins": {
+      "kind": "Region",
+      "props": {
+        "name": "settings-plugins",
+        "state": "/plugins"
+      }
     }
   }
 }

@@ -1005,6 +1005,109 @@ impl RenderOnce for SettingsBrowseCount {
 
 // generated:end settingsBrowseCount
 
+// generated:begin settingsBrowseHide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseHide is the switch Hide installed of Browse with its visible text after it, u-4 apart: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseHide {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseHide {
+    /// new returns the switch Hide installed of Browse with its visible text after it, u-4 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseHide {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseHide {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseHide
+
+// generated:begin settingsBrowseHideText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseHideText is the visible text of the switch Hide installed of Browse, at set-text-sm in fg2, showing text in the color fg2.
+/// It is no element.
+#[derive(IntoElement)]
+pub struct SettingsBrowseHideText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsBrowseHideText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsBrowseHideText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .text_size(declarations().length("set-text-sm"))
+            .letter_spacing(
+                declarations().length("set-text-sm") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-sm")))
+            .font_weight(self.look.weight("weight-regular"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsBrowseHideText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsBrowseHideText
+
 // generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsBrowseSub is the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps: a row
@@ -2218,6 +2321,60 @@ impl RenderOnce for SettingsPluginTool {
 }
 
 // generated:end settingsPluginTool
+
+// generated:begin settingsPluginPage by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginPage is the column of the parts of a plugin page, the tool row, the card of the rows and the card of Browse, or the box
+/// and its note, each of which keeps its own space: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginPage {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginPage {
+    /// new returns the column of the parts of a plugin page, the tool row, the card of the rows and the card of Browse, or the box and its note, each of which keeps its own space.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginPage {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginPage {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_col().w_full().children(self.children)
+    }
+}
+
+// generated:end settingsPluginPage
 
 // generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -4960,17 +5117,23 @@ pub struct SettingsPluginRow {
     children: Vec<gpui_kit::AnyElement>,
     lead: Vec<gpui_kit::AnyElement>,
     key: Option<SharedString>,
+    place: SharedString,
 }
 
 impl SettingsPluginRow {
     /// new returns one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name.
-    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        place: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
             label: label.into(),
             look: look.unframed(),
             children: Vec::new(),
             lead: Vec::new(),
             key: None,
+            place: place.into(),
         }
     }
 
@@ -5016,7 +5179,14 @@ impl ParentElement for SettingsPluginRow {
 }
 
 impl RenderOnce for SettingsPluginRow {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let steps = [self.look.step("bp-row-narrow")];
+        let measured = window.use_keyed_state(
+            ElementId::Name(format!("settingsPluginRow.below.{}", self.place).into()),
+            cx,
+            |_, _| 0,
+        );
+        let below = *measured.read(cx);
         // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
@@ -5028,6 +5198,30 @@ impl RenderOnce for SettingsPluginRow {
             .pb(self.look.length("set-plugin-row-pad-y"))
             .pl(self.look.length("set-plugin-row-pad-x"))
             .w_full()
+            .when(below == 1, |row| row.flex_col())
+            .when(below == 1, |row| row.items_stretch())
+            .when(below == 1, |row| row.gap(self.look.step("u-2")))
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, _, cx| {
+                        let width = bounds.size.width;
+                        let next = steps
+                            .iter()
+                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
+                            .count();
+                        measured.update(cx, |below, cx| {
+                            if *below != next {
+                                *below = next;
+                                cx.notify();
+                            }
+                        });
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
             .child(
                 div()
                     .flex()
@@ -5179,17 +5373,23 @@ pub struct SettingsPluginPreviewRow {
     children: Vec<gpui_kit::AnyElement>,
     lead: Vec<gpui_kit::AnyElement>,
     key: Option<SharedString>,
+    place: SharedString,
 }
 
 impl SettingsPluginPreviewRow {
     /// new returns the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x.
-    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        place: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
             label: label.into(),
             look: look.unframed(),
             children: Vec::new(),
             lead: Vec::new(),
             key: None,
+            place: place.into(),
         }
     }
 
@@ -5235,7 +5435,14 @@ impl ParentElement for SettingsPluginPreviewRow {
 }
 
 impl RenderOnce for SettingsPluginPreviewRow {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let steps = [self.look.step("bp-row-narrow")];
+        let measured = window.use_keyed_state(
+            ElementId::Name(format!("settingsPluginPreviewRow.below.{}", self.place).into()),
+            cx,
+            |_, _| 0,
+        );
+        let below = *measured.read(cx);
         // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
@@ -5247,6 +5454,30 @@ impl RenderOnce for SettingsPluginPreviewRow {
             .pb(self.look.length("set-plugin-row-pad-y"))
             .pl(self.look.length("set-plugin-row-pad-x"))
             .w_full()
+            .when(below == 1, |row| row.flex_col())
+            .when(below == 1, |row| row.items_stretch())
+            .when(below == 1, |row| row.gap(self.look.step("u-2")))
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, _, cx| {
+                        let width = bounds.size.width;
+                        let next = steps
+                            .iter()
+                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
+                            .count();
+                        measured.update(cx, |below, cx| {
+                            if *below != next {
+                                *below = next;
+                                cx.notify();
+                            }
+                        });
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
             .child(
                 div()
                     .flex()
@@ -5356,6 +5587,54 @@ impl RenderOnce for SettingsPluginMeta {
 }
 
 // generated:end settingsPluginMeta
+
+// generated:begin settingsPluginAbout by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginAbout is the description of a plugin in a row of Browse, one line at set-text-help in the muted color, which ends with an
+/// ellipsis, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsPluginAbout {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPluginAbout {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPluginAbout {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPluginAbout {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPluginAbout
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

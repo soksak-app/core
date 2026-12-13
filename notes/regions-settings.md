@@ -127,3 +127,51 @@ case: the lengths of a case file are the same for all its cases.
 | `place` with an anchor at the edge of the box, over its padding | settingsThemeRail, settingsThemeDot | the bar at the start, the dot in the corner |
 | the seam: no gutter, and the second card one line back | settingsPreview, settingsPreviewCard | the gap 0 |
 | a `label` param and the role `radiogroup` | settingsThemeGrid | the page names the group `테마` by hand |
+
+## settings-plugins
+
+One tree, `settings-plugins.json`, with the parts `installed`, `browse`, `before` and `after`, the card of a plugin page before and after
+its installation, and `sections`. `settings-row` holds it as the line `plugins` of a section of `box` `bare`; `sections` is a line of a box.
+Lines are those of 51d635f253.
+
+| Part | Page | mygo | gpuikit | Decision |
+| --- | --- | --- | --- | --- |
+| the badges of a row | all seven | all seven | `settings_tab_view.rs:1850` draws no `개발 빌드`, `필요한 플러그인 없음` and `불러오지 못함` | all seven (the spec text) |
+| the button of a missing dependency | `settings-plugins.js:191` the id | `settings_plugin_pages.go:212` the id | the id | the name (the spec text) |
+| its key with two missing plugins | the same key twice | the same key twice | the same key twice | the key names the required plugin |
+| the core row | a plugin row; a notice is a line of the box without padding | `settings_plugin_pages.go:375` a caption over a wrapping line, the notices between the badge and the buttons, a running update a row of its own | a plugin row, the notices under it without padding | a plugin row; the operation and the notices in its head |
+| the buttons of the core row | ghost md and secondary sm | md and md | ghost md and secondary sm | sm and sm |
+| the place of the tool row | over the card | under the update rows | over the card | over the card (the spec text) |
+| the action of a held operation | in the row of the plugin | `settings_plugin_pages.go:456` a row of its own over the list | in the row | in the row (the spec text) |
+| the line of no match | without padding | a setting row | without padding | the padding of a setting row |
+| the card of the rows of Browse | none | none | none | a card, as the design draws it |
+| the name of the switch that hides the installed | the accessible name alone | the same | the same | visible text after the switch, as the design draws it: `settingsBrowseHide` and `settingsBrowseHideText`, new |
+| the description in Browse | wraps | wraps | wraps | one line (the spec text): `settingsPluginAbout`, new |
+| the meta line in Browse | `settings-plugins.js:477` a caption that wraps | a caption that wraps | `settingsPluginMeta` | `settingsPluginMeta` |
+| the categories in that line | while `전체` is chosen | `settings_plugin_pages.go:730` always | while `전체` is chosen | while `전체` is chosen (the spec text) |
+| the button `설치` in Browse | md | sm | md | sm (the spec text) |
+| the button of the next rows | sm | md | sm | md, as the design draws it |
+| the value of an info row | under the label | under the label | a caption in the control column | the control column, at `set-text-sm` in fg2, as the row `필요` |
+| the contributions | lines of the box without padding | a box of their own | `settings_tab_view.rs:141` as the page | the first lines of the box, padded |
+| the button `<name> 설치` of the row `필요` | md | sm, secondary | md | primary sm (the spec text) |
+| the label of the update button | `1.1.0 로 업데이트` | `1.1.0로 업데이트` | `1.1.0로 업데이트` | without the space (the spec text) |
+| the controls of the row `사용` | the control column | the control column | a line of 260 points inside it | the control column |
+| a narrow list | the actions keep 260 points, so a lead of 300 points keeps none | the same | the same | the actions stand under the lead below `bp-row-narrow` |
+
+The text of Browse named two meta lines for a row; the longer one, which every host draws, holds. `settingsPluginPage`, new, is the column of
+the parts of a page: the generic `Column` has a gap of its own.
+
+### Needed for settings-plugins
+
+The replay stops at `slot`. The parts of the trees that use no slot were compared by hand with the engine; each difference is one of these.
+
+| Need | Component | Why |
+| --- | --- | --- |
+| the part `lead` at `<path>/lead` with its `gap` and `shrink` | settingsPluginRow, settingsPluginPreviewRow | 10 and 12 points, beside 16 between the columns |
+| `between` `rule` | settingsPluginList | the rule line takes 1 point of the row |
+| `breakpoints` with `direction`, `align` and `gap` | settingsPluginRow, settingsPluginPreviewRow | the narrow list |
+| `grow` of a `space`, which measures nothing | settingsToolFill | the free room before `모두 업데이트` |
+| `push` `end` | settingsBrowseCount | the count at the end of its line |
+| `basis` in a wrapping row | settingsBrowseSearch | the search takes a line of its own below 358 points |
+| a line of a wrapping row stretches to `minHeight` | settingsPluginLab | the name stands in the middle of 22 points |
+| the press of a row | settingsPluginRow | the spec text opens the plugin page by a click on a row of Browse |

@@ -714,6 +714,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPluginMeta"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginMeta(c, specText(n, "text"))
 	}
+	kinds["settingsPluginAbout"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginAbout(c, specText(n, "text"))
+	}
 	kinds["settingsPluginOperation"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginOperation(c, specText(n, "text"))
 	}
@@ -918,11 +921,20 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsBrowseCount"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsBrowseCount(c, children)
 	}
+	kinds["settingsBrowseHide"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseHide(c, children)
+	}
+	kinds["settingsBrowseHideText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseHideText(c, specText(n, "text"))
+	}
 	kinds["settingsHeadFolder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsHeadFolder(c, n.Expose, specText(n, "text"))
 	}
 	kinds["settingsPluginTool"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginTool(c, children)
+	}
+	kinds["settingsPluginPage"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginPage(c, children)
 	}
 	kinds["settingsToolSearch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsToolSearch(c, children)
@@ -1291,6 +1303,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsSection"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "summary", Kind: "text", Required: true}}
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsPluginAbout"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginOperation"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsPluginName"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
@@ -1318,6 +1331,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsSideRow"] = []SpecProp{{Name: "number", Kind: "text", Required: true}, {Name: "label", Kind: "text", Required: true}}
 	props["settingsSideNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsBrowseCategory"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
+	props["settingsBrowseHideText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsHeadFolder"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsBrowseTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginWarnMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}

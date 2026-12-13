@@ -68,3 +68,37 @@ tree는 `settings-look.json` 하나이며 부분 `themes`, `preview`, `sets`를 
 
 영어 문서 표의 첫 네 줄이 필요한 rect 말고는 replay가 모든 rect와 맞는다. 통로 0에서 두 카드가 선을 공유하는 경우는 case가 없다. 한 case
 파일의 길이 값은 모든 case에 같기 때문이다.
+
+## settings-plugins
+
+tree는 `settings-plugins.json` 하나이며 부분 `installed`, `browse`, 플러그인 페이지의 설치 전후 카드인 `before`와 `after`, `sections`를 가진다.
+`settings-row`가 `box`가 `bare`인 묶음의 줄 `plugins`로 담고, `sections`는 상자의 한 줄이다.
+
+| 부분 | page | mygo | gpuikit | 결정 |
+| --- | --- | --- | --- | --- |
+| 행의 배지 | 일곱 개 모두 | 일곱 개 모두 | `개발 빌드`, `필요한 플러그인 없음`, `불러오지 못함`이 없다 | 일곱 개 모두 (spec 글) |
+| 없는 의존의 버튼 | id | id | id | 이름 (spec 글) |
+| 없는 의존이 둘일 때의 key | 같은 key 둘 | 같은 key 둘 | 같은 key 둘 | key가 필요한 플러그인을 담는다 |
+| core 행 | 플러그인 행, 알림은 여백 없는 상자의 줄 | 줄을 바꾸는 줄 위의 글, 실행 중인 업데이트는 자기 행 | 플러그인 행, 알림은 여백 없이 그 아래 | 플러그인 행, 작업과 알림은 머리 안 |
+| core 행의 버튼 | ghost md, secondary sm | md, md | ghost md, secondary sm | sm, sm |
+| 도구 줄의 자리 | 카드 위 | 업데이트 행 아래 | 카드 위 | 카드 위 (spec 글) |
+| 보류된 작업의 동작 | 플러그인의 행 안 | 목록 위의 자기 행 | 행 안 | 행 안 (spec 글) |
+| 맞는 것이 없다는 줄 | 여백 없음 | 설정 행 | 여백 없음 | 설정 행의 여백 |
+| 찾아보기 행의 카드 | 없다 | 없다 | 없다 | 디자인대로 카드 |
+| 설치한 것을 숨기는 스위치의 이름 | 접근성 이름뿐 | 같다 | 같다 | 디자인대로 보이는 글: 새 `settingsBrowseHide`, `settingsBrowseHideText` |
+| 찾아보기의 설명 | 줄을 바꾼다 | 줄을 바꾼다 | 줄을 바꾼다 | 한 줄 (spec 글): 새 `settingsPluginAbout` |
+| 찾아보기의 메타 줄 | 줄을 바꾸는 글 | 줄을 바꾸는 글 | `settingsPluginMeta` | `settingsPluginMeta` |
+| 그 줄의 분류 | `전체`일 때 | 언제나 | `전체`일 때 | `전체`일 때 (spec 글) |
+| 찾아보기의 버튼 `설치` | md | sm | md | sm (spec 글) |
+| 다음 행의 버튼 | sm | md | sm | 디자인대로 md |
+| 정보 행의 값 | 라벨 아래 | 라벨 아래 | 컨트롤 열의 글 | 컨트롤 열, 행 `필요`처럼 `set-text-sm`과 fg2 |
+| 기여 | 여백 없는 상자의 줄 | 자기 상자 | page와 같다 | 상자의 첫 줄들, 여백 있음 |
+| 행 `필요`의 버튼 | md | secondary sm | md | primary sm (spec 글) |
+| 업데이트 버튼의 라벨 | `1.1.0 로 업데이트` | `1.1.0로 업데이트` | `1.1.0로 업데이트` | 빈칸 없이 (spec 글) |
+| 행 `사용`의 컨트롤 | 컨트롤 열 | 컨트롤 열 | 그 안의 260 point 줄 | 컨트롤 열 |
+| 좁은 목록 | 동작이 260 point를 지켜 300 point에서는 lead의 자리가 없다 | 같다 | 같다 | `bp-row-narrow` 아래에서는 동작이 lead 아래 |
+
+찾아보기의 글은 행의 메타 줄을 두 가지로 말했다. 모든 host가 그리는 긴 쪽이 맞다. 새 `settingsPluginPage`는 페이지 부분들의 열이다. 일반
+`Column`은 자기 간격을 가진다.
+
+replay는 `slot`에서 멈춘다. slot을 쓰지 않는 부분은 engine과 손으로 비교했고, 차이는 모두 영어 문서의 표에 있는 필요한 것에서 나온다.

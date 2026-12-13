@@ -315,9 +315,9 @@
 
 행은 왼쪽부터 plugin의 [Mark](projects.ko.md#mark), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전> · 만든 이`을 보인다. 메타 줄은 plugin이 선언한 plugin category의 label, key, 알려진 경우의 version, 그리고 만든 이가 `soksak`이 아닐 때의 만든 이이며, 값이 없는 부분은 뺀다. category의 label은 `workbench.json`의 `categoryLabels`에서 category 이름에 대응하는 값이고, 값이 없는 category는 plugin이 선언한 이름을 보인다. 만든 이는 [plugin manifest](plugins.ko.md#pluginjson)의 `maker`이며 [registry index](installation.ko.md#registry-index)가 복사한다. `soksak`의 plugin은 만든 이를 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
 
-플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 260 point 너비의 동작 열이다. 동작은 그 열의 시작에 한 줄로 `u-4` 간격을 두고 선다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있다.
+플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 260 point 너비의 동작 열이다. 동작은 그 열의 시작에 한 줄로 `u-4` 간격을 두고 선다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있고, 그 폭은 행의 높이에 더해진다. `bp-row-narrow`(480 point)보다 좁은 목록에서는 동작이 lead 아래에 `u-2`(4 point) 간격으로, 행의 시작부터 선다.
 
-lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으로 가진다. 배지를 포함한 이름은 머리의 첫 줄이다. 이름은 `set-text`의 굵기 550이고, 배지는 그 뒤에 `set-plugin-lab-gap`(6 point) 간격으로 서며, 줄의 높이는 적어도 `set-plugin-lab-min-h`(22 point)다. 메타 줄은 그 아래 `set-plugin-meta-gap` 밑의 한 줄이다. 메타 줄은 11 point 등폭 글꼴과 fg3 토큰을 쓰며, 행이 좁아 들어가지 않으면 끝을 말줄임표로 줄인다.
+lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으로 가진다. 배지를 포함한 이름은 머리의 첫 줄이다. 이름은 `set-text`의 굵기 550이고, 배지는 그 뒤에 `set-plugin-lab-gap`(6 point) 간격으로 서며, 줄의 높이는 적어도 `set-plugin-lab-min-h`(22 point)이며 둘은 그 가운데에 선다. 메타 줄은 그 아래 `set-plugin-meta-gap` 밑의 한 줄이다. 메타 줄은 11 point 등폭 글꼴과 fg3 토큰을 쓰며, 행이 좁아 들어가지 않으면 끝을 말줄임표로 줄인다. 메타 줄 아래에는 실행 중인 작업의 줄과, core 업데이트 행에서는 알림이 각각 자기 줄로 선다. core 업데이트 행의 릴리스 링크는 작은 ghost 버튼이고, 버튼 `업데이트`는 모든 행의 버튼처럼 작다. 동작의 key는 플러그인과 동작의 이름을 담는다. 한 행에 없는 플러그인이 둘 이상일 수 있으므로, 필요한 플러그인을 설치하는 동작의 key는 그 플러그인도 담는다: `<plugin>:install-dependency:<required>`.
 
 1. 없는 필요 플러그인의 `<필요 이름> 설치`(sm). 필요 플러그인에 대해 `core.plugins.install {plugin}`을 실행한다.
 2. 업데이트가 있으면 `업데이트`(sm). `core.plugins.update {plugin}`을 실행한다.
@@ -342,7 +342,7 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 
 실행 중인 작업은 모든 행의 모든 동작을 비활성으로 만들고, 그 플러그인의 행에 `<plugin> <action> 진행 중`을 보인다. 실패한 작업의 오류는 행 아래에 보인다. host가 보류한 플러그인([영구 서비스](persistent-services.ko.md#updates))은 오류와 함께, 보류 항목의 동작에 따라 `세션 <n>개를 끝내고 업데이트`, `세션 <n>개를 끝내고 설치`, `세션 <n>개를 끝내고 사용` 가운데 하나의 버튼을 보인다. 이 버튼은 `{plugin, end: true}`로 `core.plugins.update`, `core.plugins.install` 또는 `core.plugins.enable`을 실행한다. `<n>`은 플러그인 사이드카의 `sessions` 합이다. 어떤 `sessions`가 `null`이면 버튼이 없다.
 
-행 아래에는 점선 카드 `플러그인 찾아보기`가 있다. 카드는 `카탈로그 <N>개 중 <M>개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`를 말한다. `<N>`은 카탈로그 개수이고 `<M>`은 설치되지 않은 카탈로그 플러그인 수다. 버튼 `찾아보기`(primary, search 아이콘)는 `core.settings-tab.nav {page: "browse"}`를 실행한다. 필터에 맞는 행이 없으면 `맞는 플러그인이 없다.`를 보인다.
+행 아래에는 점선 카드 `플러그인 찾아보기`가 있다. 카드는 `카탈로그 <N>개 중 <M>개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`를 말한다. `<N>`은 카탈로그 개수이고 `<M>`은 설치되지 않은 카탈로그 플러그인 수다. 버튼 `찾아보기`(primary, search 아이콘)는 `core.settings-tab.nav {page: "browse"}`를 실행한다. 필터에 맞는 행이 없으면 행의 카드가 설정 행의 안쪽 여백으로 `맞는 플러그인이 없다.`를 보인다.
 
 카드는 한 줄이며 두 부분으로 이루어진다. 왼쪽에 제목과 글, 오른쪽에 버튼이 있다. 제목은 굵고, 선언 metric set-text의 12.5 point 크기다. 카드는 line 토큰의 점선 테두리와 10 point 모서리를 가지며, 위에 14 point의 여백, 위아래 12 point와 시작과 끝 14 point의 안쪽 여백, 두 부분 사이 12 point의 간격을 가진다.
 
@@ -354,10 +354,10 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 - select `정렬`은 검색 줄에 있다. `installs`(설치 많은 순), `updated`(최근 업데이트 순), `name`(이름 순)을 고르며 `core.settings-tab.browse {sort}`를 실행한다.
 - 분류 칩(요소 `core.settings-tab.browse-category`)은 검색 줄 아래의 상자 `core.settings-tab.browse-categories`에 있으며, 상자는 칩을 줄바꿈한다. `전체`와 `workbench.json`의 `categoryLabels`에 있는 plugin 분류 열 개를 그 선언이 나열한 순서대로 보인다(`agent`, `terminal`, `edit`, `web`, `git`, `lang`, `data`, `side`, `theme`, `tool`, 디자인의 순서다). 칩 순서의 출처는 이 선언의 순서뿐이다. 각 칩은 검색, 세그먼트, 스위치가 남기는 카탈로그 플러그인 중 그 분류의 개수를 보인다. 그런 플러그인이 없는 칩은 `전체`를 빼고 비활성이다. 고른 분류의 칩이 켜져 있다. 누르면 `core.settings-tab.browse {category}`를 실행하며 값은 `all` 또는 분류 이름이다.
 - 세그먼트 `모두`, `공식`, `커뮤니티`(요소 `core.settings-tab.browse-maker`)는 `core.settings-tab.browse {maker}`를 실행하며 값은 `all`, `official`, `community`다. `official`은 만든 이가 `soksak`인 카탈로그 플러그인이고, `community`는 그 밖의 모든 플러그인이다.
-- 스위치 `설치한 것 숨기기`(기본 끔)는 `core.settings-tab.browse {hideInstalled}`를 실행한다.
+- 스위치 `설치한 것 숨기기`(기본 끔)는 `core.settings-tab.browse {hideInstalled}`를 실행한다. 이름은 스위치 뒤에 `u-4` 간격으로, `set-text-sm` 크기와 fg2 token의 글자로 보인다.
 - 개수 줄은 `<N>개`를 보이며, 검색어, 세그먼트, 칩이나 스위치가 목록을 거르면 `<matched>개 / <N>`을 보인다. `<matched>`는 필터가 남기는 카탈로그 행 수이고, 첫 페이지의 행 수가 아니다(디자인의 개수).
 
-행 하나가 카탈로그 플러그인 하나다. 행은 이름(버튼, 굵게), 필요한 플러그인이 설치되지 않았으면 배지 `<id> 필요`(warn), 한 줄 설명, 메타 줄 `<package> · v<latest>`를 보인다. 버전을 모르는 부분은 빼며, 설치된 행과 같다. 행의 오른쪽에는 다음이 보인다.
+행 하나가 카탈로그 플러그인 하나다. 행은 이름(버튼, 굵게), 필요한 플러그인이 설치되지 않았으면 배지 `<id> 필요`(warn), 말줄임표로 끝나는 한 줄 설명, 그리고 아래 정렬 문단이 주는 분류, 만든 이, 설치 수, 업데이트 날짜의 메타 줄을 보인다. 행은 [설치됨](#설치됨)의 행처럼 같은 두 열로 카드 안에 서고, 맞는 것이 없다는 줄도 그 안에 선다. 행의 오른쪽에는 다음이 보인다.
 
 - 설치되지 않은 플러그인이면 `설치`(primary, sm, plus 아이콘). `core.plugins.install {plugin}`을 실행한다. 플러그인의 dependencies는 [dependencies](plugins.ko.md#pluginjson)가 정한 대로 함께 설치된다.
 - 설치되어 켜져 있으면 배지 `설치됨`(ok).
@@ -365,7 +365,7 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 
 행을 누르면 `core.settings-tab.plugin {plugin}`을 실행해 뒤로 가기 링크 `찾아보기`가 있는 플러그인 페이지를 연다.
 
-목록은 한 번에 30개 행을 보인다. 더 맞는 행이 있으면 버튼 `<n>개 더 보기`가 나온다. `<n>`은 누를 때 더해지는 행의 수다. 30개이고, 마지막 행에서는 더 적다. 버튼은 `core.settings-tab.browse {more: true}`를 실행한다. 맞는 것이 없으면 `맞는 플러그인이 없다.`를 보인다.
+목록은 한 번에 30개 행을 보인다. 더 맞는 행이 있으면 버튼 `<n>개 더 보기`가 나온다. `<n>`은 누를 때 더해지는 행의 수다. 30개이고, 마지막 행에서는 더 적다. 버튼(secondary, md)은 카드 아래의 시작 쪽에 서고, `core.settings-tab.browse {more: true}`를 실행한다. 맞는 것이 없으면 `맞는 플러그인이 없다.`를 보인다.
 
 행은 select `정렬`이 고른 순서로 나열한다. `installs`(설치 많은 순)는 설치 수가 많은 행부터 두고, `updated`(최근 업데이트 순)는 갱신 날짜가 최신인 행부터 두며 날짜가 없는 행은 마지막에 둔다. `name`(이름 순)은 이름의 `localeCompare` 순서다. 설치 수나 갱신 날짜가 같으면 이름 순이다. 기본값은 `installs`다. 설치 수는 1000 미만이면 그대로의 수이고, 10000 미만이면 소수 한 자리의 천 단위, 10000 이상이면 소수 없는 천 단위다(예: `1.2k`, `12k`). 레지스트리 인덱스는 plugin마다 만든 이, 분류, 갱신 날짜, 설치 수를 나열하고, 페이지는 만든 이로 거른다. 행은 manifest와 인덱스가 제공하는 필드만 보인다. 찾아보기의 행은 `soksak`이 만든 plugin일 때 이름 옆에 배지 `공식`을 보이고, 누락된 의존의 배지 `<id> 필요`, 설명, 그리고 메타 줄 `<분류 label> · <만든 이> · 설치 <설치 수> · 업데이트 <날짜>`를 보인다. 분류 label은 `전체` 칩을 고른 동안만 보인다. 설치 수는 1000 미만이면 그대로 쓰고, 그 밖에는 소수 한 자리의 `<k>k`(10000 미만)이거나 소수 없는 `<k>k`(10000 이상)다. 분류 label과 만든 이는 레지스트리 항목의 값이고, 날짜는 갱신 날짜의 상대 날짜로, 현재 날짜부터 세며 프로젝트 목록과 같은 형식이다: `오늘`, `어제`, 최근 일주일 안은 `<n>일 전`, 그 이전은 `<M>월 <D>일`. 값이 없는 부분은 뺀다. 레지스트리가 실행 중인 core에 맞는 버전을 나열하지 않으면 메타 줄은 `core <running>에 맞는 버전 없음`으로 끝난다. 업데이트 날짜가 `YYYY-MM-DD` 형식의 날짜가 아닌 레지스트리 항목은 플러그인 행 전체를 거부한다. 상태 읽기가 실패하고, 그 오류는 플러그인, 날짜, 형식을 밝힌다. x.y.z가 아닌 설치 version이나 레지스트리 version은 업데이트 확인을 실패시킨다. 설정 탭이 닫히고 비교 오류가 오류 표시에 나타난다.
 
@@ -387,7 +387,7 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 설치 전 페이지는 다음을 보인다.
 
 - plugin의 [Mark](projects.ko.md#mark), 이름, maker가 `soksak`이면 이름 뒤의 배지 `공식`(neutral), 메타 줄 `<package or key> · v<latest>`, 버튼 `설치`(primary, plus 아이콘)를 가진 카드 행. 필요한 플러그인이 설치되지 않았으면 버튼은 `<필요 이름>와 함께 설치`가 되며, 그런 플러그인의 이름을 모두 `, `로 잇는다. 필요한 플러그인은 플러그인 행의 `dependencies`이며([plugin 상태](installation.ko.md#plugin-상태와-명령)), 그 순서를 따른다.
-- 라벨과 값으로 이루어진 정보 행:
+- 정보 행. 각각 라벨이 라벨 영역에, 값이 컨트롤 열의 끝에 `set-text-sm` 크기와 fg2 token으로 서는 설정 행이다.
 
 | 라벨 | 값 |
 | --- | --- |
@@ -409,9 +409,9 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 - `필요`: `dependencies`의 플러그인이 설치되지 않았을 때만 있는 행. 경고 줄 `필요한 <이름>(<키>) 플러그인이 설치되어 있지 않다.`를 경고 색과 경고 아이콘으로, 다른 행이 이름 아래 두는 설명 대신 보인다. 버튼 `<이름> 설치`(primary, sm)를 보인다. 버튼은 그 플러그인에 `core.plugins.install {plugin}`을 실행한다.
 - `제거`: 설명 `설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.`와 버튼 `제거…`(danger, sm). 누르면 버튼 `취소`(ghost, sm)와 `제거`(danger, sm)를 보인다. `제거`는 `core.plugins.remove {plugin}`을 실행하고 설치됨으로 돌아간다.
 
-보류된 작업과 플러그인 행의 오류 줄은 플러그인 페이지의 `사용` 행에도 나타난다.
+보류된 작업과 플러그인 행의 오류 줄은 플러그인 페이지의 `사용` 행에도 나타난다. 행의 컨트롤 열에 있는 부분은 모든 설정 행처럼 줄을 바꾸는 한 줄로 열의 끝에 선다.
 
-정보 카드는 플러그인의 기여마다 한 줄을 보인다: `<point> 기여 <n>: <state>`. `<n>`은 플러그인 `contributes`에서 항목의 번호다. 줄은 요소 `core.settings-tab.plugins.contribution`이며, 상태는 `연결됨`(connected), `제공자 없음`(provider-missing), `version 불일치`(version-mismatch)다. 잘못된 기여(invalid)는 상태 대신 `<point> 기여 <n>: <reason>`을 보이며, 같은 글이 오류 표시 경로로 가서 오류로 표시된다. 기여가 맞게 되면 오류를 거둔다.
+정보 카드는 플러그인의 기여마다 한 줄을 보인다: `<point> 기여 <n>: <state>`. `<n>`은 플러그인 `contributes`에서 항목의 번호다. 이 줄들은 카드 상자의 첫 줄들이며, 각각 설정 행의 안쪽 여백을 가진다. 줄은 요소 `core.settings-tab.plugins.contribution`이며, 상태는 `연결됨`(connected), `제공자 없음`(provider-missing), `version 불일치`(version-mismatch)다. 잘못된 기여(invalid)는 상태 대신 `<point> 기여 <n>: <reason>`을 보이며, 같은 글이 오류 표시 경로로 가서 오류로 표시된다. 기여가 맞게 되면 오류를 거둔다.
 
 정보 카드 아래에는 다음 순서로 묶음이 있다: `계정`, 선언된 설정 페이지의 섹션(또는 `설정`), `섹션`, `창 사이드바`, `카드 사이드바`. 묶음은 제목과 설명을 보인다. `계정`은 `에이전트 CLI 계정.`, `설정`은 `플러그인이 선언한 설정.`, `섹션`은 `이 플러그인이 사이드바에 제공하는 섹션.`이다. 묶음 `설정`은 플러그인이 설정 페이지를 선언하지 않았을 때만 보이며, `이 플러그인에는 설정이 없다.`를 보인다. 다른 묶음은 비어 있으면 보이지 않는다.
 

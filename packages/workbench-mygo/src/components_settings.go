@@ -714,6 +714,26 @@ func (s *Shell) settingsBrowseCount(c *ui.Context, count func()) {
 
 // generated:end settingsBrowseCount
 
+// generated:begin settingsBrowseHide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseHide draws the switch Hide installed of Browse with its visible text after it, u-4 apart: a row of no element name, and
+// items draws its items.
+func (s *Shell) settingsBrowseHide(c *ui.Context, items func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-4")).Children(items)
+}
+
+// generated:end settingsBrowseHide
+
+// generated:begin settingsBrowseHideText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseHideText draws the visible text of the switch Hide installed of Browse, at set-text-sm in fg2, showing text in the color
+// fg2. It is no element.
+func (s *Shell) settingsBrowseHideText(c *ui.Context, text string) {
+	ui.Text(c, text).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextSm).FixedLineHeight(lineBox(s.metrics.setTextSm, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextSm * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsBrowseHideText
+
 // generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsBrowseSub draws the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps: a row
@@ -934,6 +954,16 @@ func (s *Shell) settingsPluginTool(c *ui.Context, items func()) {
 }
 
 // generated:end settingsPluginTool
+
+// generated:begin settingsPluginPage by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginPage draws the column of the parts of a plugin page, the tool row, the card of the rows and the card of Browse, or the box
+// and its note, each of which keeps its own space: a row of no element name, and parts draws its items.
+func (s *Shell) settingsPluginPage(c *ui.Context, parts func()) {
+	ui.Column(c).FillWidth().Children(parts)
+}
+
+// generated:end settingsPluginPage
 
 // generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -1390,7 +1420,20 @@ func (s *Shell) settingsPluginList(c *ui.Context, rows func()) {
 // set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name: a row of no
 // element name, and each nested part draws its items.
 func (s *Shell) settingsPluginRow(c *ui.Context, label string, lead, children func()) {
-	ui.Row(c).Padding(float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-row-gap", "px"))).Role(ui.RoleGroup).Label(label).Children(func() {
+	row := ui.Row(c).Padding(float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-row-gap", "px"))).Role(ui.RoleGroup).Label(label)
+	width := row.LayoutBounds().W
+	if width > 0 && width < s.step("bp-row-narrow") {
+		row.Column().AlignItems(ui.Stretch).Gap(s.step("u-2"))
+	}
+	row.Draw(func(_ *ui.Painter, box ui.Rect) {
+		for _, step := range []float32{s.step("bp-row-narrow")} {
+			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
+				c.Invalidate()
+				return
+			}
+		}
+	})
+	row.Children(func() {
 		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-lead-gap", "px"))).Children(func() {
 			lead()
 		})
@@ -1420,7 +1463,20 @@ func (s *Shell) settingsPluginName(c *ui.Context, name, command, label, item str
 // the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and
 // set-plugin-row-pad-x: a row of no element name, and each nested part draws its items.
 func (s *Shell) settingsPluginPreviewRow(c *ui.Context, label string, lead, children func()) {
-	ui.Row(c).Padding(float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-row-gap", "px"))).Role(ui.RoleGroup).Label(label).Children(func() {
+	row := ui.Row(c).Padding(float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-row-gap", "px"))).Role(ui.RoleGroup).Label(label)
+	width := row.LayoutBounds().W
+	if width > 0 && width < s.step("bp-row-narrow") {
+		row.Column().AlignItems(ui.Stretch).Gap(s.step("u-2"))
+	}
+	row.Draw(func(_ *ui.Painter, box ui.Rect) {
+		for _, step := range []float32{s.step("bp-row-narrow")} {
+			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
+				c.Invalidate()
+				return
+			}
+		}
+	})
+	row.Children(func() {
 		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-lead-gap", "px"))).Children(func() {
 			lead()
 		})
@@ -1449,6 +1505,16 @@ func (s *Shell) settingsPluginMeta(c *ui.Context, text string) {
 }
 
 // generated:end settingsPluginMeta
+
+// generated:begin settingsPluginAbout by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginAbout draws the description of a plugin in a row of Browse, one line at set-text-help in the muted color, which ends with
+// an ellipsis, showing text in the color muted. It is no element.
+func (s *Shell) settingsPluginAbout(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsPluginAbout
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
