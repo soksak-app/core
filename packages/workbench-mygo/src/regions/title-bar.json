@@ -1,0 +1,369 @@
+{
+  "kind": "chromeBar",
+  "props": {
+    "height": "/height",
+    "controls": "/controls"
+  },
+  "expose": "core.chrome.bar",
+  "children": [
+    {
+      "kind": "chromeBrand",
+      "props": {
+        "label": "soksak",
+        "icon": "brand-logo"
+      },
+      "expose": "core.chrome.projects",
+      "press": {
+        "command": "core.projects.browse"
+      }
+    },
+    {
+      "kind": "projectTabs",
+      "children": [
+        {
+          "kind": "barTabs",
+          "props": {
+            "place": "row"
+          },
+          "children": [
+            {
+              "kind": "Each",
+              "props": {
+                "items": "/projects",
+                "key": "item:/id"
+              },
+              "item": {
+                "kind": "Switch",
+                "on": "item:/renaming",
+                "cases": {
+                  "false": {
+                    "kind": "projectTab",
+                    "props": {
+                      "label": "item:/title",
+                      "on": "item:/on",
+                      "reveal": "item:/on",
+                      "tint": "item:/color"
+                    },
+                    "expose": "core.project-tab",
+                    "press": {
+                      "command": "core.project.activate",
+                      "params": {
+                        "id": "item:/id"
+                      }
+                    },
+                    "children": [
+                      {
+                        "kind": "activityIcon",
+                        "props": {
+                          "activity": "item:/activity",
+                          "label": "item:/activityName",
+                          "text": "text-control"
+                        },
+                        "expose": "core.activity.project",
+                        "when": {
+                          "not": {
+                            "empty": "item:/activity"
+                          }
+                        }
+                      },
+                      {
+                        "kind": "barTabName",
+                        "props": {
+                          "text": "item:/title"
+                        }
+                      },
+                      {
+                        "kind": "projectTabClose",
+                        "expose": "core.project-tab.close",
+                        "press": {
+                          "command": "core.project.close",
+                          "params": {
+                            "id": "item:/id"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "true": {
+                    "kind": "tabRenameField",
+                    "props": {
+                      "value": "item:/draft",
+                      "reveal": true
+                    },
+                    "expose": "core.rename.input",
+                    "commit": {
+                      "command": "core.rename.set",
+                      "valueName": "value",
+                      "on": [
+                        "input"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "chromeBarAdd",
+          "props": {
+            "text": "+",
+            "place": "project"
+          },
+          "expose": "core.project-tab.add",
+          "press": {
+            "command": "core.projects.browse"
+          },
+          "when": {
+            "eq": [
+              "/place",
+              "top"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "chromeSettingsChip",
+      "props": {
+        "active": "/settings/front"
+      },
+      "when": {
+        "eq": [
+          "/settings/open",
+          true
+        ]
+      },
+      "children": [
+        {
+          "kind": "chromeSettingsChipOpen",
+          "props": {
+            "label": "설정",
+            "icon": "settings",
+            "active": "/settings/front"
+          },
+          "expose": "core.settings-tab.chip",
+          "press": {
+            "command": "core.settings.open"
+          }
+        },
+        {
+          "kind": "chromeSettingsChipClose",
+          "props": {
+            "label": "설정 탭 닫기",
+            "icon": "settings-close"
+          },
+          "expose": "core.settings-tab.close",
+          "press": {
+            "command": "core.settings.close"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "chromeTools",
+      "children": [
+        {
+          "kind": "chromeSwitch",
+          "props": {
+            "label": "왼쪽 사이드바 보이기",
+            "icon": "panel-left",
+            "pressed": "/sides/left/on"
+          },
+          "expose": "core.chrome.left",
+          "when": {
+            "eq": [
+              "/screen",
+              "work"
+            ]
+          },
+          "press": {
+            "command": "core.settings.change",
+            "params": {
+              "key": "left",
+              "value": "/sides/left/next",
+              "scope": "/sides/left/scope"
+            }
+          }
+        },
+        {
+          "kind": "chromeSwitch",
+          "props": {
+            "label": "오른쪽 사이드바 보이기",
+            "icon": "panel-right",
+            "pressed": "/sides/right/on"
+          },
+          "expose": "core.chrome.right",
+          "when": {
+            "eq": [
+              "/screen",
+              "work"
+            ]
+          },
+          "press": {
+            "command": "core.settings.change",
+            "params": {
+              "key": "right",
+              "value": "/sides/right/next",
+              "scope": "/sides/right/scope"
+            }
+          }
+        },
+        {
+          "kind": "chromeSwitch",
+          "props": {
+            "label": "위 사이드바 보이기",
+            "icon": "panel-top",
+            "pressed": "/sides/top/on"
+          },
+          "expose": "core.chrome.top",
+          "when": {
+            "eq": [
+              "/screen",
+              "work"
+            ]
+          },
+          "press": {
+            "command": "core.settings.change",
+            "params": {
+              "key": "top",
+              "value": "/sides/top/next",
+              "scope": "/sides/top/scope"
+            }
+          }
+        },
+        {
+          "kind": "chromeSwitch",
+          "props": {
+            "label": "아래 사이드바 보이기",
+            "icon": "panel-bottom",
+            "pressed": "/sides/bottom/on"
+          },
+          "expose": "core.chrome.bottom",
+          "when": {
+            "eq": [
+              "/screen",
+              "work"
+            ]
+          },
+          "press": {
+            "command": "core.settings.change",
+            "params": {
+              "key": "bottom",
+              "value": "/sides/bottom/next",
+              "scope": "/sides/bottom/scope"
+            }
+          }
+        },
+        {
+          "kind": "chromeToolSeparator",
+          "when": {
+            "eq": [
+              "/screen",
+              "work"
+            ]
+          }
+        },
+        {
+          "kind": "chromeAct",
+          "props": {
+            "label": "설정 열기",
+            "icon": "settings"
+          },
+          "expose": "core.chrome.settings",
+          "when": {
+            "not": {
+              "eq": [
+                "/screen",
+                "settings"
+              ]
+            }
+          },
+          "press": {
+            "command": "core.settings.open"
+          }
+        },
+        {
+          "kind": "Switch",
+          "on": "/notices/tone",
+          "cases": {
+            "read": {
+              "kind": "chromeBell",
+              "props": {
+                "label": "알림 센터",
+                "icon": "bell",
+                "pressed": "/notices/open"
+              },
+              "expose": "core.chrome.notices",
+              "press": {
+                "command": "core.notices.toggle"
+              }
+            },
+            "focus": {
+              "kind": "chromeBell",
+              "props": {
+                "label": {
+                  "format": "알림 센터, 읽지 않음 {count}개",
+                  "values": {
+                    "count": "/notices/unread"
+                  }
+                },
+                "icon": "bell",
+                "pressed": "/notices/open"
+              },
+              "expose": "core.chrome.notices",
+              "press": {
+                "command": "core.notices.toggle"
+              },
+              "children": [
+                {
+                  "kind": "chromeBellCount",
+                  "props": {
+                    "tone": "focus",
+                    "text": {
+                      "format": "{count}",
+                      "values": {
+                        "count": "/notices/unread"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "problem": {
+              "kind": "chromeBell",
+              "props": {
+                "label": {
+                  "format": "알림 센터, 읽지 않음 {count}개",
+                  "values": {
+                    "count": "/notices/unread"
+                  }
+                },
+                "icon": "bell",
+                "pressed": "/notices/open"
+              },
+              "expose": "core.chrome.notices",
+              "press": {
+                "command": "core.notices.toggle"
+              },
+              "children": [
+                {
+                  "kind": "chromeBellCount",
+                  "props": {
+                    "tone": "problem",
+                    "text": {
+                      "format": "{count}",
+                      "values": {
+                        "count": "/notices/unread"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
