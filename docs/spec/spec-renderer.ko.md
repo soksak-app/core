@@ -44,7 +44,7 @@ Spec surface의 element는 그 event slot의 선언된 command를 해석된 para
 
 ## 로컬 입력
 
-`Field`나 `TextArea` node는 host 자체의 글자 widget이다. 그래서 조합, 선택, 클립보드, 되돌리기는 설정 field처럼 host에 남는다. widget의 draft는 shadow tree 안에 surface, element 이름, row key로 있고, state 적용은 그것을 유지한다. draft는 node의 `commit {command, valueName, on}`으로만 plugin에 보내진다. `on`에 `enter`가 있으면 Enter가 commit하고, `blur`가 있으면 focus를 잃을 때 commit하며, 입력기 조합 중의 Enter는 아무것도 commit하지 않는다. `valueName`이 없으면 draft는 `value` 아래로 가고, `on`이 없으면 `enter`와 `blur`에서 commit한다. commit은 slot의 params와 `valueName` 아래의 draft로 command를 실행하고, 요청은 tree의 event처럼 그린 revision을 담으며(`plugin-ui.ko.md`), draft는 plugin이나 agent가 `core.ui.field.set`으로 다시 정할 때까지 남는다.
+field kind(`TextArea`, `controlsTextInput`처럼 `parts`가 `field`인 component)의 node는 host 자체의 글자 widget이다. 그래서 조합, 선택, 클립보드, 되돌리기는 설정 field처럼 host에 남는다. widget의 draft는 shadow tree 안에 surface, element 이름, row key로 있고, state 적용은 그것을 유지한다. draft는 node의 `commit {command, valueName, on}`으로만 plugin에 보내진다. `on`에 `enter`가 있으면 Enter가 commit하고, `blur`가 있으면 focus를 잃을 때 commit하며, 입력기 조합 중의 Enter는 아무것도 commit하지 않는다. `valueName`이 없으면 draft는 `value` 아래로 가고, `on`이 없으면 `enter`와 `blur`에서 commit한다. commit은 slot의 params와 `valueName` 아래의 draft로 command를 실행하고, 요청은 tree의 event처럼 그린 revision을 담으며(`plugin-ui.ko.md`), Enter는 draft를 보낸다. command가 성공하면 field는 빈다. `blur`와 글이 바뀔 때마다인 `input`의 commit은 draft를 남긴다. draft를 읽은 `press`나 `select`(`plugin-ui.ko.md`)는 command가 성공하면 그 draft를 지운다. 글 prop(`now`)이 있는 field는 그 값을 보인다. prop의 새 값은 field가 글을 받거나 보낸 뒤 사람이 친 것이 없을 때만 글을 바꾸고, commit은 그 글을 지우지 않으며, focus를 잃을 때는 사람이 바꾼 글만 commit한다. 공유 case는 `docs/spec/cases/spec-events.json`이다.
 
 ## Generic kind
 

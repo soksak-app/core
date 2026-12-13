@@ -4,7 +4,7 @@
 // @soksak/plugin-api), windows every list, keeps the drafts of the text widgets, and gives the dispatcher the resolved nodes that the
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api";
-import { generatedSpecParts, provideSpecContexts } from "./spec-kinds.js";
+import { generatedSpecFields, generatedSpecParts, provideSpecContexts } from "./spec-kinds.js";
 import { specBox } from "./spec-place.js";
 import { genericCaretMirrorElement, genericCaretMirrorPlace, genericListScrollElement, genericListSpaceElement, genericListSpacePlace, genericSuggestPlace } from "./components-generic.js";
 
@@ -479,9 +479,9 @@ export class SpecSurface {
         if (name === "select") drawn.valueName = node.select.valueName ?? "value";
       }
     }
-    if (isObject(node.commit) || node.kind === "Field" || node.kind === "TextArea") {
-      // default: a widget that no person typed into yet has an empty draft.
-      drawn.draft = this.drafts.get(draftKey(drawn.expose, item)) ?? "";
+    const field = generatedSpecFields[node.kind];
+    if (isObject(node.commit) || field !== undefined) {
+      drawn.draft = this.fieldText(drawn.expose, item, drawn.props[field]);
       if (isObject(node.commit)) {
         // The protocol defaults: the draft goes in params.value, and the field commits on Enter and on blur.
         // default: a commit names its value value and commits on enter unless the spec says otherwise.
@@ -591,15 +591,36 @@ export class SpecSurface {
 
   /** Sets the draft of the text widget expose in the row item, as the widget and core.ui.field.set set it. */
   setDraft(expose, item, value) {
-    this.drafts.set(draftKey(expose, item), value);
+    this.fieldOf(expose, item).text = value;
     this.dirty = true;
   }
 
+  /**
+   * The text widget expose in the row item: text, the text that it shows; clean, the text that it last took from its prop or sent by a
+   * commit, so a person typed while text differs from it; and base, the last value of its prop, null for a widget of none.
+   */
+  fieldOf(expose, item) {
+    const key = draftKey(expose, item);
+    if (!this.drafts.has(key)) this.drafts.set(key, { text: "", clean: "", base: null });
+    return this.drafts.get(key);
+  }
+
+  /** The text of the text widget expose in the row item, whose prop is now: a new prop replaces the text unless a person typed since. */
+  fieldText(expose, item, now) {
+    const field = this.fieldOf(expose, item);
+    if (typeof now !== "string") return field.text;
+    if (now !== field.base) {
+      field.base = now;
+      if (field.text === field.clean) field.text = field.clean = now;
+    }
+    return field.text;
+  }
+
   /** Sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; throws for a name that is no
-   * drawn Field or TextArea of the surface (docs/spec/spec-renderer.md#local-input). */
+   * drawn field of the surface (docs/spec/spec-renderer.md#local-input). */
   setField(expose, item, value) {
     const node = this.drawnOf(expose, item);
-    if (node === null || (node.kind !== "Field" && node.kind !== "TextArea")) {
+    if (node === null || generatedSpecFields[node.kind] === undefined) {
       throw new Error(`ui ${this.surface}: ${item === "" ? expose : `${expose} of row ${item}`} is no drawn text field`);
     }
     this.setDraft(expose, item, value);
@@ -608,7 +629,7 @@ export class SpecSurface {
   /** The draft of the text widget expose in the row item. */
   draft(expose, item) {
     // default: a widget that no person typed into yet has an empty draft.
-    return this.drafts.get(draftKey(expose, item)) ?? "";
+    return this.drafts.get(draftKey(expose, item))?.text ?? "";
   }
 
   /** The drawn node of the element expose in the row item, or null. */
@@ -625,13 +646,17 @@ export class SpecSurface {
   }
 
   /**
-   * The command {command, params, revision} that the text widget expose in the row item commits on trigger, enter or blur: none while the
-   * surface is inert, for an Enter during a composition, or for a trigger that its commit does not name. The draft stays.
+   * The command {command, params, revision} that the text widget expose in the row item commits on trigger, enter, blur or input: none
+   * while the surface is inert, for an Enter during a composition, for a trigger that its commit does not name, or for the blur of a
+   * widget that shows its prop as it is. The draft stays.
    */
   commit(expose, item, trigger, composing = false) {
     const drawn = this.drawnOf(expose, item);
     if (this.state.inert && drawn?.commit) this.inertInput();
     if (this.state.inert || drawn?.commit == null || (composing && trigger === "enter") || !drawn.commit.on.includes(trigger)) return null;
+    const field = this.fieldOf(expose, item);
+    if (trigger === "blur" && field.base !== null && field.text === field.clean) return null;
+    field.clean = field.text;
     return { command: drawn.commit.command, params: { ...drawn.commit.params, [drawn.commit.valueName]: this.draft(expose, item) },
       revision: this.state.revision };
   }
@@ -653,9 +678,15 @@ export class SpecSurface {
     return true;
   }
 
-  /** Clears the draft of the text widget expose in the row item after its commit ran. */
+  /** Clears the draft of the text widget expose in the row item after its commit by Enter ran; a widget of a prop now follows its prop instead. */
   committed(expose, item) {
-    this.setDraft(expose, item, "");
+    if (this.fieldOf(expose, item).base === null) this.setDraft(expose, item, "");
+  }
+
+  /** Clears the drafts that the event event of the drawn node read, after its command ran, as a commit clears its own. */
+  eventRan(drawn, event) {
+    // default: an event that reads no draft names none.
+    for (const field of Object.values(drawn.drafts?.[event] ?? {})) this.committed(field, drawn.item);
   }
 
   /**
@@ -918,9 +949,12 @@ function specMarks(el, node, ctx) {
   if (node.item !== "" && el.dataset.key === undefined) el.dataset.key = node.item;
   if (node.inert) el.dataset.inert = "true";
   if (node.events.press !== undefined) el.addEventListener("click", () => ctx.press(node));
-  if (node.commit !== null && "value" in el) {
+  if ((node.commit !== null || generatedSpecFields[node.kind] !== undefined) && "value" in el) {
     el.value = node.draft;
-    el.addEventListener("input", () => ctx.draft(node, el.value));
+    el.addEventListener("input", () => {
+      ctx.draft(node, el.value);
+      ctx.commit(node, "input", false);
+    });
     // A key carries its modifiers, as Shift+Enter, which breaks the line; a key that the context takes types nothing.
     el.addEventListener("keydown", (event) => {
       const key = [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.metaKey && "Meta", event.shiftKey && "Shift", event.key].filter(Boolean).join("+");

@@ -5,14 +5,16 @@
 //! code of this module draws. It holds the same rules as spec_surface.go of the mygo workbench.
 
 use std::{
-    cell::RefCell,
+    cell::{RefCell, RefMut},
     collections::{BTreeMap, BTreeSet, HashMap},
     rc::Rc,
     sync::LazyLock,
 };
 
 pub use crate::components_spec::*;
-use crate::components_spec_kinds::{SPEC_TOKENS, generated_spec_parts, generated_spec_props};
+use crate::components_spec_kinds::{
+    SPEC_TOKENS, generated_spec_field, generated_spec_parts, generated_spec_props,
+};
 use crate::events::Event;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -336,6 +338,15 @@ struct SpecMessage {
     answer: SpecAnswer,
 }
 
+/// FieldState is a text widget: text is the text that it shows; clean is the text that it last took from its prop or sent by a commit, so
+/// a person typed while text differs from it; base is the last value of its prop, None for a widget of none.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct FieldState {
+    text: String,
+    clean: String,
+    base: Option<String>,
+}
+
 /// SpecSurface is the shadow tree of one mounted spec surface.
 pub struct SpecSurface {
     plugin: String,
@@ -363,7 +374,8 @@ pub struct SpecSurface {
     lists: SpecListReports,
     asked: HashMap<String, SpecRowsRequest>,
     in_flight: BTreeSet<String>,
-    drafts: HashMap<(String, String), String>,
+    /// drafts holds each text widget by its element name and row item; a build of the tree gives a widget the new text of its prop.
+    drafts: RefCell<HashMap<(String, String), FieldState>>,
     /// suggests holds the suggestion list of each text widget, and carets the caret in code points that its host reported, by element
     /// name and row item.
     suggests: HashMap<(String, String), SuggestState>,
@@ -432,7 +444,7 @@ impl SpecSurface {
             lists: SpecListReports::default(),
             asked: HashMap::new(),
             in_flight: BTreeSet::new(),
-            drafts: HashMap::new(),
+            drafts: RefCell::default(),
             suggests: HashMap::new(),
             carets: HashMap::new(),
             updates: 0,
@@ -1221,8 +1233,12 @@ impl SpecSurface {
                 drawn.events.insert(name.into(), call);
             }
         }
-        if node.commit.is_some() || node.kind == "Field" || node.kind == "TextArea" {
-            drawn.draft = self.draft(&node.expose, item);
+        let field = generated_spec_field(&node.kind);
+        if node.commit.is_some() || field.is_some() {
+            let now = field
+                .and_then(|prop| drawn.props.get(prop))
+                .and_then(Value::as_str);
+            drawn.draft = self.field_text(&node.expose, item, now);
             drawn.commit = node.commit.as_ref().map(|commit| SpecCommit {
                 params: self.params(&commit.params, row, &format!("{at}/commit/params"), path),
                 ..commit.clone()
@@ -1435,17 +1451,39 @@ impl SpecSurface {
 
     /// set_draft sets the draft of the text widget expose in the row item, as the widget and core.ui.field.set set it.
     pub fn set_draft(&mut self, expose: &str, item: &str, value: &str) {
-        self.drafts
-            .insert((expose.into(), item.into()), value.into());
+        self.field_of(expose, item).text = value.into();
         self.dirty = true;
     }
 
+    /// field_of is the text widget expose in the row item.
+    fn field_of(&self, expose: &str, item: &str) -> RefMut<'_, FieldState> {
+        RefMut::map(self.drafts.borrow_mut(), |drafts| {
+            drafts
+                .entry((expose.into(), item.into()))
+                .or_default() // default: a text widget drawn for the first time holds no text
+        })
+    }
+
+    /// field_text is the text of the text widget expose in the row item, whose prop is now: a new prop replaces the text unless a person
+    /// typed since.
+    fn field_text(&self, expose: &str, item: &str, now: Option<&str>) -> String {
+        let mut field = self.field_of(expose, item);
+        if let Some(now) = now.filter(|now| field.base.as_deref() != Some(now)) {
+            field.base = Some(now.into());
+            if field.text == field.clean {
+                field.text = now.into();
+                field.clean = now.into();
+            }
+        }
+        field.text.clone()
+    }
+
     /// set_field sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; a name that is no
-    /// drawn Field or TextArea of the surface is refused ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+    /// drawn field of the surface is refused ([local input](../../../docs/spec/spec-renderer.md#local-input)).
     pub fn set_field(&mut self, expose: &str, item: &str, value: &str) -> Result<(), String> {
         let text = self
             .drawn_of(expose, item)
-            .is_some_and(|node| node.kind == "Field" || node.kind == "TextArea");
+            .is_some_and(|node| generated_spec_field(&node.kind).is_some());
         if !text {
             return Err(match item {
                 "" => format!("ui {}: {expose} is no drawn text field", self.surface),
@@ -1462,8 +1500,9 @@ impl SpecSurface {
     /// draft is the draft of the text widget expose in the row item.
     pub fn draft(&self, expose: &str, item: &str) -> String {
         self.drafts
+            .borrow()
             .get(&(expose.to_string(), item.to_string()))
-            .cloned()
+            .map(|field| field.text.clone())
             .unwrap_or_default() // default: a text widget that took no draft yet shows the empty draft
     }
 
@@ -1481,8 +1520,9 @@ impl SpecSurface {
         find(&self.tree(), expose, item)
     }
 
-    /// commit returns the command that the text widget expose in the row item commits on trigger, enter or blur: none while the
-    /// surface is inert, for an Enter during a composition, or for a trigger that its commit does not name. The draft stays.
+    /// commit returns the command that the text widget expose in the row item commits on trigger, enter, blur or input: none while the
+    /// surface is inert, for an Enter during a composition, for a trigger that its commit does not name, or for the blur of a widget that
+    /// shows its prop as it is. The draft stays.
     pub fn commit(
         &mut self,
         expose: &str,
@@ -1499,6 +1539,13 @@ impl SpecSurface {
         }
         if !commit.on.iter().any(|on| on == trigger) {
             return None;
+        }
+        {
+            let mut field = self.field_of(expose, item);
+            if trigger == "blur" && field.base.is_some() && field.text == field.clean {
+                return None;
+            }
+            field.clean = field.text.clone();
         }
         let mut params = commit.params;
         params.insert(commit.value_name, Value::String(self.draft(expose, item)));
@@ -1526,9 +1573,21 @@ impl SpecSurface {
         self.commit(expose, item, "enter", composing)
     }
 
-    /// committed clears the draft of the text widget expose in the row item after its commit ran.
+    /// committed clears the draft of the text widget expose in the row item after its commit by Enter ran; a widget of a prop now follows its
+    /// prop instead.
     pub fn committed(&mut self, expose: &str, item: &str) {
-        self.set_draft(expose, item, "");
+        if self.field_of(expose, item).base.is_none() {
+            self.set_draft(expose, item, "");
+        }
+    }
+
+    /// event_drafts names the fields whose drafts the event event of the element expose in the row item reads.
+    pub fn event_drafts(&mut self, expose: &str, item: &str, event: &str) -> Vec<String> {
+        self.drawn_of(expose, item)
+            .and_then(|mut drawn| drawn.drafts.remove(event))
+            .into_iter()
+            .flat_map(BTreeMap::into_values)
+            .collect()
     }
 
     /// press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
