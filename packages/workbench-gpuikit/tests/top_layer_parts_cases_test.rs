@@ -66,6 +66,14 @@ fn model(folder: &std::path::Path, layer: Option<bool>) -> Model {
     model
 }
 
+/// spec_folder makes the plugin folder of the test name, which holds the spec of boxprobe.
+fn spec_folder(name: &str) -> std::path::PathBuf {
+    let folder = std::env::temp_dir().join(format!("top-layer-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(folder.join("ui")).expect("the plugin folder");
+    std::fs::write(folder.join("ui/main.json"), SPEC).expect("the spec");
+    folder
+}
+
 /// open opens the window of model and keeps the argument of each syncSurfaces call that the shell sends the host.
 fn open(
     app: &mut TestAppContext,
@@ -153,7 +161,7 @@ fn lifted(sent: &Arc<Mutex<Vec<Value>>>) -> Vec<String> {
 // contract: gpuikit.top-layer.parts-return-after-the-layer-window-ends
 #[test]
 fn a_part_lies_above_the_native_views_again_after_the_window_of_the_layer_ended() {
-    let folder = std::env::temp_dir();
+    let folder = spec_folder("reopen");
     let mut app = TestAppContext::single();
     let (shell, cx, sent) = open(&mut app, model(&folder, None));
     for round in ["the first window", "the window after a release"] {
@@ -187,6 +195,7 @@ fn a_part_lies_above_the_native_views_again_after_the_window_of_the_layer_ended(
         });
         redraw(cx);
     }
+    std::fs::remove_dir_all(&folder).expect("the plugin folder is removed");
 }
 
 // contract: surfaces.top-layer.parts-above-the-native-views
@@ -200,9 +209,7 @@ fn the_parts_of_each_shared_case_lie_above_the_native_views() {
     let file: Value = serde_json::from_str(&text).expect("top-layer-parts.json is JSON");
     let cases = file["cases"].as_array().expect("the cases");
     assert!(!cases.is_empty(), "the file holds cases");
-    let folder = std::env::temp_dir().join(format!("top-layer-parts-{}", std::process::id()));
-    std::fs::create_dir_all(folder.join("ui")).expect("the plugin folder");
-    std::fs::write(folder.join("ui/main.json"), SPEC).expect("the spec");
+    let folder = spec_folder("parts");
     for case in cases {
         let name = case["name"].as_str().expect("the name");
         let parts: Vec<&str> = case["open"]
