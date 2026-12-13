@@ -53,7 +53,8 @@ void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h
 // rendering while the window is occluded, and makes it take no point until topLayerViewSetItems gives it items; it returns 1, or 0
 // after it wrote the reason to the application log. topLayerViewSetItems gives the view count items of five numbers each, x, y,
 // width, height and the corner radius, in points from the top left of the view: the view takes the pointer only inside them, by
-// the hit rule of the top layer. topLayerViewRemove takes the hit rule away before the view closes. Each runs on the main thread.
+// the hit rule of the top layer. A web view that is not adopted, the modal web view of a menu, keeps its place in the window and
+// takes the rule with its first items. topLayerViewRemove takes the hit rule away before the view closes. Each runs on the main thread.
 int topLayerViewAdopt(uintptr_t window, void* view);
 void topLayerViewSetItems(void* view, const double* items, size_t count);
 void topLayerViewRemove(void* view);

@@ -106,7 +106,7 @@ static void restoreClass(id object) {
     objc_setAssociatedObject(object, &madeKey, nil, OBJC_ASSOCIATION_ASSIGN);
 }
 
-// The key of the mark of an adopted view, which the adoption sets and the removal clears.
+// The key of the mark of a view that takes the hit rule, which the adoption or the first items set and the removal clears.
 static char layerKey;
 
 // The hit test of an adopted view: the view of the framework for a point of one of its items, and no view for any other point.
@@ -254,10 +254,18 @@ int sp_top_view_adopt(void *window, void *view, char **error) {
     return 1;
 }
 
-void sp_top_view_set_items(void *view, const double *items, size_t count) {
+int sp_top_view_set_items(void *view, const double *items, size_t count) {
     NSCAssert(NSThread.isMainThread, @"the top layer belongs to the UI thread");
+    if (!objc_getAssociatedObject((id)view, &layerKey)) {
+        BOOL fresh = NO;
+        Class made = topClassOf((NSView *)view, &fresh);
+        if (!made) return 0;
+        takeClass((id)view, made, fresh);
+        objc_setAssociatedObject((id)view, &layerKey, @YES, OBJC_ASSOCIATION_RETAIN);
+    }
     NSData *data = count == 0 ? [NSData data] : [NSData dataWithBytes:items length:count * 5 * sizeof(double)];
     objc_setAssociatedObject((id)view, &itemsKey, data, OBJC_ASSOCIATION_RETAIN);
+    return 1;
 }
 
 void sp_top_view_remove(void *view) {

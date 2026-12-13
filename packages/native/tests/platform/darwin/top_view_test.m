@@ -78,6 +78,20 @@ static void checkTopView(void) {
     check(sp_top_view_adopt(window, layer, NULL) == 1 && gpui.subviews.lastObject == layer, @"a second adoption keeps the layer");
     sp_top_view_remove(layer);
     check(layer.superview == nil, @"the removal takes the layer out of the window");
+
+    // The modal web view of a menu is not adopted: it keeps its frame, and takes a press on its card and none on the shadow around it.
+    SPLayerView *menu = [[[SPLayerView alloc] initWithFrame:NSMakeRect(100, 100, 200, 100)] autorelease];
+    [gpui addSubview:menu];
+    double top = gpui.bounds.size.height - 200;
+    check(hit(window, 105, top + 5) == menu, @"a view without items takes a press on every point of it");
+    double card[] = {16, 10, 160, 60, 8};
+    check(sp_top_view_set_items(menu, card, 1) == 1, @"a view that is not adopted takes its items");
+    check(NSEqualRects(menu.frame, NSMakeRect(100, 100, 200, 100)) && menu.superview == gpui, @"the items move no view");
+    check(hit(window, 150, top + 40) == menu, @"a press on the card goes to the menu");
+    check(hit(window, 105, top + 40) != menu, @"a press on the shadow beside the card goes below the menu");
+    check(hit(window, 150, top + 80) != menu, @"a press on the shadow below the card goes below the menu");
+    [menu removeFromSuperview];
+
     check(sp_top_view_adopt(window, gpui, &error) == 0 && error != NULL, @"the content view is no layer");
     free(error);
     [window close];
