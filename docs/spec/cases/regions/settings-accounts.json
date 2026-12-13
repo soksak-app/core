@@ -49,7 +49,10 @@
             "source": null,
             "error": null,
             "usage": [
-              "5시간 40%"
+              {
+                "key": "work:usage:1",
+                "text": "5시간 40%"
+              }
             ],
             "provider": null,
             "models": []

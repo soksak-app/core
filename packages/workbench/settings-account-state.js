@@ -59,7 +59,7 @@ export function accountRegionState({ plugin, accounts, kinds, providers = [], dr
       plugin, id: account.id, kind: account.kind, kindLabel, state: stateOf(account, provider),
       until: account.login === true && account.until !== null ? instantText(account.until) : null,
       source: account.source, error: account.error,
-      usage: account.usage.map((usage) => `${usage.label} ${usage.used}%${usage.resets === null ? "" : ` · ${instantText(usage.resets)} 초기화`}`),
+      usage: account.usage.map((usage, index) => ({ key: `${account.id}:usage:${index + 1}`, text: `${usage.label} ${usage.used}%${usage.resets === null ? "" : ` · ${instantText(usage.resets)} 초기화`}` })),
       provider: provider?.interface ?? null, // default: an account of a kind has no provider.
       models: provider === null ? [] : modelLines(plugin, account, provider),
     };
