@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
-    plugin_state::StateRead, settings_tab_view::menu_groups, shell::Model,
+    plugin_state::{Release, StateRead}, settings_tab_view::menu_groups, shell::Model,
 };
 
 /// model returns the model of a window that loaded manifests.
@@ -18,6 +18,13 @@ fn model(manifests: &[Value]) -> Model {
 fn installed() -> Model {
     let mut model =
         model(&[json!({"id": "alpha", "name": "Alpha", "categories": ["terminal"]})]);
+    model.releases.insert(
+        "alpha".to_string(),
+        Release {
+            package: "@acme/plugin-alpha".to_string(),
+            version: "1.0.0".to_string(),
+        },
+    );
     let plugin = |id: &str, enabled: bool| {
         json!({"version": "1.0.0", "path": format!("/plugins/{id}/1.0.0"), "enabled": enabled, "sidecars": {}})
     };

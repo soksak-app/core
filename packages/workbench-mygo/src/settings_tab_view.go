@@ -602,14 +602,26 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	if err := s.menuBadges(model.nav); err != nil {
 		return nil, err
 	}
+	for _, item := range model.nav {
+		// A count with a tone is the Badge of the component set, which is an element of the tab (docs/spec/settings.md#status).
+		if item.tone != "" {
+			b.element("core.settings-tab.badge", item.item(), item.Badge)
+		}
+	}
 	// The installed plugins follow the pages in the group of their plugin items, by id (docs/spec/settings.md#menu).
 	for _, plugin := range s.menuPlugins() {
 		item := b.pressedButton("plugin:"+plugin.ID, "core.settings-tab.plugin-item", plugin.Name, "core.settings-tab.plugin",
 			map[string]any{"plugin": plugin.ID}, w.page == "plugin" && w.chosen == plugin.ID)
 		item.pluginItem = true
 		item.menuGroup, item.menuIcon = "설정이 있는 플러그인", "chevron"
-		// Every listed plugin is enabled, so its item shows the dot of an enabled plugin (docs/spec/settings.md#menu).
-		item.dot = true
+		// The item of an enabled plugin shows its dot, and the one of a disabled plugin the badge (docs/spec/settings.md#menu).
+		if plugin.Installed != nil && !plugin.Installed.Enabled {
+			item.Badge, item.tone = "꺼짐", "neutral"
+			b.element("core.settings-tab.badge", item.item(), item.Badge)
+		} else {
+			item.dot = true
+			b.element("core.settings-tab.dot", item.item(), "사용 중")
+		}
 		model.nav = append(model.nav, item)
 	}
 	// The search field stands at the top of the menu and runs core.settings-tab.find for each change (docs/spec/settings.md#menu).
@@ -1055,37 +1067,12 @@ func (s *Shell) linkChoice(b *settingsBuilder, name, place, plugin string, sets 
 	return s.row(b, name, control), nil
 }
 
-// pluginMenuItems returns the installed plugins by id: each has an item of the menu group, and its own page whether or not it
-// declares settings (docs/spec/settings.md#menu).
-// menuPlugins are the plugins of the group of plugins with settings: the loaded and enabled plugins that declare settings or accounts, by id
-// (docs/spec/settings.md#menu).
+// menuPlugins returns the installed plugins by id: each has an item of the menu group and its own page, whether or not it declares
+// settings. A plugin of the window that installed-plugins.json does not list is one of them (docs/spec/settings.md#menu).
 func (s *Shell) menuPlugins() []PluginRow {
-	var items []PluginRow
-	for _, plugin := range s.pluginMenuItems() {
-		if plugin.Installed.Enabled && s.loadedPlugin(plugin.ID) != nil && s.declaresSettings(plugin.ID) {
-			items = append(items, plugin)
-		}
-	}
-	return items
-}
-
-// declaresSettings reports whether the plugin declares an account or a setting (docs/spec/settings.md#menu).
-func (s *Shell) declaresSettings(id string) bool {
-	if declared := s.units[id]; declared != nil && declared.Accounts != nil {
-		return true
-	}
-	for _, definition := range s.settings.Definitions {
-		if definition.Plugin == id {
-			return true
-		}
-	}
-	return false
-}
-
-func (s *Shell) pluginMenuItems() []PluginRow {
 	items := []PluginRow{}
 	for _, row := range s.pluginRowsOf(s.pluginOperations.Status()) {
-		if row.Installed != nil {
+		if row.State != "available" {
 			items = append(items, row)
 		}
 	}
