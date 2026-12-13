@@ -113,22 +113,14 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		s.drawRowLabel(c, row)
 	}, func() {
 		// A disabled row dims nothing itself: each control is disabled and dims at its own disabled opacity, and the label of the row
-		// stays at full opacity. The error line of the identifier of the row New account and the warning line of a choice stand under
-		// its controls, with the warn icon before the text, as the design's .c-help.err and .set-help--warn (docs/spec/settings.md#controls).
-		if row.help == "" && row.warn == "" {
+		// stays at full opacity. The warning line of a choice stands under its controls, with the
+		// warn icon before the text, as .set-help--warn of the design (docs/spec/settings.md#controls).
+		if row.warn == "" {
 			s.drawRowControls(c, row, pane)
 			return
 		}
 		ui.Column(c).FillWidth().Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
 			ui.Row(c).Gap(pane.rowGap).AlignItems(ui.Center).Wrap().Justify(ui.End).Children(func() { s.drawRowControls(c, row, pane) })
-			if row.help != "" {
-				// The error line is the generated controlsHelpLine: its warn icon and its message in the error token.
-				s.controlsHelpLine(c, "core.settings-tab.text-error", row.helpKey, func() {
-					s.controlsHelpIcon(c, "badge-warn", "no")
-					s.controlsHelpText(c, row.help, false)
-				}, true)
-				return
-			}
 			ui.Row(c).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
 				s.controlsHelpIcon(c, "badge-warn", "warn")
 				s.controlsHelpText(c, row.warn, true)
@@ -338,9 +330,6 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		s.drawSwitch(c, control, pane)
 	case controlSelect:
 		width := float32(0)
-		if control.accountKind {
-			width = pane.accountKindW
-		}
 		if control.browseSort {
 			width = pane.browseSortW
 		}
@@ -408,8 +397,6 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		})
 	case controlSetup:
 		s.drawSetupRow(c, control, pane)
-	case controlAccount:
-		s.drawAccountRow(c, control, pane)
 	case controlChip:
 		// The chip of a section is controlsChip of the spec, its name controlsChipText and its × controlsChipRemove
 		// (docs/spec/components/controls.json). A section of a plugin that is not loaded is missing, with the tooltip that names the plugin
@@ -429,20 +416,6 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		}
 		s.controlsBadge(c, control.Name, control.item(), control.Label, control.Icon, control.tone, "", false)
 	}
-}
-
-// keyDraftParams returns the parameters of the add of a provider account: the parameters of its command and the typed text of the key
-// field of the row as key, none while the field is empty; the draft goes, so the window keeps no key (docs/spec/plugins.md#accounts).
-func (s *Shell) keyDraftParams(control *SettingsControl) map[string]any {
-	sent := make(map[string]any, len(control.Command.Params)+1)
-	for name, value := range control.Command.Params {
-		sent[name] = value
-	}
-	if typed := s.settingsState.drafts[control.keyDraft]; typed != "" {
-		sent["key"] = typed
-	}
-	delete(s.settingsState.drafts, control.keyDraft)
-	return sent
 }
 
 // draftParams returns the parameters of a command that sends the typed text of the field of its item as value, and removes the draft from
@@ -479,11 +452,6 @@ func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
 	}
 	if control.draftValue {
 		params = func() map[string]any { return s.draftParams(control) }
-	}
-	// The Add button of a provider sends the typed text of the key field of its row as key, and no key while the field is empty; the
-	// draft goes when the command runs, so the window keeps no key (docs/spec/plugins.md#accounts).
-	if control.keyDraft != "" {
-		params = func() map[string]any { return s.keyDraftParams(control) }
 	}
 	// An icon-only button has no visible label, so its label is its tip (docs/spec/settings.md#pages).
 	tip := ""
@@ -1749,27 +1717,10 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 						index += len(run)
 						continue
 					}
-					// The account rows of a plugin stand in the column settingsAccountList of the spec, with a rule line between two of them
-					// (docs/spec/settings.md#plugin-page).
-					if row.account {
-						end := index
-						for end < len(rows) && rows[end].account {
-							end++
-						}
-						run := rows[index:end]
-						s.settingsAccountList(c, func() {
-							for at, account := range run {
-								if at > 0 {
-									rule()
-								}
-								if account.accountNew {
-									s.drawAccountNew(c, account, pane)
-									continue
-								}
-								s.drawBoxRow(c, account, pane, inner)
-							}
-						})
-						index = end
+					// A region of the workbench pads its own rows (docs/spec/spec-renderer.md#regions-of-the-workbench).
+					if row.region != "" {
+						s.drawRegion(c, row.region)
+						index++
 						continue
 					}
 					if row.plugin != "" || row.preview {
@@ -1893,29 +1844,6 @@ func (s *Shell) drawSetEditor(c *ui.Context, rows []settingsRow, pane settingsPa
 					})
 				})
 			})
-		}
-	})
-}
-
-// drawAccountNew draws the form of a new account in the generated settingsAccountNew inside the padding of a row of the box: the
-// identifier field, the kind select in settingsAccountKindBox and the button Add, then the error line of the identifier
-// (docs/spec/settings.md#plugin-page).
-func (s *Shell) drawAccountNew(c *ui.Context, row settingsRow, pane settingsPane) {
-	ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
-		s.settingsAccountNew(c, func() {
-			for _, control := range row.controls {
-				if control.accountKind {
-					s.settingsAccountKindBox(c, func() { s.drawControl(c, control, pane) })
-					continue
-				}
-				s.drawControl(c, control, pane)
-			}
-		})
-		if row.help != "" {
-			s.controlsHelpLine(c, "core.settings-tab.text-error", row.helpKey, func() {
-				s.controlsHelpIcon(c, "badge-warn", "no")
-				s.controlsHelpText(c, row.help, false)
-			}, true)
 		}
 	})
 }
@@ -2544,14 +2472,6 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 				s.controlsHelpText(c, message, false)
 			}, message != "")
 		}
-		// The key field of the new account row keeps its text as the key that the Add button sends; Enter runs the add as the button does, and the draft goes
-		// with it (docs/spec/plugins.md#accounts).
-		if control.draftKey {
-			if field.Submitted() && !control.blocked {
-				s.binder.run(control.Command.Name, s.keyDraftParams(control))
-			}
-			return
-		}
 		if drafted && (field.Submitted() || (!control.masked && !field.Focused())) {
 			// A value that the validate line rejects is not stored, as the web Text does: the draft stays with its line and no command runs
 			// (docs/spec/settings.md#controls).
@@ -2629,68 +2549,6 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 				s.settingsButton(c, row.action)
 			}
 		}, func() {}, false)
-	})
-}
-
-// drawAccountRow draws a row of the group Accounts: the line of the account, its usage lines, and its controls in one line.
-func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
-	row := control.account
-	// The row and its parts are the generated settingsAccount, settingsAccountHead, settingsAccountName, settingsAccountKind and
-	// settingsAccountButtons; its lines are captions of the component set (docs/spec/settings.md#plugin-page).
-	s.settingsAccount(c, control.Name, control.item(), control.Label, func() {
-		s.settingsAccountHead(c, func() {
-			s.settingsAccountName(c, row.id)
-			s.settingsAccountKind(c, "core.settings-tab.account-kind-value", control.item(), row.kind, accountKindTip(row))
-			s.drawControl(c, row.login, pane)
-		})
-		for _, line := range row.detail {
-			s.controlsCaption(c, line, false, false, false)
-		}
-		if row.source != nil {
-			s.drawControl(c, row.source, pane)
-		}
-		// The failure of the last status run is the error line of the row: a status text in the error color.
-		if row.error != "" {
-			s.controlsHelpLine(c, "core.settings-tab.text-error", control.item(), func() {
-				s.controlsHelpText(c, row.error, false)
-			}, true)
-		}
-		for _, line := range row.usage {
-			s.controlsCaption(c, line, false, false, false)
-		}
-		// The key of an account of a custom provider and its model rows are the generated settingsAccountKey, settingsAccountModels and
-		// settingsAccountModel; the alias of a row stands in settingsAccountKindBox, and the error line of a row under it
-		// (docs/spec/plugins.md#accounts).
-		if row.key != nil {
-			s.settingsAccountKey(c, func() {
-				for _, item := range row.key {
-					s.drawControl(c, item, pane)
-				}
-			})
-		}
-		if row.models != nil {
-			s.settingsAccountModels(c, func() {
-				for _, line := range row.models.rows {
-					s.settingsAccountModel(c, line.row.Name, line.row.item(), line.row.Label, func() {
-						s.settingsAccountKindBox(c, func() { s.drawControl(c, line.alias, pane) })
-						s.drawControl(c, line.model, pane)
-						s.drawControl(c, line.remove, pane)
-					})
-					if line.error != "" {
-						s.controlsHelpLine(c, "core.settings-tab.text-error", line.errorKey, func() {
-							s.controlsHelpIcon(c, "badge-warn", "no")
-							s.controlsHelpText(c, line.error, false)
-						}, true)
-					}
-				}
-				s.drawControl(c, row.models.add, pane)
-			})
-		}
-		s.settingsAccountButtons(c, func() {
-			for _, item := range row.controls {
-				s.drawControl(c, item, pane)
-			}
-		})
 	})
 }
 

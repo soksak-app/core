@@ -132,8 +132,9 @@ func (s *Shell) specLayoutLength(name string) (float32, bool) {
 }
 
 // specPlace places the drawn nodes of a surface at the rects of the engine in the seat of width and height, and reports a refusal of the
-// engine. The space of a windowed list has the height of the rows that it stands for (spaces).
-func (s *Shell) specPlace(engine *LayoutEngine, kinds specLayoutKinds, nodes []SpecDrawn, boxes *specBoxes, seat ui.Rect, spaces map[string]float32) error {
+// engine. The space of a windowed list has the height of the rows that it stands for (spaces). With content the seat has no height, and the
+// returned height is that of the content.
+func (s *Shell) specPlace(engine *LayoutEngine, kinds specLayoutKinds, nodes []SpecDrawn, boxes *specBoxes, seat ui.Rect, spaces map[string]float32, content bool) (float32, error) {
 	var leaves []string
 	drawn := specDrawnOf(kinds, nodes, boxes, &leaves)
 	lengths := s.specLayoutLengths(kinds.tokens)
@@ -146,13 +147,17 @@ func (s *Shell) specPlace(engine *LayoutEngine, kinds specLayoutKinds, nodes []S
 		w, h := boxes.elements[path].element.Measure(0)
 		measure[path] = [2]float32{w, h}
 	}
-	input := map[string]any{"drawn": drawn, "seat": map[string]float32{"w": seat.W, "h": seat.H}, "lengths": lengths, "measure": measure}
+	room := map[string]any{"w": seat.W, "h": seat.H}
+	if content {
+		room["h"] = nil
+	}
+	input := map[string]any{"drawn": drawn, "seat": room, "lengths": lengths, "measure": measure}
 	answer, err := engine.Solve(context.Background(), input)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if answer.Error != "" {
-		return fmt.Errorf("%s", answer.Error)
+		return 0, fmt.Errorf("%s", answer.Error)
 	}
 	// A leaf whose height follows its width takes the height of its box at the width of its rect.
 	again := false
@@ -170,16 +175,24 @@ func (s *Shell) specPlace(engine *LayoutEngine, kinds specLayoutKinds, nodes []S
 	}
 	if again {
 		if answer, err = engine.Solve(context.Background(), input); err != nil {
-			return err
+			return 0, err
 		}
 		if answer.Error != "" {
-			return fmt.Errorf("%s", answer.Error)
+			return 0, fmt.Errorf("%s", answer.Error)
 		}
 	}
 	s.specPlaceAt(nodes, boxes, answer.Rects, answer.Rects[""])
 	s.spec.placed = answer.Rects
-	return nil
+	var height float32
+	for _, node := range nodes {
+		rect := answer.Rects[node.Path]
+		height = max(height, rect.Y+rect.H)
+	}
+	return height, nil
 }
+
+// specPlaceRoot gives the root of a region the height of its content.
+func specPlaceRoot(root ui.Element, height float32) { root.Height(height) }
 
 // specPlaceAt puts the element of each drawn node and of its parts in the absolute box of its rect, relative to the rect at of the box that
 // holds it, inside the border of that box.

@@ -164,6 +164,8 @@ pub struct CardSpecPlaced {
     tree: Vec<SpecDrawn>,
     lengths: BTreeMap<String, f32>,
     rects: SpecRects,
+    /// content tells that the root takes the height of its content, as a region in a scrolling page.
+    content: bool,
 }
 
 impl CardSpecPlaced {
@@ -183,7 +185,14 @@ impl CardSpecPlaced {
             tree,
             lengths: spec_lengths(look),
             rects,
+            content: false,
         }
+    }
+
+    /// of_content returns the root at the width of its place and the height of its content, as a region in a scrolling page.
+    pub fn of_content(mut self) -> Self {
+        self.content = true;
+        self
     }
 }
 
@@ -217,7 +226,10 @@ impl Element for CardSpecPlaced {
             Some((w, h)) => {
                 let input = DrawnInput {
                     drawn: drawn_of(&self.tree, &|kind| kinds().holder.get(kind) == Some(&true)),
-                    seat: Seat { w, h: Some(h) },
+                    seat: Seat {
+                        w,
+                        h: (!self.content).then_some(h),
+                    },
                     lengths: self.lengths.clone(),
                     measure: measured,
                 };
@@ -238,7 +250,18 @@ impl Element for CardSpecPlaced {
             .collect();
         let mut style = Style::default();
         style.size.width = gpui_kit::relative(1.).into();
-        style.size.height = gpui_kit::relative(1.).into();
+        style.size.height = match self.content {
+            true => {
+                let placement = self.rects.0.borrow();
+                let bottom = self
+                    .tree
+                    .iter()
+                    .filter_map(|node| placement.rects.get(&node.path))
+                    .fold(0f32, |bottom, rect| bottom.max(rect.y + rect.h));
+                px(bottom).into()
+            }
+            false => gpui_kit::relative(1.).into(),
+        };
         (window.request_layout(style, ids, cx), roots)
     }
 

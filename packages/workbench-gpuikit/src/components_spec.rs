@@ -410,7 +410,8 @@ fn spec_input_of<M: InputModeKind>(
     let draft = n.draft.clone();
     let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
     let input = window.use_keyed_state(
-        ElementId::Name(format!("spec-input/{}", n.path).into()),
+        // The state belongs to the element and its row: the path of a row is its index, which another row takes when a row goes.
+        ElementId::Name(format!("spec-input/{}/{}/{}", n.path, n.expose, n.item).into()),
         cx,
         move |window, cx| {
             let state = cx.new(|cx| {

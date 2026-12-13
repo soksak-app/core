@@ -4,6 +4,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { EXPOSURE_ERRORS, surfaceDocumentEntry, validateExposureFile } from "@soksak/plugin-api";
 import { host, selectPageWire } from "@soksak/runtime";
+import { regionElements } from "../../../scripts/check-exposure.mjs";
 
 // The document and the declarations of the fixtures. They use no real plugin name.
 const dom = new JSDOM(`<body>
@@ -20,6 +21,8 @@ const { createRegistry, installExposure, markViewSurface, registry, registerSurf
 const { setTraceEnabled } = await import("../performance.js");
 const { surfaceKindOf } = await import("../surface-listing.js");
 const { flushEvents } = await import("../page-log.js");
+const { REGIONS: regions } = await import("../regions.js");
+const { generatedSpecParts } = await import("../spec-kinds.js");
 const { logGate } = await import("../log-gate.js");
 await imports.finish();
 
@@ -222,8 +225,10 @@ test("the core declaration file is valid and every main-page entry is registered
   for (const { name } of main(file.exposes.status, "status")) assert.match(code, new RegExp(`status\\("${name}"`), name);
   for (const { name } of main(file.exposes.commands, "command")) assert.match(code, new RegExp(`command\\("${name}"`), name);
   const markup = ["index.html", ...modules].map(source).join("\n");
+  // The parts of a region element, as the options of a select, are drawn under its name by the spec renderer.
+  const drawn = new Set(regionElements(regions, generatedSpecParts));
   for (const { name } of main(file.exposes.element, "element")) {
-    assert.ok(markup.includes(`"${name}"`) || markup.includes(`'${name}'`), `${name} has no data-expose in the markup`);
+    assert.ok(drawn.has(name) || markup.includes(`"${name}"`) || markup.includes(`'${name}'`), `${name} has no data-expose in the markup`);
   }});
 
 test("the registry registers the core declarations of the exposure file", () => {

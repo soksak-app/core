@@ -74,8 +74,6 @@ const (
 	controlMark
 	// controlSetup is a row of the agent group, with the name, state, file and optional action of a setup part.
 	controlSetup
-	// controlAccount is a row of the group Accounts, with the line and the usage lines of an account and its buttons.
-	controlAccount
 	// controlChip is a section chip of a set, and controlBadge a badge of a row (docs/spec/settings.md#pages).
 	controlChip
 	controlBadge
@@ -163,7 +161,6 @@ type SettingsControl struct {
 	draft    string
 	tone     string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
 	setup    *setupRow   // the content of a row of the agent group
-	account  *accountRow // the content of a row of the group Accounts
 	status   *statusLine // the content of a row of a Status
 	iconOnly bool        // a button that draws its icon and no visible label; its label is its tip and its accessible name
 	mono     bool        // a text field of an address, which draws its text in the mono font
@@ -171,12 +168,6 @@ type SettingsControl struct {
 	masked bool
 	// draftValue says that a button sends the typed text of the field of its item as the value parameter, as the set button of a secret does.
 	draftValue bool
-	// draftKey says that a masked field only keeps its typed text in the drafts, which keyDraft of a button sends as the parameter key:
-	// the key field of the new account row runs no command of its own (docs/spec/plugins.md#accounts).
-	draftKey bool
-	keyDraft string
-	// blocked says that Enter in a draftKey field runs nothing, while the button that it stands for is disabled.
-	blocked bool
 
 	kbd    string           // the key text of the shortcut hint of a Search, or empty
 	browse *SettingsControl // the button of a folder control, which chooses another folder
@@ -186,49 +177,8 @@ type SettingsControl struct {
 	helpText bool
 	// nameLine says that a caption stands in the name line of a set card, where the name at weight 600 gives the caption its weight.
 	nameLine bool
-	// accountKind says that the control is the kind select of the new account, drawn at the declared width of the select
-	// (docs/spec/settings.md#plugin-page).
-	accountKind bool
 	// browseSort marks the select sort of Browse, which is drawn at the width of the design (docs/spec/settings.md#browse).
 	browseSort bool
-}
-
-// accountRow is the content of a row of the group Accounts: the identifier and the kind value of the account, its login badge, its
-// captions, its usage lines and its controls (docs/spec/settings.md#plugin-page).
-type accountRow struct {
-	id string
-	// kind is the kind value of the account, in the mono font; kindLabel is its label, which is its tooltip.
-	kind      string
-	kindLabel string
-	login     *SettingsControl
-	// detail holds the captions under the head: the end of the login as the until caption of docs/spec/settings.md#plugin-page when it is set.
-	detail []string
-	// source is the source caption of the login, the element core.settings-tab.account-source, nil when the status names none.
-	source *SettingsControl
-	// error is the text of the failure of the last status run of the account, "" when it has none (docs/spec/plugins.md#accounts).
-	error    string
-	usage    []string
-	controls []*SettingsControl
-	// key holds the masked key field of an account of a custom provider and its buttons Set and Clear, drawn in settingsAccountKey, and
-	// models its model rows and the add model button, drawn in settingsAccountModels; both are nil for an account of a kind
-	// (docs/spec/plugins.md#accounts).
-	key    []*SettingsControl
-	models *accountModels
-}
-
-// accountModels is the model mapping of the row of an account of a custom provider: one line per row and the add model button.
-type accountModels struct {
-	rows []accountModelLine
-	add  *SettingsControl
-}
-
-// accountModelLine is one row of a model mapping: the element core.settings-tab.account-model with the row number as its item, its
-// alias select or field, its model field, its remove button and its error line (docs/spec/plugins.md#accounts).
-type accountModelLine struct {
-	row                  *SettingsControl
-	alias, model, remove *SettingsControl
-	// errorKey is the item of the error line of the row, account-model:<id>:<row>, and error its text, "" without one.
-	errorKey, error string
 }
 
 // settingsRow is a row of a group: a name and its controls, with the key and the description of a declared setting.
@@ -254,9 +204,6 @@ type settingsRow struct {
 	// select Add section… under the chips of the line Sections (docs/spec/settings.md#set-editor).
 	editor bool
 	adder  *SettingsControl
-	// accountNew says that the row is the form of a new account, which drawAccountNew draws in settingsAccountNew
-	// (docs/spec/settings.md#plugin-page).
-	accountNew bool
 	// drawn is the generated part that holds the line of a list row in place of a plain row, as setupSummary holds the summary of the
 	// setup group.
 	drawn func(c *ui.Context, children func())
@@ -276,9 +223,8 @@ type settingsRow struct {
 	// removal says that the controls of the row are the removal control of a plugin page, drawn as the line settingsPluginRemoval of the
 	// spec (docs/spec/settings.md#plugin-page).
 	removal bool
-	// account says that the row is an account row of a plugin, an account or the row New account, which stand in the column
-	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
-	account bool
+	// region is the id of the region of the workbench that the row draws in place of a name and controls (regions.go).
+	region string
 	// setNew says that the row is the line of the button New set under the set cards, settingsSetNew of the spec
 	// (docs/spec/settings.md#sidebar-sets).
 	setNew bool
@@ -315,9 +261,6 @@ type settingsRow struct {
 	tool bool
 	// warn is the warning line under the controls of a choice whose value equals its warnIf (docs/spec/settings.md#declarations).
 	warn string
-	// help is the error line under the controls of the row New account, the error of its identifier, and helpKey its item of
-	// core.settings-tab.text-error (docs/spec/settings.md#controls).
-	help, helpKey string
 	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
 	note string
 	// indent says that the row depends on a parent setting, so it is indented under it, and disabled that its controls take no
@@ -1102,28 +1045,8 @@ func (s *Shell) loadedPlugin(id string) *LoadedPlugin {
 	return nil
 }
 
-// accountKindTip is the tooltip of the kind value of an account row: the label of its kind (docs/spec/settings.md#plugin-page).
-func accountKindTip(row *accountRow) string {
-	return row.kindLabel
-}
-
-// accountBadge is the login badge of an account: the running text (acc) while its login runs, the logged-in text (ok), the logged-out text (neutral) and - (neutral)
-// for a kind without a login state (docs/spec/settings.md#plugin-page).
-func accountBadge(account AccountView) *SettingsControl {
-	text, tone := "-", "neutral"
-	switch {
-	case account.Running:
-		text, tone = "로그인 중", "acc"
-	case account.Login != nil && *account.Login:
-		text, tone = "로그인됨", "ok"
-	case account.Login != nil:
-		text, tone = "로그인 안 됨", "neutral"
-	}
-	return &SettingsControl{Name: "core.settings-tab.account-state", Label: text, tone: tone, kind: controlBadge}
-}
-
 // accountIDLine is the error of the identifier of the new account row, or "" for an empty identifier and an identifier that no account
-// holds, as accountIdError of packages/workbench/settings-account-list.js gives it.
+// holds, as accountIdError of packages/workbench/settings-account-state.js gives it.
 func accountIDLine(id string, accounts []AccountView) string {
 	switch {
 	case id == "":
@@ -1134,85 +1057,6 @@ func accountIDLine(id string, accounts []AccountView) string {
 		return accountIDUsed
 	}
 	return ""
-}
-
-// keyBadge is the key badge of an account of a custom provider in place of its login: the key-set badge (ok) for a stored key and the no-key badge
-// (neutral) otherwise (docs/spec/plugins.md#accounts).
-func keyBadge(account AccountView) *SettingsControl {
-	text, tone := "키 없음", "neutral"
-	if account.Key != nil && *account.Key == "set" {
-		text, tone = "키 설정됨", "ok"
-	}
-	return &SettingsControl{Name: "core.settings-tab.account-state", Label: text, tone: tone, kind: controlBadge}
-}
-
-// providerParts adds the key and the model rows of an account of a custom provider to content (docs/spec/plugins.md#accounts): the
-// masked key field labelled the API key label of the account, whose Enter runs core.accounts.key-set with the typed text as the Set button does, and the Clear button; one line per
-// row of the mapping with the alias select of the claude aliases or the alias field of another interface, the model field, the remove
-// button and the error line; and the add model button.
-func providerParts(b *settingsBuilder, content *accountRow, account AccountView, provider accountProvider, params map[string]any) {
-	own := func(extra map[string]any) map[string]any {
-		merged := make(map[string]any, len(params)+len(extra))
-		for key, value := range params {
-			merged[key] = value
-		}
-		for key, value := range extra {
-			merged[key] = value
-		}
-		return merged
-	}
-	key := "account-key:" + account.ID
-	field := b.add(SettingsControl{Name: "core.settings-tab.account-key", Key: text(key), Label: account.ID + " API 키", Value: text(""), kind: controlText, masked: true,
-		Command: settingCommand("core.accounts.key-set", own(nil)), param: "value"})
-	set := b.add(SettingsControl{Name: "core.settings-tab.account-key-set", Key: text(key), Label: "설정", kind: controlButton, Primary: true, small: true, draftValue: true,
-		Command: settingCommand("core.accounts.key-set", own(nil))})
-	clear := b.add(SettingsControl{Name: "core.settings-tab.account-key-clear", Key: text(key), Label: "지우기", kind: controlButton, small: true,
-		Command: settingCommand("core.accounts.key-clear", own(nil))})
-	content.key = []*SettingsControl{field, set, clear}
-	models := &accountModels{}
-	// default: a record of a provider holds models, which recordsReason checked.
-	var rows []AccountModelRow
-	if account.Models != nil {
-		rows = *account.Models
-	}
-	for index, line := range rows {
-		row := index + 1
-		item := fmt.Sprintf("account-model:%s:%d", account.ID, row)
-		label := fmt.Sprintf("%d번 줄", row)
-		element := b.add(SettingsControl{Name: "core.settings-tab.account-model", Key: text(item), Label: label, kind: controlElement, elementItem: strconv.Itoa(row)})
-		var alias *SettingsControl
-		if provider.Interface == "claude" {
-			// The select lists the four aliases; an alias outside them, which a record may keep, is listed too, so its row shows it with its
-			// error line (packages/workbench/settings-account-list.js).
-			options := slices.Clone(claudeAliases)
-			now := line.Alias
-			if now == "" {
-				now = claudeAliases[0]
-			} else if !slices.Contains(options, now) {
-				options = append(options, now)
-			}
-			labels := make(map[string]string, len(options))
-			for _, option := range options {
-				labels[option] = option
-			}
-			alias = b.add(SettingsControl{Name: "core.settings-tab.account-model-alias", Key: text(item), Label: label + " 별칭", Value: text(now), Options: options, labels: labels,
-				kind: controlSelect, param: "alias", accountKind: true, Command: settingCommand("core.accounts.model-set", own(map[string]any{"row": row, "model": line.Model}))})
-		} else {
-			alias = b.add(SettingsControl{Name: "core.settings-tab.account-model-alias", Key: text(item), Label: "별칭", Value: text(line.Alias), kind: controlText, mono: true,
-				param: "alias", Command: settingCommand("core.accounts.model-set", own(map[string]any{"row": row, "model": line.Model}))})
-		}
-		name := b.add(SettingsControl{Name: "core.settings-tab.account-model-name", Key: text(item + ":model"), Label: "모델", Value: text(line.Model), kind: controlText, mono: true,
-			param: "model", Command: settingCommand("core.accounts.model-set", own(map[string]any{"row": row, "alias": line.Alias}))})
-		remove := iconControl(b.button(item, "core.settings-tab.account-model-remove", label+" 제거", "core.accounts.model-remove", own(map[string]any{"row": row})), "settings-close")
-		modelLine := accountModelLine{row: element, alias: alias, model: name, remove: remove, errorKey: item}
-		if line.Error != nil {
-			modelLine.error = *line.Error
-		}
-		models.rows = append(models.rows, modelLine)
-	}
-	models.add = b.small("account-model-add:"+account.ID, "core.settings-tab.account-model-add", "+ 모델", "core.accounts.model-add", own(nil))
-	models.add.Icon = "settings-plus"
-	content.models = models
 }
 
 // accountDraft is the draft of the group Accounts of one plugin: the identifier and the kind of its new account.
@@ -1243,13 +1087,6 @@ func (s *Shell) changeAccountDraft(plugin string, change func(draft *accountDraf
 	w.accountDraftsVersion++
 }
 
-// accountRemove is the close control of an account row: an icon-only ghost button whose label is its accessible name, which names the account
-// (docs/spec/settings.md#plugin-page).
-func accountRemove(b *settingsBuilder, account AccountView, params map[string]any) *SettingsControl {
-	return iconControl(b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", account.ID+" 계정 제거", "core.accounts.remove", params),
-		"settings-close")
-}
-
 // iconControl makes the button the icon-only button of a row: the small ghost icon-only Button with the design icon, whose label is its
 // name and tip, as the design draws UI.button with an empty label, the ghost variant, the size sm and the icon (docs/spec/settings.md#controls).
 func iconControl(control *SettingsControl, icon string) *SettingsControl {
@@ -1260,151 +1097,6 @@ func iconControl(control *SettingsControl, icon string) *SettingsControl {
 // buildAccounts adds the group Accounts of a plugin page: the account rows of the plugin and the row of core.settings-tab.account-add.
 func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration) {
 	b.group("계정", s.settings.Catalog.Rows.Accounts.Description, s.accountRows(b, plugin, declared)...)
-}
-
-// accountRows returns the rows of the group Accounts of a plugin that declares accounts: a row per account and the row of
-// core.settings-tab.account-add. The caller adds them to a group.
-func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration) []settingsRow {
-	draft := s.accountDraftOf(plugin.ID)
-	// default: docs/spec/settings.md#plugins, the new account form selects the first declared kind until the person chooses one.
-	newKind := draft.kind
-	if newKind == "" {
-		newKind = declared.Kinds[0].Value
-	}
-	accounts, err := s.accounts.List(plugin.ID)
-	if err != nil {
-		// A record of another form fails the page through the error display, and the group shows no account.
-		s.accounts.fail(plugin.ID, err)
-		accounts = []AccountView{}
-	}
-	rows := make([]settingsRow, 0, len(accounts)+1)
-	for _, account := range accounts {
-		kind := ""
-		for _, item := range declared.Kinds {
-			if item.Value == account.Kind {
-				kind = item.Label
-			}
-		}
-		// An account of a custom provider shows its provider label as the tooltip of its kind value and the key badge in place of the login.
-		var provider *accountProvider
-		for index := range declared.Providers {
-			if declared.Providers[index].ID == account.Kind {
-				provider = &declared.Providers[index]
-				kind = provider.Label
-			}
-		}
-		badge := accountBadge(account)
-		if provider != nil {
-			badge = keyBadge(account)
-		}
-		content := &accountRow{id: account.ID, kind: account.Kind, kindLabel: kind, login: b.add(*badge)}
-		if account.Login != nil && *account.Login && account.Until != nil {
-			content.detail = append(content.detail, instantText(*account.Until, time.Local)+"까지")
-		}
-		if account.Source != nil {
-			content.source = b.add(SettingsControl{Name: "core.settings-tab.account-source", Label: *account.Source, kind: controlCaption})
-		}
-		if account.Error != nil {
-			content.error = *account.Error
-		}
-		for _, usage := range account.Usage {
-			line := fmt.Sprintf("%s %s%%", usage.Label, sok.JSNumber(usage.Used))
-			if usage.Resets != nil {
-				line += " · " + instantText(*usage.Resets, time.Local) + " 초기화"
-			}
-			content.usage = append(content.usage, line)
-		}
-		// The row stands before its controls in document order, as the element of the page holds them.
-		row := b.add(SettingsControl{Name: "core.settings-tab.account", kind: controlAccount, account: content})
-		params := map[string]any{"plugin": plugin.ID, "id": account.ID}
-		switch {
-		case provider != nil:
-			// An account of a custom provider has no login: its key field and its model rows stand in place of the login and logout buttons.
-			providerParts(b, content, account, *provider, params)
-		case account.Running:
-			content.controls = append(content.controls, b.button("account-login-cancel:"+account.ID, "core.settings-tab.account-login-cancel", "취소", "core.accounts.login-cancel", params))
-		case account.Login != nil && !*account.Login:
-			login := b.button("account-login:"+account.ID, "core.settings-tab.account-login", "로그인", "core.accounts.login", params)
-			login.small = true
-			content.controls = append(content.controls, login)
-		case account.Login != nil && *account.Login:
-			content.controls = append(content.controls, b.button("account-logout:"+account.ID, "core.settings-tab.account-logout", "로그아웃", "core.accounts.logout", params))
-		}
-		content.controls = append(content.controls, accountRemove(b, account, params))
-		// The label is the text of the row in document order, as the page reports the textContent of its row.
-		sourceLabel := ""
-		if content.source != nil {
-			sourceLabel = content.source.Label
-		}
-		row.Label = content.id + " " + content.kind + " " + content.login.Label + strings.Join(content.detail, "") + sourceLabel + content.error + strings.Join(content.usage, "")
-		for _, control := range content.key {
-			if control.kind == controlButton {
-				row.Label += control.Label
-			}
-		}
-		if content.models != nil {
-			for _, line := range content.models.rows {
-				row.Label += line.error
-			}
-			row.Label += content.models.add.Label
-		}
-		for _, control := range content.controls {
-			if control.kind == controlButton {
-				row.Label += control.Label
-			}
-		}
-		rows = append(rows, settingsRow{controls: []*SettingsControl{row}})
-	}
-	// The select lists the kinds and then the providers, by their labels (docs/spec/plugins.md#accounts).
-	values := make([]string, 0, len(declared.Kinds)+len(declared.Providers))
-	labels := make(map[string]string, len(declared.Kinds)+len(declared.Providers))
-	for _, item := range declared.Kinds {
-		values, labels[item.Value] = append(values, item.Value), item.Label
-	}
-	for _, item := range declared.Providers {
-		values, labels[item.ID] = append(values, item.ID), item.Label
-	}
-	// The identifier is in the mono font, the kind select has the declared width, and core.settings-tab.account-add is the primary button with the plus icon
-	// (docs/spec/settings.md#plugin-page).
-	// The field runs core.settings-tab.account-id with every text, so the draft holds what the person typed; its label is its placeholder.
-	field := b.add(SettingsControl{Name: "core.settings-tab.account-id", Key: text("account-id"), Label: "새 계정 식별자", Value: text(draft.id),
-		Command: settingCommand("core.settings-tab.account-id", map[string]any{"plugin": plugin.ID}), kind: controlText, param: "id", maxLength: 40, mono: true})
-	kind := b.add(SettingsControl{Name: "core.settings-tab.account-kind", Key: text("account-kind"), Value: text(newKind), Command: settingCommand("core.settings-tab.account-kind", map[string]any{"plugin": plugin.ID}),
-		Options: values, kind: controlSelect, param: "kind", labels: labels, accountKind: true})
-	add := b.button("account-add", "core.settings-tab.account-add", "추가", "core.accounts.add", map[string]any{"plugin": plugin.ID, "id": draft.id, "kind": newKind})
-	add.Primary, add.Icon = true, "settings-plus"
-	// A provider takes its key in the row: the masked field core.settings-tab.account-new-key, shown only while the select names a provider,
-	// whose typed text is the key of the add; an empty field sends no key, and the account stays unset (docs/spec/plugins.md#accounts).
-	newControls := []*SettingsControl{field, kind}
-	var newKeyField *SettingsControl
-	if slices.ContainsFunc(declared.Providers, func(item accountProvider) bool { return item.ID == newKind }) {
-		newKey := "account-new-key:" + plugin.ID
-		// Enter in the field runs the add as the Add button does, with the typed text as key.
-		newKeyField = b.add(SettingsControl{Name: "core.settings-tab.account-new-key", Key: text(newKey), Label: "API 키", Value: text(""),
-			kind: controlText, masked: true, draftKey: true, keyDraft: newKey, Command: add.Command})
-		newControls = append(newControls, newKeyField)
-		add.keyDraft = newKey
-	}
-	// The add button takes no press while the identifier is empty or has an error (packages/workbench/settings-account-list.js).
-	line := accountIDLine(draft.id, accounts)
-	add.Disabled = draft.id == "" || line != ""
-	if newKeyField != nil {
-		newKeyField.blocked = add.Disabled
-	}
-	// The error of the identifier goes through the error display path, which records it once when it appears (docs/spec/settings.md#controls).
-	where := "settings account-id:" + plugin.ID
-	if line != "" {
-		s.errors.Record(where, line)
-	} else {
-		s.errors.ClearRecord(where)
-	}
-	rows = append(rows, settingsRow{name: "새 계정", accountNew: true, controls: append(newControls, add), help: line, helpKey: "account-id:" + plugin.ID})
-	// The rows of the accounts and the row New account are the account rows of the plugin, which stand in the column
-	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
-	for at := range rows {
-		rows[at].account = true
-	}
-	return rows
 }
 
 // registeredSections are the section ids in the order of the plugins and their declarations.

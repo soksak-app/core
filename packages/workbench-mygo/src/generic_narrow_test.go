@@ -67,7 +67,8 @@ type probeRoute struct{}
 
 func (probeRoute) specDeclares(string) bool           { return true }
 func (probeRoute) specInvalidName(string) bool         { return false }
-func (probeRoute) specPress(string, string, any) bool { return true }
+func (probeRoute) specDrawing() string                         { return "" }
+func (probeRoute) specPress(string, string, string, any) bool { return true }
 
 // A Row of wrap breaks its children into lines and a Select of shrink gives way to the room of its line, so the head of the room keeps its
 // stop button whole and inside the column at the conversation width of 168 points (F2150.2).
