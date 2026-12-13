@@ -36,7 +36,9 @@ await openSettingsTab(ctx);
 test("the plugin page draws the name and the description once, in its head", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
   const tab = document.getElementById("settingsTab");
-  const count = (text) => [...tab.querySelectorAll("*")].filter((el) => el.children.length === 0 && el.textContent === text).length;
+  // The menu names each installed plugin too, outside the page (docs/spec/settings.md#menu).
+  const inPage = (el) => el.closest('[data-expose="core.settings-tab.plugin-item"]') === null;
+  const count = (text) => [...tab.querySelectorAll("*")].filter((el) => el.children.length === 0 && el.textContent === text && inPage(el)).length;
   // Before installation the card row also names the plugin, as the design's pluginPreviewC draws it (docs/spec/settings.md#plugin-page).
   const preview = tab.querySelector('.set-plugin-preview[data-row="install"] .set-row__name')?.textContent === "Fixture" ? 1 : 0;
   assert.equal(count("Fixture"), 1 + preview, "the plugin name is drawn more than once outside the card row");

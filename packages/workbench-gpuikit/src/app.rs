@@ -317,7 +317,7 @@ impl App {
                 shell.plugins_changed(cx);
                 Ok(())
             }
-            "sidecars-changed" => {
+            "sidecars-changed" | "plugins-folders-changed" => {
                 shell.read_plugins(cx);
                 Ok(())
             }

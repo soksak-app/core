@@ -32,12 +32,23 @@ fn in_category(row: &Value, category: &str) -> bool {
             .is_some_and(|categories| categories.iter().any(|item| item == category))
 }
 
-/// by_name orders two rows by their names, as the page orders them with localeCompare: without regard to the letter case first.
+/// by_name orders two rows by their names in the name order: without letter case, the ASCII characters that are no letters first, then
+/// the Hangul syllables, then every other character, and names that differ only in letter case by code point
+/// ([installed](../../../docs/spec/settings.md#installed)).
 fn by_name(a: &Value, b: &Value) -> Ordering {
+    let key = |name: &str| -> Vec<(u8, char)> {
+        name.to_lowercase()
+            .chars()
+            .map(|character| match character {
+                'a'..='z' => (2, character),
+                '\0'..='\x7f' => (0, character),
+                '\u{ac00}'..='\u{d7a3}' => (1, character),
+                _ => (2, character),
+            })
+            .collect()
+    };
     let (a, b) = (text(&a["name"]), text(&b["name"]));
-    a.to_lowercase()
-        .cmp(&b.to_lowercase())
-        .then_with(|| a.cmp(b))
+    key(a).cmp(&key(b)).then_with(|| a.cmp(b))
 }
 
 /// order returns the comparison of the rows of Browse of sort: installs puts the most installs first and a row without a count last,
@@ -266,10 +277,17 @@ impl Model {
     /// category_label_of returns the label of the plugin category that the meta line of the plugin row of row starts with, None for a
     /// plugin without one ([installed](../../../docs/spec/settings.md#installed)).
     pub fn category_label_of(&self, row: &Value) -> Option<String> {
-        row["categories"]
-            .as_array()
-            .and_then(|categories| categories.first())
-            .map(|category| declarations().category_label(text(category)).to_string())
+        let loaded = self
+            .plugins
+            .iter()
+            .find(|plugin| row["id"] == plugin.id.as_str());
+        let category = match loaded {
+            Some(plugin) => plugin.categories.first().map(String::as_str),
+            None => None,
+        };
+        category
+            .or_else(|| row["categories"][0].as_str())
+            .map(|category| declarations().category_label(category).to_string())
     }
 
     /// installed_rows returns the rows of Installed for the filter and the search that the tab keeps: a row has a problem when it
