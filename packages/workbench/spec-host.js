@@ -67,10 +67,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
   const contextOf = (entry) => ({
     report,
     press: (node) => runEvent(entry, entry.surface.pressDrawn(node, "press")),
-    select: (node, value) => {
-      const call = entry.surface.pressDrawn(node, "select");
-      if (call !== null) runEvent(entry, { ...call, params: { ...call.params, value } });
-    },
+    select: (node, value) => runEvent(entry, entry.surface.pressDrawn(node, "select", value)),
     draft: (node, value) => entry.surface.setDraft(node.expose, node.item, value),
     commit: (node, trigger, composing) => committing(entry, node, entry.surface.commit(node.expose, node.item, trigger, composing)),
     // An Enter of no modifier commits the draft, unless a composition or the open suggestion list takes it.

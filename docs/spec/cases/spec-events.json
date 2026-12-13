@@ -1,0 +1,54 @@
+{
+  "summary": "The cases of the events of a spec surface (docs/spec/spec-renderer.md#local-input, F2190): each case is a spec, its state, the drafts typed into its fields, and the event of an element with the value that a select chose; call is the command and the params that the event runs. The params of the event in the drawn tree hold no draft, since a typed secret leaves its field only by an event.",
+  "cases": [
+    {
+      "name": "a press reads the draft of a field of its row at the press",
+      "spec": { "kind": "Column", "children": [{ "kind": "Each", "props": { "items": "/accounts", "key": "item:/id" }, "item": { "kind": "Row", "children": [
+        { "kind": "TextArea", "expose": "a.key", "commit": { "command": "a.set", "params": { "id": "item:/id" }, "on": ["enter"] } },
+        { "kind": "Button", "expose": "a.set", "props": { "label": "Set" }, "press": { "command": "a.set", "params": { "id": "item:/id", "value": { "draft": "a.key" } } } }
+      ] } }] },
+      "state": { "accounts": [{ "id": "one" }, { "id": "two" }] },
+      "drafts": [{ "name": "a.key", "item": "one", "value": "typed-one" }, { "name": "a.key", "item": "two", "value": "typed-two" }],
+      "event": { "name": "a.set", "item": "two", "event": "press" },
+      "call": { "command": "a.set", "params": { "id": "two", "value": "typed-two" } }
+    },
+    {
+      "name": "a press reads an empty text for a field that nobody typed into",
+      "spec": { "kind": "Column", "children": [
+        { "kind": "TextArea", "expose": "a.key" },
+        { "kind": "Button", "expose": "a.add", "props": { "label": "Add" }, "press": { "command": "a.add", "params": { "key": { "draft": "a.key" } } } }
+      ] },
+      "state": {},
+      "drafts": [],
+      "event": { "name": "a.add", "item": "", "event": "press" },
+      "call": { "command": "a.add", "params": { "key": "" } }
+    },
+    {
+      "name": "a select gives the chosen value under its valueName beside a draft",
+      "spec": { "kind": "Column", "children": [
+        { "kind": "TextArea", "expose": "a.note" },
+        { "kind": "Select", "expose": "a.kind", "props": { "options": [{ "value": "x", "label": "X" }, { "value": "y", "label": "Y" }], "now": "x" },
+          "select": { "command": "a.kind", "params": { "plugin": "/plugin", "note": { "draft": "a.note" } }, "valueName": "kind" } }
+      ] },
+      "state": { "plugin": "agents" },
+      "drafts": [{ "name": "a.note", "item": "", "value": "typed" }],
+      "event": { "name": "a.kind", "item": "", "event": "select", "value": "y" },
+      "call": { "command": "a.kind", "params": { "plugin": "agents", "note": "typed", "kind": "y" } }
+    },
+    {
+      "name": "a select without valueName gives the chosen value under value",
+      "spec": { "kind": "Select", "expose": "a.kind", "props": { "options": [{ "value": "x", "label": "X" }], "now": "" }, "select": { "command": "a.kind" } },
+      "state": {},
+      "drafts": [],
+      "event": { "name": "a.kind", "item": "", "event": "select", "value": "x" },
+      "call": { "command": "a.kind", "params": { "value": "x" } }
+    }
+  ],
+  "refusals": [
+    {
+      "name": "a draft names a field of the spec",
+      "spec": { "kind": "Button", "expose": "a.add", "props": { "label": "Add" }, "press": { "command": "a.add", "params": { "key": { "draft": "a.none" } } } },
+      "error": "ui tab-1: draft at /press/params/key names no element a.none"
+    }
+  ]
+}

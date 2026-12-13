@@ -12376,7 +12376,7 @@ impl Shell {
                 None => (
                     self.spec
                         .surface_mut(&id)
-                        .and_then(|surface| surface.press(expose, item, slot)),
+                        .and_then(|surface| surface.press(expose, item, slot, chosen.as_deref())),
                     false,
                     false,
                 ),
@@ -12385,8 +12385,6 @@ impl Shell {
             self.model.events.extend(self.spec.take_events());
             return;
         };
-        // default: only a select carries a chosen value; a report of a text widget carries its text, which is no chosen value.
-        let chosen = chosen.filter(|_| slot == "select");
         // The event runs on the view of the service of the plugin, which registered the command, with the drawn revision.
         let Some((service, _)) = self
             .model
@@ -12399,7 +12397,7 @@ impl Shell {
             self.model.fail(&format!("ui {id}"), refusal);
             return;
         };
-        let request = crate::spec_host::spec_request(&id, call, chosen);
+        let request = crate::spec_host::spec_request(&id, call);
         let (expose, item) = (expose.to_string(), item.to_string());
         let (command, started) = (request.command.clone(), std::time::Instant::now());
         self.request_view(

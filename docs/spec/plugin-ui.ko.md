@@ -181,6 +181,10 @@ surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 �
 
 `commit` 슬롯은 `{command, params?, valueName?, on?}`이고 다른 멤버는 없다. 필드의 초안은 params의 `valueName`(기본값 `"value"`) 아래로 들어가고, `on`은 커밋하는 키를 `"enter"`와 `"blur"`의 배열(기본값 `["enter", "blur"]`)로 정하므로, 커밋의 모양 전체를 슬롯이 선언하고 렌더러는 스스로 더하는 것이 없다.
 
+`select` 슬롯은 `{command, params?, valueName?}`이다. 고른 값은 params의 `valueName`(기본값 `"value"`) 아래로 들어간다.
+
+`press`나 `select`의 param은 `{"draft": "<expose>"}`일 수 있다. 같은 행에서 그 요소 이름을 가진 필드에 친 글이고, 아무도 치지 않았으면 빈 글이다. 글이 비밀일 수 있으므로 렌더러는 이벤트가 돌 때 그것을 읽고 그려진 트리에는 쓰지 않는다. 스펙의 어떤 노드도 노출하지 않는 이름은 마운트에서 `ui <surface>: draft at <path> names no element <name>`으로 거부한다. 공유 케이스는 `docs/spec/cases/spec-events.json`이다.
+
 ### 스펙 surface의 요소와 상태
 
 코어가 스펙 surface의 요소를 직접 등록한다. 그려진 트리의 `expose` 이름으로, surface id와 그 플러그인의 소유자 아래에 등록한다. 에이전트는 스펙 surface마다 요소 그룹 하나를 본다. 서비스는 여전히 요소를 등록하지 않는다([표시 없음](plugins.ko.md#services)).

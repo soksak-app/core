@@ -97,6 +97,10 @@ pub struct SpecDrawn {
     /// The contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
     pub context: Vec<String>,
     commit: Option<SpecCommit>,
+    /// drafts names, for each event, the field whose draft a param reads at the event; the tree never holds the typed text, which can
+    /// be a secret. value_name is the param of the value that a select chose.
+    drafts: BTreeMap<String, BTreeMap<String, String>>,
+    value_name: String,
     suggest: Option<DrawnSuggest>,
     /// suggestion is the open suggestion list of a text widget at the caret that its host reported (set_caret); its rows are drawn as
     /// the children of the node, the nodes of each row one after the other.
@@ -208,11 +212,64 @@ struct SpecSuggestSpec {
 pub const SPEC_EMPTY_ROW: &str = "ListEmptyRow";
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct SpecEvent {
     #[serde(default)]
     command: String,
     #[serde(default)]
     params: Map<String, Value>,
+    #[serde(default = "spec_commit_value_name")]
+    value_name: String,
+}
+
+/// draft_name is the field that a value of the form {draft} names: the typed text of that field of the same row.
+fn draft_name(value: &Value) -> Option<&str> {
+    let object = value.as_object().filter(|object| object.len() == 1)?;
+    object.get("draft")?.as_str()
+}
+
+/// check_drafts refuses a press or a select of the spec whose param reads the draft of an element that the spec does not declare.
+fn check_drafts(surface: &str, spec: &SpecNode) -> Result<(), String> {
+    fn walk(
+        node: &SpecNode,
+        at: &str,
+        names: &mut BTreeSet<String>,
+        drafts: &mut Vec<(String, String)>,
+    ) {
+        if !node.expose.is_empty() {
+            names.insert(node.expose.clone());
+        }
+        for (slot, event) in [("press", &node.press), ("select", &node.select)] {
+            let Some(event) = event else { continue };
+            let mut params: Vec<_> = event.params.iter().collect();
+            params.sort_by_key(|(name, _)| name.as_str());
+            for (name, value) in params {
+                if let Some(field) = draft_name(value) {
+                    drafts.push((format!("{at}/{slot}/params/{}", token(name)), field.into()));
+                }
+            }
+        }
+        for (i, child) in node.children.iter().enumerate() {
+            walk(child, &format!("{at}/children/{i}"), names, drafts);
+        }
+        if let Some(item) = &node.item {
+            walk(item, &format!("{at}/item"), names, drafts);
+        }
+        for (name, each) in &node.cases {
+            walk(each, &format!("{at}/cases/{}", token(name)), names, drafts);
+        }
+        if let Some(default) = &node.default {
+            walk(default, &format!("{at}/default"), names, drafts);
+        }
+    }
+    let (mut names, mut drafts) = (BTreeSet::new(), Vec::new());
+    walk(spec, "", &mut names, &mut drafts);
+    match drafts.iter().find(|(_, name)| !names.contains(name)) {
+        Some((at, name)) => Err(format!(
+            "ui {surface}: draft at {at} names no element {name}"
+        )),
+        None => Ok(()),
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -353,6 +410,7 @@ impl SpecSurface {
         check_node(surface, &raw, "")?;
         let spec: SpecNode =
             serde_json::from_value(raw).map_err(|error| format!("ui {surface}: spec: {error}"))?;
+        check_drafts(surface, &spec)?;
         Ok(Self {
             plugin: plugin.into(),
             surface: surface.into(),
@@ -1138,9 +1196,26 @@ impl SpecSurface {
         }
         for (name, event) in [("press", &node.press), ("select", &node.select)] {
             if let Some(event) = event {
+                let (mut values, mut drafts) = (Map::new(), BTreeMap::new());
+                for (param, value) in &event.params {
+                    match draft_name(value) {
+                        Some(field) => {
+                            drafts.insert(param.clone(), field.to_string());
+                        }
+                        None => {
+                            values.insert(param.clone(), value.clone());
+                        }
+                    }
+                }
+                if !drafts.is_empty() {
+                    drawn.drafts.insert(name.into(), drafts);
+                }
+                if name == "select" {
+                    drawn.value_name = event.value_name.clone();
+                }
                 let call = SpecCall {
                     command: event.command.clone(),
-                    params: self.params(&event.params, row, &format!("{at}/{name}/params"), path),
+                    params: self.params(&values, row, &format!("{at}/{name}/params"), path),
                     revision: self.state.revision,
                 };
                 drawn.events.insert(name.into(), call);
@@ -1457,11 +1532,28 @@ impl SpecSurface {
     }
 
     /// press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
-    pub fn press(&mut self, expose: &str, item: &str, event: &str) -> Option<SpecCall> {
-        let call = self.drawn_of(expose, item)?.events.remove(event)?;
+    /// The params of the form {draft} read the typed text of their field now, and chosen, the value of a select, goes under its
+    /// valueName.
+    pub fn press(
+        &mut self,
+        expose: &str,
+        item: &str,
+        event: &str,
+        chosen: Option<&str>,
+    ) -> Option<SpecCall> {
+        let mut drawn = self.drawn_of(expose, item)?;
+        let mut call = drawn.events.remove(event)?;
         if self.state.inert {
             self.record_inert();
             return None;
+        }
+        for (param, field) in drawn.drafts.remove(event).into_iter().flatten() {
+            call.params
+                .insert(param, Value::String(self.draft(&field, item)));
+        }
+        if let Some(chosen) = chosen.filter(|_| event == "select") {
+            call.params
+                .insert(drawn.value_name, Value::String(chosen.to_string()));
         }
         Some(call)
     }

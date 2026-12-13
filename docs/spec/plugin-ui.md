@@ -181,6 +181,10 @@ A node with an event slot (`press`, `commit`, `select`) runs the command that th
 
 A `commit` slot is `{command, params?, valueName?, on?}` and has no other member: the draft of the field goes into the params under `valueName` (default `"value"`), and `on` names the keys that commit it, an array of `"enter"` and `"blur"` (default `["enter", "blur"]`), so the slot declares the whole shape of a commit and the renderer adds nothing of its own.
 
+A `select` slot is `{command, params?, valueName?}`: the chosen value goes into the params under `valueName` (default `"value"`).
+
+A param of a `press` or a `select` can be `{"draft": "<expose>"}`: the text typed into the field of that element name in the same row, the empty text when nobody typed into it. The renderer reads it when the event runs and never writes it into the drawn tree, since the text can be a secret. A name that no node of the spec exposes is refused at the mount with `ui <surface>: draft at <path> names no element <name>`. The shared cases are `docs/spec/cases/spec-events.json`.
+
 ### Elements and statuses of a spec surface
 
 Core registers the elements of a spec surface itself, under the surface id and the owner of its plugin, from the `expose` names of the drawn tree; an agent sees one group of elements per spec surface. A service still registers no element ([no presentation](plugins.md#services)).

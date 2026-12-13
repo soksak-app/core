@@ -286,20 +286,11 @@ pub fn spec_layer_part(
 }
 
 /// spec_request returns the run of call, the event of an element of the spec surface surface, on the view of the service of its
-/// plugin: the command with the params of the slot and chosen, the value of a select, under `value`, the caller `{kind: "surface",
-/// surface}` and `ui {surface, revision}` with the drawn revision ([events of the tree](../../../docs/spec/plugin-ui.md#events-of-the-tree)).
-pub fn spec_request(
-    surface: &str,
-    call: SpecCall,
-    chosen: Option<String>,
-) -> view_commands::Request {
-    let mut params = call.params;
-    if let Some(chosen) = chosen {
-        params.insert("value".to_string(), Value::String(chosen));
-    }
+/// plugin: the command with the params that the surface gave at the event, the caller `{kind: "surface", surface}` and `ui {surface, revision}` with the drawn revision ([events of the tree](../../../docs/spec/plugin-ui.md#events-of-the-tree)).
+pub fn spec_request(surface: &str, call: SpecCall) -> view_commands::Request {
     view_commands::Request {
         command: call.command,
-        params: Value::Object(params),
+        params: Value::Object(call.params),
         caller: json!({"kind": "surface", "surface": surface}),
         cids: None,
         ui: Some(json!({"surface": surface, "revision": call.revision})),

@@ -134,6 +134,30 @@ export function checkSpecNode(surface, node, at = "") {
   for (const pointer of sorted(nested)) checkSpecNode(surface, nested[pointer], pointer);
 }
 
+/** Whether value is the form {draft}: the typed text of the named field of the same row. */
+const isDraft = (value) => isObject(value) && typeof value.draft === "string" && Object.keys(value).length === 1;
+
+/** Refuses a press or a select of the spec whose param reads the draft of an element that the spec does not declare. */
+function checkSpecDrafts(surface, spec) {
+  const names = new Set();
+  const drafts = [];
+  const walk = (node, at) => {
+    if (!isObject(node)) return;
+    if (typeof node.expose === "string") names.add(node.expose);
+    for (const slot of ["press", "select"]) {
+      const params = isObject(node[slot]) && isObject(node[slot].params) ? node[slot].params : {};
+      for (const name of sorted(params)) if (isDraft(params[name])) drafts.push([`${at}/${slot}/params/${specToken(name)}`, params[name].draft]);
+    }
+    (Array.isArray(node.children) ? node.children : []).forEach((child, i) => walk(child, `${at}/children/${i}`));
+    walk(node.item, `${at}/item`);
+    const cases = isObject(node.cases) ? node.cases : {};
+    for (const name of sorted(cases)) walk(cases[name], `${at}/cases/${specToken(name)}`);
+    walk(node.default, `${at}/default`);
+  };
+  walk(spec, "");
+  for (const [at, name] of drafts) if (!names.has(name)) throw new Error(`ui ${surface}: draft at ${at} names no element ${name}`);
+}
+
 const draftKey = (expose, item) => `${expose}\u0000${item}`;
 
 /**
@@ -143,6 +167,7 @@ const draftKey = (expose, item) => `${expose}\u0000${item}`;
 export class SpecSurface {
   constructor(plugin, surface, spec, { caps = UI_CAPS, maxBytes, events = null, clock = () => performance.now() } = {}) {
     checkSpecNode(surface, spec, "");
+    checkSpecDrafts(surface, spec);
     this.plugin = plugin;
     this.surface = surface;
     this.spec = spec;
@@ -443,8 +468,15 @@ export class SpecSurface {
     }
     for (const name of ["press", "select"]) {
       if (isObject(node[name])) {
-        drawn.events[name] = { command: node[name].command, params: this.params(node[name].params, row, `${at}/${name}/params`, path),
+        const params = isObject(node[name].params) ? node[name].params : {};
+        const values = Object.entries(params).filter(([, value]) => !isDraft(value));
+        drawn.events[name] = { command: node[name].command, params: this.params(Object.fromEntries(values), row, `${at}/${name}/params`, path),
           revision: this.state.revision };
+        // The tree names the fields whose drafts the event reads and never holds their text, which can be a secret.
+        const drafts = Object.entries(params).filter(([, value]) => isDraft(value)).map(([param, value]) => [param, value.draft]);
+        if (drafts.length > 0) drawn.drafts = { ...drawn.drafts, [name]: Object.fromEntries(drafts) };
+        // default: a select names its chosen value value, as a commit names its draft.
+        if (name === "select") drawn.valueName = node.select.valueName ?? "value";
       }
     }
     if (isObject(node.commit) || node.kind === "Field" || node.kind === "TextArea") {
@@ -703,19 +735,26 @@ export class SpecSurface {
   }
 
   /** The command that the event event of the element expose in the row item runs: none while the surface is inert. */
-  press(expose, item, event) {
-    return this.pressDrawn(this.drawnOf(expose, item), event);
+  press(expose, item, event, chosen) {
+    return this.pressDrawn(this.drawnOf(expose, item), event, chosen);
   }
 
-  /** The command that the event event of the drawn node runs: none while the surface is inert. */
-  pressDrawn(drawn, event) {
+  /**
+   * The command that the event event of the drawn node runs: none while the surface is inert. The params of the form {draft} read the
+   * typed text of their field now, and chosen, the value of a select, goes under its valueName.
+   */
+  pressDrawn(drawn, event, chosen) {
     const call = drawn?.events?.[event];
     if (call === undefined) return null;
     if (this.state.inert) {
       this.inertInput();
       return null;
     }
-    return { command: call.command, params: { ...call.params }, revision: call.revision };
+    const params = { ...call.params };
+    // default: an event that reads no draft names none.
+    for (const [param, field] of Object.entries(drawn.drafts?.[event] ?? {})) params[param] = this.draft(field, drawn.item);
+    if (event === "select" && chosen !== undefined) params[drawn.valueName] = chosen;
+    return { command: call.command, params, revision: call.revision };
   }
 
   /** Makes the tree inert, drawn as it is, and returns the place and the text of the error display. */

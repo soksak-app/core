@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -487,7 +488,7 @@ func (s *Shell) specGroupOf(id string) ([]string, bool, bool) {
 
 // specPress runs the event of the element name in the row item of a spec surface, and tells whether name is an element of one. The
 // surface gives the command, its params and the drawn revision, and runs nothing while it is inert; params, the params that the drawn
-// part gives at the press (the value of a select), replace those of the slot.
+// part gives at the press (the value of a select), stand over those of the slot.
 func (s *Shell) specPress(name, item string, params any) bool {
 	id, surface := s.specElementOf(name)
 	if surface == nil {
@@ -501,7 +502,13 @@ func (s *Shell) specPress(name, item string, params any) bool {
 		return true
 	}
 	if given, isMap := params.(map[string]any); isMap {
-		call.Params = given
+		// The drawn part cloned the params of the slot, which hold no draft; those that the surface read at the press stay.
+		params := maps.Clone(call.Params)
+		if params == nil {
+			params = map[string]any{}
+		}
+		maps.Copy(params, given)
+		call.Params = params
 	}
 	s.runSpecEvent(id, surface, call)
 	return true
