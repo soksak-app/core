@@ -332,19 +332,19 @@ picker 40, dialogs 34, layers 92, debug 90이다. Case는 tree가 그린 leaf만
 - Grid는 필요 없다. 이 region의 grid 셋, 곧 항목, 파일, 파일의 동작은 각각 한 줄이고, flex로도 Chrome의 rect 402개가 모두 같다.
 - `debugCard`의 비율 74%는 holder의 content 상자로 센다. 그래서 `debugScrim`에는 위아래 padding이 없다.
 
-## Component spec 안의 CSS
+## Component spec 안의 layout
 
-`docs/spec/components`는 위의 표를 각 component와 modifier의 field `css`로 담고, 그 파일로도 Chrome이 같은 rect 402개를 준다.
-실행: `node packages/layout/css/region-styles.mjs overlays`. 설정과 카드의 공용 control 여섯도 자기 CSS를 담는다.
+`docs/spec/components`는 위의 표를 각 component와 modifier의 field `layout`로 담고, 그 파일로도 Chrome이 같은 rect 402개를 준다.
+실행: `node packages/layout/css/region-styles.mjs overlays`. 설정과 카드의 공용 control 여섯도 자기 layout을 담는다.
 
 - Leaf의 크기는 상자 전체다. Host가 leaf의 padding과 선을 그 안에 그리므로, 실행에서는 그것을 뺀다.
 - `modifiers`는 prop이 맞는 동안 속성을 바꾸고, `items`는 holder의 각 자식의 style이다.
 - `placed`는 picker와 알림 팝오버의 둘째 배치에서 맞고, 자리 정하기의 상자를 쓴다.
 - 제목줄 row의 높이는 host가 계산하므로 state의 길이 `below`로 받는다. `layer-chip-min-w`(62)는 선언했다.
 - `layerFrame`과 `modalFrame`은 view 문서의 틀이므로, 창이 그리는 상자는 `layerBox`와 `modalBox`다.
-- `css` 옆에 `place`를 남기는 component는 일곱이고, 각각 `placeFor`를 가진다. `layerHead`, `layerLine`, `layerEdge`는 kit이 view 문서에
-  고정한다(`view-document`). `layerDropTarget`, `layerChipGhost`, `noticePanel`, `noticeUnreadDot`의 자리는 host의 손 코드가 정한다(`host`).
-- 각 component의 look은 engine이 CSS를 읽을 때까지 `css` 옆에 남으므로, host는 전과 같이 그린다.
+- `layout` 옆에 `place`를 남기는 component는 일곱이고, 닫힌 목록 `PLACE_KEPT`에 있다. `layerHead`, `layerLine`, `layerEdge`는 kit이 view 문서에
+  고정한다. `layerDropTarget`, `layerChipGhost`, `noticePanel`, `noticeUnreadDot`의 자리는 host의 손 코드가 정한다.
+- 각 component의 look은 engine이 layout을 읽을 때까지 그 옆에 남으므로, host는 전과 같이 그린다.
 - `layerChip`의 손잡이는 component 안의 부분이라 tree에 없다. 실행에서는 11.5 x 11을 주었다.
 
 ## 메뉴의 자리 정하기

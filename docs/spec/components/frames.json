@@ -49,7 +49,7 @@
         },
         "document": true
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "flex-shrink": 0,
         "border-top-width": "bw",
@@ -95,7 +95,7 @@
         "color": "fg",
         "grow": 1
       },
-      "css": {
+      "layout": {
         "flex-grow": 1,
         "flex-shrink": 1,
         "flex-basis": 0,
@@ -174,7 +174,7 @@
           "color": "edge"
         }
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "flex-shrink": 0,
         "row-gap": "u-2",
@@ -223,7 +223,7 @@
           "u-0"
         ]
       },
-      "css": {
+      "layout": {
         "padding-right": "u-2",
         "flex-shrink": 0
       },
@@ -272,7 +272,7 @@
         },
         "document": true
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "flex-shrink": 0,
         "row-gap": "u-3",
@@ -296,8 +296,7 @@
         "top": "u-0",
         "left": "u-0",
         "right": "u-0"
-      },
-      "placeFor": "view-document"
+      }
     },
     {
       "name": "layerChip",
@@ -359,7 +358,7 @@
         "gesture": "grab",
         "drag": true
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "border-top-width": "bw",
         "border-right-width": "bw",
@@ -410,7 +409,7 @@
         "width": "layer-chip-icon",
         "height": "layer-chip-icon"
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "width": "layer-chip-icon",
         "height": "layer-chip-icon",
@@ -446,7 +445,7 @@
         "wrap": "ellipsis",
         "color": "fg"
       },
-      "css": {
+      "layout": {
         "flex-shrink": 1,
         "min-width": 0
       },
@@ -480,7 +479,7 @@
         "gesture": "move",
         "drag": true
       },
-      "css": {
+      "layout": {
         "flex-grow": 1,
         "flex-shrink": 1,
         "flex-basis": 0,
@@ -553,7 +552,7 @@
         },
         "pointerEvents": "none"
       },
-      "css": {
+      "layout": {
         "position": "absolute",
         "top": 0,
         "right": 0,
@@ -566,8 +565,7 @@
         "page": {
           "class": "sok-layer__line"
         }
-      },
-      "placeFor": "view-document"
+      }
     },
     {
       "name": "layerEdge",
@@ -603,7 +601,7 @@
       "look": {
         "drag": true
       },
-      "css": {
+      "layout": {
         "position": "absolute"
       },
       "states": [],
@@ -623,7 +621,7 @@
             "width": null,
             "height": "layer-edge-w"
           },
-          "css": {
+          "layout": {
             "top": 0,
             "right": "layer-edge-corner",
             "bottom": "auto",
@@ -645,7 +643,7 @@
             "width": null,
             "height": "layer-edge-w"
           },
-          "css": {
+          "layout": {
             "top": "auto",
             "right": "layer-edge-corner",
             "bottom": 0,
@@ -667,7 +665,7 @@
             "width": "layer-edge-w",
             "height": null
           },
-          "css": {
+          "layout": {
             "top": "layer-edge-corner",
             "right": 0,
             "bottom": "layer-edge-corner",
@@ -689,7 +687,7 @@
             "width": "layer-edge-w",
             "height": null
           },
-          "css": {
+          "layout": {
             "top": "layer-edge-corner",
             "right": "auto",
             "bottom": "layer-edge-corner",
@@ -711,7 +709,7 @@
             "width": "layer-edge-corner",
             "height": "layer-edge-corner"
           },
-          "css": {
+          "layout": {
             "top": 0,
             "right": 0,
             "bottom": "auto",
@@ -734,7 +732,7 @@
             "width": "layer-edge-corner",
             "height": "layer-edge-corner"
           },
-          "css": {
+          "layout": {
             "top": 0,
             "right": "auto",
             "bottom": "auto",
@@ -757,7 +755,7 @@
             "width": "layer-edge-corner",
             "height": "layer-edge-corner"
           },
-          "css": {
+          "layout": {
             "top": "auto",
             "right": 0,
             "bottom": 0,
@@ -780,7 +778,7 @@
             "width": "layer-edge-corner",
             "height": "layer-edge-corner"
           },
-          "css": {
+          "layout": {
             "top": "auto",
             "right": "auto",
             "bottom": 0,
@@ -797,8 +795,7 @@
       },
       "place": {
         "position": "fixed"
-      },
-      "placeFor": "view-document"
+      }
     },
     {
       "name": "frameSheet",
@@ -978,7 +975,7 @@
         "children": "children"
       },
       "look": {},
-      "css": {
+      "layout": {
         "flex-direction": "column",
         "position": "absolute",
         "top": {
@@ -1000,7 +997,7 @@
           "tag": "div"
         }
       },
-      "cssParams": [
+      "layoutParams": [
         {
           "name": "below",
           "kind": "length"
@@ -1024,7 +1021,7 @@
         "children": "children"
       },
       "look": {},
-      "css": {
+      "layout": {
         "flex-grow": 1,
         "flex-shrink": 1,
         "flex-basis": 0,
@@ -1058,7 +1055,7 @@
       "look": {
         "pointerEvents": "none"
       },
-      "css": {
+      "layout": {
         "position": "absolute",
         "top": 0,
         "right": 0,
@@ -1091,7 +1088,7 @@
         "children": "children"
       },
       "look": {},
-      "css": {
+      "layout": {
         "flex-direction": "column",
         "position": "absolute",
         "left": {
@@ -1115,7 +1112,7 @@
           "tag": "div"
         }
       },
-      "cssParams": [
+      "layoutParams": [
         {
           "name": "left",
           "kind": "length"
@@ -1151,7 +1148,7 @@
         "children": "children"
       },
       "look": {},
-      "css": {
+      "layout": {
         "flex-grow": 1,
         "flex-shrink": 1,
         "flex-basis": 0,
@@ -1183,7 +1180,7 @@
         "children": "children"
       },
       "look": {},
-      "css": {
+      "layout": {
         "row-gap": "u-3",
         "column-gap": "u-3",
         "overflow-x": "scroll",

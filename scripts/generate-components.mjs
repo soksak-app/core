@@ -17,7 +17,7 @@
 // fails on a difference, a missing block and a block that no component of the spec names.
 //
 //   node scripts/generate-components.mjs     writes every block
-import { SCHEMA_PATH, cssNames, cssSchema, styleTable, styleTokens, takeCss } from "./component-css.mjs";
+import { SCHEMA_PATH, layoutNames, layoutSchema, layoutTable, layoutTokens, takeLayout } from "./component-layout.mjs";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { spawnWithInput } from "./child-input.mjs";
@@ -347,7 +347,7 @@ const BODY_LOOK_KEYS = Object.freeze(["fill", "color", "text", "padding", "layer
 // chrome z-index, as the rail outline that joins the focused card with its window sidebars (F1987-32.12).
 const OUTLINE_LOOK_KEYS = Object.freeze(["color", "layer"]);
 // The look of an icon part: the declared icon, its named stroke, its size and its color.
-const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color", "layout"]);
+const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color", "display"]);
 // A handle is the name of a holder, a button that fills the room of the holder outside its controls and carries its gestures: a press, a
 // double press and a drag, as the name of a group card in its header (F1987-8.36).
 // A border draws the edge of the box that holds it, which its caller places and sizes, as the line around the stage (F1987-8.35).
@@ -1031,9 +1031,9 @@ export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
   const steps = stepNames(declaration.scale);
-  // The css of a component is read first and leaves the fields that the writers of the hosts read (F2190).
-  const lengths = cssNames(declaration, steps);
-  spec = { ...spec, components: spec.components.map((component) => takeCss(component, lengths)) };
+  // The layout of a component is read first and leaves the fields that the writers of the hosts read (F2190).
+  const lengths = layoutNames(declaration, steps);
+  spec = { ...spec, components: spec.components.map((component) => takeLayout(component, lengths)) };
   // The values of the steps of the scale at a text size of 13 and a radius of 10, as the widths of the breakpoints that a row compares.
   const stepValues = declaration.scale === undefined ? {} : scaleOf({ size: 13, radius: 10 }, declaration.scale);
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
@@ -3269,8 +3269,8 @@ export function readSpec(spec, declaration) {
         share("gap", component.look.gap);
       } else metric(name, "size", size, "the look");
       color("the look", component.look.color);
-      if (component.look.layout !== undefined && !["inline-flex", "inline-grid"].includes(component.look.layout)) {
-        refuse(name, `layout ${component.look.layout} is not inline-flex or inline-grid`);
+      if (component.look.display !== undefined && !["inline-flex", "inline-grid"].includes(component.look.display)) {
+        refuse(name, `display ${component.look.display} is not inline-flex or inline-grid`);
       }
       if (component.states.length > 0) refuse(name, "an icon has no state");
       // A modifier of the choice of a table colors the icon of a value, as the token of the kind of a notice (F1987-12.18).
@@ -10382,7 +10382,7 @@ function pageIconPartRules(component) {
   // the gap of its look to the name after it (F1987-34.37).
   if (component.parts.text !== undefined) {
     const holders = Object.entries(component.targets.page.holders ?? {});
-    return [`${selector}{display:${component.look.layout ?? "inline-flex"};flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
+    return [`${selector}{display:${component.look.display ?? "inline-flex"};flex:none;font-size:var(--activity-text);width:var(--${size});height:var(--${size});margin-right:calc(var(--${component.look.gap}) - var(--activity-holder-gap));color:${cssColor(color)}}`,
       `${selector} > svg{width:var(--fill);height:var(--fill)}`,
       ...holders.map(([holder, { text, gap }]) => `.${holder} ${selector}{--activity-text:var(--${text});--activity-holder-gap:var(--${gap})}`),
       ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`)].join("\n");
@@ -19325,12 +19325,12 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "// PaletteColor is a color of the theme that a part of the set draws, as a color prop of a spec node names it.", "type PaletteColor = ui.Color", "",
     "// SpecTextKey is a key that a text field of the set takes, which the suggestion list of a spec text area reads.", "type SpecTextKey = ui.TextKey", ""];
   const kinds = engineKinds(components);
-  const styles = styleTable(components);
+  const layouts = layoutTable(components);
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
     [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n"),
     // The kinds table of the one layout engine, which the crate embeds (packages/layout, F2183).
-    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds, styleTokens: styleTokens(styles), styles }, null, 1)}\n`,
-    [SCHEMA_PATH]: `${JSON.stringify(cssSchema(), null, 2)}\n` };
+    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds, layoutTokens: layoutTokens(layouts), layouts }, null, 1)}\n`,
+    [SCHEMA_PATH]: `${JSON.stringify(layoutSchema(), null, 2)}\n` };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */

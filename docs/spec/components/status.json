@@ -552,7 +552,7 @@
         "size": "activity-icon-em",
         "gap": "activity-gap-em",
         "color": "muted",
-        "layout": "inline-grid"
+        "display": "inline-grid"
       },
       "modifiers": [
         {

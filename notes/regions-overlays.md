@@ -336,19 +336,19 @@ the thirteenth place button of a modal still fits the first line. Three forms we
   same 402 rects.
 - The share 74% of `debugCard` counts the content box of its holder, so `debugScrim` has no padding above and below.
 
-## The CSS in the component specs
+## The layout in the component specs
 
-`docs/spec/components` holds the tables above as the field `css` of each component and modifier, and Chrome gives the same 402 rects from
-those files: `node packages/layout/css/region-styles.mjs overlays`. The six shared controls of the settings and the card hold their CSS too.
+`docs/spec/components` holds the tables above as the field `layout` of each component and modifier, and Chrome gives the same 402 rects from
+those files: `node packages/layout/css/region-styles.mjs overlays`. The six shared controls of the settings and the card hold their layout too.
 
 - The measure of a leaf is its whole box: the host draws the padding and the border of a leaf inside it, so the run leaves them out.
 - `modifiers` replace properties while a prop holds; `items` is the style of each child of a holder.
 - `placed` holds in the second layout of the picker and the notice popover, with the box of the placement.
 - The height of the title bar row is a length of the state, `below`, since a host computes it. `layer-chip-min-w` (62) is declared.
 - `layerFrame` and `modalFrame` are frames of the document of a view, so the boxes that the window draws are `layerBox` and `modalBox`.
-- Seven components keep `place` beside `css`, each with `placeFor`. The kit fixes `layerHead`, `layerLine` and `layerEdge` in the document of a
-  view (`view-document`). Hand code of the hosts places `layerDropTarget`, `layerChipGhost`, `noticePanel` and `noticeUnreadDot` (`host`).
-- The look of each component stands beside its `css` until the engine reads the CSS, so the hosts draw as before.
+- Seven components keep `place` beside `layout`, the closed list `PLACE_KEPT`. The kit fixes `layerHead`, `layerLine` and `layerEdge` in the document of a
+  view. Hand code of the hosts places `layerDropTarget`, `layerChipGhost`, `noticePanel` and `noticeUnreadDot`.
+- The look of each component stands beside its `layout` until the engine reads it, so the hosts draw as before.
 - The grip of `layerChip` is a part inside the component and stands in no tree; the run gave it 11.5 by 11.
 
 ## Placement of a menu

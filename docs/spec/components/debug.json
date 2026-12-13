@@ -29,7 +29,7 @@
           "u-0"
         ]
       },
-      "css": {
+      "layout": {
         "padding-bottom": "u-6"
       },
       "states": [],
@@ -67,7 +67,7 @@
         "wrap": "none",
         "color": "muted"
       },
-      "css": {
+      "layout": {
         "flex-shrink": 0
       },
       "states": [],
@@ -100,7 +100,7 @@
         "color": "fg",
         "grow": 1
       },
-      "css": {
+      "layout": {
         "flex-grow": 1,
         "flex-shrink": 1,
         "flex-basis": 0,
@@ -136,7 +136,7 @@
         "color": "fg",
         "grow": 1
       },
-      "css": {
+      "layout": {
         "flex-grow": 1,
         "flex-shrink": 1,
         "flex-basis": 0,
@@ -176,7 +176,7 @@
           "u-0"
         ]
       },
-      "css": {
+      "layout": {
         "row-gap": "set-actions-gap",
         "column-gap": "set-actions-gap",
         "flex-wrap": "wrap",
@@ -211,7 +211,7 @@
         "align": "center",
         "width": "fill"
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "row-gap": "u-4",
         "column-gap": "u-4"
@@ -259,7 +259,7 @@
           "color": "fg"
         }
       },
-      "css": {
+      "layout": {
         "flex-direction": "column"
       },
       "states": [],
@@ -295,13 +295,13 @@
         "gap": "u-4",
         "fixed": true
       },
-      "css": {
+      "layout": {
         "flex-shrink": 0,
         "row-gap": "u-4",
         "column-gap": "u-4"
       },
       "items": {
-        "css": {
+        "layout": {
           "flex-shrink": 0,
           "width": "dbg-act-w"
         }
@@ -328,7 +328,7 @@
       "look": {
         "grow": 1
       },
-      "css": {
+      "layout": {
         "flex-grow": 1,
         "flex-shrink": 1,
         "flex-basis": 0
@@ -381,7 +381,7 @@
         "minHeight": "dbg-row-h",
         "width": "fill"
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "row-gap": "dbg-row-gap",
         "column-gap": "dbg-row-gap",
@@ -430,7 +430,7 @@
           "color": "edge"
         }
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "flex-shrink": 0,
         "row-gap": "set-card-head-gap",
@@ -537,7 +537,7 @@
         ],
         "width": "fill"
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "row-gap": "u-4",
         "column-gap": "u-4",
@@ -545,7 +545,7 @@
         "padding-bottom": "u-6"
       },
       "items": {
-        "css": {
+        "layout": {
           "flex-grow": 1,
           "flex-shrink": 1,
           "flex-basis": "w-sort",
@@ -590,7 +590,7 @@
         "width": "fill",
         "background": "card"
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "flex-shrink": 0,
         "row-gap": "dbg-bar-gap",
@@ -636,14 +636,14 @@
         ],
         "width": "fill"
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "row-gap": "u-4",
         "column-gap": "u-4",
         "padding-bottom": "u-6"
       },
       "items": {
-        "css": {
+        "layout": {
           "flex-grow": 1,
           "flex-shrink": 1,
           "flex-basis": 0,
@@ -739,7 +739,7 @@
         "color": "fg",
         "grow": 1
       },
-      "css": {
+      "layout": {
         "flex-grow": 1,
         "flex-shrink": 1,
         "flex-basis": 0,
@@ -790,7 +790,7 @@
         "fill": "rail",
         "grow": true
       },
-      "css": {
+      "layout": {
         "height": "u-2",
         "flex-grow": 1,
         "flex-shrink": 1,
@@ -831,7 +831,7 @@
           "u-0"
         ]
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "row-gap": "u-4",
         "column-gap": "u-4",
@@ -910,7 +910,7 @@
           "dbg-pane-pad-x"
         ]
       },
-      "css": {
+      "layout": {
         "flex-direction": "column",
         "flex-shrink": 1,
         "min-height": 0,
@@ -947,7 +947,7 @@
         "gap": "u-4",
         "width": "fill"
       },
-      "css": {
+      "layout": {
         "row-gap": "u-4",
         "column-gap": "u-4",
         "align-items": "flex-start"
@@ -1036,7 +1036,7 @@
           "u-0"
         ]
       },
-      "css": {
+      "layout": {
         "flex-direction": "column",
         "align-items": "center",
         "position": "absolute",
@@ -1104,7 +1104,7 @@
         "clip": true,
         "line": "line-height"
       },
-      "css": {
+      "layout": {
         "flex-direction": "column",
         "border-top-width": "bw",
         "border-right-width": "bw",
@@ -1147,7 +1147,7 @@
         "children": "children"
       },
       "look": {},
-      "css": {
+      "layout": {
         "flex-direction": "column",
         "overflow-x": "hidden",
         "overflow-y": "scroll",
@@ -1181,7 +1181,7 @@
         "children": "children"
       },
       "look": {},
-      "css": {
+      "layout": {
         "flex-direction": "column",
         "flex-shrink": 0
       },

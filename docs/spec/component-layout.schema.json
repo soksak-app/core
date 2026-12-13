@@ -1,28 +1,28 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "component-css.schema.json",
-  "description": "The fields of a component of docs/spec/components that its CSS adds (docs/spec/spec-layout.md#css-of-a-component). Written by scripts/generate-components.mjs; do not edit.",
+  "$id": "component-layout.schema.json",
+  "description": "The fields of a component of docs/spec/components that its layout adds (docs/spec/spec-layout.md#layout-of-a-component). Written by scripts/generate-components.mjs; do not edit.",
   "type": "object",
   "properties": {
-    "css": {
-      "$ref": "#/$defs/css"
+    "layout": {
+      "$ref": "#/$defs/layout"
     },
     "items": {
       "type": "object",
-      "description": "The CSS of each child of the component.",
+      "description": "The layout of each child of the component.",
       "required": [
-        "css"
+        "layout"
       ],
       "additionalProperties": false,
       "properties": {
-        "css": {
-          "$ref": "#/$defs/css"
+        "layout": {
+          "$ref": "#/$defs/layout"
         }
       }
     },
-    "cssParams": {
+    "layoutParams": {
       "type": "array",
-      "description": "The props that only css reads.",
+      "description": "The props that only layout reads.",
       "items": {
         "type": "object",
         "required": [
@@ -50,30 +50,33 @@
       "items": {
         "type": "object",
         "properties": {
-          "css": {
-            "$ref": "#/$defs/css"
+          "layout": {
+            "$ref": "#/$defs/layout"
           }
         }
       }
-    },
-    "placeFor": {
-      "description": "The exception of a component that keeps place beside css: view-document, whose kit does not read css yet, or host, whose hand code still reads place.",
-      "enum": [
-        "view-document",
-        "host"
-      ]
     }
   },
   "if": {
     "required": [
-      "css",
+      "layout",
       "place"
     ]
   },
   "then": {
-    "required": [
-      "placeFor"
-    ]
+    "properties": {
+      "name": {
+        "enum": [
+          "layerHead",
+          "layerLine",
+          "layerEdge",
+          "layerDropTarget",
+          "layerChipGhost",
+          "noticePanel",
+          "noticeUnreadDot"
+        ]
+      }
+    }
   },
   "$defs": {
     "name": {
@@ -152,7 +155,7 @@
         ]
       }
     },
-    "css": {
+    "layout": {
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,

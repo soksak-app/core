@@ -33,7 +33,7 @@ test("a Region node stands for the tree of its region in the state that it gives
   assert.throws(() => withRegions({ kind: "Region", props: { name: "wrong", state: "/one" } }, tree), /reads \/name of its state inside an Each/);
 });
 
-test("a css value of a component spec becomes the CSS of its node, and an unknown name is refused", () => {
+test("a layout value of a component spec becomes the CSS of its node, and an unknown name is refused", () => {
   const lengths = { pad: 8, line: 1.5, share: 0.74 };
   const value = (property, each, props = {}) => cssValue(property, each, props, lengths);
   assert.equal(value("height", "pad"), 8);
@@ -48,7 +48,7 @@ test("a css value of a component spec becomes the CSS of its node, and an unknow
   assert.throws(() => value("top", { plus: ["pad"] }), /unknown form plus/);
 });
 
-test("a modifier replaces the css of its component while its prop holds", () => {
+test("a modifier replaces the layout of its component while its prop holds", () => {
   const { noticePanel } = specStyles(["notice-center"]);
   assert.equal(noticePanel({ style: "popover", below: 38 }).position, undefined);
   assert.equal(noticePanel({ style: "drawer", below: 38 }).top, 38);

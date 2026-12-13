@@ -1,4 +1,4 @@
-// The styles of the components of regions from the field css of the component specs (docs/spec/components, F2190), for region-styles.mjs. A
+// The styles of the components of regions from the field layout of the component specs (docs/spec/components, F2190), for region-styles.mjs. A
 // value is a CSS keyword, a percentage, a plain number, the name of a length of the cases, or a form: {prop} a prop of the node, {share} a
 // length name that holds a fraction, {sum, less} and {times, negative} of such values.
 import { readFileSync, readdirSync } from "node:fs";
@@ -9,7 +9,7 @@ const read = (path) => JSON.parse(readFileSync(new URL(path, SPEC), "utf8"));
 const PERCENT = /^\d+(\.\d+)?%$/;
 const FORMS = ["prop", "share", "sum", "less", "times", "negative"];
 
-/** The value of a css value of property for the props of a node and the lengths by name; an unknown name, form or prop is refused. */
+/** The CSS value of a value of layout for the props of a node and the lengths by name; an unknown name, form or prop is refused. */
 export function cssValue(property, value, props, lengths) {
   const length = (name) => {
     if (!Object.hasOwn(lengths, name)) throw new Error(`${property}: no case states the length ${name}`);
@@ -34,8 +34,8 @@ export function cssValue(property, value, props, lengths) {
 }
 
 /**
- * The table STYLES of region-styles.mjs for regions: each component gives its css, that of each modifier that its props hold, and the css
- * that its holder gives each child (items). A component of children without css is refused; a leaf without css has the styles of every node.
+ * The table STYLES of region-styles.mjs for regions: each component gives its layout, that of each modifier that its props hold, and the layout
+ * that its holder gives each child (items). A component of children without layout is refused; a leaf without layout has the styles of every node.
  */
 export function specStyles(regions) {
   const lengths = {};
@@ -46,14 +46,14 @@ export function specStyles(regions) {
     }
   }
   const components = new Map(readdirSync(new URL("components/", SPEC)).flatMap((file) => read(`components/${file}`).components ?? []).map((each) => [each.name, each]));
-  const styles = (css, props) => Object.fromEntries(Object.entries(css ?? {}).map(([property, value]) => {
+  const styles = (layout, props) => Object.fromEntries(Object.entries(layout ?? {}).map(([property, value]) => {
     if (PROPERTIES[property] === undefined) throw new Error(`${property} is no property of a style`);
     return [property, cssValue(property, value, props, lengths)];
   }));
   const held = ({ modifier, value }, props) => (value === undefined ? Boolean(props[modifier]) : props[modifier] === value);
   return Object.fromEntries([...components].map(([name, component]) => [name, (props = {}, holder = undefined) => {
-    if (component.parts.kind === "row" && Array.isArray(component.parts.children) === false && component.css === undefined) throw new Error(`the component ${name} holds children and states no css`);
-    const modifiers = (component.modifiers ?? []).filter((modifier) => modifier.css !== undefined && held(modifier, props));
-    return Object.assign(styles(component.css, props), ...modifiers.map(({ css }) => styles(css, props)), styles(components.get(holder?.kind)?.items?.css, {}));
+    if (component.parts.kind === "row" && Array.isArray(component.parts.children) === false && component.layout === undefined) throw new Error(`the component ${name} holds children and states no layout`);
+    const modifiers = (component.modifiers ?? []).filter((modifier) => modifier.layout !== undefined && held(modifier, props));
+    return Object.assign(styles(component.layout, props), ...modifiers.map(({ layout }) => styles(layout, props)), styles(components.get(holder?.kind)?.items?.layout, {}));
   }]));
 }

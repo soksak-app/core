@@ -1,4 +1,4 @@
-// The regions over the window (notes/regions-overlays.md, F2190): their styles are the field css of the component specs.
+// The regions over the window (notes/regions-overlays.md, F2190): their styles are the field layout of the component specs.
 import { specStyles } from "../spec-styles.mjs";
 
 /** The regions whose components stand in STYLES. */

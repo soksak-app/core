@@ -46,7 +46,7 @@
         "share": "toast-stack-share",
         "bleed": "toast-shadow-blur"
       },
-      "css": {
+      "layout": {
         "flex-direction": "column",
         "position": "absolute",
         "top": "auto",
@@ -81,7 +81,7 @@
         {
           "modifier": "form",
           "value": "line",
-          "css": {
+          "layout": {
             "align-items": "center",
             "bottom": {
               "sum": [
@@ -94,7 +94,7 @@
         },
         {
           "modifier": "drawer",
-          "css": {
+          "layout": {
             "right": {
               "sum": [
                 "notice-center-w",
@@ -104,7 +104,7 @@
           }
         }
       ],
-      "cssParams": [
+      "layoutParams": [
         {
           "name": "drawer",
           "kind": "flag"
@@ -157,7 +157,7 @@
         "topItem": true,
         "hold": true
       },
-      "css": {
+      "layout": {
         "border-top-width": "bw",
         "border-right-width": "bw",
         "border-bottom-width": "bw",
@@ -185,7 +185,7 @@
       "modifiers": [
         {
           "modifier": "behind",
-          "css": {
+          "layout": {
             "position": "absolute",
             "top": {
               "times": [
@@ -209,7 +209,7 @@
           }
         }
       ],
-      "cssParams": [
+      "layoutParams": [
         {
           "name": "behind",
           "kind": "number"
@@ -262,7 +262,7 @@
         "topItem": true,
         "hold": true
       },
-      "css": {
+      "layout": {
         "border-top-width": "bw",
         "border-right-width": "bw",
         "border-bottom-width": "bw",
@@ -309,7 +309,7 @@
         "direction": "column",
         "grow": true
       },
-      "css": {
+      "layout": {
         "flex-direction": "column",
         "flex-grow": 1,
         "flex-shrink": 1,
@@ -350,7 +350,7 @@
           "u-0"
         ]
       },
-      "css": {
+      "layout": {
         "row-gap": "toast-gap",
         "column-gap": "toast-gap",
         "padding-top": "toast-gap"
@@ -384,7 +384,7 @@
         "gap": "toast-gap",
         "align": "start"
       },
-      "css": {
+      "layout": {
         "row-gap": "toast-gap",
         "column-gap": "toast-gap",
         "flex-shrink": 1,
@@ -436,7 +436,7 @@
         "stroke": "icon",
         "color": "kind"
       },
-      "css": {
+      "layout": {
         "flex-shrink": 0
       },
       "states": [],
@@ -473,7 +473,7 @@
         "wrap": "anywhere",
         "color": "color"
       },
-      "css": {
+      "layout": {
         "flex-shrink": 1,
         "min-width": 0
       },
@@ -545,7 +545,7 @@
         "wrap": "none",
         "color": "focus"
       },
-      "css": {
+      "layout": {
         "flex-shrink": 0
       },
       "states": [],
@@ -598,7 +598,7 @@
         "radius": "notice-radius-sm",
         "color": "fg2"
       },
-      "css": {
+      "layout": {
         "flex-shrink": 0
       },
       "states": [
@@ -660,7 +660,7 @@
         "radius": "notice-radius-sm",
         "color": "fg2-inv"
       },
-      "css": {
+      "layout": {
         "flex-shrink": 0
       },
       "states": [
@@ -731,7 +731,7 @@
         "radius": "toast-line-h",
         "topItem": true
       },
-      "css": {
+      "layout": {
         "padding-right": "toast-more-pad-x",
         "padding-left": "toast-more-pad-x",
         "flex-shrink": 0
@@ -781,7 +781,7 @@
         "color": "color",
         "opacity": "toast-bar-opacity"
       },
-      "css": {
+      "layout": {
         "height": "toast-bar",
         "position": "absolute",
         "top": "auto",
@@ -823,7 +823,7 @@
         "wrap": "ellipsis",
         "color": "color"
       },
-      "css": {
+      "layout": {
         "flex-shrink": 1,
         "min-width": 0
       },

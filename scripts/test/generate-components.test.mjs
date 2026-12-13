@@ -2429,10 +2429,10 @@ test("plugin captions reuse the generated controls caption", () => {
 
 test("a named icon declares its page inline layout", () => {
   const activity = repositorySpec().find((component) => component.name === "activityIcon");
-  const component = { ...activity, look: { ...activity.look, layout: "inline-grid" } };
+  const component = { ...activity, look: { ...activity.look, display: "inline-grid" } };
   const output = writerOf("page", 1)(component);
   assert.match(output, /\.activity\{[^}]*display:inline-grid;/);
-  assert.throws(() => readSpec({ components: [{ ...component, look: { ...component.look, layout: "block" } }] }, DECLARATION), /layout block is not inline-flex or inline-grid/);
+  assert.throws(() => readSpec({ components: [{ ...component, look: { ...component.look, display: "block" } }] }, DECLARATION), /display block is not inline-flex or inline-grid/);
 });
 
 

@@ -36,11 +36,12 @@ host에 맡기는 값은 없다.
 
 holder의 cross axis에서 `fill`은 그 child에 대한 `cross` `stretch`처럼 holder의 cross 공간 전체를 뜻한다.
 
-### Component의 CSS
+### Component의 layout
 
-Component는 배치를 spec의 field `css`에 CSS로 적는다. 각 part와 modifier도 `css`를 가지며, `items`는 component의 모든 child의 CSS다. 속성은
-shorthand가 아닌 CSS 속성이고, 속성과 keyword의 목록은 `packages/layout/css/style.mjs` 하나뿐이다. 형식은 `component-css.schema.json`에 있다.
-`scripts/component-css.mjs`가 이 field를 읽으며, 모르는 속성, shorthand, 모르는 길이, 틀린 keyword를 파일과 경로를 밝히고 거부한다.
+Component는 배치를 spec의 field `layout`에 적는다. 각 part와 modifier도 `layout`을 가지며, `items`는 component의 모든 child의 배치다. 이 field는
+layout engine의 입력 데이터이며 stylesheet가 아니다. 이름과 뜻은 shorthand가 아닌 CSS 속성을 따른다. 속성과 keyword의 목록은
+`packages/layout/css/style.mjs` 하나뿐이고, 형식은 `component-layout.schema.json`에 있다. 색, 테두리의 색, 모서리, 그림자, 글꼴은 `look`에 남는다.
+`scripts/component-layout.mjs`가 이 field를 읽으며, 모르는 속성, shorthand, 모르는 길이, 틀린 keyword를 파일과 경로를 밝히고 거부한다.
 
 | 값 | 뜻 |
 | --- | --- |
@@ -51,12 +52,14 @@ shorthand가 아닌 CSS 속성이고, 속성과 keyword의 목록은 `packages/l
 | `{"sum": [...], "less": [...]}` | 앞의 길이의 합에서 뒤의 길이를 뺀 값 |
 | `{"times": [...], "negative": true}` | 곱. `negative`가 있으면 음수 |
 
-`cssParams`는 CSS만 읽는 prop을 적는다. Modifier는 prop이 맞는 동안 자기가 적은 속성을 바꾼다. Generator는 각 component의 CSS를
-`packages/layout/kinds.json`의 `styles`에 데이터로 쓰고, CSS가 읽는 이름을 `styleTokens`에 쓴다. 아직 이것으로 그리는 host는 없다. Host와
-engine은 look을 읽으며, engine이 `styles`를 읽을 때까지 look이 CSS 옆에 남는다.
+`layoutParams`는 layout만 읽는 prop을 적는다. Modifier는 prop이 맞는 동안 자기가 적은 속성을 바꾼다. Generator는 각 component의 layout을
+`packages/layout/kinds.json`의 `layouts`에 데이터로 쓰고, layout이 읽는 이름을 `layoutTokens`에 쓴다. Engine이 `layouts`를 읽을 때까지 host와
+engine은 look의 배치 key를 읽으므로, 한 component에 둘이 함께 있다.
 
-Component의 자리는 CSS가 정하므로, `css` 옆의 field `place`는 거부한다. 예외는 `placeFor`가 아직 `place`를 읽는 쪽을 밝힌 component다.
-`view-document`는 CSS를 읽지 않는 view 문서의 kit이고, `host`는 host의 손 코드다. 그 쪽이 CSS를 읽으면 예외도 끝난다.
+Component의 자리는 layout이 정하므로, `layout` 옆의 field `place`는 거부한다. `scripts/component-layout.mjs`의 `PLACE_KEPT`는 host나 view 문서의
+kit이 아직 `place`로 자리를 정하는 component의 닫힌 목록이며, 각각 이유가 있다. 그것을 끝내는 commit이 목록에서 이름을 뺀다.
+
+Workbench의 region을 tree로 옮기는 commit은 그 region의 손으로 쓴 CSS도 함께 지운다.
 
 ## Solver
 

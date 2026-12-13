@@ -290,7 +290,7 @@
         "border": "edge",
         "edge": true
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "justify-content": "center",
         "padding-top": "field-pad-y",
@@ -327,7 +327,7 @@
             "width": "fill"
           },
           "design": "packages/workbench/app.css .dbg-row__acts .ui-button",
-          "css": {
+          "layout": {
             "width": "100%"
           }
         }
@@ -895,7 +895,7 @@
         "topItem": true,
         "level": "drop"
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "position": "absolute",
         "left": {
@@ -930,8 +930,7 @@
         "width": "width",
         "height": "height",
         "over": "window"
-      },
-      "placeFor": "host"
+      }
     },
     {
       "name": "planeDropLabel",
@@ -1065,7 +1064,7 @@
         "topItem": true,
         "level": "drop"
       },
-      "css": {
+      "layout": {
         "align-items": "center",
         "row-gap": "set-chip-gap",
         "column-gap": "set-chip-gap",
@@ -1101,8 +1100,7 @@
         "left": "left",
         "top": "top",
         "over": "window"
-      },
-      "placeFor": "host"
+      }
     },
     {
       "name": "planeDivider",
