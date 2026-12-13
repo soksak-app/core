@@ -186,3 +186,43 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 ### Page의 재생
 
 여섯 case가 문제 없이 풀리고 줄마다 key가 맞다. 하나는 `the engine has no kind dialogSeat`에서, 다섯은 `modalFrame`에서 멈춘다.
+
+## layers
+
+출처: `packages/plugin-api/layer-frame.js`(모든 host에서 view의 문서 안에 그리는 머리줄),
+`packages/workbench-gpuikit/src/components_top.rs:132`의 `spec_layer_frame`, `packages/workbench-mygo/src/layers.go:959`와
+`packages/workbench/plane.js:4570`의 `drawLayerDrop`, `packages/workbench-gpuikit/src/shell.rs`의 `layer_drop_parts`.
+
+| 질문 | 오늘 | 결정 |
+| --- | --- | --- |
+| Spec surface 레이어의 머리줄 | gpuikit은 머리줄, 선, 가장자리 없이 tree만 그려서 사람이 레이어를 옮기거나 끝낼 수 없다 | 창이 같은 머리줄을 그리고 tree는 그 아래에서 시작한다 |
+| 좁은 레이어의 머리줄 | 제목 말고는 자리를 내주지 않는다; 폭 200에서 버튼이 틀을 벗어난다 | 칩이 제목을 내준다; 480보다 좁으면 배지와 원래 카드 버튼이 없고, 320보다 좁으면 토글도 없다 |
+| 가장자리 | 모든 host에서 변은 4 point, 모서리는 6 point | 그대로 |
+| 놓을 곳과 칩 ghost | 세 host가 같은 상자: 점 아래의 카드, 그리고 점 | 그대로 |
+
+레이어의 틀은 사람이 정해 저장한 창 안의 틀이다. 그래서 상태가 상자를 가지고, 어느 변에도 붙지 않는다. `layerSlot`은 page가 바꾸는
+문서의 부분을 담으며, tree는 그 항목을 직접 적는다. `layerSeat`는 view의 seat, 곧 틀 전체이고 host에 남는다.
+
+### 상태
+
+올린 순서의 `layers`: `tab`, `plugin`, `title`, `icon`, `activity`, `home`, `homeName`, `frame`, `overlays`(`overlay`, `label`, `shown`,
+`next`). `target`은 끄는 동안 점 아래 카드의 상자나 null이다. `ghost`는 `x`, `y`, `title`이나 null이다.
+
+### 필요한 것
+
+| 필요한 것 | 곳 | 이유 |
+| --- | --- | --- |
+| Prop의 길이 `left`, `top`, `width`, `height`로 정한 상자 | `layerFrame`, `layerDropTarget`, `layerChipGhost`, engine | 레이어의 틀, 놓을 곳, ghost |
+| Component `layerStack`: 창을 채우고 자식 밖에서 pointer를 받지 않는다 | `frames.json`, engine | root |
+| Component `layerBody`: 남은 높이를 차지하는 leaf seat; column인 `layerFrame` | `frames.json`, engine | 머리줄 아래의 tree나 view |
+| Component `layerToggles`: `gap` `u-3`의 row | `frames.json`, engine | 함께 빠지는 holder 하나 |
+| Holder의 비율로 정한 `maxWidth`, 그리고 먼저 폭을 내주는 자식 | `layerChip`(`layer-chip-max-w`), `layerChipTitle`, engine | 칩과 제목 |
+| Holder의 폭이 480과 320보다 좁으면 노드를 빼는 look | `layerHead`, engine | 좁은 머리줄 |
+| 자식 옆에서 자리를 차지하는 holder의 part | 손잡이가 part인 `layerChip`, engine | 칩의 폭 |
+| Holder가 아니라 leaf | 손잡이와 제목이 part인 `layerChipGhost` | 표가 holder라고 한다 |
+| Border 위, 흐름 밖에서 두세 변으로 정하는 `place` | `layerLine`, `layerEdge`, engine | 선과 가장자리 |
+| `alignSelf` `stretch` | `layerMove`, engine | 옮기는 자리의 높이 |
+
+### Page의 재생
+
+일곱 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind layerStack`에서 멈춘다.

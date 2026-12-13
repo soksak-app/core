@@ -187,3 +187,44 @@ card. `frameSheet` and `kitSheet` hold style sheets and stand in no tree. The di
 ### Replay on the page
 
 The six cases resolve without a problem and each row has its key. One stops at `the engine has no kind dialogSeat`, five at `modalFrame`.
+
+## layers
+
+Sources: `packages/plugin-api/layer-frame.js` (the head, in the document of the view on every host), `spec_layer_frame` in
+`packages/workbench-gpuikit/src/components_top.rs:132`, `drawLayerDrop` in `packages/workbench-mygo/src/layers.go:959` and in
+`packages/workbench/plane.js:4570`, and `layer_drop_parts` in `packages/workbench-gpuikit/src/shell.rs`.
+
+| Question | Today | Decision |
+| --- | --- | --- |
+| Head of a layer of a spec surface | gpuikit draws the tree without a head, a line or edges, so the person cannot move or end the layer | the window draws the same head, and the tree starts below it |
+| Head of a narrow layer | nothing gives room except the title; the buttons leave the frame of a layer of 200 | the chip gives up its title; below 480 no badge and no button of the home card, below 320 no toggle |
+| Edges | 4 points along a side, 6 at a corner, on every host | the same |
+| Drop target and chip ghost | the same boxes on the three hosts: the card under the point, and the point | the same |
+
+The frame of a layer is its stored frame in the window, which the person set, so the state holds the box and no edge anchors it.
+`layerSlot` keeps parts of the document that the page replaces; the tree names its items themselves. `layerSeat` is the seat of a view,
+the whole frame, and stays with the hosts.
+
+### State
+
+`layers` in the order of their raises: `tab`, `plugin`, `title`, `icon`, `activity`, `home`, `homeName`, `frame` and `overlays` (`overlay`,
+`label`, `shown`, `next`). `target` is the box of the card under a drag, or null. `ghost` is `x`, `y` and `title`, or null.
+
+### Needed
+
+| Needed | Where | Why |
+| --- | --- | --- |
+| A box by the lengths `left`, `top`, `width` and `height` of the props | `layerFrame`, `layerDropTarget`, `layerChipGhost`, engine | the frame of a layer, the target and the ghost |
+| Component `layerStack`: fills the window and takes no pointer outside its children | `frames.json`, engine | the root |
+| Component `layerBody`: a leaf seat that takes the rest of the height; `layerFrame` as a column | `frames.json`, engine | the tree or the view below the head |
+| Component `layerToggles`: a row of `gap` `u-3` | `frames.json`, engine | one holder to leave out |
+| `maxWidth` by a share of the holder, and a child that gives up its width first | `layerChip` (`layer-chip-max-w`), `layerChipTitle`, engine | the chip and its title |
+| A look that leaves a node out below a width of the holder: 480 and 320 | `layerHead`, engine | the narrow head |
+| A part of a holder takes room beside its children | `layerChip`, whose grip is a part, engine | the width of the chip |
+| A leaf in place of a holder | `layerChipGhost`, whose grip and title are parts | the table calls it a holder |
+| `place` by two or three edges, over the border and outside the flow | `layerLine`, `layerEdge`, engine | the line and the edges |
+| `alignSelf` `stretch` | `layerMove`, engine | the height of the move area |
+
+### Replay on the page
+
+The seven cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind layerStack`.
