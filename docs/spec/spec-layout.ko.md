@@ -21,6 +21,17 @@ host에 맡기는 값은 없다.
 | `width`, `height` | `{px: n}`, `"content"`, `{fill: w}` | holder 안에서 각 축의 크기: 고정 길이, 내용, 또는 holder가 main axis에 남긴 공간의 가중치 w > 0 몫 |
 | `min` | `[width, height]` points | 각 축의 최소 크기 |
 | `scroll` | `none`, `y` | scroll y node는 children을 무한 높이로 배치하고 자기 높이로 보여 준다 |
+| `border` | `[top, right, bottom, left]` point | 각 변의 border 폭, padding 바깥 |
+| `margin`, push | `[top, right, bottom, left]` point | box 바깥 자리. push node는 main axis의 남은 자리를 자기 앞에 둔다 |
+| `justify` | `start`, `center`, `between` | main axis에서 flow children의 자리 |
+| `align` | 없음, 또는 `cross`의 값 | holder의 main axis를 가로지르는 이 node의 자리, holder의 `cross`보다 앞선다 |
+| `basis` | 없음, point 또는 `content` | fill이 시작하는 main 크기, 없으면 0. basis가 있는 fill은 그보다 작아질 수 있다 |
+| `shrink` | 예 또는 아니오 | children이 자리보다 많이 필요할 때 main axis에서 `min`까지 줄어드는지 |
+| `max` | `[폭, 높이]` point | 각 축의 최대 크기 |
+| `wrap`, `line_gap` | 예 또는 아니오, point | children이 holder 폭에서 줄로 나뉜다. 두 줄 사이 간격이며 없으면 `gap`이다 |
+| `reverse` | 예 또는 아니오 | flow children이 main axis의 끝에서부터 선다 |
+| `columns` | 없음, 또는 track들 | children이 grid에 한 줄씩 선다. track은 길이, content 폭, 자리의 몫, 또는 최소 길이 이상인 같은 폭의 column들이다 |
+| `place` | 없음, 또는 `[top, right, bottom, left]` offset | node가 flow 밖에서 holder border 안쪽으로부터의 offset에 서고, offset이 없는 축에서는 가운데 선다 |
 | `anchor` | 없음, 또는 edge가 `top`, `bottom`, `left`, `right`인 `{edge, offset}` | anchor node는 holder의 flow 밖에서 holder padding 안쪽 그 edge로부터 offset에 선다 |
 
 holder의 cross axis에서 `fill`은 그 child에 대한 `cross` `stretch`처럼 holder의 cross 공간 전체를 뜻한다.
@@ -74,7 +85,9 @@ rectangle이 정해진 각 holder는 다음 단계로 children을 배치하고, 
    공간 전체로 선다.
 9. anchor child는 각 축에서 내용 크기(또는 `{px}`, `fill`이면 공간)를 갖고 holder padding 안쪽 자기 edge로부터 `offset`에 선다. 다른 축은
    8단계대로 선다.
-10. scroll `y` holder는 자기 rectangle을 유지한다. children은 7, 8단계 자리에서 scroll offset을 뺀 곳에 서고, solver는 rectangle과 함께
+10. wrap holder의 줄과 columns의 줄은 holder의 남은 높이를 똑같이 나누고, 각 child는 자기 줄 안에서 `cross`대로 선다. reverse
+    holder의 줄은 시작에 모인다.
+11. scroll `y` holder는 자기 rectangle을 유지한다. children은 7, 8단계 자리에서 scroll offset을 뺀 곳에 서고, solver는 rectangle과 함께
     content 높이를 돌려준다.
 
 모든 숫자는 frame factor 1의 window point다. solver는 반올림하지 않으며 host는 칠할 때만 device pixel로 반올림한다.
@@ -88,6 +101,11 @@ modifier의 look을 읽고, component의 length parameter를 이름하는 높이
 하고, border가 있는 각 변의 padding에 border 폭 `bw`를 더하고, root들을 생성된 root `cardSpecSurface`에 놓는다. List는 각 child를
 `<path>/row/<index>`의 row part에 넣는다. windowed list는 `<path>/scroll`의 scroll 안에서, 그리지 않은 앞뒤 row의 space
 `<path>/before`, `<path>/after` 사이에 선다.
+
+holder 폭에 따른 look(`ranges`, component의 breakpoint)은 holder의 자리가 그 폭보다 좁을 때 성립하고, 성립하는 것 중 가장 좁은 것을
+쓴다. page의 cascade처럼 modifier의 look이 그 위에 놓인다. padding은 쓰는 변만 이름하므로 한 변의 modifier는 다른 변을 남긴다.
+generator는 table에 쓰이지도, 아무것도 배치하지 않는 목록에도, 이유를 적은 component의 빈틈 목록(`scripts/generate-components.mjs`의
+`ENGINE_GAPS`)에도 없는 look key를 만나면 멈춘다.
 
 ### Leaves
 

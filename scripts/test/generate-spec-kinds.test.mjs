@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { SPEC_DRAWN_FAMILIES, SPEC_KIND_FILES, goSpecArg, specKindName, repositorySpec, rustSpecArg, specColorTokens, specDrawerFindings, specKindFiles } from "../generate-components.mjs";
+import { SPEC_DRAWN_FAMILIES, SPEC_KIND_FILES, engineGaps, goSpecArg, specKindName, repositorySpec, rustSpecArg, specColorTokens, specDrawerFindings, specKindFiles } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const files = specKindFiles(repositorySpec());
@@ -174,4 +174,16 @@ test("the gpuikit drawers are built by SpecDrawer::new in their homes", () => {
   assert.ok(rust.includes(".into(), { Rc::new(") === false && rust.includes("SpecDrawer::new(move |n: &SpecDrawn,"), rust.slice(0, 2000));
   assert.ok(!rust.includes("as SpecDrawer"));
   assert.deepEqual(specDrawerFindings(REPOSITORY, { "packages/workbench-gpuikit/src/components_spec.rs": "pub struct SpecDrawer;\n" }), []);
+});
+
+test("a look key that the layout engine does not know stops the generator, and so does a gap that its component no longer holds", () => {
+  const row = (look, modifiers = []) => ({ name: "probeRow", params: [], parts: { kind: "row" }, look, modifiers });
+  assert.deepEqual(engineGaps(row({ gap: "u-2", background: "bg" })), []);
+  assert.throws(() => engineGaps(row({ floats: "left" })), /^Error: probeRow: the look key floats is in no list of the layout engine/);
+  assert.throws(() => engineGaps(row({}, [{ modifier: "on", look: { floats: "left" } }])), /the look key floats is in no list/);
+  assert.deepEqual(engineGaps(row({ floats: "left" }), { probeRow: { floats: "a reason" } }), ["floats"]);
+  assert.throws(() => engineGaps(row({}), { probeRow: { floats: "a reason" } }), /ENGINE_GAPS names floats, which its look no longer holds/);
+  // A reveal that fades keeps its room; one that leaves takes none until it shows, which the engine does not read.
+  assert.deepEqual(engineGaps(row({ reveal: { flags: ["open"] } })), []);
+  assert.throws(() => engineGaps(row({ reveal: { flags: ["open"], leave: true } })), /the look key reveal is in no list/);
 });

@@ -1398,6 +1398,8 @@ func (s *Shell) specThemeLength(name string) (float32, bool) {
 	switch name {
 	case "bw":
 		return s.palette.BorderWidth, true
+	case "size":
+		return s.textBody(), true
 	case "half-gap":
 		return s.palette.HalfGap(), true
 	case "gutter":
