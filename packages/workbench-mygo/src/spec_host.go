@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -35,6 +36,9 @@ func (s *Shell) specMountedSurface(id string) bool {
 // specHost is what the window holds of its spec surfaces.
 type specHost struct {
 	surfaces map[string]*SpecSurface
+	// regions holds the regions of the workbench by id (regions.go), and drawing the surface or the region under way.
+	regions map[string]*specRegion
+	drawing string
 	// names holds the key of ui.surfaces of each mounted surface, and subscribed the plugins whose service sent ui.on.
 	names      map[string]string
 	subscribed map[string]bool
@@ -62,10 +66,8 @@ type specHost struct {
 	boxes          map[string]*specBoxes
 	spaceHeights   map[string]float32
 	layoutReported map[string]bool
-	// placed is the rects of the engine of the last placement, by path, and lastBoxes the boxes of the last draw of each surface, which a
-	// check compares.
-	placed    map[string]LayoutEngineRect
-	lastDrawn map[string]map[string]specDrawnBox
+	// placements is the last placement of each surface: the input and the answer of the engine, and the boxes of the last frame.
+	placements map[string]*specPlacement
 }
 
 // specListKept is the scroll of a drawn list, which its scroll container keeps, and the geometry of its last frame: its drawn rows, its
@@ -138,14 +140,14 @@ var specCalls = map[string]bool{"ui.on": true, "ui.state": true, "ui.patch": tru
 
 func (s *Shell) specs() *specHost {
 	if s.spec == nil {
-		s.spec = &specHost{surfaces: map[string]*SpecSurface{}, names: map[string]string{}, subscribed: map[string]bool{}, drawn: map[string]bool{}, blurCommits: map[string]bool{},
+		s.spec = &specHost{surfaces: map[string]*SpecSurface{}, regions: map[string]*specRegion{}, names: map[string]string{}, subscribed: map[string]bool{}, drawn: map[string]bool{}, blurCommits: map[string]bool{},
 			ticker: &specTicker{after: s.options.After, fire: func() {
 				if s.options.Invalidate != nil {
 					s.options.Invalidate()
 				}
 			}}}
 		s.spec.dispatcher = NewSpecDispatcher("mygo", s.options.Report, generatedSpecKinds())
-		s.spec.boxes, s.spec.lastDrawn, s.spec.spaceHeights, s.spec.layoutReported = map[string]*specBoxes{}, map[string]map[string]specDrawnBox{}, map[string]float32{}, map[string]bool{}
+		s.spec.boxes, s.spec.placements, s.spec.spaceHeights, s.spec.layoutReported = map[string]*specBoxes{}, map[string]*specPlacement{}, map[string]float32{}, map[string]bool{}
 		s.spec.layout, s.spec.layoutKinds = s.newSpecLayout()
 	}
 	return s.spec
@@ -241,6 +243,7 @@ func (s *Shell) unmountSpec(id string) {
 	}
 	delete(s.spec.surfaces, id)
 	delete(s.spec.names, id)
+	delete(s.spec.placements, id)
 	delete(s.spec.drawn, id)
 	s.spec.elements.Unregister(id)
 	if s.spec.subscribed[surface.plugin] {
@@ -393,29 +396,41 @@ func (s *Shell) drawSpec(c *ui.Context, id string) bool {
 		return false
 	}
 	s.spec.drawn[id] = true
+	s.drawSpecTree(c, id, surface, false)
+	return true
+}
+
+// drawSpecTree draws the tree of surface, the spec surface or the region id, and places it. With content the root takes the height of its
+// content, as a region in a scrolling page; else the root fills its seat.
+func (s *Shell) drawSpecTree(c *ui.Context, id string, surface *SpecSurface, content bool) {
 	// The tree stands in the generated root of a spec surface, which fills its seat; the layout engine places each drawn node at its rect
 	// in the seat that the root had at the last frame (docs/spec/spec-layout.md#placement, F2183).
 	tree := surface.Tree()
 	boxes := &specBoxes{elements: map[string]specBox{}}
 	s.spec.boxes[id] = boxes
+	within := s.spec.drawing
+	s.spec.drawing = id
 	s.cardSpecSurface(c, func() { s.spec.dispatcher.Draw(s, c, id, tree) })
+	s.spec.drawing = within
 	root := c.Last()
 	delete(s.spec.boxes, id)
 	seat := root.LayoutBounds()
-	// The boxes of the last frame of each placed path, where the layout placed them, relative to the seat, which a check compares with
-	// the rects of the engine; an element is of this pass only, so the check reads these numbers.
-	drawnAt := map[string]specDrawnBox{}
-	for path, box := range boxes.elements {
-		b := box.element.LayoutBounds()
-		drawnAt[path] = specDrawnBox{kind: box.kind, rect: ui.Rect{X: b.X - seat.X, Y: b.Y - seat.Y, W: b.W, H: b.H}}
+	placement := s.spec.placements[id]
+	if placement == nil {
+		placement = &specPlacement{}
+		s.spec.placements[id] = placement
 	}
-	s.spec.lastDrawn[id] = drawnAt
-	if s.spec.layout == nil || seat.W == 0 && seat.H == 0 {
-		// The first frame has no seat yet: the next frame places the tree.
-		if s.options.Invalidate != nil {
+	// The boxes of the last frame, whose rects the placement of that frame gave; an element is of this pass only, so the status reads
+	// these numbers.
+	placement.drawn = specDrawnBoxes(boxes, seat, placement.answer.Rects)
+	// The layout of this frame gives the seat that the root has: a seat of another size places the tree again at the next frame.
+	root.AfterLayout(func(now ui.Rect) {
+		if (now.W != seat.W || now.H != seat.H) && s.options.Invalidate != nil {
 			s.options.Invalidate()
 		}
-		return true
+	})
+	if s.spec.layout == nil || seat.W == 0 && seat.H == 0 {
+		return
 	}
 	spaces := map[string]float32{}
 	for path, box := range boxes.elements {
@@ -423,10 +438,14 @@ func (s *Shell) drawSpec(c *ui.Context, id string) bool {
 			spaces[path] = s.spec.spaceHeights[id+"\x00"+path]
 		}
 	}
-	if err := s.specPlace(s.spec.layout, s.spec.layoutKinds, tree, boxes, seat, spaces); err != nil {
+	height, err := s.specPlace(id, s.spec.layout, s.spec.layoutKinds, tree, boxes, seat, spaces, content)
+	if err != nil {
 		s.reportSpecLayout(id, err)
+		return
 	}
-	return true
+	if content {
+		specPlaceRoot(root, height)
+	}
 }
 
 // specDrawnBox is the box of the last frame of a placed path, relative to the seat, with its kind.
@@ -468,6 +487,20 @@ func (s *Shell) specElementOf(name string) (string, *SpecSurface) {
 	return "", nil
 }
 
+// specAt returns the surface or the region from when it declares the element name, else the surface that declares it, or nil.
+func (s *Shell) specAt(from, name string) (string, *SpecSurface) {
+	if s.spec == nil {
+		return "", nil
+	}
+	if region := s.spec.regions[from]; region != nil && region.names[name] {
+		return from, region.surface
+	}
+	if surface := s.spec.surfaces[from]; surface != nil && slices.Contains(s.spec.elements.Groups()[from], name) {
+		return from, surface
+	}
+	return s.specElementOf(name)
+}
+
 // specInertRefusal refuses an action on the element name of a spec surface whose service is not running, and is nil for any other
 // element (docs/spec/plugin-ui.md#service-end).
 func (s *Shell) specInertRefusal(name string) error {
@@ -485,23 +518,35 @@ func (s *Shell) specGroupOf(id string) ([]string, bool, bool) {
 	return s.spec.elements.Groups()[id], s.spec.surfaces[id].Inert(), true
 }
 
-// specPress runs the event of the element name in the row item of a spec surface, and tells whether name is an element of one. The
+// specPress runs the event of the element name in the row item that the surface from drew, and tells whether name is an element of one. The
 // surface gives the command, its params and the drawn revision, and runs nothing while it is inert; params, the params that the drawn
-// part gives at the press (the value of a select), replace those of the slot.
-func (s *Shell) specPress(name, item string, params any) bool {
-	id, surface := s.specElementOf(name)
+// part gives at the press (the value of a select), stand over those of the slot.
+func (s *Shell) specPress(from, name, item string, params any) bool {
+	id, surface := s.specAt(from, name)
 	if surface == nil {
 		return false
 	}
-	call, ok := surface.Press(name, item, "press")
+	event := "press"
+	call, ok := surface.Press(name, item, event)
 	if !ok {
-		call, ok = surface.Press(name, item, "select")
+		event = "select"
+		call, ok = surface.Press(name, item, event)
 	}
 	if !ok {
 		return true
 	}
 	if given, isMap := params.(map[string]any); isMap {
-		call.Params = given
+		// The drawn part cloned the params of the slot, which hold no draft; those that the surface read at the press stay.
+		params := maps.Clone(call.Params)
+		if params == nil {
+			params = map[string]any{}
+		}
+		maps.Copy(params, given)
+		call.Params = params
+	}
+	if read := surface.EventDrafts(name, item, event); len(read) > 0 {
+		s.runSpecCommit(id, surface, item, call, read)
+		return true
 	}
 	s.runSpecEvent(id, surface, call)
 	return true
@@ -509,20 +554,30 @@ func (s *Shell) specPress(name, item string, params any) bool {
 
 // specCommit commits the draft of the text widget name in the row item on trigger, enter or blur, and tells whether name is an element
 // of a spec surface.
-func (s *Shell) specCommit(name, item, trigger string, composing bool) bool {
-	id, surface := s.specElementOf(name)
+func (s *Shell) specCommit(from, name, item, trigger string, composing bool) bool {
+	id, surface := s.specAt(from, name)
 	if surface == nil {
 		return false
 	}
 	if call, ok := surface.Commit(name, item, trigger, composing); ok {
-		s.runSpecCommit(id, surface, name, item, call)
+		s.runSpecCommit(id, surface, item, call, specSent(name, trigger))
 	}
 	return true
 }
 
+// specFieldAt keys the next element of c as the text widget of n with the command of its commit, as a press of the binder keys its element,
+// so the window snapshot names what the field runs (docs/spec/exposure.md#window-snapshot). A field without a commit, and an inert one,
+// runs none.
+func (s *Shell) specFieldAt(c *ui.Context, n SpecDrawn) *ui.Context {
+	if n.commit == nil || n.Inert {
+		return s.binder.Name(c, n.Expose, n.Item)
+	}
+	return s.binder.next(c, n.Expose, n.commit.Command, n.Item, n.commit.Params)
+}
+
 // specDraft is the draft of the text widget of n that its surface keeps, which the text input binds; a node of no surface binds its own.
 func (s *Shell) specDraft(n SpecDrawn) *string {
-	if _, surface := s.specElementOf(n.Expose); surface != nil {
+	if _, surface := s.specAt(s.specDrawing(), n.Expose); surface != nil {
 		return surface.DraftOf(n.Expose, n.Item)
 	}
 	return &n.Draft
@@ -551,7 +606,7 @@ var specSuggestKeys = map[ui.Key]string{ui.KeyDown: "ArrowDown", ui.KeyUp: "Arro
 // command of the suggest, and its answer {text, caret} sets the draft and the caret.
 func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest specSuggestDraw) {
 	expose, item := n.Expose, n.Item
-	id, surface := s.specElementOf(expose)
+	id, surface := s.specAt(s.specDrawing(), expose)
 	suggesting := surface != nil && suggest != nil && n.suggest != nil
 	// The caret, in code points, is the end of the selection of the field.
 	caret := func() int {
@@ -581,19 +636,22 @@ func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest 
 		} else if k.Mods != 0 {
 			key = "Mod+Enter"
 		}
-		return s.specCommitKey(expose, item, key)
+		return s.specCommitKey(id, expose, item, key)
 	})
 	if s.spec == nil {
 		return
 	}
-	key := draftKey(expose, item)
+	key := id + "\x00" + draftKey(expose, item)
 	if at, ok := s.spec.carets[key]; ok {
 		delete(s.spec.carets, key)
 		field.SetTextSelection(at, at)
 	}
+	if surface != nil && surface.Typed(expose, item) {
+		s.specCommit(id, expose, item, "input", false)
+	}
 	focused := field.Focused()
 	if s.spec.blurCommits[key] && !focused {
-		s.specCommit(expose, item, "blur", false)
+		s.specCommit(id, expose, item, "blur", false)
 	}
 	if focused {
 		s.spec.blurCommits[key] = true
@@ -642,13 +700,7 @@ func specSuggestAnchor(field, caret ui.Rect, drawn bool) ui.Rect {
 // runSpecSuggest runs the suggestion call of the text widget name in the row item; its answer {text, caret} sets the draft, and the next
 // frame places the caret.
 func (s *Shell) runSpecSuggest(id string, surface *SpecSurface, name, item string, call SpecCall) {
-	params, err := json.Marshal(call.Params)
-	if err != nil {
-		s.binder.fail(call.Command, err)
-		return
-	}
-	marks, _ := json.Marshal(map[string]any{"surface": id, "revision": call.Revision}) // silent: a text and a number always encode.
-	s.registry.RunUI(call.Command, params, surface.plugin, surfaceCaller(id), marks, func(result any, err error) {
+	s.runSpecUI(id, surface, call, func(result any, err error) {
 		if err != nil {
 			s.binder.fail(call.Command, err)
 			return
@@ -668,7 +720,7 @@ func (s *Shell) runSpecSuggest(id string, surface *SpecSurface, name, item strin
 				if s.spec.carets == nil {
 					s.spec.carets = map[string]int{}
 				}
-				s.spec.carets[draftKey(name, item)] = at
+				s.spec.carets[id+"\x00"+draftKey(name, item)] = at
 			}
 			if s.options.Invalidate != nil {
 				s.options.Invalidate()
@@ -684,8 +736,8 @@ func (s *Shell) runSpecSuggest(id string, surface *SpecSurface, name, item strin
 
 // specCommitKey commits the draft of the text widget name in the row item on the key key and tells whether it ran a commit, which then
 // takes the key; the draft clears once the command succeeded.
-func (s *Shell) specCommitKey(name, item, key string) bool {
-	id, surface := s.specElementOf(name)
+func (s *Shell) specCommitKey(from, name, item, key string) bool {
+	id, surface := s.specAt(from, name)
 	if surface == nil {
 		return false
 	}
@@ -693,28 +745,35 @@ func (s *Shell) specCommitKey(name, item, key string) bool {
 	if !ok {
 		return false
 	}
-	s.runSpecCommit(id, surface, name, item, call)
+	s.runSpecCommit(id, surface, item, call, specSent(name, "enter"))
 	return true
 }
 
-// runSpecCommit runs the commit call of the text widget name in the row item and clears its draft on the frame after the command succeeded.
+// specSent is the fields that a commit of the text widget name on trigger clears: Enter sends the text, a blur and an input keep it.
+func specSent(name, trigger string) []string {
+	if trigger == "enter" {
+		return []string{name}
+	}
+	return nil
+}
+
+// runSpecCommit runs call of the row item and clears the drafts of the fields sent on the frame after the command succeeded.
 // The draft is the bound value of the text input: written outside its key callback, the next build of the input takes it, as the input of
 // mygo replaces its text by a bound value that changed since the last frame (textInputBase and applyString of ui of the fork), even over
 // what was typed in between.
-func (s *Shell) runSpecCommit(id string, surface *SpecSurface, name, item string, call SpecCall) {
-	params, err := json.Marshal(call.Params)
-	if err != nil {
-		s.binder.fail(call.Command, err)
-		return
-	}
-	marks, _ := json.Marshal(map[string]any{"surface": id, "revision": call.Revision}) // silent: a text and a number always encode.
-	s.registry.RunUI(call.Command, params, surface.plugin, surfaceCaller(id), marks, func(_ any, err error) {
+func (s *Shell) runSpecCommit(id string, surface *SpecSurface, item string, call SpecCall, sent []string) {
+	s.runSpecUI(id, surface, call, func(_ any, err error) {
 		if err != nil {
 			s.binder.fail(call.Command, err)
 			return
 		}
+		if len(sent) == 0 {
+			return
+		}
 		cleared := func() {
-			surface.Committed(name, item)
+			for _, name := range sent {
+				surface.Committed(name, item)
+			}
 			if s.options.Invalidate != nil {
 				s.options.Invalidate()
 			}
@@ -730,17 +789,27 @@ func (s *Shell) runSpecCommit(id string, surface *SpecSurface, name, item string
 // runSpecEvent runs call of the spec surface id on the service of its plugin: its caller is the surface and its request carries
 // ui {surface, revision}, the drawn revision (docs/spec/plugin-ui.md#events-of-the-tree).
 func (s *Shell) runSpecEvent(id string, surface *SpecSurface, call SpecCall) {
-	params, err := json.Marshal(call.Params)
-	if err != nil {
-		s.binder.fail(call.Command, err)
-		return
-	}
-	marks, _ := json.Marshal(map[string]any{"surface": id, "revision": call.Revision}) // silent: a text and a number always encode.
-	s.registry.RunUI(call.Command, params, surface.plugin, surfaceCaller(id), marks, func(_ any, err error) {
+	s.runSpecUI(id, surface, call, func(_ any, err error) {
 		if err != nil {
 			s.binder.fail(call.Command, err)
 		}
 	})
+}
+
+// runSpecUI runs call of surface: a region runs a command of core, and a spec surface a command of the service of its plugin, with the
+// surface as the caller and the drawn revision.
+func (s *Shell) runSpecUI(id string, surface *SpecSurface, call SpecCall, answer func(result any, err error)) {
+	params, err := json.Marshal(call.Params)
+	if err != nil {
+		answer(nil, err)
+		return
+	}
+	if s.spec.regions[id] != nil {
+		s.registry.RunLater(call.Command, params, answer)
+		return
+	}
+	marks, _ := json.Marshal(map[string]any{"surface": id, "revision": call.Revision}) // silent: a text and a number always encode.
+	s.registry.RunUI(call.Command, params, surface.plugin, surfaceCaller(id), marks, answer)
 }
 
 // specServiceEnded makes the spec surfaces of plugin inert when its service ended, and shows the error of the protocol.
@@ -794,12 +863,29 @@ func (r *Registry) RunUI(name string, params json.RawMessage, owner string, from
 type specRoute interface {
 	specDeclares(name string) bool
 	specInvalidName(name string) bool
-	specPress(name, item string, params any) bool
+	// specDrawing is the surface or the region that the window draws now, and specPress the press of an element that from drew.
+	specDrawing() string
+	specPress(from, name, item string, params any) bool
 }
 
 // specDeclares reports whether a mounted spec surface declares the element name.
 func (s *Shell) specDeclares(name string) bool {
-	return s != nil && s.spec != nil && s.spec.elements.Declares(name)
+	if s == nil || s.spec == nil {
+		return false
+	}
+	// A region declares its elements for its own draw only: they are elements of core everywhere else.
+	if region := s.spec.regions[s.spec.drawing]; region != nil && region.names[name] {
+		return true
+	}
+	return s.spec.elements.Declares(name)
+}
+
+// specDrawing is the spec surface or the region whose tree the window draws now, "" outside of one.
+func (s *Shell) specDrawing() string {
+	if s == nil || s.spec == nil {
+		return ""
+	}
+	return s.spec.drawing
 }
 
 // specInvalidName reports an element name that belongs to a mounted spec surface but is not declared by it. It records each name once.
@@ -833,6 +919,8 @@ func (s *Shell) registerSpecCommands() {
 		process := func(surface *SpecSurface) string { return s.serviceID(surface.plugin) }
 		return map[string]any{"plugins": SpecLoadOf(surfaces, process, specMonotonic())}
 	})
+	// core.ui.layout is the last placement of each drawn spec surface by the layout engine (docs/spec/spec-layout.md#the-recorded-placement).
+	s.registry.Status("core.ui.layout", s.specLayoutState)
 	s.registry.Command("core.ui.field.set", func(raw json.RawMessage) (any, error) {
 		var params struct {
 			Surface string `json:"surface"`
@@ -925,6 +1013,7 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 		box(rows)
 		boxes.record(n.Path, n.Kind, c.Last())
 		space(n.Path+"/after", kept.after)
+		s.specContent(c, boxes, n.Path+"/scroll")
 	}, &kept.scroll)
 	boxes.record(n.Path+"/scroll", "genericListScroll", c.Last())
 	// The view of the last frame, from the scroll that the container wrote and the heights that its rows measured; a list of no last

@@ -505,6 +505,25 @@ fn hidden_tabs_mount_at_startup_while_the_memory_saver_is_off(app: &mut TestAppC
     );
 }
 
+/// While the setting memorySaver is on, a hidden tab that declares `surface.unload` starts unloaded, and a hidden tab without the
+/// declaration mounts at startup, so its view reports its title ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[gpui_kit::test]
+// contract: memory-saver.undeclared-hidden-tab-mounts-at-startup
+fn an_undeclared_hidden_tab_mounts_at_startup_while_the_memory_saver_is_on(
+    app: &mut TestAppContext,
+) {
+    let window = open(app);
+    let placements = std::mem::take(&mut *window.host.placements.lock().expect("the placements"));
+    assert_eq!(
+        placements.first().cloned(),
+        Some(vec![
+            json!({"id": "a1", "visible": true, "start": true}),
+            json!({"id": "a3", "visible": false, "start": true}),
+        ]),
+        "the hidden tab a3 of plain mounts and the hidden tab a2 of keeper starts unloaded"
+    );
+}
+
 /// The requests `core.tab.unload`, `core.tab.keep` and `core.tab.menu` refuse a tab that no space of the window holds with -32602 and
 /// `unknown tab "<id>"`, as the page and mygo refuse it ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
 #[gpui_kit::test]

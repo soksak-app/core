@@ -1,0 +1,1285 @@
+{
+  "kind": "Switch",
+  "on": "/shape",
+  "cases": {
+    "row": {
+      "kind": "settingsRow",
+      "props": {
+        "sub": "/sub"
+      },
+      "children": [
+        {
+          "kind": "settingsSearchCrumb",
+          "slot": "label",
+          "props": {
+            "text": "/crumb"
+          },
+          "when": {
+            "not": {
+              "empty": "/crumb"
+            }
+          }
+        },
+        {
+          "kind": "controlsRowName",
+          "slot": "label",
+          "props": {
+            "text": "/label"
+          },
+          "when": {
+            "not": {
+              "empty": "/label"
+            }
+          }
+        },
+        {
+          "kind": "controlsRowDescription",
+          "slot": "label",
+          "props": {
+            "text": "/description"
+          },
+          "when": {
+            "not": {
+              "empty": "/description"
+            }
+          }
+        },
+        {
+          "kind": "Switch",
+          "slot": "control",
+          "on": "/form",
+          "cases": {
+            "toggle": {
+              "kind": "controlsToggle",
+              "props": {
+                "label": "/label",
+                "now": "/now",
+                "disabled": "/disabled"
+              },
+              "expose": "core.settings-tab.set",
+              "press": {
+                "command": "core.settings.change",
+                "params": {
+                  "key": "/key",
+                  "scope": "/scope",
+                  "value": "/next"
+                }
+              }
+            },
+            "debug": {
+              "kind": "controlsToggle",
+              "props": {
+                "label": "/label",
+                "now": "/now"
+              },
+              "expose": "core.settings-tab.debug",
+              "press": {
+                "command": "core.settings.debug",
+                "params": {
+                  "on": "/next"
+                }
+              }
+            },
+            "segmented": {
+              "kind": "controlsSegmented",
+              "props": {
+                "label": "/label",
+                "options": "/options",
+                "now": "/now",
+                "disabled": "/disabled"
+              },
+              "expose": "core.settings-tab.segmented",
+              "select": {
+                "command": "core.settings.change",
+                "params": {
+                  "key": "/key",
+                  "scope": "/scope"
+                },
+                "valueName": "value"
+              }
+            },
+            "select": {
+              "kind": "controlsSelect",
+              "props": {
+                "label": "/label",
+                "options": "/options",
+                "now": "/now",
+                "disabled": "/disabled"
+              },
+              "expose": "core.settings-tab.choice",
+              "select": {
+                "command": "core.settings.change",
+                "params": {
+                  "key": "/key",
+                  "scope": "/scope"
+                },
+                "valueName": "value"
+              }
+            },
+            "text": {
+              "kind": "controlsTextBox",
+              "props": {
+                "label": "/label"
+              },
+              "children": [
+                {
+                  "kind": "controlsTextInput",
+                  "props": {
+                    "now": "/now",
+                    "mono": "/mono",
+                    "placeholder": "/placeholder",
+                    "maxLength": "/maxLength",
+                    "invalid": "/invalid",
+                    "label": "/label",
+                    "disabled": "/disabled"
+                  },
+                  "expose": "core.settings-tab.text",
+                  "commit": {
+                    "command": "core.settings.change",
+                    "params": {
+                      "key": "/key",
+                      "scope": "/scope"
+                    }
+                  }
+                },
+                {
+                  "kind": "controlsHelpLine",
+                  "props": {
+                    "shown": true
+                  },
+                  "children": [
+                    {
+                      "kind": "controlsHelpIcon",
+                      "props": {
+                        "icon": "badge-warn",
+                        "tone": "no"
+                      }
+                    },
+                    {
+                      "kind": "controlsHelpText",
+                      "props": {
+                        "text": "/error"
+                      }
+                    }
+                  ],
+                  "expose": "core.settings-tab.text-error",
+                  "when": {
+                    "not": {
+                      "empty": "/error"
+                    }
+                  }
+                }
+              ]
+            },
+            "secret": {
+              "kind": "settingsAccountKey",
+              "children": [
+                {
+                  "kind": "controlsTextInput",
+                  "props": {
+                    "now": "",
+                    "secret": true,
+                    "label": "/label",
+                    "disabled": "/disabled"
+                  },
+                  "expose": "core.settings-tab.secret",
+                  "commit": {
+                    "command": "core.settings.secret.set",
+                    "params": {
+                      "plugin": "/plugin",
+                      "key": "/secret"
+                    },
+                    "on": [
+                      "enter"
+                    ]
+                  }
+                },
+                {
+                  "kind": "Switch",
+                  "on": "/stored",
+                  "cases": {
+                    "set": {
+                      "kind": "controlsBadge",
+                      "props": {
+                        "text": "설정됨",
+                        "tone": "ok"
+                      },
+                      "expose": "core.settings-tab.secret-state"
+                    },
+                    "unset": {
+                      "kind": "controlsBadge",
+                      "props": {
+                        "text": "설정 안 됨",
+                        "tone": "neutral"
+                      },
+                      "expose": "core.settings-tab.secret-state"
+                    }
+                  }
+                },
+                {
+                  "kind": "controlsButton",
+                  "props": {
+                    "label": "설정",
+                    "variant": "primary",
+                    "size": "sm",
+                    "disabled": "/disabled"
+                  },
+                  "expose": "core.settings-tab.secret-set",
+                  "press": {
+                    "command": "core.settings.secret.set",
+                    "params": {
+                      "plugin": "/plugin",
+                      "key": "/secret",
+                      "value": {
+                        "draft": "core.settings-tab.secret"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "controlsButton",
+                  "props": {
+                    "label": "지우기",
+                    "size": "sm",
+                    "disabled": "/disabled"
+                  },
+                  "expose": "core.settings-tab.secret-clear",
+                  "press": {
+                    "command": "core.settings.secret.clear",
+                    "params": {
+                      "plugin": "/plugin",
+                      "key": "/secret"
+                    }
+                  }
+                }
+              ]
+            },
+            "number": {
+              "kind": "controlsNumber",
+              "props": {
+                "label": "/label",
+                "disabled": "/disabled"
+              },
+              "children": [
+                {
+                  "kind": "controlsStepButton",
+                  "props": {
+                    "label": "−",
+                    "disabled": "/atMin"
+                  },
+                  "expose": "core.settings-tab.step",
+                  "press": {
+                    "command": "core.settings.change",
+                    "params": {
+                      "key": "/key",
+                      "scope": "/scope",
+                      "value": "/less"
+                    }
+                  }
+                },
+                {
+                  "kind": "controlsStepRule",
+                  "children": [
+                    {
+                      "kind": "controlsStepValue",
+                      "props": {
+                        "value": "/now",
+                        "label": "/label",
+                        "disabled": "/disabled"
+                      },
+                      "expose": "core.settings-tab.number-value",
+                      "commit": {
+                        "command": "core.settings.change",
+                        "params": {
+                          "key": "/key",
+                          "scope": "/scope"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "controlsStepUnit",
+                  "children": [
+                    {
+                      "kind": "controlsStepUnitText",
+                      "props": {
+                        "text": "/unit"
+                      }
+                    }
+                  ],
+                  "when": {
+                    "not": {
+                      "empty": "/unit"
+                    }
+                  }
+                },
+                {
+                  "kind": "controlsStepButton",
+                  "props": {
+                    "label": "+",
+                    "disabled": "/atMax"
+                  },
+                  "expose": "core.settings-tab.step",
+                  "press": {
+                    "command": "core.settings.change",
+                    "params": {
+                      "key": "/key",
+                      "scope": "/scope",
+                      "value": "/more"
+                    }
+                  }
+                }
+              ],
+              "expose": "core.settings-tab.stepper"
+            },
+            "slider": {
+              "kind": "controlsSlider",
+              "props": {
+                "label": "/label"
+              },
+              "children": [
+                {
+                  "kind": "controlsSliderRange",
+                  "props": {
+                    "value": "/now",
+                    "min": "/min",
+                    "max": "/max",
+                    "step": "/step",
+                    "label": "/label",
+                    "disabled": "/disabled"
+                  },
+                  "expose": "core.settings-tab.set",
+                  "select": {
+                    "command": "core.settings.change",
+                    "params": {
+                      "key": "/key",
+                      "scope": "/scope"
+                    },
+                    "valueName": "value"
+                  }
+                },
+                {
+                  "kind": "controlsSliderValueBox",
+                  "props": {
+                    "label": "/label",
+                    "disabled": "/disabled"
+                  },
+                  "children": [
+                    {
+                      "kind": "controlsSliderValue",
+                      "props": {
+                        "value": "/now",
+                        "label": {
+                          "format": "{label} 값",
+                          "values": {
+                            "label": "/label"
+                          }
+                        },
+                        "disabled": "/disabled"
+                      },
+                      "expose": "core.settings-tab.number-value",
+                      "commit": {
+                        "command": "core.settings.change",
+                        "params": {
+                          "key": "/key",
+                          "scope": "/scope"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "controlsSliderUnit",
+                      "props": {
+                        "text": "/unit"
+                      }
+                    }
+                  ],
+                  "expose": "core.settings-tab.number-box"
+                }
+              ]
+            },
+            "search": {
+              "kind": "controlsSearchBox",
+              "props": {
+                "label": "/placeholder"
+              },
+              "children": [
+                {
+                  "kind": "controlsSearchIcon"
+                },
+                {
+                  "kind": "controlsSearchField",
+                  "props": {
+                    "now": "/now",
+                    "placeholder": "/placeholder",
+                    "label": "/placeholder"
+                  },
+                  "expose": "core.settings-tab.item-search",
+                  "commit": {
+                    "command": "/command",
+                    "params": {},
+                    "valueName": "query",
+                    "on": [
+                      "input"
+                    ]
+                  }
+                },
+                {
+                  "kind": "controlsSearchKey",
+                  "children": [
+                    {
+                      "kind": "controlsSearchKeyText",
+                      "props": {
+                        "text": "/hint"
+                      }
+                    }
+                  ],
+                  "when": {
+                    "not": {
+                      "empty": "/hint"
+                    }
+                  }
+                }
+              ],
+              "expose": "core.settings-tab.search-box"
+            },
+            "badges": {
+              "kind": "settingsChips",
+              "children": [
+                {
+                  "kind": "Each",
+                  "props": {
+                    "items": "/badges",
+                    "key": "item:/key"
+                  },
+                  "item": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "item:/label",
+                      "tone": "item:/tone"
+                    },
+                    "expose": "core.settings-tab.badge"
+                  }
+                }
+              ]
+            },
+            "folder": {
+              "kind": "controlsFolder",
+              "props": {
+                "label": "/label"
+              },
+              "children": [
+                {
+                  "kind": "controlsPath",
+                  "props": {
+                    "text": "/now"
+                  }
+                },
+                {
+                  "kind": "controlsButton",
+                  "props": {
+                    "label": "찾아보기",
+                    "size": "sm",
+                    "disabled": "/disabled"
+                  },
+                  "expose": "core.settings-tab.choose-folder",
+                  "press": {
+                    "command": "/command",
+                    "params": {
+                      "key": "/key",
+                      "scope": "/scope"
+                    }
+                  }
+                }
+              ]
+            },
+            "button": {
+              "kind": "controlsButton",
+              "props": {
+                "label": "/label",
+                "variant": "/variant",
+                "size": "/size",
+                "icon": "/icon",
+                "iconOnly": "/iconOnly",
+                "disabled": "/disabled"
+              },
+              "expose": "core.settings-tab.button",
+              "press": {
+                "command": "/command"
+              }
+            }
+          }
+        },
+        {
+          "kind": "Each",
+          "slot": "control",
+          "props": {
+            "items": "/marks",
+            "key": "item:/key"
+          },
+          "item": {
+            "kind": "Switch",
+            "on": "item:/mark",
+            "cases": {
+              "override": {
+                "kind": "controlsBadge",
+                "props": {
+                  "text": {
+                    "format": "{project} 값",
+                    "values": {
+                      "project": "/project"
+                    }
+                  },
+                  "tone": "acc"
+                },
+                "expose": "core.settings-tab.override"
+              },
+              "reset": {
+                "kind": "controlsButton",
+                "props": {
+                  "label": {
+                    "format": "{label} 전역 값으로 되돌리기",
+                    "values": {
+                      "label": "/label"
+                    }
+                  },
+                  "icon": "settings-reset",
+                  "iconOnly": true,
+                  "variant": "ghost",
+                  "size": "sm"
+                },
+                "expose": "core.settings-tab.reset",
+                "press": {
+                  "command": "core.settings.reset",
+                  "params": {
+                    "keys": "/keys",
+                    "scope": "project"
+                  }
+                }
+              },
+              "global": {
+                "kind": "controlsBadge",
+                "props": {
+                  "text": "전역 전용",
+                  "tone": "neutral"
+                },
+                "expose": "core.settings-tab.badge"
+              },
+              "missing": {
+                "kind": "controlsBadge",
+                "props": {
+                  "text": {
+                    "format": "{plugin} 필요",
+                    "values": {
+                      "plugin": "item:/plugin"
+                    }
+                  },
+                  "tone": "warn"
+                },
+                "expose": "core.settings-tab.badge"
+              },
+              "applied": {
+                "kind": "controlsAppliedMark",
+                "props": {
+                  "label": {
+                    "format": "{project}: {value}",
+                    "values": {
+                      "project": "/project",
+                      "value": "item:/value"
+                    }
+                  }
+                },
+                "expose": "core.settings-tab.applied",
+                "press": {
+                  "command": "core.settings-tab.scope",
+                  "params": {
+                    "scope": "project"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "controlsTextBox",
+          "slot": "control",
+          "props": {
+            "label": "/label"
+          },
+          "children": [
+            {
+              "kind": "controlsHelpLine",
+              "props": {
+                "shown": true
+              },
+              "children": [
+                {
+                  "kind": "controlsHelpIcon",
+                  "props": {
+                    "icon": "badge-warn",
+                    "tone": "warn"
+                  }
+                },
+                {
+                  "kind": "controlsHelpText",
+                  "props": {
+                    "text": "/warn",
+                    "warn": true
+                  }
+                }
+              ],
+              "when": {
+                "not": {
+                  "empty": "/warn"
+                }
+              }
+            }
+          ],
+          "when": {
+            "not": {
+              "empty": "/warn"
+            }
+          }
+        }
+      ]
+    },
+    "wide": {
+      "kind": "settingsRowWide",
+      "props": {
+        "sub": "/sub"
+      },
+      "children": [
+        {
+          "kind": "settingsSearchCrumb",
+          "slot": "label",
+          "props": {
+            "text": "/crumb"
+          },
+          "when": {
+            "not": {
+              "empty": "/crumb"
+            }
+          }
+        },
+        {
+          "kind": "controlsRowName",
+          "slot": "label",
+          "props": {
+            "text": "/label"
+          },
+          "when": {
+            "not": {
+              "empty": "/label"
+            }
+          }
+        },
+        {
+          "kind": "controlsRowDescription",
+          "slot": "label",
+          "props": {
+            "text": "/description"
+          },
+          "when": {
+            "not": {
+              "empty": "/description"
+            }
+          }
+        },
+        {
+          "kind": "Switch",
+          "slot": "control",
+          "on": "/form",
+          "cases": {
+            "order": {
+              "kind": "settingsOrderList",
+              "props": {
+                "label": {
+                  "format": "{label} 순서",
+                  "values": {
+                    "label": "/label"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "kind": "Each",
+                  "props": {
+                    "items": "/sides",
+                    "key": "item:/key"
+                  },
+                  "item": {
+                    "kind": "settingsOrderRow",
+                    "props": {
+                      "number": "item:/number",
+                      "label": "item:/name"
+                    },
+                    "children": [
+                      {
+                        "kind": "Each",
+                        "slot": "moves",
+                        "props": {
+                          "items": "item:/moves",
+                          "key": "item:/key"
+                        },
+                        "item": {
+                          "kind": "Switch",
+                          "on": "item:/move",
+                          "cases": {
+                            "up": {
+                              "kind": "controlsButton",
+                              "props": {
+                                "label": "위로",
+                                "icon": "settings-up",
+                                "iconOnly": true,
+                                "variant": "ghost",
+                                "size": "sm",
+                                "disabled": "item:/disabled"
+                              },
+                              "expose": "core.settings-tab.order",
+                              "press": {
+                                "command": "core.settings.change",
+                                "params": {
+                                  "key": "/key",
+                                  "scope": "/scope",
+                                  "value": "item:/value"
+                                }
+                              }
+                            },
+                            "down": {
+                              "kind": "controlsButton",
+                              "props": {
+                                "label": "아래로",
+                                "icon": "settings-down",
+                                "iconOnly": true,
+                                "variant": "ghost",
+                                "size": "sm",
+                                "disabled": "item:/disabled"
+                              },
+                              "expose": "core.settings-tab.order",
+                              "press": {
+                                "command": "core.settings.change",
+                                "params": {
+                                  "key": "/key",
+                                  "scope": "/scope",
+                                  "value": "item:/value"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "expose": "core.settings-tab.order-row"
+                  }
+                }
+              ]
+            },
+            "chips": {
+              "kind": "settingsChips",
+              "children": [
+                {
+                  "kind": "Each",
+                  "props": {
+                    "items": "/chips",
+                    "key": "item:/key"
+                  },
+                  "item": {
+                    "kind": "controlsChip",
+                    "props": {
+                      "label": "item:/label",
+                      "removable": "/removable"
+                    },
+                    "children": [
+                      {
+                        "kind": "controlsChipText",
+                        "props": {
+                          "text": "item:/label"
+                        }
+                      },
+                      {
+                        "kind": "controlsChipRemove",
+                        "props": {
+                          "label": {
+                            "format": "{label} 빼기",
+                            "values": {
+                              "label": "item:/label"
+                            }
+                          },
+                          "icon": "settings-close"
+                        },
+                        "expose": "core.settings-tab.row-act",
+                        "when": {
+                          "eq": [
+                            "/removable",
+                            true
+                          ]
+                        },
+                        "press": {
+                          "command": "/command",
+                          "params": {
+                            "value": "item:/value"
+                          }
+                        }
+                      }
+                    ],
+                    "expose": "core.settings-tab.value-chip"
+                  }
+                }
+              ]
+            },
+            "theme": {
+              "kind": "Region",
+              "props": {
+                "name": "settings-look",
+                "state": "/look"
+              }
+            },
+            "setup": {
+              "kind": "Region",
+              "props": {
+                "name": "setup",
+                "state": "/setup"
+              }
+            },
+            "status": {
+              "kind": "settingsStatusList",
+              "props": {
+                "label": "/label"
+              },
+              "children": [
+                {
+                  "kind": "Each",
+                  "props": {
+                    "items": "/parts",
+                    "key": "item:/key"
+                  },
+                  "item": {
+                    "kind": "settingsStatusRow",
+                    "props": {
+                      "title": "item:/label",
+                      "path": "item:/path"
+                    },
+                    "children": [
+                      {
+                        "kind": "Switch",
+                        "slot": "badge",
+                        "on": "item:/state",
+                        "cases": {
+                          "ok": {
+                            "kind": "controlsBadge",
+                            "props": {
+                              "text": "설치됨",
+                              "tone": "ok",
+                              "icon": "badge-ok"
+                            },
+                            "expose": "core.settings-tab.badge"
+                          },
+                          "diff": {
+                            "kind": "controlsBadge",
+                            "props": {
+                              "text": "다름",
+                              "tone": "warn",
+                              "icon": "badge-warn"
+                            },
+                            "expose": "core.settings-tab.badge"
+                          },
+                          "missing": {
+                            "kind": "controlsBadge",
+                            "props": {
+                              "text": "없음",
+                              "tone": "warn",
+                              "icon": "badge-warn"
+                            },
+                            "expose": "core.settings-tab.badge"
+                          },
+                          "error": {
+                            "kind": "controlsBadge",
+                            "props": {
+                              "text": "오류",
+                              "tone": "warn",
+                              "icon": "badge-warn"
+                            },
+                            "expose": "core.settings-tab.badge"
+                          }
+                        }
+                      },
+                      {
+                        "kind": "controlsButton",
+                        "props": {
+                          "label": "고치기",
+                          "size": "sm"
+                        },
+                        "expose": "core.settings-tab.button",
+                        "when": {
+                          "ne": [
+                            "item:/state",
+                            "ok"
+                          ]
+                        },
+                        "press": {
+                          "command": "/command",
+                          "params": {
+                            "id": "item:/id"
+                          }
+                        }
+                      }
+                    ],
+                    "expose": "core.settings-tab.status-row"
+                  }
+                }
+              ],
+              "when": {
+                "not": {
+                  "empty": "/parts"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "Each",
+          "slot": "marks",
+          "props": {
+            "items": "/marks",
+            "key": "item:/key"
+          },
+          "item": {
+            "kind": "Switch",
+            "on": "item:/mark",
+            "cases": {
+              "override": {
+                "kind": "controlsBadge",
+                "props": {
+                  "text": {
+                    "format": "{project} 값",
+                    "values": {
+                      "project": "/project"
+                    }
+                  },
+                  "tone": "acc"
+                },
+                "expose": "core.settings-tab.override"
+              },
+              "reset": {
+                "kind": "controlsButton",
+                "props": {
+                  "label": {
+                    "format": "{label} 전역 값으로 되돌리기",
+                    "values": {
+                      "label": "/label"
+                    }
+                  },
+                  "icon": "settings-reset",
+                  "iconOnly": true,
+                  "variant": "ghost",
+                  "size": "sm"
+                },
+                "expose": "core.settings-tab.reset",
+                "press": {
+                  "command": "core.settings.reset",
+                  "params": {
+                    "keys": "/keys",
+                    "scope": "project"
+                  }
+                }
+              },
+              "global": {
+                "kind": "controlsBadge",
+                "props": {
+                  "text": "전역 전용",
+                  "tone": "neutral"
+                },
+                "expose": "core.settings-tab.badge"
+              },
+              "missing": {
+                "kind": "controlsBadge",
+                "props": {
+                  "text": {
+                    "format": "{plugin} 필요",
+                    "values": {
+                      "plugin": "item:/plugin"
+                    }
+                  },
+                  "tone": "warn"
+                },
+                "expose": "core.settings-tab.badge"
+              },
+              "applied": {
+                "kind": "controlsAppliedMark",
+                "props": {
+                  "label": {
+                    "format": "{project}: {value}",
+                    "values": {
+                      "project": "/project",
+                      "value": "item:/value"
+                    }
+                  }
+                },
+                "expose": "core.settings-tab.applied",
+                "press": {
+                  "command": "core.settings-tab.scope",
+                  "params": {
+                    "scope": "project"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sub": {
+      "kind": "settingsRowBranch",
+      "children": [
+        {
+          "kind": "Region",
+          "props": {
+            "name": "settings-row",
+            "state": "/row"
+          }
+        }
+      ]
+    },
+    "sides": {
+      "kind": "settingsSideList",
+      "props": {
+        "label": "/label"
+      },
+      "children": [
+        {
+          "kind": "Each",
+          "props": {
+            "items": "/sides",
+            "key": "item:/key"
+          },
+          "item": {
+            "kind": "settingsSideRow",
+            "props": {
+              "number": "item:/number",
+              "label": "item:/name"
+            },
+            "children": [
+              {
+                "kind": "controlsBadge",
+                "slot": "marks",
+                "props": {
+                  "text": {
+                    "format": "{project} 값",
+                    "values": {
+                      "project": "/project"
+                    }
+                  },
+                  "tone": "acc"
+                },
+                "expose": "core.settings-tab.override",
+                "when": {
+                  "eq": [
+                    "item:/override",
+                    true
+                  ]
+                }
+              },
+              {
+                "kind": "Each",
+                "slot": "marks",
+                "props": {
+                  "items": "item:/applied",
+                  "key": "item:/key"
+                },
+                "item": {
+                  "kind": "controlsAppliedMark",
+                  "props": {
+                    "label": {
+                      "format": "{project}: {value}",
+                      "values": {
+                        "project": "/project",
+                        "value": "item:/value"
+                      }
+                    }
+                  },
+                  "expose": "core.settings-tab.applied",
+                  "press": {
+                    "command": "core.settings-tab.scope",
+                    "params": {
+                      "scope": "project"
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "settingsSideNote",
+                "slot": "marks",
+                "props": {
+                  "text": "포커스 동안만 보임"
+                },
+                "when": {
+                  "eq": [
+                    "item:/focus",
+                    true
+                  ]
+                }
+              },
+              {
+                "kind": "Each",
+                "slot": "controls",
+                "props": {
+                  "items": "item:/links",
+                  "key": "item:/key"
+                },
+                "item": {
+                  "kind": "settingsSideSelect",
+                  "children": [
+                    {
+                      "kind": "controlsSelect",
+                      "props": {
+                        "label": {
+                          "format": "{name} 세트",
+                          "values": {
+                            "name": "item:/name"
+                          }
+                        },
+                        "options": "/sets",
+                        "now": "item:/now",
+                        "disabled": "item:/disabled"
+                      },
+                      "expose": "core.settings-tab.link",
+                      "select": {
+                        "command": "core.settings.link",
+                        "params": {
+                          "place": "item:/place",
+                          "plugin": "/plugin",
+                          "scope": "/scope"
+                        },
+                        "valueName": "set"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "controlsToggle",
+                "slot": "controls",
+                "props": {
+                  "label": {
+                    "format": "{name} 사이드바 보이기",
+                    "values": {
+                      "name": "item:/name"
+                    }
+                  },
+                  "now": "item:/on",
+                  "disabled": "/disabled"
+                },
+                "expose": "core.settings-tab.side",
+                "when": {
+                  "eq": [
+                    "/switches",
+                    true
+                  ]
+                },
+                "press": {
+                  "command": "core.settings.change",
+                  "params": {
+                    "key": "item:/side",
+                    "value": "item:/off",
+                    "scope": "/scope"
+                  }
+                }
+              },
+              {
+                "kind": "settingsSideMoves",
+                "children": [
+                  {
+                    "kind": "Each",
+                    "props": {
+                      "items": "item:/moves",
+                      "key": "item:/key"
+                    },
+                    "item": {
+                      "kind": "Switch",
+                      "on": "item:/move",
+                      "cases": {
+                        "up": {
+                          "kind": "controlsButton",
+                          "props": {
+                            "label": "위로",
+                            "icon": "settings-up",
+                            "iconOnly": true,
+                            "variant": "ghost",
+                            "size": "sm",
+                            "disabled": "item:/disabled"
+                          },
+                          "expose": "core.settings-tab.order",
+                          "press": {
+                            "command": "core.settings.change",
+                            "params": {
+                              "key": "/key",
+                              "scope": "/scope",
+                              "value": "item:/value"
+                            }
+                          }
+                        },
+                        "down": {
+                          "kind": "controlsButton",
+                          "props": {
+                            "label": "아래로",
+                            "icon": "settings-down",
+                            "iconOnly": true,
+                            "variant": "ghost",
+                            "size": "sm",
+                            "disabled": "item:/disabled"
+                          },
+                          "expose": "core.settings-tab.order",
+                          "press": {
+                            "command": "core.settings.change",
+                            "params": {
+                              "key": "/key",
+                              "scope": "/scope",
+                              "value": "item:/value"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "expose": "core.settings-tab.side-row"
+          }
+        }
+      ]
+    },
+    "caption": {
+      "kind": "settingsRowPad",
+      "children": [
+        {
+          "kind": "controlsCaption",
+          "props": {
+            "text": "/text"
+          }
+        }
+      ]
+    },
+    "accounts": {
+      "kind": "Region",
+      "props": {
+        "name": "settings-accounts",
+        "state": "/accounts"
+      }
+    },
+    "look": {
+      "kind": "Region",
+      "props": {
+        "name": "settings-look",
+        "state": "/look"
+      }
+    },
+    "plugins": {
+      "kind": "Region",
+      "props": {
+        "name": "settings-plugins",
+        "state": "/plugins"
+      }
+    }
+  }
+}

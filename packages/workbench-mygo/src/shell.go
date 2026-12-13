@@ -202,6 +202,9 @@ type metrics struct {
 	// The focus mark at the corners of the focused card body (.focus-mark of packages/workbench/app.css).
 	focusMarkLen, focusMarkT float32
 
+	// The line height of the sample lines of the look preview, a factor of their size (docs/spec/settings.md#look).
+	setPreviewLineHeight float32
+
 	// The card head (.chrome of packages/workbench/app.css).
 	cardTabAtBase                                                                                                                                                                                                                                                                                                                                    float32
 	cardTabFont                                                                                                                                                                                                                                                                                                                                      string
@@ -495,6 +498,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("tab-grab-w", &m.tabGrabW)
 	read("card-head-gap", &m.cardHeadGap)
 	read("card-tab-at-base", &m.cardTabAtBase)
+	read("set-preview-line-height", &m.setPreviewLineHeight)
 	m.cardTabFont = declared.ChromeValue("card-tab-font")
 	if catalog, err := ReadSettingsCatalog(); err != nil {
 		failed = err

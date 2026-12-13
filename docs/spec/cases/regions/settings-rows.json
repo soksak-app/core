@@ -1,0 +1,261 @@
+{
+  "summary": "The cases of the sections of a settings page (docs/spec/regions/settings-rows.json, F2190): the title, the description, the box of the lines, each the region settings-row, the line under the box and the note. Every rect is computed from the numbers of docs/spec/settings.md; a part of a kind stands at <path>/<key> of its slot. The breakpoints read the width of the box that holds the row, the seat here.",
+  "region": "settings-rows",
+  "lengths": {
+    "bw": 1,
+    "u-1": 2,
+    "u-2": 4,
+    "u-3": 6,
+    "u-4": 8,
+    "u-6": 12,
+    "u-8": 16,
+    "field-h": 28,
+    "button-sm-h": 24,
+    "w-step": 26,
+    "w-step-number": 40,
+    "w-number-box": 76,
+    "w-reading": 600,
+    "bp-row-narrow": 480,
+    "bp-row-stack": 320,
+    "set-row-label-max": 0.45,
+    "set-control-w": 260,
+    "set-row-label-min": 116,
+    "set-row-control-min": 160,
+    "set-plugin-lead-min": 176,
+    "set-row-h": 36,
+    "set-row-gap": 16,
+    "set-row-pad-x": 14,
+    "set-row-pad-y": 10,
+    "set-row-sub-pad": 36,
+    "set-grp-gap": 22,
+    "set-grp-t-gap": 2,
+    "set-grp-d-gap": 8,
+    "set-grp-indent": 2,
+    "set-desc-after-gap": 10,
+    "set-keys-gap-x": 14,
+    "set-keys-gap-y": 6,
+    "set-slider-gap": 10,
+    "set-range-h": 4,
+    "set-range-min-w": 60,
+    "set-unit-in-pad-start": 3,
+    "set-toggle-w": 34,
+    "set-toggle-h": 20,
+    "set-seg-pad": 2,
+    "set-input-pad": 10,
+    "set-btn-pad": 12,
+    "set-btn-sm-pad": 8,
+    "set-badge-h": 20,
+    "set-badge-pad": 7,
+    "set-chip-h": 24,
+    "set-chip-gap": 5,
+    "set-chip-rm-pad": 3,
+    "set-chip-x": 18,
+    "set-kbd-h": 18,
+    "set-menu-icon": 16,
+    "set-side-n": 18,
+    "set-side-name-w": 56,
+    "set-side-row-min-h": 44,
+    "set-side-pad-y": 6,
+    "set-side-pad-end": 8,
+    "set-side-pad-start": 14,
+    "set-order-select-w": 200,
+    "set-order-row-h": 32,
+    "set-order-n": 14,
+    "set-order-pad-start": 8,
+    "set-order-pad-end": 4,
+    "set-status-badge-w": 78,
+    "set-status-pad-y": 7
+  },
+  "cases": [
+    {
+      "name": "a titled section of two rows and a section of no title: the rule line adds its width to the second row",
+      "state": {
+        "project": "soksak",
+        "sections": [
+          {
+            "id": "display",
+            "label": "표시",
+            "box": "named",
+            "description": "보이는 모습만 바꾼다.",
+            "line": null,
+            "note": null,
+            "rows": [
+              {
+                "shape": "row",
+                "key": "dim",
+                "scope": "common",
+                "project": "soksak",
+                "sub": false,
+                "label": "흐리게",
+                "description": null,
+                "crumb": null,
+                "disabled": false,
+                "marks": [],
+                "warn": null,
+                "form": "toggle",
+                "now": true,
+                "next": false
+              },
+              {
+                "shape": "row",
+                "key": "gap",
+                "scope": "common",
+                "project": "soksak",
+                "sub": false,
+                "label": "통로",
+                "description": null,
+                "crumb": null,
+                "disabled": false,
+                "marks": [],
+                "warn": null,
+                "form": "slider",
+                "now": "8",
+                "min": 0,
+                "max": 24,
+                "step": 1,
+                "unit": "px"
+              }
+            ]
+          },
+          {
+            "id": "info",
+            "label": null,
+            "box": "plain",
+            "description": null,
+            "line": null,
+            "note": null,
+            "rows": [
+              {
+                "shape": "caption",
+                "key": "none",
+                "text": "이 플러그인에는 설정이 없다."
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/0/0": [80, 20],
+        "0/0/1": [300, 25],
+        "0/0/2/named/0/0/row/1": [36, 18],
+        "0/0/2/named/0/0/row/3/toggle": [34, 20],
+        "0/0/2/named/0/1/row/1": [24, 18],
+        "0/0/2/named/0/1/row/3/slider/0": [129, 4],
+        "0/0/2/named/0/1/row/3/slider/1/0": [50, 16],
+        "0/0/2/named/0/1/row/3/slider/1/1": [14, 16],
+        "0/1/2/plain/0/0/caption/0": [160, 15]
+      },
+      "rects": {
+        "0/0": { "x": 0, "y": 0, "w": 700, "h": 136 },
+        "0/0/0": { "x": 0, "y": 0, "w": 700, "h": 20 },
+        "0/0/1": { "x": 0, "y": 20, "w": 600, "h": 25 },
+        "0/0/2/named": { "x": 0, "y": 45, "w": 700, "h": 91 },
+        "0/0/2/named/0/0/row": { "x": 1, "y": 46, "w": 698, "h": 40 },
+        "0/0/2/named/0/0/row/3/toggle": { "x": 651, "y": 56, "w": 34, "h": 20 },
+        "0/0/2/named/0/1/row": { "x": 1, "y": 86, "w": 698, "h": 49 },
+        "0/0/2/named/0/1/row/3/slider": { "x": 425, "y": 97, "w": 260, "h": 28 },
+        "0/1": { "x": 0, "y": 158, "w": 700, "h": 37 },
+        "0/1/2/plain": { "x": 0, "y": 158, "w": 700, "h": 37 },
+        "0/1/2/plain/0/0/caption": { "x": 1, "y": 159, "w": 698, "h": 35 },
+        "0/1/2/plain/0/0/caption/0": { "x": 15, "y": 169, "w": 670, "h": 15 }
+      },
+      "items": {
+        "0/0/2/named/0/1/row/3/slider": "gap",
+        "0/0/0": "display"
+      }
+    },
+    {
+      "name": "the line under a side list wraps in a narrow seat",
+      "state": {
+        "project": "soksak",
+        "sections": [
+          {
+            "id": "sides",
+            "label": "사이드바",
+            "box": "none",
+            "description": null,
+            "note": null,
+            "rows": [],
+            "line": {
+              "keys": [
+                {
+                  "id": "left",
+                  "key": "⌘B",
+                  "name": "왼쪽"
+                },
+                {
+                  "id": "right",
+                  "key": "⌥⌘B",
+                  "name": "오른쪽"
+                },
+                {
+                  "id": "top",
+                  "key": "⇧⌘J",
+                  "name": "위"
+                },
+                {
+                  "id": "bottom",
+                  "key": "⌘J",
+                  "name": "아래"
+                }
+              ],
+              "order": false,
+              "overridden": true,
+              "reset": [
+                "left"
+              ],
+              "fix": null
+            }
+          }
+        ]
+      },
+      "seat": {
+        "w": 360,
+        "h": null
+      },
+      "measure": {
+        "0/0/0": [80, 20],
+        "0/0/3/0/0/0": [30, 18],
+        "0/0/3/0/0/1": [26, 15],
+        "0/0/3/0/1/0": [30, 18],
+        "0/0/3/0/1/1": [26, 15],
+        "0/0/3/0/2/0": [30, 18],
+        "0/0/3/0/2/1": [26, 15],
+        "0/0/3/0/3/0": [30, 18],
+        "0/0/3/0/3/1": [26, 15],
+        "0/0/3/3": [110, 24]
+      },
+      "rects": {
+        "0/0": { "x": 0, "y": 0, "w": 360, "h": 76 },
+        "0/0/3": { "x": 0, "y": 28, "w": 360, "h": 48 },
+        "0/0/3/0/0": { "x": 0, "y": 28, "w": 56, "h": 18 },
+        "0/0/3/0/0/0": { "x": 0, "y": 28, "w": 30, "h": 18 },
+        "0/0/3/0/0/1": { "x": 30, "y": 29.5, "w": 26, "h": 15 },
+        "0/0/3/0/1": { "x": 70, "y": 28, "w": 56, "h": 18 },
+        "0/0/3/0/3": { "x": 210, "y": 28, "w": 56, "h": 18 },
+        "0/0/3/3": { "x": 0, "y": 52, "w": 110, "h": 24 }
+      },
+      "items": {
+        "0/0/3/3": "sides"
+      }
+    },
+    {
+      "name": "a page of no section draws nothing",
+      "state": {
+        "project": null,
+        "sections": []
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {},
+      "rects": {},
+      "items": {}
+    }
+  ]
+}

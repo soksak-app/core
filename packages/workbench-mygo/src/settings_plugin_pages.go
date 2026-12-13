@@ -61,7 +61,7 @@ func (s *Shell) installedEntries(rows []PluginRow) ([]pluginEntry, error) {
 		if d := rank(a) - rank(b); d != 0 {
 			return d
 		}
-		return strings.Compare(a.row.Name, b.row.Name)
+		return compareNames(a.row.Name, b.row.Name)
 	})
 	return entries, nil
 }
@@ -211,9 +211,15 @@ func developmentBuild(row PluginRow) (bool, error) {
 // installedRows builds the rows of one installed plugin in Installed and the line of its last operation, when it has one.
 func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status PluginsStatus, busy bool, commands pluginRowCommands) []settingsRow {
 	row := entry.row
-	var category string
+	// The manifest of the loaded plugin names the category, and the registry entry the one of a plugin that the window did not load
+	// (docs/spec/settings.md#installed).
+	categories := row.Categories
 	if loaded := s.loadedPlugin(row.ID); loaded != nil && len(loaded.Categories) > 0 {
-		category = s.settings.Catalog.CategoryLabel(loaded.Categories[0])
+		categories = loaded.Categories
+	}
+	var category string
+	if len(categories) > 0 {
+		category = s.settings.Catalog.CategoryLabel(categories[0])
 	}
 	content := settingsRow{name: row.Name, description: pluginMeta(row, category), plugin: row.ID}
 	// The row is the element core.settings-tab.plugin-row of the plugin (docs/spec/settings.md#installed).
@@ -653,7 +659,7 @@ func sortBrowseCatalog(catalog []PluginRow, choice string) {
 				return a > b
 			}
 		}
-		return strings.Compare(catalog[i].Name, catalog[j].Name) < 0
+		return compareNames(catalog[i].Name, catalog[j].Name) < 0
 	})
 }
 

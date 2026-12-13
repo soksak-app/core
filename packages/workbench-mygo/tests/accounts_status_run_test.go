@@ -107,7 +107,7 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 		t.Fatalf("core.accounts after the failed run %+v", status)
 	}
 	rows := f.control("core.settings-tab.account")
-	if len(rows) != 1 || rows[0].Label != "work claude -"+failure+"work 계정 제거" {
+	if len(rows) != 1 || rows[0].Label != "workclaude-"+failure {
 		t.Fatalf("the row after the failed run %q", accountRowLabels(rows))
 	}
 
@@ -121,7 +121,7 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 		t.Fatalf("core.accounts after the run that read the state %+v", status)
 	}
 	rows = f.control("core.settings-tab.account")
-	if len(rows) != 1 || rows[0].Label != "work claude 로그인됨로그아웃work 계정 제거" {
+	if len(rows) != 1 || rows[0].Label != "workclaude로그인됨로그아웃" {
 		t.Fatalf("the row after the run that read the state %q", accountRowLabels(rows))
 	}
 }

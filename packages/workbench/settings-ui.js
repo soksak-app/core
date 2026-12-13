@@ -17,7 +17,7 @@ import { badge, backLink, foot, mainColumn, menu, menuGroup, navButton, pageHead
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
 import { headScope, scopeSegment, setupWarnings } from "./settings-pages.js";
 import { setRowOf } from "./settings-sets.js";
-import { installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
+import { accountsRegion, installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
 import { searchPage, searchResults } from "./settings-search.js";
 import { tabErrors } from "./settings-errors.js";
 import { dismissUndo, onUndoChange, showUndo, undoAction, undoElement, undoState } from "./settings-toast.js";
@@ -201,7 +201,7 @@ function agentsBadge() {
   return count ? badge({ text: String(count), tone: "warn", title: `${count}개가 다름` }) : null;
 }
 
-/** The menu: the search field, the group Settings, the group plugin, and the plugins that declare settings or accounts (docs/spec/settings.md#menu). */
+/** The menu: the search field, the group Settings, the group plugin, and every installed plugin (docs/spec/settings.md#menu). */
 function menuEl() {
   const searching = state.find !== "";
   const groups = [];
@@ -224,7 +224,8 @@ function menuEl() {
     groups.push(menuGroup("설정이 있는 플러그인", items.map((row) => navButton({
       label: row.name, iconName: "chevron", expose: "core.settings-tab.plugin-item", command: "core.settings-tab.plugin", params: { plugin: row.id },
       key: `plugin:${row.id}`, selected: !searching && state.page === "plugin" && state.plugin === row.id,
-      trailing: [row.installed.enabled ? settingsMenuDotElement(document, { name: "core.settings-tab.dot", label: "사용 중", item: `plugin:${row.id}` }) : badge({ text: "꺼짐" })],
+      // default: a loaded plugin that installed.json does not list is enabled.
+      trailing: [row.installed?.enabled ?? true ? settingsMenuDotElement(document, { name: "core.settings-tab.dot", label: "사용 중", item: `plugin:${row.id}` }) : badge({ text: "꺼짐" })],
     }))));
   }
   // The search field is the Search of the design, with the search icon at its start (docs/spec/settings.md#menu).
@@ -352,7 +353,8 @@ function controlOf() {
       primary: el.dataset.variant === "primary",
       // The command of the control with its params, so a reader of the status knows the setting and the scope that it writes.
       command,
-      value: "value" in el && (el.tagName !== "BUTTON" || isSelect) && el.type !== "checkbox" ? String(el.value) : null,
+      // A masked field reports no typed text, since the status holds no secret.
+      value: el.type === "password" ? "" : "value" in el && (el.tagName !== "BUTTON" || isSelect) && el.type !== "checkbox" ? String(el.value) : null,
       // A switch and a radio report their state; the Toggle and the Segmented hold it in aria-checked (docs/spec/settings.md#controls).
       on: ["switch", "radio"].includes(el.getAttribute("role")) ? el.getAttribute("aria-checked") === "true" : el.dataset.on === undefined ? null : el.dataset.on === "true",
       options: !isSelect ? null : el.tagName === "SELECT" ? [...el.querySelectorAll("option")].map((option) => option.value) : JSON.parse(el.dataset.options),
@@ -723,7 +725,7 @@ export function installSettingsTab(sink) {
     accountPlugin(plugin);
     if (typeof id !== "string") throw invalid("id must be a string");
     setDraft(plugin, { id });
-    draw();
+    drawAccounts(plugin);
   });
   registry.command("core.settings-tab.account-kind", ({ plugin, kind }) => {
     requireOpen();
@@ -732,7 +734,7 @@ export function installSettingsTab(sink) {
     // The select lists the kinds and then the providers (docs/spec/plugins.md#accounts).
     if (!kinds.some((item) => item.value === kind) && !providers.some((item) => item.id === kind)) throw invalid(`account kind ${kind} is not declared`);
     setDraft(plugin, { kind });
-    draw();
+    drawAccounts(plugin);
   });
   // A finished add clears the identifier of the new account row (docs/spec/settings.md#plugin-page).
   accounts.onFinished((command, plugin) => {
@@ -748,6 +750,12 @@ export function installSettingsTab(sink) {
 function draftOf(plugin) {
   // default: a plugin without accounts state has no accounts.
   return state.accounts[plugin] ?? { id: "", kind: null };
+}
+
+/** Draws the accounts of plugin again alone: the person types in the region, which a new page would take the focus from. */
+function drawAccounts(plugin) {
+  accountsRegion(plugin);
+  publish();
 }
 
 /** Keeps the fields of the accounts group of one plugin in the state of the tab. */

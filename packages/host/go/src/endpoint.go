@@ -1103,7 +1103,8 @@ func (c *endpointConn) write() {
 					c.unsent(frame)
 					continue
 				}
-				if errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET) {
+				// A unix socket of macOS whose peer is gone answers a write with ENOTCONN until the reader reads the end.
+				if errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.ENOTCONN) {
 					c.close("peer closed")
 				} else {
 					LogError("endpoint connection write", err)

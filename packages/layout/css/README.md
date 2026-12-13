@@ -32,11 +32,12 @@ times as large and divides its rects by 64. An engine that rounds nothing gives 
 - `import-taffy.mjs <checkout of taffy>` writes `cases/taffy.json` from the flexbox fixtures of taffy (MIT, `LICENSE-taffy`). It compares
   its border-box rects with those of the `tests/xml` of taffy, which another Chrome gave, and prints each difference: a fixture with
   scrollbars that take room, or with a text that wraps, which a case holds as a content of a fixed height.
-- `region-cases.mjs [--write] [--json <file>] <commit>...` reads the regions of the workbench at each commit. The page draws the tree of
-  each case of `docs/spec/cases/regions` with its generated components and stylesheets, each leaf has the size that the case gives it, and
-  Chrome places the elements. It compares the rects that the case states by hand with those of Chrome and prints each difference, and
-  each case that the page does not draw with its reason. `--write` writes `cases/regions.json`: the elements with their computed styles,
-  kept only when Chrome gives the bare tree of styles the rects of the page.
+- `region-styles.mjs [--write] [--drop] [<group>...]` compares the rects that the cases of the workbench regions state with those of Chrome. It
+  takes the CSS of each component from `regions/<group>.mjs` and needs no component of the page, so it compares a region before a host draws
+  it. A new group adds its table there, and `layout-css-regions.test.mjs` holds it to Chrome. `--write` writes `cases/regions-<group>.json`,
+  and `--drop` counts the stated rects that differ without each declaration. A table states a component as a function of its props or as data:
+  its `layout`, the `modifiers` of its props, its `parts` with the places of the slots, and the layouts `below` a width of its container. A
+  case that uses a value outside the form of a case, such as a grid, is compared and not written, and `--write` names it.
 - `random.mjs <seed> <count>` prints the inputs of random trees. The seed alone decides them. `reduced` takes one that fails down to the
   least input that fails still.
 - `find.mjs [--write] [--module <file>] <seed> <count>` lists the kinds of random trees to which the engine gives other rects than Chrome,

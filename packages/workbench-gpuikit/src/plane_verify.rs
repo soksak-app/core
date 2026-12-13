@@ -324,23 +324,20 @@ fn rows(
         (Some(_), None) => true,
         _ => false,
     };
-    let seam = applied.gap == 0.;
     let fullscreen = model.fullscreen.as_deref().filter(|id| tree.holds(id));
     let place = model.applied("fullRule").0;
     // default: a value that is not a choice of the setting draws no virtual stretch.
     let place = place.as_str().unwrap_or("none");
     // The drawn lines: every stretch that the plane draws in one of its two layers.
-    let rules = match seam && fullscreen.is_none() {
-        true => cards::plane_rules(&tree)
-            .into_iter()
-            .filter(|stretch| {
-                cards::rule_drawn(stretch.r#virtual, place, false)
-                    || cards::rule_drawn(stretch.r#virtual, place, true)
-            })
-            .map(|stretch| stretch.rect)
-            .collect(),
-        false => Vec::new(),
-    };
+    let pad = f64::from(applied.stage_pad(&palette));
+    let rules = cards::plane_rules(&tree, fullscreen, pad)
+        .into_iter()
+        .filter(|stretch| {
+            cards::rule_drawn(stretch.r#virtual, place, false)
+                || cards::rule_drawn(stretch.r#virtual, place, true)
+        })
+        .map(|stretch| stretch.rect)
+        .collect();
     let tabs = |id: &str| {
         grid.card(id)
             .and_then(|card| card.data.as_ref())
@@ -378,7 +375,7 @@ fn rows(
             w: origin.w,
             h: origin.h,
         },
-        pad: (f64::from(applied.stage_inset(&palette)) - f64::from(f32::from(palette.bw))).max(0.),
+        pad,
         rules,
         band: None,
         head: 0.,

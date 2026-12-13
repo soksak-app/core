@@ -272,11 +272,12 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsFoldBox".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFoldBox::new(spec_flag(n, "open"), look).children(children).into_any_element()) });
     kinds.insert("settingsFold".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFold::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_text_or(n, "chevron", "chevron-right"), spec_text(n, "summary"), spec_flag(n, "expanded"), look).on_press(spec_press(&press, n, "press")).end(gpui_kit::div().children(children)).into_any_element()) });
     kinds.insert("settingsPluginMeta".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginMeta::new(spec_text(n, "text"), look).into_any_element()) });
+    kinds.insert("settingsPluginAbout".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginAbout::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("settingsPluginOperation".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginOperation::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("settingsPluginList".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginList::new(look).children(children).into_any_element()) });
-    kinds.insert("settingsPluginRow".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginRow::new(spec_text(n, "label"), look).keyed(spec_text(n, "key")).children(children).into_any_element()) });
+    kinds.insert("settingsPluginRow".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginRow::new(spec_text(n, "place"), spec_text(n, "label"), look).keyed(spec_text(n, "key")).children(children).into_any_element()) });
     kinds.insert("settingsPluginName".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginName::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
-    kinds.insert("settingsPluginPreviewRow".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginPreviewRow::new(spec_text(n, "label"), look).keyed(spec_text(n, "key")).children(children).into_any_element()) });
+    kinds.insert("settingsPluginPreviewRow".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginPreviewRow::new(spec_text(n, "place"), spec_text(n, "label"), look).keyed(spec_text(n, "key")).children(children).into_any_element()) });
     kinds.insert("settingsAccountList".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountList::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPluginActions".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginActions::new(look).children(children).into_any_element()) });
     kinds.insert("settingsSetList".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetList::new(look).children(children).into_any_element()) });
@@ -296,7 +297,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsAccount".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccount::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "label"), look).children(children).into_any_element()) });
     kinds.insert("settingsAccountHead".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountHead::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountName".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountName::new(spec_text(n, "text"), look).into_any_element()) });
-    kinds.insert("settingsAccountKind".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKind::new(spec_text(n, "text"), look).into_any_element()) });
+    kinds.insert("settingsAccountKind".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKind::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "text"), spec_text(n, "tip"), look).into_any_element()) });
     kinds.insert("settingsAccountButtons".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountButtons::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountNew".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountNew::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountKindBox".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKindBox::new(look).children(children).into_any_element()) });
@@ -318,12 +319,15 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsPreviewCard".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPreviewCard::new(spec_flag(n, "seam"), spec_flag(n, "aftersettingspreviewcardinrootseamline"), look).children(children).into_any_element()) });
     kinds.insert("settingsPreviewHead".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPreviewHead::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPreviewBody".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPreviewBody::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsPreviewName".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPreviewName::new(spec_text(n, "text"), look).into_any_element()) });
+    kinds.insert("settingsPreviewLine".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPreviewLine::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPreviewSpan".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPreviewSpan::new(spec_text(n, "text"), spec_text_or(n, "tone", "plain"), look).into_any_element()) });
     kinds.insert("settingsFoot".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFoot::new(look).children(children).into_any_element()) });
     kinds.insert("settingsFootLine".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFootLine::new(look).children(children).into_any_element()) });
     kinds.insert("settingsFootOk".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFootOk::new(spec_text(n, "icon"), look).into_any_element()) });
     kinds.insert("settingsFootSaved".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFootSaved::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("settingsSearchCrumb".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSearchCrumb::new(spec_text(n, "text"), look).into_any_element()) });
+    kinds.insert("settingsHeadText".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsHeadText::new(look).children(children).into_any_element()) });
     kinds.insert("settingsHeadScope".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsHeadScope::new(look).children(children).into_any_element()) });
     kinds.insert("settingsBrowseHead".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseHead::new(look).children(children).into_any_element()) });
     kinds.insert("settingsBrowseTop".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseTop::new(look).children(children).into_any_element()) });
@@ -337,8 +341,11 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsBrowseCategory".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_settings::SettingsBrowseCategory::new(&binder, n.expose.clone(), spec_name(n, "choice"), spec_choices(n, "options"), look); let part = match spec_now(n, "now") { Some(value) => part.now(value), None => part }; part.label(spec_text(n, "label")).item(n.item.clone()).on_choose(spec_choose(&press, n)).into_any_element() }) });
     kinds.insert("settingsBrowseSub".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseSub::new(look).children(children).into_any_element()) });
     kinds.insert("settingsBrowseCount".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseCount::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsBrowseHide".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseHide::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsBrowseHideText".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseHideText::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("settingsHeadFolder".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsHeadFolder::new(&binder, n.expose.clone(), spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("settingsPluginTool".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginTool::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsPluginPage".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginPage::new(look).children(children).into_any_element()) });
     kinds.insert("settingsToolSearch".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsToolSearch::new(look).children(children).into_any_element()) });
     kinds.insert("settingsToolFill".into(), { SpecDrawer::new(move |_n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsToolFill.into_any_element()) });
     kinds.insert("settingsBrowseCard".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsBrowseCard::new(look).children(children).into_any_element()) });
@@ -410,6 +417,19 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("toastLineClose".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastLineClose::new(&binder, n.expose.clone(), spec_text(n, "text"), spec_text_or(n, "icon", "settings-close"), n.item.clone(), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds.insert("toastMore".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastMore::new(&binder, n.expose.clone(), spec_text(n, "text"), spec_text(n, "tone"), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds
+}
+
+/// generated_spec_field gives the text prop of a generated field kind, which a text widget of the host draws; None for another kind.
+pub fn generated_spec_field(kind: &str) -> Option<&'static str> {
+    match kind {
+        "controlsTextInput" => Some("now"),
+        "controlsStepValue" => Some("value"),
+        "controlsSliderValue" => Some("value"),
+        "controlsSearchField" => Some("now"),
+        "TextArea" => Some("draft"),
+        "homeSearchField" => Some("now"),
+        _ => None,
+    }
 }
 
 /// generated_spec_parts gives the element suffixes that the generated drawer of each kind draws.
@@ -569,6 +589,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsSection", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsFold", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "summary", kind: "text", required: true }]);
     props.insert("settingsPluginMeta", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsPluginAbout", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginOperation", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginRow", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsPluginName", vec![SpecProp { name: "label", kind: "text", required: true }]);
@@ -578,7 +599,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsSetEditorName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsAccount", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsAccountName", vec![SpecProp { name: "text", kind: "text", required: true }]);
-    props.insert("settingsAccountKind", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsAccountKind", vec![SpecProp { name: "text", kind: "text", required: true }, SpecProp { name: "tip", kind: "text", required: true }]);
     props.insert("settingsAccountModel", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsPluginNeedName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsThemeSwatch", vec![SpecProp { name: "label", kind: "text", required: true }]);
@@ -587,6 +608,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsThemeCard", vec![SpecProp { name: "fill", kind: "color", required: true }, SpecProp { name: "edge", kind: "color", required: true }]);
     props.insert("settingsThemeDot", vec![SpecProp { name: "fill", kind: "color", required: true }]);
     props.insert("settingsPreview", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("settingsPreviewName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPreviewSpan", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsFootOk", vec![SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("settingsFootSaved", vec![SpecProp { name: "text", kind: "text", required: true }]);
@@ -595,6 +617,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsSideRow", vec![SpecProp { name: "number", kind: "text", required: true }, SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsSideNote", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsBrowseCategory", vec![SpecProp { name: "options", kind: "options", required: true }]);
+    props.insert("settingsBrowseHideText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsHeadFolder", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsBrowseTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginWarnMark", vec![SpecProp { name: "icon", kind: "icon", required: true }]);

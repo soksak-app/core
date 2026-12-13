@@ -1,0 +1,480 @@
+{
+  "kind": "settingsTab",
+  "children": [
+    {
+      "kind": "settingsMenu",
+      "children": [
+        {
+          "kind": "controlsSearchBox",
+          "props": {
+            "label": "설정 찾기"
+          },
+          "children": [
+            {
+              "kind": "controlsSearchIcon"
+            },
+            {
+              "kind": "controlsSearchField",
+              "props": {
+                "now": "/find/query",
+                "placeholder": "설정 찾기",
+                "label": "설정 찾기"
+              },
+              "expose": "core.settings-tab.find",
+              "commit": {
+                "command": "core.settings-tab.find",
+                "params": {},
+                "valueName": "query",
+                "on": [
+                  "input"
+                ]
+              }
+            },
+            {
+              "kind": "controlsSearchKey",
+              "children": [
+                {
+                  "kind": "controlsSearchKeyText",
+                  "props": {
+                    "text": "/find/key"
+                  }
+                }
+              ],
+              "when": {
+                "not": {
+                  "empty": "/find/key"
+                }
+              }
+            }
+          ],
+          "expose": "core.settings-tab.search-box"
+        },
+        {
+          "kind": "Each",
+          "props": {
+            "items": "/menu",
+            "key": "item:/key"
+          },
+          "item": {
+            "kind": "Switch",
+            "on": "item:/kind",
+            "cases": {
+              "label": {
+                "kind": "settingsMenuLabel",
+                "props": {
+                  "text": "item:/label"
+                }
+              },
+              "page": {
+                "kind": "settingsMenuItem",
+                "props": {
+                  "label": "item:/label",
+                  "icon": "item:/icon",
+                  "selected": "item:/selected"
+                },
+                "children": [
+                  {
+                    "kind": "Switch",
+                    "on": "item:/end",
+                    "cases": {
+                      "badge": {
+                        "kind": "controlsBadge",
+                        "props": {
+                          "text": "item:/count",
+                          "tone": "item:/tone",
+                          "tip": "item:/tip"
+                        },
+                        "expose": "core.settings-tab.badge"
+                      },
+                      "count": {
+                        "kind": "settingsMenuCount",
+                        "props": {
+                          "text": "item:/count"
+                        }
+                      },
+                      "dot": {
+                        "kind": "settingsMenuDot",
+                        "props": {
+                          "label": "사용 중"
+                        },
+                        "expose": "core.settings-tab.dot"
+                      },
+                      "off": {
+                        "kind": "controlsBadge",
+                        "props": {
+                          "text": "꺼짐",
+                          "tone": "neutral"
+                        },
+                        "expose": "core.settings-tab.badge"
+                      }
+                    }
+                  }
+                ],
+                "expose": "core.settings-tab.nav",
+                "press": {
+                  "command": "core.settings-tab.nav",
+                  "params": {
+                    "page": "item:/page"
+                  }
+                }
+              },
+              "plugin": {
+                "kind": "settingsMenuItem",
+                "props": {
+                  "label": "item:/label",
+                  "icon": "item:/icon",
+                  "selected": "item:/selected"
+                },
+                "children": [
+                  {
+                    "kind": "Switch",
+                    "on": "item:/end",
+                    "cases": {
+                      "badge": {
+                        "kind": "controlsBadge",
+                        "props": {
+                          "text": "item:/count",
+                          "tone": "item:/tone",
+                          "tip": "item:/tip"
+                        },
+                        "expose": "core.settings-tab.badge"
+                      },
+                      "count": {
+                        "kind": "settingsMenuCount",
+                        "props": {
+                          "text": "item:/count"
+                        }
+                      },
+                      "dot": {
+                        "kind": "settingsMenuDot",
+                        "props": {
+                          "label": "사용 중"
+                        },
+                        "expose": "core.settings-tab.dot"
+                      },
+                      "off": {
+                        "kind": "controlsBadge",
+                        "props": {
+                          "text": "꺼짐",
+                          "tone": "neutral"
+                        },
+                        "expose": "core.settings-tab.badge"
+                      }
+                    }
+                  }
+                ],
+                "expose": "core.settings-tab.plugin-item",
+                "press": {
+                  "command": "core.settings-tab.plugin",
+                  "params": {
+                    "plugin": "item:/plugin"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "settingsMain",
+      "children": [
+        {
+          "kind": "settingsPageHead",
+          "children": [
+            {
+              "kind": "settingsHeadText",
+              "children": [
+                {
+                  "kind": "Switch",
+                  "on": "/head/back",
+                  "cases": {
+                    "installed": {
+                      "kind": "settingsBackLink",
+                      "props": {
+                        "label": "설치된 플러그인"
+                      },
+                      "expose": "core.settings-tab.back",
+                      "press": {
+                        "command": "core.settings-tab.back"
+                      }
+                    },
+                    "browse": {
+                      "kind": "settingsBackLink",
+                      "props": {
+                        "label": "찾아보기"
+                      },
+                      "expose": "core.settings-tab.back",
+                      "press": {
+                        "command": "core.settings-tab.back"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "Switch",
+                  "on": "/head/title",
+                  "cases": {
+                    "page": {
+                      "kind": "settingsPageTitle",
+                      "props": {
+                        "text": "/head/text"
+                      },
+                      "expose": "core.settings-tab.title"
+                    },
+                    "search": {
+                      "kind": "settingsPageTitle",
+                      "props": {
+                        "text": {
+                          "format": "“{query}” 찾기",
+                          "values": {
+                            "query": "/head/text"
+                          }
+                        }
+                      },
+                      "expose": "core.settings-tab.title"
+                    }
+                  }
+                },
+                {
+                  "kind": "Switch",
+                  "on": "/head/line",
+                  "cases": {
+                    "page": {
+                      "kind": "settingsPageDescription",
+                      "props": {
+                        "text": "/head/description"
+                      }
+                    },
+                    "plugin": {
+                      "kind": "settingsPageDescription",
+                      "props": {
+                        "text": "/head/description"
+                      },
+                      "expose": "core.settings-tab.plugins.about"
+                    },
+                    "settings": {
+                      "kind": "settingsPageDescription",
+                      "props": {
+                        "text": {
+                          "format": "{settings}개 설정",
+                          "values": {
+                            "settings": "/head/settings"
+                          }
+                        }
+                      }
+                    },
+                    "plugins": {
+                      "kind": "settingsPageDescription",
+                      "props": {
+                        "text": {
+                          "format": "{settings}개 설정 · 플러그인 {plugins}개",
+                          "values": {
+                            "settings": "/head/settings",
+                            "plugins": "/head/plugins"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "Switch",
+              "on": "/head/side",
+              "cases": {
+                "scope": {
+                  "kind": "settingsHeadScope",
+                  "children": [
+                    {
+                      "kind": "controlsSegmented",
+                      "props": {
+                        "label": "설정 범위",
+                        "options": "/head/scopes",
+                        "now": "/head/scope"
+                      },
+                      "expose": "core.settings-tab.segmented",
+                      "select": {
+                        "command": "core.settings-tab.scope",
+                        "valueName": "scope"
+                      }
+                    },
+                    {
+                      "kind": "settingsHeadFolder",
+                      "props": {
+                        "text": "/head/folder"
+                      },
+                      "expose": "core.settings-tab.folder",
+                      "when": {
+                        "not": {
+                          "empty": "/head/folder"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "global": {
+                  "kind": "settingsHeadScope",
+                  "children": [
+                    {
+                      "kind": "controlsBadge",
+                      "props": {
+                        "text": "전역 전용",
+                        "tone": "neutral"
+                      },
+                      "expose": "core.settings-tab.badge"
+                    },
+                    {
+                      "kind": "settingsHeadFolder",
+                      "props": {
+                        "text": "/head/folder"
+                      },
+                      "expose": "core.settings-tab.folder",
+                      "when": {
+                        "not": {
+                          "empty": "/head/folder"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "settingsBody",
+          "children": [
+            {
+              "kind": "Region",
+              "props": {
+                "name": "settings-rows",
+                "state": "/page"
+              }
+            },
+            {
+              "kind": "controlsCaption",
+              "props": {
+                "text": "일치하는 설정이 없다."
+              },
+              "when": {
+                "eq": [
+                  "/empty",
+                  true
+                ]
+              }
+            },
+            {
+              "kind": "settingsBrowseCard",
+              "children": [
+                {
+                  "kind": "settingsBrowseBox",
+                  "children": [
+                    {
+                      "kind": "settingsBrowseText",
+                      "children": [
+                        {
+                          "kind": "controlsCaption",
+                          "props": {
+                            "text": {
+                              "format": "찾아보기에 {count}개 더 있다",
+                              "values": {
+                                "count": "/more/count"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "kind": "controlsCaption",
+                          "props": {
+                            "text": "/more/names"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "controlsButton",
+                      "props": {
+                        "label": "찾아보기에서 보기",
+                        "size": "sm"
+                      },
+                      "expose": "core.settings-tab.browse-find",
+                      "press": {
+                        "command": "core.settings-tab.browse",
+                        "params": {
+                          "query": "/more/query"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "when": {
+                "not": {
+                  "empty": "/more"
+                }
+              }
+            }
+          ],
+          "expose": "core.settings-tab.pane"
+        },
+        {
+          "kind": "settingsFoot",
+          "children": [
+            {
+              "kind": "settingsFootLine",
+              "children": [
+                {
+                  "kind": "settingsFootOk",
+                  "props": {
+                    "icon": "badge-ok"
+                  }
+                },
+                {
+                  "kind": "settingsFootSaved",
+                  "props": {
+                    "text": "바꾼 값은 바로 저장된다"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "toastUndo",
+              "props": {
+                "text": "/undo"
+              },
+              "children": [
+                {
+                  "kind": "toastUndoText",
+                  "props": {
+                    "text": "/undo"
+                  }
+                },
+                {
+                  "kind": "controlsButton",
+                  "props": {
+                    "label": "되돌리기",
+                    "variant": "ghost",
+                    "size": "sm"
+                  },
+                  "expose": "core.settings-tab.undo",
+                  "press": {
+                    "command": "core.settings-tab.undo"
+                  }
+                }
+              ],
+              "expose": "core.settings-tab.toast",
+              "when": {
+                "not": {
+                  "empty": "/undo"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expose": "core.settings-tab"
+}

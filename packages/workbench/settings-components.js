@@ -1071,6 +1071,29 @@ export function settingsBrowseCountApply(root) {
 }
 // generated:end settingsBrowseCount
 
+// generated:begin settingsBrowseHide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the switch Hide installed of Browse with its visible text after it, u-4 apart in the document doc and returns it. */
+export function settingsBrowseHideElement(doc) {
+  return settingsBrowseHideApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsBrowseHide on root, an element that the caller holds, and returns root. */
+export function settingsBrowseHideApply(root) {
+  root.className = "set-browse-hide";
+  return root;
+}
+// generated:end settingsBrowseHide
+
+// generated:begin settingsBrowseHideText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the visible text of the switch Hide installed of Browse, at set-text-sm in fg2 in the document doc, showing text. */
+export function settingsBrowseHideTextElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-browse-hide__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsBrowseHideText
+
 // generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps in the document doc and returns it. */
 export function settingsBrowseSubElement(doc) {
@@ -1135,6 +1158,19 @@ export function settingsBrowseHeadApply(root) {
   return root;
 }
 // generated:end settingsBrowseHead
+
+// generated:begin settingsHeadText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the title block of the page head, the back link of a plugin page, the title and the description, one under the other at its start, which wraps inside the head in the document doc and returns it. */
+export function settingsHeadTextElement(doc) {
+  return settingsHeadTextApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsHeadText on root, an element that the caller holds, and returns root. */
+export function settingsHeadTextApply(root) {
+  root.className = "set-head__text";
+  return root;
+}
+// generated:end settingsHeadText
 
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them in the document doc and returns it. */
@@ -1319,6 +1355,19 @@ export function settingsPluginToolApply(root) {
   return root;
 }
 // generated:end settingsPluginTool
+
+// generated:begin settingsPluginPage by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the column of the parts of a plugin page, the tool row, the card of the rows and the card of Browse, or the box and its note, each of which keeps its own space in the document doc and returns it. */
+export function settingsPluginPageElement(doc) {
+  return settingsPluginPageApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsPluginPage on root, an element that the caller holds, and returns root. */
+export function settingsPluginPageApply(root) {
+  root.className = "set-plugin-page";
+  return root;
+}
+// generated:end settingsPluginPage
 
 // generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the text of the line of saving, at set-text-help in the muted color on one line in the document doc, showing text. */
@@ -1764,10 +1813,12 @@ export function settingsAccountNameElement(doc, { text } = {}) {
 // generated:end settingsAccountName
 
 // generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder shows the label of the kind as its tooltip in the document doc, showing text. */
-export function settingsAccountKindElement(doc, { text } = {}) {
+/** Creates the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, with the label of the kind as its tooltip in the document doc, showing text, exposed as the element name. */
+export function settingsAccountKindElement(doc, { name, text, tip } = {}) {
   const el = doc.createElement("span");
   el.className = "set-account__kind";
+  el.dataset.expose = name;
+  el.title = tip;
   el.textContent = text;
   return el;
 }
@@ -1968,6 +2019,16 @@ export function settingsPluginMetaElement(doc, { text } = {}) {
   return el;
 }
 // generated:end settingsPluginMeta
+
+// generated:begin settingsPluginAbout by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the description of a plugin in a row of Browse, one line at set-text-help in the muted color, which ends with an ellipsis in the document doc, showing text. */
+export function settingsPluginAboutElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-plugin-about";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPluginAbout
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names) in the document doc, showing text. */

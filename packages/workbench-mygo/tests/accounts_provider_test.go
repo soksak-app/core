@@ -3,6 +3,7 @@ package workbench_test
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -453,25 +454,37 @@ func TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows(t *testing.T) {
 		t.Fatalf("the remove button of row 2 runs %+v", controls[remove[1]].Command)
 	}
 	adds := named("core.settings-tab.account-model-add")
-	if len(adds) != 2 || controls[adds[0]].Label != "+ 모델" || controls[adds[0]].Icon != "settings-plus" ||
+	// The icon is the plus of the add button, so its text holds none (docs/spec/cases/account-model-add.json).
+	raw, err := os.ReadFile("../../../docs/spec/cases/account-model-add.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var add struct {
+		Button struct{ Element, Command, Icon, Text string } `json:"button"`
+	}
+	if err := json.Unmarshal(raw, &add); err != nil {
+		t.Fatal(err)
+	}
+	if len(adds) != 2 || controls[adds[0]].Name != add.Button.Element || controls[adds[0]].Command.Name != add.Button.Command ||
+		controls[adds[0]].Label != add.Button.Text || controls[adds[0]].Icon != add.Button.Icon ||
 		!reflect.DeepEqual(controls[adds[0]].Command.Params, map[string]any{"plugin": "agents", "id": "mesh"}) {
 		t.Fatalf("the + buttons %+v", adds)
 	}
-	// Each model row is the element core.settings-tab.account-model whose item is its row number from 1.
+	// Each model row is the element core.settings-tab.account-model whose item is its account and its row number from 1.
 	var items []string
 	for _, node := range exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.account-model") {
 		items = append(items, node.Key.(workbench.Exposed).Item)
 	}
-	if !slices.Equal(items, []string{"1", "2", "1"}) {
+	if !slices.Equal(items, []string{"mesh:1", "mesh:2", "gate:1"}) {
 		t.Fatalf("the model rows of the frame %q", items)
 	}
-	if !f.has("core.settings-tab.account-key", "account-key:mesh") {
+	if !f.has("core.settings-tab.account-key", "mesh") {
 		t.Fatal("the frame has no key field of mesh")
 	}
 	// The error line of a row stands under it.
 	f.run("core.accounts.model-set", map[string]any{"plugin": "agents", "id": "mesh", "row": 2, "alias": "opus", "model": "m-sonnet"})
 	f.tester.Frame()
-	if line, shown := exposedNode(f.tester.ElementTree(), "core.settings-tab.text-error", "account-model:mesh:2"); !shown || line.Text != "이미 있는 별칭이다." {
+	if line, shown := exposedNode(f.tester.ElementTree(), "core.settings-tab.text-error", "mesh:2:error"); !shown || line.Text != "이미 있는 별칭이다." {
 		t.Fatalf("the error line of row 2 %+v", line)
 	}
 	// The new account row lists the kinds and then the providers, and takes a key only for a provider.
@@ -490,26 +503,26 @@ func TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows(t *testing.T) {
 	if add := f.control("core.settings-tab.account-add"); !reflect.DeepEqual(add[0].Command.Params, map[string]any{"plugin": "agents", "id": "next", "kind": "mesh-codex"}) {
 		t.Fatalf("add %+v", add[0].Command.Params)
 	}
-	if !f.has("core.settings-tab.account-new-key", "account-new-key:agents") {
+	if !f.has("core.settings-tab.account-new-key", "") {
 		t.Fatal("the frame has no new key field")
 	}
 	f.audit()
 	// The key typed in the new account row is the key of the add of the Add button, and Enter in the key field of an account runs key-set with its text;
 	// no status holds a typed key.
-	f.clickInPane("core.settings-tab.account-new-key", "account-new-key:agents")
+	f.clickInPane("core.settings-tab.account-new-key", "")
 	f.tester.Type("fake-key-0002")
 	f.tester.Frame()
 	if strings.Contains(f.status("core.settings-tab"), "fake-key-0002") {
 		t.Fatal("core.settings-tab holds the typed key")
 	}
-	f.clickInPane("core.settings-tab.account-add", "account-add")
+	f.clickInPane("core.settings-tab.account-add", "")
 	if host.keys["agents/account/next"] != "fake-key-0002" {
 		t.Fatalf("the add of 추가 stored the keys %v", host.keys)
 	}
 	if stored := f.storedAccounts(); !strings.Contains(stored, `{"id":"next","kind":"mesh-codex","models":[]}`) || strings.Contains(stored, "fake-key-0002") {
 		t.Fatalf("stored %s", stored)
 	}
-	f.clickInPane("core.settings-tab.account-key", "account-key:gate")
+	f.clickInPane("core.settings-tab.account-key", "gate")
 	f.tester.Type("fake-key-0003")
 	f.tester.Key(0, ui.KeyEnter)
 	f.settle()

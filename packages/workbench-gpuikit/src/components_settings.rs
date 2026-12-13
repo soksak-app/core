@@ -538,7 +538,15 @@ pub struct MenuItem {
     selected: bool,
     count: Option<SharedString>,
     dot: bool,
-    badge: Option<SharedString>,
+    badge: Option<MenuBadge>,
+}
+
+/// MenuBadge is the badge at the end of a menu item: its text, its tone and the text of its tooltip, empty without one.
+#[derive(Clone)]
+struct MenuBadge {
+    text: SharedString,
+    tone: controls::Tone,
+    tip: SharedString,
 }
 
 impl MenuItem {
@@ -583,9 +591,40 @@ impl MenuItem {
     }
 
     /// badge ends the item with the neutral badge text, the element core.settings-tab.badge.
-    pub fn badge(mut self, text: impl Into<SharedString>) -> Self {
-        self.badge = Some(text.into());
+    pub fn badge(self, text: impl Into<SharedString>) -> Self {
+        self.toned_badge(text, controls::Tone::Neutral, "")
+    }
+
+    /// toned_badge ends the item with the badge text in the tone tone, which shows tip in a tooltip, the element
+    /// core.settings-tab.badge.
+    pub fn toned_badge(
+        mut self,
+        text: impl Into<SharedString>,
+        tone: controls::Tone,
+        tip: impl Into<SharedString>,
+    ) -> Self {
+        self.badge = Some(MenuBadge {
+            text: text.into(),
+            tone,
+            tip: tip.into(),
+        });
         self
+    }
+
+    /// trailing returns the text at the end of the item, the badge text, the count or the label of the dot, or None for an item that
+    /// ends with its label.
+    pub fn trailing(&self) -> Option<&str> {
+        self.badge
+            .as_ref()
+            .map(|badge| &badge.text)
+            .or(self.count.as_ref())
+            .map(SharedString::as_ref)
+            .or(self.dot.then_some(MENU_DOT_LABEL))
+    }
+
+    /// id returns the identity of the button of the item among the items.
+    pub fn id(&self) -> &str {
+        &self.id
     }
 
     /// controls returns the controls that the item shows in document order: its button, then the dot of an enabled plugin or the
@@ -597,7 +636,7 @@ impl MenuItem {
             controls.push(Control::new(MENU_DOT, MENU_DOT_LABEL));
         }
         if let Some(badge) = &self.badge {
-            controls.push(Control::new(MENU_BADGE, badge.clone()));
+            controls.push(Control::new(MENU_BADGE, badge.text.clone()));
         }
         controls
     }
@@ -638,7 +677,9 @@ fn menu_item(
     }
     if let Some(badge) = item.badge {
         drawn = drawn.end(
-            controls::Badge::new(badge, controls::Tone::Neutral, look).named(binder, MENU_BADGE),
+            controls::Badge::new(badge.text, badge.tone, look)
+                .tip(badge.tip)
+                .named(binder, MENU_BADGE),
         );
     }
     if let Some(count) = item.count {
@@ -1005,6 +1046,109 @@ impl RenderOnce for SettingsBrowseCount {
 
 // generated:end settingsBrowseCount
 
+// generated:begin settingsBrowseHide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseHide is the switch Hide installed of Browse with its visible text after it, u-4 apart: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseHide {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseHide {
+    /// new returns the switch Hide installed of Browse with its visible text after it, u-4 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseHide {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseHide {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseHide
+
+// generated:begin settingsBrowseHideText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseHideText is the visible text of the switch Hide installed of Browse, at set-text-sm in fg2, showing text in the color fg2.
+/// It is no element.
+#[derive(IntoElement)]
+pub struct SettingsBrowseHideText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsBrowseHideText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsBrowseHideText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .text_size(declarations().length("set-text-sm"))
+            .letter_spacing(
+                declarations().length("set-text-sm") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-sm")))
+            .font_weight(self.look.weight("weight-regular"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsBrowseHideText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsBrowseHideText
+
 // generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsBrowseSub is the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps: a row
@@ -1310,6 +1454,65 @@ impl RenderOnce for SettingsBrowseHead {
 }
 
 // generated:end settingsBrowseHead
+
+// generated:begin settingsHeadText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsHeadText is the title block of the page head, the back link of a plugin page, the title and the description, one under the other
+/// at its start, which wraps inside the head: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsHeadText {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsHeadText {
+    /// new returns the title block of the page head, the back link of a plugin page, the title and the description, one under the other at its start, which wraps inside the head.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsHeadText {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsHeadText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .min_w_0()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsHeadText
 
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -2159,6 +2362,60 @@ impl RenderOnce for SettingsPluginTool {
 }
 
 // generated:end settingsPluginTool
+
+// generated:begin settingsPluginPage by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginPage is the column of the parts of a plugin page, the tool row, the card of the rows and the card of Browse, or the box
+/// and its note, each of which keeps its own space: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginPage {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginPage {
+    /// new returns the column of the parts of a plugin page, the tool row, the card of the rows and the card of Browse, or the box and its note, each of which keeps its own space.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginPage {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginPage {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_col().w_full().children(self.children)
+    }
+}
+
+// generated:end settingsPluginPage
 
 // generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -4249,26 +4506,49 @@ impl RenderOnce for SettingsAccountName {
 
 // generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsAccountKind is the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
-/// shows the label of the kind as its tooltip, showing text in the color muted. It is no element.
+/// SettingsAccountKind is the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, with the label
+/// of the kind as its tooltip, showing text in the color muted. It is the element of its name.
 #[derive(IntoElement)]
 pub struct SettingsAccountKind {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
     text: SharedString,
+    tip: SharedString,
     look: FrameLook,
 }
 
 impl SettingsAccountKind {
-    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
             text: text.into(),
+            tip: tip.into(),
             look: look.unframed(),
         }
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
     }
 }
 
 impl SettingsAccountKind {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
+        let text = div()
+            .id(ElementId::Name(self.name.clone()))
+            .tipped(self.tip.clone(), self.look.look())
             .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-help"))
             .letter_spacing(
@@ -4279,7 +4559,11 @@ impl SettingsAccountKind {
             .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .w(declarations().length("set-account-kind-w"))
-            .child(self.text)
+            .flex_none()
+            .child(self.text.clone());
+        Bound::new(self.binder, self.name, text)
+            .item(self.item.clone())
+            .text(self.text)
     }
 }
 
@@ -4468,6 +4752,7 @@ impl RenderOnce for SettingsAccountKindBox {
         div()
             .flex()
             .flex_col()
+            .flex_none()
             .w(self.look.length("set-account-kind-w"))
             .children(self.children)
     }
@@ -4875,17 +5160,23 @@ pub struct SettingsPluginRow {
     children: Vec<gpui_kit::AnyElement>,
     lead: Vec<gpui_kit::AnyElement>,
     key: Option<SharedString>,
+    place: SharedString,
 }
 
 impl SettingsPluginRow {
     /// new returns one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name.
-    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        place: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
             label: label.into(),
             look: look.unframed(),
             children: Vec::new(),
             lead: Vec::new(),
             key: None,
+            place: place.into(),
         }
     }
 
@@ -4931,7 +5222,14 @@ impl ParentElement for SettingsPluginRow {
 }
 
 impl RenderOnce for SettingsPluginRow {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let steps = [self.look.step("bp-row-narrow")];
+        let measured = window.use_keyed_state(
+            ElementId::Name(format!("settingsPluginRow.below.{}", self.place).into()),
+            cx,
+            |_, _| 0,
+        );
+        let below = *measured.read(cx);
         // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
@@ -4943,6 +5241,30 @@ impl RenderOnce for SettingsPluginRow {
             .pb(self.look.length("set-plugin-row-pad-y"))
             .pl(self.look.length("set-plugin-row-pad-x"))
             .w_full()
+            .when(below == 1, |row| row.flex_col())
+            .when(below == 1, |row| row.items_stretch())
+            .when(below == 1, |row| row.gap(self.look.step("u-2")))
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, _, cx| {
+                        let width = bounds.size.width;
+                        let next = steps
+                            .iter()
+                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
+                            .count();
+                        measured.update(cx, |below, cx| {
+                            if *below != next {
+                                *below = next;
+                                cx.notify();
+                            }
+                        });
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
             .child(
                 div()
                     .flex()
@@ -4953,6 +5275,7 @@ impl RenderOnce for SettingsPluginRow {
                     .min_h_0()
                     .items_center()
                     .gap(self.look.length("set-plugin-lead-gap"))
+                    .when(below == 1, |row| row.flex_none())
                     .children(self.lead),
             )
             .children(self.children)
@@ -5094,17 +5417,23 @@ pub struct SettingsPluginPreviewRow {
     children: Vec<gpui_kit::AnyElement>,
     lead: Vec<gpui_kit::AnyElement>,
     key: Option<SharedString>,
+    place: SharedString,
 }
 
 impl SettingsPluginPreviewRow {
     /// new returns the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x.
-    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        place: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
             label: label.into(),
             look: look.unframed(),
             children: Vec::new(),
             lead: Vec::new(),
             key: None,
+            place: place.into(),
         }
     }
 
@@ -5150,7 +5479,14 @@ impl ParentElement for SettingsPluginPreviewRow {
 }
 
 impl RenderOnce for SettingsPluginPreviewRow {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let steps = [self.look.step("bp-row-narrow")];
+        let measured = window.use_keyed_state(
+            ElementId::Name(format!("settingsPluginPreviewRow.below.{}", self.place).into()),
+            cx,
+            |_, _| 0,
+        );
+        let below = *measured.read(cx);
         // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
@@ -5162,6 +5498,30 @@ impl RenderOnce for SettingsPluginPreviewRow {
             .pb(self.look.length("set-plugin-row-pad-y"))
             .pl(self.look.length("set-plugin-row-pad-x"))
             .w_full()
+            .when(below == 1, |row| row.flex_col())
+            .when(below == 1, |row| row.items_stretch())
+            .when(below == 1, |row| row.gap(self.look.step("u-2")))
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, _, cx| {
+                        let width = bounds.size.width;
+                        let next = steps
+                            .iter()
+                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
+                            .count();
+                        measured.update(cx, |below, cx| {
+                            if *below != next {
+                                *below = next;
+                                cx.notify();
+                            }
+                        });
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
             .child(
                 div()
                     .flex()
@@ -5172,6 +5532,7 @@ impl RenderOnce for SettingsPluginPreviewRow {
                     .min_h_0()
                     .items_center()
                     .gap(self.look.length("set-lead-gap"))
+                    .when(below == 1, |row| row.flex_none())
                     .children(self.lead),
             )
             .children(self.children)
@@ -5271,6 +5632,54 @@ impl RenderOnce for SettingsPluginMeta {
 }
 
 // generated:end settingsPluginMeta
+
+// generated:begin settingsPluginAbout by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginAbout is the description of a plugin in a row of Browse, one line at set-text-help in the muted color, which ends with an
+/// ellipsis, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsPluginAbout {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPluginAbout {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPluginAbout {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-help"))
+            .letter_spacing(
+                declarations().length("set-text-help")
+                    * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .font_weight(self.look.weight("weight-regular"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPluginAbout {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPluginAbout
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -5841,6 +6250,105 @@ impl RenderOnce for SettingsPreviewBody {
 
 // generated:end settingsPreviewBody
 
+// generated:begin settingsPreviewName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPreviewName is the name in the head of a sample card of the look preview, on one line in the mono font of the font setting at
+/// card-tab-at-base in fg2, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsPreviewName {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPreviewName {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPreviewName {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("card-tab-at-base"))
+            .letter_spacing(
+                self.look.text("card-tab-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("card-tab-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("set-preview-font"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPreviewName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPreviewName
+
+// generated:begin settingsPreviewLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPreviewLine is one sample line of the look preview, its spans next to each other with no space between them: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPreviewLine {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPreviewLine {
+    /// new returns one sample line of the look preview, its spans next to each other with no space between them.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsPreviewLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPreviewLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().children(self.children)
+    }
+}
+
+// generated:end settingsPreviewLine
+
 // generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPreviewSpan is one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at
@@ -5875,12 +6383,15 @@ impl SettingsPreviewSpan {
 impl SettingsPreviewSpan {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(px(self.look.size))
             .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .line_height(
+                self.look
+                    .line_of(px(self.look.size), "set-preview-line-height"),
+            )
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .when(&*self.tone == "bold", |text| {
                 text.text_color(self.look.palette.fg)
@@ -8426,418 +8937,6 @@ pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -
         look.unframed(),
     )
     .on_press(more)
-}
-
-/// Account is one row of AccountList: the identifier, the kind value with its label, the login state (`None` while unknown), whether a login runs,
-/// the day until which the login holds, the source of the account, the usage lines, the error of the last status run, which the page
-/// draws through the error display path, and the handlers of its buttons.
-pub struct Account {
-    id: SharedString,
-    kind: SharedString,
-    kind_label: SharedString,
-    login: Option<bool>,
-    running: bool,
-    until: Option<SharedString>,
-    source: Option<SharedString>,
-    usage: Vec<SharedString>,
-    error: Option<AnyElement>,
-    provided: Option<Provided>,
-    on_login: Press,
-    on_cancel: Press,
-    on_logout: Press,
-    on_remove: Press,
-}
-
-/// Provided is what the row of an account of a custom provider draws in place of its login: whether the keychain holds its key (None
-/// before the first read), its masked key field with the handlers of Set and Clear, the rows of its model mapping and the handler of the add model
-/// button ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
-pub struct Provided {
-    pub key: Option<bool>,
-    pub field: AnyElement,
-    pub on_set: Press,
-    pub on_clear: Press,
-    pub models: Vec<ModelRow>,
-    pub on_add: Press,
-}
-
-/// ModelRow is one row of a model mapping: its row number from 1, its alias control (a select or a field), its model field, the handler
-/// of its remove button and the error line under it.
-pub struct ModelRow {
-    pub row: usize,
-    pub alias: AnyElement,
-    pub model: AnyElement,
-    pub on_remove: Press,
-    pub error: Option<AnyElement>,
-}
-
-impl Account {
-    /// new returns the row of the account id of the kind value kind with the label kind_label in the login state login, whose
-    /// buttons run on_login, on_cancel, on_logout and on_remove.
-    pub fn new(
-        id: impl Into<SharedString>,
-        (kind, kind_label): (impl Into<SharedString>, impl Into<SharedString>),
-        login: Option<bool>,
-        on_login: Press,
-        on_cancel: Press,
-        on_logout: Press,
-        on_remove: Press,
-    ) -> Self {
-        Self {
-            id: id.into(),
-            kind: kind.into(),
-            kind_label: kind_label.into(),
-            login,
-            running: false,
-            until: None,
-            source: None,
-            usage: Vec::new(),
-            error: None,
-            provided: None,
-            on_login,
-            on_cancel,
-            on_logout,
-            on_remove,
-        }
-    }
-
-    /// running marks the login of the account as running.
-    pub fn running(mut self) -> Self {
-        self.running = true;
-        self
-    }
-
-    /// until shows the line until <day> while the account is logged in.
-    pub fn until(mut self, day: impl Into<SharedString>) -> Self {
-        self.until = Some(day.into());
-        self
-    }
-
-    /// source shows the source line of the account, the element core.settings-tab.account-source.
-    pub fn source(mut self, source: impl Into<SharedString>) -> Self {
-        self.source = Some(source.into());
-        self
-    }
-
-    /// usage adds a usage line.
-    pub fn usage(mut self, line: impl Into<SharedString>) -> Self {
-        self.usage.push(line.into());
-        self
-    }
-
-    /// error shows the error of the last status run, drawn by the error display path, under the head.
-    pub fn error(mut self, error: impl IntoElement) -> Self {
-        self.error = Some(error.into_any_element());
-        self
-    }
-
-    /// provided makes the row the row of an account of a custom provider, which shows its key and its model mapping in place of its login.
-    pub fn provided(mut self, provided: Provided) -> Self {
-        self.provided = Some(provided);
-        self
-    }
-}
-
-/// provider_parts draws the key and the model mapping of an account of a custom provider: the generated SettingsAccountKey with the
-/// masked field and the buttons Set (primary, sm, core.settings-tab.account-key-set) and Clear (sm, core.settings-tab.account-key-clear),
-/// then the generated SettingsAccountModels with one generated SettingsAccountModel per row (core.settings-tab.account-model, item the row
-/// number), whose alias stands in SettingsAccountKindBox, then its model field and its icon-only ghost close button titled the remove label of row n
-/// (core.settings-tab.account-model-remove), each followed by its error line, and last the add model button (sm, icon settings-plus,
-/// core.settings-tab.account-model-add) ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
-fn provider_parts(
-    binder: &Rc<Binder>,
-    look: &Look,
-    id: &SharedString,
-    provided: Provided,
-) -> (AnyElement, AnyElement) {
-    let frame = look.unframed();
-    let button = |name: &str, label: String, item: SharedString, icon: Option<&str>, variant: &str| {
-        controls::ControlsButton::new(
-            binder,
-            name,
-            label,
-            item,
-            "",
-            icon.map(SharedString::from),
-            false,
-            false,
-            false,
-            variant.to_string(),
-            "sm",
-            look.unframed(),
-        )
-    };
-    let key = SettingsAccountKey::new(frame)
-        .part(provided.field)
-        .part(
-            button("core.settings-tab.account-key-set", "설정".into(), id.clone(), None, "primary")
-                .on_press(provided.on_set),
-        )
-        .part(
-            button("core.settings-tab.account-key-clear", "지우기".into(), id.clone(), None, "secondary")
-                .on_press(provided.on_clear),
-        );
-    let mut models = SettingsAccountModels::new(frame);
-    for row in provided.models {
-        let item: SharedString = format!("{id}:{}", row.row).into();
-        let remove = controls::ControlsButton::new(
-            binder,
-            "core.settings-tab.account-model-remove",
-            format!("{}번 줄 제거", row.row),
-            item.clone(),
-            "",
-            Some("settings-close".into()),
-            true,
-            false,
-            false,
-            "ghost",
-            "sm",
-            look.unframed(),
-        )
-        .on_press(row.on_remove);
-        models = models.part(
-            SettingsAccountModel::new(
-                binder,
-                "core.settings-tab.account-model",
-                item,
-                format!("{}번 줄", row.row),
-                frame,
-            )
-            .part(SettingsAccountKindBox::new(frame).part(row.alias))
-            .part(row.model)
-            .part(remove),
-        );
-        models = models.children(row.error);
-    }
-    let models = models.part(
-        button(
-            "core.settings-tab.account-model-add",
-            "+ 모델".into(),
-            id.clone(),
-            Some("settings-plus"),
-            "secondary",
-        )
-        .on_press(provided.on_add),
-    );
-    (key.into_any_element(), models.into_any_element())
-}
-
-/// account_row draws one account, the design's .set-account: the element core.settings-tab.account with the role group, a column of
-/// lines u-4 apart. The head holds, u-2 apart, in the UI mono font the identifier at set-text and the kind value in
-/// set-account-kind-w at set-text-help in fg3 with the label of the kind as its Tooltip, and the login badge core.settings-tab.account-state: Logging in (acc) while a login runs,
-/// Logged in (ok), Not logged in (neutral) or `-` (neutral) while unknown. The lines under it are until <until> while logged in, the source
-/// core.settings-tab.account-source, the error and the usage lines; the buttons, u-2 apart, are Cancel
-/// (core.settings-tab.account-login-cancel) while a login runs, Log in (sm, core.settings-tab.account-login) while logged out or Log out
-/// (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove Remove account <id>
-/// with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
-    let frame = look.unframed();
-    let id = account.id;
-    // An account of a custom provider shows the key badge in place of the login: the key-set badge (ok) for a stored key and the no-key badge (neutral)
-    // otherwise ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
-    let (state, tone) = match (&account.provided, account.running, account.login) {
-        (Some(provided), _, _) => match provided.key {
-            Some(true) => ("키 설정됨", controls::Tone::Ok),
-            _ => ("키 없음", controls::Tone::Neutral),
-        },
-        (None, true, _) => ("로그인 중", controls::Tone::Acc),
-        (None, false, Some(true)) => ("로그인됨", controls::Tone::Ok),
-        (None, false, Some(false)) => ("로그인 안 됨", controls::Tone::Neutral),
-        (None, false, None) => ("-", controls::Tone::Neutral),
-    };
-    let button = |name: &str, label: &str, size: &str, press: Press| {
-        controls::ControlsButton::new(
-            binder,
-            name,
-            label.to_string(),
-            id.clone(),
-            "",
-            None,
-            false,
-            false,
-            false,
-            "secondary",
-            size.to_string(),
-            look.unframed(),
-        )
-        .on_press(press)
-    };
-    let parts = account
-        .provided
-        .map(|provided| provider_parts(binder, look, &id, provided));
-    let session = match (account.running, account.login) {
-        _ if parts.is_some() => None,
-        (true, _) => Some(button(
-            "core.settings-tab.account-login-cancel",
-            "취소",
-            "md",
-            account.on_cancel,
-        )),
-        (false, Some(false)) => Some(button(
-            "core.settings-tab.account-login",
-            "로그인",
-            "sm",
-            account.on_login,
-        )),
-        (false, Some(true)) => Some(button(
-            "core.settings-tab.account-logout",
-            "로그아웃",
-            "md",
-            account.on_logout,
-        )),
-        (false, None) => None,
-    };
-    let until = account
-        .until
-        .filter(|_| account.login == Some(true) && !account.running);
-    // The row and its parts are the generated SettingsAccount, SettingsAccountHead, SettingsAccountName, SettingsAccountKind and
-    // SettingsAccountButtons.
-    SettingsAccount::new(
-        binder,
-        "core.settings-tab.account",
-        id.clone(),
-        id.clone(),
-        frame,
-    )
-    .part(
-        SettingsAccountHead::new(frame)
-            .part(SettingsAccountName::new(id.clone(), frame))
-            .part(
-                div()
-                    .id(ElementId::Name(format!("account/{id}/kind").into()))
-                    .tipped(account.kind_label, *look)
-                    .child(SettingsAccountKind::new(account.kind, frame)),
-            )
-            .part(
-                controls::Badge::new(state, tone, *look)
-                    .named(binder, "core.settings-tab.account-state"),
-            ),
-    )
-    .when_some(until, |row, until| {
-        row.part(controls::Caption::new(format!("{until}까지"), *look))
-    })
-    .when_some(account.source, |row, source| {
-        row.part(
-            controls::Caption::new(source, *look).bound(binder, "core.settings-tab.account-source"),
-        )
-    })
-    .children(account.error)
-    .children(
-        account
-            .usage
-            .into_iter()
-            .map(|line| controls::Caption::new(line, *look)),
-    )
-    .children(parts.map(|(key, models)| [key, models]).into_iter().flatten())
-    .part(
-        SettingsAccountButtons::new(frame).children(session).part(
-            controls::ControlsButton::new(
-                binder,
-                "core.settings-tab.account-remove",
-                format!("{id} 계정 제거"),
-                id.clone(),
-                "",
-                Some("settings-close".into()),
-                true,
-                false,
-                false,
-                "ghost",
-                "sm",
-                look.unframed(),
-            )
-            .on_press(account.on_remove),
-        ),
-    )
-}
-
-/// account_list draws AccountList, the design's .set-accounts-list: the row of each account one under another, and under them its
-/// last row new, the row New account that account_new draws ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-pub fn account_list(
-    binder: &Rc<Binder>,
-    look: &Look,
-    accounts: Vec<Account>,
-    new: impl IntoElement,
-) -> impl IntoElement {
-    SettingsAccountList::new(look.unframed())
-        .children(
-            accounts
-                .into_iter()
-                .map(|account| account_row(binder, look, account)),
-        )
-        .child(new)
-}
-
-/// NewAccount is the form of a new account of AccountList: the plugin of the account, the kinds of the plugin with the chosen one and its handler, the error of
-/// the typed identifier and the handler of the add, absent while the identifier is empty or refused.
-pub struct NewAccount {
-    pub plugin: SharedString,
-    pub kinds: Vec<controls::SelectOption>,
-    pub kind: SharedString,
-    pub on_kind: Change<SharedString>,
-    pub error: Option<SharedString>,
-    pub add: Option<Press>,
-    /// key is the masked key field core.settings-tab.account-new-key, shown while the select names a custom provider.
-    pub key: Option<AnyElement>,
-}
-
-/// account_new draws the form of a new account, the design's .set-account--new: u-4 apart, the identifier field, which the page
-/// owns with its input state, the Select core.settings-tab.account-kind in set-account-kind-w and the primary button
-/// core.settings-tab.account-add Add with the icon settings-plus, disabled without its handler; then the error line of the
-/// identifier ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-pub fn account_new(
-    binder: &Rc<Binder>,
-    look: &Look,
-    id: impl IntoElement,
-    form: NewAccount,
-) -> impl IntoElement {
-    let frame = look.unframed();
-    // The error line of the identifier is keyed as mygo keys it and the page sets data-key.
-    let item = format!("account-id:{}", form.plugin);
-    let add = controls::ControlsButton::new(
-        binder,
-        "core.settings-tab.account-add",
-        "추가",
-        "",
-        "",
-        Some("settings-plus".into()),
-        false,
-        form.add.is_none(),
-        false,
-        "primary",
-        "md",
-        look.unframed(),
-    );
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .child(
-            SettingsAccountNew::new(frame)
-                .part(div().flex().flex_col().w_full().child(id))
-                .part(
-                    SettingsAccountKindBox::new(frame).part(
-                        controls::ControlsSelect::new(
-                            binder,
-                            "core.settings-tab.account-kind",
-                            "core.settings-tab.account-kind",
-                            "core.settings-tab.select-value",
-                            form.kinds,
-                            look.unframed(),
-                        )
-                        .item("account-kind")
-                        .now(form.kind)
-                        .label("종류")
-                        .on_choose(controls::choosing(form.on_kind)),
-                    ),
-                )
-                .children(form.key)
-                .part(match form.add {
-                    Some(press) => add.on_press(press),
-                    None => add,
-                }),
-        )
-        .when_some(form.error, |form, message| {
-            form.child(field_error(binder, look, item, message))
-        })
 }
 
 /// ThemeSwatch is a swatch of the Theme of the component set: the name of its theme, the colors of that theme in the color scheme of

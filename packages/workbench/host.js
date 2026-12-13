@@ -7,6 +7,7 @@
 // This file is not duplicated per application. The only difference between applications is the transport, which the
 // runtime module (@soksak/runtime) handles.
 import { errorText } from "./error-text.js";
+import { menuFrame } from "./menu-view.js";
 import { emitEvent, reportRecord } from "./page-log.js";
 import { trace } from "./performance.js";
 import { host as bridge } from "@soksak/runtime";
@@ -102,16 +103,22 @@ function drawing(el) {
   };
 }
 
+/* The place of the card in the native view of the open menu (menuFrame), which stays until the menu moves. */
+let menuCard = null;
+
 function cardFrame(el) {
+  if (el.dataset.nativeModal !== "dialog") return menuCard;
   const r = el.getBoundingClientRect();
-  const dialog = el.dataset.nativeModal === "dialog";
-  return { x: dialog ? r.left : 0, y: dialog ? r.top : 0, w: r.width, h: r.height };
+  return { x: r.left, y: r.top, w: r.width, h: r.height };
 }
 
+/** The frame of the native view of el, whose card stands at rect. The view of a menu also holds the shadow of its card, and cardFrame names the place of the card in it. */
 function overlayFrame(el, rect) {
-  return el.dataset.nativeModal === "dialog"
-    ? { x: 0, y: 0, w: innerWidth, h: innerHeight }
-    : toPage(rect);
+  if (el.dataset.nativeModal === "dialog") return { x: 0, y: 0, w: innerWidth, h: innerHeight };
+  const { innerWidth: width, innerHeight: height } = el.ownerDocument.defaultView;
+  const frame = menuFrame(toPage(rect), getComputedStyle(el).boxShadow, { width, height });
+  menuCard = frame.card;
+  return frame.rect;
 }
 
 /**
@@ -1209,19 +1216,21 @@ let modalFrame = null;
  * The place of an element of the open modal when a native modal draws the copy of it that the person sees
  * (docs/spec/exposure.md): the rectangle that the modal document reported, with the frame of the modal as its document origin.
  * The copy scrolls and redraws apart from the main document, so the rectangle of the main document would name a place the person
- * does not see. The modal root itself keeps the rectangle of the main document, because the copy holds its children and no element
- * of its name. It is null for any other element, and refuses when the modal document reported no rectangle for the element.
+ * does not see. The root of the modal answers the rectangle of the root of the copy, because the main document hides a menu. It is
+ * null for any other element, and refuses when the modal document reported no rectangle for the element.
  */
 export function overlayElementRect(element) {
   const el = shown ? document.getElementById(shown) : null;
-  if (!el || el === element || !el.contains(element)) return null;
+  if (!el || !el.contains(element)) return null;
   if (!modalDocument?.elements) throw new Error(`modal ${shown} has not reported its elements`);
+  const origin = { x: modalFrame.x, y: modalFrame.y };
+  if (el === element) return { ...modalDocument.rect, document: origin };
   const name = element.dataset.expose;
   const index = [...el.querySelectorAll("[data-expose]")].filter((other) => other.dataset.expose === name).indexOf(element);
   const reported = modalDocument.elements.filter((other) => other.name === name)[index];
   if (!reported) throw new Error(`modal ${shown} has reported no element ${name} at index ${index}`);
   const { x, y, width, height } = reported;
-  return { x, y, width, height, document: { x: modalFrame.x, y: modalFrame.y } };
+  return { x, y, width, height, document: origin };
 }
 
 /**

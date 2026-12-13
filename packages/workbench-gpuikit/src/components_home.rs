@@ -3067,7 +3067,7 @@ impl RenderOnce for SetupSummary {
             .flex()
             .items_center()
             .flex_wrap()
-            .gap(self.look.step("u-2"))
+            .gap(self.look.step("u-4"))
             .mb(self.look.length("set-actions-margin"))
             .children(self.children)
     }

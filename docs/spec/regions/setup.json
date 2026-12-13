@@ -1,0 +1,225 @@
+{
+  "kind": "setupStatus",
+  "children": [
+    {
+      "kind": "setupSummary",
+      "children": [
+        {
+          "kind": "Switch",
+          "on": "/summary",
+          "cases": {
+            "ok": {
+              "kind": "controlsBadge",
+              "props": {
+                "text": "모두 설치됨",
+                "tone": "ok",
+                "icon": "badge-ok"
+              },
+              "expose": "core.settings-tab.badge"
+            },
+            "differs": {
+              "kind": "controlsBadge",
+              "props": {
+                "text": {
+                  "format": "{count}개 중 {differs}개가 다름",
+                  "values": {
+                    "count": "/count",
+                    "differs": "/differs"
+                  }
+                },
+                "tone": "warn",
+                "icon": "badge-warn"
+              },
+              "expose": "core.settings-tab.badge"
+            }
+          }
+        },
+        {
+          "kind": "settingsToolFill"
+        },
+        {
+          "kind": "controlsButton",
+          "props": {
+            "label": "다시 확인",
+            "icon": "settings-refresh",
+            "size": "sm"
+          },
+          "expose": "core.settings-tab.setup-check",
+          "press": {
+            "command": "core.setup.check",
+            "params": {}
+          }
+        },
+        {
+          "kind": "controlsButton",
+          "props": {
+            "label": "모두 설치",
+            "variant": "primary",
+            "size": "sm",
+            "disabled": "/settled"
+          },
+          "expose": "core.settings-tab.setup-install-all",
+          "press": {
+            "command": "core.setup.install",
+            "params": {
+              "parts": "/kinds"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "settingsStatusList",
+      "props": {
+        "label": "연동 상태"
+      },
+      "children": [
+        {
+          "kind": "Each",
+          "props": {
+            "items": "/parts",
+            "key": "item:/key"
+          },
+          "item": {
+            "kind": "settingsStatusRow",
+            "props": {
+              "title": "item:/name",
+              "path": "item:/file"
+            },
+            "children": [
+              {
+                "kind": "Switch",
+                "slot": "badge",
+                "on": "item:/state",
+                "cases": {
+                  "ok": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "설치됨",
+                      "tone": "ok",
+                      "icon": "badge-ok"
+                    },
+                    "expose": "core.settings-tab.badge"
+                  },
+                  "differs": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "다름",
+                      "tone": "warn",
+                      "icon": "badge-warn"
+                    },
+                    "expose": "core.settings-tab.badge"
+                  },
+                  "absent": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "없음",
+                      "tone": "err"
+                    },
+                    "expose": "core.settings-tab.badge"
+                  },
+                  "error": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "오류",
+                      "tone": "err"
+                    },
+                    "expose": "core.settings-tab.badge"
+                  },
+                  "off": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "사용 안 함",
+                      "tone": "neutral"
+                    },
+                    "expose": "core.settings-tab.badge"
+                  }
+                }
+              },
+              {
+                "kind": "Switch",
+                "on": "item:/action",
+                "cases": {
+                  "off": {
+                    "kind": "controlsButton",
+                    "props": {
+                      "label": "끄기",
+                      "size": "sm",
+                      "variant": "ghost"
+                    },
+                    "expose": "core.settings-tab.setup-change",
+                    "press": {
+                      "command": "core.setup.change",
+                      "params": {
+                        "part": "path",
+                        "enabled": false
+                      }
+                    }
+                  },
+                  "on": {
+                    "kind": "controlsButton",
+                    "props": {
+                      "label": "켜기",
+                      "size": "sm"
+                    },
+                    "expose": "core.settings-tab.setup-change",
+                    "press": {
+                      "command": "core.setup.change",
+                      "params": {
+                        "part": "path",
+                        "enabled": true
+                      }
+                    }
+                  },
+                  "repair": {
+                    "kind": "controlsButton",
+                    "props": {
+                      "label": "고치기",
+                      "size": "sm"
+                    },
+                    "expose": "core.settings-tab.setup-install",
+                    "press": {
+                      "command": "core.setup.install",
+                      "params": {
+                        "parts": "item:/parts"
+                      }
+                    }
+                  },
+                  "install": {
+                    "kind": "controlsButton",
+                    "props": {
+                      "label": "설치",
+                      "size": "sm"
+                    },
+                    "expose": "core.settings-tab.setup-install",
+                    "press": {
+                      "command": "core.setup.install",
+                      "params": {
+                        "parts": "item:/parts"
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "expose": "core.settings-tab.status-row"
+          }
+        }
+      ],
+      "when": {
+        "not": {
+          "empty": "/parts"
+        }
+      }
+    },
+    {
+      "kind": "controlsCaption",
+      "props": {
+        "text": "이 컴퓨터에서 설정할 에이전트 항목이 없습니다."
+      },
+      "when": {
+        "empty": "/parts"
+      }
+    }
+  ]
+}

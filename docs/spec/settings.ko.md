@@ -46,11 +46,11 @@
 | 페이지 | 항목 | 배지 |
 | --- | --- | --- |
 | `installed` | 설치됨 | 문제가 있는 플러그인이 있으면 warn, 제목 `문제 <n>`; 없고 업데이트가 있는 플러그인이 있으면 acc, 제목 `업데이트 <n>`; 둘 다 없으면 `pluginsState()`의 `folders` 수를 글자로, `plugins-folders-changed`로 갱신한다 |
-| `browse` | 찾아보기 | registry index의 항목 수를 글자로 |
+| `browse` | 찾아보기 | 카탈로그의 수를 글자로 |
 
 카탈로그는 레지스트리 인덱스가 취소되지 않은 버전으로 나열하는 플러그인과, 설치되었거나 불러온 플러그인을 가진다([레지스트리 인덱스](installation.ko.md#registry-index)).
 
-묶음 `설정이 있는 플러그인`: 설치된 플러그인(`installed.json`이 나열하거나 창이 불러온 것)마다 항목 하나를 둔다. 항목에는 플러그인 이름과, 이름 앞의 꺾쇠 아이콘이 있다. 켜진 플러그인은 끝에 점(제목 `사용 중`, 웹이 그리는 방식대로 강조 색)을 보이고, 꺼진 플러그인은 배지 `꺼짐`(neutral)을 보인다. 각 항목은 요소 `core.settings-tab.plugin-item`이며 항목은 `plugin:<id>`다. 설치된 플러그인마다 설정이나 계정 선언과 관계없이 플러그인 페이지가 있다.
+묶음 `설정이 있는 플러그인`: 설치된 플러그인(`installed.json`이 나열하거나 창이 불러온 것)마다 플러그인 id 순서로 항목 하나를 둔다. 항목에는 플러그인 이름과, 이름 앞의 꺾쇠 아이콘이 있다. 켜진 플러그인은 끝에 점(제목 `사용 중`, 웹이 그리는 방식대로 강조 색)을 보이고, 꺼진 플러그인은 배지 `꺼짐`(neutral)을 보인다. 각 항목은 요소 `core.settings-tab.plugin-item`이며 항목은 `plugin:<id>`다. 설치된 플러그인마다 설정이나 계정 선언과 관계없이 플러그인 페이지가 있다.
 
 페이지 항목은 `core.settings-tab.nav {page}`를 실행한다. `core.settings-tab.nav`는 선택 인자 `group`도 받는다. `group`은 그 페이지 묶음의 `id`([행](#행))이고, 페이지는 그 묶음의 맨 위를 보이는 영역으로 스크롤한다. 이 명령은 닫힌 탭에서도 설정 탭을 앞으로 가져온다(core.settings.open과 같다). 그래서 알림 센터의 ⚙가 이 명령을 실행할 수 있다. 알 수 없는 묶음은 -32602로 거부되고 페이지는 바뀌지 않는다. 플러그인 항목은 `core.settings-tab.plugin {plugin}`을 실행한다. 플러그인 상태의 모든 플러그인에 플러그인 페이지가 있다. 설치된 플러그인과, 설치되지 않은 카탈로그 플러그인이다. 설치되지 않은 플러그인의 페이지는 [설치 전](#플러그인-페이지) 페이지이고, 찾아보기의 행에서 연다. `core.settings-tab.plugin`은 플러그인 상태에 없는 플러그인을 -32602(invalid params)와 모든 워크벤치가 같은 오류 `plugin <id> is not listed`로 거부하고, `core.settings-tab.back`은 플러그인 페이지가 보이지 않는 동안 거부한다. 페이지는 바뀌지 않는다. 결정: 앞의 문장은 설치된 플러그인만 허용했지만, 같은 파일이 설치 전 페이지를 그리고 찾아보기의 행에서 그 페이지를 연다. 행이 여는 페이지가 계약이다. 앞에 있는 페이지의 항목은 선택 상태가 된다. 배경은 강조색 연한 색이고 글자는 굵다. 검색 중에는 선택된 항목이 없다.
 
@@ -68,6 +68,9 @@
 - 플러그인 페이지는 제목 위에 뒤로 가기 링크를 보인다. 링크는 설치됨 또는 메뉴에서 열었으면 `설치된 플러그인`, 찾아보기에서 열었으면 `찾아보기`다. 링크는 디자인의 `.vs-link.bl-back`이다: `set-menu-icon` 크기의 아이콘 `settings-left`와 `set-text-sm` 크기의 글자를 둘 다 accent 색으로 scale 단계 `u-4` 간격을 두고 그리며, 위아래로 `set-back-pad-y`, 아래로 `set-back-space`를 두고, 테두리나 채움은 없다. pointer가 위에 있는 동안 글자에 밑줄을 긋는다. 링크는 `core.settings-tab.back`을 실행하며, 이 명령은 `back` 상태가 가리키는 페이지로 돌아간다.
 - 프로젝트 범위에서는 범위 컨트롤 바로 아래의 caption이 프로젝트의 폴더를 보여 준다(요소 `core.settings-tab.folder`). 머리의 옆 칸은 범위 컨트롤, 또는 그 자리의 badge와 caption을 사이와 아래에 여백 없이 쌓는다. 폴더는 이 범위가 저장하는 프로젝트를 알리는 유일한 표시다. 두 프로젝트의 끝 이름이 같을 수 있으므로, caption은 경로 전체를 pane 폭 안에 보인다. 줄은 공백에서, 하이픈 뒤에서, 경로 구분자(`/` 또는 `\`) 뒤에서 바뀌고, 줄보다 긴 이름은 줄 끝에서 바뀐다. caption은 말줄임으로 줄이지 않고, pane 밖으로 넘치지 않으며, 잘리지 않는다. caption은 탭의 경로이며, design의 경로처럼 UI mono 글꼴, `set-text-xs`, muted 색으로 그린다.
 - `docs/spec/cases/settings-tab-scope.json`의 각 case는 각 범위의 세그먼트를 실행한 뒤 모양 페이지 범위 컨트롤의 세그먼트, 폴더 caption, 각 행이 보이는 값, disabled인 행, 행의 범위 표시와 press를 받는 각 표시의 명령과 params, 그리고 보이는 범위에 쓰는 견본, switch, 세그먼트 press의 명령과 params를 준다([컨트롤의 범위](#컨트롤의-범위)). 그 파일은 선택된 프로젝트가 없을 때 프로젝트 범위의 거절도 준다. page, mygo workbench, gpuikit workbench가 그 case와 거절을 실행한다.
+- 머리는 제목 블록과 옆 블록 둘이고, 모든 host에서 [탭의 tree](regions/settings-frame.json)와 그 [case](cases/regions/settings-frame.json)가 지킨다. 제목 블록 `settingsHeadText`는 가장 넓은 줄만큼 넓고 머리의 폭을 넘지 않으며, 글은 그 안에서 줄을 바꾼다. 옆 블록은 제목 블록 줄의 끝에, 위를 맞추어 선다. 둘과 간격 `u-8`(16pt)이 폭에 들어가지 않으면 옆 블록은 제목 블록의 `u-8` 아래, 그 시작에 선다.
+- 범위 컨트롤도 배지도 없는 머리에는 옆 블록이 없다. 폴더 캡션을 보이지 않고 자리도 남기지 않는다.
+- 검색 결과의 머리도 탭의 같은 부분으로 pane 위에 있으므로, 결과를 스크롤해도 남는다.
 - 값을 바꾸면 내용을 다시 그리고 스크롤 위치를 유지한다. 다른 페이지, 범위, 플러그인 페이지, 편집하는 세트를 보이면 맨 위에서 시작한다. `scroll` 상태가 위치를 보고한다.
 
 ## 행
@@ -75,6 +78,17 @@
 설정 하나가 행 하나다. 행은 굵은 라벨, 라벨 아래의 설명, 오른쪽 컨트롤 칸의 컨트롤을 보여 준다. 컨트롤 칸의 폭은 260pt다. 라벨이 없는 행도 빈 라벨 칸을 유지하므로 컨트롤은 컨트롤 칸에 남는다. 넓은 컨트롤(테마 견본, 계정 목록, 설치 상태)은 행 전체를 쓴다. 단위는 컨트롤의 일부다.
 
 행은 자신을 담은 상자의 폭으로 배치된다. group의 상자와 view 페이지의 surface는 자신의 폭을 묻는 query container다. scale의 breakpoint `row-narrow`(480pt) 이상인 상자에서 행은 위와 같고, settings 탭은 상자를 그만큼 넓게 그린다. 더 좁은 상자에서는 라벨이 행의 `set-row-label-max`(45퍼센트)까지 자신의 폭을 지키고 폭 0으로 잘리지 않으며, 컨트롤은 라벨 12pt 뒤에서 시작해 행의 나머지를 쓰고, 그 안에서 경로와 긴 글은 생략된다. 행의 높이는 부분의 높이에 위아래 4pt를 더한 만큼이다. breakpoint `row-stack`(320pt) 미만에서는 라벨이 컨트롤 위에 서고, 컨트롤은 행 전체를 쓴다. container query는 custom property를 읽지 못하므로 generator가 scale의 breakpoint 폭으로 이 규칙을 `settings.css`의 `settingsRow` breakpoint에 쓴다.
+
+행의 숫자이며, 모든 host에서 [행의 tree](regions/settings-row.json)와 그 [case](cases/regions/settings-row.json)가 지킨다.
+
+- `set-row-label-max`의 비율은 padding 안쪽 행 폭에 대한 것이다.
+- 칸을 채우는 컨트롤인 Select, Text, Slider, Folder와 secret 줄은 컨트롤 칸의 한 줄을 모두 쓰고, 범위 표시는 그 `u-4`(8pt) 아래 다음 줄에서 칸의 끝에 선다. 다른 컨트롤 뒤에서는 들어가는 동안 같은 줄에 선다.
+- 상자의 두 줄 사이 구분선은 둘째 줄의 맨 위 1pt이고 그 줄의 높이 안에 있으므로, 행의 최소 높이가 구분선을 포함한다.
+- 선택의 경고 줄은 컨트롤과 표시 다음의 자기 줄에, 그 `u-4` + `u-2`(12pt) 아래 칸의 시작에서 선다. 필드의 오류 줄은 필드의 `u-2`(4pt) 아래에 선다.
+- secret 행은 한 줄이다. 남은 폭을 쓰는 필드, 상태 badge, `설정`, `지우기`가 `u-4`(8pt) 간격으로 선다.
+- Folder의 `찾아보기` 버튼은 작은 Button(`sm`, 24pt)이다. 경로의 `u-4` 뒤에 서고, 경로가 한 줄을 모두 쓰면 다음 줄에 선다.
+- 상자 아래의 줄, 곧 순서의 단축키와 badge와 되돌리기 또는 규칙의 맞춤 버튼은 상자의 `u-4`(8pt) 아래에 선다.
+- 글이 없는 라벨과 글이 없는 설명은 element를 그리지 않는다.
 
 모든 컨트롤은 키보드로 쓸 수 있고, 포커스가 보이고, 비활성 상태가 있다. 한국어 글은 띄어쓰기에서 줄을 바꾼다.
 
@@ -117,9 +131,9 @@
 - 설치된 플러그인은 이름, id, 설명, 분류 이름으로 맞춘다.
 - 설치되지 않은 카탈로그 플러그인은 이름, id, 설명으로 맞춘다. 이 플러그인은 목록에 나열하지 않고 개수로만 센다.
 
-결과는 제목 `“<query>” 찾기`를 보인다. 제목 아래 줄은 `<N>개 설정`을 보이며, 플러그인이 맞으면 ` · 플러그인 <M>개`를 덧붙인다. 결과 설정 중 프로젝트가 덮어쓸 수 있는 설정이 있으면 범위 세그먼트가, 없으면 배지 `전역 전용`이 보인다.
+결과는 제목 `“<query>” 찾기`를 보인다. 제목 아래 줄은 `<N>개 설정`을 보이며, 설치된 플러그인이 맞으면 ` · 플러그인 <M>개`를 덧붙인다. `<M>`은 그 수이고, 나머지는 카탈로그 카드가 센다. 결과 설정 중 프로젝트가 덮어쓸 수 있는 설정이 있으면 범위 세그먼트가, 없으면 배지 `전역 전용`이 보인다.
 
-- 설정 결과는 페이지별로 묶는다. 묶음 제목은 핵심 설정이면 페이지 이름(`모양`, `작업 공간`, `동작`, `에이전트 연동`, `진단`), 플러그인 설정이면 `플러그인 › <plugin name>`이다. 각 행은 위에 묶음 이름을, 아래에 라벨, 설명, 컨트롤을 보인다.
+- 설정 결과는 페이지별로 묶는다. 묶음 제목은 핵심 설정이면 페이지 이름(`모양`, `작업 공간`, `동작`, `에이전트 연동`, `진단`), 플러그인 설정이면 `플러그인 › <plugin name>`이다. 각 행은 라벨 칸의 첫 줄로, 라벨의 `u-2`(4pt) 위에 묶음 이름을 보이고, 그다음 라벨, 설명, 컨트롤을 보인다. 묶음 이름은 핵심 설정이면 `<페이지 이름> · <섹션 라벨>`, 플러그인 설정이면 `플러그인 › <plugin name>`이다.
 - 맞는 설치된 플러그인은 묶음 `설치된 플러그인`을 이루며, 설치됨의 행과 같은 모양이다.
 - 맞는 설치되지 않은 카탈로그 플러그인은 카드 `찾아보기에 <N>개 더 있다`를 이룬다. 카드 아래 줄은 최대 네 개의 이름을 `, `로 잇고, 더 있으면 ` …`을 붙인다. 버튼 `찾아보기에서 보기`는 `core.settings-tab.browse {query}`를 실행해 검색어를 가지고 찾아보기를 연다.
 - 맞는 것이 없으면 `일치하는 설정이 없다.`를 보인다.
@@ -144,7 +158,7 @@
 
 페이지 모양의 제목은 `모양`, 설명은 `테마와 모드, 카드의 간격·모서리·글꼴.`이다.
 
-페이지 맨 위에는 미리보기가 있다. 적용된 테마, 통로, 모서리, 폰트, 글자 크기로 그린 샘플 카드 두 장이며, 머리는 `터미널`과 `브라우저`다. 샘플 글은 고정이다. 통로가 0이면 카드가 한 줄을 공유한다. 색은 디자인의 카드 규칙을 따른다. 바깥 틀은 `bg0`에 `line` 테두리, 각 카드는 `bg1`에 `line2` 테두리이며, 머리 구분선은 `line`, 머리 점은 레일 강조색, 머리와 본문 글자는 `fg2`다. 머리 글자는 글꼴 설정의 고정폭 글꼴(설정이 산세리프이면 `mono-system`)이고, 기준 글자 크기 11.5 px에서 글자 크기 설정에 맞춰 조정된다. 머리는 카드 머리의 값을 쓴다: 높이 `head-h`, 여백 `card-head-pad`, 간격 `card-head-gap`, 점 `cardHeadDot`(단계 `u-3`), 글자 크기 `card-tab-at-base`. 선언은 각 값을 한 번만 가진다. 바깥 틀은 높이 128 px, 모서리 10 px(`set-preview-radius`, `set-preview-height`)이며, 아래에 묶음 간격 22 px를 둔다. 미리보기는 그 자체가 상자이므로 그 묶음은 제목도 행의 상자도 그리지 않는다. 본문 글자는 글꼴 설정의 글꼴이다. `docs/spec/cases/settings-look-preview.json`의 각 case는 각 샘플 카드의 이름과 줄을 주며, 각 줄은 글과 tone을 가진 span의 목록이다. page, mygo workbench, gpuikit workbench가 그 case를 실행한다.
+페이지 맨 위에는 미리보기가 있다. 적용된 테마, 통로, 모서리, 폰트, 글자 크기로 그린 샘플 카드 두 장이며, 머리는 `터미널`과 `브라우저`다. 샘플 글은 고정이다. 통로가 0이면 카드가 한 줄을 공유한다. 색은 디자인의 카드 규칙을 따른다. 바깥 틀은 `bg0`에 `line` 테두리, 각 카드는 `bg1`에 `line2` 테두리이며, 머리 구분선은 `line`, 머리 점은 레일 강조색, 머리와 본문 글자는 `fg2`다. 머리 글자는 글꼴 설정의 고정폭 글꼴(설정이 산세리프이면 `mono-system`)이고, 기준 글자 크기 11.5 px에서 글자 크기 설정에 맞춰 조정된다. 머리는 카드 머리의 값을 쓴다: 높이 `head-h`, 여백 `card-head-pad`, 간격 `card-head-gap`, 점 `cardHeadDot`(단계 `u-3`), 글자 크기 `card-tab-at-base`. 선언은 각 값을 한 번만 가진다. 바깥 틀은 높이 128 px, 모서리 10 px(`set-preview-radius`, `set-preview-height`)이며, 아래에 묶음 간격 22 px를 둔다. 미리보기는 그 자체가 상자이므로 그 묶음은 제목도 행의 상자도 그리지 않는다. 본문 글자는 모든 조각에서 글꼴 설정의 글꼴이다. 굵은 조각과 강조 조각은 굵기와 색만 바꾼다. `docs/spec/cases/settings-look-preview.json`의 각 case는 각 샘플 카드의 이름과 줄을 주며, 각 줄은 글과 tone을 가진 span의 목록이다. page, mygo workbench, gpuikit workbench가 그 case를 실행한다.
 
 ### 테마
 
@@ -242,7 +256,7 @@
 
 ### 사이드바 세트
 
-페이지는 선언에서 그린다. 섹션에는 이름이 없으므로 묶음에는 제목도 설명도 없다. 설계의 renderSets가 제목 없이 줄을 그리기 때문이다. SetList 항목은 세트마다 한 줄, 고른 세트의 편집기를 그 줄 바로 아래에, 마지막에 버튼 새 세트를 그린다. 줄들은 묶음의 카드 없이 페이지에 바로 `u-4` 간격으로 서고, 버튼 새 세트는 그 아래 줄의 시작에 자기 너비로 선다. 디자인이 `.sets`를 그리는 대로다. 편집기는 SetEditor 컴포넌트가 그리며, 페이지는 SetEditor 항목을 선언하지 않는다.
+페이지는 선언에서 그린다. 섹션에는 이름이 없으므로 묶음에는 제목도 설명도 없다. 설계의 renderSets가 제목 없이 줄을 그리기 때문이다. SetList 항목은 세트마다 한 줄, 고른 세트의 편집기를 그 줄 바로 아래에, 마지막에 버튼 새 세트를 그린다. 줄들은 묶음의 카드 없이 페이지에 바로 `u-4` 간격으로 서고, 버튼 새 세트는 그 아래 줄의 시작에 자기 너비로 선다. 디자인이 `.sets`를 그리는 대로다. 프로젝트 범위에서 세트의 범위 표시는 버튼 아래 줄에 선다. 세트가 없는 목록은 버튼 위에 줄 `세트가 없다. 새 세트를 만들어 사이드바에 보여 줄 섹션을 고른다.`를 보인다. 모든 host에서 [목록의 tree](regions/settings-look.json)와 그 [case](cases/regions/settings-look.json)가 지킨다. 편집기는 SetEditor 컴포넌트가 그리며, 페이지는 SetEditor 항목을 선언하지 않는다.
 
 
 페이지 사이드바 세트의 제목은 `사이드바 세트`, 설명은 `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.`이다. 세트는 범위 규칙을 따르므로 범위 컨트롤을 보인다.
@@ -299,11 +313,11 @@
 - 거르기. 접근 라벨 `거르기`이고 보이는 라벨이 없는 Segmented([컨트롤](#컨트롤))의 선택지 `전체 <n>`, `사용 중 <n>`, `꺼짐 <n>`, `업데이트 <n>`, `문제 <n>`. 각 선택지는 `core.settings-tab.filter {filter}`를 `all`, `active`, `disabled`, `updates`, `problems` 중 하나로 실행한다. `updates` 필터는 `core.plugins.show-updates`가 고르는 필터다.
 - 줄의 남은 자리 뒤의 버튼 `모두 업데이트 (<n>)`(sm). 업데이트가 있는 플러그인 행이 있을 때 보인다. `<n>`은 업데이트가 있는 플러그인 행의 수다. `core.plugins.update-all`을 실행하며, 이 명령은 세어진 플러그인 행만 갱신한다. core 행과 사이드카 행은 세지 않고 각자의 `업데이트` 버튼을 쓴다.
 
-행은 왼쪽부터 plugin의 [Mark](projects.ko.md#mark), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전> · 만든 이`을 보인다. 메타 줄은 plugin이 선언한 plugin category의 label, key, 알려진 경우의 version, 그리고 만든 이가 `soksak`이 아닐 때의 만든 이이며, 값이 없는 부분은 뺀다. category의 label은 `workbench.json`의 `categoryLabels`에서 category 이름에 대응하는 값이고, 값이 없는 category는 plugin이 선언한 이름을 보인다. 만든 이는 [plugin manifest](plugins.ko.md#pluginjson)의 `maker`이며 [registry index](installation.ko.md#registry-index)가 복사한다. `soksak`의 plugin은 만든 이를 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
+행은 왼쪽부터 plugin의 [Mark](projects.ko.md#mark), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전> · 만든 이`을 보인다. 메타 줄은 불러온 manifest가 선언한 첫 plugin category의 label(창이 불러오지 않은 plugin은 registry 항목이 나열한 첫 category의 label), key, 알려진 경우의 version, 그리고 만든 이가 `soksak`이 아닐 때의 만든 이이며, 값이 없는 부분은 뺀다. category의 label은 `workbench.json`의 `categoryLabels`에서 category 이름에 대응하는 값이고, 값이 없는 category는 plugin이 선언한 이름을 보인다. 만든 이는 [plugin manifest](plugins.ko.md#pluginjson)의 `maker`이며 [registry index](installation.ko.md#registry-index)가 복사한다. `soksak`의 plugin은 만든 이를 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
 
-플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 260 point 너비의 동작 열이다. 동작은 그 열의 시작에 한 줄로 `u-4` 간격을 두고 선다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있다.
+플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 260 point 너비의 동작 열이다. 동작은 그 열의 시작에 한 줄로 `u-4` 간격을 두고 선다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있고, 그 폭은 행의 높이에 더해진다. `bp-row-narrow`(480 point)보다 좁은 목록에서는 동작이 lead 아래에 `u-2`(4 point) 간격으로, 행의 시작부터 선다.
 
-lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으로 가진다. 배지를 포함한 이름은 머리의 첫 줄이다. 이름은 `set-text`의 굵기 550이고, 배지는 그 뒤에 `set-plugin-lab-gap`(6 point) 간격으로 서며, 줄의 높이는 적어도 `set-plugin-lab-min-h`(22 point)다. 메타 줄은 그 아래 `set-plugin-meta-gap` 밑의 한 줄이다. 메타 줄은 11 point 등폭 글꼴과 fg3 토큰을 쓰며, 행이 좁아 들어가지 않으면 끝을 말줄임표로 줄인다.
+lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으로 가진다. 배지를 포함한 이름은 머리의 첫 줄이다. 이름은 `set-text`의 굵기 550이고, 배지는 그 뒤에 `set-plugin-lab-gap`(6 point) 간격으로 서며, 줄의 높이는 적어도 `set-plugin-lab-min-h`(22 point)이며 둘은 그 가운데에 선다. 메타 줄은 그 아래 `set-plugin-meta-gap` 밑의 한 줄이다. 메타 줄은 11 point 등폭 글꼴과 fg3 토큰을 쓰며, 행이 좁아 들어가지 않으면 끝을 말줄임표로 줄인다. 메타 줄 아래에는 실행 중인 작업의 줄과, core 업데이트 행에서는 알림이 각각 자기 줄로 선다. core 업데이트 행의 릴리스 링크는 작은 ghost 버튼이고, 버튼 `업데이트`는 모든 행의 버튼처럼 작다. 동작의 key는 플러그인과 동작의 이름을 담는다. 한 행에 없는 플러그인이 둘 이상일 수 있으므로, 필요한 플러그인을 설치하는 동작의 key는 그 플러그인도 담는다: `<plugin>:install-dependency:<required>`.
 
 1. 없는 필요 플러그인의 `<필요 이름> 설치`(sm). 필요 플러그인에 대해 `core.plugins.install {plugin}`을 실행한다.
 2. 업데이트가 있으면 `업데이트`(sm). `core.plugins.update {plugin}`을 실행한다.
@@ -324,11 +338,13 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 
 문제가 있는 행은 `dependencies`의 플러그인이 없거나, 상태가 `requires`이거나, 상태가 `refused`인 플러그인의 행이다. 필터 `문제`와 메뉴 배지는 문제가 있는 행을 센다.
 
-플러그인 행은 core 행과 사이드카 행 뒤에 정렬한다. 문제가 있는 행이 먼저, 업데이트가 있는 행이 다음, 나머지가 마지막이다. 각 묶음 안에서는 `localeCompare`로 이름 순이다.
+플러그인 행은 core 행과 사이드카 행 뒤에 정렬한다. 문제가 있는 행이 먼저, 업데이트가 있는 행이 다음, 나머지가 마지막이다. 각 묶음 안에서는 이름 순서다.
+
+이름 순서는 두 플러그인 이름을 대소문자를 구분하지 않고 글자마다 비교하며, 다른 이름의 앞부분인 이름이 먼저다. 공백, 숫자, 글자가 아닌 다른 ASCII 문자가 먼저, 한글 음절이 다음, 나머지 문자가 마지막이며, 각 묶음 안에서는 code point 순서다. 대소문자만 다른 이름은 code point 순서다. 모든 workbench가 이 순서를 쓴다. 결정: 언어를 주지 않은 `localeCompare`는 시스템의 언어를 따르므로, 같은 플러그인이 한국어 시스템의 web view와 mygo, gpuikit에서 다른 순서로 나왔다.
 
 실행 중인 작업은 모든 행의 모든 동작을 비활성으로 만들고, 그 플러그인의 행에 `<plugin> <action> 진행 중`을 보인다. 실패한 작업의 오류는 행 아래에 보인다. host가 보류한 플러그인([영구 서비스](persistent-services.ko.md#updates))은 오류와 함께, 보류 항목의 동작에 따라 `세션 <n>개를 끝내고 업데이트`, `세션 <n>개를 끝내고 설치`, `세션 <n>개를 끝내고 사용` 가운데 하나의 버튼을 보인다. 이 버튼은 `{plugin, end: true}`로 `core.plugins.update`, `core.plugins.install` 또는 `core.plugins.enable`을 실행한다. `<n>`은 플러그인 사이드카의 `sessions` 합이다. 어떤 `sessions`가 `null`이면 버튼이 없다.
 
-행 아래에는 점선 카드 `플러그인 찾아보기`가 있다. 카드는 `카탈로그 <N>개 중 <M>개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`를 말한다. `<N>`은 카탈로그 개수이고 `<M>`은 설치되지 않은 카탈로그 플러그인 수다. 버튼 `찾아보기`(primary, search 아이콘)는 `core.settings-tab.nav {page: "browse"}`를 실행한다. 필터에 맞는 행이 없으면 `맞는 플러그인이 없다.`를 보인다.
+행 아래에는 점선 카드 `플러그인 찾아보기`가 있다. 카드는 `카탈로그 <N>개 중 <M>개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`를 말한다. `<N>`은 카탈로그 개수이고 `<M>`은 설치되지 않은 카탈로그 플러그인 수다. 버튼 `찾아보기`(primary, search 아이콘)는 `core.settings-tab.nav {page: "browse"}`를 실행한다. 필터에 맞는 행이 없으면 행의 카드가 설정 행의 안쪽 여백으로 `맞는 플러그인이 없다.`를 보인다.
 
 카드는 한 줄이며 두 부분으로 이루어진다. 왼쪽에 제목과 글, 오른쪽에 버튼이 있다. 제목은 굵고, 선언 metric set-text의 12.5 point 크기다. 카드는 line 토큰의 점선 테두리와 10 point 모서리를 가지며, 위에 14 point의 여백, 위아래 12 point와 시작과 끝 14 point의 안쪽 여백, 두 부분 사이 12 point의 간격을 가진다.
 
@@ -340,10 +356,10 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 - select `정렬`은 검색 줄에 있다. `installs`(설치 많은 순), `updated`(최근 업데이트 순), `name`(이름 순)을 고르며 `core.settings-tab.browse {sort}`를 실행한다.
 - 분류 칩(요소 `core.settings-tab.browse-category`)은 검색 줄 아래의 상자 `core.settings-tab.browse-categories`에 있으며, 상자는 칩을 줄바꿈한다. `전체`와 `workbench.json`의 `categoryLabels`에 있는 plugin 분류 열 개를 그 선언이 나열한 순서대로 보인다(`agent`, `terminal`, `edit`, `web`, `git`, `lang`, `data`, `side`, `theme`, `tool`, 디자인의 순서다). 칩 순서의 출처는 이 선언의 순서뿐이다. 각 칩은 검색, 세그먼트, 스위치가 남기는 카탈로그 플러그인 중 그 분류의 개수를 보인다. 그런 플러그인이 없는 칩은 `전체`를 빼고 비활성이다. 고른 분류의 칩이 켜져 있다. 누르면 `core.settings-tab.browse {category}`를 실행하며 값은 `all` 또는 분류 이름이다.
 - 세그먼트 `모두`, `공식`, `커뮤니티`(요소 `core.settings-tab.browse-maker`)는 `core.settings-tab.browse {maker}`를 실행하며 값은 `all`, `official`, `community`다. `official`은 만든 이가 `soksak`인 카탈로그 플러그인이고, `community`는 그 밖의 모든 플러그인이다.
-- 스위치 `설치한 것 숨기기`(기본 끔)는 `core.settings-tab.browse {hideInstalled}`를 실행한다.
+- 스위치 `설치한 것 숨기기`(기본 끔)는 `core.settings-tab.browse {hideInstalled}`를 실행한다. 이름은 스위치 뒤에 `u-4` 간격으로, `set-text-sm` 크기와 fg2 token의 글자로 보인다.
 - 개수 줄은 `<N>개`를 보이며, 검색어, 세그먼트, 칩이나 스위치가 목록을 거르면 `<matched>개 / <N>`을 보인다. `<matched>`는 필터가 남기는 카탈로그 행 수이고, 첫 페이지의 행 수가 아니다(디자인의 개수).
 
-행 하나가 카탈로그 플러그인 하나다. 행은 이름(버튼, 굵게), 필요한 플러그인이 설치되지 않았으면 배지 `<id> 필요`(warn), 한 줄 설명, 메타 줄 `<package> · v<latest>`를 보인다. 버전을 모르는 부분은 빼며, 설치된 행과 같다. 행의 오른쪽에는 다음이 보인다.
+행 하나가 카탈로그 플러그인 하나다. 행은 이름(버튼, 굵게), 필요한 플러그인이 설치되지 않았으면 배지 `<id> 필요`(warn), 말줄임표로 끝나는 한 줄 설명, 그리고 아래 정렬 문단이 주는 분류, 만든 이, 설치 수, 업데이트 날짜의 메타 줄을 보인다. 행은 [설치됨](#설치됨)의 행처럼 같은 두 열로 카드 안에 서고, 맞는 것이 없다는 줄도 그 안에 선다. 행의 오른쪽에는 다음이 보인다.
 
 - 설치되지 않은 플러그인이면 `설치`(primary, sm, plus 아이콘). `core.plugins.install {plugin}`을 실행한다. 플러그인의 dependencies는 [dependencies](plugins.ko.md#pluginjson)가 정한 대로 함께 설치된다.
 - 설치되어 켜져 있으면 배지 `설치됨`(ok).
@@ -351,9 +367,9 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 
 행을 누르면 `core.settings-tab.plugin {plugin}`을 실행해 뒤로 가기 링크 `찾아보기`가 있는 플러그인 페이지를 연다.
 
-목록은 한 번에 30개 행을 보인다. 더 맞는 행이 있으면 버튼 `<n>개 더 보기`가 나온다. `<n>`은 누를 때 더해지는 행의 수다. 30개이고, 마지막 행에서는 더 적다. 버튼은 `core.settings-tab.browse {more: true}`를 실행한다. 맞는 것이 없으면 `맞는 플러그인이 없다.`를 보인다.
+목록은 한 번에 30개 행을 보인다. 더 맞는 행이 있으면 버튼 `<n>개 더 보기`가 나온다. `<n>`은 누를 때 더해지는 행의 수다. 30개이고, 마지막 행에서는 더 적다. 버튼(secondary, md)은 카드 아래의 시작 쪽에 서고, `core.settings-tab.browse {more: true}`를 실행한다. 맞는 것이 없으면 `맞는 플러그인이 없다.`를 보인다.
 
-행은 select `정렬`이 고른 순서로 나열한다. `installs`(설치 많은 순)는 설치 수가 많은 행부터 두고, `updated`(최근 업데이트 순)는 갱신 날짜가 최신인 행부터 두며 날짜가 없는 행은 마지막에 둔다. `name`(이름 순)은 이름의 `localeCompare` 순서다. 설치 수나 갱신 날짜가 같으면 이름 순이다. 기본값은 `installs`다. 설치 수는 1000 미만이면 그대로의 수이고, 10000 미만이면 소수 한 자리의 천 단위, 10000 이상이면 소수 없는 천 단위다(예: `1.2k`, `12k`). 레지스트리 인덱스는 plugin마다 만든 이, 분류, 갱신 날짜, 설치 수를 나열하고, 페이지는 만든 이로 거른다. 행은 manifest와 인덱스가 제공하는 필드만 보인다. 찾아보기의 행은 `soksak`이 만든 plugin일 때 이름 옆에 배지 `공식`을 보이고, 누락된 의존의 배지 `<id> 필요`, 설명, 그리고 메타 줄 `<분류 label> · <만든 이> · 설치 <설치 수> · 업데이트 <날짜>`를 보인다. 분류 label은 `전체` 칩을 고른 동안만 보인다. 설치 수는 1000 미만이면 그대로 쓰고, 그 밖에는 소수 한 자리의 `<k>k`(10000 미만)이거나 소수 없는 `<k>k`(10000 이상)다. 분류 label과 만든 이는 레지스트리 항목의 값이고, 날짜는 갱신 날짜의 상대 날짜로, 현재 날짜부터 세며 프로젝트 목록과 같은 형식이다: `오늘`, `어제`, 최근 일주일 안은 `<n>일 전`, 그 이전은 `<M>월 <D>일`. 값이 없는 부분은 뺀다. 레지스트리가 실행 중인 core에 맞는 버전을 나열하지 않으면 메타 줄은 `core <running>에 맞는 버전 없음`으로 끝난다. 업데이트 날짜가 `YYYY-MM-DD` 형식의 날짜가 아닌 레지스트리 항목은 플러그인 행 전체를 거부한다. 상태 읽기가 실패하고, 그 오류는 플러그인, 날짜, 형식을 밝힌다. x.y.z가 아닌 설치 version이나 레지스트리 version은 업데이트 확인을 실패시킨다. 설정 탭이 닫히고 비교 오류가 오류 표시에 나타난다.
+행은 select `정렬`이 고른 순서로 나열한다. `installs`(설치 많은 순)는 설치 수가 많은 행부터 두고, `updated`(최근 업데이트 순)는 갱신 날짜가 최신인 행부터 두며 날짜가 없는 행은 마지막에 둔다. `name`(이름 순)은 [이름 순서](#설치됨)다. 설치 수나 갱신 날짜가 같으면 이름 순이다. 기본값은 `installs`다. 설치 수는 1000 미만이면 그대로의 수이고, 10000 미만이면 소수 한 자리의 천 단위, 10000 이상이면 소수 없는 천 단위다(예: `1.2k`, `12k`). 레지스트리 인덱스는 plugin마다 만든 이, 분류, 갱신 날짜, 설치 수를 나열하고, 페이지는 만든 이로 거른다. 행은 manifest와 인덱스가 제공하는 필드만 보인다. 찾아보기의 행은 `soksak`이 만든 plugin일 때 이름 옆에 배지 `공식`을 보이고, 누락된 의존의 배지 `<id> 필요`, 설명, 그리고 메타 줄 `<분류 label> · <만든 이> · 설치 <설치 수> · 업데이트 <날짜>`를 보인다. 분류 label은 `전체` 칩을 고른 동안만 보인다. 설치 수는 1000 미만이면 그대로 쓰고, 그 밖에는 소수 한 자리의 `<k>k`(10000 미만)이거나 소수 없는 `<k>k`(10000 이상)다. 분류 label과 만든 이는 레지스트리 항목의 값이고, 날짜는 갱신 날짜의 상대 날짜로, 현재 날짜부터 세며 프로젝트 목록과 같은 형식이다: `오늘`, `어제`, 최근 일주일 안은 `<n>일 전`, 그 이전은 `<M>월 <D>일`. 값이 없는 부분은 뺀다. 레지스트리가 실행 중인 core에 맞는 버전을 나열하지 않으면 메타 줄은 `core <running>에 맞는 버전 없음`으로 끝난다. 업데이트 날짜가 `YYYY-MM-DD` 형식의 날짜가 아닌 레지스트리 항목은 플러그인 행 전체를 거부한다. 상태 읽기가 실패하고, 그 오류는 플러그인, 날짜, 형식을 밝힌다. x.y.z가 아닌 설치 version이나 레지스트리 version은 업데이트 확인을 실패시킨다. 설정 탭이 닫히고 비교 오류가 오류 표시에 나타난다.
 
 `core.settings-tab.browse`와 `core.settings-tab.search`는 아래 순서로 탭의 상태를 바꾼다. 모든 registry의 parameter 검사([명령 parameter](exposure.ko.md#command-parameters))가 먼저 돌므로, params schema가 허용하지 않는 member를 가진 요청은 탭이 실행하지 않는다. 거부는 모두 code -32602(invalid params)이며 상태의 member를 하나도 바꾸지 않는다:
 
@@ -373,7 +389,7 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 설치 전 페이지는 다음을 보인다.
 
 - plugin의 [Mark](projects.ko.md#mark), 이름, maker가 `soksak`이면 이름 뒤의 배지 `공식`(neutral), 메타 줄 `<package or key> · v<latest>`, 버튼 `설치`(primary, plus 아이콘)를 가진 카드 행. 필요한 플러그인이 설치되지 않았으면 버튼은 `<필요 이름>와 함께 설치`가 되며, 그런 플러그인의 이름을 모두 `, `로 잇는다. 필요한 플러그인은 플러그인 행의 `dependencies`이며([plugin 상태](installation.ko.md#plugin-상태와-명령)), 그 순서를 따른다.
-- 라벨과 값으로 이루어진 정보 행:
+- 정보 행. 각각 라벨이 라벨 영역에, 값이 컨트롤 열의 끝에 `set-text-sm` 크기와 fg2 token으로 서는 설정 행이다.
 
 | 라벨 | 값 |
 | --- | --- |
@@ -395,13 +411,13 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 - `필요`: `dependencies`의 플러그인이 설치되지 않았을 때만 있는 행. 경고 줄 `필요한 <이름>(<키>) 플러그인이 설치되어 있지 않다.`를 경고 색과 경고 아이콘으로, 다른 행이 이름 아래 두는 설명 대신 보인다. 버튼 `<이름> 설치`(primary, sm)를 보인다. 버튼은 그 플러그인에 `core.plugins.install {plugin}`을 실행한다.
 - `제거`: 설명 `설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.`와 버튼 `제거…`(danger, sm). 누르면 버튼 `취소`(ghost, sm)와 `제거`(danger, sm)를 보인다. `제거`는 `core.plugins.remove {plugin}`을 실행하고 설치됨으로 돌아간다.
 
-보류된 작업과 플러그인 행의 오류 줄은 플러그인 페이지의 `사용` 행에도 나타난다.
+보류된 작업과 플러그인 행의 오류 줄은 플러그인 페이지의 `사용` 행에도 나타난다. 행의 컨트롤 열에 있는 부분은 모든 설정 행처럼 줄을 바꾸는 한 줄로 열의 끝에 선다.
 
-정보 카드는 플러그인의 기여마다 한 줄을 보인다: `<point> 기여 <n>: <state>`. `<n>`은 플러그인 `contributes`에서 항목의 번호다. 줄은 요소 `core.settings-tab.plugins.contribution`이며, 상태는 `연결됨`(connected), `제공자 없음`(provider-missing), `version 불일치`(version-mismatch)다. 잘못된 기여(invalid)는 상태 대신 `<point> 기여 <n>: <reason>`을 보이며, 같은 글이 오류 표시 경로로 가서 오류로 표시된다. 기여가 맞게 되면 오류를 거둔다.
+정보 카드는 플러그인의 기여마다 한 줄을 보인다: `<point> 기여 <n>: <state>`. `<n>`은 플러그인 `contributes`에서 항목의 번호다. 이 줄들은 카드 상자의 첫 줄들이며, 각각 설정 행의 안쪽 여백을 가진다. 줄은 요소 `core.settings-tab.plugins.contribution`이며, 상태는 `연결됨`(connected), `제공자 없음`(provider-missing), `version 불일치`(version-mismatch)다. 잘못된 기여(invalid)는 상태 대신 `<point> 기여 <n>: <reason>`을 보이며, 같은 글이 오류 표시 경로로 가서 오류로 표시된다. 기여가 맞게 되면 오류를 거둔다.
 
 정보 카드 아래에는 다음 순서로 묶음이 있다: `계정`, 선언된 설정 페이지의 섹션(또는 `설정`), `섹션`, `창 사이드바`, `카드 사이드바`. 묶음은 제목과 설명을 보인다. `계정`은 `에이전트 CLI 계정.`, `설정`은 `플러그인이 선언한 설정.`, `섹션`은 `이 플러그인이 사이드바에 제공하는 섹션.`이다. 묶음 `설정`은 플러그인이 설정 페이지를 선언하지 않았을 때만 보이며, `이 플러그인에는 설정이 없다.`를 보인다. 다른 묶음은 비어 있으면 보이지 않는다.
 
-묶음 `계정`은 [계정](plugins.ko.md#accounts)을 선언한 플러그인에만 있다. 계정 목록은 계정마다 행 하나를 가진다. 행의 요소는 `core.settings-tab.account`이고 `id`를 가진다. 행은 계정 식별자를 monospace로, 종류 값(`claude` 또는 `codex`, monospace, 툴팁은 종류 글)을, 로그인 상태를 배지로 보인다(login이 실행되는 동안 `로그인 중`은 tone acc, `로그인됨`은 tone ok이고 `until`이 있으면 `<until>까지` 설명을 함께 보인다. `로그인 안 됨`은 tone neutral이고 작은 버튼 `로그인`을 함께 보인다). 사용량 줄도 보인다. 버튼 `취소`, `로그아웃`은 로그인 상태를 따르고, 제목이 `<id> 계정 제거`이고 디자인 icon `settings-close`를 그리는 작은 ghost icon 전용 Button(`size` sm, 24 points)이 글 `삭제`를 대신해 계정을 지운다. 요소는 각각 `core.settings-tab.account-login`, `account-login-cancel`, `account-logout`, `account-remove`다. 로그인의 source 캡션은 요소 `core.settings-tab.account-source`이며, 라벨은 source 글이다. 계정에는 이름 바꾸기가 없다. 마지막 행 `새 계정`은 placeholder `새 계정 식별자`의 칸(`core.settings-tab.account-id`), CLI 종류 셀렉트(`core.settings-tab.account-kind`), 버튼 `추가`(`core.settings-tab.account-add`)를 가진다. 칸이 비었거나 `^[a-z0-9_-]{1,40}$` 형식 밖의 식별자를 가지면 `추가`는 비활성이다. 칸은 monospace이고, 셀렉트는 토큰 `set-account-kind-w`로 110px 너비이며, 버튼은 plus 아이콘을 가진 primary 버튼이다. 거부된 식별자는 칸 아래에 `소문자, 숫자, _ - 만 쓸 수 있다.` 또는 `이미 있는 식별자다.` 줄을 보인다. 묶음의 명령은 `core.accounts.add`, `core.accounts.remove`, `core.accounts.login`, `core.accounts.login-cancel`, `core.accounts.logout`이며 각각 `{plugin, ...}`을 받는다. 페이지의 스크롤 영역은 요소 `core.settings-tab.pane`이다. 새 계정 행의 종류 선택은 사람이 다른 종류를 고르기 전까지 선언의 첫 종류를 고른다. 선언이 더 이상 이름 붙이지 않는 종류의 계정은 그 종류 값을 종류 글로 보인다.
+묶음 `계정`은 [계정](plugins.ko.md#accounts)을 선언한 플러그인에만 있다. 계정 목록은 계정마다 행 하나를 가진다. 행의 요소는 `core.settings-tab.account`이고 `id`를 가진다. 행은 계정 식별자를 monospace로, 종류 값(`claude` 또는 `codex`, monospace, 툴팁은 종류 글, 요소 `core.settings-tab.account-kind-value`)을, 로그인 상태를 배지로 보인다(login이 실행되는 동안 `로그인 중`은 tone acc, `로그인됨`은 tone ok이고 `until`이 있으면 `<until>까지` 설명을 함께 보인다. `로그인 안 됨`은 tone neutral이고 작은 버튼 `로그인`을 함께 보인다). 사용량 줄도 보인다. 버튼 `취소`, `로그아웃`은 로그인 상태를 따르고, 제목이 `<id> 계정 제거`이고 디자인 icon `settings-close`를 그리는 작은 ghost icon 전용 Button(`size` sm, 24 points)이 글 `삭제`를 대신해 계정을 지운다. 요소는 각각 `core.settings-tab.account-login`, `account-login-cancel`, `account-logout`, `account-remove`다. 로그인의 source 캡션은 요소 `core.settings-tab.account-source`이며, 라벨은 source 글이다. 계정에는 이름 바꾸기가 없다. 마지막 행 `새 계정`은 placeholder `새 계정 식별자`의 칸(`core.settings-tab.account-id`), CLI 종류 셀렉트(`core.settings-tab.account-kind`), 버튼 `추가`(`core.settings-tab.account-add`)를 가진다. 칸이 비었거나 `^[a-z0-9_-]{1,40}$` 형식 밖의 식별자를 가지면 `추가`는 비활성이다. 칸은 monospace이고, 셀렉트는 토큰 `set-account-kind-w`로 110px 너비이며, 버튼은 plus 아이콘을 가진 primary 버튼이다. 거부된 식별자는 칸 아래에 `소문자, 숫자, _ - 만 쓸 수 있다.` 또는 `이미 있는 식별자다.` 줄을 보인다. 묶음의 명령은 `core.accounts.add`, `core.accounts.remove`, `core.accounts.login`, `core.accounts.login-cancel`, `core.accounts.logout`이며 각각 `{plugin, ...}`을 받는다. 페이지의 스크롤 영역은 요소 `core.settings-tab.pane`이다. 새 계정 행의 종류 선택은 사람이 다른 종류를 고르기 전까지 선언의 첫 종류를 고른다. 선언이 더 이상 이름 붙이지 않는 종류의 계정은 그 종류 값을 종류 글로 보인다.
 
 manifest가 선언한 설정 페이지는 섹션을 선언 순서로 보인다. 각 섹션은 label과 description을 가진 Section이고, 각 item은 [선언된 페이지](#선언)가 그리듯 item이 이름 지은 컴포넌트로 그린다. key가 있는 item은 값을 `<plugin>.<key>`에 저장하고, `dependsOn`은 같은 plugin의 key를 가리킨다. 선언된 페이지의 label과 description은 plugin 페이지에 보이지 않는다. 검색 결과와 바뀐 key의 다시 그리기도 같은 item으로 plugin 행을 그린다.
 
@@ -642,19 +658,21 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 묶음 `에이전트 연동`에는 넓은 행 `연동 상태` 하나가 있다.
 
 - 요약은 배지 `<n>개 중 <m>개가 다름`(warn, 경고 아이콘)을 보인다. `<m>`은 `differs` 또는 `missing`인 part의 수다. 모든 part가 `ok`이면 `모두 설치됨`(ok, 확인 아이콘)을 보인다.
-- 버튼 `다시 확인`(refresh 아이콘, sm)은 `core.settings-tab.setup-check`를 실행하며, 이는 `core.setup.check`를 실행한다.
+- 버튼 `다시 확인`(refresh 아이콘, sm, 요소 `core.settings-tab.setup-check`)은 `core.setup.check`를 실행한다.
 - 버튼 `모두 설치`(primary, sm, 요소 `core.settings-tab.setup-install-all`)는 상태가 `ok`가 아닌 part가 있는 종류 `skill`과 `mcp`로 `core.setup.install {parts}`를 실행한다. 그런 part가 없으면 비활성이다.
 
-part마다 행이 하나이며 part 순서를 따른다(요소 이름은 Status의 모든 행처럼 `core.settings-tab.status-row`). 행은 이름, 파일, 상태를 보인다.
+요약은 `u-4`(8 point) 간격으로 줄을 바꾸는 한 줄이다. 배지가 시작에 서고, 두 버튼이 이 순서로 줄의 남은 자리 뒤에 선다. part의 목록은 그 아래 `set-actions-margin`(10 point)에 선다.
+
+part마다 행이 하나이며 part 순서를 따른다. 행은 `연동 상태`라는 이름의 한 목록에 서는 Status의 행([컨트롤](#컨트롤))이다(요소 이름 `core.settings-tab.status-row`). 상태는 배지 열에, 이름은 파일 위에, 동작은 끝에 선다. 행이 좁으면 파일은 말줄임표로 끝난다. `끄기`는 작은 ghost 버튼이고 다른 동작은 작은 secondary 버튼이다.
 
 | Part | 이름 | 파일 | 동작 |
 | --- | --- | --- | --- |
-| `path` | 명령 경로 | 애플리케이션 bundle의 `sok` | 켜져 있으면 `끄기`가 `core.settings-tab.setup-change {part: "path", enabled: false}`를 실행한다. 꺼져 있으면 상태에 `사용 안 함`을 보이고 `켜기`가 `enabled: true`로 같은 명령을 실행한다 |
+| `path` | 명령 경로 | 애플리케이션 bundle의 `sok` | 켜져 있으면 `끄기`(요소 `core.settings-tab.setup-change`)가 `core.setup.change {part: "path", enabled: false}`를 실행한다. 꺼져 있으면 상태에 `사용 안 함`을 보이고 `켜기`가 `enabled: true`로 같은 명령을 실행한다 |
 | `skill` | 스킬 | 스킬 파일 | 상태 `missing`이고 사유가 `differs`이면 `고치기`, 그 밖의 `missing`이면 `설치`(sm). 각각 요소 `core.settings-tab.setup-install`이며 `core.setup.install {parts: ["skill"]}`을 실행한다 |
 | `mcp` | MCP 등록 | 등록 파일 | `고치기` 또는 `설치`(sm). 각각 요소 `core.settings-tab.setup-install`이며 `core.setup.install {parts: ["mcp"]}`을 실행한다 |
 | `hook` | 훅 | 훅 파일 | 없음. 설치 명령은 훅을 받지 않는다 |
 
-상태 배지는 `설치됨`(ok, 상태 `ok`), `다름`(warn, 상태 `missing`과 사유 `differs` 또는 `<kind> differs`), `없음`(err, 상태 `missing`과 사유 `absent`)이다. 상태가 `error`인 part는 [컨트롤](#컨트롤)의 오류 표시를 거쳐 오류 글을 보인다. `없음`인 part는 행에서 inline 형태로 상태를 그리며 toast는 없고, 기록은 `error: setup:<part>:<file>: <part name> 없음`으로 한 번 남는다. 해당하지 않는 part에는 행이 없다. 행이 하나도 없으면 페이지는 `이 컴퓨터에서 설정할 에이전트 항목이 없습니다.`를 보인다.
+상태 배지는 `설치됨`(ok, 상태 `ok`), `다름`(warn, 상태 `missing`과 사유 `differs` 또는 `<kind> differs`), `없음`(err, 상태 `missing`과 사유 `absent`)이다. 상태가 `error`인 part는 [컨트롤](#컨트롤)의 오류 표시를 거쳐 오류 글을 보인다. `없음`인 part는 행에서 inline 형태로 상태를 그리며 toast는 없고, 기록은 `error: setup:<part>:<file>: <part name> 없음`으로 한 번 남는다. 해당하지 않는 part에는 행이 없다. 행이 하나도 없으면 페이지는 목록 대신 `이 컴퓨터에서 설정할 에이전트 항목이 없습니다.`를 보인다.
 
 part의 상태는 이 표의 라벨과 톤으로 배지를 그리며, 색은 [컨트롤](#컨트롤)을 따른다. 다른 사유의 `missing` part는 배지를 그리지 않는다.
 
@@ -683,7 +701,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 5. `rowControls` 순서대로 행 컨트롤:
    - `toggle`: 변의 켬/끔 스위치. `core.settings.change {key: <side>, value, scope}`를 실행한다.
    - `select`: 자리 `<prefix><side>`의 세트 셀렉트이며 폭은 `set-order-select-w`(200)다. 항목은 `사용 안 함`과 모든 세트다. 세트 항목은 힌트 `목록 · <n>` 또는 `탭 · <n>`을 보이며 `<n>`은 세트의 섹션 수다. `core.settings.link {place, plugin, set, scope}`를 실행하며, `plugin`은 페이지의 플러그인이고 작업 공간 페이지에서는 `null`이다. 같은 변의 `toggle`이 꺼져 있으면 비활성이며, 꺼진 동안에도 저장된 연결은 남는다.
-6. 작은 고스트 아이콘 버튼(`size` sm, 24 point, 디자인 아이콘 `settings-up`과 `settings-down`), 제목 `위로`와 `아래로`. ↑와 ↓는 방향을 가리킨다. ↑는 행을 한 칸 위로 옮기며 첫 행에서 비활성이고, ↓는 한 칸 아래로 옮기며 마지막 행에서 비활성이다. 둘 다 `core.settings.change {key, value, scope}`를 실행하며 `value`는 새 순서 전체다.
+6. 작은 고스트 아이콘 버튼(`size` sm, 24 point, 디자인 아이콘 `settings-up`과 `settings-down`), 제목 `위로`와 `아래로`. ↑와 ↓는 방향을 가리킨다. 두 버튼의 item은 `<key>:<side>:up`과 `<key>:<side>:down`이므로, 순서의 버튼마다 자기 element이다. ↑는 행을 한 칸 위로 옮기며 첫 행에서 비활성이고, ↓는 한 칸 아래로 옮기며 마지막 행에서 비활성이다. 둘 다 `core.settings.change {key, value, scope}`를 실행하며 `value`는 새 순서 전체다.
 
 작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하고, `note`는 없으며, `shortcuts`는 `true`다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다.
 
@@ -714,8 +732,10 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 - `이름`: 글자 입력 칸. `core.settings.sets.update {id, title, scope}`를 실행한다. 이름이 비면 칸 아래에 `이름이 필요하다.` 줄을 보인다. 1–40자의 이름을 저장한다.
 - `배치`: 접근 라벨 `배치`를 가진 Segmented([컨트롤](#컨트롤)) `목록`(`list`)과 `탭`(`tabs`). `core.settings.sets.update {id, layout, scope}`를 실행한다. 세그먼트는 세트의 요소 `core.settings-tab.layout`이다(항목은 `layout:<세트 id>`).
 - `섹션`: 세트의 섹션마다 칩 하나를 세트 순서대로 보인다. 칩은 섹션 이름과 버튼 × (`<section name> 빼기`)를 가진다. 불러오지 않은 플러그인의 섹션 칩은 흐린 점선 테두리와 취소선을 긋은 이름을 보이고, 툴팁은 `<name>(<id>) 플러그인 필요`다([없는 플러그인](plugins.ko.md#없는-플러그인)). 세트에 섹션이 없으면 `아직 섹션이 없다.` 줄을 보인다. 칩 뒤에는 접근 이름이 `섹션 추가`인 셀렉트가 있다. 첫 선택지는 빈 값의 안내 `섹션 추가…`이고 아무것도 고르지 않은 동안 보이며, 다른 선택지는 세트가 가지지 않은 등록된 섹션이며, 각 선택지는 플러그인 id를 힌트로 보이고, 플러그인 순서와 선언 순서로 묶인다. 팝오버에서 각 묶음은 플러그인 이름의 라벨 줄로 시작한다. 라벨 줄은 선택지가 아니고 누를 수 없으며, 사람이 선택지가 어느 플러그인 것인지 보게 한다. 세트가 등록된 모든 섹션을 가지면 셀렉트는 비활성이다.
-- 줄 `바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.`
-- 버튼 `완료`.
+- 줄 `바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.` 디자인대로 값 칸에 서고 라벨은 비어 있다.
+- 그 줄의 `u-2`(4pt) 아래 버튼 `완료`. item은 편집기 줄의 key인 `editor:<set id>`이고, 카드의 버튼은 세트 id가 item이다.
+
+편집기의 한 줄은 `set-label-w`(72pt) 라벨 칸과 값 칸이 `u-6`(12pt) 간격으로 선다. 필드와 select는 값 칸을 채우고, Segmented와 버튼은 그 시작에 자기 폭으로 선다. 카드의 chip은 item이 `chip:<set id>:<index>`, 편집기의 chip은 `edit:<set id>:<index>`이다.
 
 섹션 컨트롤은 `core.settings.sets.row {id, action, index?, section?, scope}`를 실행한다.
 
@@ -927,7 +947,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 ## 완료 기준
 
 - 동작과 모양은 자기 묶음의 설정을 가지며, 페이지의 모든 설정은 [컨트롤](#컨트롤)의 형식에 맞는 컨트롤 하나로 그려진다. 선택지를 버튼 행으로 그리지 않는다.
-- 작업 공간 › 사이드바는 셀렉트, 스위치, ↑, ↓를 가진 변 행 네 개를 가진다. 행 순서가 배치 순서다. 첫 행에는 ↑가 없고 마지막 행에는 ↓가 없다.
+- 작업 공간 › 사이드바는 셀렉트, 스위치, ↑, ↓를 가진 변 행 네 개를 가진다. 행 순서가 배치 순서다. 첫 행의 ↑와 마지막 행의 ↓는 비활성이다.
 - 사이드바 세트는 세트 목록, `새 세트`, 편집기를 가진다. 편집기는 섹션을 ×가 있는 칩으로 보이며, 등록된 섹션 가운데 세트가 가지지 않은 것을 고르는 셀렉트 `섹션 추가…` 하나를 가진다.
 - 섹션 컨트롤은 `core.settings.sets.row`로 섹션을 빼고 더한다. 반복된 섹션은 거부된다.
 - 설치됨은 설치되었거나 불러온 플러그인의 행을 보이며, 문제와 업데이트가 있는 행이 먼저 온다. `core.settings-tab.filter`로 거른다. 행은 플러그인 페이지를 열고, 뒤로 가기 링크는 `back`이 가리키는 페이지로 돌아간다.

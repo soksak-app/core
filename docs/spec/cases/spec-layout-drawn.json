@@ -167,6 +167,27 @@
       }
     },
     {
+      "name": "a leaf at another width than its own is asked for its height there",
+      "seat": { "w": 100, "h": 200 },
+      "drawn": [ { "kind": "Column", "path": "0", "props": {}, "children": [
+        { "kind": "Text", "path": "0/0", "props": { "text": "a text that wraps" } },
+        { "kind": "Text", "path": "0/1", "props": { "text": "one" } } ] } ],
+      "measure": { "0/0": [180, 16], "0/1": [100, 16] },
+      "ask": { "0/0": 100 },
+      "rects": { "0/0": { "x": 0, "y": 0, "w": 100, "h": 16 }, "0/1": { "x": 0, "y": 22, "w": 100, "h": 16 } }
+    },
+    {
+      "name": "the heights that the engine asked for give the placement",
+      "seat": { "w": 100, "h": 200 },
+      "drawn": [ { "kind": "Column", "path": "0", "props": {}, "children": [
+        { "kind": "Text", "path": "0/0", "props": { "text": "a text that wraps" } },
+        { "kind": "Text", "path": "0/1", "props": { "text": "one" } } ] } ],
+      "measure": { "0/0": [180, 16], "0/1": [100, 16] },
+      "heights": { "0/0": [100, 32] },
+      "ask": {},
+      "rects": { "0/0": { "x": 0, "y": 0, "w": 100, "h": 32 }, "0/1": { "x": 0, "y": 38, "w": 100, "h": 16 } }
+    },
+    {
       "name": "column align centers and ends its items",
       "seat": { "w": 400, "h": 300 },
       "drawn": [ { "kind": "Column", "path": "0", "props": {}, "children": [

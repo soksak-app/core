@@ -3,6 +3,7 @@ import { dataFileCall, native, nativeModal, onSurfacePrepared, surfaces as hostS
 import { closeDialog, openDialog } from "./dialogs.js";
 import { surfaceErrorText } from "./surface-status.js";
 import { markViewSurface, registry } from "./exposure.js";
+import { attach } from "./commands.js";
 import { surfaceKindOf } from "./surface-listing.js";
 import { shownSectionSurfaces } from "./section-surfaces.js";
 import { onDataChange, viewDataOf } from "./plugin-data.js";
@@ -535,6 +536,10 @@ const specLoadListeners = new Set();
 export function specLoadState() {
   return { plugins: specs ? specs.load() : [] };
 }
+/** The value of core.ui.layout: the last placement of each drawn spec surface of the window (docs/spec/spec-layout.md). */
+export function specLayoutState() {
+  return { surfaces: specs ? specs.layout() : [] };
+}
 /** Runs listener after each frame of the spec host, which reads core.ui.load again; returns its removal. */
 export function onSpecLoad(listener) {
   specLoadListeners.add(listener);
@@ -553,6 +558,9 @@ export function specFieldSet({ surface, name, item = "", value }) {
   return specHost().fieldSet(surface, name, item, value);
 }
 
+/** The root of the region name of the workbench under id, drawn from state (spec-host.js region). */
+export const workbenchRegion = (id, name, state) => specHost().region(document, id, name, state);
+
 /**
  * The host of the spec surfaces of the window (spec-host.js): the page draws a spec surface in its slot with the generated factories,
  * answers the calls ui.* of the services at the next animation frame and runs the events of the trees on the services
@@ -566,6 +574,8 @@ function specHost() {
     report: (text) => dispatchEvent(new ErrorEvent("error", { message: text })),
     showError: (place, text) => showError(document, place, text),
     runUI: (command, params, owner, caller, marks) => registry.runUI(command, params, owner, caller, marks),
+    runCore: (command, params) => registry.run(command, params),
+    attach,
     loaded: () => {
       for (const listener of specLoadListeners) listener();
     },

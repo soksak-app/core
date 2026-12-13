@@ -1494,7 +1494,7 @@
       },
       "look": {
         "wrap": true,
-        "gap": "u-2",
+        "gap": "u-4",
         "margin": [
           "u-0",
           "u-0",

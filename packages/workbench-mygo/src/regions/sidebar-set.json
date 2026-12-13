@@ -1,0 +1,104 @@
+{
+  "kind": "sidebarSet",
+  "props": {
+    "label": "/id",
+    "horizontalList": "/horizontalList"
+  },
+  "children": [
+    {
+      "kind": "sidebarTabStrip",
+      "expose": "core.sidebar.tabs",
+      "when": {
+        "eq": [
+          "/layout",
+          "tabs"
+        ]
+      },
+      "children": [
+        {
+          "kind": "Each",
+          "props": {
+            "items": "/tabs",
+            "key": "item:/key"
+          },
+          "item": {
+            "kind": "Switch",
+            "on": "item:/missing",
+            "cases": {
+              "false": {
+                "kind": "sidebarTab",
+                "props": {
+                  "label": "item:/name",
+                  "selected": "item:/selected"
+                },
+                "expose": "core.sidebar.section.tab",
+                "press": {
+                  "command": "core.sidebar.section.select",
+                  "params": {
+                    "sidebar": "item:/sidebar",
+                    "section": "item:/section"
+                  }
+                }
+              },
+              "true": {
+                "kind": "sidebarTab",
+                "props": {
+                  "label": "item:/section",
+                  "missing": true
+                },
+                "expose": "core.sidebar.section.tab"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "Each",
+      "props": {
+        "items": "/sections",
+        "key": "item:/key"
+      },
+      "item": {
+        "kind": "sidebarSection",
+        "props": {
+          "label": "item:/name",
+          "fill": "item:/fill",
+          "hidden": "item:/hidden"
+        },
+        "expose": "core.sidebar.section",
+        "children": [
+          {
+            "kind": "sidebarSectionHeader",
+            "props": {
+              "label": "item:/name"
+            },
+            "expose": "core.sidebar.section.header",
+            "when": {
+              "eq": [
+                "item:/caption",
+                true
+              ]
+            },
+            "children": [
+              {
+                "kind": "sidebarSectionName",
+                "props": {
+                  "text": "item:/name"
+                },
+                "expose": "core.sidebar.section.name"
+              }
+            ]
+          },
+          {
+            "kind": "sidebarSectionBody",
+            "props": {
+              "height": "item:/height"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "expose": "core.sidebar"
+}

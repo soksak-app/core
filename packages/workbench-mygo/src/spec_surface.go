@@ -88,6 +88,10 @@ type SpecDrawn struct {
 	// Context is the contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
 	Context []string
 	commit  *specCommit
+	// drafts names, for each event, the field whose draft a param reads at the event; the tree never holds the typed text, which can be
+	// a secret. valueName is the param of the value that a select chose.
+	drafts    map[string]map[string]string
+	valueName string
 	suggest *drawnSuggest
 	// List names the list of a drawn List, whose drawer reports its view and takes its scroll by it.
 	List *SpecListOf
@@ -129,8 +133,60 @@ type SpecSuggestion struct {
 const specEmptyRow = "ListEmptyRow"
 
 type specEvent struct {
-	Command string         `json:"command"`
-	Params  map[string]any `json:"params"`
+	Command   string         `json:"command"`
+	Params    map[string]any `json:"params"`
+	ValueName string         `json:"valueName"`
+}
+
+// specDraftName is the field that a value of the form {draft} names: the typed text of that field of the same row.
+func specDraftName(value any) (string, bool) {
+	object, isObject := value.(map[string]any)
+	name, isText := object["draft"].(string)
+	return name, isObject && isText && len(object) == 1
+}
+
+// checkSpecDrafts refuses a press or a select of the spec whose param reads the draft of an element that the spec does not declare.
+func checkSpecDrafts(surface string, spec *specNode) error {
+	names := map[string]bool{}
+	type draft struct{ at, name string }
+	var drafts []draft
+	var walk func(node *specNode, at string)
+	walk = func(node *specNode, at string) {
+		if node == nil {
+			return
+		}
+		names[node.Expose] = node.Expose != ""
+		for _, slot := range []string{"press", "select"} {
+			event := node.Press
+			if slot == "select" {
+				event = node.Select
+			}
+			if event == nil {
+				continue
+			}
+			for _, param := range specNames(event.Params) {
+				if name, ok := specDraftName(event.Params[param]); ok {
+					drafts = append(drafts, draft{at + "/" + slot + "/params/" + specToken(param), name})
+				}
+			}
+		}
+		for i := range node.Children {
+			walk(&node.Children[i], at+"/children/"+strconv.Itoa(i))
+		}
+		walk(node.Item, at+"/item")
+		for _, name := range slices.Sorted(maps.Keys(node.Cases)) {
+			each := node.Cases[name]
+			walk(&each, at+"/cases/"+specToken(name))
+		}
+		walk(node.Default, at+"/default")
+	}
+	walk(spec, "")
+	for _, each := range drafts {
+		if !names[each.name] {
+			return fmt.Errorf("ui %s: draft at %s names no element %s", surface, each.at, each.name)
+		}
+	}
+	return nil
 }
 
 type specCommit struct {
@@ -197,7 +253,7 @@ type SpecSurface struct {
 	scrolls  map[string]string
 	asked    map[string]SpecRowsRequest
 	inFlight map[string]bool
-	drafts   map[string]*string
+	drafts   map[string]*specFieldState
 	suggests map[string]*specSuggestState
 	updates  int
 	applied  int
@@ -244,10 +300,13 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 	if err := checkSpecNode(surface, raw, ""); err != nil {
 		return nil, err
 	}
+	if err := checkSpecDrafts(surface, &root); err != nil {
+		return nil, err
+	}
 	return &SpecSurface{
 		plugin: plugin, surface: surface, spec: root, caps: caps, state: sok.NewUISurface(), clock: specMonotonic,
 		views: map[string]specView{}, scrolled: map[string]SpecScrolled{}, scrolls: map[string]string{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
-		drafts: map[string]*string{}, suggests: map[string]*specSuggestState{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
+		drafts: map[string]*specFieldState{}, suggests: map[string]*specSuggestState{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
 }
 
@@ -568,9 +627,19 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		if node.Item == nil {
 			return nil
 		}
+		// The prop key is the row key of the nodes under an element; without it they keep the row key of the holder.
+		key, keyed := node.Props["key"]
 		var drawn []SpecDrawn
 		for i, element := range elements {
-			drawn = append(drawn, s.resolve(*node.Item, element, item, path+"/"+strconv.Itoa(i), at+"/item", nodes)...)
+			own := item
+			if keyed {
+				// default: a key of no text is the empty row key, as on the page.
+				own = ""
+				if word, ok := specWord(s.value(key, element, at+"/props/key", path)); ok {
+					own = word
+				}
+			}
+			drawn = append(drawn, s.resolve(*node.Item, element, own, path+"/"+strconv.Itoa(i), at+"/item", nodes)...)
 		}
 		return drawn
 	}
@@ -591,12 +660,30 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 			if drawn.Events == nil {
 				drawn.Events = map[string]SpecCall{}
 			}
-			params := s.params(event.Params, row, at+"/"+name+"/params", path)
+			values := map[string]any{}
+			for param, value := range event.Params {
+				if field, ok := specDraftName(value); !ok {
+					values[param] = value
+				} else {
+					if drawn.drafts == nil {
+						drawn.drafts = map[string]map[string]string{}
+					}
+					if drawn.drafts[name] == nil {
+						drawn.drafts[name] = map[string]string{}
+					}
+					drawn.drafts[name][param] = field
+				}
+			}
+			if name == "select" {
+				// default: a select names its chosen value value, as a commit names its draft.
+				drawn.valueName = cmp.Or(event.ValueName, "value")
+			}
+			params := s.params(values, row, at+"/"+name+"/params", path)
 			drawn.Events[name] = SpecCall{Command: event.Command, Params: params, Revision: s.state.Revision}
 		}
 	}
-	if node.Commit != nil || node.Kind == "Field" || node.Kind == "TextArea" {
-		drawn.Draft = s.Draft(node.Expose, item)
+	if prop, isField := generatedSpecFields[node.Kind]; node.Commit != nil || isField {
+		drawn.Draft = s.fieldText(node.Expose, item, drawn.Props[prop])
 		if node.Commit != nil {
 			params := s.params(node.Commit.Params, row, at+"/commit/params", path)
 			commit := specCommit{Command: node.Commit.Command, ValueName: node.Commit.ValueName, On: node.Commit.On, Params: params}
@@ -1009,9 +1096,9 @@ func (s *SpecSurface) SetDraft(expose, item, value string) {
 }
 
 // SetField sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; a name that is no drawn
-// Field or TextArea of the surface is refused (docs/spec/spec-renderer.md#local-input).
+// field of the surface is refused (docs/spec/spec-renderer.md#local-input).
 func (s *SpecSurface) SetField(expose, item, value string) error {
-	if node := s.drawnOf(expose, item); node == nil || node.Kind != "Field" && node.Kind != "TextArea" {
+	if node := s.drawnOf(expose, item); node == nil || generatedSpecFields[node.Kind] == "" {
 		if item == "" {
 			return fmt.Errorf("ui %s: %s is no drawn text field", s.surface, expose)
 		}
@@ -1023,22 +1110,45 @@ func (s *SpecSurface) SetField(expose, item, value string) error {
 
 // Draft is the draft of the text widget expose in the row item.
 func (s *SpecSurface) Draft(expose, item string) string {
-	if draft, ok := s.drafts[draftKey(expose, item)]; ok {
-		return *draft
+	if field, ok := s.drafts[draftKey(expose, item)]; ok {
+		return field.text
 	}
 	return ""
 }
 
 // DraftOf is the draft of the text widget expose in the row item that the surface keeps, which the text input of the widget binds, so a
 // commit reads what the person typed.
-func (s *SpecSurface) DraftOf(expose, item string) *string {
+func (s *SpecSurface) DraftOf(expose, item string) *string { return &s.fieldOf(expose, item).text }
+
+// specFieldState is a text widget: text is the text that it shows, which its input binds; clean is the text that it last took from its
+// prop or sent by a commit, so a person typed while text differs from it; base is the last value of its prop, nil for a widget of none.
+type specFieldState struct {
+	text, clean string
+	base        *string
+}
+
+// fieldOf is the text widget expose in the row item.
+func (s *SpecSurface) fieldOf(expose, item string) *specFieldState {
 	key := draftKey(expose, item)
-	draft, ok := s.drafts[key]
+	field, ok := s.drafts[key]
 	if !ok {
-		draft = new(string)
-		s.drafts[key] = draft
+		field = &specFieldState{}
+		s.drafts[key] = field
 	}
-	return draft
+	return field
+}
+
+// fieldText is the text of the text widget expose in the row item, whose prop is now: a new prop replaces the text unless a person typed
+// since.
+func (s *SpecSurface) fieldText(expose, item string, now any) string {
+	field := s.fieldOf(expose, item)
+	if value, ok := now.(string); ok && (field.base == nil || *field.base != value) {
+		field.base = &value
+		if field.text == field.clean {
+			field.text, field.clean = value, value
+		}
+	}
+	return field.text
 }
 
 // CommitKey returns the command that the key key of the text widget expose in the row item commits: an Enter of no modifier
@@ -1211,8 +1321,28 @@ func (s *SpecSurface) Suggested(expose, item string, answer any) (int, bool) {
 	return min(max(int(caret), 0), length), true
 }
 
-// Committed clears the draft of the text widget expose in the row item after its commit ran.
-func (s *SpecSurface) Committed(expose, item string) { s.SetDraft(expose, item, "") }
+// Committed clears the draft of the text widget expose in the row item after its commit by Enter ran; a widget of a prop now follows its prop
+// instead.
+func (s *SpecSurface) Committed(expose, item string) {
+	if s.fieldOf(expose, item).base == nil {
+		s.SetDraft(expose, item, "")
+	}
+}
+
+// Typed reports whether a person changed the text of the text widget expose in the row item since it took or sent one.
+func (s *SpecSurface) Typed(expose, item string) bool {
+	field := s.fieldOf(expose, item)
+	return field.text != field.clean
+}
+
+// EventDrafts names the fields whose drafts the event event of the element expose in the row item reads.
+func (s *SpecSurface) EventDrafts(expose, item, event string) []string {
+	drawn := s.drawnOf(expose, item)
+	if drawn == nil {
+		return nil
+	}
+	return slices.Sorted(maps.Values(drawn.drafts[event]))
+}
 
 // drawnOf returns the drawn node of the element expose in the row item.
 func (s *SpecSurface) drawnOf(expose, item string) *SpecDrawn {
@@ -1231,8 +1361,9 @@ func (s *SpecSurface) drawnOf(expose, item string) *SpecDrawn {
 	return find(s.Tree())
 }
 
-// Commit returns the command that the text widget expose in the row item commits on trigger, enter or blur: none while the surface is
-// inert, for an Enter during a composition, or for a trigger that its commit does not name. The draft stays.
+// Commit returns the command that the text widget expose in the row item commits on trigger, enter, blur or input: none while the
+// surface is inert, for an Enter during a composition, for a trigger that its commit does not name, or for the blur of a widget that
+// shows its prop as it is. The draft stays.
 func (s *SpecSurface) Commit(expose, item, trigger string, composing bool) (SpecCall, bool) {
 	drawn := s.drawnOf(expose, item)
 	if s.state.Inert && drawn != nil && drawn.commit != nil {
@@ -1241,6 +1372,11 @@ func (s *SpecSurface) Commit(expose, item, trigger string, composing bool) (Spec
 	if s.state.Inert || drawn == nil || drawn.commit == nil || composing && trigger == "enter" || !slices.Contains(drawn.commit.On, trigger) {
 		return SpecCall{}, false
 	}
+	field := s.fieldOf(expose, item)
+	if trigger == "blur" && field.base != nil && field.text == field.clean {
+		return SpecCall{}, false
+	}
+	field.clean = field.text
 	params := make(map[string]any, len(drawn.commit.Params)+1)
 	for name, value := range drawn.commit.Params {
 		params[name] = value
@@ -1249,7 +1385,8 @@ func (s *SpecSurface) Commit(expose, item, trigger string, composing bool) (Spec
 	return SpecCall{Command: drawn.commit.Command, Params: params, Revision: s.state.Revision}, true
 }
 
-// Press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
+// Press returns the command that the event event of the element expose in the row item runs: none while the surface is inert. The params
+// of the form {draft} read the typed text of their field now.
 func (s *SpecSurface) Press(expose, item, event string) (SpecCall, bool) {
 	drawn := s.drawnOf(expose, item)
 	if s.state.Inert && drawn != nil {
@@ -1261,6 +1398,15 @@ func (s *SpecSurface) Press(expose, item, event string) (SpecCall, bool) {
 		return SpecCall{}, false
 	}
 	call, ok := drawn.Events[event]
+	if fields := drawn.drafts[event]; len(fields) > 0 {
+		params := maps.Clone(call.Params)
+		for param, field := range fields {
+			if text := s.Draft(field, item); text != "" {
+				params[param] = text
+			}
+		}
+		call.Params = params
+	}
 	return call, ok
 }
 
@@ -1589,9 +1735,16 @@ func (d *SpecDispatcher) Draw(s *Shell, c *ui.Context, surface string, nodes []S
 			continue
 		}
 		children := node.Children
-		draw(s, c, node, func() { d.Draw(s, c, surface, children) })
+		boxes := s.spec.boxesOf(surface)
+		draw(s, c, node, func() {
+			d.Draw(s, c, surface, children)
+			// A windowed list scrolls in its scroll part, which holds the space of its content (specList).
+			if node.List == nil && boxes != nil && s.spec.layoutKinds.scrolls[node.Kind] {
+				s.specContent(c, boxes, node.Path)
+			}
+		})
 		// The box of the drawn node is the outermost element that its drawer built, which the layout engine places (spec_place.go).
-		s.spec.boxesOf(surface).record(node.Path, node.Kind, c.Last())
+		boxes.record(node.Path, node.Kind, c.Last())
 	}
 }
 
@@ -1788,7 +1941,8 @@ func specSelect(n SpecDrawn) func(value string) map[string]any {
 		if params == nil {
 			params = map[string]any{}
 		}
-		params["value"] = value
+		// default: a node of no select event names its value value.
+		params[cmp.Or(n.valueName, "value")] = value
 		return params
 	}
 }

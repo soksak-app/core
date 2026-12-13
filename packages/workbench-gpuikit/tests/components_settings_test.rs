@@ -1965,146 +1965,6 @@ fn the_browse_head_places_its_lines_and_runs_its_controls() {
     );
 }
 
-use soksak_workbench_gpuikit::components_settings::{
-    Account, NewAccount, account_list, account_new,
-};
-
-/// AccountList draws each account as the element core.settings-tab.account with the role group: the identifier, the kind in
-/// set-account-kind-w and the login badge on its head, its lines u-4 under one another, and the button of its login state with
-/// the removal; a running login offers its cancel, an unknown state no login button. The form of a new account holds the field, the
-/// kind in set-account-kind-w and the add, which has no press without its handler, and the error line under them
-/// (docs/spec/settings.md#plugin-page).
-#[test]
-fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
-    let look = look();
-    let log = Rc::new(RefCell::new(Vec::new()));
-    let rows = log.clone();
-    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
-        let log = &rows;
-        let account = |id: &str, login: Option<bool>| {
-            Account::new(
-                id.to_string(),
-                ("claude", "Claude Code"),
-                login,
-                counter(log, &format!("login {id}")),
-                counter(log, &format!("cancel {id}")),
-                counter(log, &format!("logout {id}")),
-                counter(log, &format!("remove {id}")),
-            )
-        };
-        let accounts = vec![
-            account("work", Some(true))
-                .until("2026-12-31")
-                .source("~/.claude")
-                .usage("5시간 40%"),
-            account("home", Some(false)),
-            account("lab", None).running(),
-            account("spare", None),
-        ];
-        let kind = log.clone();
-        let form = NewAccount {
-            plugin: "claude".into(),
-            kinds: vec![SelectOption {
-                value: "claude".into(),
-                text: "Claude".into(),
-                hint: None,
-            }],
-            kind: "claude".into(),
-            on_kind: Rc::new(move |value: SharedString, _: &mut Window, _: &mut App| {
-                kind.borrow_mut().push(format!("kind {value}"))
-            }),
-            error: Some("이미 있는 계정".into()),
-            add: None,
-            key: None,
-        };
-        div()
-            .flex()
-            .flex_col()
-            .w(px(600.))
-            .child(account_list(
-                binder,
-                &look,
-                accounts,
-                account_new(
-                    binder,
-                    &look,
-                    Control {
-                        binder: binder.clone(),
-                        name: "account id".into(),
-                        width: 200.,
-                        height: 28.,
-                    },
-                    form,
-                ),
-            ))
-            .into_any_element()
-    });
-    let accounts: Vec<&Recorded> = tree
-        .iter()
-        .filter(|element| element.name == "core.settings-tab.account")
-        .collect();
-    assert_eq!(accounts.len(), 4);
-    assert!(accounts.iter().all(|account| account.role == Some("group")));
-    let name = text(&texts, "work").bounds();
-    let kind = text(&texts, "claude").bounds();
-    assert_eq!(kind.size.width, px(metric("set-account-kind-w")));
-    assert_eq!(
-        kind.origin.x,
-        name.origin.x + name.size.width + px(metric("u-2"))
-    );
-    let source = bounds(&tree, "core.settings-tab.account-source");
-    assert!(source.origin.y > name.origin.y + name.size.height);
-    let count = |name: &str| tree.iter().filter(|element| element.name == name).count();
-    assert_eq!(count("core.settings-tab.account-state"), 4);
-    assert_eq!(count("core.settings-tab.account-logout"), 1);
-    assert_eq!(count("core.settings-tab.account-login"), 1);
-    assert_eq!(count("core.settings-tab.account-login-cancel"), 1);
-    assert_eq!(count("core.settings-tab.account-remove"), 4);
-    let field = bounds(&tree, "account id");
-    let select = bounds(&tree, "core.settings-tab.account-kind");
-    assert_eq!(select.size.width, px(metric("set-account-kind-w")));
-    assert_eq!(
-        select.origin.y,
-        field.origin.y + field.size.height + px(metric("u-4"))
-    );
-    assert!(
-        element(&tree, "core.settings-tab.account-add")
-            .press
-            .is_none()
-    );
-    // The error line is controlsHelpLine of the spec, whose role is status in every host (docs/spec/components/controls.json).
-    assert_eq!(
-        element(&tree, "core.settings-tab.text-error").role,
-        Some("status")
-    );
-    let mut pressed: Vec<Press> = Vec::new();
-    for name in [
-        "core.settings-tab.account-logout",
-        "core.settings-tab.account-login",
-        "core.settings-tab.account-login-cancel",
-    ] {
-        pressed.push(element(&tree, name).press.clone().expect("a press"));
-    }
-    pressed.extend(
-        presses(&tree, "core.settings-tab.account-remove")
-            .into_iter()
-            .flatten(),
-    );
-    run(&pressed);
-    assert_eq!(
-        *log.borrow(),
-        [
-            "logout work",
-            "login home",
-            "cancel lab",
-            "remove work",
-            "remove home",
-            "remove lab",
-            "remove spare"
-        ]
-    );
-}
-
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
     Button, Chip, Choice, ControlsButton, ControlsSegmented, ControlsSelect, ControlsToggle,
@@ -2529,20 +2389,16 @@ fn every_measure_of_the_design_sheet_is_read_from_the_gpuikit_sheet_or_named_wit
 
 #[path = "support/fonts.rs"]
 mod fonts;
-#[path = "support/tooltip.rs"]
-mod tooltip_place;
-
 use soksak_workbench_gpuikit::{
     components::{FontStack, mono_font, path_breaks},
     components_settings::plugin_row,
 };
 
 /// The settings draw the values of code in the UI mono font of the declaration (ui-mono-font), as the web tab does: the meta line
-/// of a plugin, the number of a row of an Order and of a side list, the path of the folder caption and of a Status row, and the
-/// identifier and the kind value of an account, each in the family and the fallbacks that the stack takes over the families of the
+/// of a plugin, the number of a row of an Order and of a side list, and the path of the folder caption and of a Status row, each in the family and the fallbacks that the stack takes over the families of the
 /// text system. The label of a row stays in the font of the tab (docs/spec/settings.md#controls).
 #[test]
-fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
+fn the_meta_number_and_path_lines_take_the_ui_mono_font() {
     let (mut app, fonts) = fonts::app(&["D2Coding", "JetBrains Mono", "Menlo"]);
     let binder = Rc::new(Binder::default());
     // The theme forest draws in sans-system: the mono-system font of midnight reads the system mono font as ui-mono-font does on
@@ -2568,15 +2424,6 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
             }];
             let plugin =
                 PluginRow::installed("git", "Git", mark(binder, "mark git")).meta("git - v0.0.3");
-            let accounts = vec![Account::new(
-                "work",
-                ("claude", "Claude Code"),
-                Some(true),
-                none(),
-                none(),
-                none(),
-                none(),
-            )];
             div()
                 .flex()
                 .flex_col()
@@ -2586,7 +2433,6 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
                 .child(side_list(binder, &look, "sides", "사이드", sides))
                 .child(status(binder, &look, "Status", lines))
                 .child(plugin_row(binder, &look, plugin))
-                .child(account_list(binder, &look, accounts, div()))
                 .into_any_element()
         }),
     });
@@ -2602,8 +2448,6 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
         "1",
         "~/.claude/skills/SKILL.md",
         "git - v0.0.3",
-        "work",
-        "claude",
     ] {
         if family(text) != mono {
             findings.push(format!("{text:?}: {:?}", family(text)));
@@ -2688,68 +2532,6 @@ fn the_category_counts_and_the_line_keys_take_the_ui_mono_font() {
         }
     }
     assert!(findings.is_empty(), "{}", findings.join("\n"));
-}
-
-/// The kind value of an account shows the label of the kind as its tooltip at the pointer after the delay, as the page workbench
-/// gives `.set-account__kind` the label as its `title` (docs/spec/settings.md#plugin-page).
-#[gpui_kit::test]
-fn the_kind_value_of_an_account_shows_the_label_of_the_kind_as_its_tooltip(
-    app: &mut TestAppContext,
-) {
-    app.update(|cx| read_font_families(cx));
-    let binder = Rc::new(Binder::default());
-    let (_, cx) = app.add_window_view(|_, _| Page {
-        binder: binder.clone(),
-        draw: Box::new(|binder| {
-            let none = || Rc::new(|_: &mut Window, _: &mut App| {}) as Press;
-            let accounts = vec![Account::new(
-                "work",
-                ("claude", "Claude Code"),
-                Some(true),
-                none(),
-                none(),
-                none(),
-                none(),
-            )];
-            div()
-                .w(px(600.))
-                .child(account_list(binder, &look(), accounts, div()))
-                .into_any_element()
-        }),
-    });
-    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
-    let frame = |cx: &mut gpui_kit::VisualTestContext| {
-        cx.run_until_parked();
-        cx.update(|window, cx| {
-            test_support::begin_frame(window);
-            window.refresh();
-            window.draw(cx).clear(cx);
-            test_support::texts(window)
-        })
-    };
-    let kind = frame(cx)
-        .into_iter()
-        .find(|snapshot| snapshot.text() == "claude")
-        .expect("the row draws the kind value");
-    // The pointer stands on whole points, which the device pixels of the tooltip place keep.
-    let center = kind.bounds().center();
-    let at = gpui_kit::point(
-        px(f32::from(center.x).round()),
-        px(f32::from(center.y).round()),
-    );
-    cx.simulate_mouse_move(at, None, gpui_kit::Modifiers::none());
-    cx.executor()
-        .advance_clock(std::time::Duration::from_millis(500));
-    let tooltips: Vec<_> = frame(cx)
-        .into_iter()
-        .filter(|snapshot| snapshot.text() == "Claude Code" && snapshot.visible())
-        .map(|snapshot| snapshot.bounds().origin)
-        .collect();
-    assert_eq!(
-        tooltips,
-        [tooltip_place::text_at(at, &look())],
-        "the label of the kind stands one point right of and below the pointer"
-    );
 }
 
 // The Theme of the component set ([theme](../../../docs/spec/settings.md#theme)).

@@ -16,6 +16,7 @@
 //
 //   node scripts/check-native-bindings.mjs
 import { execFileSync } from "node:child_process";
+import { execWithInput } from "./child-input.mjs";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse as parseToml } from "smol-toml";
@@ -309,7 +310,7 @@ export function checkedFiles(paths) {
 
 function main() {
   const { manifests, goFiles } = checkedFiles(execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8" }).split("\0"));
-  const sources = JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/cgo-sources.go`], { cwd: ROOT, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 28 }));
+  const sources = JSON.parse(execWithInput("go", ["run", `${ROOT}scripts/cgo-sources.go`], { cwd: ROOT, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 28 }));
   const metadata = {};
   const closures = {};
   const applications = {};

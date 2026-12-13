@@ -23,9 +23,11 @@ type LayoutEngine struct {
 	kinds   api.Function
 }
 
-// LayoutAnswer is the answer of one solve: the rect of each node by its id, or the refusal of the input.
+// LayoutAnswer is the answer of one solve: the rect of each node by its id and the width of each leaf whose height at that width the
+// engine asks for, or the refusal of the input.
 type LayoutAnswer struct {
 	Rects map[string]LayoutEngineRect `json:"rects"`
+	Ask   map[string]float32          `json:"ask"`
 	Error string                      `json:"error"`
 }
 
@@ -38,7 +40,7 @@ type LayoutEngineRect struct {
 	H       float32 `json:"h"`
 	Content float32 `json:"content"`
 	// Inset is the border width on the left and the top side of the node, inside which the boxes of its children are placed.
-	Inset [2]float32 `json:"inset"`
+	Inset [2]float32 `json:"inset,omitzero"`
 }
 
 // NewLayoutEngine instantiates the module wasm of the layout engine.

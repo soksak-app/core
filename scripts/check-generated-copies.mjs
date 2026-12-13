@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emitDomReference } from '../packages/soksak/scripts/emit-dom-reference.mjs';
+import { regionFindings } from './generate-regions.mjs';
 import { viewUiFindings } from './generate-view-ui.mjs';
 import { isProgram } from "./program.mjs";
 import { componentFindings, typescriptCompiler } from './generate-components.mjs';
@@ -106,7 +107,7 @@ export function distFindings(root) {
 /** Runs the four comparisons and the type check of the element declarations under root and returns the findings. */
 export async function generatedCopyFindings(root = ROOT) {
   const declarations = { 'ui-elements.d.ts': readFileSync(join(root, ELEMENT_DECLARATIONS), 'utf8') };
-  return [...copyFindings(root), ...distFindings(root), ...await viewUiFindings(root), ...componentFindings(root),
+  return [...copyFindings(root), ...regionFindings(root), ...distFindings(root), ...await viewUiFindings(root), ...componentFindings(root),
     ...declarationFindings(root, declarations).map((finding) => `${ELEMENT_DECLARATIONS}: ${finding}`)];
 }
 

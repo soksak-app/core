@@ -1,101 +1,189 @@
 //! The placement of a spec surface on gpuikit by the one layout engine ([placement](../../../docs/spec/spec-layout.md#placement), F2183),
 //! the structure of spec-place.js of the page and spec_place.go of mygo. The dispatcher wraps the element that the generated drawer of
-//! each node built in a [`SpecPlaced`] box by its path, a List the elements of its parts. The root [`CardSpecPlaced`] fills its seat:
-//! before the window lays out, it measures each leaf by its content in a layout of its own (`layout_as_root` at max-content, and again at
-//! the width of its rect when its height follows its width), solves the drawn tree with the crate natively, and gives each box the
-//! absolute place of its rect relative to the box of its holder inside the border of the holder. No GPUI flex places a spec node: a box
-//! is an absolute node of the size of its rect, and the element in it fills it.
+//! each node built in a [`SpecPlaced`] box by its path, a List the elements of its parts, and gives each leaf a second element that the
+//! root measures. The root [`CardSpecPlaced`] fills its seat: in the prepaint that knows the size of the seat it measures the leaves by
+//! their content, solves the drawn tree with the crate, measures the leaves that the engine asks for at their width, and lays out the
+//! boxes at their rects in the same frame. No GPUI flex places a spec node: a box is of the size of its rect, stands at its rect from
+//! the box that holds it, and the element in it fills it.
 
-use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+};
 
 use gpui_kit::{
-    AnyElement, App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId,
-    InspectorElementId, IntoElement, LayoutId, Pixels, Position, Style, Window, px, size,
+    AnyElement, App, AvailableSpace, Bounds, Display, Element, ElementId, GlobalElementId,
+    InspectorElementId, IntoElement, LayoutId, Pixels, Point, Position, Style, TextStyle,
+    TextStyleRefinement, Window, point, px, size,
 };
-use soksak_layout::{Drawn, DrawnInput, Rect, Seat};
+use soksak_layout::{Drawn, DrawnAnswer, DrawnInput, Rect, Seat};
 
 use crate::{
     components::FrameLook, components_spec_kinds::spec_theme_length, spec_surface::SpecDrawn,
 };
 
 /// SpecPlaced is the box of a drawn node or part of a spec surface at its path, around the element that its drawer built: an absolute node
-/// at the rect that the engine gave the path, which the element fills. A leaf measures its content in a layout of its own for the next
-/// placement.
+/// at the rect that the engine gave the path, which the element fills.
 pub struct SpecPlaced {
     path: String,
-    kind: String,
     element: Option<AnyElement>,
-    /// measure is, for a leaf, a second element of its drawer, which the box lays out alone to read the size of its content and never
-    /// paints: GPUI lays an element out once a frame, and the element of the box is laid out at its rect.
-    measure: Option<AnyElement>,
     rects: SpecRects,
 }
 
 impl SpecPlaced {
-    /// new returns the box of the drawn node or part at path of kind around element, placed at the rects of the draw. The box stands in
-    /// the box that drew it: the dispatcher draws the boxes of the children inside the element of their holder.
-    pub fn new(path: String, kind: &str, element: AnyElement, rects: SpecRects) -> Self {
+    /// new returns the box of the drawn node or part at path around element, placed at the rects of the draw.
+    pub fn new(path: String, element: impl IntoElement, rects: SpecRects) -> Self {
         Self {
             path,
-            kind: kind.into(),
-            element: Some(element),
-            measure: None,
+            element: Some(element.into_any_element()),
             rects,
         }
-    }
-
-    /// measured returns the box of a leaf with measure, a second element of its drawer that the box lays out alone to read its size.
-    pub fn measured(mut self, measure: AnyElement) -> Self {
-        self.measure = Some(measure);
-        self
     }
 
     /// is_leaf tells whether the box of kind holds no child of the engine, so its drawer draws it a second time to measure it.
     pub fn is_leaf(kind: &str) -> bool {
         kinds().holder.get(kind) != Some(&true)
     }
+
+    /// scrolls tells whether a box of kind can scroll its content, so it holds a [`SpecContent`].
+    pub fn scrolls(kind: &str) -> bool {
+        kinds().scrolls.contains(kind)
+    }
 }
 
-/// SpecRects is the placement of the draw of one spec surface: the rect of each path that the engine gave, the content size that each
-/// leaf measured, and the seat of the root at the last frame. The boxes of the draw read it; the root solves it.
+thread_local! {
+    /// DRAWING is the placement of the surface whose nodes a dispatcher draws, which the drawer of a List reads to place its parts.
+    static DRAWING: RefCell<Vec<SpecRects>> = const { RefCell::new(Vec::new()) };
+}
+
+/// SpecRects is the placement of one spec surface: the leaves of the draw under way, the last input and answer of the engine, and the box
+/// that each path stood at in the last frame.
 #[derive(Clone, Default)]
 pub struct SpecRects(Rc<RefCell<SpecPlacement>>);
 
+/// Two handles are equal when they are the placement of one surface: a placement changes with each frame, which is no change of the model
+/// that holds it.
+impl PartialEq for SpecRects {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl std::fmt::Debug for SpecRects {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SpecRects")
+            .field("answer", &self.0.borrow().answer)
+            .finish_non_exhaustive()
+    }
+}
+
 #[derive(Default)]
 struct SpecPlacement {
-    rects: BTreeMap<String, Rect>,
-    measured: BTreeMap<String, [f32; 2]>,
-    seat: Option<(f32, f32)>,
-    /// origin is the window origin of the root at the last frame, and drawn the box that each path laid out there relative to it.
-    origin: (f32, f32),
+    /// leaves holds a second element of the drawer of each leaf of the draw, which the root lays out alone to read the size of its content
+    /// and never paints: GPUI lays an element out once a frame, and the element of the box is laid out at its rect.
+    leaves: BTreeMap<String, AnyElement>,
+    /// spaces is the height of each space of a windowed list, the height of the rows that it stands for.
+    spaces: BTreeMap<String, f32>,
+    /// styles is the text style that the box of each leaf inherited in the last frame, which its measure reads.
+    styles: BTreeMap<String, TextStyle>,
+    input: Option<DrawnInput>,
+    answer: Option<Result<DrawnAnswer, String>>,
+    /// holding is the boxes being prepainted, from the root to the innermost, which a box stands in.
+    holding: Vec<Held>,
+    /// drawn is the box that each path stood at in the last frame, relative to the seat at no scroll.
     drawn: BTreeMap<String, [f32; 4]>,
 }
 
-impl SpecRects {
-    /// rects returns the rect of each path of the last placement, which a check reads.
-    pub fn rects(&self) -> BTreeMap<String, Rect> {
-        self.0.borrow().rects.clone()
-    }
+/// Held is a box being prepainted: its place in the window, its rect, its place from the seat and the element offset inside it.
+#[derive(Clone, Copy)]
+struct Held {
+    at: Point<Pixels>,
+    rect: Rect,
+    drawn: [f32; 2],
+    offset: Point<Pixels>,
+}
 
-    /// drawn returns the box of each path that the last frame laid out, [x, y, w, h] relative to the seat, which a check compares with
-    /// the rects of the engine.
-    pub fn drawn(&self) -> BTreeMap<String, [f32; 4]> {
-        self.0.borrow().drawn.clone()
+impl SpecPlacement {
+    fn rect(&self, path: &str) -> Option<Rect> {
+        match &self.answer {
+            Some(Ok(answer)) => answer.rects.get(path).copied(),
+            _ => None,
+        }
     }
 }
 
-/// The drawn tree of the engine of the drawn nodes of a surface and the parts of its lists, as the dispatcher drew them.
-fn drawn_of(nodes: &[SpecDrawn], holder: &dyn Fn(&str) -> bool) -> Vec<Drawn> {
+impl SpecRects {
+    /// rects returns the rect of each path of the last placement.
+    pub fn rects(&self) -> BTreeMap<String, Rect> {
+        match &self.0.borrow().answer {
+            Some(Ok(answer)) => answer.rects.clone(),
+            _ => BTreeMap::new(),
+        }
+    }
+
+    /// drawn returns the box of each path that the last frame laid out, [x, y, w, h] relative to the seat at no scroll, which a check
+    /// compares with the rects of the engine.
+    pub fn drawn(&self) -> BTreeMap<String, [f32; 4]> {
+        self.0.borrow().drawn.clone()
+    }
+
+    /// status returns the entry of the surface in the status `core.ui.layout`
+    /// ([placement](../../../docs/spec/spec-layout.md#the-recorded-placement)): the last input and answer of the engine and the drawn boxes;
+    /// none before the first placement.
+    pub fn status(&self, surface: &str) -> Option<serde_json::Value> {
+        let placement = self.0.borrow();
+        let answer = match placement.answer.as_ref()? {
+            Ok(answer) => serde_json::json!(answer),
+            Err(error) => serde_json::json!({ "error": error }),
+        };
+        Some(serde_json::json!({
+            "surface": surface, "input": placement.input.as_ref()?, "answer": answer, "drawn": placement.drawn,
+        }))
+    }
+
+    /// drawing runs draw, the draw of the nodes of the surface, whose List drawers place their parts in this placement.
+    pub fn drawing<R>(&self, draw: impl FnOnce() -> R) -> R {
+        DRAWING.with(|drawing| drawing.borrow_mut().push(self.clone()));
+        let out = draw();
+        DRAWING.with(|drawing| drawing.borrow_mut().pop());
+        out
+    }
+
+    /// current returns the placement of the draw under way, none for a draw that the engine does not place.
+    pub fn current() -> Option<Self> {
+        DRAWING.with(|drawing| drawing.borrow().last().cloned())
+    }
+
+    /// leaf gives the leaf at path the element measure, a second element of its drawer, to read the size of its content.
+    pub fn leaf(&self, path: &str, measure: AnyElement) {
+        self.0.borrow_mut().leaves.insert(path.into(), measure);
+    }
+
+    /// space gives the space of a windowed list at path its height.
+    pub fn space(&self, path: &str, height: f32) {
+        self.0.borrow_mut().spaces.insert(path.into(), height);
+    }
+}
+
+/// The drawn tree of the engine of the drawn nodes of a surface, as the dispatcher drew them.
+fn drawn_of(nodes: &[SpecDrawn]) -> Vec<Drawn> {
     nodes
         .iter()
         .map(|n| Drawn {
             kind: n.kind.clone(),
             path: n.path.clone(),
-            props: n.props.clone(),
-            children: if holder(&n.kind) {
-                drawn_of(&n.children, holder)
-            } else {
+            // The props that a modifier or a length of the kinds table reads: words, numbers and flags.
+            props: n
+                .props
+                .iter()
+                .filter(|(_, value)| value.is_string() || value.is_number() || value.is_boolean())
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect(),
+            children: if SpecPlaced::is_leaf(&n.kind) {
                 Vec::new()
+            } else {
+                drawn_of(&n.children)
             },
             windowed: n.list.is_some(),
         })
@@ -105,6 +193,8 @@ fn drawn_of(nodes: &[SpecDrawn], holder: &dyn Fn(&str) -> bool) -> Vec<Drawn> {
 /// The kinds table of the engine as gpuikit reads it: the kinds that hold children, and the tokens that the looks name.
 struct Kinds {
     holder: BTreeMap<String, bool>,
+    /// scrolls holds the kinds of a look or a modifier of scroll.
+    scrolls: BTreeSet<String>,
     tokens: Vec<String>,
 }
 
@@ -124,6 +214,19 @@ fn kinds() -> &'static Kinds {
                 (name.clone(), holds)
             })
             .collect();
+        let scrolls = table
+            .get("kinds")
+            .and_then(serde_json::Value::as_object)
+            .into_iter()
+            .flatten()
+            .filter(|(_, kind)| {
+                let modifiers = kind.get("modifiers").and_then(serde_json::Value::as_array);
+                std::iter::once(*kind)
+                    .chain(modifiers.into_iter().flatten())
+                    .any(|each| each.pointer("/look/scroll").is_some())
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
         let tokens = table
             .get("tokens")
             .and_then(serde_json::Value::as_array)
@@ -131,7 +234,11 @@ fn kinds() -> &'static Kinds {
             .flatten()
             .filter_map(|name| name.as_str().map(String::from))
             .collect();
-        Kinds { holder, tokens }
+        Kinds {
+            holder,
+            scrolls,
+            tokens,
+        }
     })
 }
 
@@ -156,14 +263,34 @@ pub fn spec_lengths(look: FrameLook) -> BTreeMap<String, f32> {
     lengths
 }
 
-/// CardSpecPlaced is the generated root of a spec surface, placed by the engine: it fills its seat, solves the drawn tree in it before
-/// its boxes lay out, and holds the boxes of the drawn roots, which stand at their rects. A seat of a new size places the tree again at
-/// the next frame.
+/// refinement_of is the text style as the refinement that sets each field that gives a text its size.
+fn refinement_of(style: TextStyle) -> TextStyleRefinement {
+    TextStyleRefinement {
+        font_family: Some(style.font_family),
+        font_features: Some(style.font_features),
+        font_fallbacks: style.font_fallbacks,
+        font_size: Some(style.font_size),
+        line_height: Some(style.line_height),
+        font_weight: Some(style.font_weight),
+        font_style: Some(style.font_style),
+        white_space: Some(style.white_space),
+        word_break: Some(style.word_break),
+        text_overflow: style.text_overflow,
+        line_clamp: style.line_clamp,
+        letter_spacing: Some(style.letter_spacing),
+        ..TextStyleRefinement::default()
+    }
+}
+
+/// CardSpecPlaced is the generated root of a spec surface, placed by the engine: it fills its seat, solves the drawn tree in it and holds
+/// the boxes of the drawn roots, which stand at their rects.
 pub struct CardSpecPlaced {
     roots: Vec<AnyElement>,
     tree: Vec<SpecDrawn>,
     lengths: BTreeMap<String, f32>,
     rects: SpecRects,
+    /// content tells that the root takes the height of its content, as a region in a scrolling page.
+    content: bool,
 }
 
 impl CardSpecPlaced {
@@ -183,12 +310,98 @@ impl CardSpecPlaced {
             tree,
             lengths: spec_lengths(look),
             rects,
+            content: false,
         }
+    }
+
+    /// of_content returns the root at the width of its place and the height of its content, as a region in a scrolling page.
+    pub fn of_content(mut self) -> Self {
+        self.content = true;
+        self
+    }
+
+    /// content_height is the height of the content in the last answer of the engine, 0 before the first one.
+    fn content_height(&self) -> f32 {
+        let placement = self.rects.0.borrow();
+        self.tree
+            .iter()
+            .filter_map(|node| placement.rect(&node.path))
+            .fold(0., |bottom, rect| bottom.max(rect.y + rect.h))
+    }
+
+    /// place measures the leaves of the draw and solves the tree in the seat, by the procedure of the engine: the natural box of each leaf,
+    /// then the height of each leaf that the engine asks for at its width.
+    fn place(&self, seat: Seat, window: &mut Window, cx: &mut App) {
+        let (mut leaves, spaces, styles) = {
+            let placement = &mut *self.rects.0.borrow_mut();
+            (
+                std::mem::take(&mut placement.leaves),
+                std::mem::take(&mut placement.spaces),
+                placement.styles.clone(),
+            )
+        };
+        let mut size_of = |path: &str, width: AvailableSpace, window: &mut Window, cx: &mut App| {
+            // default: the engine asks only for a leaf of the tree, which the dispatcher gave an element; another has no box.
+            let Some(leaf) = leaves.get_mut(path) else {
+                return [0., 0.];
+            };
+            let style = styles.get(path).cloned().map(refinement_of);
+            let measured = window.with_text_style(style, |window| {
+                leaf.layout_as_root(size(width, AvailableSpace::MaxContent), window, cx)
+            });
+            [f32::from(measured.width), f32::from(measured.height)]
+        };
+        let mut measure: BTreeMap<String, [f32; 2]> = spaces
+            .into_iter()
+            .map(|(path, height)| (path, [0., height]))
+            .collect();
+        for path in leaf_paths(&self.tree) {
+            let natural = size_of(&path, AvailableSpace::MaxContent, window, cx);
+            measure.insert(path, natural);
+        }
+        let mut input = DrawnInput {
+            drawn: drawn_of(&self.tree),
+            seat,
+            lengths: self.lengths.clone(),
+            measure,
+            heights: BTreeMap::new(),
+        };
+        let mut answer = soksak_layout::solve_drawn(&input);
+        while let Ok(DrawnAnswer { ask, .. }) = &answer
+            && !ask.is_empty()
+        {
+            for (path, width) in ask {
+                let [_, height] = size_of(path, AvailableSpace::Definite(px(*width)), window, cx);
+                input.heights.insert(path.clone(), [*width, height]);
+            }
+            answer = soksak_layout::solve_drawn(&input);
+        }
+        // The refusal of a tree goes to the errors of the draw, once a text, and its boxes have no rect.
+        if let Err(refusal) = &answer {
+            crate::components::draw_error(format!("the layout engine of spec surfaces: {refusal}"));
+        }
+        let placement = &mut *self.rects.0.borrow_mut();
+        placement.input = Some(input);
+        placement.answer = Some(answer);
     }
 }
 
+/// leaf_paths is the path of each leaf of the engine of the drawn nodes.
+fn leaf_paths(nodes: &[SpecDrawn]) -> Vec<String> {
+    nodes
+        .iter()
+        .flat_map(|n| {
+            if SpecPlaced::is_leaf(&n.kind) {
+                vec![n.path.clone()]
+            } else {
+                leaf_paths(&n.children)
+            }
+        })
+        .collect()
+}
+
 impl Element for CardSpecPlaced {
-    type RequestLayoutState = Vec<AnyElement>;
+    type RequestLayoutState = ();
     type PrepaintState = ();
 
     fn id(&self) -> Option<ElementId> {
@@ -205,41 +418,14 @@ impl Element for CardSpecPlaced {
         _: Option<&InspectorElementId>,
         window: &mut Window,
         cx: &mut App,
-    ) -> (LayoutId, Vec<AnyElement>) {
-        // The tree is solved in the seat of the last frame with the sizes that the leaves measured then; the boxes then lay out at their
-        // rects. The first frame has no seat and asks for the next.
-        // The placement is borrowed only while the tree is solved: the boxes read it as they lay out below.
-        let (seat, measured) = {
-            let placement = self.rects.0.borrow();
-            (placement.seat, placement.measured.clone())
-        };
-        match seat {
-            Some((w, h)) => {
-                let input = DrawnInput {
-                    drawn: drawn_of(&self.tree, &|kind| kinds().holder.get(kind) == Some(&true)),
-                    seat: Seat { w, h: Some(h) },
-                    lengths: self.lengths.clone(),
-                    measure: measured,
-                };
-                // A tree that the engine refuses stands at its last rects, and the refusal goes to the errors of the draw, once a text.
-                match soksak_layout::solve_drawn(&input) {
-                    Ok(rects) => self.rects.0.borrow_mut().rects = rects,
-                    Err(refusal) => crate::components::draw_error(format!(
-                        "the layout engine of spec surfaces: {refusal}"
-                    )),
-                }
-            }
-            None => window.request_animation_frame(),
-        }
-        let mut roots = std::mem::take(&mut self.roots);
-        let ids: Vec<LayoutId> = roots
-            .iter_mut()
-            .map(|root| root.request_layout(window, cx))
-            .collect();
+    ) -> (LayoutId, ()) {
         let mut style = Style::default();
         style.size.width = gpui_kit::relative(1.).into();
-        style.size.height = gpui_kit::relative(1.).into();
-        (window.request_layout(style, ids, cx), roots)
+        style.size.height = match self.content {
+            true => px(self.content_height()).into(),
+            false => gpui_kit::relative(1.).into(),
+        };
+        (window.request_layout(style, [], cx), ())
     }
 
     fn prepaint(
@@ -247,23 +433,38 @@ impl Element for CardSpecPlaced {
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        roots: &mut Vec<AnyElement>,
+        _: &mut (),
         window: &mut Window,
         cx: &mut App,
     ) {
-        let seat = (f32::from(bounds.size.width), f32::from(bounds.size.height));
+        let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
+        let seat = Seat {
+            w,
+            h: (!self.content).then_some(h),
+        };
+        self.place(seat, window, cx);
+        // The root of a region took the height of the last answer: a content of another height lays out again at the next frame.
+        if self.content && self.content_height() != h {
+            window.request_animation_frame();
+        }
         {
             let placement = &mut *self.rects.0.borrow_mut();
-            placement.origin = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
             placement.drawn.clear();
-            if placement.seat != Some(seat) {
-                placement.seat = Some(seat);
-                window.request_animation_frame();
-            }
+            placement.holding = vec![Held {
+                at: bounds.origin,
+                rect: Rect::default(),
+                drawn: [0., 0.],
+                offset: bounds.origin,
+            }];
         }
-        for root in roots {
-            root.prepaint(window, cx);
+        let seat = size(
+            AvailableSpace::Definite(bounds.size.width),
+            AvailableSpace::Definite(bounds.size.height),
+        );
+        for root in &mut self.roots {
+            root.prepaint_as_root(bounds.origin, seat, window, cx);
         }
+        self.rects.0.borrow_mut().holding.clear();
     }
 
     fn paint(
@@ -271,12 +472,12 @@ impl Element for CardSpecPlaced {
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         _: Bounds<Pixels>,
-        roots: &mut Vec<AnyElement>,
+        _: &mut (),
         _: &mut (),
         window: &mut Window,
         cx: &mut App,
     ) {
-        for root in roots {
+        for root in &mut self.roots {
             root.paint(window, cx);
         }
     }
@@ -306,44 +507,20 @@ impl Element for SpecPlaced {
             .element
             .take()
             .unwrap_or_else(|| gpui_kit::div().into_any_element());
-        let rect = self.rects.0.borrow().rects.get(&self.path).copied();
-        if let Some(mut measure) = self.measure.take() {
-            // A leaf measures its content in a layout of its own: at max-content, and its height at the width of its rect when that is
-            // less, so the next placement solves with its size.
-            let natural = measure.layout_as_root(
-                size(AvailableSpace::MaxContent, AvailableSpace::MaxContent),
-                window,
-                cx,
-            );
-            let mut measured = [f32::from(natural.width), f32::from(natural.height)];
-            if let Some(rect) = rect
-                && rect.w < measured[0]
-            {
-                let at = measure.layout_as_root(
-                    size(
-                        AvailableSpace::Definite(px(rect.w)),
-                        AvailableSpace::MaxContent,
-                    ),
-                    window,
-                    cx,
-                );
-                measured[1] = f32::from(at.height);
-            }
-            let changed = self
-                .rects
-                .0
-                .borrow_mut()
-                .measured
-                .insert(self.path.clone(), measured)
-                != Some(measured);
-            if changed {
+        let inherited = window.text_style();
+        let rect = {
+            let placement = &mut *self.rects.0.borrow_mut();
+            // A leaf whose holder sets another text style than the last frame is measured with it in the next one.
+            if placement.styles.get(&self.path) != Some(&inherited) {
+                placement.styles.insert(self.path.clone(), inherited);
                 window.request_animation_frame();
             }
-        }
-        // The box is an absolute node of the size of its rect; prepaint moves it to the place of its rect in the window, relative to the
-        // root of the surface, whatever wrapper of a component stands between it and its holder.
+            placement.rect(&self.path)
+        };
+        // The box is a grid of one cell of the size of its rect, whose item stretches on both axes, so the element fills it.
         let mut style = Style {
             position: Position::Absolute,
+            display: Display::Grid,
             ..Style::default()
         };
         if let Some(rect) = rect {
@@ -363,30 +540,44 @@ impl Element for SpecPlaced {
         window: &mut Window,
         cx: &mut App,
     ) {
-        // The box stands at its rect relative to the root of the surface: it moves by the difference between that place and where the
-        // layout of the wrappers put it, and the element in it, laid out at the size of the rect, moves with it.
-        let (origin, rect) = {
+        // The box stands at its rect from the box that holds it, whatever wrapper of a component stands between them, moved by the scroll
+        // of that box: the element offset that came since the holder less the one inside it.
+        let (held, rect) = {
             let placement = self.rects.0.borrow();
-            (placement.origin, placement.rects.get(&self.path).copied())
+            (
+                placement.holding.last().copied(),
+                placement.rect(&self.path),
+            )
         };
-        let shift = match rect {
-            Some(rect) => gpui_kit::point(
-                px(origin.0 + rect.x) - bounds.origin.x,
-                px(origin.1 + rect.y) - bounds.origin.y,
-            ),
-            None => gpui_kit::point(px(0.), px(0.)),
+        let (Some(held), Some(rect)) = (held, rect) else {
+            element.prepaint(window, cx);
+            return;
         };
-        let at = bounds.origin + shift;
+        let from = [rect.x - held.rect.x, rect.y - held.rect.y];
+        let scrolled = window.element_offset() - held.offset;
+        let at = held.at + point(px(from[0]), px(from[1])) + scrolled;
+        let shift = at - bounds.origin;
+        let drawn = [held.drawn[0] + from[0], held.drawn[1] + from[1]];
         self.rects.0.borrow_mut().drawn.insert(
             self.path.clone(),
             [
-                f32::from(at.x) - origin.0,
-                f32::from(at.y) - origin.1,
+                drawn[0],
+                drawn[1],
                 f32::from(bounds.size.width),
                 f32::from(bounds.size.height),
             ],
         );
-        window.with_element_offset(shift, |window| element.prepaint(window, cx));
+        window.with_element_offset(shift, |window| {
+            let offset = window.element_offset();
+            self.rects.0.borrow_mut().holding.push(Held {
+                at,
+                rect,
+                drawn,
+                offset,
+            });
+            element.prepaint(window, cx);
+            self.rects.0.borrow_mut().holding.pop();
+        });
     }
 
     fn paint(
@@ -400,5 +591,75 @@ impl Element for SpecPlaced {
         cx: &mut App,
     ) {
         element.paint(window, cx);
+    }
+}
+
+/// SpecContent is the space of the content of a box that scrolls: the boxes in it are absolute and give it no height, so this space of the
+/// content height of the engine stands at its top, as the page and mygo hold one.
+pub struct SpecContent {
+    path: String,
+    rects: SpecRects,
+}
+
+impl SpecContent {
+    /// new returns the space of the content of the box at path.
+    pub fn new(path: String, rects: SpecRects) -> Self {
+        Self { path, rects }
+    }
+}
+
+impl Element for SpecContent {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        // default: a box that the engine placed at no rect, or that does not scroll, has no content height.
+        let rect = self.rects.0.borrow().rect(&self.path).unwrap_or_default();
+        let mut style = Style {
+            position: Position::Absolute,
+            ..Style::default()
+        };
+        style.inset.top = px(0.).into();
+        style.inset.left = px(0.).into();
+        style.size.width = px(0.).into();
+        style.size.height = px((rect.content - rect.inset[1]).max(0.)).into();
+        (window.request_layout(style, [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
     }
 }

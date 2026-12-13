@@ -2434,7 +2434,7 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "u-2",
+    "gap": "u-4",
     "wrap": true
    },
    "modifiers": []
@@ -3481,6 +3481,14 @@
    },
    "modifiers": []
   },
+  "settingsPluginAbout": {
+   "holder": false,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
   "settingsPluginOperation": {
    "holder": false,
    "look": {
@@ -4027,6 +4035,22 @@
    },
    "modifiers": []
   },
+  "settingsPreviewName": {
+   "holder": false,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
+  "settingsPreviewLine": {
+   "holder": true,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
   "settingsPreviewSpan": {
    "holder": false,
    "look": {
@@ -4082,6 +4106,14 @@
    "look": {
     "axis": "row",
     "cross": "stretch"
+   },
+   "modifiers": []
+  },
+  "settingsHeadText": {
+   "holder": true,
+   "look": {
+    "axis": "column",
+    "cross": "start"
    },
    "modifiers": []
   },
@@ -4209,6 +4241,23 @@
    },
    "modifiers": []
   },
+  "settingsBrowseHide": {
+   "holder": true,
+   "look": {
+    "axis": "row",
+    "cross": "center",
+    "gap": "u-4"
+   },
+   "modifiers": []
+  },
+  "settingsBrowseHideText": {
+   "holder": false,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
   "settingsHeadFolder": {
    "holder": false,
    "look": {
@@ -4231,6 +4280,15 @@
     ],
     "width": "fill",
     "wrap": true
+   },
+   "modifiers": []
+  },
+  "settingsPluginPage": {
+   "holder": true,
+   "look": {
+    "axis": "column",
+    "cross": "stretch",
+    "width": "fill"
    },
    "modifiers": []
   },
@@ -5107,6 +5165,7 @@
   },
   "genericListSpace": {
    "holder": false,
+   "fixed": true,
    "look": {
     "axis": "row",
     "cross": "stretch"

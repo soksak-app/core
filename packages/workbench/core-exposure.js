@@ -43,7 +43,7 @@ import {
 } from "./settings.js";
 import { changeRow, createSet, deleteSet, updateSet } from "./sidebar-sets.js";
 import { pluginCategories, pluginUnits } from "./environment.js";
-import { latest, seated } from "./compositor.js";
+import { latest, seated, specSurfaceSeats } from "./compositor.js";
 import {
   behindDialog, filePlace, modalState, onFilesDropped, onModalState, onWindowResponder, orderedCallsAnswered, overlayElementRect,
 } from "./host.js";
@@ -52,8 +52,8 @@ import { closeModal, dialogRefusal, dialogSurfacePlugin, modalsState, onDialogCh
 import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
-import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
-import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, onSpecLoad, specElements, specFieldSet, specLoadState, surfaceLeftOut } from "./surface-modules.js";
+import { retainedSurfaceEntries, specSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
+import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, onSpecLoad, specElements, specFieldSet, specLayoutState, specLoadState, surfaceLeftOut } from "./surface-modules.js";
 import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
@@ -508,20 +508,21 @@ function surfacesState() {
   }));
   const record = seated();
   // A mounted view that the record does not hold is a retained view; it is listed without a placement (docs/spec/exposure.md).
-  const retained = (seatedIds) => retainedSurfaceEntries(liveMounts().map(({ descriptor, ...mount }) => ({
+  const mounts = liveMounts().map(({ descriptor, ...mount }) => ({
     ...mount, ...surfaceKindOf(descriptor), exposes: registry.namesOf(mount.surface),
     composition: compositionKindOf(descriptor),
     state: memory.unloaded(mount.surface) ? "unloaded" : "loaded",
-  })), seatedIds);
-  if (!record) return [...placeholders, ...retained(new Set())];
+  }));
   const at = planeOrigin();
+  const specs = specSurfaceEntries(mounts, new Map([...specSurfaceSeats()].map(([id, seat]) => [id, { ...seat, frame: shift(seat.frame, at) }])));
+  if (!record) return [...specs, ...placeholders, ...retainedSurfaceEntries(mounts, new Set())];
   return [...record.surfaces.map((s) => ({
     surface: s.id, plugin: s.plugin, visible: s.visible, dim: s.dim,
     declared: shift(s.declared, at), applied: shift(s.applied, at),
     exposes: registry.namesOf(s.id), status: surfaceState(s.id), placeholder: null,
     composition: compositionKindOf(s.surface), ...surfaceKindOf(s.surface),
     state: memory.unloaded(s.id) ? "unloaded" : "loaded",
-  })), ...placeholders, ...retained(new Set(record.surfaces.map((s) => s.id)))];
+  })), ...specs, ...placeholders, ...retainedSurfaceEntries(mounts, new Set(record.surfaces.map((s) => s.id)))];
 }
 
 // The settings tab and the debug view load at their first use, so the first window reads no code of them
@@ -792,6 +793,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   status("core.surfaces", surfacesState);
   // The load of the spec surfaces changes at most once per frame of the spec host (docs/spec/plugin-ui.md#load).
   status("core.ui.load", specLoadState);
+  // The placement of the spec surfaces changes with a frame of the spec host too (docs/spec/spec-layout.md#the-recorded-placement).
+  status("core.ui.layout", specLayoutState);
   onSpecLoad(coreChanged);
   // The owned sessions of this page (docs/spec/plugins.md#owned-sessions). The restart reconciliation starts after the page start, in index.html.
   status("core.sessions", ownedSessionsState);

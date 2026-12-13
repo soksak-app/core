@@ -30,10 +30,11 @@ Chrome은 각 길이를 1/64 px로, 테두리를 정수 px로 자른다. 사례�
 - `import-taffy.mjs <taffy의 checkout>`은 taffy의 flexbox fixture(MIT, `LICENSE-taffy`)로 `cases/taffy.json`을 쓴다. border-box 사각형을
   다른 Chrome이 준 taffy의 `tests/xml`과 비교하고 다른 점을 모두 출력한다. 자리를 차지하는 스크롤바가 있는 fixture와, 사례에서는 고정
   높이의 내용이 되는 줄바꿈 글이 있는 fixture이다.
-- `region-cases.mjs [--write] [--json <file>] <commit>...`는 각 커밋의 workbench 구역을 읽는다. 페이지가 `docs/spec/cases/regions`의 각 사례의
-  트리를 생성된 부품과 스타일시트로 그리고, 각 잎은 사례가 준 크기를 가지며, Chrome이 요소를 배치한다. 사례가 손으로 적은 사각형을 Chrome의
-  사각형과 비교해 다른 점을 모두 출력하고, 페이지가 그리지 못한 사례를 이유와 함께 출력한다. `--write`는 `cases/regions.json`을 쓴다. 계산된
-  스타일을 가진 요소이며, Chrome이 스타일만 있는 트리에 페이지와 같은 사각형을 줄 때만 남긴다.
+- `region-styles.mjs [--write] [--drop] [<group>...]`는 workbench 구역의 사례가 적은 사각형을 Chrome의 사각형과 비교한다. 각 부품의 CSS는
+  `regions/<group>.mjs`에서 읽고 페이지의 부품이 필요 없으므로, 호스트가 구역을 그리기 전에도 비교한다. 새 그룹은 자기 표를 그곳에 더하고,
+  `layout-css-regions.test.mjs`가 그 표를 Chrome과 맞춘다. `--write`는 `cases/regions-<group>.json`을 쓰고, `--drop`은 선언을 하나씩 뺐을 때
+  달라지는 사각형을 센다. 표는 부품을 prop의 함수로 적거나 데이터로 적는다. 데이터는 `layout`, prop의 `modifiers`, slot의 자리를 가진 `parts`,
+  컨테이너의 폭보다 좁을 때의 `below`이다. grid처럼 사례의 형식에 없는 값을 쓰는 사례는 비교만 하고 쓰지 않으며, `--write`가 그 이름을 출력한다.
 - `random.mjs <seed> <count>`는 무작위 트리의 입력을 출력한다. 시드만이 트리를 정한다. `reduced`는 실패한 입력을 여전히 실패하는 가장 작은
   입력으로 줄인다.
 - `find.mjs [--write] [--module <file>] <seed> <count>`는 엔진이 Chrome과 다른 사각형을 주는 무작위 트리를 가장 작은 트리로 줄여 종류별로

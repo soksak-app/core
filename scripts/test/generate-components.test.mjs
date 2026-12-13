@@ -215,7 +215,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).${typed}.TextColor(color)
+	ui.Text(at, text).Shrink(0).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).${typed}.TextColor(color)
 }`,
     statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
@@ -694,18 +694,18 @@ ${statements}
     + `.LetterSpacing(${size} * float32(s.options.Declared.ChromeNumber("letter-spacing", "em")))`;
   const title = 'int(s.options.Declared.ChromeNumber("notice-title-weight", ""))';
   const hand = {
-    noticeHeading: `\tui.Text(at, text).SingleLine()${font}${typed("s.metrics.noticeTitleSize", title)}.TextColor(s.palette.Fg)`,
-    noticeGroupName: `\tui.Text(at, text).SingleLine()${font}${typed("s.textCaption()", title)}.TextColor(s.palette.Fg3)`,
+    noticeHeading: `\tui.Text(at, text).Shrink(0).SingleLine()${font}${typed("s.metrics.noticeTitleSize", title)}.TextColor(s.palette.Fg)`,
+    noticeGroupName: `\tui.Text(at, text).Shrink(0).SingleLine()${font}${typed("s.textCaption()", title)}.TextColor(s.palette.Fg3)`,
     noticeEntryTitle: `\tui.Text(at, text).Wrap()${font}${typed("s.textSmall()", 's.weight("weight-strong")')}.TextColor(s.palette.Fg)`,
     noticeEntryText: `\tui.Text(at, text).Margin(float32(s.options.Declared.ChromeNumber("notice-meta-top", "px")), 0, 0, 0).Wrap()${font}${typed("s.textSmall()")}.TextColor(s.palette.Fg2)`,
-    noticeTime: `\tui.Text(at, text).SingleLine()${mono}${typed("s.metrics.noticeSrcSize")}.TextColor(s.palette.Fg3)`,
+    noticeTime: `\tui.Text(at, text).Shrink(0).SingleLine()${mono}${typed("s.metrics.noticeSrcSize")}.TextColor(s.palette.Fg3)`,
     noticeSource: `\tpad := [4]float32{0, s.step("u-3"), 0, s.step("u-3")}
 	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
 		ui.Text(c, text).SingleLine()${mono}${typed("s.metrics.noticeSrcSize")}.TextColor(s.palette.Fg2)
 	})`,
     noticeFootText: `\tui.Text(at, text).Wrap()${font}${typed("s.textCaption()")}.TextColor(s.palette.Muted)`,
-    noticeEmptyText: `\tui.Text(at, text).SingleLine()${font}${typed("s.textCaption()")}.TextColor(s.palette.Muted)`,
-    noticeQuietLabel: `\tui.Text(at, text).SingleLine()${font}${typed("s.textCaption()")}.TextColor(s.palette.Fg2)`,
+    noticeEmptyText: `\tui.Text(at, text).Shrink(0).SingleLine()${font}${typed("s.textCaption()")}.TextColor(s.palette.Muted)`,
+    noticeQuietLabel: `\tui.Text(at, text).Shrink(0).SingleLine()${font}${typed("s.textCaption()")}.TextColor(s.palette.Fg2)`,
   };
   for (const [name, statements] of Object.entries(hand)) {
     const block = blockOf("packages/workbench-mygo/src/components_notice.go", name);

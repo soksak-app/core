@@ -28,7 +28,7 @@ func (s *Shell) noticeHeading(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.noticeTitleSize).FixedLineHeight(lineBox(s.metrics.noticeTitleSize, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).LetterSpacing(s.metrics.noticeTitleSize * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+	ui.Text(at, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.noticeTitleSize).FixedLineHeight(lineBox(s.metrics.noticeTitleSize, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).LetterSpacing(s.metrics.noticeTitleSize * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end noticeHeading
@@ -42,7 +42,7 @@ func (s *Shell) noticeGroupName(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
+	ui.Text(at, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end noticeGroupName
@@ -84,7 +84,7 @@ func (s *Shell) noticeTime(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).FixedLineHeight(lineBox(s.metrics.noticeSrcSize, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.noticeSrcSize * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
+	ui.Text(at, text).Shrink(0).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).FixedLineHeight(lineBox(s.metrics.noticeSrcSize, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.noticeSrcSize * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end noticeTime
@@ -188,7 +188,7 @@ func (s *Shell) noticeEmptyText(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(at, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end noticeEmptyText
@@ -202,7 +202,7 @@ func (s *Shell) noticeQuietLabel(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
+	ui.Text(at, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.textCaption()).FixedLineHeight(lineBox(s.textCaption(), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textCaption() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end noticeQuietLabel
