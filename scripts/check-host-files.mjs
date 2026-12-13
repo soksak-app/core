@@ -8,6 +8,7 @@
 // diagnostic builds only or in builds without diagnostics only.
 //
 //   node scripts/check-host-files.mjs
+import { execWithInput } from "./child-input.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -905,7 +906,7 @@ export async function auditMainThreadCalls(sources, { platform = currentSystem()
 async function auditFolder(folder, paths, platform) {
   const layerFiles = paths.filter(mainThreadImplementation);
   const goFiles = layerFiles.filter((path) => path.endsWith(".go"));
-  const goSources = goFiles.length === 0 ? [] : JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/cgo-sources.go`],
+  const goSources = goFiles.length === 0 ? [] : JSON.parse(execWithInput("go", ["run", `${ROOT}scripts/cgo-sources.go`],
     { cwd: folder, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
   const defines = [...new Set(goSources.flatMap((source) => source.cflags).filter((flag) => flag.startsWith("-D")))];
   const units = [];
@@ -1828,7 +1829,7 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
     const goSupport = Object.keys(sources).filter(goTestSupport).sort();
     const rustSupport = Object.keys(sources).filter(rustTestSupport).sort();
     if (goFiles.length + rustFiles.length + goSupport.length + rustSupport.length === 0) return [];
-    const goBindings = (files, args) => files.length === 0 ? [] : JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`, ...args],
+    const goBindings = (files, args) => files.length === 0 ? [] : JSON.parse(execWithInput("go", ["run", `${ROOT}scripts/purego-bindings.go`, ...args],
       { cwd: folder, input: files.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
     const bindings = goBindings(goFiles, []);
     const allRustFacts = readRust([...rustFiles, ...rustSupport].map((file) => ({ file, text: sources[file] })));

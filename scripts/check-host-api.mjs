@@ -1,5 +1,5 @@
 // Native headers own the outbound ABI. Clang resolves declarations and constant expressions.
-import {execFileSync} from 'node:child_process';
+import {execWithInput} from './child-input.mjs';
 import {existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync} from 'node:fs';
 import {resolve, dirname, basename} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -16,10 +16,10 @@ const camel=name=>name.split('_').map(part=>part[0].toUpperCase()+part.slice(1))
 function clang(header,source){
  const args=['-x',source===undefined?'c-header':'c','-fblocks','-fsyntax-only','-Xclang','-ast-dump=json'];
  if(source!==undefined)args.push('-include',header,'-');else args.push(header);
- return JSON.parse(execFileSync('clang',args,{input:source,encoding:'utf8',maxBuffer:1<<27,stdio:['pipe','pipe','pipe']}));
+ return JSON.parse(execWithInput('clang',args,{input:source,encoding:'utf8',maxBuffer:1<<27,errors:'pipe'}));
 }
 function nodes(ast){const all=[];function visit(node){all.push(node);for(const child of node.inner??[])visit(child);}visit(ast);return all;}
-function format(source){return execFileSync('gofmt',{input:source,encoding:'utf8'});}
+function format(source){return execWithInput('gofmt',[],{input:source,encoding:'utf8'});}
 
 export function createHostApi(header,manifest,{abiImport=ABI,pkgConfig="soksak-darwin"}={}){
  const all=nodes(clang(header));

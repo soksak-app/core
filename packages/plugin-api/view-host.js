@@ -2,7 +2,7 @@
 // release that it pins: answerViewCall of this package receives the options that createTestHost builds, from in-memory parts that the
 // fixtures define, and the host events of the view reach the view through the subscriptions of createViewSubscriptions.
 // The module is not a page module: the page imports no part of it (PAGE_IMPORTS of index.js).
-import { checkProjectData, checkTabParams, declarationKey, declarationMap, EXPOSE_KINDS, LAYER_FRAME_ELEMENTS, modulePath, resolveContributions, sameJson } from "./index.js";
+import { checkProjectData, checkTabParams, declarationKey, declarationMap, EXPOSE_KINDS, LAYER_FRAME_ELEMENTS, isAbsolutePath, modulePath, NOTICE_TEXT_LIMIT, resolveContributions, sameJson, scalarLength } from "./index.js";
 import { coreExposure } from "./exposure-check.js";
 import { checkViewFocus, isOverlaySurface, pluginNativeGate } from "./view-answer.js";
 import { createViewSubscriptions } from "./view-events.js";
@@ -41,6 +41,33 @@ const chosenFixtures = (byKey) => Object.entries(byKey).map(([key, entry]) => {
 });
 
 const KINDS = Object.values(EXPOSE_KINDS);
+
+// The tab reports of the workbench (tab-reports.js of the workbench): a title, a footer and an error are text of 1 to their limit characters
+// without control characters, null clears one, and the tab reports of a view and of a spec tab are checked by these functions alone.
+const TAB_TITLE_LIMIT = 256;
+const TAB_FOOTER_LIMIT = 1024;
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+/** Returns the text that a report sets, or null that clears it, and refuses any other text as the workbench does (reportTitle, reportFooter, reportError). */
+function tabText(what, limit, text, suffix = "") {
+  if (text === null) return null;
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > limit || CONTROL.test(text)) {
+    throw new TypeError(`a tab ${what} must be 1 to ${limit} characters without control characters${suffix}`);
+  }
+  return text;
+}
+/** The check of a tab error, which shows NOTICE_TEXT_LIMIT characters and accepts null (reportError). */
+const tabErrorText = (text) => tabText("error", NOTICE_TEXT_LIMIT, text, ", or null");
+/** The check of a tab directory: null clears it, else an absolute path (reportDirectory). */
+function tabDirectory(path) {
+  if (path !== null && (typeof path !== "string" || !isAbsolutePath(path))) throw new TypeError("a tab directory must be an absolute path");
+  return path;
+}
+/** The check of a keep report: the reason is busy and on is true or false (reportKeep). */
+function keepReport(reason, on) {
+  if (reason !== "busy") throw new TypeError(`unknown keep reason: ${String(reason)}`);
+  if (typeof on !== "boolean") throw new TypeError("keep busy must be true or false");
+  return { reason, on };
+}
 
 /**
  * Creates the options of answerViewCall for one view of one plugin, and the observers of what the view did.
@@ -89,6 +116,11 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     shortcuts         the rows of the shortcut table of the window
  *     state             {read(), write(value)}, present only when the plugin declares surface.unload, or for a tab overlay only when
  *                       the overlay declares state: the tab state of a tab and the overlay state of a tab overlay
+ *     specTabs          {<surface>: {plugin, state, project}}: the spec tabs of the plugin that the window mounts, by surface id, for the service
+ *                       of the plugin (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface). state {read(), write(value)} is present
+ *                       when the plugin declares surface.unload, and project is the start project of the tab. A spec tab of another plugin, or
+ *                       one that is not mounted, is refused as the workbench refuses it; the reports of each tab go to observed.specTabs
+ *     notices           the notices that the window holds before the start, so the ids of the notices that the view adds follow them
  *     tabParams         the surface.params declaration of the plugin, which the view call tab.params is checked against, or absent for a
  *                       plugin without one
  *     menu              {declared, frame}: whether the plugin declares the surface menu, and the applied frame {x, y} at the start, or null
@@ -112,6 +144,7 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *
  *     options   the options of answerViewCall (view-answer.js of this package)
  *     observed  page: the lists notify, progress and done of the page notices
+ *               specTabs: the reports of each spec tab by surface: {title, keep, error, notify, params}
      observed  tab: the last title, footer, directory, modified, error, focus and params, and the lists notify, progress, done and keep
  *               data: each stored value {key, value}; sidecar: each send {sidecar, id, body, cids}; commands: each run {name, params,
  *               cids, surface}; document: the host calls of the view in order, native calls as {name, payload} and pushes as
@@ -160,6 +193,7 @@ export function createTestHost(fixtures) {
     tab: { title: null, footer: null, directory: null, modified: null, error: null, focus: null, params: null, notify: [], progress: [], done: [], keep: [] },
     page: { notify: [], progress: [], done: [] },
     data: [], sidecar: [], commands: [], document: [], errors: [], links: [], programs: [], files: [], dialogs: [], closes: [], failures: [], events: [], contributions: [], timers: [],
+    specTabs: {},
   };
   const works = new Set();
   const track = (promise) => {
@@ -219,7 +253,7 @@ export function createTestHost(fixtures) {
   // The data files that the host answers without a dataFiles fixture (docs/spec/native-surfaces.md#data-files): the bytes of each name in
   // memory, with the refusals of the host.
   // The bytes of each file by its name; a tab file is kept under the key tab:<name>, apart from the file of the plugin of the same name.
-  const fileBytes = new Map();
+  // Each store holds the files of one owner: the view keeps its own, and each spec tab of the fixtures keeps the files of its surface.
   const fileKey = (name, tab) => (tab ? `tab:${name}` : name);
   const DATA_FILE_NAME = /^[a-z0-9][a-z0-9._-]{0,127}$/u;
   const DATA_FILE_READ_LIMIT = 1048576;
@@ -227,34 +261,40 @@ export function createTestHost(fixtures) {
     if (!DATA_FILE_NAME.test(name)) throw new Error(`data file ${name} is not a file name`);
     return name;
   };
-  const hostDataFiles = {
-    append: (name, text, tab) => {
-      const key = fileKey(fileName(name), tab);
-      // default: a file that does not exist has no bytes, as the host answers its size 0.
-      const before = fileBytes.get(key) ?? new Uint8Array(0);
-      const added = new TextEncoder().encode(text);
-      const after = new Uint8Array(before.length + added.length);
-      after.set(before);
-      after.set(added, before.length);
-      fileBytes.set(key, after);
-      return { offset: before.length, size: after.length };
-    },
-    read: (name, from, to, tab) => {
-      // default: a file that does not exist has no bytes, as the host answers its size 0.
-      const bytes = fileBytes.get(fileKey(fileName(name), tab)) ?? new Uint8Array(0);
-      if (from > to || to > bytes.length) throw new Error(`data file ${name}: range ${from} to ${to} is outside 0 to ${bytes.length}`);
-      if (to - from > DATA_FILE_READ_LIMIT) throw new Error(`data file ${name}: range ${from} to ${to} is longer than ${DATA_FILE_READ_LIMIT} bytes`);
-      try {
-        return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(from, to)), size: bytes.length };
-      } catch {
-        throw new Error(`data file ${name}: bytes ${from} to ${to} are not UTF-8`);
-      }
-    },
-    remove: (name, tab) => {
-      fileBytes.delete(fileKey(fileName(name), tab));
-      return null;
-    },
+  const createHostDataFiles = () => {
+    const fileBytes = new Map();
+    return {
+      append: (name, text, tab) => {
+        const key = fileKey(fileName(name), tab);
+        // default: a file that does not exist has no bytes, as the host answers its size 0.
+        const before = fileBytes.get(key) ?? new Uint8Array(0);
+        const added = new TextEncoder().encode(text);
+        const after = new Uint8Array(before.length + added.length);
+        after.set(before);
+        after.set(added, before.length);
+        fileBytes.set(key, after);
+        return { offset: before.length, size: after.length };
+      },
+      read: (name, from, to, tab) => {
+        // default: a file that does not exist has no bytes, as the host answers its size 0.
+        const bytes = fileBytes.get(fileKey(fileName(name), tab)) ?? new Uint8Array(0);
+        if (from > to || to > bytes.length) throw new Error(`data file ${name}: range ${from} to ${to} is outside 0 to ${bytes.length}`);
+        if (to - from > DATA_FILE_READ_LIMIT) throw new Error(`data file ${name}: range ${from} to ${to} is longer than ${DATA_FILE_READ_LIMIT} bytes`);
+        try {
+          return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(from, to)), size: bytes.length };
+        } catch {
+          throw new Error(`data file ${name}: bytes ${from} to ${to} are not UTF-8`);
+        }
+      },
+      remove: (name, tab) => {
+        fileBytes.delete(fileKey(fileName(name), tab));
+        return null;
+      },
+    };
   };
+  const hostDataFiles = createHostDataFiles();
+  // The files of each spec tab of the fixtures, by its surface id, which the tab keeps while it is mounted (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+  const specDataFiles = new Map();
 
   // The native events of the plugin and the failure listeners of the sidecars, by name and by surface id.
   const nativeListeners = new Map();
@@ -455,25 +495,50 @@ export function createTestHost(fixtures) {
   const registeredCommands = new Set();
 
   // default: the notice ids follow the order of the notices, as the workbench assigns them, so a test names the notice it updates.
-  let noticeCount = 0;
+  // default: a window without notices starts the ids at notice-1; a fixture notices gives the notices that the window holds before the case.
+  let noticeCount = fixtures.notices ?? 0;
   const page = {
     notify: (fields) => { observed.page.notify.push(fields); noticeCount += 1; return `notice-${noticeCount}`; },
     progress: (id, progress) => { observed.page.progress.push({ id, progress }); },
     done: (id, kind, title) => { observed.page.done.push({ id, kind, title }); },
   };
   const tab = {
-    title: (text) => { observed.tab.title = text; },
-    footer: (text) => { observed.tab.footer = text; },
-    directory: (path) => { observed.tab.directory = path; },
-    modified: (value) => { observed.tab.modified = value; },
-    error: (text) => { observed.tab.error = text; },
+    title: (text) => { observed.tab.title = tabText("title", TAB_TITLE_LIMIT, text); },
+    footer: (text) => { observed.tab.footer = tabText("footer", TAB_FOOTER_LIMIT, text); },
+    directory: (path) => { observed.tab.directory = tabDirectory(path); },
+    modified: (value) => {
+      if (typeof value !== "boolean") throw new TypeError("a modified state must be true or false");
+      observed.tab.modified = value;
+    },
+    error: (text) => { observed.tab.error = tabErrorText(text); },
     notify: (fields) => { observed.tab.notify.push(fields); noticeCount += 1; return `notice-${noticeCount}`; },
     progress: (id, progress) => { observed.tab.progress.push({ id, progress }); },
     done: (id, kind, title) => { observed.tab.done.push({ id, kind, title }); },
-    keep: (reason, on) => { observed.tab.keep.push({ reason, on }); },
+    keep: (reason, on) => { observed.tab.keep.push(keepReport(reason, on)); },
     focus: (value) => { observed.tab.focus = checkViewFocus(value); },
     // The parameters of the tab are checked against the surface.params that the fixture tabParams declares, as the workbench checks them.
     replaceParams: (params) => { observed.tab.params = checkTabParams(plugin, fixtures.tabParams, params); },
+  };
+  // The spec tabs of the fixtures, by surface id: {plugin, state, project}, each mounted spec surface of plugin with its tab state when its
+  // plugin declares surface.unload, and its start project. The tab of a surface of another plugin, or of one that is not mounted, is null,
+  // as the workbench answers it (surface-modules.js specTabOf). The reports of a spec tab are recorded in observed.specTabs.
+  const mountedSpecTab = (id) => {
+    const entry = Object.hasOwn(fixtures.specTabs ?? {}, id) ? fixtures.specTabs[id] : null;
+    return entry && entry.plugin === plugin ? entry : null;
+  };
+  const specTabOf = (id) => {
+    const entry = mountedSpecTab(id);
+    if (!entry) return null;
+    const reports = observed.specTabs[id] ??= { title: null, keep: [], error: null, notify: [], params: null };
+    return {
+      ...(entry.state === undefined ? {} : { state: entry.state }),
+      replaceParams: (params) => { reports.params = checkTabParams(plugin, fixtures.tabParams, params); },
+      title: (text) => { reports.title = tabText("title", TAB_TITLE_LIMIT, text); },
+      keep: (reason, on) => { reports.keep.push(keepReport(reason, on)); },
+      error: (text) => { reports.error = tabErrorText(text); },
+      notify: (fields) => { reports.notify.push(fields); noticeCount += 1; return `notice-${noticeCount}`; },
+      project: () => entry.project ?? null,
+    };
   };
   // The fixture state serves the tab state of a tab and the overlay state of a tab overlay (docs/spec/plugins.md#overlay-state).
   const overlay = {};
@@ -506,6 +571,8 @@ export function createTestHost(fixtures) {
     tab,
     overlay,
     page,
+    // The spec tab of a surface of the plugin that the fixtures mount, or null (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+    specTab: specTabOf,
     contributions: connected,
     // default: a fixture without shortcuts declares no shortcut.
     shortcuts: fixtures.shortcuts ?? [],
@@ -559,6 +626,12 @@ export function createTestHost(fixtures) {
       dataFile: {
         // The view keeps tab files while its surface keeps a state in the tab state store (docs/spec/native-surfaces.md#data-files).
         tabFiles: typeof fixtures.state?.read === "function",
+        // The tab files of a spec tab of the fixtures: they are kept while the tab keeps a state, as the workbench keeps them (surface-modules.js dataFiles.of).
+        of: (id) => {
+          const files = specDataFiles.get(id) ?? createHostDataFiles();
+          specDataFiles.set(id, files);
+          return { tabFiles: mountedSpecTab(id)?.state !== undefined, ...files };
+        },
         // default: a fixture without dataFiles answers through the data files of this host.
         append: (name, text, tab) => route("dataFile.append", at("dataFiles", "append") ?? hostDataFiles.append, [name, text, tab]),
         // default: a fixture without dataFiles answers through the data files of this host.
