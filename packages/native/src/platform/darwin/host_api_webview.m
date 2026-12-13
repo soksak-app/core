@@ -131,6 +131,8 @@ static int topLayerAdoptOnMain(void *window, void *view) {
 
 int topLayerViewAdopt(uintptr_t window, void *view) { return ON_MAIN(int, topLayerAdoptOnMain((void *)window, view)); }
 void topLayerViewSetItems(void *view, const double *items, size_t count) {
-    hostRunOnMain(^{ sp_top_view_set_items(view, items, count); });
+    hostRunOnMain(^{
+        if (!sp_top_view_set_items(view, items, count)) sp_log_error("top layer", "the web view takes no hit test of its items");
+    });
 }
 void topLayerViewRemove(void *view) { hostRunOnMain(^{ sp_top_view_remove(view); }); }

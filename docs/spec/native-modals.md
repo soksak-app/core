@@ -12,7 +12,7 @@ The application owns the existing debug view and picker DOM. `overlay.show()` re
 | --- | --- | --- | --- |
 | `dialog` | Main content viewport | Black at 50% opacity; 3px blur on each background web document and image region | The debug view closes with its × button |
 | dialog surface | Content of the window, sidebars included | Black at 50% opacity drawn by the page of the dialog; 3px blur on the drawing of the workbench and on each other document and image region | The page closes it ([dialogs](plugins.md#dialogs)) |
-| `menu` | Picker rectangle | No backdrop or blur | Selection, outside click, or Escape |
+| `menu` | Picker rectangle extended by the size of its shadow on each side, limited to the window; the pointer is taken only on the picker | No backdrop or blur | Selection, outside click, or Escape |
 
 The main document measures the card rectangle. Moving the card updates its DOM position without moving the full-viewport dialog webview. The dialog webview resizes with the main window, blocks background input, and remains above newly created surfaces; it opens only while no dialog surface is open. A [dialog surface](plugins.md#dialogs) is a view surface of a plugin, not a modal web view: its order is the rule of the [surface host container](native-surfaces.md#surface-host-container).
 

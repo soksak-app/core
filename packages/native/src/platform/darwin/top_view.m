@@ -53,7 +53,7 @@ static void overrideMethod(id object, SEL selector, Override override) {
     [made addObject:name];
 }
 
-// The key of the mark of an adopted view, which the adoption sets and the removal clears.
+// The key of the mark of a view that takes the hit rule, which the adoption or the first items set and the removal clears.
 static char layerKey;
 
 // Gives the class of view the hit test of an adopted view: the view of the framework for a point of one of its items, and no view
@@ -194,10 +194,15 @@ int sp_top_view_adopt(void *window, void *view, char **error) {
     return 1;
 }
 
-void sp_top_view_set_items(void *view, const double *items, size_t count) {
+int sp_top_view_set_items(void *view, const double *items, size_t count) {
     NSCAssert(NSThread.isMainThread, @"the top layer belongs to the UI thread");
+    if (!objc_getAssociatedObject((id)view, &layerKey)) {
+        overrideHitTest((NSView *)view);
+        objc_setAssociatedObject((id)view, &layerKey, @YES, OBJC_ASSOCIATION_RETAIN);
+    }
     NSData *data = count == 0 ? [NSData data] : [NSData dataWithBytes:items length:count * 5 * sizeof(double)];
     objc_setAssociatedObject((id)view, &itemsKey, data, OBJC_ASSOCIATION_RETAIN);
+    return 1;
 }
 
 void sp_top_view_remove(void *view) {
