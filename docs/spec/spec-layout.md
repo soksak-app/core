@@ -22,6 +22,17 @@ of the node. Every field has a value; none is left to a host.
 | `width`, `height` | `{px: n}`, `"content"`, `{fill: w}` | the size of the node on each axis in its holder: a fixed length, its content, or a share of weight w > 0 of the room that its holder leaves on its main axis |
 | `min` | `[width, height]` points | the least size of the node on each axis |
 | `scroll` | `none`, `y` | a node of scroll y lays its children out at an unbounded height and shows them at its own height |
+| `border` | `[top, right, bottom, left]` points | the border width of each side, outside the padding |
+| `margin`, push | `[top, right, bottom, left]` points | the room outside the box; a pushed node takes the free room of the main axis before it |
+| `justify` | `start`, `center`, `between` | the place of the flow children along the main axis |
+| `align` | none, or a value of `cross` | the place of this node across the main axis of its holder, over the `cross` of the holder |
+| `basis` | none, points or `content` | the main size that a fill starts from, 0 for none; a fill of a basis gives way below it |
+| `shrink` | yes or no | whether the node gives way on the main axis when the children need more than the room, down to its `min` |
+| `max` | `[width, height]` points | the most size of the node on each axis |
+| `wrap`, `line_gap` | yes or no, points | the children wrap into lines at the width of the holder; the gap between two lines, the `gap` when none is named |
+| `reverse` | yes or no | the flow children stand from the end of the main axis |
+| `columns` | none, or tracks | the children stand in a grid row by row: a length, the width of the content, a share of the room, or equal columns of at least a length |
+| `place` | none, or `[top, right, bottom, left]` offsets | the node stands out of the flow at its offsets from the inside of the border of its holder, and in the middle of an axis that names none |
 | `anchor` | none, or `{edge, offset}` with edge `top`, `bottom`, `left` or `right` | a node of an anchor stands out of the flow of its holder, at the offset from that edge inside the padding of the holder |
 
 A `fill` on the cross axis of the holder means the whole cross room of the holder, as `cross` `stretch` does for that child.
@@ -57,7 +68,9 @@ children by these steps, and each child places its own children the same way.
    `stretch` and `fill` stand at the start at the whole room.
 9. A child of an anchor takes its content size on each axis (or its `{px}`, or the room for a `fill`) and stands at `offset` from its edge
    inside the padding of the holder; on the other axis it stands as step 8 places it.
-10. A holder of scroll `y` keeps its own rectangle; its children stand in its content at the places of steps 7 and 8 less the scroll
+10. The lines of a wrapped holder and of columns share the free height of the holder equally, and each child stands in its line by
+    `cross`; the lines of a reversed holder stay packed at the start.
+11. A holder of scroll `y` keeps its own rectangle; its children stand in its content at the places of steps 7 and 8 less the scroll
     offset, and the solver returns its content height beside its rectangle.
 
 All numbers are points of the window at the frame factor 1; the solver rounds nothing, and a host rounds to its device pixels only when
@@ -73,6 +86,11 @@ length parameter of the component at the prop of the node of that name, makes a 
 width `bw` to the padding of each bordered side, and places the roots in the generated root `cardSpecSurface`. A List puts each child in
 its row part at `<path>/row/<index>`; a windowed list stands in its scroll at `<path>/scroll` between the spaces of the rows before and
 after its drawn rows, at `<path>/before` and `<path>/after`.
+
+A look by the width of the holder (`ranges`, the breakpoints of a component) holds while the room of the holder is narrower than its
+width, the narrowest one that holds; the look of a modifier lies over it, as the page cascades them. A padding names each side that it
+writes, so a modifier of one side keeps the others. The generator stops on a look key that is neither written to the table, nor listed as
+placing nothing, nor listed as a gap of its component with the reason (`ENGINE_GAPS` of `scripts/generate-components.mjs`).
 
 ### Leaves
 

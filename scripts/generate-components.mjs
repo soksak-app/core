@@ -10663,37 +10663,144 @@ export const LAYOUT = Object.freeze({
 });
 
 /**
- * The layout of a holder look for the one layout engine (packages/layout, docs/spec/spec-layout.md, F2183): the fields of the look that
- * place its children, as token names that the host resolves to lengths. A holder that leaves a field out has its documented value: axis
- * row unless the direction is column, gap and padding none, cross stretch (the page default align-items) unless an align names it.
+ * The look keys that place a node or its children, which engineLook writes for the layout engine. Every look key of a drawn kind is one
+ * of these, one of UNPLACED_KEYS, or a gap of its component in ENGINE_GAPS: another key stops the generator, so no key that places a
+ * node is left out of the table unseen (F2183).
  */
-function engineLook(look, component) {
+const ENGINE_KEYS = new Set(["direction", "gap", "gapY", "padding", "padX", "padStart", "padEnd", "paddingBlock", "border", "borderTop", "sides", "margin", "push", "align", "alignItems",
+  "alignSelf", "justify", "reverse", "grow", "flex", "basis", "shrink", "fixed", "between", "width", "height", "minWidth", "minHeight", "maxWidth", "maxHeight", "fillHeight", "square", "scroll", "wrap",
+  "flow", "columns", "breakpoints", "place"]);
+
+/**
+ * The layout of a look for the one layout engine (packages/layout, docs/spec/spec-layout.md, F2183): the fields that place the node and
+ * its children, with the names of the tokens that the host resolves to lengths. A look that leaves a field out has its documented value.
+ * gaps are the keys of the component that the engine does not read yet (ENGINE_GAPS).
+ */
+function engineLook(look, component, gaps = []) {
   const out = {};
+  const has = (key) => look[key] !== undefined && !gaps.includes(key);
   // A length of a look is a token of the scale or the chrome metrics, or the length parameter of its component that it names, which the
   // drawn node holds as a prop.
   const lengths = new Map((component?.params ?? []).filter((param) => param.kind === "length").map((param) => [param.name, param.prop ?? param.name]));
   const length = (value) => (lengths.has(value) ? { prop: lengths.get(value) } : value);
-  if (look.direction !== undefined) out.axis = look.direction === "column" ? "column" : "row";
-  if (look.gap !== undefined) out.gap = look.gap;
-  if (look.padding !== undefined) out.padding = paddingSides(look.padding);
-  const border = look.border === undefined ? undefined : typeof look.border === "object" ? look.border.sides ?? ["top", "right", "bottom", "left"] : look.sides ?? ["top", "right", "bottom", "left"];
-  if (border !== undefined) out.border = BORDER_SIDES.map((side) => border.includes(side));
-  else if (look.sides !== undefined) out.border = BORDER_SIDES.map((side) => look.sides.includes(side));
-  if (look.align !== undefined) out.cross = look.align;
-  if (look.grow === true || look.flex === "auto") out.grow = true;
-  if (look.width === "fill") out.width = "fill";
+  const refuse = (key) => { throw new Error(`${component.name}: the layout engine reads no ${key} ${JSON.stringify(look[key])}; add it to engineLook or name the gap in ENGINE_GAPS`); };
+  // A share of the window or of the holder (vh, %) is no length in points that a host could give.
+  const token = (key) => (typeof look[key] === "string" && (look[key] === "fill" || !/(?:vh|vw|%)$/.test(CHROME_METRICS[look[key]] ?? "")) ? look[key] : refuse(key));
+  if (has("direction")) out.axis = look.direction === "column" ? "column" : "row";
+  if (has("gap")) out.gap = token("gap");
+  if (has("gapY")) out.lineGap = token("gapY");
+  // A padding names each side that it writes, in the order of the declarations of the page; a side of null keeps the look under it.
+  const pad = (...sides) => { out.padding = sides.map((side, at) => side ?? out.padding?.[at] ?? null); };
+  if (has("padding")) pad(...paddingSides(look.padding).map(length));
+  if (has("padX")) typeof look.padX === "string" ? pad("u-0", look.padX, "u-0", look.padX) : refuse("padX");
+  if (has("paddingBlock")) pad(look.paddingBlock[0], null, look.paddingBlock[1] ?? look.paddingBlock[0], null);
+  if (has("padStart")) pad(null, null, null, token("padStart"));
+  if (has("padEnd")) pad(null, token("padEnd"), null, null);
+  const sides = has("sides") ? look.sides : has("border") ? (typeof look.border === "object" ? look.border.sides : undefined) ?? BORDER_SIDES : undefined;
+  if (sides !== undefined) {
+    const width = look.border?.width ?? "bw";
+    if (width === "card") refuse("border");
+    out.border = BORDER_SIDES.map((side) => (sides.includes(side) ? width : null));
+  }
+  if (has("borderTop")) {
+    const width = component.params.find((param) => param.name === look.borderTop.width)?.default ?? refuse("borderTop");
+    out.border = [width, ...(out.border ?? [null, null, null, null]).slice(1)];
+    if (look.borderTop.skipFirst === true) out.firstTop = true;
+  }
+  // The line between two items is the top border of each item after the first.
+  if (has("between")) out.between = "bw";
+  if (has("margin")) out.margin = paddingSides(look.margin);
+  if (has("push")) out.push = look.push === "end" || refuse("push");
+  if (has("align")) out.cross = look.align;
+  if (has("alignItems")) out.cross = look.alignItems;
+  if (has("alignSelf")) out.align = look.alignSelf;
+  if (has("justify")) out.justify = look.justify;
+  if (has("reverse") && look.reverse === true) out.reverse = true;
+  if ((has("grow") && look.grow === true) || look.flex === "auto") out.grow = true;
+  // flex auto grows from the content, as the page declares it; a basis is the length that the node grows from.
+  if (look.flex === "auto") out.basis = "content";
+  if (has("basis")) out.basis = token("basis");
+  if (has("shrink")) out.shrink = look.shrink;
+  if (has("width")) out.width = length(token("width"));
   if (look.fillHeight === true) out.height = "fill";
-  // A height or a width of a chrome metric is a fixed length, by its token; a square box is as wide as it is high.
-  if (typeof look.height === "string") out.height = length(look.height);
-  if (typeof look.width === "string" && look.width !== "fill") out.width = length(look.width);
+  if (has("height")) {
+    const padded = paddedHeight(look);
+    // A height is a token, or the sum of the line of its text and its space; a height of a scale is a gap.
+    if (typeof look.height === "string") out.height = length(look.height);
+    else if (padded?.every((term) => typeof term === "string")) out.height = { sum: padded };
+    else if (padded === undefined && look.height.text !== undefined && look.height.space !== undefined) {
+      out.height = { sum: [`line-${look.height.text}`, ...(look.height.space === "u-0" ? [] : [look.height.space, look.height.space])] };
+    } else refuse("height");
+  }
   if (look.square === true) out.square = true;
   if (look.scroll === "y" || look.scroll === true) out.scroll = "y";
-  if (look.minHeight !== undefined) out.minHeight = look.minHeight;
-  if (look.minWidth !== undefined) out.minWidth = look.minWidth;
+  for (const key of ["minHeight", "minWidth", "maxHeight", "maxWidth"]) if (has(key)) out[key] = token(key);
   if (look.flow === "row" || look.flow === "wrap") out.axis = "row";
-  // A row look of wrap breaks its items into lines; a text look names how its text wraps instead.
-  if (look.flow === "wrap" || look.wrap === true) out.wrap = true;
+  // A row look of wrap breaks its items into lines, and one of a basis grows each item from it; a text look names how its text wraps.
+  if (look.flow === "wrap" || look.wrap === true || look.wrap?.basis !== undefined) out.wrap = true;
+  if (look.wrap?.basis !== undefined) out.wrapBasis = look.wrap.basis;
+  if (has("columns")) out.columns = look.columns;
+  if (has("place")) out.place = enginePlace(look.place);
   return out;
+}
+
+/**
+ * The offsets [top, right, bottom, left] of a place (pagePlace), null for a side that does not hold the node: an axis of no held side
+ * centers it there.
+ */
+function enginePlace({ anchor, x = "u-0", y = "u-0" }) {
+  const named = anchorSides(anchor);
+  const held = (side, at, offset) => (at === "both" || at === side ? offset : null);
+  return [held("top", named.y, y), held("right", named.x, x), held("bottom", named.y, y), held("left", named.x, x)];
+}
+
+/** The look keys that place nothing in a drawn tree: they paint, name a state, shape a text or the inside of a leaf, whose box the host measures. */
+const UNPLACED_KEYS = new Set(["after", "background", "badge", "blur", "branch", "breaks", "clip", "code", "color", "container", "cursor", "dashed", "diameter", "dim", "document", "edge",
+  "fill", "focusWithin", "font", "frame", "group", "hidden", "hold", "icon", "image", "inset", "label", "length", "line", "link", "mention", "mono", "opacity", "placeholder",
+  "pointerEvents", "position", "radius", "report", "reset", "ring", "scale", "selectable", "selection", "shadow", "size", "slot", "spin", "stage", "start", "sticky", "strike", "stroke",
+  "text", "textAlign", "thumb", "track", "tracking", "underline", "weight", "writing"]);
+
+/**
+ * The placing keys that the layout engine does not read yet, by the component whose look holds them, each with its reason (F2183). A key
+ * that its component no longer holds is refused, so the list only shrinks.
+ */
+const ENGINE_GAPS = Object.freeze({
+  cardStatus: { gridRow: "a line of the grid of the card, which places its parts by lines" },
+  layerDropTarget: { level: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
+  layerChipGhost: { level: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
+  groupHead: { padX: "the border of a card is a length of the theme that is 0 at the seam, which no token names" },
+  controlsHelpLine: { reveal: "a part that leaves takes no room until it shows, and a drawn node does not say whether it shows" },
+  controlsChoiceRow: { items: "its items are nested parts of the component, which a drawn tree does not name" },
+  debugCard: { maxHeight: "a share of the height of the window, which is no length of the input" },
+  debugScrim: { layer: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
+  chromeBar: { titleBar: "the height of the title bar and the width of the window controls are measured by the host" },
+  pickerLayer: { level: "a layer of the window: the seat of the layer places it, no holder of a drawn tree", maxHeight: "the height of the window less a margin, which is no length of the input" },
+  dialogBackdrop: { layer: "a layer of the window: the seat of the layer places it, no holder of a drawn tree", cover: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
+  pickerGroup: { indent: "the start padding grows by the depth, a number of the node" },
+  pickerItem: { indent: "the start padding grows by the depth, a number of the node" },
+  noticePanel: { level: "a layer of the window: the seat of the layer places it, no holder of a drawn tree" },
+  settingsFoldBox: { reveal: "a part that leaves takes no room until it shows, and a drawn node does not say whether it shows" },
+  settingsRow: { items: "its items are nested parts of the component, which a drawn tree does not name" },
+  sidebarFoldHold: { reveal: "a part that leaves takes no room until it shows, and a drawn node does not say whether it shows" },
+  sidebarSectionHeader: { height: "the line of a text of the scale rounded up to a pixel of the device, which is no sum of lengths" },
+  sidebarCard: { gridRow: "a line of the grid of the window, which places the sidebars by lines", gridColumn: "a line of the grid of the window, which places the sidebars by lines" },
+  sidebarWindow: { border: "the border of a card is a length of the theme that is 0 at the seam, which no token names" },
+  sidebarSection: { sectionHeight: "the declared height of a section and the share of the others, which the host computes" },
+});
+
+/** The gaps of component, after the check that each look key of it is placed, places nothing or is a gap, and that no gap is stale. */
+export function engineGaps(component, named = ENGINE_GAPS) {
+  const gaps = Object.keys(named[component.name] ?? {});
+  const looks = [component.look ?? {}, ...(component.modifiers ?? []).map((modifier) => modifier.look)];
+  // A reveal that leaves takes no room until it shows; another reveal fades and keeps its room. The items of a breakpoint are nested parts.
+  const held = (key) => looks.some((look) => (key === "reveal" ? look.reveal?.leave === true : key === "items" ? look.breakpoints?.some((each) => each.look.items !== undefined) : look[key] !== undefined));
+  for (const gap of gaps) if (!held(gap)) throw new Error(`${component.name}: ENGINE_GAPS names ${gap}, which its look no longer holds; remove the gap`);
+  for (const key of new Set([...looks.flatMap(Object.keys), "items"])) {
+    if (gaps.includes(key) || ENGINE_KEYS.has(key) || UNPLACED_KEYS.has(key)) continue;
+    if (["reveal", "items"].includes(key) && !held(key)) continue;
+    throw new Error(`${component.name}: the look key ${key} is in no list of the layout engine; add it to engineLook, to UNPLACED_KEYS or to ENGINE_GAPS`);
+  }
+  return gaps;
 }
 
 /**
@@ -10705,16 +10812,20 @@ export function engineKinds(components) {
   for (const component of components.filter(SPEC_DRAWN_FAMILIES)) {
     const holder = component.parts.kind === "row";
     const params = new Map(component.params.map((param) => [param.name, param.prop ?? param.name]));
+    const gaps = engineGaps(component);
+    // The looks by the width of the holder, the narrowest first (breakpointRanges), each below its width in points.
+    const ranges = gaps.includes("breakpoints") ? [] : breakpointRanges(component.look ?? {}).map((range) => ({ below: BREAKPOINT_WIDTHS[range.below], look: engineLook(range.look, component, gaps) }));
     // A list draws each child in the row of its parts, a holder of its own look (genericListRow): the engine places that row too.
     kinds[specKindName(component)] = {
       holder,
-      look: { axis: "row", cross: "stretch", ...engineLook(component.look ?? {}, component) },
+      look: { axis: "row", cross: "stretch", ...engineLook(component.look ?? {}, component, gaps) },
+      ...(ranges.length > 0 ? { ranges } : {}),
       // The parts that every host draws around the children of a list (specList): each child in a row of its parts, and a windowed
       // list in its scroll between the spaces of the rows before and after the drawn rows (genericListSpace).
       ...(typeof component.parts.rows === "string" ? { rows: component.parts.rows } : {}),
       ...(typeof component.parts.scroll === "string" ? { scroll: component.parts.scroll, space: "genericListSpace" } : {}),
       modifiers: (component.modifiers ?? []).map((modifier) => ({ prop: params.get(modifier.modifier) ?? modifier.modifier, ...(modifier.value === undefined ? {} : { value: modifier.value }),
-        look: engineLook(modifier.look, component) })).filter((modifier) => Object.keys(modifier.look).length > 0),
+        look: engineLook(modifier.look, component, gaps) })).filter((modifier) => Object.keys(modifier.look).length > 0),
     };
   }
   // The parts that a drawer draws around its children, as the scroll, the rows and the spaces of a windowed list (genericListScroll,
@@ -10723,7 +10834,7 @@ export function engineKinds(components) {
     for (const name of Object.values(component.parts)) {
       const part = typeof name === "string" ? components.find((each) => each.name === name) : undefined;
       if (part === undefined || kinds[part.name] !== undefined) continue;
-      kinds[part.name] = { holder: part.parts.kind === "row", look: { axis: "row", cross: "stretch", ...engineLook(part.look ?? {}, part) }, modifiers: [] };
+      kinds[part.name] = { holder: part.parts.kind === "row", look: { axis: "row", cross: "stretch", ...engineLook(part.look ?? {}, part, engineGaps(part)) }, modifiers: [] };
     }
   }
   // The space before and after the drawn rows of a windowed list is a box of a fixed height that the host gives as its measure.
@@ -10738,11 +10849,15 @@ export function engineKinds(components) {
  */
 export function engineTokens(kinds) {
   const names = new Set(["bw"]);
+  const words = new Set(["fill", "u-0", "fr", "auto", "content"]);
+  const take = (value) => {
+    if (typeof value === "string") { if (!words.has(value)) names.add(value); }
+    else if (Array.isArray(value)) value.forEach(take);
+    else if (value !== null && typeof value === "object" && value.prop === undefined) Object.values(value).forEach(take);
+  };
   for (const kind of Object.values(kinds)) {
-    for (const look of [kind.look, ...kind.modifiers.map((modifier) => modifier.look)]) {
-      for (const value of [look.gap, look.width, look.height, look.minWidth, look.minHeight, ...(look.padding ?? [])]) {
-        if (typeof value === "string" && value !== "fill" && value !== "u-0") names.add(value);
-      }
+    for (const look of [kind.look, ...(kind.ranges ?? []).map((range) => range.look), ...kind.modifiers.map((modifier) => modifier.look)]) {
+      for (const key of ["gap", "lineGap", "padding", "border", "between", "margin", "basis", "wrapBasis", "width", "height", "minWidth", "minHeight", "maxWidth", "maxHeight", "columns", "place"]) take(look[key]);
     }
   }
   return [...names].sort();
@@ -19088,6 +19203,8 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "// specThemeLength is the theme length name in points, which the palette holds and no scale or chrome metric does, and false for another",
     "// name: the layout engine reads it as a token of the kinds table (docs/spec/spec-layout.md#the-drawn-tree).",
     "func (s *Shell) specThemeLength(name string) (float32, bool) {", "\tswitch name {", '\tcase "bw":', "\t\treturn s.palette.BorderWidth, true",
+    // The text size of the window, which a margin of one line of a text takes.
+    '\tcase "size":', "\t\treturn s.textBody(), true",
     ...Object.entries(THEME_LENGTHS).flatMap(([name, each]) => [`\tcase ${JSON.stringify(name)}:`, `\t\treturn ${each.go}, true`]),
     "\t}", "\treturn 0, false", "}", "",
     "// specIsToken reports whether name is a theme token that a color prop may name.",
@@ -19152,7 +19269,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "/// spec_theme_length is the theme length name of the palette of look, which no scale or chrome metric holds, none for another name: the",
     "/// layout engine reads it as a token of the kinds table (docs/spec/spec-layout.md#the-drawn-tree).",
     "#[rustfmt::skip]",
-    "pub fn spec_theme_length(look: &FrameLook, name: &str) -> Option<gpui_kit::Pixels> {", "    Some(match name {", '        "bw" => look.palette.bw,',
+    "pub fn spec_theme_length(look: &FrameLook, name: &str) -> Option<gpui_kit::Pixels> {", "    Some(match name {", '        "bw" => look.palette.bw,', '        "size" => gpui_kit::px(look.size),',
     ...Object.entries(THEME_LENGTHS).map(([name, each]) => `        ${JSON.stringify(name)} => ${each.rust.replace("self.look.", "look.")},`),
     "        _ => return None,", "    })", "}", "",
     "/// spec_provide gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too:",

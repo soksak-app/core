@@ -65,11 +65,42 @@ pub struct Node {
     pub axis: String,
     #[serde(default)]
     pub padding: [f32; 4],
-    /// The border width on the left and the top side, part of the padding, which the answer gives as the inset of the node.
+    /// The border width of each side, outside the padding; the answer gives those of the left and the top side as the inset of the node.
     #[serde(default)]
-    pub inset: [f32; 2],
+    pub border: [f32; 4],
     #[serde(default)]
     pub gap: f32,
+    /// The gap between two lines of a holder that wraps or of columns; none is the gap.
+    #[serde(default)]
+    pub line_gap: Option<f32>,
+    /// The room outside the box on each side; a side of none takes the free room of the main axis before the node (push).
+    #[serde(default = "no_margin")]
+    pub margin: [Option<f32>; 4],
+    /// The place of the flow children along the main axis: start, center or between.
+    #[serde(default = "start")]
+    pub justify: String,
+    /// The place of the node across the main axis of its holder, over the cross of the holder.
+    #[serde(default)]
+    pub align: Option<String>,
+    /// The flow children stand from the end of the main axis.
+    #[serde(default)]
+    pub reverse: bool,
+    /// The main size that a fill starts from; a fill of a basis gives way below it. None starts from 0.
+    #[serde(default)]
+    pub basis: Option<Basis>,
+    /// Whether the node gives way on the main axis of its holder when the children need more than its room, down to its min.
+    #[serde(default)]
+    pub shrink: bool,
+    /// The most size of the node on each axis.
+    #[serde(default)]
+    pub max: [Option<f32>; 2],
+    /// The columns of a holder that places its children in a grid, row by row.
+    #[serde(default)]
+    pub columns: Option<Vec<Track>>,
+    /// The offsets [top, right, bottom, left] of a node that stands out of the flow, from the inside of the border of its holder; an axis
+    /// of no offset centers it there.
+    #[serde(default)]
+    pub place: Option<[Option<f32>; 4]>,
     #[serde(default = "start")]
     pub cross: String,
     pub width: Size,
@@ -90,6 +121,30 @@ pub struct Node {
     pub fixed: bool,
     #[serde(default)]
     pub children: Vec<Node>,
+}
+
+/// Basis is the main size that a fill starts from: a length or the content of the node.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Basis {
+    Px(f32),
+    Content,
+}
+
+/// Track is a column of a grid: a fixed length, the width of its content, a share of the room, a length that gives way to nothing, or
+/// as many equal columns of at least a length as the room holds.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Track {
+    Px(f32),
+    Auto,
+    Share,
+    Shrink(f32),
+    Repeat(f32),
+}
+
+fn no_margin() -> [Option<f32>; 4] {
+    [Some(0.); 4]
 }
 
 fn column() -> String {
@@ -145,10 +200,19 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
         ));
     }
     let along_row = holder.is_some_and(|holder| holder.axis == "row");
-    // A fill on the main axis of the holder grows from basis 0 by its weight; a fill across it stretches (align-self stretch).
+    // A child of columns fills its cell in width and takes its height by the cross of its holder; nothing grows there.
+    let in_grid = holder.is_some_and(|holder| holder.columns.is_some());
+    // A fill on the main axis of the holder grows from its basis by its weight; a fill across it stretches (align-self stretch).
     let main_size = if along_row { node.width } else { node.height };
     let (grow, basis) = match (holder, main_size) {
-        (Some(_), Size::Fill(weight)) => (weight, Dimension::length(0.)),
+        (Some(_), Size::Fill(weight)) if !in_grid => (
+            weight,
+            match node.basis {
+                None => Dimension::length(0.),
+                Some(Basis::Px(length)) => Dimension::length(length),
+                Some(Basis::Content) => Dimension::auto(),
+            },
+        ),
         _ => (0., Dimension::auto()),
     };
     let length = |size: Size, main: bool| match size {
@@ -158,9 +222,10 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
         Size::Fill(_) if !main => Dimension::auto(),
         _ => Dimension::auto(),
     };
-    let cross_fill = match (holder, if along_row { node.height } else { node.width }) {
-        (Some(_), Size::Fill(_)) => Some(AlignSelf::STRETCH),
-        _ => None,
+    let cross_size = if along_row || in_grid {
+        node.height
+    } else {
+        node.width
     };
     let align = |cross: &str| -> Result<AlignItems, String> {
         Ok(match cross {
@@ -176,10 +241,39 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
             }
         })
     };
+    let align_self = match (holder, cross_size, &node.align) {
+        (Some(_), Size::Fill(_), _) => Some(AlignSelf::STRETCH),
+        (_, _, Some(own)) => Some(align(own)?),
+        _ => None,
+    };
+    let justify = match node.justify.as_str() {
+        "start" => JustifyContent::FLEX_START,
+        "center" => JustifyContent::CENTER,
+        "between" => JustifyContent::SPACE_BETWEEN,
+        other => {
+            return Err(format!(
+                "{}: justify {other} is not start, center or between",
+                node.id
+            ));
+        }
+    };
+    let side = |at: usize| match node.place.and_then(|sides| sides[at]) {
+        Some(offset) => LengthPercentageAuto::length(offset),
+        None => LengthPercentageAuto::auto(),
+    };
+    let margin = |at: usize| match node.margin[at] {
+        Some(length) => LengthPercentageAuto::length(length),
+        None => LengthPercentageAuto::auto(),
+    };
+    let most = |at: usize| match node.max[at] {
+        Some(length) => LengthPercentageAuto::length(length),
+        None => LengthPercentageAuto::auto(),
+    };
     let anchored = node.anchor.as_ref();
-    let inset = |edge: &str| match anchored {
+    let inset = |edge: &str, at: usize| match anchored {
         Some(anchor) if anchor.edge == edge => LengthPercentageAuto::length(anchor.offset),
-        _ => LengthPercentageAuto::auto(),
+        Some(_) => LengthPercentageAuto::auto(),
+        None => side(at),
     };
     if let Some(anchor) = anchored
         && !["top", "bottom", "left", "right"].contains(&anchor.edge.as_str())
@@ -196,18 +290,22 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
     };
     let [top, right, bottom, left] = node.padding;
     Ok(Style {
-        display: Display::Flex,
+        display: if node.columns.is_some() {
+            Display::Grid
+        } else {
+            Display::Flex
+        },
         box_sizing: BoxSizing::BorderBox,
-        position: if anchored.is_some() {
+        position: if anchored.is_some() || node.place.is_some() {
             Position::Absolute
         } else {
             Position::Relative
         },
         inset: taffy::Rect {
-            left: inset("left"),
-            right: inset("right"),
-            top: inset("top"),
-            bottom: inset("bottom"),
+            left: inset("left", 3),
+            right: inset("right", 1),
+            top: inset("top", 0),
+            bottom: inset("bottom", 2),
         },
         overflow: taffy::Point {
             x: Overflow::Visible,
@@ -218,10 +316,11 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
             },
         },
         scrollbar_width: 0.,
-        flex_direction: if row {
-            FlexDirection::Row
-        } else {
-            FlexDirection::Column
+        flex_direction: match (row, node.reverse) {
+            (true, false) => FlexDirection::Row,
+            (true, true) => FlexDirection::RowReverse,
+            (false, false) => FlexDirection::Column,
+            (false, true) => FlexDirection::ColumnReverse,
         },
         flex_wrap: if node.wrap {
             FlexWrap::Wrap
@@ -229,8 +328,12 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
             FlexWrap::NoWrap
         },
         flex_grow: grow,
-        // A node shrinks only as its weight of fill shares: a fixed or a content node keeps its size.
-        flex_shrink: 0.,
+        // A node gives way only when it says so or grows from a basis: a fixed or a content node keeps its size.
+        flex_shrink: if node.shrink || (grow > 0. && node.basis.is_some()) {
+            1.
+        } else {
+            0.
+        },
         flex_basis: basis,
         size: taffy::Size {
             width: length(node.width, along_row),
@@ -241,8 +344,8 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
             height: LengthPercentageAuto::length(node.min[1]),
         },
         max_size: taffy::Size {
-            width: LengthPercentageAuto::auto(),
-            height: LengthPercentageAuto::auto(),
+            width: most(0),
+            height: most(1),
         },
         padding: taffy::Rect {
             left: LengthPercentage::length(left),
@@ -250,18 +353,49 @@ fn style_of(node: &Node, holder: Option<&Node>) -> Result<Style, String> {
             top: LengthPercentage::length(top),
             bottom: LengthPercentage::length(bottom),
         },
-        margin: taffy::Rect::zero(),
-        border: taffy::Rect::zero(),
+        margin: taffy::Rect {
+            left: margin(3),
+            right: margin(1),
+            top: margin(0),
+            bottom: margin(2),
+        },
+        border: taffy::Rect {
+            left: LengthPercentage::length(node.border[3]),
+            right: LengthPercentage::length(node.border[1]),
+            top: LengthPercentage::length(node.border[0]),
+            bottom: LengthPercentage::length(node.border[2]),
+        },
         gap: taffy::Size {
             width: LengthPercentage::length(node.gap),
-            height: LengthPercentage::length(node.gap),
+            // default: a holder of no gap of its own between its lines keeps the gap there.
+            height: LengthPercentage::length(node.line_gap.unwrap_or(node.gap)),
         },
         align_items: align(&node.cross)?,
-        align_self: cross_fill,
-        justify_content: JustifyContent::FLEX_START,
-        align_content: AlignContent::FLEX_START,
+        align_self,
+        justify_content: justify,
+        grid_template_columns: node.columns.iter().flatten().map(column_of).collect(),
+        // The lines share the free height of the holder, as a page holder of no align-content gives it; a reversed one keeps them packed.
+        align_content: if node.reverse {
+            AlignContent::FLEX_START
+        } else {
+            AlignContent::STRETCH
+        },
         ..Style::default()
     })
+}
+
+/// The grid column of track.
+fn column_of(track: &Track) -> taffy::GridTemplateComponent<String> {
+    match *track {
+        Track::Px(width) => length(width),
+        Track::Auto => auto(),
+        Track::Share => minmax(length(0.), fr(1.)),
+        Track::Shrink(width) => minmax(length(0.), length(width)),
+        Track::Repeat(least) => repeat(
+            taffy::RepetitionCount::AutoFill,
+            vec![minmax(length(least), fr(1.))],
+        ),
+    }
 }
 
 /// The leaf measures of the tree, by the taffy node of each leaf.
@@ -269,12 +403,12 @@ struct Leaf {
     size: [f32; 2],
 }
 
-fn build(
+fn build<'a>(
     taffy: &mut TaffyTree<Leaf>,
-    node: &Node,
+    node: &'a Node,
     holder: Option<&Node>,
     measures: &BTreeMap<String, [f32; 2]>,
-    ids: &mut Vec<(NodeId, String, [f32; 2])>,
+    ids: &mut Vec<(NodeId, &'a Node)>,
 ) -> Result<NodeId, String> {
     let style = style_of(node, holder)?;
     let id = if node.children.is_empty() {
@@ -297,7 +431,7 @@ fn build(
             .new_with_children(style, &children)
             .map_err(|error| error.to_string())?
     };
-    ids.push((id, node.id.clone(), node.inset));
+    ids.push((id, node));
     Ok(id)
 }
 
@@ -334,7 +468,7 @@ pub fn solve(input: &Input) -> Result<BTreeMap<String, Rect>, String> {
         })
         .map_err(|error| error.to_string())?;
     let mut rects = BTreeMap::new();
-    place(&taffy, root, 0., 0., &mut rects, &ids)?;
+    place(&taffy, root, 0., 0., &mut rects, &ids, None)?;
     Ok(rects)
 }
 
@@ -344,21 +478,34 @@ fn place(
     x: f32,
     y: f32,
     rects: &mut BTreeMap<String, Rect>,
-    ids: &[(NodeId, String, [f32; 2])],
+    ids: &[(NodeId, &Node)],
+    holder: Option<(&Node, [f32; 4])>,
 ) -> Result<(), String> {
     let layout = taffy.layout(node).map_err(|error| error.to_string())?;
-    let (at_x, at_y) = (x + layout.location.x, y + layout.location.y);
-    let (name, inset) = ids
+    let own = ids
         .iter()
-        .find(|(id, _, _)| *id == node)
-        .map(|(_, name, inset)| (name.clone(), *inset))
-        .unwrap_or_default(); // default: every built node has its id
+        .find(|(id, _)| *id == node)
+        .map(|(_, own)| *own)
+        .ok_or("the solver placed a node of no layout")?;
+    let (mut at_x, mut at_y) = (x + layout.location.x, y + layout.location.y);
+    // A placed node of no offset on an axis stands in the middle of the inside of the border of its holder there.
+    if let (Some([top, right, bottom, left]), Some((holder, [from_x, from_y, w, h]))) =
+        (own.place, holder)
+    {
+        let [above, after, below, before] = holder.border;
+        if left.is_none() && right.is_none() {
+            at_x = from_x + before + (w - before - after - layout.size.width) / 2.;
+        }
+        if top.is_none() && bottom.is_none() {
+            at_y = from_y + above + (h - above - below - layout.size.height) / 2.;
+        }
+    }
     let scrolls = taffy
         .style(node)
         .map(|style| style.overflow.y == Overflow::Scroll)
         .unwrap_or(false); // default: a built node has its style
     rects.insert(
-        name,
+        own.id.clone(),
         Rect {
             x: at_x,
             y: at_y,
@@ -369,11 +516,19 @@ fn place(
             } else {
                 0.
             },
-            inset,
+            inset: [own.border[3], own.border[0]],
         },
     );
     for child in taffy.children(node).map_err(|error| error.to_string())? {
-        place(taffy, child, at_x, at_y, rects, ids)?;
+        place(
+            taffy,
+            child,
+            at_x,
+            at_y,
+            rects,
+            ids,
+            Some((own, [at_x, at_y, layout.size.width, layout.size.height])),
+        )?;
     }
     Ok(())
 }
@@ -381,31 +536,71 @@ fn place(
 /// The kinds table of the generator (packages/layout/kinds.json): the layout of the look of each spec-drawn kind and of its modifiers.
 const KINDS: &str = include_str!("../kinds.json");
 
-/// Extent is a width or a height of a look: "fill", a token, or the prop of the drawn node that holds its length in points.
+/// Length is a length of a look: a token ("fill" for the room of the holder), the prop of the drawn node that holds it in points, or the
+/// sum of tokens.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
-enum Extent {
+enum Length {
     Token(String),
     Prop { prop: String },
+    Sum { sum: Vec<String> },
+}
+
+/// LookTrack is a column of a look: "fr", "auto" or a token, {shrink: token} or {fill: token}.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum LookTrack {
+    Word(String),
+    Shrink { shrink: String },
+    Fill { fill: String },
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct KindLook {
     axis: Option<String>,
     gap: Option<String>,
-    padding: Option<[String; 4]>,
-    border: Option<[bool; 4]>,
+    line_gap: Option<String>,
+    /// The padding of each side; a side of null keeps that of the look under this one.
+    padding: Option<[Option<Length>; 4]>,
+    /// The border width of each side, null for a side of none.
+    border: Option<[Option<String>; 4]>,
+    /// The first child of its holder has no border on its top side.
+    first_top: Option<bool>,
+    margin: Option<[String; 4]>,
+    push: Option<bool>,
     cross: Option<String>,
+    align: Option<String>,
+    justify: Option<String>,
+    reverse: Option<bool>,
     grow: Option<bool>,
-    width: Option<Extent>,
-    height: Option<Extent>,
-    scroll: Option<String>,
-    #[serde(rename = "minHeight")]
+    /// The main size that a grow starts from: "content" or a token.
+    basis: Option<String>,
+    /// The axes on which the node gives way: width, height or both.
+    shrink: Option<String>,
+    width: Option<Length>,
+    height: Option<Length>,
     min_height: Option<String>,
-    #[serde(rename = "minWidth")]
     min_width: Option<String>,
+    max_height: Option<String>,
+    max_width: Option<String>,
+    scroll: Option<String>,
     wrap: Option<bool>,
+    /// Each child of a holder that wraps grows from this length.
+    wrap_basis: Option<String>,
+    /// The width of the top border of each child after the first.
+    between: Option<String>,
     square: Option<bool>,
+    columns: Option<Vec<LookTrack>>,
+    /// The offsets [top, right, bottom, left] of a node out of the flow, null for a side that holds it not.
+    place: Option<[Option<String>; 4]>,
+}
+
+/// KindRange is the look of a kind while the room of its holder is narrower than below points.
+#[derive(Clone, Debug, Deserialize)]
+struct KindRange {
+    below: f32,
+    look: KindLook,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -420,6 +615,9 @@ struct Kind {
     holder: bool,
     look: KindLook,
     modifiers: Vec<KindModifier>,
+    /// The looks by the width of the holder, the narrowest first.
+    #[serde(default)]
+    ranges: Vec<KindRange>,
     /// The kind of the row that holds each child of a list.
     rows: Option<String>,
     /// The kind of the scroll of a windowed list and of the spaces of the rows before and after its drawn rows.
@@ -532,81 +730,127 @@ fn prop_text(drawn: &Drawn, prop: &str) -> Option<String> {
     }
 }
 
-/// The look of a drawn node: the look of its kind with the look of each modifier whose prop holds, in their order.
-fn look_of(kind: &Kind, drawn: &Drawn) -> KindLook {
+/// Lays the look over onto look: each field that over names takes its value, a padding side by side.
+fn lay(look: &mut KindLook, over: &KindLook) {
+    macro_rules! take {
+        ($($field:ident),*) => { $(if over.$field.is_some() { look.$field = over.$field.clone(); })* };
+    }
+    take!(
+        axis, gap, line_gap, border, first_top, margin, push, cross, align, justify, reverse, grow,
+        basis, shrink, width, height, min_height, min_width, max_height, max_width, scroll, wrap,
+        wrap_basis, between, square, columns, place
+    );
+    if let Some(sides) = &over.padding {
+        let under = look.padding.get_or_insert_default();
+        for (at, side) in sides.iter().enumerate() {
+            if side.is_some() {
+                under[at] = side.clone();
+            }
+        }
+    }
+}
+
+/// The look of a drawn node: the look of its kind, that of the range that the room of its holder is in, and that of each modifier whose
+/// prop holds, in their order, as the page cascades them.
+fn look_of(kind: &Kind, drawn: &Drawn, range: Option<usize>) -> KindLook {
     let mut look = kind.look.clone();
+    if let Some(range) = range.and_then(|at| kind.ranges.get(at)) {
+        lay(&mut look, &range.look);
+    }
     for modifier in &kind.modifiers {
         let holds = match (&modifier.value, prop_text(drawn, &modifier.prop)) {
             (Some(value), Some(text)) => *value == text,
             (None, Some(text)) => text == "true",
             _ => false,
         };
-        if !holds {
-            continue;
+        if holds {
+            lay(&mut look, &modifier.look);
         }
-        let over = &modifier.look;
-        macro_rules! take {
-            ($($field:ident),*) => { $(if over.$field.is_some() { look.$field = over.$field.clone(); })* };
-        }
-        take!(
-            axis, gap, padding, border, cross, grow, width, height, scroll, min_height, min_width,
-            wrap, square
-        );
     }
     look
 }
 
+/// Table is what the nodes of a drawn tree read: the kinds, the length of each token, and the range of each node whose kind has ranges.
+struct Table<'a> {
+    kinds: &'a BTreeMap<String, Kind>,
+    lengths: &'a BTreeMap<String, f32>,
+    ranges: BTreeMap<String, usize>,
+}
+
+/// Holder is what a node reads of its holder.
+struct Holder {
+    along_row: bool,
+    wrap_basis: Option<f32>,
+    between: Option<f32>,
+    first: bool,
+}
+
 /// A drawn tree as the layout nodes of the engine, its kinds read from the table and its tokens resolved to lengths.
-fn node_of(
-    drawn: &Drawn,
-    kinds: &BTreeMap<String, Kind>,
-    lengths: &BTreeMap<String, f32>,
-    holder_axis: Option<&str>,
-) -> Result<Node, String> {
-    let kind = kinds
+fn node_of(drawn: &Drawn, table: &Table, holder: Option<Holder>) -> Result<Node, String> {
+    let kind = table
+        .kinds
         .get(&drawn.kind)
         .ok_or_else(|| format!("{}: kind {} has no layout", drawn.path, drawn.kind))?;
-    let look = look_of(kind, drawn);
+    let look = look_of(kind, drawn, table.ranges.get(&drawn.path).copied());
     let length = |token: &str| -> Result<f32, String> {
         if token == "u-0" {
             return Ok(0.);
         }
-        lengths
+        table
+            .lengths
             .get(token)
             .copied()
             .ok_or_else(|| format!("{}: the length {token} is not given", drawn.path))
     };
-    let border = lengths.get("bw").copied().unwrap_or_default(); // default: a host of no border width gives 0
+    let optional = |token: &Option<String>| token.as_deref().map(length).transpose();
+    // A length of a prop is the one that the node gives; a node that gives none has none.
+    let resolved = |declared: &Length| -> Result<Option<f32>, String> {
+        Ok(match declared {
+            Length::Token(token) => Some(length(token)?),
+            Length::Prop { prop } => drawn
+                .props
+                .get(prop)
+                .and_then(serde_json::Value::as_f64)
+                .map(|given| given as f32),
+            Length::Sum { sum } => Some(
+                sum.iter()
+                    .map(|token| length(token))
+                    .sum::<Result<f32, String>>()?,
+            ),
+        })
+    };
     let mut padding = [0f32; 4];
-    if let Some(sides) = &look.padding {
-        for (at, side) in sides.iter().enumerate() {
-            padding[at] = length(side)?;
+    for (at, side) in look.padding.iter().flatten().enumerate() {
+        if let Some(side) = side {
+            padding[at] = resolved(side)?.unwrap_or_default(); // default: a side of a prop that the node leaves out has no padding
         }
     }
-    let mut inset = [0f32; 2];
-    if let Some(sides) = look.border {
-        for (at, drawn) in sides.iter().enumerate() {
-            if *drawn {
-                padding[at] += border;
-            }
-        }
-        // The border is on the top side (0) and the left side (3) of the order top, right, bottom, left.
-        inset = [
-            if sides[3] { border } else { 0. },
-            if sides[0] { border } else { 0. },
-        ];
+    let mut border = [0f32; 4];
+    for (at, side) in look.border.iter().flatten().enumerate() {
+        border[at] = optional(side)?.unwrap_or_default(); // default: a side of no border has the width 0
+    }
+    let first = holder.as_ref().is_some_and(|holder| holder.first);
+    if let Some(width) = holder.as_ref().and_then(|holder| holder.between)
+        && !first
+    {
+        border[0] = width;
+    }
+    if look.first_top == Some(true) && first {
+        border[0] = 0.;
     }
     let axis = look.axis.clone().unwrap_or_else(|| "row".into()); // default: a look of no direction is a row, as the page writes it
-    let along_row = holder_axis == Some("row");
-    let extent = |declared: &Option<Extent>, main: bool| -> Result<Size, String> {
+    let along_row = holder.as_ref().is_some_and(|holder| holder.along_row);
+    let wrap_basis = holder.as_ref().and_then(|holder| holder.wrap_basis);
+    let extent = |declared: &Option<Length>, main: bool| -> Result<Size, String> {
+        // An item of a holder that wraps at a basis grows from it, over a width of its own.
+        if main && wrap_basis.is_some() {
+            return Ok(Size::Fill(1.));
+        }
         match declared {
-            Some(Extent::Token(token)) if token == "fill" => return Ok(Size::Fill(1.)),
-            // A size of a token is that fixed length.
-            Some(Extent::Token(token)) => return Ok(Size::Px(length(token)?)),
-            // A size of a prop is the length that the node gives; a node that gives none takes its content.
-            Some(Extent::Prop { prop }) => {
-                if let Some(given) = drawn.props.get(prop).and_then(serde_json::Value::as_f64) {
-                    return Ok(Size::Px(given as f32));
+            Some(Length::Token(token)) if token == "fill" => return Ok(Size::Fill(1.)),
+            Some(declared) => {
+                if let Some(points) = resolved(declared)? {
+                    return Ok(Size::Px(points));
                 }
             }
             None => {}
@@ -618,49 +862,101 @@ fn node_of(
     };
     // A node of a fill on an axis takes the room of its holder there; a node of none takes its content, a leaf its measured box.
     let mut width = extent(&look.width, along_row)?;
-    let height = extent(&look.height, !along_row && holder_axis.is_some())?;
+    let height = extent(&look.height, !along_row && holder.is_some())?;
     // A square box is as wide as its fixed height.
     if look.square == Some(true)
         && let Size::Px(side) = height
     {
         width = Size::Px(side);
     }
-    let min = [
-        look.min_width
-            .as_deref()
-            .map(length)
-            .transpose()?
-            .unwrap_or_default(), // default: a look of no min width has 0
-        look.min_height
-            .as_deref()
-            .map(length)
-            .transpose()?
-            .unwrap_or_default(), // default: a look of no min height has 0
-    ];
+    let basis = match (wrap_basis, look.basis.as_deref()) {
+        (Some(basis), _) => Some(Basis::Px(basis)),
+        (None, Some("content")) => Some(Basis::Content),
+        (None, Some(token)) => Some(Basis::Px(length(token)?)),
+        (None, None) => None,
+    };
+    let mut margin = no_margin();
+    for (at, side) in look.margin.iter().flatten().enumerate() {
+        margin[at] = Some(length(side)?);
+    }
+    if look.push == Some(true) {
+        margin[3] = None;
+    }
+    let columns = look
+        .columns
+        .as_ref()
+        .map(|tracks| {
+            tracks
+                .iter()
+                .map(|track| {
+                    Ok(match track {
+                        LookTrack::Word(word) if word == "fr" => Track::Share,
+                        LookTrack::Word(word) if word == "auto" => Track::Auto,
+                        LookTrack::Word(token) => Track::Px(length(token)?),
+                        LookTrack::Shrink { shrink } => Track::Shrink(length(shrink)?),
+                        LookTrack::Fill { fill } => Track::Repeat(length(fill)?),
+                    })
+                })
+                .collect::<Result<Vec<_>, String>>()
+        })
+        .transpose()?;
+    let place = match &look.place {
+        None => None,
+        Some(sides) => {
+            let mut offsets = [None; 4];
+            for (at, side) in sides.iter().enumerate() {
+                offsets[at] = optional(side)?;
+            }
+            Some(offsets)
+        }
+    };
+    let (wrap_basis, between) = (optional(&look.wrap_basis)?, optional(&look.between)?);
     let children = if kind.holder {
         drawn
             .children
             .iter()
-            .map(|child| node_of(child, kinds, lengths, Some(&axis)))
+            .enumerate()
+            .map(|(at, child)| {
+                let holder = Holder {
+                    along_row: axis == "row",
+                    wrap_basis,
+                    between,
+                    first: at == 0,
+                };
+                node_of(child, table, Some(holder))
+            })
             .collect::<Result<_, _>>()?
     } else {
         Vec::new()
     };
     Ok(Node {
         id: drawn.path.clone(),
-        axis: axis.clone(),
+        axis,
         padding,
-        inset,
-        gap: look
-            .gap
-            .as_deref()
-            .map(length)
-            .transpose()?
-            .unwrap_or_default(), // default: a look of no gap has 0
+        border,
+        gap: optional(&look.gap)?.unwrap_or_default(), // default: a look of no gap has 0
+        line_gap: optional(&look.line_gap)?,
+        margin,
+        justify: look.justify.clone().unwrap_or_else(start), // default: a look of no justify stacks from the start
+        align: look.align.clone(),
+        reverse: look.reverse == Some(true),
+        basis,
+        shrink: match look.shrink.as_deref() {
+            Some("both") => true,
+            Some("width") => along_row,
+            Some("height") => !along_row,
+            _ => false,
+        },
         cross: look.cross.clone().unwrap_or_else(|| "stretch".into()), // default: a look of no align stretches, the page default
         width,
         height,
-        min,
+        min: [
+            optional(&look.min_width)?.unwrap_or_default(), // default: a look of no min width has 0
+            optional(&look.min_height)?.unwrap_or_default(), // default: a look of no min height has 0
+        ],
+        max: [optional(&look.max_width)?, optional(&look.max_height)?],
+        columns,
+        place,
         scroll: look.scroll.clone(),
         anchor: None,
         leaf: !kind.holder,
@@ -690,9 +986,58 @@ pub fn solve_drawn(input: &DrawnInput) -> Result<DrawnAnswer, String> {
         children: input.drawn.clone(),
         windowed: false,
     };
-    let tree = node_of(&with_parts(&root, &kinds), &kinds, &input.lengths, None)?;
+    let drawn = with_parts(&root, &kinds);
+    let mut table = Table {
+        kinds: &kinds,
+        lengths: &input.lengths,
+        ranges: BTreeMap::new(),
+    };
+    // The range of a node follows the room of its holder, so the ranges settle from the root down, one level a pass. A holder whose width
+    // follows its content could change its own range for ever: it is refused, as the page gives a container no width of its content.
+    for _ in 0..=levels(&drawn) {
+        let tree = node_of(&drawn, &table, None)?;
+        let answer = solve_tree(input, &tree)?;
+        let mut ranges = BTreeMap::new();
+        ranges_of(&drawn, &tree, &kinds, &answer.rects, &mut ranges);
+        if ranges == table.ranges {
+            return Ok(answer);
+        }
+        table.ranges = ranges;
+    }
+    Err("the looks by width do not settle: a holder of one takes its width from its content".into())
+}
+
+/// The count of levels of a drawn tree.
+fn levels(drawn: &Drawn) -> usize {
+    // default: a node of no children is one level.
+    1 + drawn.children.iter().map(levels).max().unwrap_or_default()
+}
+
+/// The range of each node of drawn whose kind has ranges: the narrowest whose width is above the room of its holder in rects. A node in
+/// the look of its kind alone has none.
+fn ranges_of(
+    drawn: &Drawn,
+    node: &Node,
+    kinds: &BTreeMap<String, Kind>,
+    rects: &BTreeMap<String, Rect>,
+    ranges: &mut BTreeMap<String, usize>,
+) {
+    let room =
+        rects[&node.id].w - node.padding[1] - node.padding[3] - node.border[1] - node.border[3];
+    for (child, own) in drawn.children.iter().zip(&node.children) {
+        // default: a kind of no layout was refused before.
+        let looks = kinds.get(&child.kind).map(|kind| &kind.ranges);
+        if let Some(at) = looks.and_then(|looks| looks.iter().position(|each| room < each.below)) {
+            ranges.insert(child.path.clone(), at);
+        }
+        ranges_of(child, own, kinds, rects, ranges);
+    }
+}
+
+/// solve_tree places tree by the measuring procedure: the natural boxes, and the heights of the leaves at another width than their own.
+fn solve_tree(input: &DrawnInput, tree: &Node) -> Result<DrawnAnswer, String> {
     let mut leaves = Vec::new();
-    leaves_of(&tree, &mut leaves);
+    leaves_of(tree, &mut leaves);
     // Step 0: each measured size of a leaf stands on the grid of the LayoutUnit of Chrome, the next 1/64 of a point up, on every host.
     let mut measure = BTreeMap::new();
     for leaf in &leaves {

@@ -679,6 +679,7 @@ pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {
 pub fn spec_theme_length(look: &FrameLook, name: &str) -> Option<gpui_kit::Pixels> {
     Some(match name {
         "bw" => look.palette.bw,
+        "size" => gpui_kit::px(look.size),
         "half-gap" => look.palette.half_gap(),
         "gutter" => look.palette.gutter(),
         "bw-back" => look.palette.bw_back(),
