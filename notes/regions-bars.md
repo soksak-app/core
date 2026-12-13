@@ -170,11 +170,19 @@ where the table says nothing else.
 | `chromeToolSeparator` | `width: 1; height: 16; margin: 0 4; flex-shrink: 0` | |
 | `chromeBellCount` | `position: absolute; inset: -3 -3 auto auto; height: 14; min-width: 14; padding: 0 3` | the new token `notice-badge-pad` |
 
+## The width that the title bar needs
+
+The case `a window of 480 with the window buttons and one tab of a long name: only the tab is cut` states every rect of the title bar. Without
+the tabs it takes 391 points: the start padding 12, the window buttons 69, the mark with the name 80 and its margin 2, the gap 12, the gap 4
+and the add button 25, the gap 12, the tools 167 and the end padding 8. The rest of the window is the room of the part that scrolls the tabs,
+89 points at 480. A tab takes 35 points and its name: two paddings of 10, the gap of 6 and the close button of 9. No token states a least
+width of its name. Without window buttons the sum is 322. The chip of the settings tab adds 106.
+
 ## Rects in Chrome
 
 `node packages/layout/css/region-styles.mjs bars` compares the cases with Chrome; its table `regions/bars.mjs` holds the CSS above until the
-component specs state it. Each case was laid out by Chrome 159 with the CSS of the tables above and the leaves at the sizes of the case: 234 of 234 stated rects are the rects
-of Chrome, sidebar 89, status-bar 40, space-row 23, project-column 34 and title-bar 48. No rect had to change. Two sizes of the cases did, because
+component specs state it. Each case was laid out by Chrome 159 with the CSS of the tables above and the leaves at the sizes of the case: 251 of 251 stated rects are the rects
+of Chrome, sidebar 89, status-bar 40, space-row 23, project-column 34 and title-bar 65. No rect had to change. Two sizes of the cases did, because
 the size of a leaf is its whole box: the button of the settings chip is 70 by 24 and the number of the bell 12 by 14.
 
 The wrong coordinates of the page replay come from declarations that the current engine does not take. In the 13 cases whose kinds it knows it

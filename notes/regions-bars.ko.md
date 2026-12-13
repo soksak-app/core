@@ -168,11 +168,18 @@ CSS 밖에서 필요한 것:
 | `chromeToolSeparator` | `width: 1; height: 16; margin: 0 4; flex-shrink: 0` | |
 | `chromeBellCount` | `position: absolute; inset: -3 -3 auto auto; height: 14; min-width: 14; padding: 0 3` | 새 토큰 `notice-badge-pad` |
 
+## 제목줄에 필요한 너비
+
+케이스 `a window of 480 with the window buttons and one tab of a long name: only the tab is cut`가 제목줄의 모든 rect를 적는다. 탭을 빼면 391
+point가 필요하다. 시작 여백 12, 창 버튼 69, 이름이 있는 마크 80과 그 margin 2, 간격 12, 간격 4와 추가 버튼 25, 간격 12, 도구 167, 끝 여백
+8이다. 창의 나머지가 탭을 스크롤하는 부분의 자리이고, 480에서는 89 point다. 탭은 이름 말고 35 point를 쓴다. 여백 10 두 개, 간격 6, 닫기 버튼
+9다. 이름의 최소 너비를 적은 토큰은 없다. 창 버튼이 없으면 합은 322다. 설정 탭의 칩은 106을 더한다.
+
 ## Rects in Chrome
 
 `node packages/layout/css/region-styles.mjs bars`가 케이스를 Chrome과 비교한다. 그 표 `regions/bars.mjs`는 컴포넌트 스펙이 CSS를 가질 때까지 위의 CSS를
-담는다. 각 케이스를 Chrome 159가 위 표의 CSS와 케이스가 준 잎의 크기로 배치했다. 적힌 rect 234개 중 234개가 Chrome의 rect와 같다. sidebar 89, status-bar 40,
-space-row 23, project-column 34, title-bar 48이다. 고친 rect는 없다. 잎의 크기는 상자 전체이므로 케이스의 크기 두 개를 고쳤다. 설정 칩의 버튼은
+담는다. 각 케이스를 Chrome 159가 위 표의 CSS와 케이스가 준 잎의 크기로 배치했다. 적힌 rect 251개 중 251개가 Chrome의 rect와 같다. sidebar 89, status-bar 40,
+space-row 23, project-column 34, title-bar 65이다. 고친 rect는 없다. 잎의 크기는 상자 전체이므로 케이스의 크기 두 개를 고쳤다. 설정 칩의 버튼은
 70 × 24, 벨의 숫자는 12 × 14다.
 
 페이지 재생의 틀린 좌표는 지금 엔진이 받지 않는 선언에서 나온다. 엔진이 종류를 모두 아는 13개 케이스에서 엔진은 틀린 rect 85개를 주고, 다음 선언을
