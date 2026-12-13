@@ -113,6 +113,27 @@ document.documentElement.dataset.answer = btoa(Array.from(new TextEncoder().enco
 /** The rects of each case {name, seat, tree, measure} as Chrome lays it out, in the order of cases: {name, rects} or {name, error}. */
 export const measure = (cases) => inChrome(layCases, [cases, PLAIN], `<style>${STYLE}</style>`);
 
+/** The times that measureFine lays a case out larger than it is: the steps of the grid of Chrome in one px. */
+const FINE = 64;
+
+/**
+ * The rects of each case as measure gives them, without the grid of Chrome: Chrome cuts each length to 1/64 px, a border to a whole px and
+ * the height of a content to a whole px. Each length is laid out 64 times as long and its rects are divided by 64, so a cut is at most
+ * 1/4096 px, and 1/64 px for the two others.
+ */
+export async function measureFine(cases) {
+  const longer = (length) => (length === null ? null : length * FINE);
+  const node = ({ id, style, children }) => ({
+    id,
+    style: Object.fromEntries(Object.entries(style).map(([property, value]) => [property, typeof value === "number" && !PLAIN.includes(property) ? value * FINE : value])),
+    ...(children === undefined ? {} : { children: children.map(node) }),
+  });
+  const answers = await measure(cases.map(({ name, seat, tree, measure: sizes = {} }) => ({ name, seat: { w: longer(seat.w), h: longer(seat.h) }, tree: node(tree),
+    measure: Object.fromEntries(Object.entries(sizes).map(([id, size]) => [id, size.map(longer)])) })));
+  return answers.map(({ name, rects, error }) => (error !== undefined ? { name, error } : { name, rects: Object.fromEntries(Object.entries(rects)
+    .map(([id, rect]) => [id, rect === null ? null : Object.fromEntries(Object.entries(rect).map(([key, value]) => [key, value / FINE]))])) }));
+}
+
 /** The version of the Chrome that measures. */
 export async function chromeVersion() {
   return new Promise((done, fail) => execFile(BROWSER, ["--version"], { encoding: "utf8" }, (error, stdout) => (error ? fail(error) : done(stdout.trim()))));

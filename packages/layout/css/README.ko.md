@@ -18,14 +18,15 @@ Chrome이다. 이 폴더에는 트리를 headless Chrome에서 배치하는 도�
 - `measure`: 내용이 있는 각 잎의 `{id: [width, height, least]}`. 내용의 너비와 높이, 그리고 가장 긴 단어의 너비이며 잎은 그보다 좁아지지
   않는다. `least`가 없으면 내용은 줄어들지 않는 상자이다.
 - `rects`: `{id: {x, y, w, h, content}}`. 자리를 기준으로 한 반올림하지 않은 border box이고, 상자가 없는 노드(`display: none`)는 null이다.
-  `content`는 `overflow-y: scroll`인 노드에 있으며, border box의 위쪽 끝에서 잰 내용의 높이이고 Chrome은 정수 px로 준다. 스크롤바는 자리를
+  `content`는 `overflow-y: scroll`인 노드에 있으며, border box의 위쪽 끝에서 잰 내용의 높이이다. 스크롤바는 자리를
   차지하지 않는다.
 
-Chrome은 각 변을 1/64 px 격자에 둔다. 반올림하지 않는 엔진은 어떤 길이도 그 격자를 벗어나지 않는 곳에서 같은 숫자를 준다.
+Chrome은 각 길이를 1/64 px로, 테두리를 정수 px로 자른다. 사례의 사각형에는 이 자름이 없다. `measureFine`이 사례를 64배 크기로 배치하고 그
+사각형을 64로 나눈다. 반올림하지 않는 엔진은 각 숫자를 사례의 1/64 px 안에서 준다.
 
 ## 도구
 
-- `chrome.mjs`: `measure(cases)`가 Chrome의 사각형을 준다.
+- `chrome.mjs`: `measure(cases)`가 Chrome의 사각형을, `measureFine(cases)`가 격자의 자름이 없는 사각형을 준다.
 - `import-taffy.mjs <taffy의 checkout>`은 taffy의 flexbox fixture(MIT, `LICENSE-taffy`)로 `cases/taffy.json`을 쓴다. border-box 사각형을
   다른 Chrome이 준 taffy의 `tests/xml`과 비교하고 다른 점을 모두 출력한다. 자리를 차지하는 스크롤바가 있는 fixture와, 사례에서는 고정
   높이의 내용이 되는 줄바꿈 글이 있는 fixture이다.
@@ -33,3 +34,13 @@ Chrome은 각 변을 1/64 px 격자에 둔다. 반올림하지 않는 엔진은 
   트리를 생성된 부품과 스타일시트로 그리고, 각 잎은 사례가 준 크기를 가지며, Chrome이 요소를 배치한다. 사례가 손으로 적은 사각형을 Chrome의
   사각형과 비교해 다른 점을 모두 출력하고, 페이지가 그리지 못한 사례를 이유와 함께 출력한다. `--write`는 `cases/regions.json`을 쓴다. 계산된
   스타일을 가진 요소이며, Chrome이 스타일만 있는 트리에 페이지와 같은 사각형을 줄 때만 남긴다.
+- `random.mjs <seed> <count>`는 무작위 트리의 입력을 출력한다. 시드만이 트리를 정한다. `reduced`는 실패한 입력을 여전히 실패하는 가장 작은
+  입력으로 줄이며, 사람이 그것을 `cases/found.json`의 사례로 저장한다.
+- `engines.mjs`는 엔진을 실행한다. Node의 wasm32 모듈과 native crate(`examples/layout_solve.rs`)이다.
+
+## 사례가 확인하는 것
+
+`packages/workbench/test/layout-css-cases.test.mjs`는 Node의 모듈과 native crate로, `packages/layout/tests/css_cases_test.rs`는 native
+crate로, `packages/workbench-mygo/src/layout_css_cases_test.go`는 wazero의 모듈로 사례를 실행한다. 각 숫자는 Chrome의 1/64 px 안에 있다.
+`refused.json`은 엔진이 거부하는 글과 오류가 말하는 단어를 담는다. 무작위 트리는 같은 입력이 같은 바이트를 다시 주는 것, native crate와 모듈의
+두 실행이 같은 바이트를 주는 것, 키의 순서가 아무것도 바꾸지 않는 것, 답을 위치와 크기로 다시 넣어도 사각형이 바뀌지 않는 것을 확인한다.

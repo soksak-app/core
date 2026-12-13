@@ -20,14 +20,14 @@ tool here knows an engine: a case is a tree, a seat, the sizes of its leaves and
 - `measure`: `{id: [width, height, least]}` for each leaf with a content: the width and the height of its content, and the width of its
   longest word, under which it does not give way. Without `least` the content is a box that never gives way.
 - `rects`: `{id: {x, y, w, h, content}}`, the unrounded border box relative to the seat, or null for a node without a box (`display:
-  none`). `content` is there for a node of `overflow-y: scroll`: the height of its content from the top of its border box, which Chrome
-  gives in whole pixels. Scrollbars take no room.
+  none`). `content` is there for a node of `overflow-y: scroll`: the height of its content from the top of its border box. Scrollbars take no room.
 
-Chrome places each edge on a grid of 1/64 px; an engine that rounds nothing gives the same numbers where no length leaves that grid.
+Chrome cuts each length to 1/64 px and a border to a whole px. The rects of a case are free of that: `measureFine` lays the case out 64
+times as large and divides its rects by 64. An engine that rounds nothing gives each number within 1/64 px of the case.
 
 ## The tools
 
-- `chrome.mjs`: `measure(cases)` gives the rects of Chrome.
+- `chrome.mjs`: `measure(cases)` gives the rects of Chrome, `measureFine(cases)` those without its grid.
 - `import-taffy.mjs <checkout of taffy>` writes `cases/taffy.json` from the flexbox fixtures of taffy (MIT, `LICENSE-taffy`). It compares
   its border-box rects with those of the `tests/xml` of taffy, which another Chrome gave, and prints each difference: a fixture with
   scrollbars that take room, or with a text that wraps, which a case holds as a content of a fixed height.
@@ -36,3 +36,14 @@ Chrome places each edge on a grid of 1/64 px; an engine that rounds nothing give
   Chrome places the elements. It compares the rects that the case states by hand with those of Chrome and prints each difference, and
   each case that the page does not draw with its reason. `--write` writes `cases/regions.json`: the elements with their computed styles,
   kept only when Chrome gives the bare tree of styles the rects of the page.
+- `random.mjs <seed> <count>` prints the inputs of random trees. The seed alone decides them. `reduced` takes one that fails down to the
+  least input that fails still, which a person stores as a case of `cases/found.json`.
+- `engines.mjs` runs the engine: its module for wasm32 in Node and the native crate (`examples/layout_solve.rs`).
+
+## What the cases hold
+
+`packages/workbench/test/layout-css-cases.test.mjs` runs the cases through the module in Node and the native crate,
+`packages/layout/tests/css_cases_test.rs` through the native crate, and `packages/workbench-mygo/src/layout_css_cases_test.go` through the
+module in wazero: each number within 1/64 px of Chrome. `refused.json` holds the texts that the engine refuses and the words that its
+error names. The random trees hold that an input gives the same bytes again, that the native crate and both runs of the module give the
+same bytes, that the order of the keys changes nothing, and that an answer fed back as places and sizes changes no rect.

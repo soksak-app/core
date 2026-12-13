@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { caseFiles, casesText, readCases } from "../../layout/css/cases.mjs";
-import { chromeVersion, measure } from "../../layout/css/chrome.mjs";
+import { chromeVersion, measure, measureFine } from "../../layout/css/chrome.mjs";
 import { caseValue, styleFindings } from "../../layout/css/style.mjs";
 
 const BOX = { display: "flex", "box-sizing": "border-box", position: "relative" };
@@ -25,6 +25,13 @@ test("Chrome lays a leaf out by its width, its height and its longest word", asy
   assert.deepEqual(hidden.rects, { r: null, under: null });
   assert.equal(refused.error, "Chrome takes no width: wide");
   assert.equal(twice.error, "the id r stands twice");
+});
+
+test("a fine measure has no grid of 1/64 px", async () => {
+  const cases = [{ name: "thirds", seat: { w: 100, h: 10 }, tree: node("r", { width: "100%", height: "100%" }, ...["a", "b", "c"].map((id) => node(id, { "flex-grow": 1 }))) }];
+  const [[coarse], [fine]] = [await measure(cases), await measureFine(cases)];
+  assert.equal(coarse.rects.a.w, 33.328125);
+  assert.ok(Math.abs(fine.rects.a.w - 100 / 3) <= 1 / 4096, String(fine.rects.a.w));
 });
 
 test("a case takes only the values of its properties", () => {
@@ -57,7 +64,7 @@ for (const name of caseFiles()) {
 
   test(`${name}: Chrome gives the stored rects`, async () => {
     const file = readCases(name);
-    const answers = await measure(file.cases);
+    const answers = await measureFine(file.cases);
     const changed = file.cases.filter((each, index) => JSON.stringify(answers[index].rects) !== JSON.stringify(each.rects)).map((each) => each.name);
     assert.deepEqual(changed, [], `measured by ${await chromeVersion()}, stored by ${file.chrome}`);
   });
