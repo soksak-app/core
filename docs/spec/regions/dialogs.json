@@ -1,0 +1,151 @@
+{
+  "kind": "dialogBackdrop",
+  "children": [
+    {
+      "kind": "Switch",
+      "on": "/kind",
+      "cases": {
+        "dialog": {
+          "kind": "dialogSeat"
+        },
+        "modal": {
+          "kind": "modalFrame",
+          "children": [
+            {
+              "kind": "modalHead",
+              "children": [
+                {
+                  "kind": "modalTitle",
+                  "props": {
+                    "text": "/title"
+                  },
+                  "when": {
+                    "not": {
+                      "empty": "/title"
+                    }
+                  }
+                },
+                {
+                  "kind": "modalTitle",
+                  "props": {
+                    "text": "/plugin"
+                  },
+                  "when": {
+                    "empty": "/title"
+                  }
+                },
+                {
+                  "kind": "modalWaiting",
+                  "props": {
+                    "text": {
+                      "format": "대기 {n}",
+                      "values": {
+                        "n": "/waiting"
+                      }
+                    }
+                  },
+                  "when": {
+                    "ne": [
+                      "/waiting",
+                      0
+                    ]
+                  }
+                },
+                {
+                  "kind": "controlsButton",
+                  "props": {
+                    "label": "탭으로 열기",
+                    "variant": "primary",
+                    "size": "sm"
+                  },
+                  "expose": "core.modal.place",
+                  "press": {
+                    "command": "core.modal.place",
+                    "params": {
+                      "tab": "/tab"
+                    }
+                  }
+                },
+                {
+                  "kind": "controlsButton",
+                  "props": {
+                    "label": "닫기",
+                    "variant": "ghost",
+                    "size": "sm"
+                  },
+                  "expose": "core.modal.close",
+                  "press": {
+                    "command": "core.modal.close",
+                    "params": {
+                      "tab": "/tab"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "modalPlaces",
+              "children": [
+                {
+                  "kind": "modalPlacesCaption",
+                  "props": {
+                    "text": "다른 곳에 열기"
+                  }
+                },
+                {
+                  "kind": "Each",
+                  "props": {
+                    "items": "/places",
+                    "key": "item:/key"
+                  },
+                  "item": {
+                    "kind": "Switch",
+                    "on": "item:/kind",
+                    "cases": {
+                      "side": {
+                        "kind": "controlsButton",
+                        "props": {
+                          "label": "item:/label",
+                          "variant": "ghost",
+                          "size": "sm"
+                        },
+                        "expose": "core.modal.places",
+                        "press": {
+                          "command": "core.modal.place",
+                          "params": {
+                            "tab": "/tab",
+                            "card": "item:/card",
+                            "side": "item:/side"
+                          }
+                        }
+                      }
+                    },
+                    "default": {
+                      "kind": "controlsButton",
+                      "props": {
+                        "label": "item:/label",
+                        "variant": "ghost",
+                        "size": "sm"
+                      },
+                      "expose": "core.modal.places",
+                      "press": {
+                        "command": "core.modal.place",
+                        "params": {
+                          "tab": "/tab",
+                          "card": "item:/card"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "modalSeat"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

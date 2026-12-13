@@ -147,3 +147,42 @@ panel에 없는 offset만큼 어긋난다. 항목의 rect는 손으로만 계산
 ### Page의 재생
 
 아홉 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind pickerList`에서 멈춘다.
+
+## dialogs
+
+출처: `packages/plugin-api/modal-frame.js`(모든 host에서 view의 문서 안에 그리는 틀),
+`packages/workbench-gpuikit/src/placement.rs:786`의 `dialog_seat`, `packages/workbench-mygo/src/dialog_surface.go:154`의 `dialogSeat`.
+
+Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. 모달의 틀은 구현이 하나라서 host끼리 다르지 않다. 정해지지 않았던 것은
+다음과 같다.
+
+| 질문 | 오늘 | 결정 |
+| --- | --- | --- |
+| View가 없는 spec surface의 모달 틀 | 그리는 host가 없다: view kit 밖에서 `modalHead`를 쓰는 곳을 찾지 못했다 | 창이 tree 둘레에 같은 틀을 그린다 |
+| 틀의 수 | look `modalFrame`의 `u-8`에만 있다 | 16 point, 이제 본문에 있다 |
+| 틀을 재기 전 카드의 위쪽 | `set-card-top`, 72 | 다른 곳의 줄의 아랫변이고, engine이 첫 frame에 준다 |
+| 낮은 창 | 카드의 규칙이 없다 | 남은 높이, 0부터 |
+| 제목줄의 어두움 | 없다, seat가 뺀다 | 없다; backdrop이 덮고 흐리게 하며 pointer를 받는다 |
+
+`modalFrame`과 `dialogFrame`은 문서의 view frame이다. Tree는 `modalFrame`을 머리, 다른 곳의 줄, 카드의 holder로 쓴다. `frameSheet`와
+`kitSheet`는 style sheet를 담으며 tree에 서지 않는다. 어두움은 seat에 속한다.
+
+### 상태
+
+`kind`(`dialog`나 `modal`), `tab`, `plugin`, `title`(view가 알리기 전에는 null), `waiting`, `places`다. 각 place는 `key`, `kind`(`card`나
+`side`), `label`, `card`, 그리고 side이면 `side`를 가진다.
+
+### 필요한 것
+
+| 필요한 것 | 곳 | 이유 |
+| --- | --- | --- |
+| Family `frames`의 component를 kind 표에 넣기 | 하나도 없는 `kinds.json` | `modalHead`, `modalTitle`, `modalWaiting`, `modalPlaces`, `modalPlacesCaption` |
+| `padding` `u-8`의 column이고 `chrome-row-h` 아래에서 남은 높이를 차지하는 `modalFrame` | `modalFrame`의 look, engine | 틀의 자리 |
+| Component `modalSeat`: 남은 높이를 0부터 차지하는 leaf | `frames.json`, engine | 카드 |
+| `chrome-row-h` 아래에서 holder를 채우는 leaf인 seat | `dialogSeat`, engine | dialog의 seat |
+| `cover`: holder가 창을 채운다 | `dialogBackdrop`, engine | root |
+| 먼저 폭을 내주는 text의 `grow` `1` | `modalTitle`, `engineLook` | 버튼이 머리 안에 남는다 |
+
+### Page의 재생
+
+여섯 case가 문제 없이 풀리고 줄마다 key가 맞다. 하나는 `the engine has no kind dialogSeat`에서, 다섯은 `modalFrame`에서 멈춘다.

@@ -148,3 +148,42 @@ row has `kind`: `group` with `key`, `name`, `depth` and `map`, or `item`, `keep`
 ### Replay on the page
 
 The nine cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind pickerList`.
+
+## dialogs
+
+Sources: `packages/plugin-api/modal-frame.js` (the frame, in the document of the view on every host), `dialog_seat` in
+`packages/workbench-gpuikit/src/placement.rs:786` and `dialogSeat` in `packages/workbench-mygo/src/dialog_surface.go:154`.
+
+The seat of a dialog is the same on the three hosts: the content of the window below the title bar. The frame of a modal has one
+implementation, so the hosts do not differ on it. What was open:
+
+| Question | Today | Decision |
+| --- | --- | --- |
+| Frame of a modal of a spec surface, which has no view | no host draws it: I found no use of `modalHead` outside the view kit | the window draws the same frame around the tree |
+| Numbers of the frame | only in the look `modalFrame`, `u-8` | 16 points, now in the text |
+| Top of the card before the frame is measured | `set-card-top`, 72 | the bottom of the row of the places, which the engine gives in the first frame |
+| Low window | the card has no rule | the rest of the height, from 0 |
+| Dim of the title bar | none, the seat leaves it out | none; the backdrop covers it, blurs it and takes its pointer |
+
+`modalFrame` and `dialogFrame` are view frames of a document; the tree names `modalFrame` as the holder of the head, the places and the
+card. `frameSheet` and `kitSheet` hold style sheets and stand in no tree. The dim belongs to the seat.
+
+### State
+
+`kind` (`dialog` or `modal`), `tab`, `plugin`, `title` (null before the view reports one), `waiting` and `places`, each with `key`, `kind`
+(`card` or `side`), `label`, `card` and, for a side, `side`.
+
+### Needed
+
+| Needed | Where | Why |
+| --- | --- | --- |
+| The components of the family `frames` in the kinds table | `kinds.json`, which holds none of them | `modalHead`, `modalTitle`, `modalWaiting`, `modalPlaces`, `modalPlacesCaption` |
+| `modalFrame` as a column of `padding` `u-8`, below `chrome-row-h`, as high as the rest | look of `modalFrame`, engine | the place of the frame |
+| Component `modalSeat`: a leaf that takes the rest of the height, from 0 | `frames.json`, engine | the card |
+| A seat as a leaf that fills its holder, below `chrome-row-h` | `dialogSeat`, engine | the seat of a dialog |
+| `cover`: the holder fills the window | `dialogBackdrop`, engine | the root |
+| `grow` `1` with a text that gives up its width first | `modalTitle`, `engineLook` | the buttons stay in the head |
+
+### Replay on the page
+
+The six cases resolve without a problem and each row has its key. One stops at `the engine has no kind dialogSeat`, five at `modalFrame`.
