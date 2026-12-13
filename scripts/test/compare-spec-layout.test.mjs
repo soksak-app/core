@@ -30,7 +30,14 @@ test("a drawn box is compared with the answer of its own host, the reference too
 });
 
 test("a placed path without a drawn box is a difference", () => {
-  assert.deepEqual(boxDifferences({ ...placement(), drawn: {} }), [{ path: "0", want: [0, 0, 100, 16], got: undefined }]);
+  assert.deepEqual(boxDifferences({ ...placement(), drawn: {} }, "mygo"), [{ path: "0", want: [0, 0, 100, 16], got: undefined }]);
+});
+
+test("the box of a page host is the rect of the engine on the 1/64 grid of the web view, and the box of another host the rect itself", () => {
+  const placed = (w) => ({ ...placement({ w: 10.01 }), drawn: { 0: [0, 0, w, 16] } });
+  assert.deepEqual(boxDifferences(placed(10), "tauriv2"), []);
+  assert.equal(boxDifferences(placed(10), "gpuikit").length, 1);
+  assert.deepEqual(boxDifferences(placed(Math.fround(10.01)), "gpuikit"), []);
 });
 
 test("a surface that one host does not place and a refusal of the engine are differences", () => {

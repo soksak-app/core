@@ -99,7 +99,8 @@ holds `surface`, the id of the surface, `input`, the exact last input of the eng
 frame, relative to the seat at no scroll. A refusal is an error of the host as well.
 
 `scripts/compare-spec-layout.mjs` reads the status of the hosts through `sok` and compares it level by level: the keys of the input, the
-answer, then the drawn boxes of each host against its own answer. Numbers are equal as 32-bit floats, with no tolerance. The first level
+answer, then the drawn boxes of each host against its own answer. Numbers are equal as 32-bit floats, with no tolerance;
+a web view keeps a length in units of 1/64, so a box of a page host is the rectangle taken down to that grid. The first level
 that differs is the cause: an input that differs is a fault of the host that gave it, an answer that differs at equal inputs one of the
 engine module, and a box that differs from the answer one of the placement of that host.
 

@@ -32,6 +32,8 @@ function harness() {
   const shown = [];
   const emitted = [];
   const reports = [];
+  // The host places a surface when its engine is loaded; a test that reads a placement awaits the same promise.
+  const engine = LAYOUT();
   const host = createSpecHost({
     requestFrame: (run) => frames.push(run),
     emit: (level, event, fields) => emitted.push({ event, fields }),
@@ -41,7 +43,7 @@ function harness() {
       ran.push({ command, params, owner, caller, marks });
       return Promise.resolve(null);
     },
-    layout: LAYOUT,
+    layout: () => engine,
     resized: RESIZED,
   });
   const slot = window.document.createElement("div");
@@ -50,7 +52,7 @@ function harness() {
     while (frames.length > 0) frames.shift()();
   };
   const push = (event, data) => pushed.push({ event, data });
-  return { window, host, slot, frames, flush, pushed, ran, shown, emitted, reports, push };
+  return { engine, window, host, slot, frames, flush, pushed, ran, shown, emitted, reports, push };
 }
 
 test("ui.on sends ui.mounted for each mounted surface of the plugin, and a mount after it sends its own", () => {
@@ -279,4 +281,22 @@ test("a Select of a spec surface draws its name on the box alone", () => {
   const named = [...h.slot.querySelectorAll('[data-expose="probe.group"]')];
   assert.deepEqual(named.map((el) => el.className), ["spec-select"], "the select draws its name on more than its box");
   assert.equal(h.host.elementsOf("probe.group", "tab-1").elements.length, 1);
+});
+
+test("core.ui.layout gives the last input of the engine and its refusal, which the host reports", async () => {
+  const h = harness();
+  assert.deepEqual(h.host.layout(), [], "a surface that is not drawn has no placement");
+  h.host.mount(h.slot, { surfaceId: "tab-1", pluginId: "probe", ui: "room", spec: SPEC });
+  h.host.call("ui.on", {}, "probe", true, h.push);
+  h.host.call("ui.state", { surface: "tab-1", revision: 1, state: { title: "room", count: 1 } }, "probe", true, h.push);
+  h.flush();
+  const solver = await h.engine;
+  const [placement, ...more] = h.host.layout();
+  assert.equal(more.length, 0);
+  assert.equal(placement.surface, "tab-1");
+  assert.deepEqual(Object.keys(placement.input), ["drawn", "seat", "lengths", "measure", "heights"]);
+  // JSDOM has no style sheet, so the document gives no token a length and the engine refuses the tree.
+  assert.match(placement.answer.error, /the length .* is not given$/);
+  assert.deepEqual(solver.solve(placement.input), placement.answer, "the engine answers the recorded input the same again");
+  assert.deepEqual(h.reports, [`ui tab-1: ${placement.answer.error}`]);
 });
