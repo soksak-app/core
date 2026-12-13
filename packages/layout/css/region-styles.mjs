@@ -9,7 +9,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { chromeVersion, measure } from "./chrome.mjs";
 import { writeCases } from "./cases.mjs";
-import { caseValue } from "./style.mjs";
+import { caseValue, styleFindings } from "./style.mjs";
 import { isProgram } from "../../../scripts/program.mjs";
 import { SpecSurface } from "../../workbench/spec-surface.js";
 
@@ -53,7 +53,8 @@ const plain = (node) => {
 };
 
 /** The drawn nodes {kind, path, props, slot, children} of the tree of a region in a state, at the path at. A Region gives its tree its state. */
-function drawn(region, state, at = "0", tree = read(`regions/${region}.json`)) {
+export function drawn(region, state, treeOf = (name) => read(`regions/${name}.json`), at = "0") {
+  const tree = treeOf(region);
   const surface = new SpecSurface("core", region, plain(tree));
   const problems = [];
   surface.offer("ui.state", { surface: region, revision: 1, state, lists: {} }, (_reply, error) => { if (error) problems.push(error.message); });
@@ -63,7 +64,7 @@ function drawn(region, state, at = "0", tree = read(`regions/${region}.json`)) {
   const take = (node) => {
     const { node: spec, row, slot } = placeOf(tree, node.path, state);
     const path = `${at}${node.path.slice(1)}`;
-    if (spec.kind === "Region") return drawn(spec.props.name, valueOf(spec.props.state ?? null, state, row), path).map((each) => ({ ...each, slot }));
+    if (spec.kind === "Region") return drawn(spec.props.name, valueOf(spec.props.state ?? null, state, row), treeOf, path).map((each) => ({ ...each, slot }));
     return [{ kind: node.kind, path, props: node.props, slot, children: node.children.flatMap(take) }];
   };
   return surface.tree().flatMap(take);
@@ -182,6 +183,9 @@ export async function measuredCases(group) {
   throw new Error(`${group}: the widths of the containers do not settle`);
 }
 
+/** What the styles of a tree state against the form of a case, such as a grid. */
+const treeFindings = (node) => [...styleFindings(node), ...(node.children ?? []).flatMap(treeFindings)];
+
 const bare = ({ name, seat, tree, measure: sizes }) => ({ name, seat, tree, measure: sizes });
 const same = (a, b) => (a === null || b === null ? a === b : ["x", "y", "w", "h"].every((key) => a[key] === b[key]));
 
@@ -229,8 +233,13 @@ if (isProgram(import.meta.url)) {
     if (different.length > 0) process.exitCode = 1;
     if (argv.includes("--drop")) for (const [drop, count] of await dropped(cases)) console.log(`  without ${drop}: ${count}`);
     if (argv.includes("--write")) {
+      const written = cases.map(bare).filter((each) => {
+        const findings = treeFindings(each.tree);
+        if (findings.length > 0) console.log(`  not written, ${each.name}: ${findings[0]}`);
+        return findings.length === 0;
+      });
       await writeCases(`regions-${group}.json`, { summary: `The regions of the group ${group} as trees of styles (region-styles.mjs): the trees of docs/spec/regions in the states of docs/spec/cases/regions, the CSS of regions/${group}.mjs and the rects of Chrome.`,
-        source: `docs/spec/regions and packages/layout/css/regions/${group}.mjs` }, cases.map(bare));
+        source: `docs/spec/regions and packages/layout/css/regions/${group}.mjs` }, written);
     }
   }
 }

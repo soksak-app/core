@@ -23,8 +23,8 @@
 | 덮어쓴 변의 행 안 되돌리기 | 없음 | 변마다 하나 | 없음 | 없음: spec의 순서 행에 없고, 상자 아래의 줄이 함께 되돌린다 |
 | 프로젝트 범위의 변 스위치 | 저장할 수 없으면 비활성 | 거기서 비활성을 정하지 않는다 | 비활성이 없다 | 다른 컨트롤처럼 비활성 |
 
-`slot`, `Region`, 값인 `command`의 문법은 [영역 계획](workbench-regions-plan.ko.md) 8절이 정했고 tree는 그 문법으로 쓰였다. renderer는 아직
-읽지 않는다.
+tree는 정해진 문법으로 쓰였다. `Region`의 `name`과 `state`는 `props`에 있고, `slot`은 자식의 member이며, 모든 `Each`에 `key`가 있고, 자리가
+하나뿐인 부품의 자리 이름은 param의 이름과 관계없이 `children`이다. renderer는 아직 읽지 않는다.
 
 필요한 surface spec 규칙, engine key와 component param은 영어 문서의 표와 같다. `slot`, `Region`, 값인 `command`, `commit.on`의 `input`,
 range의 `select`; part와 그 rect, `breakpoints`, `maxWidth`, `justify`, `padStart`와 `padEnd`, `between`과 `borderTop`, `margin`, `gapY`,
@@ -129,3 +129,21 @@ spec 글은 `core.settings-tab.setup-check`와 `core.settings-tab.setup-change`�
 part가 Status의 행이므로 `setupControl`과 `setupFile`은 어느 tree에도 없다. host가 이 영역을 그리면 없어진다.
 
 필요한 것은 영어 문서와 같다.
+
+## Chrome에서 잰 영역
+
+`node packages/layout/css/region-styles.mjs settings`는 일곱 영역의 사례 41개를 `packages/layout/css/regions/settings.mjs`의 배치로 Chrome에
+놓는다. 적힌 사각형 473개가 모두 Chrome과 같다. 비교에서 찾은 잘못은 다음과 같다.
+
+| 자리 | 잘못 | 결정 |
+| --- | --- | --- |
+| `bp-row-narrow`보다 좁은 settingsPluginRow, settingsPluginPreviewRow | 세로로 쌓일 때도 lead가 `flex: 1 1 0`이라 높이가 없었고 버튼이 그 위에 놓였다 | lead의 높이는 내용의 높이다 |
+| settingsAccountKind, settingsAccountKindBox | 110 point인 칸이 옆 칸에 밀려 줄었다(사례에서 94.8) | 칸은 폭을 지킨다 |
+| settingsMenuItem의 끝 표시 | tree가 slot `end`를 적었고 해석기는 이를 거부한다 | 하나뿐인 자리이므로 `slot`을 적지 않는다 |
+| 비율 `set-row-label-max` | 사례가 179.1을 적었다 | 179.09375: 비율은 1/64 단위로 놓인다 |
+
+`settingsThemeGrid`는 grid `repeat(auto-fill, minmax(theme-swatch-min-w, 1fr))`이다. 사례의 형식에 grid가 없으므로 이 부품의 사례 둘은
+Chrome과 비교만 하고 `cases/regions-settings.json`에는 없다.
+
+설정 영역에 손으로 쓴 CSS 규칙은 남아 있지 않다. `settings.css`에는 생성된 블록만 있다. tree로 그리면 없어지는 것은 생성된 CSS와, 각 host에서
+부품을 조립하는 코드다.

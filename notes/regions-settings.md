@@ -28,8 +28,8 @@ The acceptance text of the spec said that the first row has no ↑; the text of 
 
 ### Needed from the surface spec
 
-The grammar of 1, 2 and 3 is decided in section 8 of [the region plan](workbench-regions-plan.md), and the trees are written in it; the
-renderers do not read it yet.
+The trees are written in the decided grammar: `name` and `state` of a `Region` stand in its `props`, `slot` is a member of the child, each
+`Each` has a `key`, and the only place of a component is `children`, whatever the name of its param. The renderers do not read it yet.
 
 1. `slot`: a child names the slot of its holder (`label`, `control`, `marks`, `moves`, `badge`). A `Switch` and an `Each` hand it to the
    nodes that they draw.
@@ -206,3 +206,21 @@ The spec text named `core.settings-tab.setup-check` and `core.settings-tab.setup
 
 The replay stops at `slot`. Further needs: the parts `badge` and `body` of `settingsStatusRow`, with its two texts; `between` `rule` of
 `settingsStatusList`; `margin` of `setupSummary`; `grow` of `settingsToolFill`.
+
+## The regions in Chrome
+
+`node packages/layout/css/region-styles.mjs settings` lays the 41 cases of the seven regions out in Chrome with the layout of
+`packages/layout/css/regions/settings.mjs`: all 473 stated rects are those of Chrome. The comparison found these faults:
+
+| Place | Fault | Decision |
+| --- | --- | --- |
+| settingsPluginRow, settingsPluginPreviewRow under `bp-row-narrow` | the lead kept `flex: 1 1 0` in a column and had no height, so the actions stood over it | the lead has the height of its content |
+| settingsAccountKind, settingsAccountKindBox | the column of 110 points gave way to the fields beside it (94.8 in the case) | the column keeps its width |
+| the end mark of settingsMenuItem | the tree named the slot `end`, which the resolver refuses | no `slot`, since it is the only place |
+| the share `set-row-label-max` | the case stated 179.1 | 179.09375: a share is laid out in steps of 1/64 |
+
+`settingsThemeGrid` is a grid, `repeat(auto-fill, minmax(theme-swatch-min-w, 1fr))`. The form of a case has no grid, so its two cases are
+compared with Chrome and are not in `cases/regions-settings.json`.
+
+No hand-written rule of CSS is left for the settings regions: `settings.css` holds generated blocks alone. What goes away with the trees is
+the generated CSS and the code that composes the components on each host.

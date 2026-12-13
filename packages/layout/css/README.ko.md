@@ -32,7 +32,8 @@ Chrome은 각 변을 1/64 px 격자에 둔다. 반올림하지 않는 엔진은 
 - `region-styles.mjs [--write] [--drop] [<group>...]`는 workbench 구역의 사례가 적은 사각형을 Chrome의 사각형과 비교한다. 각 부품의 CSS는
   `regions/<group>.mjs`에서 읽고 페이지의 부품이 필요 없으므로, 호스트가 구역을 그리기 전에도 비교한다. 새 그룹은 자기 표를 그곳에 더하고,
   `layout-css-regions.test.mjs`가 그 표를 Chrome과 맞춘다. `--write`는 `cases/regions-<group>.json`을 쓰고, `--drop`은 선언을 하나씩 뺐을 때
-  달라지는 사각형을 센다.
+  달라지는 사각형을 센다. 표는 부품을 prop의 함수로 적거나 데이터로 적는다. 데이터는 `layout`, prop의 `modifiers`, slot의 자리를 가진 `parts`,
+  컨테이너의 폭보다 좁을 때의 `below`이다. grid처럼 사례의 형식에 없는 값을 쓰는 사례는 비교만 하고 쓰지 않으며, `--write`가 그 이름을 출력한다.
 - `region-cases.mjs [--write] [--json <file>] <commit>...`는 각 커밋의 workbench 구역을 읽는다. 페이지가 `docs/spec/cases/regions`의 각 사례의
   트리를 생성된 부품과 스타일시트로 그리고, 각 잎은 사례가 준 크기를 가지며, Chrome이 요소를 배치한다. 사례가 손으로 적은 사각형을 Chrome의
   사각형과 비교해 다른 점을 모두 출력하고, 페이지가 그리지 못한 사례를 이유와 함께 출력한다. `--write`는 `cases/regions.json`을 쓴다. 계산된
