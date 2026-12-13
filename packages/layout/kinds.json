@@ -469,6 +469,40 @@
    },
    "modifiers": []
   },
+  "cardMiddle": {
+   "holder": true,
+   "look": {
+    "axis": "row",
+    "cross": "stretch",
+    "grow": true
+   },
+   "modifiers": []
+  },
+  "cardColumn": {
+   "holder": true,
+   "look": {
+    "axis": "column",
+    "cross": "stretch",
+    "grow": true
+   },
+   "modifiers": []
+  },
+  "cardSideColumn": {
+   "holder": true,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
+  "cardSideRow": {
+   "holder": true,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
   "controlsLink": {
    "holder": false,
    "look": {

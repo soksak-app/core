@@ -63,7 +63,7 @@ tree는 `docs/spec/regions/work-area.json`이다. stage는 plane이 아니라 �
 | `example-model.md`는 쪽이 접혀 있는 동안 control이 header에 남는다고 적는다 | 같음 | head가 도구를 보이는 동안 남는다. 그 글은 head가 아니라 쪽의 접힘을 말하며, tree를 쓸 때 그 문장을 더한다 |
 | ⋯ 옆에 남는 도구: page는 도구 줄의 틀을 투명한 테두리로 남겨서 strip이 `fitHead`가 세는 것보다 2 좁다. native는 button을 head의 항목으로 그린다 | `app.css:337`; `cards.go:374`; `components_cards.rs:489` | head의 항목이다. `fitHead`는 테두리를 세지 않는다 |
 | 보이는 탭이 없는 head: page에서는 ⋯가 ≡ 바로 뒤에 서고 native에서는 줄 끝에 선다 | `app.css:328`, `:335`; `cards.go:336`; `components_cards.rs:348` | 줄 끝이다. strip은 탭 없이 줄의 나머지를 갖는다 |
-| head와 상태 줄보다 낮은 카드: page와 mygo는 둘에 같은 몫을 주고, gpuikit은 head를 그대로 두고 상태 줄을 그 위에 겹친다 | `app.css:251`, `cards.go:169`; `components_cards.rs:2960` | CSS grid의 행처럼 각자의 높이까지 같은 몫이다 |
+| head와 상태 줄보다 낮은 카드: page와 mygo는 둘에 같은 몫을 주고, gpuikit은 head를 그대로 두고 상태 줄을 그 위에 겹친다 | `app.css:251`, `cards.go:169`; `components_cards.rs:2960` | CSS grid의 행처럼 각자의 높이까지 같은 몫이다. tree에서 바뀌었다: 각자 높이에 비례해 준다. 상태 줄은 양옆 사이드 사이에 있고 flex는 형제끼리만 공간을 나누기 때문이다 |
 | focus의 모서리 표시: page는 surface 둘레, native는 surface와 카드 사이드바의 둘레이며 mygo는 두께 1을 코드에 적는다 | `chrome-metrics.js:35`; `shell_statuses.go:439`; `cards.rs:669` | surface 둘레(`settings.md`: body 바깥). 두께는 `focus-mark-t` |
 
 native의 사이드바 배치와 page의 grid는 같다: 왼쪽과 오른쪽은 head부터 바닥까지 서고 상태 줄은 그 사이에 있다.
@@ -81,9 +81,19 @@ native의 사이드바 배치와 page의 grid는 같다: 왼쪽과 오른쪽은 
 | surface | 1, 29, 398, 248 |
 | 상태 줄 | 1, 277, 398, 22 |
 | 왼쪽 200과 접힌 오른쪽 6이 있을 때: 왼쪽, surface, 상태 줄, 오른쪽 | 1, 29, 200, 270; 201, 29, 192, 248; 201, 277, 192, 22; 393, 29, 6, 270 |
-| 높이 42의 같은 카드: head, surface, 상태 줄 | 1, 1, 398, 20; 1, 21, 398, 0; 1, 21, 398, 20 |
+| 높이 42의 같은 카드: head, surface, 상태 줄 | 바뀜: 높이 27.5에서 head는 1, 1, 398, 14.5, 상태 줄은 1, 15.5, 398, 11 |
 
 도구 줄은 27의 head 안에서 높이가 28이라 head가 위아래를 반 point씩 자른다. head가 29이면 틀이 온전하다.
+
+tree는 `docs/spec/regions/card.json`이다.
+
+- 도구는 `Each`의 행이 아니라 각자 하나의 node다. element의 key는 반복의 key를 따르는데 `core.card.add`의 key는 카드이기 때문이다.
+- 접힌 도구, 숨은 탭, 접힌 toggle은 `hidden`이다. 자리를 차지하지 않고 지금의 각 host처럼 element로 남는다. host는 리더 button과 전체 화면을
+  `tools`와 `kept` 중 한 곳에만 준다.
+- `cardMiddle`, `cardColumn`, `cardSideColumn`, `cardSideRow`는 새 component로, page의 grid와 native의 계산이 대신하던 상자다. `cardTabName`은
+  탭의 글자이며 지금은 `cardTab`이 안에서 그린다.
+- surface의 상자는 padding 없는 본문이다. `cardBody` look의 padding은 page가 그 안에 그리는 내용의 것이다.
+- 상태 줄의 알림은 그 region에 tree가 생길 때까지 `Seat`이다.
 
 ## group
 
@@ -91,7 +101,10 @@ native의 사이드바 배치와 page의 grid는 같다: 왼쪽과 오른쪽은 
 선이 없다. 접힘은 이름을 탭 하나로 보는 `fitHead`다. card 표의 두 줄, 남는 도구와 ⋯는 여기에도 적용된다.
 
 손으로 센 rect. 갭이 있는 400 x 300 그룹 카드, 도구는 분할 둘, 쌍, 전체 화면, 닫기: header 0, 0, 400, 28; 도구 줄은 256에서 너비 133; 이름은
-11에서 너비 237; activity icon(icon 13, gap 4)이 있으면 이름은 앞 padding 없이 28에서 시작하고 너비가 220이다.
+11에서 너비 237; activity icon(icon 13, gap은 글자 크기의 절반인 5.5)이 있으면 이름은 앞 padding 없이 29.5에서 시작하고 너비가
+218.5다.
+
+tree는 `docs/spec/regions/group.json`이다. 그룹 카드 안의 카드는 plane의 부분이다. 이름, 이름 변경 칸, 주인의 선택 항목이 도구 앞에 선다.
 
 ## plane
 
@@ -110,7 +123,7 @@ tree는 `docs/spec/regions/plane.json`이고 그리는 순서대로 선, 그룹 
   필요 없고, host가 tree를 그리면 `planeRailBox`는 쓰이지 않는다.
 - `planeFocusMark`는 카드의 surface를 두르고 `planeDropLabel`은 layer의 drop target의 이름이므로(`plane.js:4573`) 둘 다 tree에 없다. 앞은
   region card로, 뒤는 layers로 간다.
-- 카드와 그룹 카드는 그 tree가 생길 때까지 `Seat`이다. 창 사이드바는 그 카드의 state로 그리는 region sidebar다.
+- 카드와 그룹 카드는 region card와 group이다. 창 사이드바는 그 카드의 state로 그리는 region sidebar다.
 - divider의 drag(`core.boundary.move`, `core.boundary.center`)는 `planeDivider`에 남는다. spec에는 drag의 event가 없다.
 
 ## document
@@ -162,7 +175,7 @@ padding `[head-h + gap, u, u, u]`의 column이다.
 | `Region`과 `Seat` node, 자식의 `slot` | work-area | 열, space row, plane, 설정 탭이 region이다 |
 | `flex: 1 1 0`과 `min-width: 0` | plane의 자리 안의 `sidebarWindow` | 뿌리일 때만 자리를 채운다 |
 | 0보다 작은 `margin` | `planeStage` | seam에서 stage가 각 막대의 선을 공유한다 |
-| kind | `cardFrame`, `cardHead`, `cardTab`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, `planeDropLabel`을 뺀 plane의 부품, document의 부품 | `generate-components.mjs`의 `SPEC_DRAWN_FAMILIES`가 뺀다 |
+| kind | `cardFrame`, `cardHead`, `cardTab`, `cardTabName`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, `planeDropLabel`을 뺀 plane의 부품, document의 부품 | `generate-components.mjs`의 `SPEC_DRAWN_FAMILIES`가 뺀다 |
 | `margin` | `workEmptyLine`, `workPlaceholderLine`(아래, token `size`), `homeBrand`(아래, `home-brand-below`) | 줄 아래의 자리 |
 | `justify-content: center` | `workEmptyState`, `workPlaceholder`, `workEmptyAction` | body의 가운데 |
 | column의 `flex-wrap: wrap-reverse` | `workEmptyState` | 낮은 body에 button이 남는다 |
@@ -171,6 +184,7 @@ padding `[head-h + gap, u, u, u]`의 column이다.
 | `align-self: flex-start` | `homeRowName` | 누르는 자리가 이름이다 |
 | `flex-grow: 1` | `homeRowQuestion` | button이 끝에 선다 |
 | `flex-shrink: 1`과 `min-width: 0` | `homeEntryValue`, `homeRowName` | 긴 글이 형제의 자리를 남긴다 |
-| `max-height`가 `head-h`와 `foot-h`인 `flex: 1 1 0`과 마지막에 자라는 body, 또는 grid 행 `minmax(0, head-h) 1fr minmax(0, foot-h)` | `cardFrame` | 낮은 카드는 높이를 head와 상태 줄에 나눈다 |
+| `flex-shrink: 1`과 `min-height: 0`이 있는 `flex-basis` | `cardHead`(`head-h`), `cardMiddle`과 `cardStatus`(`foot-h`) | 낮은 카드는 높이를 head와 상태 줄에 나눈다 |
+| 0보다 작은 `margin-right` | `groupHead` 안의 `activityIcon` | 그 gap은 글자 크기의 절반으로 head의 gap보다 작다 |
 | 가장 안쪽 press만 실행 | `homeRow`와 그 button | 지금은 고정 button을 누르면 프로젝트도 열린다(`spec-surface.js:881`) |
 | 선택 상태를 가진 role `option` | `homeRow` | listbox의 줄 |

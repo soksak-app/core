@@ -1,0 +1,641 @@
+{
+  "kind": "cardFrame",
+  "props": {
+    "label": "/id",
+    "seam": "/seam",
+    "focused": "/focused"
+  },
+  "expose": "core.card",
+  "press": {
+    "command": "core.card.focus",
+    "params": {
+      "card": "/id"
+    }
+  },
+  "children": [
+    {
+      "kind": "cardHead",
+      "expose": "core.card.header",
+      "children": [
+        {
+          "kind": "cardHeadDot"
+        },
+        {
+          "kind": "cardHeadButton",
+          "props": {
+            "label": "/listTitle",
+            "icon": "card-tabs"
+          },
+          "expose": "core.card.tab-list",
+          "press": {
+            "command": "core.card.tab-list",
+            "params": {
+              "card": "/id"
+            }
+          },
+          "when": {
+            "eq": [
+              "/fullscreen",
+              false
+            ]
+          }
+        },
+        {
+          "kind": "cardHeadButton",
+          "props": {
+            "label": "스페이스 앱",
+            "icon": "card-tabs"
+          },
+          "expose": "core.card.space-apps",
+          "press": {
+            "command": "core.space.apps",
+            "params": {
+              "card": "/id"
+            }
+          },
+          "when": {
+            "eq": [
+              "/fullscreen",
+              true
+            ]
+          }
+        },
+        {
+          "kind": "cardTabStrip",
+          "children": [
+            {
+              "kind": "Each",
+              "props": {
+                "items": "/tabs",
+                "key": "item:/id"
+              },
+              "item": {
+                "kind": "cardTab",
+                "props": {
+                  "label": "item:/name",
+                  "on": "item:/on",
+                  "hidden": "item:/hidden",
+                  "shrink": "item:/alone"
+                },
+                "expose": "core.card.tab",
+                "press": {
+                  "command": "core.tab.select",
+                  "params": {
+                    "tab": "item:/id"
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "activityIcon",
+                    "props": {
+                      "activity": "item:/activity",
+                      "label": "item:/activityName",
+                      "text": "text-small"
+                    },
+                    "expose": "core.activity.tab",
+                    "when": {
+                      "not": {
+                        "empty": "item:/activity"
+                      }
+                    }
+                  },
+                  {
+                    "kind": "cardTabName",
+                    "props": {
+                      "text": "item:/name"
+                    }
+                  },
+                  {
+                    "kind": "cardTabClose",
+                    "props": {
+                      "label": "✕",
+                      "title": "닫기"
+                    },
+                    "expose": "core.card.tab-close",
+                    "press": {
+                      "command": "core.tab.close",
+                      "params": {
+                        "tab": "item:/id"
+                      }
+                    },
+                    "when": {
+                      "eq": [
+                        "item:/closable",
+                        true
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cardOverlayRow",
+          "props": {
+            "hidden": "/overlaysFolded"
+          },
+          "when": {
+            "not": {
+              "empty": "/overlays"
+            }
+          },
+          "children": [
+            {
+              "kind": "Each",
+              "props": {
+                "items": "/overlays",
+                "key": "item:/key"
+              },
+              "item": {
+                "kind": "controlsOverlayToggle",
+                "props": {
+                  "label": "item:/label",
+                  "pressed": "item:/shown"
+                },
+                "expose": "core.tab.overlay",
+                "press": {
+                  "command": "core.tab.overlay",
+                  "params": {
+                    "tab": "item:/tab",
+                    "overlay": "item:/overlay",
+                    "shown": "item:/next"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "controlsBadge",
+          "props": {
+            "text": "/badge/text",
+            "tone": "/badge/tone"
+          },
+          "when": {
+            "not": {
+              "empty": "/badge"
+            }
+          }
+        },
+        {
+          "kind": "cardToolRow",
+          "props": {
+            "hidden": "/toolsFolded"
+          },
+          "children": [
+            {
+              "kind": "Each",
+              "props": {
+                "items": "/sideToggles",
+                "key": "item:/key"
+              },
+              "item": {
+                "kind": "cardHeadButton",
+                "props": {
+                  "label": "item:/title",
+                  "icon": "item:/icon",
+                  "pressed": "item:/open"
+                },
+                "expose": "core.card.sidebar.fold",
+                "press": {
+                  "command": "core.card.sidebar.toggle",
+                  "params": {
+                    "card": "item:/card",
+                    "side": "item:/side"
+                  }
+                }
+              }
+            },
+            {
+              "kind": "cardHeadButton",
+              "props": {
+                "label": "/tools/add/title",
+                "icon": "card-add",
+                "pressed": "/tools/add/pressed",
+                "disabled": "/tools/add/disabled"
+              },
+              "expose": "core.card.add",
+              "press": {
+                "command": "core.card.menu",
+                "params": {
+                  "card": "/id",
+                  "menu": "add"
+                }
+              },
+              "when": {
+                "not": {
+                  "empty": "/tools/add"
+                }
+              }
+            },
+            {
+              "kind": "cardHeadButton",
+              "props": {
+                "label": "/tools/x/title",
+                "icon": "card-split-x",
+                "pressed": "/tools/x/pressed",
+                "disabled": "/tools/x/disabled"
+              },
+              "expose": "core.card.split-x",
+              "press": {
+                "command": "core.card.menu",
+                "params": {
+                  "card": "/id",
+                  "menu": "split-x"
+                }
+              },
+              "when": {
+                "not": {
+                  "empty": "/tools/x"
+                }
+              }
+            },
+            {
+              "kind": "cardHeadButton",
+              "props": {
+                "label": "/tools/y/title",
+                "icon": "card-split-y",
+                "pressed": "/tools/y/pressed",
+                "disabled": "/tools/y/disabled"
+              },
+              "expose": "core.card.split-y",
+              "press": {
+                "command": "core.card.menu",
+                "params": {
+                  "card": "/id",
+                  "menu": "split-y"
+                }
+              },
+              "when": {
+                "not": {
+                  "empty": "/tools/y"
+                }
+              }
+            },
+            {
+              "kind": "cardToolPair",
+              "props": {
+                "label": "그룹으로 좌우 분할, 그룹으로 상하 분할"
+              },
+              "when": {
+                "not": {
+                  "empty": "/tools/gx"
+                }
+              },
+              "children": [
+                {
+                  "kind": "cardHeadButton",
+                  "props": {
+                    "label": "/tools/gx/title",
+                    "icon": "card-split-x",
+                    "pressed": "/tools/gx/pressed",
+                    "disabled": "/tools/gx/disabled"
+                  },
+                  "expose": "core.card.group-x",
+                  "press": {
+                    "command": "core.card.menu",
+                    "params": {
+                      "card": "/id",
+                      "menu": "group-x"
+                    }
+                  },
+                  "when": {
+                    "not": {
+                      "empty": "/tools/gx"
+                    }
+                  }
+                },
+                {
+                  "kind": "cardHeadButton",
+                  "props": {
+                    "label": "/tools/gy/title",
+                    "icon": "card-split-y",
+                    "pressed": "/tools/gy/pressed",
+                    "disabled": "/tools/gy/disabled"
+                  },
+                  "expose": "core.card.group-y",
+                  "press": {
+                    "command": "core.card.menu",
+                    "params": {
+                      "card": "/id",
+                      "menu": "group-y"
+                    }
+                  },
+                  "when": {
+                    "not": {
+                      "empty": "/tools/gy"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "cardHeadButton",
+              "props": {
+                "label": "/tools/leader/title",
+                "icon": "card-leader",
+                "pressed": "/tools/leader/pressed",
+                "disabled": "/tools/leader/disabled"
+              },
+              "expose": "core.card.leader",
+              "press": {
+                "command": "core.group.leader",
+                "params": {
+                  "card": "/id"
+                }
+              },
+              "when": {
+                "not": {
+                  "empty": "/tools/leader"
+                }
+              }
+            },
+            {
+              "kind": "cardHeadButton",
+              "props": {
+                "label": "/tools/fullscreen/title",
+                "icon": "/tools/fullscreen/icon",
+                "pressed": "/tools/fullscreen/pressed",
+                "disabled": "/tools/fullscreen/disabled"
+              },
+              "expose": "core.card.fullscreen",
+              "press": {
+                "command": "core.card.fullscreen",
+                "params": {
+                  "card": "/id"
+                }
+              },
+              "when": {
+                "not": {
+                  "empty": "/tools/fullscreen"
+                }
+              }
+            },
+            {
+              "kind": "cardHeadButton",
+              "props": {
+                "label": "/tools/close/title",
+                "icon": "card-close",
+                "pressed": "/tools/close/pressed",
+                "disabled": "/tools/close/disabled"
+              },
+              "expose": "core.card.close",
+              "press": {
+                "command": "core.card.close",
+                "params": {
+                  "card": "/id"
+                }
+              },
+              "when": {
+                "not": {
+                  "empty": "/tools/close"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cardHeadButton",
+          "props": {
+            "label": "/kept/leader/title",
+            "icon": "card-leader",
+            "pressed": "/kept/leader/pressed",
+            "disabled": "/kept/leader/disabled"
+          },
+          "expose": "core.card.leader",
+          "press": {
+            "command": "core.group.leader",
+            "params": {
+              "card": "/id"
+            }
+          },
+          "when": {
+            "not": {
+              "empty": "/kept/leader"
+            }
+          }
+        },
+        {
+          "kind": "cardHeadButton",
+          "props": {
+            "label": "/kept/fullscreen/title",
+            "icon": "/kept/fullscreen/icon",
+            "pressed": "/kept/fullscreen/pressed",
+            "disabled": "/kept/fullscreen/disabled"
+          },
+          "expose": "core.card.fullscreen",
+          "press": {
+            "command": "core.card.fullscreen",
+            "params": {
+              "card": "/id"
+            }
+          },
+          "when": {
+            "not": {
+              "empty": "/kept/fullscreen"
+            }
+          }
+        },
+        {
+          "kind": "cardHeadButton",
+          "props": {
+            "label": "카드 도구",
+            "icon": "card-more"
+          },
+          "expose": "core.card.tools",
+          "press": {
+            "command": "core.card.tools",
+            "params": {
+              "card": "/id"
+            }
+          },
+          "when": {
+            "eq": [
+              "/toolsFolded",
+              true
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "cardMiddle",
+      "children": [
+        {
+          "kind": "cardSideColumn",
+          "props": {
+            "width": "/sides/left/size"
+          },
+          "when": {
+            "not": {
+              "empty": "/sides/left"
+            }
+          },
+          "children": [
+            {
+              "kind": "Region",
+              "props": {
+                "name": "sidebar",
+                "state": "/sides/left"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cardColumn",
+          "children": [
+            {
+              "kind": "cardSideRow",
+              "props": {
+                "height": "/sides/top/size"
+              },
+              "when": {
+                "not": {
+                  "empty": "/sides/top"
+                }
+              },
+              "children": [
+                {
+                  "kind": "Region",
+                  "props": {
+                    "name": "sidebar",
+                    "state": "/sides/top"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "cardBody",
+              "children": [
+                {
+                  "kind": "Seat",
+                  "props": {
+                    "name": "surface"
+                  },
+                  "when": {
+                    "eq": [
+                      "/empty",
+                      null
+                    ]
+                  }
+                },
+                {
+                  "kind": "Region",
+                  "props": {
+                    "name": "work-empty",
+                    "state": "/empty"
+                  },
+                  "when": {
+                    "not": {
+                      "empty": "/empty"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "cardSideRow",
+              "props": {
+                "height": "/sides/bottom/size"
+              },
+              "when": {
+                "not": {
+                  "empty": "/sides/bottom"
+                }
+              },
+              "children": [
+                {
+                  "kind": "Region",
+                  "props": {
+                    "name": "sidebar",
+                    "state": "/sides/bottom"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "cardStatus",
+              "expose": "core.card.status",
+              "children": [
+                {
+                  "kind": "cardSurfaceStatus",
+                  "when": {
+                    "not": {
+                      "empty": "/surface"
+                    }
+                  },
+                  "children": [
+                    {
+                      "kind": "cardSurfaceMark",
+                      "props": {
+                        "icon": "/surface/icon",
+                        "turning": "/surface/turning"
+                      }
+                    },
+                    {
+                      "kind": "cardStatusText",
+                      "props": {
+                        "text": "/surface/text",
+                        "color": "muted"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "cardLineHold",
+                  "when": {
+                    "eq": [
+                      "/notice",
+                      true
+                    ]
+                  },
+                  "children": [
+                    {
+                      "kind": "Seat",
+                      "props": {
+                        "name": "notice-line"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "cardStatusText",
+                  "props": {
+                    "text": "/status",
+                    "color": "muted"
+                  },
+                  "when": {
+                    "not": {
+                      "empty": "/status"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "cardSideColumn",
+          "props": {
+            "width": "/sides/right/size"
+          },
+          "when": {
+            "not": {
+              "empty": "/sides/right"
+            }
+          },
+          "children": [
+            {
+              "kind": "Region",
+              "props": {
+                "name": "sidebar",
+                "state": "/sides/right"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

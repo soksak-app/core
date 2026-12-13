@@ -407,6 +407,46 @@ func (s *Shell) cardFrameRing(c *ui.Context, left, top, width, height float32) {
 
 // generated:end cardFrame
 
+// generated:begin cardMiddle by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardMiddle draws the room of a card under its head: the side at the left, the column of the content and the side at the right: a row of
+// no element name, and children draws its items.
+func (s *Shell) cardMiddle(c *ui.Context, children func()) {
+	ui.Row(c).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Children(children)
+}
+
+// generated:end cardMiddle
+
+// generated:begin cardColumn by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardColumn draws the column of the content of a card between its sides: the side at the top, the body, the side at the bottom and the
+// status line: a row of no element name, and children draws its items.
+func (s *Shell) cardColumn(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end cardColumn
+
+// generated:begin cardSideColumn by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardSideColumn draws the place of a side at the left or the right of a card, in the width that the host gives: a row of no element name,
+// and children draws its items.
+func (s *Shell) cardSideColumn(c *ui.Context, children func(), width float32) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Stretch).Width(width).Children(children)
+}
+
+// generated:end cardSideColumn
+
+// generated:begin cardSideRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardSideRow draws the place of a side at the top or the bottom of a card, in the height that the host gives: a row of no element name,
+// and children draws its items.
+func (s *Shell) cardSideRow(c *ui.Context, children func(), height float32) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Stretch).Height(height).Children(children)
+}
+
+// generated:end cardSideRow
+
 // generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // planeGutter draws the stage of the gutter of the stage around the plane: a box width by height that observes the input with observe and

@@ -64,6 +64,18 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["planeSeat"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.planeSeat(c, children, specLength(n, "left"), specLength(n, "top"), specLength(n, "width"), specLength(n, "height"))
 	}
+	kinds["cardMiddle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardMiddle(c, children)
+	}
+	kinds["cardColumn"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardColumn(c, children)
+	}
+	kinds["cardSideColumn"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardSideColumn(c, children, specLength(n, "width"))
+	}
+	kinds["cardSideRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardSideRow(c, children, specLength(n, "height"))
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}
@@ -1162,6 +1174,8 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["groupHead"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "head", Kind: "color", Required: true}, {Name: "line", Kind: "color", Required: true}}
 	props["cardTabClose"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["planeSeat"] = []SpecProp{{Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}, {Name: "width", Kind: "length", Required: true}, {Name: "height", Kind: "length", Required: true}}
+	props["cardSideColumn"] = []SpecProp{{Name: "width", Kind: "length", Required: true}}
+	props["cardSideRow"] = []SpecProp{{Name: "height", Kind: "length", Required: true}}
 	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}
 	props["controlsValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsSegmented"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}

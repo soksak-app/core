@@ -1,0 +1,755 @@
+{
+  "summary": "The cases of the region group (docs/spec/regions/group.json, F2190), in the form of settings-accounts.json: the head of a group card at the top of its box. The cards inside stand in the plane and not in this region. The icon of an activity is 13 wide, and the gap after it is half the text size, 5.5.",
+  "region": "group",
+  "lengths": {
+    "bw": 1,
+    "head-h": 28,
+    "card-head-pad": 10,
+    "card-head-gap": 8,
+    "card-button": 20,
+    "card-acts-gap": 1,
+    "card-acts-pad": 1,
+    "card-group-frame-pad": 1,
+    "activity-gap-em": 5.5
+  },
+  "cases": [
+    {
+      "name": "a group card with a gap: the name takes the room before the tools",
+      "state": {
+        "id": "group-1",
+        "name": "그룹",
+        "seam": false,
+        "owned": false,
+        "focus": null,
+        "head": "card",
+        "line": "edge",
+        "activity": null,
+        "activityName": null,
+        "lead": false,
+        "nameFolded": false,
+        "renaming": false,
+        "draft": "",
+        "choices": null,
+        "tools": {
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          13,
+          13
+        ],
+        "0/0/1": [
+          40,
+          19
+        ],
+        "0/0/2": [
+          40,
+          26
+        ],
+        "0/0/3": [
+          90,
+          24
+        ],
+        "0/0/4/0": [
+          20,
+          20
+        ],
+        "0/0/4/1": [
+          20,
+          20
+        ],
+        "0/0/4/3": [
+          20,
+          20
+        ],
+        "0/0/4/4": [
+          20,
+          20
+        ],
+        "0/0/4/5": [
+          20,
+          20
+        ],
+        "0/0/4/2/0": [
+          20,
+          20
+        ],
+        "0/0/4/2/1": [
+          20,
+          20
+        ],
+        "0/0/5": [
+          20,
+          20
+        ],
+        "0/0/6": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "0/0": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 28
+        },
+        "0/0/0": null,
+        "0/0/1": {
+          "x": 11,
+          "y": 4,
+          "w": 237,
+          "h": 19
+        },
+        "0/0/3": null,
+        "0/0/4": {
+          "x": 256,
+          "y": -0.5,
+          "w": 133,
+          "h": 28
+        },
+        "0/0/7": null
+      },
+      "items": {}
+    },
+    {
+      "name": "at the seam the frame has no line, so the head pads its own padding alone",
+      "state": {
+        "id": "group-1",
+        "name": "그룹",
+        "seam": true,
+        "owned": false,
+        "focus": null,
+        "head": "card",
+        "line": "edge",
+        "activity": null,
+        "activityName": null,
+        "lead": false,
+        "nameFolded": false,
+        "renaming": false,
+        "draft": "",
+        "choices": null,
+        "tools": {
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          13,
+          13
+        ],
+        "0/0/1": [
+          40,
+          19
+        ],
+        "0/0/2": [
+          40,
+          26
+        ],
+        "0/0/3": [
+          90,
+          24
+        ],
+        "0/0/4/0": [
+          20,
+          20
+        ],
+        "0/0/4/1": [
+          20,
+          20
+        ],
+        "0/0/4/3": [
+          20,
+          20
+        ],
+        "0/0/4/4": [
+          20,
+          20
+        ],
+        "0/0/4/5": [
+          20,
+          20
+        ],
+        "0/0/4/2/0": [
+          20,
+          20
+        ],
+        "0/0/4/2/1": [
+          20,
+          20
+        ],
+        "0/0/5": [
+          20,
+          20
+        ],
+        "0/0/6": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0/0": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 28
+        },
+        "0/0/1": {
+          "x": 10,
+          "y": 4,
+          "w": 239,
+          "h": 19
+        },
+        "0/0/4": {
+          "x": 257,
+          "y": -0.5,
+          "w": 133,
+          "h": 28
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the icon of an activity stands before the name",
+      "state": {
+        "id": "group-1",
+        "name": "그룹",
+        "seam": false,
+        "owned": false,
+        "focus": null,
+        "head": "card",
+        "line": "edge",
+        "activity": "running",
+        "activityName": "진행 중",
+        "lead": true,
+        "nameFolded": false,
+        "renaming": false,
+        "draft": "",
+        "choices": null,
+        "tools": {
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          13,
+          13
+        ],
+        "0/0/1": [
+          40,
+          19
+        ],
+        "0/0/2": [
+          40,
+          26
+        ],
+        "0/0/3": [
+          90,
+          24
+        ],
+        "0/0/4/0": [
+          20,
+          20
+        ],
+        "0/0/4/1": [
+          20,
+          20
+        ],
+        "0/0/4/3": [
+          20,
+          20
+        ],
+        "0/0/4/4": [
+          20,
+          20
+        ],
+        "0/0/4/5": [
+          20,
+          20
+        ],
+        "0/0/4/2/0": [
+          20,
+          20
+        ],
+        "0/0/4/2/1": [
+          20,
+          20
+        ],
+        "0/0/5": [
+          20,
+          20
+        ],
+        "0/0/6": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0/0/0": {
+          "x": 11,
+          "y": 7,
+          "w": 13,
+          "h": 13
+        },
+        "0/0/1": {
+          "x": 29.5,
+          "y": 4,
+          "w": 218.5,
+          "h": 19
+        },
+        "0/0/4": {
+          "x": 256,
+          "y": -0.5,
+          "w": 133,
+          "h": 28
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the rename field takes the place of the name",
+      "state": {
+        "id": "group-1",
+        "name": "그룹",
+        "seam": false,
+        "owned": false,
+        "focus": null,
+        "head": "card",
+        "line": "edge",
+        "activity": null,
+        "activityName": null,
+        "lead": false,
+        "nameFolded": false,
+        "renaming": true,
+        "draft": "그룹",
+        "choices": null,
+        "tools": {
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          13,
+          13
+        ],
+        "0/0/1": [
+          40,
+          19
+        ],
+        "0/0/2": [
+          40,
+          26
+        ],
+        "0/0/3": [
+          90,
+          24
+        ],
+        "0/0/4/0": [
+          20,
+          20
+        ],
+        "0/0/4/1": [
+          20,
+          20
+        ],
+        "0/0/4/3": [
+          20,
+          20
+        ],
+        "0/0/4/4": [
+          20,
+          20
+        ],
+        "0/0/4/5": [
+          20,
+          20
+        ],
+        "0/0/4/2/0": [
+          20,
+          20
+        ],
+        "0/0/4/2/1": [
+          20,
+          20
+        ],
+        "0/0/5": [
+          20,
+          20
+        ],
+        "0/0/6": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0/0/1": null,
+        "0/0/2": {
+          "x": 11,
+          "y": 0.5,
+          "w": 237,
+          "h": 26
+        },
+        "0/0/4": {
+          "x": 256,
+          "y": -0.5,
+          "w": 133,
+          "h": 28
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the choices of the owner stand after the name, and the folded tools keep the leader mark and fullscreen",
+      "state": {
+        "id": "group-1",
+        "name": "그룹",
+        "seam": false,
+        "owned": false,
+        "focus": null,
+        "head": "card",
+        "line": "edge",
+        "activity": null,
+        "activityName": null,
+        "lead": false,
+        "nameFolded": false,
+        "renaming": false,
+        "draft": "",
+        "choices": {
+          "options": [
+            {
+              "value": "격자",
+              "text": "격자"
+            },
+            {
+              "value": "줄",
+              "text": "줄"
+            }
+          ],
+          "now": "격자"
+        },
+        "tools": {
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": null,
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": {
+            "title": "리더로 정하기",
+            "pressed": true,
+            "disabled": false
+          },
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          }
+        },
+        "toolsFolded": true
+      },
+      "seat": {
+        "w": 300,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          13,
+          13
+        ],
+        "0/0/1": [
+          40,
+          19
+        ],
+        "0/0/2": [
+          40,
+          26
+        ],
+        "0/0/3": [
+          90,
+          24
+        ],
+        "0/0/4/0": [
+          20,
+          20
+        ],
+        "0/0/4/1": [
+          20,
+          20
+        ],
+        "0/0/4/3": [
+          20,
+          20
+        ],
+        "0/0/4/4": [
+          20,
+          20
+        ],
+        "0/0/4/5": [
+          20,
+          20
+        ],
+        "0/0/4/2/0": [
+          20,
+          20
+        ],
+        "0/0/4/2/1": [
+          20,
+          20
+        ],
+        "0/0/5": [
+          20,
+          20
+        ],
+        "0/0/6": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0/0/1": {
+          "x": 11,
+          "y": 4,
+          "w": 96,
+          "h": 19
+        },
+        "0/0/3": {
+          "x": 115,
+          "y": 1.5,
+          "w": 90,
+          "h": 24
+        },
+        "0/0/4": null,
+        "0/0/5": {
+          "x": 213,
+          "y": 3.5,
+          "w": 20,
+          "h": 20
+        },
+        "0/0/6": {
+          "x": 241,
+          "y": 3.5,
+          "w": 20,
+          "h": 20
+        },
+        "0/0/7": {
+          "x": 269,
+          "y": 3.5,
+          "w": 20,
+          "h": 20
+        }
+      },
+      "items": {}
+    }
+  ]
+}

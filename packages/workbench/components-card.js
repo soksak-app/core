@@ -481,6 +481,68 @@ export function cardFrameApply(root) {
 }
 // generated:end cardFrame
 
+// generated:begin cardMiddle by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the room of a card under its head: the side at the left, the column of the content and the side at the right in the document doc and returns it. */
+export function cardMiddleElement(doc) {
+  return cardMiddleApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardMiddle on root, an element that the caller holds, and returns root. */
+export function cardMiddleApply(root) {
+  root.className = "card-middle";
+  return root;
+}
+// generated:end cardMiddle
+
+// generated:begin cardColumn by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the column of the content of a card between its sides: the side at the top, the body, the side at the bottom and the status line in the document doc and returns it. */
+export function cardColumnElement(doc) {
+  return cardColumnApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardColumn on root, an element that the caller holds, and returns root. */
+export function cardColumnApply(root) {
+  root.className = "card-column";
+  return root;
+}
+// generated:end cardColumn
+
+// generated:begin cardSideColumn by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the place of a side at the left or the right of a card, in the width that the host gives in the document doc and returns it. */
+export function cardSideColumnElement(doc) {
+  return cardSideColumnApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardSideColumn on root, an element that the caller holds, and returns root. */
+export function cardSideColumnApply(root) {
+  root.className = "card-side-column";
+  return root;
+}
+/** Places el, an element of cardSideColumn, at the lengths width in px, and returns el. */
+export function cardSideColumnPlace(el, { width } = {}) {
+  el.style.width = `${typeof width === "number" ? `${width}px` : width}`;
+  return el;
+}
+// generated:end cardSideColumn
+
+// generated:begin cardSideRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the place of a side at the top or the bottom of a card, in the height that the host gives in the document doc and returns it. */
+export function cardSideRowElement(doc) {
+  return cardSideRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardSideRow on root, an element that the caller holds, and returns root. */
+export function cardSideRowApply(root) {
+  root.className = "card-side-row";
+  return root;
+}
+/** Places el, an element of cardSideRow, at the lengths height in px, and returns el. */
+export function cardSideRowPlace(el, { height } = {}) {
+  el.style.height = `${typeof height === "number" ? `${height}px` : height}`;
+  return el;
+}
+// generated:end cardSideRow
+
 // generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Sets the class of root to the plane of the gutter of the stage around the plane, and returns root. */
 export function planeGutterElement(root) {

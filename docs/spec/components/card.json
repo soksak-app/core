@@ -1648,6 +1648,131 @@
       }
     },
     {
+      "name": "cardMiddle",
+      "family": "card",
+      "summary": "the room of a card under its head: the side at the left, the column of the content and the side at the right",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "flex": "auto",
+        "shrink": "both"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card-middle"
+        }
+      }
+    },
+    {
+      "name": "cardColumn",
+      "family": "card",
+      "summary": "the column of the content of a card between its sides: the side at the top, the body, the side at the bottom and the status line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "flex": "auto",
+        "shrink": "both"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card-column"
+        }
+      }
+    },
+    {
+      "name": "cardSideColumn",
+      "family": "card",
+      "summary": "the place of a side at the left or the right of a card, in the width that the host gives",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card-side-column"
+        }
+      },
+      "place": {
+        "width": "width"
+      }
+    },
+    {
+      "name": "cardSideRow",
+      "family": "card",
+      "summary": "the place of a side at the top or the bottom of a card, in the height that the host gives",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card-side-row"
+        }
+      },
+      "place": {
+        "height": "height"
+      }
+    },
+    {
       "name": "cardTab",
       "family": "card",
       "summary": "a tab of a card head",

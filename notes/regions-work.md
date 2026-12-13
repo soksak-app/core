@@ -63,7 +63,7 @@ has no tree is refused at the mount; then it becomes that `Region`.
 | `example-model.md` says that a control stays in the header while its side is folded | the same | it stays while the head shows its tools; the text names the fold of the side, not of the head, and gets that sentence with the tree |
 | The kept tools beside ⋯: the page keeps the frame of the tool row with a clear border, so the strip is 2 narrower than `fitHead` counts; the natives draw the buttons as items of the head | `app.css:337`; `cards.go:374`; `components_cards.rs:489` | items of the head; `fitHead` counts no border |
 | A head without a tab in view: ⋯ follows ≡ on the page and ends the row on the natives | `app.css:328` and `:335`; `cards.go:336`; `components_cards.rs:348` | it ends the row; the strip keeps the rest of the row with no tab |
-| A card lower than its head and status line: the page and mygo give both the same part, gpuikit keeps the head whole and lays the status line over it | `app.css:251`, `cards.go:169`; `components_cards.rs:2960` | the same part up to the height of each, as the rows of CSS grid do |
+| A card lower than its head and status line: the page and mygo give both the same part, gpuikit keeps the head whole and lays the status line over it | `app.css:251`, `cards.go:169`; `components_cards.rs:2960` | the same part up to the height of each, as the rows of CSS grid do. Superseded by the tree: each gives way in proportion to its height, because the status line stands between the sides and flex shares room among siblings alone |
 | The corner marks of the focus: around the surface on the page, around the surface and the sidebars of the card on the natives, where mygo writes the thickness 1 in the code | `chrome-metrics.js:35`; `shell_statuses.go:439`; `cards.rs:669` | around the surface (`settings.md`: outside the body); the thickness is `focus-mark-t` |
 
 `sides` of the natives and the grid of the page agree: left and right run from the head to the bottom, the status line lies between them.
@@ -82,9 +82,19 @@ status line 22:
 | surface | 1, 29, 398, 248 |
 | status line | 1, 277, 398, 22 |
 | with a left side of 200 and a folded right side of 6: left, surface, status line, right | 1, 29, 200, 270; 201, 29, 192, 248; 201, 277, 192, 22; 393, 29, 6, 270 |
-| the same card 42 high: head, surface, status line | 1, 1, 398, 20; 1, 21, 398, 0; 1, 21, 398, 20 |
+| the same card 42 high: head, surface, status line | replaced: 27.5 high gives head 1, 1, 398, 14.5 and status line 1, 15.5, 398, 11 |
 
 The tool row is 28 high in a head of 27, so the head cuts half a point above and below. The frame stands whole when the head is 29.
+
+The tree is `docs/spec/regions/card.json`.
+
+- Each tool is its own node and not a row of an `Each`: the key of an element follows the repeat, and the key of `core.card.add` is the card.
+- A folded tool, a hidden tab and the folded toggles are `hidden`: they take no place and stay elements, as on each host today. The host gives
+  the leader button and fullscreen once, in `tools` or in `kept`.
+- `cardMiddle`, `cardColumn`, `cardSideColumn` and `cardSideRow` are new components, the boxes that the grid of the page and the numbers of the
+  natives stood for. `cardTabName` is the text of a tab, which `cardTab` draws inside itself today.
+- The box of a surface is the body without a padding; the padding in the look of `cardBody` belongs to content that the page draws in it.
+- The notice of the status line is a `Seat` until its region has a tree.
 
 ## group
 
@@ -93,7 +103,10 @@ The three hosts agree in the rects: the header is the top `head-h` of the card, 
 table of card hold here too: the kept tools and ⋯.
 
 Rects by hand, group card 400 x 300 with a gap, tools two splits, pair, fullscreen and close: header 0, 0, 400, 28; tool row 133 wide at 256;
-name 11, 237 wide; with the icon of an activity (icon 13, gap 4) the name starts at 28 without its start padding and is 220 wide.
+name 11, 237 wide; with the icon of an activity (icon 13, gap 5.5, half the text size) the name starts at 29.5 without its start padding and is 218.5 wide.
+
+The tree is `docs/spec/regions/group.json`. The cards inside a group card are parts of the plane. The name, the rename field and the choices of
+the owner stand before the tools.
 
 ## plane
 
@@ -114,7 +127,7 @@ The tree is `docs/spec/regions/plane.json`, in paint order: rules, group cards, 
   placement props of their own, and `planeRailBox` has no use when the hosts draw the tree.
 - `planeFocusMark` goes around the surface of a card, and `planeDropLabel` is the label of the drop target of a layer (`plane.js:4573`), so
   neither is in the tree: the first moves to the region card, the second to layers.
-- A card and a group card are a `Seat` until their trees exist. A window sidebar is the region sidebar in the state of its card.
+- A card and a group card are the regions card and group. A window sidebar is the region sidebar in the state of its card.
 - The drag of a divider (`core.boundary.move`, `core.boundary.center`) stays in `planeDivider`: a spec has no event of a drag.
 
 ## document
@@ -171,7 +184,7 @@ So the plane is one tree of seats, with the lines drawn over it from the answer 
 | `Region` and `Seat` nodes, `slot` on a child | work-area | the column, the space row, the plane and the settings tab are regions |
 | `flex: 1 1 0` with `min-width: 0` | `sidebarWindow` in a seat of the plane | it fills its place only as a root |
 | `margin` below zero | `planeStage` | the stage shares the line of each bar at the seam |
-| a kind | `cardFrame`, `cardHead`, `cardTab`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, the parts of the plane but `planeDropLabel`, the parts of the document | `SPEC_DRAWN_FAMILIES` of `generate-components.mjs` leaves them out |
+| a kind | `cardFrame`, `cardHead`, `cardTab`, `cardTabName`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, the parts of the plane but `planeDropLabel`, the parts of the document | `SPEC_DRAWN_FAMILIES` of `generate-components.mjs` leaves them out |
 | `margin` | `workEmptyLine`, `workPlaceholderLine` (below, token `size`), `homeBrand` (below, `home-brand-below`) | the room under the line |
 | `justify-content: center` | `workEmptyState`, `workPlaceholder`, `workEmptyAction` | the middle of the body |
 | `flex-wrap: wrap-reverse` of a column | `workEmptyState` | the button stays in a low body |
@@ -180,6 +193,7 @@ So the plane is one tree of seats, with the lines drawn over it from the answer 
 | `align-self: flex-start` | `homeRowName` | the press area is the name |
 | `flex-grow: 1` | `homeRowQuestion` | the buttons stand at the end |
 | `flex-shrink: 1` with `min-width: 0` | `homeEntryValue`, `homeRowName` | a long text leaves its siblings their room |
-| `flex: 1 1 0` with a `max-height` of `head-h` and `foot-h`, in a body that grows last, or grid rows `minmax(0, head-h) 1fr minmax(0, foot-h)` | `cardFrame` | a low card shares its height between its head and its status line |
+| `flex-basis` with `flex-shrink: 1` and `min-height: 0` | `cardHead` (`head-h`), `cardMiddle` and `cardStatus` (`foot-h`) | a low card shares its height between its head and its status line |
+| `margin-right` below zero | `activityIcon` in `groupHead` | its gap is half the text size, less than the gap of the head |
 | the innermost press only | `homeRow` with its buttons | a press of the pin also opens the project today (`spec-surface.js:881`) |
 | the role `option` with its selected state | `homeRow` | the rows of a listbox |

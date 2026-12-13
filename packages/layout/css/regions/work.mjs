@@ -1,9 +1,9 @@
-// The styles of the components of the regions home, work-empty, work-area and plane at the default theme, the tables of notes/regions-work.md (F2190).
+// The styles of the components of the regions home, work-empty, work-area, plane, card and group at the default theme, the tables of notes/regions-work.md (F2190).
 // region-styles.mjs reads them until the component specs state the same CSS.
 import { STYLES as BARS } from "./bars.mjs";
 
 /** The regions whose components stand in STYLES. */
-export const REGIONS = ["home", "work-empty", "plane"];
+export const REGIONS = ["home", "work-empty", "plane", "card", "group"];
 
 const pad = (top, right, bottom, left) => ({ "padding-top": top, "padding-right": right, "padding-bottom": bottom, "padding-left": left });
 const line = { "border-top-width": 1, "border-right-width": 1, "border-bottom-width": 1, "border-left-width": 1 };
@@ -12,6 +12,8 @@ const col = { "flex-direction": "column" }, mid = { "align-items": "center" }, f
 const cut = { "flex-shrink": 1, "min-width": 0 };
 const grow = { "flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-width": 0 };
 const row = (p) => ({ ...mid, ...fix, ...gap(12), "min-height": 48, ...pad(7, 8, 7, 12), ...(p.separated ? { "border-top-width": 1 } : {}) });
+// An empty card and a side fill their place in a card; alone they are the root of their region.
+const inBody = (up) => (up === undefined ? {} : { ...grow, "min-height": 0 });
 /** A leaf has the size that its case gives for its whole box, so no leaf states its padding or its border here. The styles of each component: (props, holder, holder of the holder) => the CSS properties that differ from those of every node. */
 export const STYLES = {
   // the column, the space row and the window sidebar stand inside the work area
@@ -40,10 +42,10 @@ export const STYLES = {
   homeFoot: () => ({ ...mid, ...fix, ...gap(14), ...pad(2, 4, 2, 4), "flex-wrap": "wrap" }), homeFootKey: () => ({ ...mid, ...fix, ...gap(4) }),
   homeFootCap: () => fix, homeFootLabel: () => fix,
   // work-empty
-  workEmptyState: () => ({ "flex-direction": "column-reverse", ...gap(10), "flex-wrap": "wrap", "align-content": "flex-start", "justify-content": "center" }),
+  workEmptyState: (p, up) => ({ ...inBody(up), "flex-direction": "column-reverse", ...gap(10), "flex-wrap": "wrap", "align-content": "flex-start", "justify-content": "center" }),
   workEmptyAction: () => ({ ...fix, ...full, "justify-content": "center" }),
   workEmptyLine: () => ({ ...fix, ...full, "margin-bottom": 13 }),
-  workPlaceholder: () => ({ ...col, ...mid, ...gap(10), "justify-content": "center" }), workPlaceholderLine: () => ({ ...fix, "margin-bottom": 13 }),
+  workPlaceholder: (p, up) => ({ ...inBody(up), ...col, ...mid, ...gap(10), "justify-content": "center" }), workPlaceholderLine: () => ({ ...fix, "margin-bottom": 13 }),
   cardButton: () => fix,
   // work-area
   workArea: () => ({}), workScreen: () => ({ ...col, ...grow }),
@@ -55,4 +57,24 @@ export const STYLES = {
   planeGutter: () => grow,
   planeSeat: (p) => ({ position: "absolute", left: p.left, top: p.top, width: p.width, height: p.height }),
   planeRule: () => grow, planeRail: () => grow, planeDivider: () => grow, planeDropPreview: () => grow,
+  // card
+  cardFrame: (p, up) => ({ ...col, ...(up === undefined ? {} : grow), ...(p.seam ? {} : line) }),
+  // A card lower than both rows takes from each in proportion to its height.
+  cardHead: () => ({ ...mid, ...gap(8), "flex-basis": 28, "min-height": 0, ...pad(0, 10, 0, 10), "border-bottom-width": 1 }), cardHeadDot: () => ({ ...fix, width: 6, height: 6 }),
+  cardHeadButton: () => fix, cardTabStrip: () => ({ ...mid, ...gap(3), ...grow, "align-self": "stretch", "overflow-x": "scroll" }),
+  cardTab: (p) => (p.hidden ? { display: "none" } : { ...mid, ...gap(4), ...(p.shrink ? cut : fix), "max-width": 200, ...pad(3, 7, 3, 7) }), cardTabName: () => cut, cardTabClose: () => fix,
+  cardOverlayRow: (p) => (p.hidden ? { display: "none" } : { ...mid, ...gap(1), ...fix }), controlsOverlayToggle: () => fix,
+  cardToolRow: (p) => (p.hidden ? { display: "none" } : { ...mid, ...gap(1), ...pad(1, 1, 1, 1), ...line, ...fix }), cardToolPair: () => ({ ...mid, ...gap(1), ...pad(1, 1, 1, 1), ...line, ...fix }),
+  cardMiddle: () => ({ "flex-grow": 1, "flex-shrink": 1, "flex-basis": 22, "min-height": 0 }), cardColumn: () => ({ ...col, ...grow }),
+  cardSideColumn: (p) => ({ ...fix, width: p.width }), cardSideRow: (p) => ({ ...fix, height: p.height }),
+  sidebarCard: (p, up) => ({ ...BARS.sidebarCard(p, up), ...(up === undefined ? {} : grow) }),
+  cardBody: () => ({ ...grow, "min-height": 0 }),
+  cardStatus: () => ({ ...mid, "flex-basis": 22, "min-height": 0, ...pad(0, 8, 0, 8), "border-top-width": 1 }), cardStatusText: () => cut,
+  cardSurfaceStatus: () => ({ ...mid, ...fix, ...gap(4), "margin-right": 6 }), cardSurfaceMark: () => fix, cardLineHold: () => ({ ...fix, ...full }),
+  // group
+  groupCard: (p, up) => ({ ...col, ...(up === undefined ? {} : grow) }), groupHead: (p) => ({ ...mid, ...fix, ...gap(8), height: 28, ...pad(0, p.seam ? 10 : 11, 0, p.seam ? 10 : 11), "border-bottom-width": 1 }),
+  groupName: () => grow, controlsSegmented: () => fix,
+  tabRenameField: (p, up) => (up?.kind === "groupHead" ? { ...grow, height: 26 } : BARS.tabRenameField(p, up)),
+  // The gap after the icon is half the text size and not the gap of its holder.
+  activityIcon: (p, up) => ({ ...fix, ...(up?.kind === "groupHead" ? { "margin-right": -2.5 } : up?.kind === "cardTab" ? { "margin-right": 1.5 } : {}) }),
 };

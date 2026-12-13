@@ -1,0 +1,1700 @@
+{
+  "summary": "The cases of the region card (docs/spec/regions/card.json, F2190), in the form of settings-accounts.json: the head with one tab of 92 x 25, its folds, the sides, an empty body and the status line. The host gives the stage of the head (fitHead) and the size of each side. The box of a surface is the room of the body alone.",
+  "region": "card",
+  "lengths": {
+    "u-3": 6,
+    "u-4": 8,
+    "bw": 1,
+    "head-h": 28,
+    "foot-h": 22,
+    "card-head-pad": 10,
+    "card-head-gap": 8,
+    "card-button": 20,
+    "card-acts-gap": 1,
+    "card-acts-pad": 1,
+    "card-group-frame-pad": 1,
+    "card-tabs-gap": 3,
+    "tab-pad-y": 3,
+    "tab-pad-x": 7,
+    "tab-gap": 4,
+    "tab-max-w": 200,
+    "surface-status-gap": 4,
+    "surface-status-margin": 6
+  },
+  "cases": [
+    {
+      "name": "a card of one tab with a gap",
+      "state": {
+        "id": "card-1",
+        "seam": false,
+        "focused": false,
+        "fullscreen": false,
+        "listTitle": "탭 1개",
+        "tabs": [
+          {
+            "id": "tab-a",
+            "name": "메모",
+            "activity": null,
+            "activityName": null,
+            "on": true,
+            "hidden": false,
+            "alone": false,
+            "closable": true
+          }
+        ],
+        "overlays": [],
+        "overlaysFolded": false,
+        "badge": null,
+        "sideToggles": [],
+        "tools": {
+          "add": {
+            "title": "탭 추가",
+            "pressed": false,
+            "disabled": false
+          },
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false,
+        "sides": {
+          "left": null,
+          "top": null,
+          "bottom": null,
+          "right": null
+        },
+        "empty": null,
+        "surface": null,
+        "notice": false,
+        "status": "메모"
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          6,
+          6
+        ],
+        "0/0/1": [
+          20,
+          20
+        ],
+        "0/0/3/0/0/1": [
+          52,
+          19
+        ],
+        "0/0/3/0/0/2": [
+          22,
+          15
+        ],
+        "0/1/1/3/2": [
+          40,
+          15
+        ],
+        "0/0/6/1": [
+          20,
+          20
+        ],
+        "0/0/6/2": [
+          20,
+          20
+        ],
+        "0/0/6/3": [
+          20,
+          20
+        ],
+        "0/0/6/5": [
+          20,
+          20
+        ],
+        "0/0/6/6": [
+          20,
+          20
+        ],
+        "0/0/6/7": [
+          20,
+          20
+        ],
+        "0/0/6/4/0": [
+          20,
+          20
+        ],
+        "0/0/6/4/1": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ],
+        "0/0/8": [
+          20,
+          20
+        ],
+        "0/0/9": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "0/0": {
+          "x": 1,
+          "y": 1,
+          "w": 398,
+          "h": 28
+        },
+        "0/0/0": {
+          "x": 11,
+          "y": 11.5,
+          "w": 6,
+          "h": 6
+        },
+        "0/0/1": {
+          "x": 25,
+          "y": 4.5,
+          "w": 20,
+          "h": 20
+        },
+        "0/0/2": null,
+        "0/0/3": {
+          "x": 53,
+          "y": 1,
+          "w": 174,
+          "h": 27
+        },
+        "0/0/3/0/0": {
+          "x": 53,
+          "y": 2,
+          "w": 92,
+          "h": 25
+        },
+        "0/0/3/0/0/1": {
+          "x": 60,
+          "y": 5,
+          "w": 52,
+          "h": 19
+        },
+        "0/0/3/0/0/2": {
+          "x": 116,
+          "y": 7,
+          "w": 22,
+          "h": 15
+        },
+        "0/0/6": {
+          "x": 235,
+          "y": 0.5,
+          "w": 154,
+          "h": 28
+        },
+        "0/0/6/4": {
+          "x": 300,
+          "y": 2.5,
+          "w": 45,
+          "h": 24
+        },
+        "0/0/7": null,
+        "0/0/8": null,
+        "0/0/9": null,
+        "0/1": {
+          "x": 1,
+          "y": 29,
+          "w": 398,
+          "h": 270
+        },
+        "0/1/1": {
+          "x": 1,
+          "y": 29,
+          "w": 398,
+          "h": 270
+        },
+        "0/1/0": null,
+        "0/1/1/0": null,
+        "0/1/1/1": {
+          "x": 1,
+          "y": 29,
+          "w": 398,
+          "h": 248
+        },
+        "0/1/1/1/0": {
+          "x": 1,
+          "y": 29,
+          "w": 398,
+          "h": 248
+        },
+        "0/1/1/2": null,
+        "0/1/1/3": {
+          "x": 1,
+          "y": 277,
+          "w": 398,
+          "h": 22
+        },
+        "0/1/1/3/2": {
+          "x": 9,
+          "y": 281,
+          "w": 40,
+          "h": 15
+        },
+        "0/1/2": null
+      },
+      "items": {}
+    },
+    {
+      "name": "at the seam the card draws no line of its own",
+      "state": {
+        "id": "card-1",
+        "seam": true,
+        "focused": false,
+        "fullscreen": false,
+        "listTitle": "탭 1개",
+        "tabs": [
+          {
+            "id": "tab-a",
+            "name": "메모",
+            "activity": null,
+            "activityName": null,
+            "on": true,
+            "hidden": false,
+            "alone": false,
+            "closable": true
+          }
+        ],
+        "overlays": [],
+        "overlaysFolded": false,
+        "badge": null,
+        "sideToggles": [],
+        "tools": {
+          "add": {
+            "title": "탭 추가",
+            "pressed": false,
+            "disabled": false
+          },
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false,
+        "sides": {
+          "left": null,
+          "top": null,
+          "bottom": null,
+          "right": null
+        },
+        "empty": null,
+        "surface": null,
+        "notice": false,
+        "status": "메모"
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          6,
+          6
+        ],
+        "0/0/1": [
+          20,
+          20
+        ],
+        "0/0/3/0/0/1": [
+          52,
+          19
+        ],
+        "0/0/3/0/0/2": [
+          22,
+          15
+        ],
+        "0/1/1/3/2": [
+          40,
+          15
+        ],
+        "0/0/6/1": [
+          20,
+          20
+        ],
+        "0/0/6/2": [
+          20,
+          20
+        ],
+        "0/0/6/3": [
+          20,
+          20
+        ],
+        "0/0/6/5": [
+          20,
+          20
+        ],
+        "0/0/6/6": [
+          20,
+          20
+        ],
+        "0/0/6/7": [
+          20,
+          20
+        ],
+        "0/0/6/4/0": [
+          20,
+          20
+        ],
+        "0/0/6/4/1": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ],
+        "0/0/8": [
+          20,
+          20
+        ],
+        "0/0/9": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 300
+        },
+        "0/0": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 28
+        },
+        "0/0/0": {
+          "x": 10,
+          "y": 10.5,
+          "w": 6,
+          "h": 6
+        },
+        "0/0/3": {
+          "x": 52,
+          "y": 0,
+          "w": 176,
+          "h": 27
+        },
+        "0/0/6": {
+          "x": 236,
+          "y": -0.5,
+          "w": 154,
+          "h": 28
+        },
+        "0/1/1/1/0": {
+          "x": 0,
+          "y": 28,
+          "w": 400,
+          "h": 250
+        },
+        "0/1/1/3": {
+          "x": 0,
+          "y": 278,
+          "w": 400,
+          "h": 22
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "a side at the left and a folded side at the right run from the head to the bottom, the status line between them",
+      "state": {
+        "id": "card-1",
+        "seam": false,
+        "focused": false,
+        "fullscreen": false,
+        "listTitle": "탭 1개",
+        "tabs": [
+          {
+            "id": "tab-a",
+            "name": "메모",
+            "activity": null,
+            "activityName": null,
+            "on": true,
+            "hidden": false,
+            "alone": false,
+            "closable": true
+          }
+        ],
+        "overlays": [],
+        "overlaysFolded": false,
+        "badge": null,
+        "sideToggles": [],
+        "tools": {
+          "add": {
+            "title": "탭 추가",
+            "pressed": false,
+            "disabled": false
+          },
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false,
+        "sides": {
+          "left": {
+            "size": 200,
+            "sidebars": [
+              {
+                "id": "card-1:left",
+                "form": "card",
+                "card": "card-1",
+                "side": "left",
+                "sideName": "left",
+                "folded": false,
+                "fold": "open",
+                "set": null,
+                "title": null,
+                "layout": null,
+                "horizontalList": false,
+                "tabs": [],
+                "sections": []
+              }
+            ]
+          },
+          "top": null,
+          "bottom": null,
+          "right": {
+            "size": 6,
+            "sidebars": [
+              {
+                "id": "card-1:right",
+                "form": "card",
+                "card": "card-1",
+                "side": "right",
+                "sideName": "right",
+                "folded": true,
+                "fold": "folded",
+                "set": null,
+                "title": null,
+                "layout": null,
+                "horizontalList": false,
+                "tabs": [],
+                "sections": []
+              }
+            ]
+          }
+        },
+        "empty": null,
+        "surface": null,
+        "notice": false,
+        "status": "메모"
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          6,
+          6
+        ],
+        "0/0/1": [
+          20,
+          20
+        ],
+        "0/0/3/0/0/1": [
+          52,
+          19
+        ],
+        "0/0/3/0/0/2": [
+          22,
+          15
+        ],
+        "0/1/1/3/2": [
+          40,
+          15
+        ],
+        "0/0/6/1": [
+          20,
+          20
+        ],
+        "0/0/6/2": [
+          20,
+          20
+        ],
+        "0/0/6/3": [
+          20,
+          20
+        ],
+        "0/0/6/5": [
+          20,
+          20
+        ],
+        "0/0/6/6": [
+          20,
+          20
+        ],
+        "0/0/6/7": [
+          20,
+          20
+        ],
+        "0/0/6/4/0": [
+          20,
+          20
+        ],
+        "0/0/6/4/1": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ],
+        "0/0/8": [
+          20,
+          20
+        ],
+        "0/0/9": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0/1/0": {
+          "x": 1,
+          "y": 29,
+          "w": 200,
+          "h": 270
+        },
+        "0/1/0/0/0/card": {
+          "x": 1,
+          "y": 29,
+          "w": 200,
+          "h": 270
+        },
+        "0/1/1": {
+          "x": 201,
+          "y": 29,
+          "w": 192,
+          "h": 270
+        },
+        "0/1/1/1/0": {
+          "x": 201,
+          "y": 29,
+          "w": 192,
+          "h": 248
+        },
+        "0/1/1/3": {
+          "x": 201,
+          "y": 277,
+          "w": 192,
+          "h": 22
+        },
+        "0/1/2": {
+          "x": 393,
+          "y": 29,
+          "w": 6,
+          "h": 270
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "sides at the top and the bottom around an empty body",
+      "state": {
+        "id": "card-1",
+        "seam": false,
+        "focused": false,
+        "fullscreen": false,
+        "listTitle": "탭 0개",
+        "tabs": [],
+        "overlays": [],
+        "overlaysFolded": false,
+        "badge": null,
+        "sideToggles": [],
+        "tools": {
+          "add": {
+            "title": "탭 추가",
+            "pressed": false,
+            "disabled": false
+          },
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false,
+        "sides": {
+          "left": null,
+          "top": {
+            "size": 60,
+            "sidebars": [
+              {
+                "id": "card-1:top",
+                "form": "card",
+                "card": "card-1",
+                "side": "top",
+                "sideName": "top",
+                "folded": false,
+                "fold": "open",
+                "set": null,
+                "title": null,
+                "layout": null,
+                "horizontalList": true,
+                "tabs": [],
+                "sections": []
+              }
+            ]
+          },
+          "bottom": {
+            "size": 40,
+            "sidebars": [
+              {
+                "id": "card-1:bottom",
+                "form": "card",
+                "card": "card-1",
+                "side": "bottom",
+                "sideName": "bottom",
+                "folded": false,
+                "fold": "open",
+                "set": null,
+                "title": null,
+                "layout": null,
+                "horizontalList": true,
+                "tabs": [],
+                "sections": []
+              }
+            ]
+          },
+          "right": null
+        },
+        "empty": {
+          "bodies": [
+            {
+              "key": "card-1",
+              "body": "empty",
+              "fullscreen": false
+            }
+          ]
+        },
+        "surface": null,
+        "notice": false,
+        "status": ""
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          6,
+          6
+        ],
+        "0/0/1": [
+          20,
+          20
+        ],
+        "0/0/3/0/0/1": [
+          52,
+          19
+        ],
+        "0/0/3/0/0/2": [
+          22,
+          15
+        ],
+        "0/1/1/3/2": [
+          40,
+          15
+        ],
+        "0/0/6/1": [
+          20,
+          20
+        ],
+        "0/0/6/2": [
+          20,
+          20
+        ],
+        "0/0/6/3": [
+          20,
+          20
+        ],
+        "0/0/6/5": [
+          20,
+          20
+        ],
+        "0/0/6/6": [
+          20,
+          20
+        ],
+        "0/0/6/7": [
+          20,
+          20
+        ],
+        "0/0/6/4/0": [
+          20,
+          20
+        ],
+        "0/0/6/4/1": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ],
+        "0/0/8": [
+          20,
+          20
+        ],
+        "0/0/9": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0/0/3": {
+          "x": 53,
+          "y": 1,
+          "w": 174,
+          "h": 27
+        },
+        "0/1/1/0": {
+          "x": 1,
+          "y": 29,
+          "w": 398,
+          "h": 60
+        },
+        "0/1/1/1": {
+          "x": 1,
+          "y": 89,
+          "w": 398,
+          "h": 148
+        },
+        "0/1/1/1/0": null,
+        "0/1/1/1/1/0/empty": {
+          "x": 1,
+          "y": 89,
+          "w": 398,
+          "h": 148
+        },
+        "0/1/1/2": {
+          "x": 1,
+          "y": 237,
+          "w": 398,
+          "h": 40
+        },
+        "0/1/1/3": {
+          "x": 1,
+          "y": 277,
+          "w": 398,
+          "h": 22
+        },
+        "0/1/1/3/2": null
+      },
+      "items": {}
+    },
+    {
+      "name": "a card lower than its head and status line: both give way in their proportion",
+      "state": {
+        "id": "card-1",
+        "seam": false,
+        "focused": false,
+        "fullscreen": false,
+        "listTitle": "탭 1개",
+        "tabs": [
+          {
+            "id": "tab-a",
+            "name": "메모",
+            "activity": null,
+            "activityName": null,
+            "on": true,
+            "hidden": false,
+            "alone": false,
+            "closable": true
+          }
+        ],
+        "overlays": [],
+        "overlaysFolded": false,
+        "badge": null,
+        "sideToggles": [],
+        "tools": {
+          "add": {
+            "title": "탭 추가",
+            "pressed": false,
+            "disabled": false
+          },
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false,
+        "sides": {
+          "left": null,
+          "top": null,
+          "bottom": null,
+          "right": null
+        },
+        "empty": null,
+        "surface": null,
+        "notice": false,
+        "status": "메모"
+      },
+      "seat": {
+        "w": 400,
+        "h": 27.5
+      },
+      "measure": {
+        "0/0/0": [
+          6,
+          6
+        ],
+        "0/0/1": [
+          20,
+          20
+        ],
+        "0/0/3/0/0/1": [
+          52,
+          19
+        ],
+        "0/0/3/0/0/2": [
+          22,
+          15
+        ],
+        "0/1/1/3/2": [
+          40,
+          15
+        ],
+        "0/0/6/1": [
+          20,
+          20
+        ],
+        "0/0/6/2": [
+          20,
+          20
+        ],
+        "0/0/6/3": [
+          20,
+          20
+        ],
+        "0/0/6/5": [
+          20,
+          20
+        ],
+        "0/0/6/6": [
+          20,
+          20
+        ],
+        "0/0/6/7": [
+          20,
+          20
+        ],
+        "0/0/6/4/0": [
+          20,
+          20
+        ],
+        "0/0/6/4/1": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ],
+        "0/0/8": [
+          20,
+          20
+        ],
+        "0/0/9": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 400,
+          "h": 27.5
+        },
+        "0/0": {
+          "x": 1,
+          "y": 1,
+          "w": 398,
+          "h": 14.5
+        },
+        "0/1": {
+          "x": 1,
+          "y": 15.5,
+          "w": 398,
+          "h": 11
+        },
+        "0/1/1/1": {
+          "x": 1,
+          "y": 15.5,
+          "w": 398,
+          "h": 0
+        },
+        "0/1/1/3": {
+          "x": 1,
+          "y": 15.5,
+          "w": 398,
+          "h": 11
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the tools fold: the head keeps fullscreen before the button of the tools",
+      "state": {
+        "id": "card-1",
+        "seam": false,
+        "focused": false,
+        "fullscreen": false,
+        "listTitle": "탭 1개",
+        "tabs": [
+          {
+            "id": "tab-a",
+            "name": "메모",
+            "activity": null,
+            "activityName": null,
+            "on": true,
+            "hidden": false,
+            "alone": false,
+            "closable": true
+          }
+        ],
+        "overlays": [],
+        "overlaysFolded": false,
+        "badge": null,
+        "sideToggles": [],
+        "tools": {
+          "add": {
+            "title": "탭 추가",
+            "pressed": false,
+            "disabled": false
+          },
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": null,
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          }
+        },
+        "toolsFolded": true,
+        "sides": {
+          "left": null,
+          "top": null,
+          "bottom": null,
+          "right": null
+        },
+        "empty": null,
+        "surface": null,
+        "notice": false,
+        "status": "메모"
+      },
+      "seat": {
+        "w": 250,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          6,
+          6
+        ],
+        "0/0/1": [
+          20,
+          20
+        ],
+        "0/0/3/0/0/1": [
+          52,
+          19
+        ],
+        "0/0/3/0/0/2": [
+          22,
+          15
+        ],
+        "0/1/1/3/2": [
+          40,
+          15
+        ],
+        "0/0/6/1": [
+          20,
+          20
+        ],
+        "0/0/6/2": [
+          20,
+          20
+        ],
+        "0/0/6/3": [
+          20,
+          20
+        ],
+        "0/0/6/5": [
+          20,
+          20
+        ],
+        "0/0/6/6": [
+          20,
+          20
+        ],
+        "0/0/6/7": [
+          20,
+          20
+        ],
+        "0/0/6/4/0": [
+          20,
+          20
+        ],
+        "0/0/6/4/1": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ],
+        "0/0/8": [
+          20,
+          20
+        ],
+        "0/0/9": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0/0": {
+          "x": 1,
+          "y": 1,
+          "w": 248,
+          "h": 28
+        },
+        "0/0/3": {
+          "x": 53,
+          "y": 1,
+          "w": 130,
+          "h": 27
+        },
+        "0/0/6": null,
+        "0/0/8": {
+          "x": 191,
+          "y": 4.5,
+          "w": 20,
+          "h": 20
+        },
+        "0/0/9": {
+          "x": 219,
+          "y": 4.5,
+          "w": 20,
+          "h": 20
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the narrowest card: the tab alone is cut to the rest of the row",
+      "state": {
+        "id": "card-1",
+        "seam": false,
+        "focused": false,
+        "fullscreen": false,
+        "listTitle": "탭 1개",
+        "tabs": [
+          {
+            "id": "tab-a",
+            "name": "메모",
+            "activity": null,
+            "activityName": null,
+            "on": true,
+            "hidden": false,
+            "alone": true,
+            "closable": true
+          },
+          {
+            "id": "tab-b",
+            "name": "메모",
+            "activity": null,
+            "activityName": null,
+            "on": false,
+            "hidden": true,
+            "alone": false,
+            "closable": true
+          }
+        ],
+        "overlays": [],
+        "overlaysFolded": false,
+        "badge": null,
+        "sideToggles": [],
+        "tools": {
+          "add": {
+            "title": "탭 추가",
+            "pressed": false,
+            "disabled": false
+          },
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": true,
+        "sides": {
+          "left": null,
+          "top": null,
+          "bottom": null,
+          "right": null
+        },
+        "empty": null,
+        "surface": null,
+        "notice": false,
+        "status": "메모"
+      },
+      "seat": {
+        "w": 126,
+        "h": 96
+      },
+      "measure": {
+        "0/0/0": [
+          6,
+          6
+        ],
+        "0/0/1": [
+          20,
+          20
+        ],
+        "0/0/3/0/0/1": [
+          52,
+          19
+        ],
+        "0/0/3/0/0/2": [
+          22,
+          15
+        ],
+        "0/1/1/3/2": [
+          40,
+          15
+        ],
+        "0/0/6/1": [
+          20,
+          20
+        ],
+        "0/0/6/2": [
+          20,
+          20
+        ],
+        "0/0/6/3": [
+          20,
+          20
+        ],
+        "0/0/6/5": [
+          20,
+          20
+        ],
+        "0/0/6/6": [
+          20,
+          20
+        ],
+        "0/0/6/7": [
+          20,
+          20
+        ],
+        "0/0/6/4/0": [
+          20,
+          20
+        ],
+        "0/0/6/4/1": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ],
+        "0/0/8": [
+          20,
+          20
+        ],
+        "0/0/9": [
+          20,
+          20
+        ]
+      },
+      "rects": {
+        "0/0/3": {
+          "x": 53,
+          "y": 1,
+          "w": 34,
+          "h": 27
+        },
+        "0/0/3/0/0": {
+          "x": 53,
+          "y": 2,
+          "w": 34,
+          "h": 25
+        },
+        "0/0/3/0/1": null,
+        "0/0/9": {
+          "x": 95,
+          "y": 4.5,
+          "w": 20,
+          "h": 20
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the toggles of the overlays and the badge of the owner stand between the tabs and the tools, and the status line shows a notice",
+      "state": {
+        "id": "card-1",
+        "seam": false,
+        "focused": false,
+        "fullscreen": false,
+        "listTitle": "탭 1개",
+        "tabs": [
+          {
+            "id": "tab-a",
+            "name": "메모",
+            "activity": null,
+            "activityName": null,
+            "on": true,
+            "hidden": false,
+            "alone": false,
+            "closable": true
+          }
+        ],
+        "overlays": [
+          {
+            "key": "tab-a/a",
+            "tab": "tab-a",
+            "overlay": "a",
+            "label": "a",
+            "shown": false,
+            "next": true
+          },
+          {
+            "key": "tab-a/b",
+            "tab": "tab-a",
+            "overlay": "b",
+            "label": "b",
+            "shown": false,
+            "next": true
+          }
+        ],
+        "overlaysFolded": false,
+        "badge": {
+          "text": "작업",
+          "tone": "acc"
+        },
+        "sideToggles": [],
+        "tools": {
+          "add": {
+            "title": "탭 추가",
+            "pressed": false,
+            "disabled": false
+          },
+          "x": {
+            "title": "좌우로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "y": {
+            "title": "상하로 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gx": {
+            "title": "그룹으로 좌우 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "gy": {
+            "title": "그룹으로 상하 분할",
+            "pressed": false,
+            "disabled": false
+          },
+          "leader": null,
+          "fullscreen": {
+            "title": "카드 전체 화면",
+            "pressed": false,
+            "disabled": false,
+            "icon": "card-expand"
+          },
+          "close": {
+            "title": "카드 닫기",
+            "pressed": false,
+            "disabled": false
+          }
+        },
+        "kept": {
+          "leader": null,
+          "fullscreen": null
+        },
+        "toolsFolded": false,
+        "sides": {
+          "left": null,
+          "top": null,
+          "bottom": null,
+          "right": null
+        },
+        "empty": null,
+        "surface": null,
+        "notice": true,
+        "status": ""
+      },
+      "seat": {
+        "w": 400,
+        "h": 300
+      },
+      "measure": {
+        "0/0/0": [
+          6,
+          6
+        ],
+        "0/0/1": [
+          20,
+          20
+        ],
+        "0/0/3/0/0/1": [
+          52,
+          19
+        ],
+        "0/0/3/0/0/2": [
+          22,
+          15
+        ],
+        "0/1/1/3/2": [
+          40,
+          15
+        ],
+        "0/0/6/1": [
+          20,
+          20
+        ],
+        "0/0/6/2": [
+          20,
+          20
+        ],
+        "0/0/6/3": [
+          20,
+          20
+        ],
+        "0/0/6/5": [
+          20,
+          20
+        ],
+        "0/0/6/6": [
+          20,
+          20
+        ],
+        "0/0/6/7": [
+          20,
+          20
+        ],
+        "0/0/6/4/0": [
+          20,
+          20
+        ],
+        "0/0/6/4/1": [
+          20,
+          20
+        ],
+        "0/0/7": [
+          20,
+          20
+        ],
+        "0/0/8": [
+          20,
+          20
+        ],
+        "0/0/9": [
+          20,
+          20
+        ],
+        "0/0/4/0/0": [
+          40,
+          20
+        ],
+        "0/0/4/0/1": [
+          40,
+          20
+        ],
+        "0/0/5": [
+          30,
+          20
+        ],
+        "0/1/1/3/1/0": [
+          0,
+          19
+        ]
+      },
+      "rects": {
+        "0/0/3": {
+          "x": 53,
+          "y": 1,
+          "w": 47,
+          "h": 27
+        },
+        "0/0/4": {
+          "x": 108,
+          "y": 4.5,
+          "w": 81,
+          "h": 20
+        },
+        "0/0/5": {
+          "x": 197,
+          "y": 4.5,
+          "w": 30,
+          "h": 20
+        },
+        "0/0/6": {
+          "x": 235,
+          "y": 0.5,
+          "w": 154,
+          "h": 28
+        },
+        "0/1/1/3/1": {
+          "x": 9,
+          "y": 279,
+          "w": 382,
+          "h": 19
+        },
+        "0/1/1/3/1/0": {
+          "x": 9,
+          "y": 279,
+          "w": 382,
+          "h": 19
+        },
+        "0/1/1/3/2": null
+      },
+      "items": {}
+    }
+  ]
+}

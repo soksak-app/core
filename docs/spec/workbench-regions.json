@@ -200,7 +200,11 @@
         "cardLineHold",
         "cardFrame",
         "cardTab",
-        "cardHead"
+        "cardHead",
+        "cardMiddle",
+        "cardColumn",
+        "cardSideColumn",
+        "cardSideRow"
       ],
       "hand": {
         "page": {},

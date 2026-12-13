@@ -34,7 +34,84 @@
             "top": 0,
             "width": 800,
             "height": 500,
-            "body": "card"
+            "body": "card",
+            "card": {
+              "id": "card-1",
+              "seam": false,
+              "focused": false,
+              "fullscreen": false,
+              "listTitle": "탭 1개",
+              "tabs": [
+                {
+                  "id": "tab-a",
+                  "name": "메모",
+                  "activity": null,
+                  "activityName": null,
+                  "on": true,
+                  "hidden": false,
+                  "alone": false,
+                  "closable": true
+                }
+              ],
+              "overlays": [],
+              "overlaysFolded": false,
+              "badge": null,
+              "sideToggles": [],
+              "tools": {
+                "add": {
+                  "title": "탭 추가",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "x": {
+                  "title": "좌우로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "y": {
+                  "title": "상하로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gx": {
+                  "title": "그룹으로 좌우 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gy": {
+                  "title": "그룹으로 상하 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "leader": null,
+                "fullscreen": {
+                  "title": "카드 전체 화면",
+                  "pressed": false,
+                  "disabled": false,
+                  "icon": "card-expand"
+                },
+                "close": {
+                  "title": "카드 닫기",
+                  "pressed": false,
+                  "disabled": false
+                }
+              },
+              "kept": {
+                "leader": null,
+                "fullscreen": null
+              },
+              "toolsFolded": false,
+              "sides": {
+                "left": null,
+                "top": null,
+                "bottom": null,
+                "right": null
+              },
+              "empty": null,
+              "surface": null,
+              "notice": false,
+              "status": "메모"
+            }
           },
           {
             "key": "card-2",
@@ -42,7 +119,84 @@
             "top": 0,
             "width": 800,
             "height": 500,
-            "body": "card"
+            "body": "card",
+            "card": {
+              "id": "card-2",
+              "seam": false,
+              "focused": false,
+              "fullscreen": false,
+              "listTitle": "탭 1개",
+              "tabs": [
+                {
+                  "id": "tab-a",
+                  "name": "메모",
+                  "activity": null,
+                  "activityName": null,
+                  "on": true,
+                  "hidden": false,
+                  "alone": false,
+                  "closable": true
+                }
+              ],
+              "overlays": [],
+              "overlaysFolded": false,
+              "badge": null,
+              "sideToggles": [],
+              "tools": {
+                "add": {
+                  "title": "탭 추가",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "x": {
+                  "title": "좌우로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "y": {
+                  "title": "상하로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gx": {
+                  "title": "그룹으로 좌우 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gy": {
+                  "title": "그룹으로 상하 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "leader": null,
+                "fullscreen": {
+                  "title": "카드 전체 화면",
+                  "pressed": false,
+                  "disabled": false,
+                  "icon": "card-expand"
+                },
+                "close": {
+                  "title": "카드 닫기",
+                  "pressed": false,
+                  "disabled": false
+                }
+              },
+              "kept": {
+                "leader": null,
+                "fullscreen": null
+              },
+              "toolsFolded": false,
+              "sides": {
+                "left": null,
+                "top": null,
+                "bottom": null,
+                "right": null
+              },
+              "empty": null,
+              "surface": null,
+              "notice": false,
+              "status": "메모"
+            }
           },
           {
             "key": "card-3",
@@ -50,7 +204,84 @@
             "top": 512,
             "width": 800,
             "height": 500,
-            "body": "card"
+            "body": "card",
+            "card": {
+              "id": "card-3",
+              "seam": false,
+              "focused": false,
+              "fullscreen": false,
+              "listTitle": "탭 1개",
+              "tabs": [
+                {
+                  "id": "tab-a",
+                  "name": "메모",
+                  "activity": null,
+                  "activityName": null,
+                  "on": true,
+                  "hidden": false,
+                  "alone": false,
+                  "closable": true
+                }
+              ],
+              "overlays": [],
+              "overlaysFolded": false,
+              "badge": null,
+              "sideToggles": [],
+              "tools": {
+                "add": {
+                  "title": "탭 추가",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "x": {
+                  "title": "좌우로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "y": {
+                  "title": "상하로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gx": {
+                  "title": "그룹으로 좌우 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gy": {
+                  "title": "그룹으로 상하 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "leader": null,
+                "fullscreen": {
+                  "title": "카드 전체 화면",
+                  "pressed": false,
+                  "disabled": false,
+                  "icon": "card-expand"
+                },
+                "close": {
+                  "title": "카드 닫기",
+                  "pressed": false,
+                  "disabled": false
+                }
+              },
+              "kept": {
+                "leader": null,
+                "fullscreen": null
+              },
+              "toolsFolded": false,
+              "sides": {
+                "left": null,
+                "top": null,
+                "bottom": null,
+                "right": null
+              },
+              "empty": null,
+              "surface": null,
+              "notice": false,
+              "status": "메모"
+            }
           },
           {
             "key": "card-4",
@@ -58,7 +289,84 @@
             "top": 512,
             "width": 800,
             "height": 500,
-            "body": "card"
+            "body": "card",
+            "card": {
+              "id": "card-4",
+              "seam": false,
+              "focused": false,
+              "fullscreen": false,
+              "listTitle": "탭 1개",
+              "tabs": [
+                {
+                  "id": "tab-a",
+                  "name": "메모",
+                  "activity": null,
+                  "activityName": null,
+                  "on": true,
+                  "hidden": false,
+                  "alone": false,
+                  "closable": true
+                }
+              ],
+              "overlays": [],
+              "overlaysFolded": false,
+              "badge": null,
+              "sideToggles": [],
+              "tools": {
+                "add": {
+                  "title": "탭 추가",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "x": {
+                  "title": "좌우로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "y": {
+                  "title": "상하로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gx": {
+                  "title": "그룹으로 좌우 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gy": {
+                  "title": "그룹으로 상하 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "leader": null,
+                "fullscreen": {
+                  "title": "카드 전체 화면",
+                  "pressed": false,
+                  "disabled": false,
+                  "icon": "card-expand"
+                },
+                "close": {
+                  "title": "카드 닫기",
+                  "pressed": false,
+                  "disabled": false
+                }
+              },
+              "kept": {
+                "leader": null,
+                "fullscreen": null
+              },
+              "toolsFolded": false,
+              "sides": {
+                "left": null,
+                "top": null,
+                "bottom": null,
+                "right": null
+              },
+              "empty": null,
+              "surface": null,
+              "notice": false,
+              "status": "메모"
+            }
           }
         ],
         "rail": null,
@@ -179,7 +487,62 @@
             "left": 0,
             "top": 0,
             "width": 800,
-            "height": 1012
+            "height": 1012,
+            "group": {
+              "id": "group-1",
+              "name": "그룹",
+              "seam": false,
+              "owned": false,
+              "focus": null,
+              "head": "card",
+              "line": "edge",
+              "activity": null,
+              "activityName": null,
+              "lead": false,
+              "nameFolded": false,
+              "renaming": false,
+              "draft": "",
+              "choices": null,
+              "tools": {
+                "x": {
+                  "title": "좌우로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "y": {
+                  "title": "상하로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gx": {
+                  "title": "그룹으로 좌우 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gy": {
+                  "title": "그룹으로 상하 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "leader": null,
+                "fullscreen": {
+                  "title": "카드 전체 화면",
+                  "pressed": false,
+                  "disabled": false,
+                  "icon": "card-expand"
+                },
+                "close": {
+                  "title": "카드 닫기",
+                  "pressed": false,
+                  "disabled": false
+                }
+              },
+              "kept": {
+                "leader": null,
+                "fullscreen": null
+              },
+              "toolsFolded": false
+            }
           }
         ],
         "cards": [
@@ -189,7 +552,84 @@
             "top": 40,
             "width": 776,
             "height": 960,
-            "body": "card"
+            "body": "card",
+            "card": {
+              "id": "card-1",
+              "seam": false,
+              "focused": false,
+              "fullscreen": false,
+              "listTitle": "탭 1개",
+              "tabs": [
+                {
+                  "id": "tab-a",
+                  "name": "메모",
+                  "activity": null,
+                  "activityName": null,
+                  "on": true,
+                  "hidden": false,
+                  "alone": false,
+                  "closable": true
+                }
+              ],
+              "overlays": [],
+              "overlaysFolded": false,
+              "badge": null,
+              "sideToggles": [],
+              "tools": {
+                "add": {
+                  "title": "탭 추가",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "x": {
+                  "title": "좌우로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "y": {
+                  "title": "상하로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gx": {
+                  "title": "그룹으로 좌우 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gy": {
+                  "title": "그룹으로 상하 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "leader": null,
+                "fullscreen": {
+                  "title": "카드 전체 화면",
+                  "pressed": false,
+                  "disabled": false,
+                  "icon": "card-expand"
+                },
+                "close": {
+                  "title": "카드 닫기",
+                  "pressed": false,
+                  "disabled": false
+                }
+              },
+              "kept": {
+                "leader": null,
+                "fullscreen": null
+              },
+              "toolsFolded": false,
+              "sides": {
+                "left": null,
+                "top": null,
+                "bottom": null,
+                "right": null
+              },
+              "empty": null,
+              "surface": null,
+              "notice": false,
+              "status": "메모"
+            }
           },
           {
             "key": "left",
@@ -224,7 +664,84 @@
             "top": 0,
             "width": 598,
             "height": 1012,
-            "body": "card"
+            "body": "card",
+            "card": {
+              "id": "card-2",
+              "seam": false,
+              "focused": false,
+              "fullscreen": false,
+              "listTitle": "탭 1개",
+              "tabs": [
+                {
+                  "id": "tab-a",
+                  "name": "메모",
+                  "activity": null,
+                  "activityName": null,
+                  "on": true,
+                  "hidden": false,
+                  "alone": false,
+                  "closable": true
+                }
+              ],
+              "overlays": [],
+              "overlaysFolded": false,
+              "badge": null,
+              "sideToggles": [],
+              "tools": {
+                "add": {
+                  "title": "탭 추가",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "x": {
+                  "title": "좌우로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "y": {
+                  "title": "상하로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gx": {
+                  "title": "그룹으로 좌우 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gy": {
+                  "title": "그룹으로 상하 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "leader": null,
+                "fullscreen": {
+                  "title": "카드 전체 화면",
+                  "pressed": false,
+                  "disabled": false,
+                  "icon": "card-expand"
+                },
+                "close": {
+                  "title": "카드 닫기",
+                  "pressed": false,
+                  "disabled": false
+                }
+              },
+              "kept": {
+                "leader": null,
+                "fullscreen": null
+              },
+              "toolsFolded": false,
+              "sides": {
+                "left": null,
+                "top": null,
+                "bottom": null,
+                "right": null
+              },
+              "empty": null,
+              "surface": null,
+              "notice": false,
+              "status": "메모"
+            }
           }
         ],
         "rail": {
@@ -329,7 +846,84 @@
             "top": 0,
             "width": 1612,
             "height": 1012,
-            "body": "card"
+            "body": "card",
+            "card": {
+              "id": "card-1",
+              "seam": false,
+              "focused": false,
+              "fullscreen": false,
+              "listTitle": "탭 1개",
+              "tabs": [
+                {
+                  "id": "tab-a",
+                  "name": "메모",
+                  "activity": null,
+                  "activityName": null,
+                  "on": true,
+                  "hidden": false,
+                  "alone": false,
+                  "closable": true
+                }
+              ],
+              "overlays": [],
+              "overlaysFolded": false,
+              "badge": null,
+              "sideToggles": [],
+              "tools": {
+                "add": {
+                  "title": "탭 추가",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "x": {
+                  "title": "좌우로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "y": {
+                  "title": "상하로 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gx": {
+                  "title": "그룹으로 좌우 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "gy": {
+                  "title": "그룹으로 상하 분할",
+                  "pressed": false,
+                  "disabled": false
+                },
+                "leader": null,
+                "fullscreen": {
+                  "title": "카드 전체 화면",
+                  "pressed": false,
+                  "disabled": false,
+                  "icon": "card-expand"
+                },
+                "close": {
+                  "title": "카드 닫기",
+                  "pressed": false,
+                  "disabled": false
+                }
+              },
+              "kept": {
+                "leader": null,
+                "fullscreen": null
+              },
+              "toolsFolded": false,
+              "sides": {
+                "left": null,
+                "top": null,
+                "bottom": null,
+                "right": null
+              },
+              "empty": null,
+              "surface": null,
+              "notice": false,
+              "status": "메모"
+            }
           }
         ],
         "rail": null,

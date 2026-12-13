@@ -260,6 +260,22 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .card:has(> .card-sidebar) > .status{grid-column:2}
 .card:has(> .card-sidebar) > .slot{grid-row:3;grid-column:2}
 /* generated:end cardFrame */
+
+/* generated:begin cardMiddle by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.card-middle{display:flex;flex:1 1 auto;min-width:0;min-height:0}
+/* generated:end cardMiddle */
+
+/* generated:begin cardColumn by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.card-column{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0}
+/* generated:end cardColumn */
+
+/* generated:begin cardSideColumn by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.card-side-column{display:flex;flex:0 0 auto}
+/* generated:end cardSideColumn */
+
+/* generated:begin cardSideRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.card-side-row{display:flex;flex:0 0 auto}
+/* generated:end cardSideRow */
 /* The default min-width auto of a grid child expands the column to min-content, and
    overflow:hidden only clips the display and does not shrink the rect. Then the native surface
    would be drawn outside the card. The declared rect cannot be larger than the clip area. */

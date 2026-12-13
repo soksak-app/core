@@ -41,9 +41,10 @@
         },
         "children": [
           {
-            "kind": "Seat",
+            "kind": "Region",
             "props": {
-              "name": "group"
+              "name": "group",
+              "state": "item:/group"
             }
           }
         ]
@@ -69,9 +70,10 @@
             },
             "children": [
               {
-                "kind": "Seat",
+                "kind": "Region",
                 "props": {
-                  "name": "card"
+                  "name": "card",
+                  "state": "item:/card"
                 }
               }
             ]
