@@ -1286,7 +1286,7 @@ func (s *Shell) settingsAccountName(c *ui.Context, text string) {
 // settingsAccountKind draws the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, with the
 // label of the kind as its tooltip, showing text in the color muted. It is the element name.
 func (s *Shell) settingsAccountKind(c *ui.Context, name, item, text, tip string) {
-	ui.Text(s.binder.Name(c, name, item), text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Tooltip(tip)
+	ui.Text(s.binder.Name(c, name, item), text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Shrink(0).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted).Tooltip(tip)
 }
 
 // generated:end settingsAccountKind
@@ -1316,7 +1316,7 @@ func (s *Shell) settingsAccountNew(c *ui.Context, children func()) {
 // settingsAccountKindBox draws the box of the kind select of a new account, set-account-kind-w wide: a row of no element name, and children
 // draws its items.
 func (s *Shell) settingsAccountKindBox(c *ui.Context, children func()) {
-	ui.Column(c).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Children(children)
+	ui.Column(c).Shrink(0).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Children(children)
 }
 
 // generated:end settingsAccountKindBox
@@ -1402,7 +1402,13 @@ func (s *Shell) settingsPluginRow(c *ui.Context, label string, lead, children fu
 		}
 	})
 	row.Children(func() {
-		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-lead-gap", "px"))).Children(func() {
+		var leadRow ui.Element
+		if width > 0 && width < s.step("bp-row-narrow") {
+			leadRow = ui.Row(c).MinWidth(0).Shrink(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-lead-gap", "px")))
+		} else {
+			leadRow = ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-lead-gap", "px")))
+		}
+		leadRow.Children(func() {
 			lead()
 		})
 		children()
@@ -1445,7 +1451,13 @@ func (s *Shell) settingsPluginPreviewRow(c *ui.Context, label string, lead, chil
 		}
 	})
 	row.Children(func() {
-		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-lead-gap", "px"))).Children(func() {
+		var leadRow ui.Element
+		if width > 0 && width < s.step("bp-row-narrow") {
+			leadRow = ui.Row(c).MinWidth(0).Shrink(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-lead-gap", "px")))
+		} else {
+			leadRow = ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-lead-gap", "px")))
+		}
+		leadRow.Children(func() {
 			lead()
 		})
 		children()

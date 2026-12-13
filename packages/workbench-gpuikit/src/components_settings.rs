@@ -4559,6 +4559,7 @@ impl SettingsAccountKind {
             .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .w(declarations().length("set-account-kind-w"))
+            .flex_none()
             .child(self.text.clone());
         Bound::new(self.binder, self.name, text)
             .item(self.item.clone())
@@ -4751,6 +4752,7 @@ impl RenderOnce for SettingsAccountKindBox {
         div()
             .flex()
             .flex_col()
+            .flex_none()
             .w(self.look.length("set-account-kind-w"))
             .children(self.children)
     }
@@ -5273,6 +5275,7 @@ impl RenderOnce for SettingsPluginRow {
                     .min_h_0()
                     .items_center()
                     .gap(self.look.length("set-plugin-lead-gap"))
+                    .when(below == 1, |row| row.flex_none())
                     .children(self.lead),
             )
             .children(self.children)
@@ -5529,6 +5532,7 @@ impl RenderOnce for SettingsPluginPreviewRow {
                     .min_h_0()
                     .items_center()
                     .gap(self.look.length("set-lead-gap"))
+                    .when(below == 1, |row| row.flex_none())
                     .children(self.lead),
             )
             .children(self.children)

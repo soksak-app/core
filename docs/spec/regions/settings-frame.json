@@ -75,7 +75,6 @@
                 "children": [
                   {
                     "kind": "Switch",
-                    "slot": "end",
                     "on": "item:/end",
                     "cases": {
                       "badge": {
@@ -129,7 +128,6 @@
                 "children": [
                   {
                     "kind": "Switch",
-                    "slot": "end",
                     "on": "item:/end",
                     "cases": {
                       "badge": {

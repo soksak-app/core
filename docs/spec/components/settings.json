@@ -1114,7 +1114,8 @@
           "look": {
            "direction": "column",
            "align": "stretch",
-           "gap": "u-2"
+           "gap": "u-2",
+           "items": { "lead": { "fixed": true } }
           }
          }
         ]
@@ -1236,7 +1237,8 @@
           "look": {
            "direction": "column",
            "align": "stretch",
-           "gap": "u-2"
+           "gap": "u-2",
+           "items": { "lead": { "fixed": true } }
           }
          }
         ]
@@ -1918,7 +1920,8 @@
         "font": "ui-mono-font",
         "size": "set-text-help",
         "color": "muted",
-        "width": "set-account-kind-w"
+        "width": "set-account-kind-w",
+        "fixed": true
       },
       "states": [],
       "behaviors": [],
@@ -2005,7 +2008,8 @@
       },
       "look": {
         "direction": "column",
-        "width": "set-account-kind-w"
+        "width": "set-account-kind-w",
+        "fixed": true
       },
       "states": [],
       "behaviors": [],
