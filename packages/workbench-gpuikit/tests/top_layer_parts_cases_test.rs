@@ -12,12 +12,13 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use gpui_kit::{AppContext, Entity, TestAppContext, VisualTestContext, WindowOptions, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
     shell::{Model, Project, Shell},
+    top_layer::TopView,
 };
 
 /// SPEC is the surface spec main of boxprobe: a status text.
@@ -132,6 +133,62 @@ fn kind(id: &str) -> String {
     }
 }
 
+/// lifted returns the kinds of the items of the top layer of the last request of sent, as a set in their order.
+fn lifted(sent: &Arc<Mutex<Vec<Value>>>) -> Vec<String> {
+    let last = sent.lock().expect("the sent requests").last().cloned();
+    let mut kinds: Vec<String> = last
+        .and_then(|request| request["topLayer"].as_array().cloned())
+        // default: a request whose top layer draws nothing carries no member topLayer.
+        .unwrap_or_default()
+        .iter()
+        .map(|item| kind(item["id"].as_str().expect("an item id")))
+        .collect();
+    kinds.sort();
+    kinds.dedup();
+    kinds
+}
+
+// The host releases the window of the top layer while its items are empty and opens a new one at the next item, so the workbench
+// draws the parts itself until the next window of the layer opens, and the items of an open part stay while that window opens.
+// contract: gpuikit.top-layer.parts-return-after-the-layer-window-ends
+#[test]
+fn a_part_lies_above_the_native_views_again_after_the_window_of_the_layer_ended() {
+    let folder = std::env::temp_dir();
+    let mut app = TestAppContext::single();
+    let (shell, cx, sent) = open(&mut app, model(&folder, None));
+    for round in ["the first window", "the window after a release"] {
+        assert_eq!(lifted(&sent), Vec::<String>::new(), "{round}: no part is open");
+        perform(&shell, cx, "core.notices.toggle", json!({}));
+        assert_eq!(lifted(&sent), ["notices"], "{round}: the part opens its layer");
+        let layer = cx.update(|_, cx| {
+            cx.open_window(WindowOptions::default(), |_, cx| {
+                cx.new(|cx| TopView::new(shell.clone(), cx))
+            })
+            .expect("the window of the layer opens")
+        });
+        // The window of the workbench draws before the first frame of the layer.
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx)
+        });
+        assert_eq!(
+            lifted(&sent),
+            ["notices"],
+            "{round}: the items stay until the layer draws its first frame"
+        );
+        cx.run_until_parked();
+        assert_eq!(lifted(&sent), ["notices"], "{round}: the layer draws the part");
+        perform(&shell, cx, "core.notices.toggle", json!({}));
+        assert_eq!(lifted(&sent), Vec::<String>::new(), "{round}: the part closes");
+        cx.update(|_, cx| {
+            layer
+                .update(cx, |_, window, _| window.remove_window())
+                .expect("the window of the layer is open")
+        });
+        redraw(cx);
+    }
+}
+
 // contract: surfaces.top-layer.parts-above-the-native-views
 #[test]
 fn the_parts_of_each_shared_case_lie_above_the_native_views() {
@@ -177,15 +234,7 @@ fn the_parts_of_each_shared_case_lie_above_the_native_views() {
                 other => panic!("{name}: gpuikit has no part {other}"),
             }
         }
-        let last = sent.lock().expect("the sent requests").last().cloned();
-        let mut lifted: Vec<String> = last
-            .and_then(|request| request["topLayer"].as_array().cloned())
-            .unwrap_or_default()
-            .iter()
-            .map(|item| kind(item["id"].as_str().expect("an item id")))
-            .collect();
-        lifted.sort();
-        lifted.dedup();
+        let lifted = lifted(&sent);
         let mut want: Vec<String> = case["above"]
             .as_array()
             .expect("above")
