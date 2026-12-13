@@ -505,6 +505,24 @@ test("each shared home pin case presses the pin buttons with their project and s
   }
 });
 
+test("the search field takes the focus each time the home is shown and keeps it through a redraw of a shown home", () => {
+  const { root, home } = mount([]);
+  const search = root.querySelector("[data-expose='core.home.search']");
+  const other = document.createElement("button");
+  document.body.append(other);
+  other.focus();
+  home.shown(true);
+  assert.equal(document.activeElement, search, "the home that is shown does not focus its search field");
+  other.focus();
+  home.shown(true);
+  assert.equal(document.activeElement, other, "a redraw of the shown home takes the focus back");
+  home.shown(false);
+  assert.equal(document.activeElement, other, "a home that is left moves the focus");
+  home.shown(true);
+  assert.equal(document.activeElement, search, "the home that is shown again does not focus its search field");
+  other.remove();
+});
+
 // The page log of the tests is flushed before the case finishes, so its batches of the log clock are played.
 test("the project home case finishes after its page log is flushed", async () => {
   await wire.finish();
