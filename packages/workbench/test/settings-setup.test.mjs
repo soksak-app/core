@@ -27,7 +27,7 @@ test("changing the desired PATH setup sends the selected value and publishes the
   assert.deepEqual(setup.status(), { parts, running: null });
 });
 
-test("the agent page reads the parts when it shows, shows the PATH preference, and runs the setup commands", { timeout: 10000 }, async (t) => {
+test("the agent page reads the parts when it shows, shows the PATH preference, and runs the setup commands", async (t) => {
   const wire = selectPageWire("setup-parts-settings-settings-setup");
   // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
   ({ startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs"));

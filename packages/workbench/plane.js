@@ -707,11 +707,12 @@ onDialogChange(() => { if (grid) settle(); });
 
 // An error toast that opens or closes changes the window overlays: the next placement cuts each open toast out of the container of the
 // surface hosts, so the toast is drawn above the native surfaces (docs/spec/native-surfaces.md#surface-host-container).
-errorToasts(document).watch(() => { if (grid) settle(); });
+// A toast changes no layout, so an open menu stays open.
+errorToasts(document).watch(() => { if (grid) redrawPlane(); });
 
 // The layer document of the top layer drew a revision, or the host stated that it draws the layer: the next placement gives the drawn
 // copies to the top layer as items and cuts no more of them (docs/spec/native-surfaces.md#top-layer).
-onTopLayerDrawn(() => { if (grid) settle(); });
+onTopLayerDrawn(() => { if (grid) redrawPlane(); });
 
 /* ── T5 — closing the card when the last tab moves ─────────────────────────── */
 
@@ -1526,17 +1527,23 @@ function drawCardSidebars(el, card, rect) {
 /* Whether the last settle found the grid without a size, so that its window sidebars wait for the size of the shown plane. */
 let unsized = false;
 
+/** Draws the plane after a change of its layout. The change moves the reference of an open layer, so the layer closes first. */
+function settle() {
+  if (!grid) return;
+  closePicker("settled");
+  redrawPlane();
+}
+
 /**
  * Arranges the window sidebars of the four sides in the order of sidebarOrder (arrangeWindowSidebars of window-sidebars.js).
  *
  * It uses `insertAt` and not `splitToward`. A split inherits the row range of the split card and occupies only one row,
  * but a sidebar must reach along its side as far as the order lets it.
  */
-function settle() {
+function redrawPlane() {
   if (!grid) return;
   // A change of the layout ends the preview of a drag: the release runs its command from the layout that it finds then.
   previewed = null;
-  closePicker("settled");
   // The sides whose links give a set hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
   // A plane that has had no size, adopted while the settings tab or the project home is in front, has no room for a sidebar, so the
   // arrangement only removes the sidebars of sides without a choice, and the others wait until the view gives the grid the size of

@@ -868,6 +868,19 @@ test("add-tab, split and group create refuse a loaded plugin without a surface a
   assert.equal(stored(), before, "a refused command changes no layout");
 });
 
+test("an error toast that opens and closes redraws the plane under an open menu, which only a change of the layout closes", { timeout: 5000 }, async () => {
+  arrangeColumn();
+  const before = stored();
+  await run("core.card.menu", { card: "card-2", menu: "add" });
+  const id = reports.reportPageNotice({ kind: "error", title: "menu toast", text: "the menu stays open" }, PLAIN);
+  assert.equal(plane.pickerState().open, true, "the toast that opened closed the menu");
+  await run("core.notices.close", { id });
+  assert.equal(plane.pickerState().open, true, "the toast that closed closed the menu");
+  assert.equal(stored(), before, "a toast changes no layout");
+  plane.settle();
+  assert.equal(plane.pickerState().open, false, "a change of the layout closes the menu");
+});
+
 // contract: picker.items.draw-their-icons
 test("each item of the menus of the card head draws the icon of its plugin, of the plugin of its tab or of its tool", { timeout: 5000 }, async () => {
   arrangeColumn();

@@ -68,3 +68,60 @@ region마다: case를 먼저 쓰고 세 renderer에서 red를 본다. 그다음 
 - 계정 행과 새 계정은 설정 행의 padding(`settingsRowPad`) 안에 선다. `docs/spec/settings.ko.md`가 넓은 control을 그렇게 정한다. r15의 기준인
   page는 계정 행을 padding 없이 그리므로 page를 바꾼다.
 - 모델 추가 버튼은 icon `settings-plus`와 label `모델`을 가진다. 버튼 `추가`가 icon과 label을 가지는 것과 같다.
+
+## 7. tree의 형식으로서의 A2UI
+
+A2UI 0ceb6de783, `@a2ui/web_core` 0.18.0(Apache-2.0)을 node 26에서 실행했다. A2UI 자신의 conformance case는 900개 중 900개가 통과하고,
+1,149개는 agent 쪽 일이라 그 runner가 건너뛴다. resolver의 unit test 230개도 통과한다. 그다음 script가 우리 tree를 protocol 1.0의 component로
+바꾸고 우리 kind를 catalog로 썼다. script에는 build한 A2UI clone이 필요해 이 저장소의 test가 맡을 수 없다. 그래서 결과와 함께 저장소 밖의 clone
+옆에 둔다.
+
+바꾼 tree는 우리 page renderer와 같은 node를 같은 글자와 같은 순서로 그린다. settings-accounts의 상태 셋(7, 52, 54 node)과 clubhouse 방의 4줄과
+40줄(46, 274 node)이다.
+
+| 규칙 | A2UI | 확인 방법 | 우리에게 |
+| --- | --- | --- | --- |
+| state의 값, 행의 값 | `{"@path"}`, 절대 경로 또는 행 기준 | 실행 | `/`, `item:/`와 뜻이 같다 |
+| 해석된 param을 가진 event | 누를 때 해석하는 `event.context` | 실행 | 같다 |
+| 값으로 만든 글자 | catalog의 함수 | 실행 | `format`과 같다 |
+| 행의 key | 없다. template은 `key`를 거부하고, 위에 행을 넣으면 node가 다른 행의 것이 된다 | 실행 | resolver로는 불가능하다. 우리 kind의 member `key`는 형식에는 맞지만 resolver가 무시한다 |
+| 입력한 글자 | data model에 쓴다 | 실행 | 다르다. 그 글자 없이 행을 다시 보내면 사라진다. catalog의 함수가 host의 draft를 읽을 수 있어 형식에는 담을 수 있다 |
+| `when`, `Switch` | 없다 | 실행 | 각 kind의 속성 `visible`과 아무것도 그리지 않는 node. 숨긴 node도 해석하므로 보이는 52개에 135개를 해석한다 |
+| 다른 자식 옆의 `Each` | 거부한다. 자식 목록은 모두 고정이거나 template 하나다 | 실행 | 아무것도 그리지 않는 node |
+| 행에서 계산한 경로 | 거부한다 | 실행 | draft를 host가 가지는 동안 필요 없다 |
+| host가 그리는 본문(`slot`, `Region`) | id로 부르는 자식. data로 고르는 자식은 거부한다 | 실행 | kind의 이름 있는 자식이 `slot`을 대신한다. tree 안의 tree는 형식이 없다 |
+| 긴 목록의 window | 없다. template은 10,000행까지 그린다 | 실행 | 우리 kind의 member와 우리 resolver |
+| 행 하나의 추가, 제거, 이동 | 없다. `null`은 행을 비우고 `-`는 거부하므로 목록 전체를 보낸다 | 실행 | message로는 불가능하다. 우리 `ui.patch`를 유지한다 |
+| revision, stale, inert | 찾지 못했다 | 읽기만 함 | 우리 protocol을 유지한다 |
+| node 수와 byte의 상한 | 목록 상한 외에는 찾지 못했다 | 읽기만 함 | 우리 상한을 유지한다 |
+| 같은 data에서 자기 안의 같은 참조는 cyclic이다 | 상태가 `cyclic`인 placeholder | A2UI의 case 실행 | `Region`에 받아들인다 |
+| 값이 바뀌지 않은 node는 알리지 않는다 | | A2UI의 case 실행 | 우리 resolver의 시간이 필요로 할 때만 받아들인다 |
+
+부하가 있는 기계에서 갱신 한 번과 tree 순회 한 번의 CPU 시간이다. 한 행은 node 넷이고 값은 중앙값이다.
+
+| 갱신 | A2UI 100행 | A2UI 1,000행 | 우리 page renderer 100행 | 우리 1,000행 |
+| --- | --- | --- | --- | --- |
+| 첫 구성 | 40 ms | 319 ms | 재지 않음 | 재지 않음 |
+| 한 행의 글자 하나 | 0.4 ms | 4.8 ms | 매번 tree 전체 | 매번 tree 전체 |
+| 모든 행이 새 값 | 8.6 ms | 30 ms | 0.7 ms | 5.7 ms |
+| 위에 행 하나 추가 | 4.2 ms | 34 ms | 매번 tree 전체 | 매번 tree 전체 |
+
+기준은 16 ms다. mygo와 gpuikit 안의 시간은 재지 않았다. A2UI에는 Rust 구현이 없고 우리 crate는 아직 없다.
+
+| 선택 | 우리 tree를 담는가 | 비용 | 위험 |
+| --- | --- | --- | --- |
+| A. A2UI 형식과 그 case를 통과하는 우리 Rust resolver | 담는다. key, 조건, window, draft, tree 안의 tree는 우리 member로 둔다 | 모든 tree를 바꾼다(방은 5.8 KB에서 9.5 KB가 되고 id로 펼쳐진다). message, 함수, 검증 규칙도 Rust로 쓴다 | 버전. 0.9 이후 형식이 두 번 바뀌었고, 0.14부터 0.18까지 두 달에 호환을 깨는 항목이 40개다 |
+| B. 우리 문법과 우리 Rust resolver, 맞는 규칙만 받아들임 | 담는다 | `slot`과 `Region` | 밖에서 오는 위험이 없다 |
+| C. A2UI의 TypeScript resolver 그대로 | 못 담는다. 행의 key와 입력한 글자를 잃는다 | mygo와 gpuikit에 JavaScript engine이 필요하다 | 1,000행에서 기준을 넘는다 |
+
+결정은 B다. C는 실행 결과 두 가지로 탈락한다. A는 다른 A2UI renderer가 읽지 않는 member로만 우리 tree를 담는다. 그래서 우리 tree가 다른 곳에서
+그려지지 않고, 형식을 바꿔도 교환의 이득이 없다. trial이 한 방향의 변환은 기계적이므로, agent가 보낸 A2UI를 받는 surface가 필요하면 경계에
+변환기를 더하면 되고 resolver는 바뀌지 않는다.
+
+실행하지 않은 것: 우리 tree를 쓴 A2UI 0.9.1(자신의 case만 실행), A2UI의 renderer, 부분 tree의 streaming.
+
+## 8. slot과 tree 안의 tree의 문법
+
+`slot`, `Region`, `Seat`과 `Each`의 필수 `key`의 문법은 `docs/spec/plugin-ui.ko.md`가 정하고, 하나의 resolver crate가 처음으로 읽는다(branch
+feat/resolve-crate-F2190). `Region`의 `name`과 `state`는 `props`에 둔다. 공유 부분은 `state`가 값의 object인 `Region`이라 별도의 규칙이 필요
+없다. 지금의 세 renderer는 이 member를 읽지 않는다.

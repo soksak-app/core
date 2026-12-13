@@ -5107,6 +5107,7 @@
   },
   "genericListSpace": {
    "holder": false,
+   "fixed": true,
    "look": {
     "axis": "row",
     "cross": "stretch"

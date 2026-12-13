@@ -280,7 +280,8 @@
                                   "props": {
                                     "now": "item:/alias",
                                     "mono": true,
-                                    "placeholder": "별칭"
+                                    "placeholder": "별칭",
+                                    "label": "별칭"
                                   },
                                   "expose": "core.settings-tab.account-model-alias",
                                   "when": {
@@ -307,7 +308,8 @@
                               "props": {
                                 "now": "item:/model",
                                 "mono": true,
-                                "placeholder": "모델"
+                                "placeholder": "모델",
+                                "label": "모델"
                               },
                               "expose": "core.settings-tab.account-model-name",
                               "commit": {
@@ -503,7 +505,8 @@
                 "now": "/fresh/id",
                 "mono": true,
                 "maxLength": 40,
-                "placeholder": "새 계정 식별자"
+                "placeholder": "새 계정 식별자",
+                "label": "새 계정 식별자"
               },
               "expose": "core.settings-tab.account-id",
               "commit": {
@@ -549,6 +552,18 @@
                 "eq": [
                   "/fresh/provider",
                   true
+                ]
+              },
+              "commit": {
+                "command": "core.accounts.add",
+                "params": {
+                  "plugin": "/plugin",
+                  "id": "/fresh/id",
+                  "kind": "/fresh/kind"
+                },
+                "valueName": "key",
+                "on": [
+                  "enter"
                 ]
               }
             },

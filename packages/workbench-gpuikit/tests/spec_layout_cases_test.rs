@@ -16,14 +16,14 @@ use serde_json::{Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 use soksak_workbench_gpuikit::{
     binder::Binder,
-    components::{FrameLook, Palette, read_font_families},
+    components::{FrameLook, Palette, read_font_families, take_draw_errors},
     components_binder::Root,
     components_cards::CardBody,
     components_spec::{SpecDispatcher, SpecPress},
     components_spec_kinds::generated_spec_kinds,
     components_spec_place::{SpecRects, spec_lengths},
     spec_host::spec_root,
-    spec_surface::SpecSurface,
+    spec_surface::{SpecDrawn, SpecSurface},
 };
 
 const CASES: &str = include_str!("../../../docs/spec/cases/spec-layout.json");
@@ -137,6 +137,59 @@ fn rects(
     (out, rects)
 }
 
+/// Refused draws a root whose tree holds a kind that the kinds table lacks.
+struct Refused {
+    tree: Vec<SpecDrawn>,
+    rects: SpecRects,
+}
+
+impl Render for Refused {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let none: Vec<gpui_kit::AnyElement> = Vec::new();
+        div().w(px(100.)).h(px(50.)).child(spec_root(
+            none,
+            self.tree.clone(),
+            look(),
+            self.rects.clone(),
+        ))
+    }
+}
+
+/// A tree that the engine refuses stands in core.ui.layout with its error, and the error is queued for the log (host.error) in that frame.
+#[gpui_kit::test]
+fn a_refusal_of_the_layout_engine_is_recorded(app: &mut TestAppContext) {
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
+    let spec = json!({"kind": "Column", "children": [{"kind": "Text", "props": {"text": "a"}}]});
+    let mut surface =
+        SpecSurface::new("probe", "tab-1", &spec.to_string(), DEFAULT_UI_CAPS).unwrap();
+    surface.offer(
+        "ui.state",
+        json!({"surface": "tab-1", "revision": 1, "state": {}, "lists": {}}),
+        Box::new(|_| {}),
+    );
+    surface.frame();
+    let mut tree = surface.tree();
+    tree[0].kind = "NoKind".into();
+    take_draw_errors();
+    let rects = SpecRects::default();
+    let (_, cx): (_, &mut VisualTestContext) = app.add_window_view({
+        let rects = rects.clone();
+        move |_, _| Refused { tree, rects }
+    });
+    cx.run_until_parked();
+    let refusal = "0: kind NoKind has no layout";
+    assert_eq!(
+        take_draw_errors(),
+        [format!("the layout engine of spec surfaces: {refusal}")]
+    );
+    let status = rects.status("tab-1").expect("the placement is recorded");
+    assert_eq!(status["answer"], json!({"error": refusal}));
+    assert_eq!(status["input"]["drawn"][0]["kind"], "NoKind");
+}
+
 /// The length of each token of the kinds table on gpuikit is the number of the shared drawn cases, which the page and mygo give too.
 #[test]
 fn the_spec_layout_lengths_are_those_of_the_cases() {
@@ -163,6 +216,14 @@ fn the_spec_layout_cases_place_each_named_node(app: &mut TestAppContext) {
         // Each box stands at the rect that the engine gave its path, exactly; the rects of each case go to
         // build/spec-layout/gpuikit-<case>.txt beside the page and mygo.
         let (engine, boxes) = (placed.rects(), placed.drawn());
+        // core.ui.layout gives the input and the answer of this placement, and the engine answers that input the same again.
+        let status = placed.status("tab-1").expect("the placement is recorded");
+        let input: soksak_layout::DrawnInput =
+            serde_json::from_value(status["input"].clone()).unwrap();
+        let again = soksak_layout::solve_drawn(&input).unwrap();
+        if json!(again) != status["answer"] || json!(boxes) != status["drawn"] {
+            failures.push(format!("{name}: the status is not the placement: {status}"));
+        }
         if engine.is_empty() {
             failures.push(format!("{name}: the engine placed no node"));
         }

@@ -1039,7 +1039,8 @@ test("a view mount, its core registration and its command registration share one
 
 // A command that the view registers with runtime.command.register is answered by the forwarding handler of the page: its forwarded
 // request runs on the surface port and reaches the view as a command request, and the exposure-request listener of the view does not
-// receive it, while the other requests of the view surface still reach the view.
+// receive it, while the other requests of the view surface still reach the view, with the served that the host sent.
+// contract: view.exposure.request-reaches-the-view-with-served
 test("a forwarded run of a command that the view registered runs on the page port and not as an exposure request of the view", { timeout: 5000 }, async () => {
   wire = selectPageWire("surface-view-page-command");
   wire.declareReply("compositionDeclare", { result: null });
@@ -1088,6 +1089,11 @@ test("a forwarded run of a command that the view registered runs on the page por
     await drained();
     assert.deepEqual(after().filter(({ name, payload }) => name === "viewEvent" && payload.event === "exposure-request").map(({ payload }) => payload.data.id), [5],
       "a request that the view answers did not reach the view");
+    // A status that a service registered on a spec surface is asked with served, which the view receives as the host sent it.
+    wire.deliverNotice({ event: "exposure-request", payload: { surface: surfaceId, served: "fixture-spec-tab", id: 6, method: "status.get", params: { name: "fixture-page-command-view.state" } } });
+    await drained();
+    assert.deepEqual(after().filter(({ name, payload }) => name === "viewEvent" && payload.event === "exposure-request").map(({ payload }) => payload.data.served), [undefined, "fixture-spec-tab"],
+      "the view did not receive served exactly with the request that carries it");
     await disposeSurface(surfaceId);
     await end();
   } finally {

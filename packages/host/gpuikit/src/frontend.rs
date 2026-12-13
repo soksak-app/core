@@ -79,6 +79,8 @@ pub(crate) struct Record {
     frames: Arc<soksak_host::window_frames::WindowFrames>,
     /// The background of a window without a main page, which the root of its GPUI window draws behind the workbench.
     background: Background,
+    /// The address of a window without a main page, which open_window fills with the address that the host library gave the window.
+    address: Mutex<String>,
 }
 
 /// The background colour of a window without a main page, which `set_background` stores and the root of the GPUI window reads in
@@ -99,8 +101,14 @@ impl Record {
             root: Mutex::new(None),
             shown: std::sync::atomic::AtomicBool::new(false),
             background: Arc::new(Mutex::new(None)),
+            address: Mutex::new(String::new()),
             label,
         }
+    }
+
+    /// Keeps address as the address of the window, which the next start of its workbench reads.
+    pub(crate) fn set_address(&self, address: &str) {
+        *locked(&self.address, "address") = address.to_string();
     }
 
     /// The background of the window that the root of its GPUI window draws.
@@ -342,6 +350,17 @@ impl port::Frontend for Frontend {
 
     fn title(&self) -> port::Result<String> {
         self.with_window(|window| platform().title(window))
+    }
+
+    fn address(&self) -> Option<String> {
+        platform()
+            .main_page()
+            .is_none()
+            .then(|| locked(&self.record.address, "address").clone())
+    }
+
+    fn set_address(&self, address: &str) {
+        self.record.set_address(address);
     }
 
     fn set_title(&self, title: &str) -> port::Result<()> {
