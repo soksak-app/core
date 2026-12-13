@@ -9,6 +9,7 @@
 #import "window_facts.h"
 #import "webview_geometry.h"
 #import "host_api_webview.h"
+#import "main_thread.h"
 #import "private/webkit.h"
 
 static int failures = 0;
@@ -18,7 +19,11 @@ static void check(BOOL condition, NSString *message) {
     if (!condition) failures++;
 }
 
+// The check runs on the main thread, so the calls of the host interface run where they are made.
+static void directly(void (^block)(void)) { block(); }
+
 int main(void) { @autoreleasepool {
+    hostInstallMainThread(directly, directly);
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
     [NSApp finishLaunching];
