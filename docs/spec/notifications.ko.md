@@ -77,15 +77,15 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 
 ## 알림 센터
 
-설정 알림 센터(`noticeCenterStyle`)은 `popover`(팝오버)와 `drawer`(서랍) 중 하나를 고른다. 팝오버는 종 아래로 내려온다. 서랍은 제목줄 아래에서 창 아래까지 창의 오른쪽을 채운다. Escape와 닫기 control이 센터를 닫는다. 제목줄 row는 frame text 배율에 따라 높아진다([글자 크기](text-size.md)). 팝오버, 서랍, 토스트는 그려진 row 아래에서 시작하므로, row가 이들을 가리지 않고 이들도 종을 가리지 않는다.
+설정 알림 센터(`noticeCenterStyle`)은 `popover`(팝오버)와 `drawer`(서랍) 중 하나를 고른다. 팝오버는 종 아래로 내려온다. 서랍은 제목줄 아래에서 창 아래까지 창의 오른쪽을 채운다. Escape와 닫기 control이 센터를 닫는다. 둘의 윗변은 제목줄의 아랫변이다. 팝오버는 창의 오른쪽 변에서 `toast-right`만큼 떨어지고, 폭은 `notice-center-w`이며 창에서 양쪽 `toast-right`를 뺀 폭을 넘지 않는다. 높이는 내용의 높이이며 `notice-center-max-h`와 제목줄 아래의 자리를 넘지 않는다. 서랍은 창의 오른쪽 변에 붙고, 폭은 `notice-center-w`이며 창을 넘지 않고, 그 자리를 채운다. 머리, 거르기, 바닥글은 자리를 지키고 그 사이의 목록이 스크롤된다. 서랍에서는 목록이 그 사이의 자리를 모두 차지하므로 바닥글이 맨 아래에 놓인다. 제목줄 row는 frame text 배율에 따라 높아진다([글자 크기](text-size.md)). 팝오버, 서랍, 토스트는 그려진 row 아래에서 시작하므로, row가 이들을 가리지 않고 이들도 종을 가리지 않는다.
 
 - 머리에는 `알림`, 모두 읽음 아이콘 버튼(`core.notices.read-all`, 라벨 `모두 읽음으로`, 읽지 않은 항목이 없으면 비활성), 버튼 ⚙(제목줄 ⚙와 같은 크기와 굵기의 설정 icon), 닫기 control(element `core.notices.toggle`, `core.notices.toggle`을 실행)이 있다. ⚙은 `core.settings-tab.nav {page: "behavior", group: "notices"}`를 실행해 동작 페이지의 알림 묶음이 보이는 설정 탭을 연다.
 - 필터 세그먼트는 radio group이며 `전체 <n>`, `오류·경고 <n>`, `진행 중 <n>`을 보이며(`core.notices.filter {filter}`, 값은 `all`, `problems`, `progress`), 오른쪽 끝에 스위치 조용히가 있다(element `core.notices.quiet`, `core.settings.set {patch: {quietToasts}}`를 실행한다). 이 스위치는 component set의 공용 Toggle(`Components.dc.html`과 `packages/workbench/settings.css`의 `.set-toggle`)이며 track과 knob이 상태를 보인다. 그 앞에 `docs/spec/components/notice.json`의 글 조각 `noticeQuietLabel`인 label 조용히가 caption 크기, fg2로 놓인다. label이 스위치의 이름이고, 스위치에는 글이 없다.
-- 목록은 항목을 묶는다. `진행 중`이 먼저 오며 각 항목에 진행 막대가 있다. 그다음 `오늘`, `어제`, 그리고 그 이전의 날마다 묶음이 온다. 각 묶음에는 버튼 `지우기`(`core.notices.clear {group}`)가 있다.
-- 항목은 아이콘, 수가 붙은 title, text, source chip(항목이 보관한 tab 이름, plugin 이름, `설정` 또는 `soksak`), action을 보인다. 항목의 side column은 시간과, notice가 toast나 status line에 보이는 동안 닫기 control(`core.notices.close {id}`)을 보인다. 그 command는 보이는 notice만 닫기 때문이다. Progress 항목에는 닫기 control이 없다. 읽지 않은 항목은 왼쪽에 점이 있으며, error의 점은 error token이다. Card notice 항목을 누르면 `core.card.focus {card}`를 실행한다.
+- 목록은 항목을 묶는다. `진행 중`이 먼저 오며 각 항목에 진행 막대가 있다. 그다음 `오늘`, `어제`, 그리고 그 이전의 날마다 묶음이 온다. `진행 중`이 아닌 각 묶음에는 버튼 `지우기`(`core.notices.clear {group}`)가 있다. 진행 항목은 그 작업과 함께 끝난다.
+- 항목은 아이콘, 수가 붙은 title, text, source chip(항목이 보관한 tab 이름, plugin 이름, `설정` 또는 `soksak`), action을 보인다. 항목의 side column은 시간과, notice가 toast나 status line에 보이는 동안 닫기 control(`core.notices.close {id}`)을 보인다. 그 command는 보이는 notice만 닫기 때문이다. Progress 항목에는 닫기 control이 없다. 읽지 않은 항목은 왼쪽에 점이 있으며, error의 점은 error token이다. Text, 막대, action이 없는 항목은 그 줄을 그리지 않는다. Action의 요소와 누르기는 [toast](#토스트)의 action과 같다. 항목을 누르면 `core.notices.open {id}`를 실행한다.
 - 거르기에 맞는 항목이 없으면 목록은 종 아이콘과 `알림이 없다`(거르기가 all이 아니면 `해당하는 알림이 없다`)를 보인다.
 - 바닥글은 `오류는 지울 때까지, 나머지는 7일 동안 남는다`와 버튼 `모두 지우기`(`core.notices.clear-all`)를 보인다.
-- 센터가 열린 동안 도착한 항목은 1초 동안 그 묶음의 맨 위에서 강조된다.
+- 센터가 열린 동안 도착한 항목은 1초 동안 그 묶음의 맨 위에서, 보여 준 항목의 바탕 `bg`로 강조된다.
 
 알림 센터는 항목을 애플리케이션 설정 디렉터리의 `notices.json`에 보관한다([프로젝트 식별](projects.ko.md#프로젝트-식별)). 설계상 notice는 며칠 남아야 하므로 재시작이 이를 지우면 안 된다. 파일은 `{format: 2, notices}`를 담으며, 현재 형식으로만 읽는다. 다른 형식은 파일 이름과 발견한 형식을 밝히는 오류로 거부한다. Card 항목은 추가될 때 tab의 제목을 `source.label`에 보관하며, chip은 그 이름을 보인다. label이 없는 card 항목은 거부한다. 재시작 뒤 card나 tab이 더 없는 항목은 글과 source chip을 유지하며, action과 focus 누르기가 없다. 워크벤치는 파일을 읽을 때, 쓸 때, 센터를 열 때 만료된 항목을 제거하므로 만료를 위한 timer가 돌지 않는다. 센터가 닫힌 동안 notice의 변경은 view를 위해 항목 목록을 복사하지 않는다. 종은 읽지 않은 수와 문제 표시를 항목에서 그대로 읽고, 센터는 열린 동안에만 그린다.
 
@@ -125,8 +125,9 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 | `core.notices.toggle` | command | 센터를 열거나 닫는다 |
 | `core.notices.filter {filter}` | command | 센터의 필터를 정한다 |
 | `core.notices.read-all` | command | 모든 항목을 읽음으로 표시한다 |
-| `core.notices.clear {group}` | command | 센터 묶음의 항목을 지운다 |
-| `core.notices.clear-all` | command | 모든 항목을 지운다 |
+| `core.notices.open {id}` | command | 항목을 읽음으로 표시하고, 있는 card의 항목이면 `core.card.focus {card}`처럼 그 card에 focus를 준다. 항목이 없는 id는 -32602로 실패한다 |
+| `core.notices.clear {group}` | command | 센터 묶음 `today`, `yesterday` 또는 하루의 항목을 지운다. `progress` 같은 다른 묶음은 -32602로 실패한다 |
+| `core.notices.clear-all` | command | 진행 항목이 아닌 모든 항목을 지운다. 진행 항목은 그 작업과 함께 끝난다 |
 | `core.notices.close {id}` | command | notice의 toast와 status line notice를 닫고 항목은 남긴다. 보이는 notice가 없는 id는 -32602와 메시지 `notice <id> is not shown`으로 실패한다. 더 이상 보이지 않는 notice, 예를 들어 timer가 끝낸 toast를 닫으면 같은 이유로 실패한다 |
 | `core.notices.act {id, action}` | command | 번호 `action`의 action이 가진 command를 실행하고 그 notice의 toast와 status line notice를 닫는다. 번호는 toast나 항목이 action을 보이는 순서로 0부터 센다. 항목이 없는 id와 action이 없는 번호는 -32602로 실패한다 |
 | `core.notices.show {id}` | command | 알림 센터를 열고 `id`의 항목으로 스크롤하며 그 항목을 보인 항목으로 표시한다. 항목이 없는 id는 -32602로 실패하고 id를 이름으로 적는다 |

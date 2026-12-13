@@ -59,3 +59,52 @@ Host는 `form`, `spread`, `drawer`, `shown`(그리는 toast의 수), `rest`(나�
 지금의 engine에서는 toast가 있는 모든 toasts case가 `the engine has no kind toastStack`에서 멈춘다. 각 노드의 row는 모든 case에서
 통과한다. 더미 폭의 seat에서 toast 상자만 따로 풀면 case의 rect가 나온다(그 seat가 늘리는 줄의 폭은 빼고). `shrink`와 고정 폭의 제한이
 없는 곳만 다르다.
+
+## notice-center
+
+출처: `packages/workbench/notice-view.js:240`(page), `packages/workbench-mygo/src/notice_center_draw.go:41`(mygo),
+`packages/workbench-gpuikit/src/screens.rs`의 `notice_center`와 `center_entry`(gpuikit).
+
+| 차이 | page | mygo | gpuikit | 결정 |
+| --- | --- | --- | --- | --- |
+| 묶음 `진행 중`의 `지우기` | 없음 | 없음 | 그린다, command는 그 묶음을 거부한다 | 없음; 본문은 각 묶음이라고 했고 고쳤다 |
+| `모두 지우기`와 진행 항목 | 남긴다, `notices.js:504` | 남긴다, `notice_store.go:309` | 지운다, `notices.rs:880` | 남긴다; 본문은 모든 항목이라고 했고 고쳤다 |
+| 항목의 닫기 control | notice가 보이는 동안 | 항상, `drawNoticeEntry` | notice가 보이는 동안 | 본문대로 notice가 보이는 동안 |
+| 항목 누르기 | 읽고, listener가 card에 focus | 읽고 나서 focus | 읽고 나서 focus | command 하나 `core.notices.open {id}` |
+| 항목의 action | 그 command | 그 command | 그 command | `core.notices.act`, item은 `<id>:<n>` |
+| Action이 없는 줄 | 그린다, 높이 5 point | 그린다 | 그린다 | 그리지 않는다 |
+| 닫기 control의 label | 수가 붙은 title | 같음 | title | title |
+| 묶음 | 묶음마다 holder | 묶음마다 holder | panel의 줄 | 묶음마다 holder |
+| 스크롤되는 것 | 머리까지 panel 전체 | 같음 | 같음 | 거르기와 바닥글 사이의 목록 |
+| 서랍의 바닥글 | 마지막 항목 뒤 | 같음 | 같음 | 창의 맨 아래 |
+| 도착한 항목의 강조 | 없음 | 없음 | 없음 | 본문이 요구하는 대로 1초 동안 `bg` |
+| 좁은 창의 폭 | 380, 왼쪽 변을 넘는다 | 같음 | 같음 | 창에서 24를 뺀 폭 이하, 서랍은 창 이하 |
+
+Seat는 창 전체다. 기본 theme의 수: 두 모양의 윗변은 seat의 윗변에서 offset 36이다. 팝오버는 오른쪽 변에서 offset 12, 폭 380, 높이 460
+이하다. 서랍은 offset 0, 폭 380이고 높이는 seat보다 36 작다.
+
+### 상태
+
+`style`, `filter`, `filters`(각 선택의 `value`와 `text`), `allRead`, `quiet`, `quietNext`, `groups`(`group`과 그 `entries`)다. 항목은 `id`,
+`kind`, `title`, `count`, `text`, `source`, `sourceName`, `progress`, `time`, `read`, `closable`, `marked`(보여 준 항목이나 지난 1초 안에 도착한
+항목), `reveal`, `actions`다.
+
+### 필요한 것
+
+| 필요한 것 | 곳 | 이유 |
+| --- | --- | --- |
+| Token으로 정한 윗변과 오른쪽 변의 offset, modifier `drawer` | `noticePanel`의 look, engine | 지금의 `place`는 host의 길이를 받는다; 그 뒤 `below`와 `room`은 param에서 빠진다 |
+| 두 offset 사이의 자리로 정하는 `maxWidth`; token과 위 offset 아래의 자리 중 작은 `maxHeight`; 그 자리인 `height` | `noticePanel`의 look, engine | 팝오버, 서랍, 좁은 창 |
+| `scroll` `y`와 함께 쓰는 `shrink` `height`, modifier `drawer`의 `grow` | `noticeGroups`의 look; `noticePanel`은 더 스크롤되지 않는다 | 목록만 스크롤된다 |
+| Column `[길이, fr, auto]` | 표에 kind가 없는 `noticeEntry`의 look, engine | mark, body, side column |
+| `margin` | `noticeEntryText`, `noticeProgressBar`, `noticeMeta`, `noticeEntryActions`, engine | body의 줄 사이 4와 5 point |
+| `justify` `between` | `noticeGroupLabel`, `noticeFoot`, engine | 오른쪽 끝의 버튼 |
+| `true`로 읽는 `grow` `1` | `noticeSpacer`, `engineLook` | title과 버튼 사이의 빈 곳이 오늘은 자리를 차지하지 않는다 |
+| Border 안의 두 offset으로 정하고 흐름과 column 밖에 있는 `place` | `noticeUnreadDot`, engine | 5와 15에 놓인 점 |
+| 줄이 바뀌는 text의 `shrink` `width` | `noticeFootText`, engine | 긴 바닥글이 버튼의 폭을 남긴다 |
+| Prop의 배열 안에 있는 값 | surface spec | 거르기의 글이 tree가 아니라 상태에 있다 |
+
+### Page의 재생
+
+다섯 case는 `the engine has no kind noticeEntry`에서 멈춘다. 항목이 없는 세 case는 풀린다. 크기와 안쪽 자리는 모두 case와 같고, 모든 노드가
+panel에 없는 offset만큼 어긋난다. 항목의 rect는 손으로만 계산했다.

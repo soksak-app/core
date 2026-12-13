@@ -60,3 +60,52 @@ that a press on the count sets), `cards` (the toasts drawn as boxes, the newest 
 With the current engine each toasts case with a toast stops at `the engine has no kind
 toastStack`. The row of each node passes in every case. The boxes of the toasts solved alone in a seat of the stack width give the rects of
 the cases (the width of the line apart, which that seat stretches), except where `shrink` and the bound of a fixed width are missing.
+
+## notice-center
+
+Sources: `packages/workbench/notice-view.js:240` (page), `packages/workbench-mygo/src/notice_center_draw.go:41` (mygo) and
+`notice_center` and `center_entry` of `packages/workbench-gpuikit/src/screens.rs` (gpuikit).
+
+| Difference | page | mygo | gpuikit | Decision |
+| --- | --- | --- | --- | --- |
+| `지우기` of the group `진행 중` | none | none | drawn, though the command refuses the group | none; the text said each group and is changed |
+| `모두 지우기` and the progress entries | keeps them, `notices.js:504` | keeps them, `notice_store.go:309` | removes them, `notices.rs:880` | keeps them; the text said every entry and is changed |
+| Close control of an entry | while the notice shows | always, `drawNoticeEntry` | while the notice shows | while the notice shows, as the text says |
+| Press of an entry | reads, and a listener focuses the card | reads, then focuses | reads, then focuses | one command `core.notices.open {id}` |
+| Action of an entry | its command | its command | its command | `core.notices.act`, with the item `<id>:<n>` |
+| Row of no action | drawn, 5 points high | drawn | drawn | not drawn |
+| Label of the close control | the title with its count | the same | the title | the title |
+| Groups | a holder per group | a holder per group | rows in the panel | a holder per group |
+| What scrolls | the whole panel, the head too | the same | the same | the list between the filter and the foot |
+| Foot of the drawer | after the last entry | the same | the same | at the bottom of the window |
+| Highlight of an entry that arrives | none | none | none | `bg` for one second, which the text asks for |
+| Width in a narrow window | 380, beyond the left edge | the same | the same | at most the window less 24, the drawer at most the window |
+
+The seat is the whole window. The numbers at the default theme: the top edge of both forms at offset 36 from the top edge of the seat; the
+popover at offset 12 from the right edge, 380 wide and at most 460 high; the drawer at offset 0, 380 wide and 36 less than the seat high.
+
+### State
+
+`style`, `filter`, `filters` (`value` and `text` of each choice), `allRead`, `quiet`, `quietNext` and `groups`: `group` and its `entries`. An
+entry is `id`, `kind`, `title`, `count`, `text`, `source`, `sourceName`, `progress`, `time`, `read`, `closable`, `marked` (the shown entry, or
+one that arrived in the last second), `reveal` and `actions`.
+
+### Needed
+
+| Needed | Where | Why |
+| --- | --- | --- |
+| Offsets from the top and the right edge by tokens, with the modifier `drawer` | look of `noticePanel`, engine | its `place` takes lengths of the host today; `below` and `room` then leave the params |
+| `maxWidth` by the room between two offsets; `maxHeight` as the least of a token and the room below the top offset; `height` as that room | look of `noticePanel`, engine | the popover, the drawer and the narrow window |
+| `shrink` `height` with `scroll` `y`, and `grow` in the modifier `drawer` | look of `noticeGroups`; `noticePanel` then scrolls no more | the list scrolls, the rest stays |
+| Columns `[length, fr, auto]` | look of `noticeEntry`, which has no kind in the table, engine | the mark, the body and the side column |
+| `margin` | `noticeEntryText`, `noticeProgressBar`, `noticeMeta`, `noticeEntryActions`, engine | the rooms of 4 and 5 points between the rows of the body |
+| `justify` `between` | `noticeGroupLabel`, `noticeFoot`, engine | the button at the right end |
+| `grow` `1` read as `true` | `noticeSpacer`, `engineLook` | the space between the title and the buttons takes no room today |
+| A `place` of two offsets inside the border, outside the flow and the columns | `noticeUnreadDot`, engine | the dot at 5 and 15 |
+| `shrink` `width` of a text that wraps | `noticeFootText`, engine | a long foot text leaves the button its width |
+| Values inside an array of a prop | surface spec | the texts of the filters stand in the state and not in the tree |
+
+### Replay on the page
+
+Five cases stop at `the engine has no kind noticeEntry`. The three cases without an entry are solved: each size and each inner place is that
+of the case, and every node lies at the missing offset of the panel. The rects of an entry are computed by hand only.
