@@ -226,3 +226,44 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 ### Page의 재생
 
 일곱 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind layerStack`에서 멈춘다.
+
+## debug
+
+출처: `packages/workbench/debug-ui.js`와 `packages/workbench/components-debug.js`의 `debugCard`(page),
+`packages/workbench-mygo/src/debug_screen.go`(mygo), `packages/workbench-gpuikit/src/screens.rs:561`의 `debug`와
+`components_debug.rs`(gpuikit).
+
+| 차이 | page | mygo | gpuikit | 결정 |
+| --- | --- | --- | --- | --- |
+| 모두 저장과 타임라인 | 모든 화면, `debugCard`의 template | 모든 화면, `drawDebugPane` | 목록에만 | 목록에만 |
+| 저장의 진행 | 모든 화면 | 모든 화면 | 목록에만 | 모든 화면 |
+| 파일, 상태 파일, 타임라인의 bar | 스크롤되는 곳 안, look `sticky` | 스크롤되는 곳 안, look `sticky` | 스크롤되는 곳 밖 | 스크롤되는 곳 밖 |
+| 파일의 시각 | `2026/12/13 오후 2:05:09` | locale에 따라 `2026. 12. 13. 오후 2:05:09` | mygo와 같음 | page의 형식 |
+| 약 340보다 낮은 창 | 72부터 창의 74%라서 카드가 아랫변을 넘는다 | 같은 look | 같은 look | 아랫변에서 16 위에서 끝난다 |
+| 672보다 좁은 창 | look에 따라 폭 640 | 같은 look | 같은 look | 창에서 32를 뺀 폭 |
+
+### 상태
+
+`view`(`list`, `file`, `state`, `timeline`), `saving`, `progress`(`fraction`과 `text`, 또는 null), `files`(`path`, 글로 쓴 `size`와 `time`,
+`state`), `file`(`path`, `size`, `truncated`, `text`나 `image`, `tail`), `state`(`path`, `with`, `options`, `differences`, `lines`),
+`timeline`(`following`, `older`, `omitted`, `filter`, `rows`)이다. 단계의 오류는 토스트이고 이 tree의 부분이 아니다.
+
+### 필요한 것
+
+| 필요한 것 | 곳 | 이유 |
+| --- | --- | --- |
+| `cover`: holder가 창을 채운다 | `debugScrim`, engine | 창의 가운데 |
+| 창에서 `u-8` 둘을 뺀 `maxWidth`; 창의 74%와 카드 아래의 자리에서 `u-8`을 뺀 것 중 작은 `maxHeight` | `kinds.json`에 `maxHeight`가 없는 `debugCard`, engine | 카드의 크기 |
+| Kind 표의 `debugPane`: `grow`와 `shrink`의 column이고 더 스크롤되지 않으며 아래 padding이 없다 | `debugPane`, engine | bar가 그대로 있다 |
+| Component `debugBody`: `scroll` `y`, `grow`, `shrink`, `dbg-pane-pad-bottom` | `debug.json`, engine | 스크롤되는 내용 |
+| Component `debugView`: `width` `fill`의 column | `debug.json`, engine | 화면의 부분들; gpuikit은 `debug_rows`에서 손으로 배치한다 |
+| Column `[fr, auto, auto]`와 `dbg-act-w` 셋 | `debugFileRow`, `debugFileActions`, engine | 파일의 칸 |
+| 항목이 자라는 `basis`가 있는 `wrap` | `debugFilterRow`, engine; `kinds.json`에 `wrap`이 없다 | 거르기 |
+| `margin` | `debugActions`, engine | 동작 버튼 아래의 10 |
+| Row의 방향에서만 `true`로 읽는 `grow` `1` | `debugTitle`, `debugPath`, `debugLine`, `debugFileSpace`, `engineLook` | 제목, 경로, 줄의 글 |
+| Row 안의 select의 `width` `fill`; 거르기 항목에는 `fill` 없음 | `debugChoiceRow`의 `controlsSelect`, engine | 비교할 상태 파일 |
+| Kind 표의 `debugImage` | `debug.json` | 파일의 이미지 |
+
+### Page의 재생
+
+열 case가 문제 없이 풀리고 줄마다 key가 맞다. 모두 `the engine has no kind debugPane`에서 멈춘다.

@@ -228,3 +228,44 @@ the whole frame, and stays with the hosts.
 ### Replay on the page
 
 The seven cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind layerStack`.
+
+## debug
+
+Sources: `packages/workbench/debug-ui.js` and `debugCard` of `packages/workbench/components-debug.js` (page),
+`packages/workbench-mygo/src/debug_screen.go` (mygo), `debug` of `packages/workbench-gpuikit/src/screens.rs:561` and `components_debug.rs`
+(gpuikit).
+
+| Difference | page | mygo | gpuikit | Decision |
+| --- | --- | --- | --- | --- |
+| 모두 저장 and 타임라인 | in every view, the template of `debugCard` | in every view, `drawDebugPane` | in the list only | in the list only |
+| Progress of a save | in every view | in every view | in the list only | in every view |
+| Bar of a file, a state file or the timeline | in the part that scrolls, with the look `sticky` | in the part that scrolls, with the look `sticky` | outside the part that scrolls | outside the part that scrolls |
+| Time of a file | `2026/12/13 오후 2:05:09` | by the locale, `2026. 12. 13. 오후 2:05:09` | the same as mygo | the form of the page |
+| Window lower than about 340 | 74% of the window from 72, so the card passes the bottom edge | the same look | the same look | ends 16 above the bottom edge |
+| Window narrower than 672 | 640 wide, by the look | the same look | the same look | the window less 32 |
+
+### State
+
+`view` (`list`, `file`, `state` or `timeline`), `saving`, `progress` (`fraction` and `text`, or null), `files` (`path`, `size` and `time` as
+texts, `state`), `file` (`path`, `size`, `truncated`, `text` or `image`, `tail`), `state` (`path`, `with`, `options`, `differences`,
+`lines`) and `timeline` (`following`, `older`, `omitted`, `filter`, `rows`). An error of a step is a toast and not a part of this tree.
+
+### Needed
+
+| Needed | Where | Why |
+| --- | --- | --- |
+| `cover`: the holder fills the window | `debugScrim`, engine | the middle of the window |
+| `maxWidth` by the window less `u-8` twice; `maxHeight` as the least of 74% of the window and the room below the card less `u-8` | `debugCard`, whose `maxHeight` `kinds.json` leaves out, engine | the size of the card |
+| `debugPane` in the kinds table: a column of `grow` and `shrink` that scrolls no more, without its bottom padding | `debugPane`, engine | the bar stays |
+| Component `debugBody`: `scroll` `y`, `grow`, `shrink`, with `dbg-pane-pad-bottom` | `debug.json`, engine | the content that scrolls |
+| Component `debugView`: a column of `width` `fill` | `debug.json`, engine | the parts of a view; gpuikit lays them out by hand in `debug_rows` |
+| Columns `[fr, auto, auto]` and three of `dbg-act-w` | `debugFileRow`, `debugFileActions`, engine | the cells of a file |
+| `wrap` with a `basis`, whose items grow | `debugFilterRow`, engine; `kinds.json` leaves `wrap` out | the filter |
+| `margin` | `debugActions`, engine | 10 below the actions |
+| `grow` `1` read as `true`, along a row only | `debugTitle`, `debugPath`, `debugLine`, `debugFileSpace`, `engineLook` | the title, the path and the text of a row |
+| `width` `fill` of a select in a row, and no `fill` of the filter items | `controlsSelect` in `debugChoiceRow`, engine | the compared state file |
+| `debugImage` in the kinds table | `debug.json` | the image of a file |
+
+### Replay on the page
+
+The ten cases resolve without a problem and each row has its key. Each of them stops at `the engine has no kind debugPane`.
