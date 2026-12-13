@@ -14,6 +14,7 @@ use crate::documents;
 use crate::exposure;
 use crate::platform;
 use crate::surfaces::{PageFocus, Rect, aligned, isolate_webview};
+use crate::top_layer::TopLayerItem;
 use crate::windows::{
     NativeFailure, emit_window, open_owner, root_view, window_data, with_native_owner,
 };
@@ -35,7 +36,7 @@ pub struct OverlayRequest {
     /// The border color of the element composed over the backdrop. It looks the same regardless of the brightness of
     /// the surface below.
     border: String,
-    /// The corner radius of the native view that draws the element.
+    /// The corner radius of the card, which bounds the points where a menu takes the pointer.
     radius: f64,
 }
 
@@ -65,7 +66,7 @@ struct Modal {
     /// It increases whenever the content or the position changes. The modal page discards a value older than this.
     revision: u64,
     radius: f64,
-    /// The rectangle in page coordinates. It is also used for the corner setting.
+    /// The rectangle of the webview in page coordinates.
     at: Rect,
     /// Shows whether the webview is shown and passed the keyboard focus. host.window reports this value.
     visible: bool,
@@ -504,14 +505,34 @@ pub(crate) fn open_for_test(overlay: &Overlay, mode: &str) {
     });
 }
 
-/// Places the modal webview at content coordinates.
-fn place_overlay(view: &Webview, at: Rect) -> Result<(), String> {
+/// Returns where the webview of a modal takes the pointer: the card of a menu, whose webview is larger than the card by its shadow,
+/// so a press on the shadow reaches the view below and is a press outside the menu. It is None for a dialog, whose webview takes
+/// every point (docs/spec/native-modals.md).
+fn modal_input(mode: &str, card: Rect, radius: f64) -> Option<TopLayerItem> {
+    (mode != "dialog").then(|| TopLayerItem {
+        id: "card".to_string(),
+        rect: card,
+        radius,
+        input: None,
+    })
+}
+
+/// Places the modal webview at content coordinates and gives it its input area.
+fn place_overlay(view: &Webview, at: Rect, input: Option<TopLayerItem>) -> Result<(), String> {
     let platform = platform::current()?;
     view.with_webview(move |webview| {
         log_failure(
             "modal place",
             platform.place_webview(&webview, at.x, at.y, at.w, at.h),
-        )
+        );
+        if let Some(card) = input {
+            log_failure(
+                "modal input",
+                platform
+                    .view_id(&webview)
+                    .and_then(|view| platform.set_top_layer_items(view, &[card])),
+            );
+        }
     })
     .map_err(|e| e.to_string())
 }
@@ -743,7 +764,8 @@ fn show_modal(window: &Window, state: &Overlay, request: OverlayRequest) -> Resu
     let platform = platform::current()?;
     exposure::with_view(&view, move |native| platform.render_occluded(native, true))?;
     view.hide().map_err(|e| e.to_string())?;
-    place_overlay(&view, at)?;
+    let input = modal_input(&request.mode, request.card, request.radius);
+    place_overlay(&view, at, input)?;
     view.set_auto_resize(request.mode == "dialog")
         .map_err(|e| e.to_string())?;
     // default: a lock that a panicking thread poisoned still holds the modal webview, which this call stores; the
@@ -779,14 +801,15 @@ pub fn place(window: &Window, request: PlaceRequest) -> Result<Rect, String> {
     let state = &context.overlay;
 
     let scale = window.scale_factor().map_err(|e| e.to_string())?;
-    let current = state
+    let input = state
         .open
         .lock()
         // default: a lock that a panicking thread poisoned still holds the modal record, which is only read; the panic
         // hook records the panic.
         .unwrap_or_else(PoisonError::into_inner)
         .as_ref()
-        .is_some_and(|m| m.id == request.id);
+        .filter(|m| m.id == request.id)
+        .map(|m| modal_input(&m.content.mode, request.card, m.radius));
     let Some(view) = state
         .view
         .lock()
@@ -794,7 +817,7 @@ pub fn place(window: &Window, request: PlaceRequest) -> Result<Rect, String> {
         // panic hook records the panic.
         .unwrap_or_else(PoisonError::into_inner)
         .clone()
-        .filter(|_| current)
+        .filter(|_| input.is_some())
     else {
         return Ok(Rect::default());
     };
@@ -806,7 +829,7 @@ pub fn place(window: &Window, request: PlaceRequest) -> Result<Rect, String> {
         scale,
     );
     let at = Rect { x, y, w, h };
-    place_overlay(&view, at)?;
+    place_overlay(&view, at, input.flatten())?;
     if let Some(modal) = state
         .open
         .lock()
@@ -864,8 +887,8 @@ enum ReadyStep {
     Stale,
     /// The open modal is visible already, and the request reports a new render of its document.
     Visible,
-    /// The open modal is not visible yet, so it is shown with this mode and radius.
-    Show { dialog: bool, radius: f64 },
+    /// The open modal is not visible yet, so it is shown with this mode.
+    Show { dialog: bool },
 }
 
 /// Decides what a ready request of the modal of id and instance does.
@@ -884,7 +907,6 @@ fn ready_step(overlay: &Overlay, id: &str, instance: u64) -> Result<ReadyStep, S
     }
     Ok(ReadyStep::Show {
         dialog: modal.content.mode == "dialog",
-        radius: modal.radius,
     })
 }
 
@@ -919,7 +941,7 @@ pub fn ready(window: &Window, id: String, instance: u64) -> Result<(), String> {
     let context = window_data(window)?;
     let state = &context.overlay;
 
-    let (dialog, radius) = match ready_step(state, &id, instance)? {
+    let dialog = match ready_step(state, &id, instance)? {
         ReadyStep::Stale => {
             crate::event_record::emit_host(
                 soksak_sok::event_log::Level::Debug,
@@ -933,7 +955,7 @@ pub fn ready(window: &Window, id: String, instance: u64) -> Result<(), String> {
             exposure::note(window, &format!("observe: modal rendered {id}"));
             return Ok(());
         }
-        ReadyStep::Show { dialog, radius } => (dialog, radius),
+        ReadyStep::Show { dialog } => dialog,
     };
     let view = state
         .view
@@ -946,7 +968,6 @@ pub fn ready(window: &Window, id: String, instance: u64) -> Result<(), String> {
     let platform = platform::current()?;
     set_background(window, dialog)?;
     exposure::with_view(&view, move |webview| {
-        log_failure("modal corners", platform.round_corners(webview, radius));
         log_failure("modal raise", platform.raise_webview(webview));
         Ok(())
     })?;

@@ -1,0 +1,64 @@
+{
+  "description": "The state that each workbench gives the region settings-accounts (docs/spec/regions/settings-accounts.json, F2190): input is the accounts of one plugin as core.accounts lists them, the kinds and the providers of its declaration and the draft {id, kind} of the new account row, and state is the state of the region. The instants are written in the time zone of the case.",
+  "zone": "Asia/Seoul",
+  "cases": [
+    {
+      "name": "no account and no draft starts with the first kind and takes no add",
+      "input": { "plugin": "agents", "accounts": [], "kinds": [{ "value": "claude", "label": "Claude Code" }], "providers": [], "draft": { "id": "", "kind": null } },
+      "state": {
+        "plugin": "agents", "accounts": [],
+        "fresh": { "id": "", "kind": "claude", "provider": false, "blocked": true, "error": null, "kinds": [{ "value": "claude", "text": "Claude Code" }] }
+      }
+    },
+    {
+      "name": "each login state of an account of a kind has its word, and an unknown kind shows its value",
+      "input": {
+        "plugin": "agents", "kinds": [{ "value": "claude", "label": "Claude Code" }], "providers": [], "draft": { "id": "work", "kind": "claude" },
+        "accounts": [
+          { "id": "work", "kind": "claude", "provider": null, "key": null, "models": null, "login": true, "source": "환경 인증", "until": "2026-12-25T19:24:15.278Z", "usage": [{ "label": "5시간", "used": 42.5, "resets": "2026-12-01T09:00:00+09:00" }, { "label": "주간", "used": 7, "resets": null }], "running": false, "error": null },
+          { "id": "home", "kind": "old", "provider": null, "key": null, "models": null, "login": false, "source": null, "until": "2026-12-25T19:24:15.278Z", "usage": [], "running": false, "error": "exited with 1" },
+          { "id": "run", "kind": "claude", "provider": null, "key": null, "models": null, "login": false, "source": null, "until": null, "usage": [], "running": true, "error": null },
+          { "id": "new", "kind": "claude", "provider": null, "key": null, "models": null, "login": null, "source": null, "until": null, "usage": [], "running": false, "error": null }
+        ]
+      },
+      "state": {
+        "plugin": "agents",
+        "accounts": [
+          { "plugin": "agents", "id": "work", "kind": "claude", "kindLabel": "Claude Code", "state": "in", "until": "2026. 12. 26. 04:24", "source": "환경 인증", "error": null, "usage": ["5시간 42.5% · 2026. 12. 01. 09:00 초기화", "주간 7%"], "provider": null, "models": [] },
+          { "plugin": "agents", "id": "home", "kind": "old", "kindLabel": "old", "state": "out", "until": null, "source": null, "error": "exited with 1", "usage": [], "provider": null, "models": [] },
+          { "plugin": "agents", "id": "run", "kind": "claude", "kindLabel": "Claude Code", "state": "running", "until": null, "source": null, "error": null, "usage": [], "provider": null, "models": [] },
+          { "plugin": "agents", "id": "new", "kind": "claude", "kindLabel": "Claude Code", "state": "unknown", "until": null, "source": null, "error": null, "usage": [], "provider": null, "models": [] }
+        ],
+        "fresh": { "id": "work", "kind": "claude", "provider": false, "blocked": true, "error": "이미 있는 식별자다.", "kinds": [{ "value": "claude", "text": "Claude Code" }] }
+      }
+    },
+    {
+      "name": "an account of a provider gives its key state and a line for each model row and each error",
+      "input": {
+        "plugin": "agents", "kinds": [{ "value": "codex", "label": "Codex" }],
+        "providers": [{ "id": "mesh", "label": "AI Mesh", "interface": "claude" }, { "id": "mesh-codex", "label": "AI Mesh Codex", "interface": "codex" }],
+        "draft": { "id": "next", "kind": "mesh" },
+        "accounts": [
+          { "id": "a", "kind": "mesh", "provider": "mesh", "key": "set", "login": null, "source": null, "until": null, "usage": [], "running": false, "error": null,
+            "models": [{ "alias": "", "model": "m1", "error": "별칭이 비어 있다." }, { "alias": "odd", "model": "m2", "error": null }] },
+          { "id": "b", "kind": "mesh-codex", "provider": "mesh-codex", "key": "unset", "login": null, "source": null, "until": null, "usage": [], "running": false, "error": null,
+            "models": [{ "alias": "fast", "model": "m3", "error": null }] }
+        ]
+      },
+      "state": {
+        "plugin": "agents",
+        "accounts": [
+          { "plugin": "agents", "id": "a", "kind": "mesh", "kindLabel": "AI Mesh", "state": "key", "until": null, "source": null, "error": null, "usage": [], "provider": "claude",
+            "models": [
+              { "line": "model", "key": "a:1", "plugin": "agents", "id": "a", "row": 1, "interface": "claude", "alias": "opus", "options": [{ "value": "opus", "text": "opus" }, { "value": "sonnet", "text": "sonnet" }, { "value": "haiku", "text": "haiku" }, { "value": "fast", "text": "fast" }], "model": "m1" },
+              { "line": "error", "key": "a:1:error", "error": "별칭이 비어 있다." },
+              { "line": "model", "key": "a:2", "plugin": "agents", "id": "a", "row": 2, "interface": "claude", "alias": "odd", "options": [{ "value": "opus", "text": "opus" }, { "value": "sonnet", "text": "sonnet" }, { "value": "haiku", "text": "haiku" }, { "value": "fast", "text": "fast" }, { "value": "odd", "text": "odd" }], "model": "m2" }
+            ] },
+          { "plugin": "agents", "id": "b", "kind": "mesh-codex", "kindLabel": "AI Mesh Codex", "state": "no-key", "until": null, "source": null, "error": null, "usage": [], "provider": "codex",
+            "models": [{ "line": "model", "key": "b:1", "plugin": "agents", "id": "b", "row": 1, "interface": "codex", "alias": "fast", "options": [], "model": "m3" }] }
+        ],
+        "fresh": { "id": "next", "kind": "mesh", "provider": true, "blocked": false, "error": null, "kinds": [{ "value": "codex", "text": "Codex" }, { "value": "mesh", "text": "AI Mesh" }, { "value": "mesh-codex", "text": "AI Mesh Codex" }] }
+      }
+    }
+  ]
+}

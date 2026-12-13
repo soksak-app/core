@@ -296,7 +296,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsAccount".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccount::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "label"), look).children(children).into_any_element()) });
     kinds.insert("settingsAccountHead".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountHead::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountName".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountName::new(spec_text(n, "text"), look).into_any_element()) });
-    kinds.insert("settingsAccountKind".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKind::new(spec_text(n, "text"), look).into_any_element()) });
+    kinds.insert("settingsAccountKind".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKind::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "text"), spec_text(n, "tip"), look).into_any_element()) });
     kinds.insert("settingsAccountButtons".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountButtons::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountNew".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountNew::new(look).children(children).into_any_element()) });
     kinds.insert("settingsAccountKindBox".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountKindBox::new(look).children(children).into_any_element()) });
@@ -410,6 +410,19 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("toastLineClose".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastLineClose::new(&binder, n.expose.clone(), spec_text(n, "text"), spec_text_or(n, "icon", "settings-close"), n.item.clone(), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds.insert("toastMore".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_errors::ToastMore::new(&binder, n.expose.clone(), spec_text(n, "text"), spec_text(n, "tone"), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds
+}
+
+/// generated_spec_field gives the text prop of a generated field kind, which a text widget of the host draws; None for another kind.
+pub fn generated_spec_field(kind: &str) -> Option<&'static str> {
+    match kind {
+        "controlsTextInput" => Some("now"),
+        "controlsStepValue" => Some("value"),
+        "controlsSliderValue" => Some("value"),
+        "controlsSearchField" => Some("now"),
+        "TextArea" => Some("draft"),
+        "homeSearchField" => Some("now"),
+        _ => None,
+    }
 }
 
 /// generated_spec_parts gives the element suffixes that the generated drawer of each kind draws.
@@ -578,7 +591,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsSetEditorName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsAccount", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsAccountName", vec![SpecProp { name: "text", kind: "text", required: true }]);
-    props.insert("settingsAccountKind", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsAccountKind", vec![SpecProp { name: "text", kind: "text", required: true }, SpecProp { name: "tip", kind: "text", required: true }]);
     props.insert("settingsAccountModel", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsPluginNeedName", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsThemeSwatch", vec![SpecProp { name: "label", kind: "text", required: true }]);

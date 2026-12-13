@@ -102,6 +102,13 @@ leaf의 box는 그 생성 component가 그리는 box다. 모든 host는 engine�
 않는다. `scripts/check-spec-layout.mjs`는 이름 붙인 adapter 밖 renderer의 layout 호출을 거절한다. scroll `y` holder는 content 높이의
 space를 가져 content가 scroll된다.
 
+### Workbench regions
+
+`workbench-regions.json`은 workbench의 모든 region(title bar, sidebar, 설정의 계정)을 그 region이 그리는 생성된 component, 그리고 region을
+손으로 배치하는 각 host 함수와 그 layout 호출 수와 함께 적는다. `scripts/check-workbench-regions.mjs`는 어떤 region도 이름 붙이지 않은 손
+배치 함수와 component를 거절하고, 기록보다 큰 수를 거절한다. 기록된 수는 내려가기만 한다. `engine`은 모든 host에서 사각형이 solver에서 나오는
+region에서 true다.
+
 ### The recorded placement
 
 각 host는 status `core.ui.layout`을 선언한다. `surfaces`는 그려진 각 spec surface의 마지막 배치이며 surface 순서다. 각 항목은 surface id인

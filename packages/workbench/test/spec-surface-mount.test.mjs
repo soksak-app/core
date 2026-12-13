@@ -15,9 +15,12 @@ const SPEC = { kind: "statusBar", children: [{ kind: "statusText", expose: "spec
 /** The document of a test, with the frames that the spec host asks for, and a fetch that answers the spec of the surface. */
 function openDocument(answer) {
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
+  // jsdom has no ResizeObserver, with which the host follows the width of a mounted surface; no size changes in this document.
+  dom.window.ResizeObserver = class { observe() {} disconnect() {} };
   globalThis.document = dom.window.document;
   globalThis.requestAnimationFrame = () => 1;
-  globalThis.fetch = async () => answer();
+  // The layout engine is built by the app, not by this test, so it stays on its way and the surface keeps its first tree.
+  globalThis.fetch = (address) => (String(address).endsWith("/layout.wasm") ? new Promise(() => {}) : Promise.resolve(answer()));
   return dom;
 }
 

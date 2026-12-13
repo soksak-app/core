@@ -81,7 +81,7 @@ The setting 알림 센터 (`noticeCenterStyle`) chooses `popover` (팝오버), w
 
 - The head shows `알림`, the icon button of read all (`core.notices.read-all`, labelled `모두 읽음으로`, disabled when no entry is unread), the button ⚙, the settings icon of the title bar ⚙ at the same size and stroke, which runs `core.settings-tab.nav {page: "behavior", group: "notices"}` and so opens the settings tab at the group 알림 of the page 동작, and the close control, the element `core.notices.toggle`, which runs `core.notices.toggle`.
 - The filter segment is a radio group that shows `전체 <n>`, `오류·경고 <n>` and `진행 중 <n>` (`core.notices.filter {filter}` with `all`, `problems` or `progress`), with the switch 조용히 at its right end (element `core.notices.quiet`, which runs `core.settings.set {patch: {quietToasts}}`). The switch is the shared Toggle of the component set (`.set-toggle` of `Components.dc.html` and `packages/workbench/settings.css`), whose track and knob show its state, after the label 조용히, the text piece `noticeQuietLabel` of `docs/spec/components/notice.json` at the caption size in fg2; the label names the switch, which shows no text of its own.
-- The list groups the entries: `진행 중` first, with a progress bar for each, then `오늘`, `어제` and each earlier day. Each group has the button `지우기` (`core.notices.clear {group}`).
+- The list groups the entries: `진행 중` first, with a progress bar for each, then `오늘`, `어제` and each earlier day. Each group except `진행 중` has the button `지우기` (`core.notices.clear {group}`), because a progress entry ends with its work.
 - An entry shows the icon, the title with its count, the text, the source chip (the tab label that the entry keeps, the plugin name, `설정` or `soksak`) and its actions. Its side column shows the time and, while the notice shows as a toast or on a status line, the close control (`core.notices.close {id}`), because that command closes only a shown notice; a progress entry has no close control. An unread entry has a dot at its left, in the error token for an error. A press on the entry of a card notice runs `core.card.focus {card}`.
 - With no entry in the filter, the list shows the bell and the text `알림이 없다` (`해당하는 알림이 없다` for a filter other than all).
 - The foot reads `오류는 지울 때까지, 나머지는 7일 동안 남는다` with the button `모두 지우기` (`core.notices.clear-all`).
@@ -126,8 +126,8 @@ The commands create, read and remove notices as `tab.notify` does, so that an ag
 | `core.notices.toggle` | command | Opens or closes the center |
 | `core.notices.filter {filter}` | command | Sets the filter of the center |
 | `core.notices.read-all` | command | Marks every entry read |
-| `core.notices.clear {group}` | command | Removes the entries of a group of the center |
-| `core.notices.clear-all` | command | Removes every entry |
+| `core.notices.clear {group}` | command | Removes the entries of the group `today`, `yesterday` or a day `YYYY-MM-DD` of the center; another group is refused with `group <group> is not today, yesterday or a day` |
+| `core.notices.clear-all` | command | Removes every entry except the progress entries, which stay with their toast until their work ends ([shared cases](cases/notice-merges.json)) |
 | `core.notices.close {id}` | command | Closes the toast and the status line notice of the notice and keeps its entry; an id that no shown notice has fails with -32602 and the message `notice <id> is not shown`; closing a notice that is no longer shown, such as a toast that its timer ended, fails the same way |
 | `core.notices.show {id}` | command | Opens the center, scrolled to the entry of `id` and marking that entry as the shown entry; an id that no entry has fails with -32602, which names the id |
 | `core.toasts.list {open}` | command | Shows (`open` true) or hides (`open` false) the other toasts as the card column under the line form; Escape and a second press on the count also hide it |

@@ -12034,7 +12034,9 @@ function pageTextRules(component) {
   if (boxed(component) || height !== undefined) declarations.push("box-sizing:border-box");
   // A button of children lays its row at the start, so a box of a modifier centers the row, as a button of the page centers its text.
   if (children !== undefined && boxed(component)) declarations.push("justify-content:center");
-  const color = pageColor(component, component.look.color);
+  // A color parameter without a default is the color of the holder, which a text inherits and a button does not by itself: the
+  // style of the browser gives a button the button text color of the system.
+  const color = pageColor(component, component.look.color) ?? (component.parts.kind === "button" && component.look.color !== undefined ? "inherit" : null);
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
   const rules = [`${selector}{${declarations.join(";")}}`];
@@ -12228,7 +12230,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.grow === 1) chain += ".Grow(1)";
   // A fixed text part of no box keeps its own size in its holder, and one of align center centers its lines across its width (F1987-70.13).
   const plainText = component.parts.kind === "text" && childrenOf(component) === undefined && !isBox(look);
-  if (plainText && look.fixed === true) chain += ".Shrink(0)";
+  // A text of one line keeps its own width too, as flex:none of the page and flex_none of gpuikit (F2189-1).
+  if (plainText && (look.fixed === true || look.wrap === "none")) chain += ".Shrink(0)";
   if (plainText && look.textAlign === "center") chain += ".TextAlign(ui.Center)";
   if (look.wrap === "none" || look.wrap === "lines") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
@@ -18614,7 +18617,7 @@ function topLevelPieces(list) {
 const ownElement = (component) => component.params.find((param) => param.kind === "element")?.name;
 
 /** The event of the node that a component runs: select for a choice of radios, press otherwise. */
-const specEvent = (component) => (component.parts.kind === "radios" ? "select" : "press");
+const specEvent = (component) => (["radios", "select"].includes(component.parts.kind) ? "select" : "press");
 
 /** The Go argument of the draw method of component for its parameter name of type type, read from the drawn node n. */
 /** The param of component of name, or undefined. */
@@ -18747,7 +18750,7 @@ function goSpecCall(component) {
   if (component.parts.kind !== "field") return call;
   // The text widget of a field carries the element name of its node in the element tree, as a press of the binder does, so the window
   // snapshot lists it and reads its place (F2183): the field is created in the context of its name and its row item.
-  const named = call.replace(/^s\.([A-Za-z]+)\(c, /, (_, name) => `s.${name}(s.binder.Name(c, n.Expose, n.Item), `);
+  const named = call.replace(/^s\.([A-Za-z]+)\(c, /, (_, name) => `s.${name}(s.specFieldAt(c, n), `);
   if (named === call) throw new Error(`${component.name}: the drawer of a field takes no context c first`);
   return fieldDrawer(component, named);
 }
@@ -19003,6 +19006,11 @@ export function pageSpecArg(component, name) {
     const read = param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
     return `designIcon(${read}, ${JSON.stringify(child?.look.stroke ?? "icon")})`;
   }
+  // A factory of the component set takes the markup of its optional icon, drawn at the stroke of the icon child that names it.
+  if (param.kind === "icon" && param.optional && FAMILIES[component.family]?.page === "packages/workbench/components-form.js") {
+    const child = childrenOf(component)?.find((each) => each.kind === "icon" && each.icon === name);
+    return `specIcon(n, ${prop}, (icon) => designIcon(icon, ${JSON.stringify(child?.look.stroke ?? "design")}))`;
+  }
   if (["text", "icon", "svg"].includes(param.kind)) {
     if (param.optional) return `specNow(n, ${prop})`;
     return specTextDefault(component, name) === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${specTextDefault(component, name)})`;
@@ -19043,6 +19051,30 @@ function specParts(components) {
     if (component.parts.suggest !== undefined) parts.push("suggest");
     return parts.length === 0 ? [] : [[specKindName(component), parts]];
   }));
+}
+
+/** The text prop that each generated field kind shows (docs/spec/spec-renderer.md#local-input). */
+function specFieldLines(components, language) {
+  const fields = components.filter((component) => component.parts.kind === "field")
+    .map((component) => [specKindName(component), specPropName(component, component.parts.value)]);
+  if (language === "mygo") return [
+    "// generatedSpecFields gives the text prop of each generated field kind, which a text widget of the host draws.",
+    "var generatedSpecFields = map[string]string{",
+    ...fields.map(([kind, prop]) => `\t${`${JSON.stringify(kind)}:`.padEnd(Math.max(...fields.map(([each]) => each.length)) + 4)}${JSON.stringify(prop)},`),
+    "}", "",
+  ];
+  if (language === "gpuikit") return [
+    "/// generated_spec_field gives the text prop of a generated field kind, which a text widget of the host draws; None for another kind.",
+    "pub fn generated_spec_field(kind: &str) -> Option<&'static str> {", "    match kind {",
+    ...fields.map(([kind, prop]) => `        ${JSON.stringify(kind)} => Some(${JSON.stringify(prop)}),`),
+    "        _ => None,", "    }", "}", "",
+  ];
+  return [
+    "/** The text prop of each generated field kind, which a text widget of the host draws. */",
+    "export const generatedSpecFields = Object.freeze({",
+    ...fields.map(([kind, prop]) => `  ${JSON.stringify(kind)}: ${JSON.stringify(prop)},`),
+    "});", "",
+  ];
 }
 
 /** The part element suffixes that a spec node of each generated kind draws. */
@@ -19112,7 +19144,7 @@ function pageSpecKinds(components) {
     " */",
     "export const generatedSpecKinds = () => ({");
   for (const [component, call] of calls) lines.push(`  ${JSON.stringify(specKindName(component))}: (doc, n, children, ctx) => ${call},`);
-  lines.push("});", ...provideLines, "", ...specPartsLines(components, "page"));
+  lines.push("});", ...provideLines, "", ...specFieldLines(components, "page"), ...specPartsLines(components, "page"));
   return lines.join("\n");
 }
 
@@ -19185,7 +19217,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
   for (const component of drawn) {
     goLines.push(`\tkinds[${JSON.stringify(specKindName(component))}] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {`, `\t\t${goSpecCall(component)}`, "\t}");
   }
-  goLines.push("\treturn kinds", "}", "", ...specPartsLines(drawn, "mygo"),
+  goLines.push("\treturn kinds", "}", "", ...specFieldLines(drawn, "mygo"), ...specPartsLines(drawn, "mygo"),
     "// generatedSpecProps is the props of each generated component by the surface spec.",
     "// param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
     "func generatedSpecProps() map[string][]SpecProp {", "\tprops := map[string][]SpecProp{}");
@@ -19247,7 +19279,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     if (optionalOwn) rustLines.push(`    // default: a component with no optional element name is constructed with an empty name.`);
     rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}SpecDrawer::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) });`);
   }
-  rustLines.push("    kinds", "}", "", ...specPartsLines(drawn, "gpuikit"),
+  rustLines.push("    kinds", "}", "", ...specFieldLines(drawn, "gpuikit"), ...specPartsLines(drawn, "gpuikit"),
     "/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:",
     "/// a param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).",
     "#[rustfmt::skip]",

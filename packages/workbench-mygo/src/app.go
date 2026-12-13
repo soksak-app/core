@@ -430,6 +430,8 @@ func (s *Shell) event(name string, data []any) {
 		s.sidecarFailed(data)
 	case "surface-pressed":
 		s.surfacePressed(data)
+	case "project-activate":
+		s.projectActivated(data)
 	case "plugins-changed":
 		s.pluginsChanged()
 	case "plugins-folders-changed":
@@ -499,6 +501,17 @@ func (s *Shell) windowResponder(data []any) {
 	s.keyboardLeft(responder)
 }
 
+// projectActivated shows the project of the event project-activate, which the host sends to the window that owns the project when
+// another window opens it (docs/spec/projects.md#project-opening).
+func (s *Shell) projectActivated(data []any) {
+	id, err := eventBody[string]("project-activate", data)
+	if err != nil {
+		s.fail(err)
+		return
+	}
+	s.activate(id)
+}
+
 // eventBody reads the one value of the event name.
 func eventBody[T any](name string, data []any) (T, error) {
 	var body T
@@ -518,7 +531,7 @@ func eventBody[T any](name string, data []any) (T, error) {
 var eventsLeft = map[string]bool{"appearance": true, "diagnostics-tick": true, "diagnostics-unlistened": true, "document-event": true,
 	"document-message": true, "document-state": true, "document-stream": true, "exit-request": true, "exposure-registered": true,
 	"image-event": true, "log-policy": true, "memory-pressure": true, "modal-content": true,
-	"modal-position": true, "modal-rendered": true, "motion": true, "overlay-pick": true, "page-ready": true, "plugins-changed": true, "project-activate": true,
+	"modal-position": true, "modal-rendered": true, "motion": true, "overlay-pick": true, "page-ready": true, "plugins-changed": true,
 	"run-began": true, "run-ended": true, "sidecar-failure": true, "sidecar-message": true, "sidecars-changed": true, "surface-input": true,
 	"surface-pressed": true, "theme": true, "view-call": true, "view-process-ended": true,
 	"view-reply": true, "view-stopped": true,

@@ -11,6 +11,9 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // OverlayRequest holds the values needed to render a [data-native-modal] element in another view.
@@ -180,6 +183,23 @@ func (s *Surfaces) endModalHold() {
 	}
 }
 
+// modalInput is where the web view of a modal takes the pointer: the card of a menu, whose view is larger than the card by its
+// shadow, so a press on the shadow reaches the view below and is a press outside the menu. It is nil for a dialog, whose view takes
+// every point (docs/spec/native-modals.md).
+func modalInput(mode string, card Rect, radius float64) []platform.TopLayerItem {
+	if mode == "dialog" {
+		return nil
+	}
+	return []platform.TopLayerItem{{X: card.X, Y: card.Y, W: card.W, H: card.H, Radius: radius}}
+}
+
+// takeModalInput gives the modal view its input area. It runs on the main thread.
+func takeModalInput(view unsafe.Pointer, items []platform.TopLayerItem) {
+	if items != nil {
+		system.SetTopLayerItems(view, items)
+	}
+}
+
 // showModal creates the hidden child web view of the element of req in win and sends its content.
 func (s *Surfaces) showModal(win Frontend, req OverlayRequest) (Rect, error) {
 	var at Rect
@@ -213,7 +233,9 @@ func (s *Surfaces) showModal(win Frontend, req OverlayRequest) (Rect, error) {
 		return Rect{}, fmt.Errorf("create modal webview: %w", err)
 	}
 	mainThreadStep(func() {
-		system.ConfigureModal(view.handle, req.Title, req.Radius)
+		// The card rounds its own corners in the document, and the view around it has none.
+		system.ConfigureModal(view.handle, req.Title, 0)
+		takeModalInput(view.handle, modalInput(req.Mode, req.Card, req.Radius))
 	})
 	s.mu.Lock()
 	if s.modal == nil || s.modal.id != req.ID || s.modal.instance != instance {
@@ -252,6 +274,7 @@ func (s *Surfaces) OverlayPlace(req PlaceRequest) (Rect, error) {
 	}
 	view := live.view
 	instance := live.instance
+	input := modalInput(live.content.Mode, req.Card, live.radius)
 	s.mu.Unlock()
 	if view == nil {
 		return Rect{}, fmt.Errorf("modal webview is not ready for placement")
@@ -265,6 +288,7 @@ func (s *Surfaces) OverlayPlace(req PlaceRequest) (Rect, error) {
 		return Rect{}, alignErr
 	}
 	view.SetBounds(at.X, at.Y, at.W, at.H)
+	mainThreadStep(func() { takeModalInput(view.handle, input) })
 	s.mu.Lock()
 	if s.modal == nil || s.modal.id != req.ID || s.modal.instance != instance {
 		s.mu.Unlock()
@@ -465,7 +489,7 @@ func (s *Surfaces) ModalReady(id string, instance uint64) error {
 	}
 	s.setBackground()
 	mainThreadStep(func() {
-		system.ConfigureModal(view.handle, live.content.Title, live.radius)
+		system.ConfigureModal(view.handle, live.content.Title, 0)
 		system.SetWebviewHidden(view.handle, false)
 		system.FocusModal(view.handle, true)
 		// The modal holds the keyboard, so the input that waited for it reaches it in its order.

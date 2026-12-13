@@ -503,7 +503,7 @@ func (s *Shell) controlsChip(c *ui.Context, name, item, label, tip string, child
 
 // controlsChipText draws the text of a value chip, on one line, showing text in the color fg. It is no element.
 func (s *Shell) controlsChipText(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg)
 }
 
 // generated:end controlsChipText
@@ -795,7 +795,7 @@ func (s *Shell) controlsStepUnit(c *ui.Context, children func()) {
 
 // controlsStepUnitText draws the text of the unit of a stepper, showing text in the color muted. It is no element.
 func (s *Shell) controlsStepUnitText(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(0, s.step("u-4"), 0, s.metrics.setUnitInPadStart).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Padding(0, s.step("u-4"), 0, s.metrics.setUnitInPadStart).Shrink(0).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end controlsStepUnitText
@@ -852,7 +852,7 @@ func (s *Shell) controlsSliderValue(c *ui.Context, name string, value *string, l
 
 // controlsSliderUnit draws the unit of a slider after its number, showing text in the color muted. It is no element.
 func (s *Shell) controlsSliderUnit(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end controlsSliderUnit
@@ -922,7 +922,7 @@ func (s *Shell) controlsSearchKey(c *ui.Context, children func()) {
 
 // controlsSearchKeyText draws the key text of the hint of a search box, showing text in the color muted. It is no element.
 func (s *Shell) controlsSearchKeyText(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextKbd).FixedLineHeight(lineBox(s.metrics.setTextKbd, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextKbd * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextKbd).FixedLineHeight(lineBox(s.metrics.setTextKbd, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextKbd * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end controlsSearchKeyText

@@ -85,6 +85,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
+    regions::{account_region_state, accounts_region},
     spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part, spec_root},
     spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
@@ -263,6 +264,16 @@ impl Applied {
     /// stage has no margin, the border width of the theme ([values](../../../docs/spec/settings.md#values)).
     pub fn stage_inset(&self, palette: &Palette) -> f32 {
         crate::components_cards::PlaneGutter::inset(self.gap, palette)
+    }
+
+    /// stage_pad returns the margin between the plane and the border of the stage drawn with palette, into which a rule outside every
+    /// group card goes on: half the gap, and 0 at a gap of 0, where the stage has no margin
+    /// ([values](../../../docs/spec/settings.md#values)).
+    pub fn stage_pad(&self, palette: &Palette) -> f32 {
+        match self.gap == 0. {
+            true => 0.,
+            false => f32::from(palette.half_gap()),
+        }
     }
 
     /// page_theme returns the theme that the views of the window read, `{scheme, tokens}`, as the page workbench sends it with
@@ -2646,12 +2657,6 @@ pub struct Fields {
     pub settings_searches: HashMap<String, FieldState>,
     /// settings_secrets holds the masked field of each secret Text item of the settings pages that the tab showed, by its key.
     pub settings_secrets: HashMap<String, FieldState>,
-    /// account_ids holds the identifier field of the row New account of each plugin that declares accounts, by its plugin.
-    pub account_ids: HashMap<String, FieldState>,
-    /// account_fields holds the masked key field of each account of a custom provider (`key:<plugin>/<id>`), the key field of the
-    /// row New account of each plugin (`new-key:<plugin>`), and the alias and model fields of each row of a model mapping
-    /// (`alias:<plugin>/<id>:<row>` and `model:<plugin>/<id>:<row>`), by those names.
-    pub account_fields: HashMap<String, FieldState>,
     /// set_title is the name field of the editor of the edited set ([set editor](../../../docs/spec/settings.md#set-editor)).
     pub set_title: FieldState,
     pub rename: FieldState,
@@ -3219,6 +3224,8 @@ pub struct Shell {
     command_runs: HashMap<u64, (String, std::time::Instant)>,
     /// applied holds the requests of `core.plugins.apply` that wait for the running apply.
     applied: Vec<Asker>,
+    /// starting is the project of the address of the window while the start of the workbench opens it.
+    starting: Option<String>,
     /// restart starts the workbench of the window again, None until the application connects it.
     restart: Option<Restart>,
     /// restart_due is whether the window starts its workbench again after it sent its replies.
@@ -3390,6 +3397,7 @@ impl Shell {
             replies: Vec::new(),
             command_runs: HashMap::new(),
             applied: Vec::new(),
+            starting: None,
             restart: None,
             restart_due: false,
             data_watches: HashSet::new(),
@@ -3439,8 +3447,6 @@ impl Shell {
                 settings_texts: HashMap::new(),
                 settings_searches: HashMap::new(),
                 settings_secrets: HashMap::new(),
-                account_ids: HashMap::new(),
-                account_fields: HashMap::new(),
                 set_title: FieldState::new(window, cx),
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
@@ -4721,11 +4727,31 @@ impl Shell {
     /// attach_layer leaves the parts of the top layer to the view of the top layer of the window, which the host opened: the
     /// view draws them with a binder of its own, whose elements follow those of the window in its tree, and its frames record the
     /// items of the top layer ([top layer](crate::top_layer)).
-    pub fn attach_layer(&mut self, cx: &mut Context<Self>) {
+    /// It returns that binder, which names the view in [detach_layer](Self::detach_layer).
+    pub fn attach_layer(&mut self, cx: &mut Context<Self>) -> Rc<Binder> {
         let layer = Rc::new(Binder::default());
-        self.binder.set_layer(layer.clone());
+        self.binder.set_layer(Some(layer.clone()));
         self.surfaces.set_layered(true);
-        self.layer = Some(layer);
+        self.layer = Some(layer.clone());
+        cx.notify();
+        layer
+    }
+
+    /// detach_layer takes the parts of the top layer back to the window of the shell when the view of the layer that draws with
+    /// layer ended, as the host ends its window while the layer draws nothing, so a part that opens later is drawn and reaches the
+    /// host, which opens the next window of the layer ([life](../../../docs/spec/native-surfaces.md#top-layer)). A view that ended
+    /// after the next view attached changes nothing.
+    pub fn detach_layer(&mut self, layer: &Rc<Binder>, cx: &mut Context<Self>) {
+        if !self
+            .layer
+            .as_ref()
+            .is_some_and(|held| Rc::ptr_eq(held, layer))
+        {
+            return;
+        }
+        self.binder.set_layer(None);
+        self.surfaces.set_layered(false);
+        self.layer = None;
         cx.notify();
     }
 
@@ -7592,7 +7618,7 @@ impl Shell {
     /// a command that the view registered with `runtime.command.register` goes to the view as `viewRequest`, and the reply of the
     /// view answers it through `exposureReply` with the surface ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),
     /// view exposure). Every other request goes through the host call `viewEvent` with the event `exposure-request` and
-    /// `{id, surface, method, params}` while the view subscribed to the event, and is refused through `exposureReply` with the
+    /// `{id, surface, served?, method, params}` while the view subscribed to the event, and is refused through `exposureReply` with the
     /// surface while the view did not, so the request ends with that refusal.
     fn deliver_request(
         &mut self,
@@ -7644,11 +7670,16 @@ impl Shell {
             .map(|(_, generation)| *generation)
             .max();
         let (name, argument) = match subscribed {
-            Some(generation) => (
-                "viewEvent",
-                json!({"surface": surface, "generation": generation, "event": view_calls::REQUEST_EVENT,
-                    "data": {"id": request.id, "surface": surface, "method": request.method, "params": request.params}}),
-            ),
+            Some(generation) => {
+                let mut data = json!({"id": request.id, "surface": surface, "method": request.method, "params": request.params});
+                if let Some(served) = &request.served {
+                    data["served"] = json!(served);
+                }
+                (
+                    "viewEvent",
+                    json!({"surface": surface, "generation": generation, "event": view_calls::REQUEST_EVENT, "data": data}),
+                )
+            }
             None => (
                 "exposureReply",
                 view_exposure::refusal(
@@ -9387,6 +9418,11 @@ impl Shell {
     /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)). A command that calls the host changes the model
     /// when the host answers.
     pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
+        self.performed(command, params, cx);
+    }
+
+    /// performed runs command as [perform](Self::perform) does and returns whether it started without a refusal.
+    fn performed(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) -> bool {
         // A command of a plugin, which an element of a plugin page runs, is checked by the schema that its plugin declares.
         let refusal = match (
             declarations().is_command(command),
@@ -9402,10 +9438,12 @@ impl Shell {
         };
         if let Some(refusal) = refusal.or_else(|| self.dialog_command_refusal(command)) {
             self.model.fail(command, refusal);
-            return;
+            return false;
         }
         let was_open = self.model.settings.open;
-        if let Err(error) = self.start(command, params, cx) {
+        let started = self.start(command, params, cx);
+        let ran = started.is_ok();
+        if let Err(error) = started {
             self.model.fail(command, error);
         }
         // When the settings page opens, the window reads the stored state of every declared secret key
@@ -9414,6 +9452,7 @@ impl Shell {
             self.read_secrets(cx);
         }
         self.tell_following(cx);
+        ran
     }
 
     /// run_view_command runs command, which no runner of the window knows, as a command of a plugin from an element of the window:
@@ -11261,6 +11300,62 @@ impl Shell {
         );
     }
 
+    /// start_at shows the project that the address of the window names and then reports the window ready; a window whose address names
+    /// no project starts at the project home ([project opening](../../../docs/spec/projects.md#project-opening)).
+    pub fn start_at(&mut self, project: Option<String>, cx: &mut Context<Self>) {
+        let Some(id) = project else {
+            self.window_ready(cx);
+            return;
+        };
+        self.starting = Some(id.clone());
+        // The registry read that the window started gives the project record.
+        self.then_in_order(
+            "workspace-read",
+            |_| (),
+            move |shell, (), cx| {
+                // default: a project that left the registry opens nothing, so the window starts at the project home.
+                if shell.model.project(&id).is_some() {
+                    shell.perform("core.project.activate", &json!({"id": id}), cx);
+                }
+                shell.then_in_order(
+                    "projects",
+                    |_| (),
+                    |shell, (), cx| {
+                        shell.starting = None;
+                        shell.window_ready(cx);
+                    },
+                    cx,
+                );
+            },
+            cx,
+        );
+    }
+
+    /// addressed returns the project that the address of the window names for the next start of its workbench: the project that the
+    /// start still opens or that the window shows, and None for a window that shows the project home.
+    pub fn addressed(&self) -> Option<&str> {
+        self.starting.as_deref().or_else(|| {
+            self.model
+                .shown
+                .as_deref()
+                .filter(|_| !self.model.browsing)
+        })
+    }
+
+    /// project_activated answers the event `project-activate`, with which the host asks this window to show the project that it owns
+    /// ([project opening](../../../docs/spec/projects.md#project-opening)).
+    pub fn project_activated(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let params = json!({"id": payload});
+        // Another window may have added the project, so the window reads the registry first.
+        self.read_workspace(cx);
+        self.then_in_order(
+            "workspace-read",
+            |_| (),
+            move |shell, (), cx| shell.perform("core.project.activate", &params, cx),
+            cx,
+        );
+    }
+
     /// close_request answers the event `project-close-request`, in which the host asks the window to close for a close or a quit
     /// ([window close](crate::window_close)): the close waits for the registry reads that the window started before it (`registry`),
     /// asks about each modified tab of the window (`tabs`), saves the geometry and waits for every host call of the window (`save`),
@@ -12068,7 +12163,7 @@ fn read_status(
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.rail" => Some(cards::rail(model, binder, plane)),
-        "core.sidebars" => Some(model.sidebars_status(binder, plane, &model.spec_surfaces)),
+        "core.sidebars" => Some(model.sidebars_status(binder, plane, held)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
         "core.plugin-categories" => Some(Ok(model.plugin_categories())),
         "core.plugin.open-calls" => Some(Ok(model.processes.open_calls())),
@@ -12318,6 +12413,50 @@ impl Shell {
         drawn
     }
 
+    /// region_frame gives each region that the window shows its state and returns its drawn tree by its id, drawn at look: the region
+    /// settings-accounts of each plugin whose accounts the settings tab shows
+    /// ([regions](../../../docs/spec/spec-renderer.md#regions-of-the-workbench)).
+    fn region_frame(
+        &mut self,
+        look: FrameLook,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> BTreeMap<String, Drawn> {
+        // The until and the resets of an account are written in the time zone of the system (docs/spec/plugins.md#accounts).
+        // default: jiff answers UTC for a system that names no time zone.
+        let zone = jiff::tz::TimeZone::system();
+        let mut ids = Vec::new();
+        for plugin in self.model.shown_account_plugins() {
+            let declared = match self.model.account_plugin(&plugin) {
+                Ok(declared) => declared,
+                // invariant: shown_account_plugins lists only plugins that declare accounts.
+                Err(error) => panic!("the accounts of {plugin}: {error}"),
+            };
+            // default: records that the store refuses show no account; the read of the page showed their error when the page appeared.
+            let accounts = self.model.account_rows(&plugin).unwrap_or_default();
+            // default: a plugin whose row New account was never typed in holds no identifier and no chosen kind.
+            let fields = self
+                .model
+                .accounts
+                .new
+                .get(&plugin)
+                .cloned()
+                .unwrap_or_default();
+            let state = account_region_state(&plugin, &accounts, &declared, &fields, &zone);
+            let id = accounts_region(&plugin);
+            match self.spec.regions.give(&id, "settings-accounts", state) {
+                Ok(problems) => {
+                    for problem in problems {
+                        self.model.record_error("ui", &problem);
+                    }
+                    ids.push(id);
+                }
+                Err(error) => crate::components::draw_error(format!("the accounts of {plugin}: {error}")),
+            }
+        }
+        self.spec_draw(self.binder.clone(), look, ids, window, cx)
+    }
+
     /// spec_draw returns the drawn tree of each spec surface of ids that holds a tree, drawn with the generated components at look into
     /// binder, the binder of the window or of its top layer; a press of a drawn element runs through [Shell::spec_press], and a kind
     /// without a component is reported to the next frame of the window.
@@ -12332,7 +12471,10 @@ impl Shell {
         let gaps = self.spec_gaps.clone();
         let report: Rc<dyn Fn(String)> = Rc::new(move |gap| gaps.borrow_mut().push(gap));
         let shell = cx.entity().downgrade();
-        let press = SpecPress::new(
+        // An element keeps the surface that drew it: two surfaces can draw the same element name and the same row.
+        let press_of = |surface: &str| {
+            let (shell, surface) = (shell.clone(), surface.to_string());
+            SpecPress::new(
             move |expose: &str,
                   item: &str,
                   event: &str,
@@ -12343,6 +12485,7 @@ impl Shell {
                     (expose.to_string(), item.to_string(), event.to_string());
                 let ran = shell.update(cx, |shell, cx| {
                     shell.spec_press(
+                        &surface,
                         &expose,
                         &item,
                         &event,
@@ -12357,7 +12500,8 @@ impl Shell {
                     ));
                 }
             },
-        );
+            )
+        };
         let mut drawn = BTreeMap::new();
         for id in ids {
             if let Some(tree) = self.spec.tree(&id) {
@@ -12372,61 +12516,74 @@ impl Shell {
                 let dispatcher = SpecDispatcher::new(
                     "gpuikit",
                     report.clone(),
-                    vec![generated_spec_kinds(binder.clone(), look, press.clone())],
+                    vec![generated_spec_kinds(binder.clone(), look, press_of(&id))],
                 )
                 .placed(rects.clone());
-                let nodes = dispatcher.draw(&id, &tree, window, cx);
-                drawn.insert(id, Drawn::of(spec_root(nodes, tree, look, rects)));
+                // The widgets of a surface keep their state under its id.
+                let nodes = window.with_id(SharedString::from(id.clone()), |window| {
+                    dispatcher.draw(&id, &tree, window, cx)
+                });
+                let root = spec_root(nodes, tree, look, rects);
+                let root = match self.spec.regions.holds(&id) {
+                    true => root.of_content(),
+                    false => root,
+                };
+                drawn.insert(id, Drawn::of(root));
             }
         }
         drawn
     }
 
-    /// spec_press runs the event slot of the element expose in the row item of a spec surface on the service of its plugin, with the
-    /// chosen value of a select under params.value. An inert surface runs nothing and records `workbench.ui.inert`.
+    /// spec_press runs the event slot of the element expose in the row item of the spec surface id on the service of its plugin, or of
+    /// the region id as a command of core, with the chosen value of a select under params.value. An inert surface runs nothing and
+    /// records `workbench.ui.inert`.
     fn spec_press(
         &mut self,
+        id: &str,
         expose: &str,
         item: &str,
         slot: &str,
         chosen: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let Some(id) = self
-            .spec
-            .elements()
-            .groups()
-            .into_iter()
-            .find(|(_, names)| names.iter().any(|name| name == expose))
-            .map(|(id, _)| id)
-        else {
-            return;
-        };
-        // A text widget reports its text and its keys as events of its own; a commit by Enter clears the draft once it ran.
-        // A row of the suggestion list runs its suggest command, whose answer becomes the draft and the caret.
-        let (call, clear, suggest) =
+        let id = id.to_string();
+        // A text widget reports its text and its keys as events of its own; a commit by Enter clears the draft once it ran, and a
+        // press or a select the drafts that it read. A row of the suggestion list runs its suggest command, whose answer becomes the
+        // draft and the caret.
+        let (call, sent, suggest) =
             match self.spec.input(&id, expose, item, slot, chosen.as_deref()) {
-                Some(SpecInput::Commit(call, clear)) => (Some(call), clear, false),
-                Some(SpecInput::Suggest(call)) => (Some(call), false, true),
+                Some(SpecInput::Commit(call, true)) => {
+                    (Some(call), vec![expose.to_string()], false)
+                }
+                Some(SpecInput::Commit(call, false)) => (Some(call), Vec::new(), false),
+                Some(SpecInput::Suggest(call)) => (Some(call), Vec::new(), true),
                 Some(SpecInput::Drafted | SpecInput::Kept) => {
                     // The caret, the mark or the keys of the suggestion list change what the tree draws.
                     cx.notify();
-                    (None, false, false)
+                    (None, Vec::new(), false)
                 }
-                None => (
-                    self.spec
-                        .surface_mut(&id)
-                        .and_then(|surface| surface.press(expose, item, slot)),
-                    false,
-                    false,
-                ),
+                None => match self.spec.surface_mut(&id) {
+                    Some(surface) => (
+                        surface.press(expose, item, slot, chosen.as_deref()),
+                        surface.event_drafts(expose, item, slot),
+                        false,
+                    ),
+                    None => (None, Vec::new(), false),
+                },
             };
         let Some(call) = call else {
             self.model.events.extend(self.spec.take_events());
             return;
         };
-        // default: only a select carries a chosen value; a report of a text widget carries its text, which is no chosen value.
-        let chosen = chosen.filter(|_| slot == "select");
+        // The event of a region runs a command of core as a press of the window does, and a command that ran clears the drafts it read.
+        if self.spec.regions.holds(&id) {
+            if self.performed(&call.command, &Value::Object(call.params), cx) {
+                for field in &sent {
+                    self.spec.committed(&id, field, item);
+                }
+            }
+            return;
+        }
         // The event runs on the view of the service of the plugin, which registered the command, with the drawn revision.
         let Some((service, _)) = self
             .model
@@ -12439,7 +12596,7 @@ impl Shell {
             self.model.fail(&format!("ui {id}"), refusal);
             return;
         };
-        let request = crate::spec_host::spec_request(&id, call, chosen);
+        let request = crate::spec_host::spec_request(&id, call);
         let (expose, item) = (expose.to_string(), item.to_string());
         let (command, started) = (request.command.clone(), std::time::Instant::now());
         self.request_view(
@@ -12457,7 +12614,7 @@ impl Shell {
                     micros,
                     error.as_deref(),
                 ));
-                spec_answered(shell, answer, &id, &expose, &item, (clear, suggest), cx)
+                spec_answered(shell, answer, &id, (&expose, &item), (&sent, suggest), cx)
             },
             cx,
         );
@@ -12465,15 +12622,14 @@ impl Shell {
 }
 
 /// spec_answered takes the answer of the service to the press of the element expose in the row item of the spec surface id: a refusal
-/// is the error of the surface, a commit by Enter that ran clears the draft when clear holds, and the answer {text, caret} of a suggest
+/// is the error of the surface, a command that ran clears the drafts of the fields sent, and the answer {text, caret} of a suggest
 /// command becomes the draft and the caret when suggest holds.
 fn spec_answered(
     shell: &mut Shell,
     answer: Result<Value, Refusal>,
     id: &str,
-    expose: &str,
-    item: &str,
-    (clear, suggest): (bool, bool),
+    (expose, item): (&str, &str),
+    (sent, suggest): (&[String], bool),
     cx: &mut Context<Shell>,
 ) {
     match answer {
@@ -12485,8 +12641,10 @@ fn spec_answered(
             shell.spec.suggested(id, expose, item, &answer);
             cx.notify();
         }
-        Ok(_) if clear => {
-            shell.spec.committed(id, expose, item);
+        Ok(_) if !sent.is_empty() => {
+            for field in sent {
+                shell.spec.committed(id, field, item);
+            }
             cx.notify();
         }
         Ok(_) => {}
@@ -12530,6 +12688,16 @@ impl Render for Shell {
             Some(look) => self.spec_frame(look, window, cx),
             None => BTreeMap::new(),
         });
+        // The regions of the settings tab draw at the look of its content.
+        if let Some(look) = self
+            .model
+            .drawn_look()
+            // invariant: drawn_look returns a look whose palette reads.
+            .map(|applied| applied.content().expect("the applied theme").unframed())
+        {
+            let regions = self.region_frame(look, window, cx);
+            spec_drawn.borrow_mut().extend(regions);
+        }
         crate::spec_surface::spec_clock_framed(window, cx);
         self.hold_toasts(window, cx);
         self.drive_toasts(cx);
@@ -12580,33 +12748,6 @@ impl Render for Shell {
                     .settings_secrets
                     .entry(key)
                     .or_insert_with(|| FieldState::new(window, cx));
-            }
-            // The key, alias and model fields of the accounts of custom providers keep their text across frames.
-            for name in settings_tab_view::account_field_names(model) {
-                self.fields
-                    .account_fields
-                    .entry(name)
-                    .or_insert_with(|| FieldState::new(window, cx));
-            }
-            // The identifier field of the row New account shows the identifier that the model keeps, which a finished add and another
-            // page clear; a typed text is already the kept one and is not set again, so the cursor stays where it is.
-            for plugin in model.account_plugins() {
-                // The plugins are those that declare accounts, so their row New account is read.
-                let (id, _) = match model.new_account(&plugin) {
-                    Ok(fields) => fields,
-                    // invariant: account_plugins lists only plugins that declare accounts, whose row new_account reads.
-                    Err(error) => panic!("the row New account of {plugin}: {error}"),
-                };
-                let field = self
-                    .fields
-                    .account_ids
-                    .entry(plugin)
-                    .or_insert_with(|| FieldState::new(window, cx))
-                    .state()
-                    .clone();
-                if field.read(cx).value().as_ref() != id {
-                    field.update(cx, |field, cx| field.set_value(id, window, cx));
-                }
             }
         }
         if std::mem::take(&mut self.find_focus) && screen == Screen::Settings {

@@ -109,6 +109,13 @@ Each host draws every node in an absolute box at its rectangle, relative to the 
 lays out no node with a flex of its own; `scripts/check-spec-layout.mjs` refuses a layout call in a renderer outside the adapters that it
 names. A holder of scroll `y` holds a space of its content height, so its content scrolls.
 
+### Workbench regions
+
+`workbench-regions.json` names every region of the workbench (the title bar, the sidebar, the accounts of the settings) with the
+generated components that it draws and each function of a host that lays it out by hand, with its count of layout calls.
+`scripts/check-workbench-regions.mjs` refuses a function with hand layout and a component that no region names, and a count above the
+recorded one; a recorded count only goes down. `engine` is true for a region whose rectangles come from the solver on every host.
+
 ### The recorded placement
 
 Each host declares the status `core.ui.layout`: `surfaces`, the last placement of each drawn spec surface, ordered by surface. An entry

@@ -290,10 +290,12 @@ check-host-contracts:
 	@node scripts/test-hosts.mjs --static
 
 # Checks that each settings module draws its visible elements through a component of the component set (F1290, docs/spec/settings.md#controls).
-# It also checks that the spec surface renderers lay out no node by hand outside the generated blocks (F2183).
+# It also checks that the spec surface renderers lay out no node by hand outside the generated blocks (F2183),
+# and that no workbench region gains layout by hand (F2190).
 check-components:
 	@node scripts/check-components.mjs
 	@node scripts/check-spec-layout.mjs
+	@node scripts/check-workbench-regions.mjs
 
 # Checks that each hand parent of gpuikit adds the siblings of a layered part in the order of their LAYER (F1987-14.16).
 check-layer-order:

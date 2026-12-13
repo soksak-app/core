@@ -289,6 +289,8 @@ pub struct CardSpecPlaced {
     tree: Vec<SpecDrawn>,
     lengths: BTreeMap<String, f32>,
     rects: SpecRects,
+    /// content tells that the root takes the height of its content, as a region in a scrolling page.
+    content: bool,
 }
 
 impl CardSpecPlaced {
@@ -308,7 +310,23 @@ impl CardSpecPlaced {
             tree,
             lengths: spec_lengths(look),
             rects,
+            content: false,
         }
+    }
+
+    /// of_content returns the root at the width of its place and the height of its content, as a region in a scrolling page.
+    pub fn of_content(mut self) -> Self {
+        self.content = true;
+        self
+    }
+
+    /// content_height is the height of the content in the last answer of the engine, 0 before the first one.
+    fn content_height(&self) -> f32 {
+        let placement = self.rects.0.borrow();
+        self.tree
+            .iter()
+            .filter_map(|node| placement.rect(&node.path))
+            .fold(0., |bottom, rect| bottom.max(rect.y + rect.h))
     }
 
     /// place measures the leaves of the draw and solves the tree in the seat, by the procedure of the engine: the natural box of each leaf,
@@ -403,7 +421,10 @@ impl Element for CardSpecPlaced {
     ) -> (LayoutId, ()) {
         let mut style = Style::default();
         style.size.width = gpui_kit::relative(1.).into();
-        style.size.height = gpui_kit::relative(1.).into();
+        style.size.height = match self.content {
+            true => px(self.content_height()).into(),
+            false => gpui_kit::relative(1.).into(),
+        };
         (window.request_layout(style, [], cx), ())
     }
 
@@ -417,7 +438,15 @@ impl Element for CardSpecPlaced {
         cx: &mut App,
     ) {
         let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
-        self.place(Seat { w, h: Some(h) }, window, cx);
+        let seat = Seat {
+            w,
+            h: (!self.content).then_some(h),
+        };
+        self.place(seat, window, cx);
+        // The root of a region took the height of the last answer: a content of another height lays out again at the next frame.
+        if self.content && self.content_height() != h {
+            window.request_animation_frame();
+        }
         {
             let placement = &mut *self.rects.0.borrow_mut();
             placement.drawn.clear();

@@ -72,18 +72,25 @@ function slotSurface(slot) {
 }
 
 /**
- * The spec surfaces that the plane shows: a spec surface is drawn by the page in its slot, so the slot names its surface without
- * data-native-surface and no host placement holds it (docs/spec/plugin-ui.md). The memory saver reads them as shown tabs.
+ * The seats of the spec surfaces that the plane holds, by surface id, each {visible, dim, frame} with its frame in the plane: a spec
+ * surface is drawn by the page in its slot, so the slot names its surface without data-native-surface and no host placement holds it
+ * (docs/spec/plugin-ui.md). core.surfaces lists them (docs/spec/exposure.md#plugin-processes).
  */
-export function shownSpecSurfaces() {
-  const shown = [];
+export function specSurfaceSeats() {
+  const seats = new Map();
+  const host = plane.getBoundingClientRect();
   for (const slot of plane.querySelectorAll("[data-native-surface-id]:not([data-native-surface])")) {
     const surface = slotSurfaces.get(slot);
-    if (surface?.composition?.kind === "spec" && surface.surfaceId === slot.dataset.nativeSurfaceId && effectiveVisible(slot)) {
-      shown.push(surface.surfaceId);
+    if (surface?.composition?.kind === "spec" && surface.surfaceId === slot.dataset.nativeSurfaceId) {
+      seats.set(surface.surfaceId, { visible: effectiveVisible(slot), dim: slot.dataset.nativeDim === "true", frame: planeFrame(slot.getBoundingClientRect(), host) });
     }
   }
-  return shown;
+  return seats;
+}
+
+/** The spec surfaces that the plane shows. The memory saver reads them as shown tabs. */
+export function shownSpecSurfaces() {
+  return [...specSurfaceSeats()].filter(([, seat]) => seat.visible).map(([id]) => id);
 }
 
 /** Element of the card that owns the slot: the ancestor that has the data-card-id the plane wrote. */

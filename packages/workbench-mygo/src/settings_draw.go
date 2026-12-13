@@ -61,8 +61,6 @@ type settingsPane struct {
 	textSm, textXs                                         float32
 	// orderSelectW is the width of the set select of a side list row (the fourth column of .set-side-row).
 	orderSelectW float32
-	// accountKindW is the width of the kind select of the new account (.set-account__kind), the token set-account-kind-w.
-	accountKindW float32
 	// browseSortW is the width of the select sort of Browse, the token set-browse-sort-w of the design.
 	browseSortW float32
 	// chipCountSize is the font size of the count of a category chip, the token set-cat-count-size.
@@ -129,7 +127,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
 		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"),
 		textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
-		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), browseSortW: metric("set-browse-sort-w"),
+		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), browseSortW: metric("set-browse-sort-w"),
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),
 		pluginRowPadY: metric("set-plugin-row-pad-y"), pluginRowPadX: metric("set-plugin-row-pad-x"), pluginRowGap: metric("set-plugin-row-gap"), pluginLeadGap: metric("set-plugin-lead-gap"), pluginLabGap: metric("set-plugin-lab-gap"), pluginLabMinH: metric("set-plugin-lab-min-h"), orderRowH: metric("set-order-row-h"),

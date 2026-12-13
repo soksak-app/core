@@ -39,6 +39,7 @@ export const LAYOUT_CALLS = Object.freeze({
  */
 export const ADAPTERS = Object.freeze({
   "packages/workbench-mygo/src/spec_place.go": Object.freeze({
+    specPlaceRoot: "gives the root of a region the height of the content that the engine placed, as specPlace of the page does",
     specPlaceAt: "puts the element that each drawn node built in the absolute box of its rect of the engine, the only geometry a spec node gets on mygo; it lays out no flex",
     specPlaceContent: "gives the space of the content of a scroll the content height of the engine, so the scroll reaches its last box, which is absolute and gives it no height; the boxes keep their rects",
   }),

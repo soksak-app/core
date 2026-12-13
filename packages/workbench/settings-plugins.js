@@ -2,6 +2,7 @@
 // plugins comes from the plugin operations of installed-plugins.js, and every action runs a declared plugin command.
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
+import { compareNames } from "./name-order.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { badge, button as componentButton, caption, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
@@ -14,10 +15,8 @@ import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
 import { declaredItemCommands, declaredPage } from "./settings-declared.js";
 import { state, BROWSE_CATEGORIES } from "./settings-state.js";
-import { accountList } from "./settings-account-list.js";
-
-/** The commands of an AccountList by position: add, remove, login, login-cancel, logout (docs/spec/settings.md#plugin-page). */
-const ACCOUNT_COMMANDS = ["core.accounts.add", "core.accounts.remove", "core.accounts.login", "core.accounts.login-cancel", "core.accounts.logout"];
+import { accountRegionState } from "./settings-account-state.js";
+import { workbenchRegion } from "./surface-modules.js";
 import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
@@ -114,13 +113,16 @@ function categoriesOf(id) {
   return Object.entries(pluginCategories()).filter(([, plugins]) => plugins.some((plugin) => plugin.id === id)).map(([name]) => name);
 }
 
-/** The meta line of a plugin: its plugin categories, its key and its version (docs/spec/settings.md#plugins). A category is listed when the window loads the plugin in it. */
+/** The meta line of a plugin: its first plugin category, that of the loaded plugin or else of its registry entry, its key and its version
+ * (docs/spec/settings.md#installed). */
 function metaOf(row) {
   const version = row.installed ? `v${row.installed.version}` : row.latest ? `v${row.latest}` : "";
   // The maker follows the version when it is not soksak (docs/spec/settings.md#installed).
   const maker = row.maker && row.maker !== "soksak" ? row.maker : "";
   // default: a plugin without a registry entry has no package, so its key is shown (docs/spec/settings.md#plugins).
-  return [categoriesOf(row.id).map(categoryLabel).join(", "), row.package ?? row.id, version, maker].filter(Boolean).join(" · ");
+  // default: a plugin that is not loaded and not registered has no category.
+  const category = categoriesOf(row.id)[0] ?? row.categories?.[0];
+  return [category === undefined ? "" : categoryLabel(category), row.package ?? row.id, version, maker].filter(Boolean).join(" · ");
 }
 
 /** Whether a row matches the query: its name, id, description or one of its categories contains it, without regard to case (docs/spec/settings.md#plugins). */
@@ -227,9 +229,9 @@ function pluginOperation(id) {
   return null;
 }
 
-/** The sort of the rows: a problem first, then an update, then the rest, each group by name with localeCompare. */
+/** The sort of the rows: a problem first, then an update, then the rest, each group in the name order. */
 const rank = (row) => (problemOf(row) ? 0 : hasUpdate(row) ? 1 : 2);
-const byRank = (a, b) => (rank(a) !== rank(b) ? rank(a) - rank(b) : a.name.localeCompare(b.name));
+const byRank = (a, b) => (rank(a) !== rank(b) ? rank(a) - rank(b) : compareNames(a.name, b.name));
 
 /** The filter of Installed that a row passes (docs/spec/settings.md#plugins). */
 const FILTERS = {
@@ -371,9 +373,9 @@ function updateDay(text) {
   return new Date(year, month - 1, day).getTime();
 }
 
-/** The comparison of the rows of Browse: updated puts the newest update date first, a row without a date last; name orders by localeCompare. A tie is ordered by name. */
+/** The comparison of the rows of Browse: updated puts the newest update date first, a row without a date last; name takes the name order. A tie is ordered by name. */
 function browseOrder(sort) {
-  const byName = (a, b) => a.name.localeCompare(b.name);
+  const byName = (a, b) => compareNames(a.name, b.name);
   if (sort === "installs") {
     return (a, b) => {
       // A row without a count of installs is listed last (docs/spec/settings.md#browse).
@@ -675,8 +677,11 @@ function settingsGroups(unit) {
   return pages.flatMap((page) => declaredPage(page, { plugin: unit.id }));
 }
 
-/** The rows of the group Account of one plugin: a row for each account, and the row of the new account (docs/spec/settings.md#plugin-page). */
-function accountRows(plugin, listed, commands) {
+/**
+ * The accounts of one plugin and its new account row, the region settings-accounts (docs/spec/regions/settings-accounts.json) drawn from
+ * the accounts that the page lists and the draft of the new row (docs/spec/settings.md#plugin-page).
+ */
+export function accountsRegion(plugin, listed = accounts.list(plugin)) {
   // default: a plugin without an account draft starts with an empty draft (docs/spec/plugins.md#accounts).
   const draft = state.accounts[plugin] ?? { id: "", kind: null };
   const declared = pluginAccounts(plugin).accounts;
@@ -686,41 +691,32 @@ function accountRows(plugin, listed, commands) {
     if (account.error !== null) recordTabError(where, account.error);
     else hideTabError(where);
   }
-  const { rows, fresh, error, help } = accountList({
-    plugin, accounts: listed, kinds: declared.kinds, providers: declared.providers ?? [], commands, params: (account) => ({ plugin, id: account.id }), draft: { id: draft.id, kind: draft.kind }, // default: a declaration without providers has none to display.
-  });
+  // default: a declaration without providers has none to display.
+  const given = accountRegionState({ plugin, accounts: listed, kinds: declared.kinds, providers: declared.providers ?? [], draft });
   // The error of the identifier goes through the error display path, which records it once when it appears (docs/spec/settings.md#controls).
-  if (error !== null) showTabError(`settings account-id:${plugin}`, error);
+  if (given.fresh.error !== null) showTabError(`settings account-id:${plugin}`, given.fresh.error);
   else hideTabError(`settings account-id:${plugin}`);
-  return [...rows, row({ label: "새 계정", control: fresh, extras: [help], key: "account-new", wide: true })];
+  return workbenchRegion(`region:settings-accounts:${plugin}`, "settings-accounts", given);
 }
 
-/** The row of one plugin's AccountList in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */
-export function accountPluginRow(plugin, listed, commands) {
-  const list = settingsAccountListElement(document);
-  list.append(...accountRows(plugin, listed, commands));
+/** The row of one plugin's accounts in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */
+export function accountPluginRow(plugin, listed) {
   // default: a plugin that is not loaded in this window is named by its id (docs/spec/settings.md#agents).
   const name = pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin;
-  return row({ label: name, control: list, wide: true, key: `account-list:${plugin}` });
+  return row({ label: name, control: accountsRegion(plugin, listed), wide: true, key: `account-list:${plugin}` });
 }
 
-/** The groups Account of the plugin page, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
+/** The groups Account of the plugin page, one per plugin, each with its accounts and the new account row (docs/spec/settings.md#plugin-page). */
 export function accountsGroup(plugins) {
-  return plugins.map((plugin) => section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: accountRows(plugin, accounts.list(plugin), ACCOUNT_COMMANDS) }));
+  return plugins.map((plugin) => section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [accountsRegion(plugin)] }));
 }
 
-/** The items of the group Plugins with settings: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */
+/** The items of the group of the plugins in the menu: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */
 export function pluginMenuItems() {
-  return menuItemsOf(statusRows()).filter(menuPlugin);
+  return menuItemsOf(statusRows());
 }
 
-/** A plugin of the group of plugins with settings: loaded and enabled, and it declares a setting or an account (docs/spec/settings.md#menu). */
-function menuPlugin(row) {
-  if (!row.installed.enabled || !pluginUnits().some((unit) => unit.id === row.id)) return false;
-  return Object.values(settingDefinitions()).some((def) => def.plugin === row.id) || Boolean(pluginAccounts(row.id)?.accounts);
-}
-
-/** The installed rows of the state, by id; a plugin that is not installed has no item. */
+/** The rows of the plugins that are installed or loaded, by id; a catalog plugin that is neither has no item. */
 export function menuItemsOf(rows) {
-  return rows.filter((row) => row.installed !== null).toSorted((a, b) => a.id.localeCompare(b.id));
+  return rows.filter((row) => row.state !== "available").toSorted((a, b) => a.id.localeCompare(b.id));
 }

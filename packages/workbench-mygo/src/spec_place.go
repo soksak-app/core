@@ -90,7 +90,8 @@ type specLayoutInput struct {
 // specLayoutSeat is the size of the seat of a surface.
 type specLayoutSeat struct {
 	W float32 `json:"w"`
-	H float32 `json:"h"`
+	// H is nil for a region, whose height is that of its content.
+	H *float32 `json:"h"`
 }
 
 // specPlacement is the last placement of a surface, which the status core.ui.layout reports
@@ -191,10 +192,10 @@ func (s *Shell) specLayoutLength(name string) (float32, bool) {
 // specPlace places the drawn nodes of the surface id at the rects of the engine in the seat of width and height, and returns a refusal of
 // the engine, by the one measuring procedure of every host (docs/spec/spec-layout.md#leaves): the natural box of each leaf, then the
 // height of each leaf that the engine asks for at its width. The space of a windowed list has the height of the rows that it stands for
-// (spaces).
-func (s *Shell) specPlace(id string, engine *LayoutEngine, kinds specLayoutKinds, nodes []SpecDrawn, boxes *specBoxes, seat ui.Rect, spaces map[string]float32) error {
+// (spaces). With content the seat has no height, and the returned height is that of the content.
+func (s *Shell) specPlace(id string, engine *LayoutEngine, kinds specLayoutKinds, nodes []SpecDrawn, boxes *specBoxes, seat ui.Rect, spaces map[string]float32, content bool) (float32, error) {
 	var leaves []string
-	input := specLayoutInput{Seat: specLayoutSeat{W: seat.W, H: seat.H}, Lengths: s.specLayoutLengths(kinds.tokens),
+	input := specLayoutInput{Seat: specLayoutSeat{W: seat.W, H: &seat.H}, Lengths: s.specLayoutLengths(kinds.tokens),
 		Measure: map[string][2]float32{}, Heights: map[string][2]float32{}}
 	input.Drawn = specDrawnOf(kinds, nodes, boxes, &leaves)
 	for _, path := range leaves {
@@ -204,6 +205,9 @@ func (s *Shell) specPlace(id string, engine *LayoutEngine, kinds specLayoutKinds
 		}
 		w, h := boxes.elements[path].element.Measure(0)
 		input.Measure[path] = [2]float32{w, h}
+	}
+	if content {
+		input.Seat.H = nil
 	}
 	answer, err := engine.Solve(context.Background(), input)
 	for err == nil && answer.Error == "" && len(answer.Ask) > 0 {
@@ -219,11 +223,16 @@ func (s *Shell) specPlace(id string, engine *LayoutEngine, kinds specLayoutKinds
 	placement := s.spec.placements[id]
 	placement.input, placement.answer = input, answer
 	if answer.Error != "" {
-		return fmt.Errorf("%s", answer.Error)
+		return 0, fmt.Errorf("%s", answer.Error)
 	}
 	s.specPlaceAt(nodes, boxes, answer.Rects, answer.Rects[""])
 	specPlaceContent(boxes, answer.Rects)
-	return nil
+	var height float32
+	for _, node := range nodes {
+		rect := answer.Rects[node.Path]
+		height = max(height, rect.Y+rect.H)
+	}
+	return height, nil
 }
 
 // specPlaceContent gives the space of the content of each box that scrolls the content height of the engine. The scroll places its boxes
@@ -300,6 +309,9 @@ func (s *Shell) specLayoutState() any {
 	}
 	return map[string]any{"surfaces": surfaces}
 }
+
+// specPlaceRoot gives the root of a region the height of its content.
+func specPlaceRoot(root ui.Element, height float32) { root.Height(height) }
 
 // specPlaceAt puts the element of each drawn node and of its parts in the absolute box of its rect, relative to the rect at of the box that
 // holds it, inside the border of that box.

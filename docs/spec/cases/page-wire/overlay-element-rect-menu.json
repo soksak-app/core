@@ -27,8 +27,8 @@
           "card": {
             "x": 0,
             "y": 0,
-            "w": 0,
-            "h": 0
+            "w": 160,
+            "h": 60
           },
           "className": "",
           "html": "<button id=\"one\" data-expose=\"core.picker.item\"></button>\n  <button id=\"two\" data-expose=\"core.picker.item\"></button><span id=\"name\" data-expose=\"core.picker.item-name\"></span>",
@@ -54,7 +54,7 @@
         "payload": {
           "id": "menu",
           "key": "document",
-          "value": "{\"elements\":[{\"name\":\"core.picker.item\",\"x\":0,\"y\":2,\"width\":160,\"height\":27},{\"name\":\"core.picker.item\",\"x\":0,\"y\":29,\"width\":160,\"height\":27},{\"name\":\"core.picker.item-name\",\"x\":30,\"y\":7,\"width\":87,\"height\":17}]}"
+          "value": "{\"rect\":{\"x\":0,\"y\":0,\"width\":160,\"height\":60},\"elements\":[{\"name\":\"core.picker.item\",\"x\":0,\"y\":2,\"width\":160,\"height\":27},{\"name\":\"core.picker.item\",\"x\":0,\"y\":29,\"width\":160,\"height\":27},{\"name\":\"core.picker.item-name\",\"x\":30,\"y\":7,\"width\":87,\"height\":17}]}"
         }
       }
     },
@@ -72,8 +72,8 @@
           "card": {
             "x": 0,
             "y": 0,
-            "w": 0,
-            "h": 0
+            "w": 160,
+            "h": 60
           }
         }
       }
@@ -94,7 +94,7 @@
         "payload": {
           "id": "menu",
           "key": "document",
-          "value": "{\"elements\":[{\"name\":\"core.picker.item-name\",\"x\":30,\"y\":7,\"width\":87,\"height\":17}]}"
+          "value": "{\"rect\":{\"x\":0,\"y\":0,\"width\":160,\"height\":60},\"elements\":[{\"name\":\"core.picker.item-name\",\"x\":30,\"y\":7,\"width\":87,\"height\":17}]}"
         }
       }
     },

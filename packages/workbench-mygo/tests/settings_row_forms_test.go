@@ -56,8 +56,8 @@ func TestTheAccountButtonsAreFourPointsApart(t *testing.T) {
 	f.settle()
 	f.tester.SetSize(1200, 3200)
 	f.settle()
-	logout := exposedNodeOf(f, "core.settings-tab.account-logout", "account-logout:work").Bounds
-	remove := exposedNodeOf(f, "core.settings-tab.account-remove", "account-remove:work").Bounds
+	logout := exposedNodeOf(f, "core.settings-tab.account-logout", "work").Bounds
+	remove := exposedNodeOf(f, "core.settings-tab.account-remove", "work").Bounds
 	if got := remove.X - (logout.X + logout.W); math.Abs(float64(got-4)) > 0.5 {
 		t.Fatalf("the close button starts %v points after 로그아웃, want 4", got)
 	}

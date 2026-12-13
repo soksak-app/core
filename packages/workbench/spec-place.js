@@ -103,16 +103,16 @@ function borderOf(el) {
 
 /**
  * Places the drawn nodes of root, the generated root of a spec surface, at the rects of the engine: placed holds the element of each
- * drawn node and part by its path. It returns the last input of the engine and its answer: the rects, or the refusal {error}, which the
- * caller reports.
+ * drawn node and part by its path. With content the root takes the height of its content, as a region in a scrolling page. It returns
+ * the last input of the engine and its answer: the rects, or the refusal {error}, which the caller reports.
  */
-export function specPlace(solver, root, nodes, placed) {
+export function specPlace(solver, root, nodes, placed, { content = false } = {}) {
   const paths = [];
   const drawn = drawnOf(solver.kinds, nodes, placed, paths);
   const leaves = paths.map((path) => [path, placed.get(path)]);
   const holders = new Map([...placed].map(([path, el]) => [el, path]));
   const box = root.getBoundingClientRect();
-  const seat = { w: box.width, h: box.height };
+  const seat = { w: box.width, h: content ? null : box.height };
   const lengths = specLengths(solver, root);
   // The one measuring procedure of every host (docs/spec/spec-layout.md#leaves): the natural box of each leaf, then the height of each
   // leaf that the engine asks for at its width.
@@ -126,6 +126,8 @@ export function specPlace(solver, root, nodes, placed) {
   }
   if (answer.error !== undefined) return { input, answer };
   root.style.position = "relative";
+  // default: a region that draws no node has no height.
+  if (content) root.style.height = `${Math.max(0, ...nodes.map((node) => (answer.rects[node.path] === undefined ? 0 : answer.rects[node.path].y + answer.rects[node.path].h)))}px`;
   for (const [path, el] of placed) {
     const rect = answer.rects[path];
     if (rect === undefined) continue;

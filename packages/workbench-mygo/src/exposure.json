@@ -8255,8 +8255,23 @@
         "description": "The kind select of the row 새 계정, bound to core.settings-tab.account-kind."
       },
       {
+        "name": "core.settings-tab.account-kind.current",
+        "description": "The shown value of the kind select of the row 새 계정.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-kind.option",
+        "description": "An option of the open list of the kind select of the row 새 계정, by its value.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.account-state",
         "description": "The login state badge of an account row, with its text and tone."
+      },
+      {
+        "name": "core.settings-tab.account-kind-value",
+        "description": "The kind value of each account row, whose tooltip is the label of the kind.",
+        "many": true
       },
       {
         "name": "core.settings-tab.account-source",
@@ -8296,6 +8311,16 @@
         "many": true
       },
       {
+        "name": "core.settings-tab.account-model-alias.current",
+        "description": "The shown value of the alias select of each model row.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.account-model-alias.option",
+        "description": "An option of the open list of the alias select of a model row, by its value.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.account-model-name",
         "description": "The model field of each row of a model mapping, bound to core.accounts.model-set.",
         "many": true
@@ -8307,7 +8332,7 @@
       },
       {
         "name": "core.settings-tab.account-model-add",
-        "description": "The + 모델 button under the model mapping of each account of a custom provider, bound to core.accounts.model-add.",
+        "description": "The button 모델 with the plus icon under the model mapping of each account of a custom provider, bound to core.accounts.model-add.",
         "many": true
       },
       {
