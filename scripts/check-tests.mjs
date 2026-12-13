@@ -7561,7 +7561,7 @@ const FEATURE_LINKS = [
     id: "F1147",
     implementation: [
       { file: "packages/workbench/host.js", symbol: "function toastCuts() {" },
-      { file: "packages/workbench/plane.js", symbol: "errorToasts(document).watch(() => { if (grid) settle(); });" },
+      { file: "packages/workbench/plane.js", symbol: "errorToasts(document).watch(() => { if (grid) redrawPlane(); });" },
       { file: "packages/host/go/src/surfaces.go", symbol: "window overlay needs cut" },
       { file: "packages/host/rust/src/surfaces.rs", symbol: "let cut = overlay.cut.ok_or(\"window overlay needs cut\")?;" },
       { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "- (void)applyCuts" },
