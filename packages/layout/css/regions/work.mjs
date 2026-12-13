@@ -1,9 +1,9 @@
-// The styles of the components of the regions home, work-empty, work-area, plane, card and group at the default theme, the tables of notes/regions-work.md (F2190).
+// The styles of the components of the regions home, work-empty, work-area, plane, card, group and document at the default theme, the tables of notes/regions-work.md (F2190).
 // region-styles.mjs reads them until the component specs state the same CSS.
 import { STYLES as BARS } from "./bars.mjs";
 
 /** The regions whose components stand in STYLES. */
-export const REGIONS = ["home", "work-empty", "work-area", "plane", "card", "group"];
+export const REGIONS = ["home", "work-empty", "work-area", "plane", "card", "group", "document"];
 
 const pad = (top, right, bottom, left) => ({ "padding-top": top, "padding-right": right, "padding-bottom": bottom, "padding-left": left });
 const line = { "border-top-width": 1, "border-right-width": 1, "border-bottom-width": 1, "border-left-width": 1 };
@@ -12,14 +12,14 @@ const col = { "flex-direction": "column" }, mid = { "align-items": "center" }, f
 const cut = { "flex-shrink": 1, "min-width": 0 };
 const grow = { "flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-width": 0 };
 const row = (p) => ({ ...mid, ...fix, ...gap(12), "min-height": 48, ...pad(7, 8, 7, 12), ...(p.separated ? { "border-top-width": 1 } : {}) });
-// An empty card and a side fill their place in a card; alone they are the root of their region.
+// A region that fills its place in another region; alone it is the root.
 const inBody = (up) => (up === undefined ? {} : { ...grow, "min-height": 0 });
 /** A leaf has the size that its case gives for its whole box, so no leaf states its padding or its border here. The styles of each component: (props, holder, holder of the holder) => the CSS properties that differ from those of every node. */
 export const STYLES = {
   // the column, the space row and the window sidebar stand inside the work area
   ...BARS,
   // home
-  homeScreen: () => ({ ...col, "overflow-y": "scroll" }),
+  homeScreen: (p, up) => ({ ...inBody(up), ...col, "overflow-y": "scroll" }),
   homePad: () => ({ ...col, ...mid, ...fix, ...full, ...pad(48, 24, 28, 24) }),
   homePanel: () => ({ ...col, ...fix, ...full, ...gap(12), "max-width": 660 }),
   homeBrand: () => ({ ...mid, ...fix, ...gap(10), "margin-bottom": 6 }), homeLogo: () => fix, homeQuestion: () => cut,
@@ -47,7 +47,7 @@ export const STYLES = {
   workPlaceholder: (p, up) => ({ ...inBody(up), ...col, ...mid, ...gap(10), "justify-content": "center" }), workPlaceholderLine: () => ({ ...fix, "margin-bottom": 13 }),
   cardButton: () => fix,
   // work-area
-  workArea: () => ({}), workScreen: () => ({ ...col, ...grow }),
+  workArea: (p, up) => inBody(up), workScreen: () => ({ ...col, ...grow }),
   // At the seam the stage lies on the line of the bar above, below and at the side of the column.
   planeStage: (p) => ({ ...grow, "min-height": 0, ...line, ...pad(p.inset, p.inset, p.inset, p.inset),
     ...(p.seam ? { "margin-top": -1, "margin-bottom": -1, ...(p.place === "left" || p.place === "right" ? { [`margin-${p.place}`]: -1 } : {}) } : {}) }),
@@ -76,4 +76,7 @@ export const STYLES = {
   tabRenameField: (p, up) => (up?.kind === "groupHead" ? { ...grow, height: 26 } : BARS.tabRenameField(p, up)),
   // The gap after the icon is half the text size and not the gap of its holder.
   activityIcon: (p, up) => ({ ...fix, ...(up?.kind === "groupHead" ? { "margin-right": -2.5 } : up?.kind === "cardTab" ? { "margin-right": 1.5 } : {}) }),
+  // document
+  documentRoot: () => col, appBackground: () => ({ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }),
+  chromeBar: (p) => ({ ...BARS.chromeBar(p), ...fix }), statusBar: () => ({ ...BARS.statusBar(), ...fix }),
 };

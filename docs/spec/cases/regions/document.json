@@ -1,0 +1,569 @@
+{
+  "summary": "The cases of the region document (docs/spec/regions/document.json, F2190), in the form of settings-accounts.json: the window with its title bar of 38 points and its status bar of 24. The states are those of the cases of the regions inside, whose leaves have their sizes there and none here.",
+  "region": "document",
+  "lengths": {
+    "bw": 1
+  },
+  "cases": [
+    {
+      "name": "the work screen: the work area takes the room between the title bar and the status bar",
+      "state": {
+        "home": null,
+        "workArea": {
+          "front": "work",
+          "seam": false,
+          "inset": 11,
+          "projects": {
+            "place": "top",
+            "projects": []
+          },
+          "spaces": {
+            "closable": false,
+            "spaces": []
+          },
+          "plane": {
+            "rules": [],
+            "groups": [],
+            "cards": [
+              {
+                "key": "card-1",
+                "body": "card",
+                "left": 0,
+                "top": 0,
+                "width": 1176,
+                "height": 645,
+                "card": {
+                  "id": "card-1",
+                  "seam": false,
+                  "focused": false,
+                  "fullscreen": false,
+                  "listTitle": "탭 1개",
+                  "tabs": [
+                    {
+                      "id": "tab-a",
+                      "name": "메모",
+                      "activity": null,
+                      "activityName": null,
+                      "on": true,
+                      "hidden": false,
+                      "alone": false,
+                      "closable": true
+                    }
+                  ],
+                  "overlays": [],
+                  "overlaysFolded": false,
+                  "badge": null,
+                  "sideToggles": [],
+                  "tools": {
+                    "add": {
+                      "title": "탭 추가",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "x": {
+                      "title": "좌우로 분할",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "y": {
+                      "title": "상하로 분할",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "gx": {
+                      "title": "그룹으로 좌우 분할",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "gy": {
+                      "title": "그룹으로 상하 분할",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "leader": null,
+                    "fullscreen": {
+                      "title": "카드 전체 화면",
+                      "pressed": false,
+                      "disabled": false,
+                      "icon": "card-expand"
+                    },
+                    "close": {
+                      "title": "카드 닫기",
+                      "pressed": false,
+                      "disabled": false
+                    }
+                  },
+                  "kept": {
+                    "leader": null,
+                    "fullscreen": null
+                  },
+                  "toolsFolded": false,
+                  "sides": {
+                    "left": null,
+                    "top": null,
+                    "bottom": null,
+                    "right": null
+                  },
+                  "empty": null,
+                  "surface": null,
+                  "notice": false,
+                  "status": "메모"
+                }
+              }
+            ],
+            "rail": null,
+            "dividers": [],
+            "drop": null
+          }
+        },
+        "screen": "work",
+        "titleBar": {
+          "height": 38,
+          "controls": 69,
+          "screen": "work",
+          "place": "top",
+          "projects": [
+            {
+              "id": "p1",
+              "title": "soksak",
+              "on": true,
+              "activity": null,
+              "activityName": null,
+              "renaming": false,
+              "draft": "",
+              "color": "#e0af68"
+            },
+            {
+              "id": "p2",
+              "title": "core",
+              "on": false,
+              "activity": null,
+              "activityName": null,
+              "renaming": false,
+              "draft": "",
+              "color": "#e0af68"
+            }
+          ],
+          "settings": {
+            "open": false,
+            "front": false
+          },
+          "sides": {
+            "left": {
+              "on": true,
+              "next": false,
+              "scope": "common"
+            },
+            "right": {
+              "on": false,
+              "next": true,
+              "scope": "common"
+            },
+            "top": {
+              "on": false,
+              "next": true,
+              "scope": "common"
+            },
+            "bottom": {
+              "on": false,
+              "next": true,
+              "scope": "project"
+            }
+          },
+          "notices": {
+            "open": false,
+            "unread": 0,
+            "tone": "read"
+          }
+        },
+        "statusBar": {
+          "screen": "work",
+          "project": "soksak",
+          "cards": 1,
+          "theme": "soksak",
+          "mode": "dark",
+          "settingsKey": "⌘,",
+          "layers": [],
+          "folds": [],
+          "rooms": []
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 762
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 762
+        },
+        "0/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 762
+        },
+        "0/1": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 38
+        },
+        "0/2": null,
+        "0/3": {
+          "x": 0,
+          "y": 38,
+          "w": 1200,
+          "h": 700
+        },
+        "0/3/1/1": {
+          "x": 0,
+          "y": 69,
+          "w": 1200,
+          "h": 669
+        },
+        "0/4/work": {
+          "x": 0,
+          "y": 738,
+          "w": 1200,
+          "h": 24
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project tabs at the bottom and no gap: the row stands above the status bar",
+      "state": {
+        "home": null,
+        "workArea": {
+          "front": "work",
+          "seam": true,
+          "inset": 0,
+          "projects": {
+            "place": "bottom",
+            "projects": []
+          },
+          "spaces": {
+            "closable": false,
+            "spaces": []
+          },
+          "plane": {
+            "rules": [],
+            "groups": [],
+            "cards": [
+              {
+                "key": "card-1",
+                "body": "card",
+                "left": 0,
+                "top": 0,
+                "width": 1198,
+                "height": 634,
+                "card": {
+                  "id": "card-1",
+                  "seam": false,
+                  "focused": false,
+                  "fullscreen": false,
+                  "listTitle": "탭 1개",
+                  "tabs": [
+                    {
+                      "id": "tab-a",
+                      "name": "메모",
+                      "activity": null,
+                      "activityName": null,
+                      "on": true,
+                      "hidden": false,
+                      "alone": false,
+                      "closable": true
+                    }
+                  ],
+                  "overlays": [],
+                  "overlaysFolded": false,
+                  "badge": null,
+                  "sideToggles": [],
+                  "tools": {
+                    "add": {
+                      "title": "탭 추가",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "x": {
+                      "title": "좌우로 분할",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "y": {
+                      "title": "상하로 분할",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "gx": {
+                      "title": "그룹으로 좌우 분할",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "gy": {
+                      "title": "그룹으로 상하 분할",
+                      "pressed": false,
+                      "disabled": false
+                    },
+                    "leader": null,
+                    "fullscreen": {
+                      "title": "카드 전체 화면",
+                      "pressed": false,
+                      "disabled": false,
+                      "icon": "card-expand"
+                    },
+                    "close": {
+                      "title": "카드 닫기",
+                      "pressed": false,
+                      "disabled": false
+                    }
+                  },
+                  "kept": {
+                    "leader": null,
+                    "fullscreen": null
+                  },
+                  "toolsFolded": false,
+                  "sides": {
+                    "left": null,
+                    "top": null,
+                    "bottom": null,
+                    "right": null
+                  },
+                  "empty": null,
+                  "surface": null,
+                  "notice": false,
+                  "status": "메모"
+                }
+              }
+            ],
+            "rail": null,
+            "dividers": [],
+            "drop": null
+          }
+        },
+        "screen": "work",
+        "titleBar": {
+          "height": 38,
+          "controls": 69,
+          "screen": "work",
+          "place": "top",
+          "projects": [
+            {
+              "id": "p1",
+              "title": "soksak",
+              "on": true,
+              "activity": null,
+              "activityName": null,
+              "renaming": false,
+              "draft": "",
+              "color": "#e0af68"
+            },
+            {
+              "id": "p2",
+              "title": "core",
+              "on": false,
+              "activity": null,
+              "activityName": null,
+              "renaming": false,
+              "draft": "",
+              "color": "#e0af68"
+            }
+          ],
+          "settings": {
+            "open": false,
+            "front": false
+          },
+          "sides": {
+            "left": {
+              "on": true,
+              "next": false,
+              "scope": "common"
+            },
+            "right": {
+              "on": false,
+              "next": true,
+              "scope": "common"
+            },
+            "top": {
+              "on": false,
+              "next": true,
+              "scope": "common"
+            },
+            "bottom": {
+              "on": false,
+              "next": true,
+              "scope": "project"
+            }
+          },
+          "notices": {
+            "open": false,
+            "unread": 0,
+            "tone": "read"
+          }
+        },
+        "statusBar": {
+          "screen": "work",
+          "project": "soksak",
+          "cards": 1,
+          "theme": "soksak",
+          "mode": "dark",
+          "settingsKey": "⌘,",
+          "layers": [],
+          "folds": [],
+          "rooms": []
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 762
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 762
+        },
+        "0/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 762
+        },
+        "0/1": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 38
+        },
+        "0/3/1/1": {
+          "x": 0,
+          "y": 68,
+          "w": 1200,
+          "h": 636
+        },
+        "0/3/1/3/bottom": {
+          "x": 0,
+          "y": 703,
+          "w": 1200,
+          "h": 35
+        },
+        "0/4/work": {
+          "x": 0,
+          "y": 738,
+          "w": 1200,
+          "h": 24
+        }
+      },
+      "items": {}
+    },
+    {
+      "name": "the project home in a low window: the home scrolls between the bars, which keep their height",
+      "state": {
+        "home": {
+          "query": "",
+          "keys": {
+            "search": "⌘O",
+            "confirm": "⌘⌫",
+            "settings": "⌘,"
+          },
+          "entries": []
+        },
+        "workArea": null,
+        "screen": "home",
+        "titleBar": {
+          "height": 38,
+          "controls": 69,
+          "screen": "home",
+          "place": "none",
+          "projects": [],
+          "settings": {
+            "open": false,
+            "front": false
+          },
+          "sides": {
+            "left": {
+              "on": true,
+              "next": false,
+              "scope": "common"
+            },
+            "right": {
+              "on": false,
+              "next": true,
+              "scope": "common"
+            },
+            "top": {
+              "on": false,
+              "next": true,
+              "scope": "common"
+            },
+            "bottom": {
+              "on": false,
+              "next": true,
+              "scope": "project"
+            }
+          },
+          "notices": {
+            "open": false,
+            "unread": 0,
+            "tone": "read"
+          }
+        },
+        "statusBar": {
+          "screen": "home",
+          "projects": 3,
+          "open": 1,
+          "plugins": {
+            "enabled": 4,
+            "installed": 5
+          },
+          "canReturn": true
+        }
+      },
+      "seat": {
+        "w": 1200,
+        "h": 200
+      },
+      "measure": {},
+      "rects": {
+        "0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 200
+        },
+        "0/0": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 200
+        },
+        "0/1": {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 38
+        },
+        "0/2": {
+          "x": 0,
+          "y": 38,
+          "w": 1200,
+          "h": 138
+        },
+        "0/3": null,
+        "0/4/home": {
+          "x": 0,
+          "y": 176,
+          "w": 1200,
+          "h": 24
+        }
+      },
+      "items": {}
+    }
+  ]
+}

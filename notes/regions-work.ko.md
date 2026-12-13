@@ -131,6 +131,9 @@ tree는 `docs/spec/regions/plane.json`이고 그리는 순서대로 선, 그룹 
 창 전체의 상자 하나이고, 배경은 모든 부분 뒤의 같은 상자다. 세 host가 같다. 1200 x 700의 창에서 둘 다 0, 0, 1200, 700이다. `viewTheme`와
 `surfaceModuleHost`는 아무것도 배치하지 않는다: 앞은 token을 나르고, 뒤는 surface의 자리에 host가 그리는 본문 `{"kind": "Seat"}`이다.
 
+tree는 `docs/spec/regions/document.json`이다. 배경, 제목 표시줄, 홈 또는 작업 영역, 상태 표시줄이며 각각 state의 자기 부분으로 그리는 region이다.
+맨 위 층(toast, 메뉴, dialog, 알림 센터)은 창 위에 서며 이 흐름의 부분이 아니다.
+
 ## tree 하나로 카드 격자를 나타낼 수 있는가
 
 격자 라이브러리(`packages/soksak`)와 flex tree를 깊이 3의 무작위 tree에서 비교했다(행마다 300개에서 card 하나짜리를 뺀 것. 한 번 쓰는
@@ -173,6 +176,7 @@ padding `[head-h + gap, u, u, u]`의 column이다.
 | key | component | 이유 |
 | --- | --- | --- |
 | `Region`과 `Seat` node, 자식의 `slot` | work-area | 열, space row, plane, 설정 탭이 region이다 |
+| `flex-shrink: 0` | document 안의 `chromeBar`, `statusBar` | 낮은 창에서도 막대가 높이를 지킨다 |
 | 0보다 작은 `margin` | `planeStage` | seam에서 stage가 각 막대의 선을 공유한다 |
 | kind | `cardFrame`, `cardHead`, `cardTab`, `cardTabName`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, `planeDropLabel`을 뺀 plane의 부품, document의 부품 | `generate-components.mjs`의 `SPEC_DRAWN_FAMILIES`가 뺀다 |
 | `margin` | `workEmptyLine`, `workPlaceholderLine`(아래, token `size`), `homeBrand`(아래, `home-brand-below`) | 줄 아래의 자리 |

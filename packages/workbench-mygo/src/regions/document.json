@@ -1,0 +1,48 @@
+{
+  "kind": "documentRoot",
+  "children": [
+    {
+      "kind": "appBackground"
+    },
+    {
+      "kind": "Region",
+      "props": {
+        "name": "title-bar",
+        "state": "/titleBar"
+      }
+    },
+    {
+      "kind": "Region",
+      "props": {
+        "name": "home",
+        "state": "/home"
+      },
+      "when": {
+        "eq": [
+          "/screen",
+          "home"
+        ]
+      }
+    },
+    {
+      "kind": "Region",
+      "props": {
+        "name": "work-area",
+        "state": "/workArea"
+      },
+      "when": {
+        "eq": [
+          "/screen",
+          "work"
+        ]
+      }
+    },
+    {
+      "kind": "Region",
+      "props": {
+        "name": "status-bar",
+        "state": "/statusBar"
+      }
+    }
+  ]
+}

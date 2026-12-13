@@ -136,6 +136,9 @@ One box over the window, the background in the same box behind every part. The t
 0, 0, 1200, 700. `viewTheme` and `surfaceModuleHost` place nothing: the first carries the tokens, the second is the body that the host draws in
 the seat of a surface, `{"kind": "Seat"}`.
 
+The tree is `docs/spec/regions/document.json`: the background, the title bar, the home or the work area, and the status bar, each a region in its
+own part of the state. The top layers (toasts, menus, dialogs, the notice center) stand over the window and are no part of this flow.
+
 ## Can one tree express the card grid?
 
 Compared on random slicing trees of depth 3 (300 per line, less those of one card; a one-off script, no tool of the repository) between the grid library (`packages/soksak`) and a flex tree in which a cut is a
@@ -182,6 +185,7 @@ So the plane is one tree of seats, with the lines drawn over it from the answer 
 | Key | Component | Why |
 | --- | --- | --- |
 | `Region` and `Seat` nodes, `slot` on a child | work-area | the column, the space row, the plane and the settings tab are regions |
+| `flex-shrink: 0` | `chromeBar`, `statusBar` in the document | the bars keep their height over a low window |
 | `margin` below zero | `planeStage` | the stage shares the line of each bar at the seam |
 | a kind | `cardFrame`, `cardHead`, `cardTab`, `cardTabName`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, the parts of the plane but `planeDropLabel`, the parts of the document | `SPEC_DRAWN_FAMILIES` of `generate-components.mjs` leaves them out |
 | `margin` | `workEmptyLine`, `workPlaceholderLine` (below, token `size`), `homeBrand` (below, `home-brand-below`) | the room under the line |
