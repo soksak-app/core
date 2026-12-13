@@ -23,7 +23,7 @@
               "false": {
                 "kind": "projectColumnTab",
                 "props": {
-                  "text": "item:/title",
+                  "label": "item:/title",
                   "on": "item:/on",
                   "tint": "item:/color"
                 },
@@ -47,6 +47,12 @@
                       "not": {
                         "empty": "item:/activity"
                       }
+                    }
+                  },
+                  {
+                    "kind": "barTabName",
+                    "props": {
+                      "text": "item:/title"
                     }
                   },
                   {
@@ -113,7 +119,7 @@
               "false": {
                 "kind": "projectColumnTab",
                 "props": {
-                  "text": "item:/title",
+                  "label": "item:/title",
                   "on": "item:/on",
                   "tint": "item:/color"
                 },
@@ -137,6 +143,12 @@
                       "not": {
                         "empty": "item:/activity"
                       }
+                    }
+                  },
+                  {
+                    "kind": "barTabName",
+                    "props": {
+                      "text": "item:/title"
                     }
                   },
                   {
@@ -201,7 +213,7 @@
               "false": {
                 "kind": "projectTab",
                 "props": {
-                  "text": "item:/title",
+                  "label": "item:/title",
                   "on": "item:/on",
                   "tint": "item:/color"
                 },
@@ -225,6 +237,12 @@
                       "not": {
                         "empty": "item:/activity"
                       }
+                    }
+                  },
+                  {
+                    "kind": "barTabName",
+                    "props": {
+                      "text": "item:/title"
                     }
                   },
                   {

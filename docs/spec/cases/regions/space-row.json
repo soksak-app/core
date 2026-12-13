@@ -1,5 +1,5 @@
 {
-  "summary": "The cases of the region space-row (docs/spec/regions/space-row.json, F2190), in the form of settings-accounts.json. The box of a tab is the box of its name; the tab adds its padding of 10, and 6 points before its close control and after its activity icon.",
+  "summary": "The cases of the region space-row (docs/spec/regions/space-row.json, F2190), in the form of settings-accounts.json. The tab adds its padding of 10, and 6 points before its close control and after its activity icon.",
   "region": "space-row",
   "lengths": {
     "u-0": 0,
@@ -45,16 +45,14 @@
         "h": 31
       },
       "measure": {
-        "0/0/0/false": [30, 16],
-        "0/0/1/false": [40, 16],
-        "0/0/0/false/1": [9, 16],
-        "0/0/1/false/1": [9, 16],
+        "0/0/0/false/1": [30, 16],
         "0/1": [25, 19]
       },
       "rects": {
         "0": { "x": 0, "y": 0, "w": 1200, "h": 31 },
         "0/0/0/false": { "x": 8, "y": 4, "w": 50, "h": 22 },
-        "0/0/0/false/1": null,
+        "0/0/0/false/1": { "x": 18, "y": 7, "w": 30, "h": 16 },
+        "0/0/0/false/2": null,
         "0/1": { "x": 62, "y": 4, "w": 25, "h": 22 }
       },
       "items": {
@@ -92,24 +90,25 @@
         "h": 31
       },
       "measure": {
-        "0/0/0/false": [30, 16],
-        "0/0/1/false": [40, 16],
-        "0/0/0/false/1": [9, 16],
-        "0/0/1/false/1": [9, 16],
+        "0/0/0/false/1": [30, 16],
+        "0/0/1/false/1": [40, 16],
+        "0/0/0/false/2": [9, 16],
+        "0/0/1/false/2": [9, 16],
         "0/1": [25, 19],
         "0/0/0/false/0": [14, 14]
       },
       "rects": {
         "0/0/0/false": { "x": 8, "y": 4, "w": 85, "h": 22 },
         "0/0/0/false/0": { "x": 18, "y": 8, "w": 14, "h": 14 },
-        "0/0/0/false/1": { "x": 74, "y": 7, "w": 9, "h": 16 },
+        "0/0/0/false/1": { "x": 38, "y": 7, "w": 30, "h": 16 },
+        "0/0/0/false/2": { "x": 74, "y": 7, "w": 9, "h": 16 },
         "0/0/1/false": { "x": 97, "y": 4, "w": 75, "h": 22 },
-        "0/0/1/false/1": { "x": 153, "y": 7, "w": 9, "h": 16 },
+        "0/0/1/false/2": { "x": 153, "y": 7, "w": 9, "h": 16 },
         "0/1": { "x": 176, "y": 4, "w": 25, "h": 22 }
       },
       "items": {
         "0/0/0/false/0": "s1",
-        "0/0/1/false/1": "s2"
+        "0/0/1/false/2": "s2"
       }
     },
     {
@@ -142,10 +141,8 @@
         "h": 31
       },
       "measure": {
-        "0/0/0/false": [30, 16],
-        "0/0/1/false": [40, 16],
-        "0/0/0/false/1": [9, 16],
-        "0/0/1/false/1": [9, 16],
+        "0/0/1/false/1": [40, 16],
+        "0/0/1/false/2": [9, 16],
         "0/1": [25, 19]
       },
       "rects": {
@@ -188,16 +185,17 @@
         "h": 31
       },
       "measure": {
-        "0/0/0/false": [400, 16],
-        "0/0/1/false": [40, 16],
-        "0/0/0/false/1": [9, 16],
-        "0/0/1/false/1": [9, 16],
+        "0/0/0/false/1": [400, 16],
+        "0/0/1/false/1": [40, 16],
+        "0/0/0/false/2": [9, 16],
+        "0/0/1/false/2": [9, 16],
         "0/1": [25, 19]
       },
       "rects": {
         "0": { "x": 0, "y": 0, "w": 260, "h": 31 },
         "0/0/0/false": { "x": 8, "y": 4, "w": 220, "h": 22 },
-        "0/0/0/false/1": { "x": 209, "y": 7, "w": 9, "h": 16 },
+        "0/0/0/false/1": { "x": 18, "y": 7, "w": 185, "h": 16 },
+        "0/0/0/false/2": { "x": 209, "y": 7, "w": 9, "h": 16 },
         "0/0/1/false": { "x": 232, "y": 4, "w": 75, "h": 22 },
         "0/1": { "x": 311, "y": 4, "w": 25, "h": 22 }
       },

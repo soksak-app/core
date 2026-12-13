@@ -35,10 +35,23 @@ element의 item이 된다.
 | 자리 없는 노드: look `hidden`의 prop `hidden`, prop `hovered`가 참이 아닌 `reveal` 행, holder look `hidden`. 그 노드와 아래 노드에 rect가 없고 gap도 없다 | `sidebarSection`, `sidebarFoldHold`, `sidebarEdge`, 접힌 `sidebarCard` 안의 `sidebarSet` | element는 트리에 남는다 |
 | holder look: holder의 prop에 따른 `holders`의 look | `sidebarCard` 안의 `sidebarSet`(`side`, `folded`) | 손잡이 띠의 여백 |
 | 변마다의 `margin` | `sidebarTabStrip`(`sidebar-tabs-mb`), `sidebarSet`(`divider`) | 생성기가 버린다 |
-| `sectionHeight`: `fill` 섹션은 내용 높이에서 커지고 본문은 적어도 `section-min-h`다. 높이가 있는 섹션은 내용 높이에 비례해 줄고, 본문은 prop `height`를 가지며 그 안에서 준다. fill 섹션의 본문은 커진다. `horizontalList` 세트에서는 각 섹션이 너비에서 0부터 커지고 세트의 높이를 가지며 본문은 머리가 남긴 자리를 차지한다 | `sidebarSection`(prop `fill`, `hidden`), `sidebarSectionBody`(prop `height`) | `section-heights.json`의 다섯 사례가 여기서 나온다 |
-| seam 종류: `side`에 따라 holder의 안쪽 변에 서고, 두께는 `thick`이되 그 자리를 넘지 않으며, 변을 따라 전체 자리를 차지한다 | `sidebarGrip` | `kinds.json`에 이 종류가 없다 |
-| 한 축의 두 offset을 함께 가진 `place`, 자리에 대한 비율 길이(`sidebar-edge-offset`은 30%), `justify: center` | `sidebarEdge` | 가장자리는 무대의 네 변에 선다 |
+| `sectionHeight` 대신 flex 항목의 수. 세로 세트에서 `fill` 섹션은 grow 1, shrink 1, basis는 내용, 최소 높이는 내용이고, 본문은 grow 1, shrink 1, basis 0, 최소 높이 `section-min-h`다. 높이가 있는 섹션은 grow 0, shrink 1, basis는 내용, 최소 높이 0이고, 본문은 grow 0, shrink 1, basis `{height}`, 최소 높이 0이다. 머리는 shrink 0이다. `horizontalList` 세트에서 섹션은 grow 1, shrink 1, basis 0, 최소 너비 0이고 세트의 높이를 가지며, 본문은 grow 1, basis 0이다 | `sidebarSection`(prop `fill`, `hidden`), `sidebarSectionBody`(prop `height`) | 아래의 공유 케이스 다섯 개 |
+| 변마다 inset을 가진 흐름 밖의 상자. `left`에서는 top 0, right 0, bottom 0, 너비 `divider`, 최대 너비 100%이고, 다른 변도 같은 방식으로 담는 노드의 선 안쪽에서 잰다 | `sidebarGrip` | 6 point 띠, 그리고 선이 있는 6 point짜리 접힌 변에서는 5 point |
+| 같은 상자에 point나 담는 노드의 비율인 inset: `left`에서는 left `sidebar-edge-inset`, top과 bottom `sidebar-edge-offset`(30%), 너비 `sidebar-edge-w`. 그리고 `justify: center` | `sidebarEdge` | 가장자리는 무대의 네 변에 선다 |
 | 테두리 `width: card`를 별도의 길이로 | `sidebarWindow` | 테마의 seam이 선이면 0이고, 그때도 `bw`는 1이다 |
+
+`docs/spec/cases/layout/section-heights.json`의 공유 케이스 다섯 개가 섹션의 수에서 나온다. 손으로 계산했다:
+
+| 케이스 | basis | 본문의 결과 |
+| --- | --- | --- |
+| 400 안의 160과 100 | 160, 100 | 아무것도 늘지 않는다: 160, 100 |
+| 400 안의 머리가 있는 160, 다음 fill | 184, 32 | fill 섹션이 남은 184를 가진다: 160, 216 |
+| 130 안의 160과 100 | 160, 100 | 넘치는 130을 160 대 100으로 나눈다: 80, 50 |
+| 100 안의 160, 다음 머리가 있는 fill | 160, 56 | fill 섹션은 최소 높이 56에 머문다: 44, 32 |
+| 300 안의 머리가 있는 fill과 fill | 56, 32 | 남은 212에서 106씩 가진다: 138, 138 |
+
+세트는 트리의 `window`와 `card` 아래에 두 번 있고, 두 사본은 같다. 바깥 노드가 차이를 담을 수는 없다. `sidebarWindow`는 네 변의 테두리와 반지름을,
+`sidebarCard`는 자기 변의 선 하나를 가지며, `Switch`는 노드 전체를 바꾸기 때문이다. 트리가 공유 부품을 이름으로 부를 수 있게 되면 사본을 하나로 합친다.
 
 ## 2. status-bar
 
@@ -75,9 +88,9 @@ element의 item이 된다.
 
 | 필요 | 컴포넌트 | 이유 |
 | --- | --- | --- |
-| 종류 `chip`: `height`, `pad`, `gap`, 탭 전체의 `maxWidth`, 줄어드는 측정 상자인 자기 이름, 이름 앞의 자식 `activityIcon`과 이름 뒤의 닫기 control | `spaceTab`, `projectTab` | 탭이 엔진에 종류로 없다 |
-| 종류 `chipClose`: `padX`를 가진 표시 | `spaceTabClose`, `projectTabClose` | |
-| 종류 `rename`: `height`, `width`, 그리고 담는 곳의 너비를 쓰는 flag `fill` | `tabRenameField` | |
+| 보통 행인 탭: `height`, `padX`, `gap`, 여백을 포함한 최대 너비 220, shrink 0. 이름은 따로 있는 자식인 새 부품 `barTabName`(바 탭의 글꼴과 크기, `wrap: ellipsis`: shrink 1, 최소 너비 0)이며 활동 아이콘과 닫기 control 사이에 선다 | `spaceTab`, `projectTab`, `projectColumnTab`, `barTabName` | 탭만의 규칙을 두지 않는다. prop `label`은 접근성 이름과 툴팁이다 |
+| `padX`와 shrink 0을 가진 잎인 닫기 control | `spaceTabClose`, `projectTabClose` | |
+| `height`와 `width`를 가진 잎인 이름 변경 필드, flag `fill`이면 담는 노드의 너비 | `tabRenameField` | |
 | 노드의 이벤트: `doublePress`, 편집의 끝(Enter와 포커스 잃음이 `core.rename.commit` 실행), `cancel`(Escape). 입력마다의 commit과 함께 쓴다 | `spaceTab`, `projectTab`, `projectColumnTab`, `tabRenameField` | `core.rename.begin`, `core.rename.commit`, `core.rename.cancel`을 놓을 자리가 트리에 없다. `commit`은 명령 하나만 가진다 |
 
 ## 4. project-column
@@ -93,8 +106,8 @@ space-row 영역의 필요에 더해 엔진에 필요한 것:
 
 | 필요 | 컴포넌트 | 이유 |
 | --- | --- | --- |
-| chip의 look `column`: 담는 곳과 같은 너비, 아이콘과 이름이 함께 가운데 | `projectColumnTab` | |
-| look `inset`: 흐름 밖의 오른쪽 위 모서리 | `projectColumnTabClose` | |
+| 담는 노드의 너비와 `justify: center` | `projectColumnTab` | 아이콘과 이름이 함께 가운데에 선다 |
+| top과 right inset이 `project-tab-x-inset`인 흐름 밖의 상자 | `projectColumnTabClose` | |
 | 토큰만이 아니라 state의 색을 받는 색 prop | `projectTab`, `projectColumnTab`(`tint`) | 프로젝트의 색은 프로젝트마다 다르다 |
 | `Each`의 행을 다른 행 위로 끄는 이벤트 자리 | `projectTab`, `projectColumnTab` | 프로젝트 순서, `core.project.move {id, delta}` |
 

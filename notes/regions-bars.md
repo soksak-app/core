@@ -36,10 +36,24 @@ What the engine needs, with the case that is red without it:
 | A node of no place: the prop `hidden` of a look `hidden`; a row of `reveal` while its prop `hovered` is not true; a holder look `hidden`. No rect for it and the nodes under it, and no gap | `sidebarSection`, `sidebarFoldHold`, `sidebarEdge`, `sidebarSet` in a folded `sidebarCard` | the element stays in the tree |
 | A holder look: the look of `holders` by the prop of the holder | `sidebarSet` in `sidebarCard` (`side`, `folded`) | the margin of the grip band |
 | `margin` by side | `sidebarTabStrip` (`sidebar-tabs-mb`), `sidebarSet` (`divider`) | the generator drops it |
-| `sectionHeight`: a section of `fill` grows from the height of its content, and its body has at least `section-min-h`; a section of a height shrinks by its content height, and its body has the prop `height` and shrinks in it; the body of a fill section grows. In a set of `horizontalList` each section grows from 0 on the width, has the height of the set, and its body takes what the caption leaves | `sidebarSection` (props `fill`, `hidden`), `sidebarSectionBody` (prop `height`) | the five shared cases of `section-heights.json` follow from it |
-| The kind of a seam: at the inner edge of its holder by `side`, `thick` and at most the room there, the whole room along the side | `sidebarGrip` | `kinds.json` has no such kind |
-| `place` with both offsets of an axis, a share of the seat as a length (`sidebar-edge-offset` is 30%), and `justify: center` | `sidebarEdge` | the edges stand on the four sides of the stage |
+| Numbers of a flex item in place of `sectionHeight`. In a column set a section of `fill` has grow 1, shrink 1, basis content, least height its content, and its body grow 1, shrink 1, basis 0, least height `section-min-h`. A section of a height has grow 0, shrink 1, basis content, least height 0, and its body grow 0, shrink 1, basis `{height}`, least height 0. A caption has shrink 0. In a set of `horizontalList` a section has grow 1, shrink 1, basis 0, least width 0 and the height of the set, and its body grow 1, basis 0 | `sidebarSection` (props `fill`, `hidden`), `sidebarSectionBody` (prop `height`) | see the five shared cases below |
+| A box out of the flow with an inset on each side. At the side `left`: top 0, right 0, bottom 0, width `divider`, greatest width 100%; the other sides in the same way, counted from inside the line of the holder | `sidebarGrip` | a band of 6 points, and 5 in the folded side of 6 with its line |
+| The same box with an inset of points or of a share of the holder: at the side `left`, left `sidebar-edge-inset`, top and bottom `sidebar-edge-offset` (30%), width `sidebar-edge-w`; and `justify: center` | `sidebarEdge` | the edges stand on the four sides of the stage |
 | The border `width: card` as a length of its own | `sidebarWindow` | it is 0 while the seam of the theme is a line, where `bw` stays 1 |
+
+The five shared cases of `docs/spec/cases/layout/section-heights.json` follow from the numbers of the sections, computed by hand:
+
+| Case | Bases | Result of the bodies |
+| --- | --- | --- |
+| 160 and 100 in 400 | 160, 100 | nothing grows: 160, 100 |
+| 160 with a caption, then fill, in 400 | 184, 32 | the fill section takes the 184 left: 160, 216 |
+| 160 and 100 in 130 | 160, 100 | 130 too much, shared as 160 to 100: 80, 50 |
+| 160, then fill with a caption, in 100 | 160, 56 | the fill section stays at its least height of 56: 44, 32 |
+| fill with a caption and fill in 300 | 56, 32 | each takes 106 of the 212 left: 138, 138 |
+
+The set stands twice in the tree, under `window` and under `card`, and the two copies are equal. No outer node can hold the difference:
+`sidebarWindow` has a border on each side and a radius, `sidebarCard` one line by its side, and a `Switch` replaces a whole node. The copies become
+one when a tree can refer to a shared part by its name.
 
 ## 2. status-bar
 
@@ -77,9 +91,9 @@ What the engine needs:
 
 | Need | Component | Why |
 | --- | --- | --- |
-| The kind `chip`: `height`, `pad`, `gap`, `maxWidth` of the whole tab, its own name as a measured box that gives way, the child `activityIcon` before the name and the close control after it | `spaceTab`, `projectTab` | a tab has no kind in the engine |
-| The kind `chipClose`: the mark with `padX` | `spaceTabClose`, `projectTabClose` | |
-| The kind `rename`: `height`, `width`, and a flag `fill` for the width of its holder | `tabRenameField` | |
+| A tab as a plain row: `height`, `padX`, `gap`, the greatest width of 220 with the padding, shrink 0. Its name is a child of its own, the new part `barTabName` (the font and size of a bar tab, `wrap: ellipsis`: shrink 1, least width 0), between the activity icon and the close control | `spaceTab`, `projectTab`, `projectColumnTab`, `barTabName` | no rule of its own for a tab; the prop `label` is its accessible name and its tooltip |
+| The close control as a leaf with `padX` and shrink 0 | `spaceTabClose`, `projectTabClose` | |
+| The rename field as a leaf with `height` and `width`, and by the flag `fill` the width of its holder | `tabRenameField` | |
 | Events of a node: `doublePress`, the end of an edit (Enter and the loss of the focus run `core.rename.commit`) and `cancel` (Escape), beside the commit of each input | `spaceTab`, `projectTab`, `projectColumnTab`, `tabRenameField` | `core.rename.begin`, `core.rename.commit` and `core.rename.cancel` have no slot in a tree; `commit` holds one command |
 
 ## 4. project-column
@@ -95,8 +109,8 @@ What the engine needs, beside the needs of the region space-row:
 
 | Need | Component | Why |
 | --- | --- | --- |
-| The look `column` of a chip: as wide as its holder, the icon and the name in the middle together | `projectColumnTab` | |
-| The look `inset`: the top right corner, out of the flow | `projectColumnTabClose` | |
+| The width of the holder and `justify: center` | `projectColumnTab` | the icon and the name stand in the middle together |
+| A box out of the flow with the insets top and right `project-tab-x-inset` | `projectColumnTabClose` | |
 | A color prop that takes a color of the state, not only a token | `projectTab`, `projectColumnTab` (`tint`) | the color of a project is its own |
 | An event slot for a drag of a row of `Each` onto another row | `projectTab`, `projectColumnTab` | the order of the projects, `core.project.move {id, delta}` |
 
