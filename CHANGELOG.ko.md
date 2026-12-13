@@ -5,6 +5,7 @@
 
 ## 2026-12-13
 - F2189-1: 한 줄인 글은 page와 gpuikit처럼 mygo에서도 행에서 자기 너비를 지키므로, slider의 값 상자가 단위 `px`를 온전히 보인다.
+- F2189-2: Wails와 Tauri page의 `core.surfaces`가 mygo와 gpuikit처럼 mount된 각 spec 표면을 `composition` `spec`으로 나열하므로, 방의 멤버 섹션이 수를 보인다.
 - F2189-3: gpuikit의 `core.notices.clear-all`이 page와 mygo처럼 progress 항목을 남기며, progress 묶음에는 지우기 버튼이 없다.
 - F2189-4: 모든 workbench에서 계정의 모델 매핑에 행을 더하는 버튼이 더하기 icon과 글 `모델`을 그린다.
 - F2189-5: 모든 workbench의 설치됨과 찾아보기가 시스템의 locale과 관계없이 locale `ko`의 순서로 플러그인 이름을 나열한다.

@@ -42,6 +42,8 @@ test("a shown spec tab is a shown tab of the memory saver, though the compositor
     compositor.onCommit(null);
   }
   assert.deepEqual(record.surfaces.map(({ id }) => id), ["tab-view01"], "the record of the host holds the spec tab");
+  assert.deepEqual([...compositor.specSurfaceSeats()], [["tab-room01", { visible: true, dim: false, frame: { x: 0, y: 0, w: 200, h: 100 } }]],
+    "the seat of the spec tab is not the place of its slot in the plane");
   const shown = memoryShownTabs(record.surfaces, () => false, compositor.shownSpecSurfaces());
   assert.deepEqual([...shown].sort(), ["tab-room01", "tab-view01"], "the memory saver does not see the shown spec tab");
 });
