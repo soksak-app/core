@@ -906,6 +906,7 @@
      }
     ]
    }
-  }
- ]
+  },
+{"name":"Beside a px size, a column of px sizes grows by the same factor whatever gaps the column next to it holds: 980 over 245 is 4","input":{"tree":{"cut":"y","kids":[{"share":0.5,"node":{"card":"top","height":45}},{"share":0.5,"node":{"cut":"x","kids":[{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.3,"node":{"card":"b"}},{"share":0.2,"node":{"card":"c"}}]}},{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"d","height":100,"fixed":true}},{"share":0.5,"node":{"card":"e","height":100,"fixed":true}}]}}]}}]},"width":1000,"height":1000,"gap":10,"least":{"width":126,"height":96},"heads":{},"frames":"corridor"},"corridor":[10,10],"rects":{"top":{"x":0,"y":0,"w":1000,"h":180},"a":{"x":0,"y":190,"w":495,"h":395},"b":{"x":0,"y":595,"w":495,"h":237},"c":{"x":0,"y":842,"w":495,"h":158},"d":{"x":505,"y":190,"w":495,"h":400},"e":{"x":505,"y":600,"w":495,"h":400}}}
+]
 }

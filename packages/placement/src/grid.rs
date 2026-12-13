@@ -153,12 +153,53 @@ impl Axis {
 struct Need {
     /// Whether the node keeps a px size whatever its share.
     held: bool,
-    /// The gaps, frames and heads of its longest chain.
+    /// The gaps, frames and heads of its longest chain, below which it never goes.
     hard: f64,
-    /// The px sizes of its cards beside them.
+    /// The gaps, frames and heads beside the px sizes that state its own length.
+    cost: f64,
+    /// Those px sizes, which one factor scales.
     px: f64,
     /// The frames and heads of the boxes that hold the node whole.
     frames: f64,
+}
+
+impl Need {
+    /// The length at a factor of the px sizes.
+    fn at(&self, factor: f64) -> f64 {
+        self.hard.max(self.cost + self.px * factor)
+    }
+
+    /// The need of a node of a fraction that is at least `hard`, and `whole` with the px sizes inside it as declared.
+    fn open(hard: f64, whole: f64) -> Need {
+        Need {
+            held: false,
+            hard,
+            cost: hard,
+            px: whole - hard,
+            frames: 0.0,
+        }
+    }
+}
+
+/// The factor of the px sizes at which the needs are as long as the room together, from 0. A need on its least length takes no part, and the
+/// needs leave that length in the order of the factor that lifts them, so the factor follows from the sorted needs.
+fn factor(needs: &[Need], room: f64) -> f64 {
+    let lifts = |need: &Need| (need.hard - need.cost) / need.px;
+    let mut scaled: Vec<&Need> = needs.iter().filter(|need| need.px > 0.0).collect();
+    scaled.sort_by(|a, b| lifts(a).total_cmp(&lifts(b)));
+    let least: f64 = needs.iter().map(|need| need.hard).sum();
+    (1..=scaled.len())
+        .rev()
+        .map(|count| {
+            let (free, px) = scaled[..count]
+                .iter()
+                .fold((room - least, 0.0), |sum, need| {
+                    (sum.0 + need.hard - need.cost, sum.1 + need.px)
+                });
+            (free / px, lifts(scaled[count - 1]))
+        })
+        .find(|(factor, lift)| factor >= lift)
+        .map_or(0.0, |(factor, _)| factor)
 }
 
 /// sizes places the tree in the plane by R5.
@@ -275,11 +316,11 @@ fn check(node: &Node) -> Result<(), String> {
 }
 
 impl Grid {
-    /// The px of the frames of one box on an axis per point of the corridor.
-    fn frame(&self, axis: Axis) -> f64 {
+    /// The corridors that the frames of one box take on an axis.
+    fn frame(&self, axis: Axis) -> usize {
         match self.frames {
-            Frames::Corridor => axis.of(2.0, 1.0),
-            Frames::None => 0.0,
+            Frames::Corridor => axis.of(2, 1),
+            Frames::None => 0,
         }
     }
 
@@ -288,53 +329,56 @@ impl Grid {
         axis.of(0.0, self.heads.get(id).copied().unwrap_or(0.0))
     }
 
-    /// The corridor of an axis: the largest up to the gap at which the gaps, frames and heads of each chain fit the plane. A chain is a
-    /// sum a + b * corridor, so each step takes the longest chain and the corridor at which that one fits, and no chain returns.
+    /// The corridor of an axis: the largest up to the gap at which the gaps, frames and heads of each chain fit the plane. A chain of some
+    /// heads and a count of corridors fits up to what the heads leave for each of them, so the shortest of those lengths is the corridor.
     fn corridor(&self, axis: Axis) -> f64 {
         let extent = axis.of(self.width, self.height);
-        let mut corridor = self.gap;
-        loop {
-            let (fixed, each) = self.chain(&self.tree, axis, corridor);
-            if fixed + each * corridor <= extent + NEAR {
-                return corridor;
-            }
-            let fits = if each > 0.0 {
-                ((extent - fixed) / each).max(0.0)
-            } else {
-                0.0
-            };
-            if fits == 0.0 {
-                return 0.0;
-            }
-            corridor = fits;
-        }
+        self.chains(&self.tree, axis)
+            .into_iter()
+            .filter(|(each, heads)| heads + *each as f64 * self.gap > extent + NEAR)
+            .map(|(each, heads)| match each {
+                0 => 0.0,
+                each => ((extent - heads) / each as f64).max(0.0),
+            })
+            .fold(self.gap, f64::min)
     }
 
-    /// The longest chain of a node on an axis at a corridor: its heads and its count of corridors.
-    fn chain(&self, node: &Node, axis: Axis, corridor: f64) -> (f64, f64) {
+    /// The chains of a node on an axis: for each count of corridors the most px of heads. Of two chains of one count the other never decides.
+    fn chains(&self, node: &Node, axis: Axis) -> BTreeMap<usize, f64> {
+        let mut all = BTreeMap::new();
+        let mut keep = |each: usize, heads: f64| {
+            let most = all.entry(each).or_insert(heads);
+            *most = heads.max(*most);
+        };
         match node {
-            Node::Card { .. } => (0.0, 0.0),
+            Node::Card { .. } => keep(0, 0.0),
             Node::Box { id, inner } => {
-                let (fixed, each) = self.chain(inner, axis, corridor);
-                (fixed + self.head(id, axis), each + self.frame(axis))
-            }
-            Node::Cut { cut, kids } => {
-                let chains = kids.iter().map(|kid| self.chain(&kid.node, axis, corridor));
-                if *cut == axis {
-                    return chains.fold((0.0, kids.len() as f64 - 1.0), |sum, chain| {
-                        (sum.0 + chain.0, sum.1 + chain.1)
-                    });
+                for (each, heads) in self.chains(inner, axis) {
+                    keep(each + self.frame(axis), heads + self.head(id, axis));
                 }
-                let length = |chain: &(f64, f64)| chain.0 + chain.1 * corridor;
-                chains.fold((0.0, 0.0), |longest, chain| {
-                    if length(&chain) > length(&longest) {
-                        chain
-                    } else {
-                        longest
+            }
+            Node::Cut { cut, kids } if *cut == axis => {
+                let start = BTreeMap::from([(kids.len() - 1, 0.0)]);
+                return kids.iter().fold(start, |sums, kid| {
+                    let mut next = BTreeMap::new();
+                    for (each, heads) in self.chains(&kid.node, axis) {
+                        for (count, sum) in &sums {
+                            let most = next.entry(count + each).or_insert(0.0);
+                            *most = f64::max(*most, sum + heads);
+                        }
                     }
-                })
+                    next
+                });
+            }
+            Node::Cut { kids, .. } => {
+                for kid in kids {
+                    for (each, heads) in self.chains(&kid.node, axis) {
+                        keep(each, heads);
+                    }
+                }
             }
         }
+        all
     }
 
     fn need(&self, node: &Node, axis: Axis, corridor: f64) -> Need {
@@ -344,15 +388,17 @@ impl Grid {
                 Need {
                     held: px.is_some(),
                     hard: 0.0,
+                    cost: 0.0,
                     px: px.unwrap_or(0.0),
                     frames: 0.0,
                 }
             }
             Node::Box { id, inner } => {
                 let inner = self.need(inner, axis, corridor);
-                let own = self.head(id, axis) + self.frame(axis) * corridor;
+                let own = self.head(id, axis) + self.frame(axis) as f64 * corridor;
                 Need {
                     hard: inner.hard + own,
+                    cost: inner.cost + own,
                     frames: inner.frames + own,
                     ..inner
                 }
@@ -362,28 +408,35 @@ impl Grid {
                     .iter()
                     .map(|kid| self.need(&kid.node, axis, corridor))
                     .collect();
+                let sum = |of: fn(&Need) -> f64| needs.iter().map(of).sum::<f64>();
+                let longest = |of: fn(&Need) -> f64| needs.iter().map(of).fold(0.0, f64::max);
                 if *cut == axis {
-                    return Need {
-                        held: needs.iter().all(|need| need.held),
-                        hard: needs.iter().map(|need| need.hard).sum::<f64>()
-                            + (kids.len() as f64 - 1.0) * corridor,
-                        px: needs.iter().map(|need| need.px).sum(),
-                        frames: 0.0,
-                    };
+                    let gaps = (kids.len() as f64 - 1.0) * corridor;
+                    let hard = sum(|need| need.hard) + gaps;
+                    if needs.iter().all(|need| need.held) {
+                        return Need {
+                            held: true,
+                            hard,
+                            cost: sum(|need| need.cost) + gaps,
+                            px: sum(|need| need.px),
+                            frames: 0.0,
+                        };
+                    }
+                    return Need::open(hard, sum(|need| need.at(1.0)) + gaps);
                 }
-                // Across its axis a cut is as long as its longest kid, and the longest px size of a kid that keeps one is its own.
-                let held = needs.iter().any(|need| need.held);
-                let hard = needs.iter().map(|need| need.hard).fold(0.0, f64::max);
-                let whole = needs
+                // Across its axis a cut keeps the longest px size of its kids, with the gaps of that kid, and holds the gaps of every kid.
+                let hard = longest(|need| need.hard);
+                let own = needs
                     .iter()
-                    .filter(|need| need.held == held)
-                    .map(|need| need.hard + need.px)
-                    .fold(hard, f64::max);
-                Need {
-                    held,
-                    hard,
-                    px: whole - hard,
-                    frames: 0.0,
+                    .filter(|need| need.held)
+                    .max_by(|a, b| (a.cost + a.px).total_cmp(&(b.cost + b.px)));
+                match own {
+                    Some(own) => Need {
+                        hard,
+                        frames: 0.0,
+                        ..*own
+                    },
+                    None => Need::open(hard, longest(|need| need.at(1.0))),
                 }
             }
         }
@@ -421,7 +474,7 @@ impl Grid {
                 if needs[i].held { needs[i].hard } else { 0.0 }
             });
         let least = axis.of(self.least.width, self.least.height);
-        let open_whole: f64 = open.iter().map(|&i| needs[i].hard + needs[i].px).sum();
+        let open_whole: f64 = open.iter().map(|&i| needs[i].at(1.0)).sum();
         if open.is_empty() && fixed_px + px == 0.0 {
             // Each kid keeps a px size of zero, which has no proportion: the shares cover the plane.
             let shares = sum(&|i| kids[i].share);
@@ -438,16 +491,22 @@ impl Grid {
             ((rest - least.max(open_whole)).max(0.0) / fixed_px).min(1.0)
         };
         rest -= fixed_px * fixed_scale;
+        let sharing: Vec<Need> = (0..kids.len())
+            .filter(|&i| needs[i].held && !fixed[i])
+            .map(|i| needs[i])
+            .collect();
+        let sharing_hard: f64 = sharing.iter().map(|need| need.hard).sum();
         let px_scale = if px == 0.0 {
             1.0
         } else if open.is_empty() {
-            rest / px
+            factor(&sharing, rest + sharing_hard)
         } else {
-            ((rest - least.max(open_whole)).max(0.0) / px).min(1.0)
+            let left = (rest - least.max(open_whole)).max(0.0);
+            factor(&sharing, left + sharing_hard).min(1.0)
         };
-        rest -= px * px_scale;
+        rest -= sharing.iter().map(|need| need.at(px_scale)).sum::<f64>() - sharing_hard;
         let mut sizes: Vec<f64> = (0..kids.len())
-            .map(|i| needs[i].hard + needs[i].px * if fixed[i] { fixed_scale } else { px_scale })
+            .map(|i| needs[i].at(if fixed[i] { fixed_scale } else { px_scale }))
             .collect();
         // The px sizes deeper in the kids of a fraction shrink by one factor where the level does not hold them.
         let (open_hard, open_px) = open.iter().fold((0.0, 0.0), |sum, &i| {
@@ -502,8 +561,8 @@ impl Placing<'_> {
             Node::Card { card, .. } => self.cards.push((card.clone(), rect, slot)),
             Node::Box { id, inner } => {
                 self.boxes.insert(id.clone(), rect);
-                let side = self.grid.frame(Axis::X) / 2.0 * self.corridor[0];
-                let bottom = self.grid.frame(Axis::Y) * self.corridor[1];
+                let side = self.grid.frame(Axis::X) as f64 / 2.0 * self.corridor[0];
+                let bottom = self.grid.frame(Axis::Y) as f64 * self.corridor[1];
                 let inside = |span: Span, low: f64, high: f64| {
                     let from = (span.from + low).min(span.to);
                     Span {
