@@ -453,7 +453,7 @@ func TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows(t *testing.T) {
 		t.Fatalf("the remove button of row 2 runs %+v", controls[remove[1]].Command)
 	}
 	adds := named("core.settings-tab.account-model-add")
-	if len(adds) != 2 || controls[adds[0]].Label != "+ 모델" || controls[adds[0]].Icon != "settings-plus" ||
+	if len(adds) != 2 || controls[adds[0]].Label != "모델" || controls[adds[0]].Icon != "settings-plus" ||
 		!reflect.DeepEqual(controls[adds[0]].Command.Params, map[string]any{"plugin": "agents", "id": "mesh"}) {
 		t.Fatalf("the + buttons %+v", adds)
 	}

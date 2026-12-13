@@ -588,6 +588,21 @@ impl MenuItem {
         self
     }
 
+    /// trailing returns the text at the end of the item, the badge text, the count or the label of the dot, or None for an item that
+    /// ends with its label.
+    pub fn trailing(&self) -> Option<&str> {
+        self.badge
+            .as_ref()
+            .or(self.count.as_ref())
+            .map(SharedString::as_ref)
+            .or(self.dot.then_some(MENU_DOT_LABEL))
+    }
+
+    /// id returns the identity of the button of the item among the items.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
     /// controls returns the controls that the item shows in document order: its button, then the dot of an enabled plugin or the
     /// badge of a disabled one.
     pub fn controls(&self) -> Vec<Control> {

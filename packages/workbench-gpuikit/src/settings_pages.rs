@@ -263,6 +263,15 @@ pub struct InstalledRows {
 const INSTALLED_FILTERS: [&str; 5] = ["all", "active", "disabled", "updates", "problems"];
 
 impl Model {
+    /// category_label_of returns the label of the plugin category that the meta line of the plugin row of row starts with, None for a
+    /// plugin without one ([installed](../../../docs/spec/settings.md#installed)).
+    pub fn category_label_of(&self, row: &Value) -> Option<String> {
+        row["categories"]
+            .as_array()
+            .and_then(|categories| categories.first())
+            .map(|category| declarations().category_label(text(category)).to_string())
+    }
+
     /// installed_rows returns the rows of Installed for the filter and the search that the tab keeps: a row has a problem when it
     /// misses a required plugin or its state is requires or refused, and the search matches without case the name, the id, the
     /// description and the label of each category of the row.

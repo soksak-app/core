@@ -1871,10 +1871,7 @@ fn installed_row(draw: &Draw, row: &Value, update: Option<&str>) -> PluginRow {
     if row["state"] == "reload" {
         plugin = plugin.badge(badge("창을 다시 불러오면 적용".to_string(), Tone::Warn));
     }
-    let category = row["categories"]
-        .as_array()
-        .and_then(|categories| categories.first())
-        .map(|category| declarations().category_label(text(category)).to_string());
+    let category = draw.model.category_label_of(row);
     // default: a row without a package is keyed by its id.
     let key = row["package"].as_str().unwrap_or(&id).to_string();
     let version = installed["version"]

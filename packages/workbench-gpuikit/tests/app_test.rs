@@ -75,6 +75,11 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
         assert_eq!(emit(cx, name, Value::Null), Ok(()), "{name}");
     }
     assert_eq!(emit(cx, "notification-shown", Value::Null), Ok(()));
+    // The window reads the plugin state again at each change of the plugin folders, whose count the settings menu shows.
+    assert_eq!(
+        emit(cx, "plugins-folders-changed", json!({"folders": 1})),
+        Ok(())
+    );
     // The window reads the workspace snapshot again at each change of the store.
     assert_eq!(emit(cx, "workspace-changed", Value::Null), Ok(()));
     // The window reads what changes without an event again when it becomes the key window.

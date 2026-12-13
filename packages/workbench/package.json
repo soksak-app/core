@@ -138,6 +138,7 @@
     "home.css",
     "home.js",
     "day-label.js",
+    "name-order.js",
     "settings-chip.js",
     "shell-mount.js",
     "settings-account-list.js",
