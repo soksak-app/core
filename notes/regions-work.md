@@ -53,6 +53,65 @@ regions project-column and space-row), `bw` 1:
 The tree is not written yet. Each of its leaves is another region (project-column, space-row, plane, settings-frame), and a surface spec has
 no node that gives a seat to a region; `planeStage` is no kind either.
 
+## card
+
+| Disagreement | Where | Decision |
+| --- | --- | --- |
+| The sidebar controls of a card stand in the frame of the tools on the page and in mygo, and before the frame in gpuikit, where each keeps its place in every stage | `plane.js:4167`; `cards.go:370`; `components_cards.rs:372` | the first buttons of the frame. They fold into ⋯ with the tools: a card of the least width, 126, has room for the grab part of a tab and ⋯ alone, so four controls cannot stay |
+| `example-model.md` says that a control stays in the header while its side is folded | the same | it stays while the head shows its tools; the text names the fold of the side, not of the head, and gets that sentence with the tree |
+| The kept tools beside ⋯: the page keeps the frame of the tool row with a clear border, so the strip is 2 narrower than `fitHead` counts; the natives draw the buttons as items of the head | `app.css:337`; `cards.go:374`; `components_cards.rs:489` | items of the head; `fitHead` counts no border |
+| A head without a tab in view: ⋯ follows ≡ on the page and ends the row on the natives | `app.css:328` and `:335`; `cards.go:336`; `components_cards.rs:348` | it ends the row; the strip keeps the rest of the row with no tab |
+| A card lower than its head and status line: the page and mygo give both the same part, gpuikit keeps the head whole and lays the status line over it | `app.css:251`, `cards.go:169`; `components_cards.rs:2960` | the same part up to the height of each, as the rows of CSS grid do |
+| The corner marks of the focus: around the surface on the page, around the surface and the sidebars of the card on the natives, where mygo writes the thickness 1 in the code | `chrome-metrics.js:35`; `shell_statuses.go:439`; `cards.rs:669` | around the surface (`settings.md`: outside the body); the thickness is `focus-mark-t` |
+
+`sides` of the natives and the grid of the page agree: left and right run from the head to the bottom, the status line lies between them.
+
+Rects by hand, card 400 x 300 with a gap (line 1 on each side), tools add, two splits, the pair, fullscreen and close, one tab of 92 x 25,
+status line 22:
+
+| Part | Rect |
+| --- | --- |
+| head, with its line | 1, 1, 398, 28 |
+| dot | 11, 11.5, 6, 6 |
+| ≡ | 25, 4.5, 20, 20 |
+| strip | 53, 1, 174, 27 |
+| tab | 53, 2, 92, 25 |
+| tool row: 3 x 20, pair 2 x 20 + 1 + 2 + 2, 2 x 20, 5 gaps of 1, padding 2, border 2 | 235, 0.5, 154, 28 |
+| surface | 1, 29, 398, 248 |
+| status line | 1, 277, 398, 22 |
+| with a left side of 200 and a folded right side of 6: left, surface, status line, right | 1, 29, 200, 270; 201, 29, 192, 248; 201, 277, 192, 22; 393, 29, 6, 270 |
+| the same card 42 high: head, surface, status line | 1, 1, 398, 20; 1, 21, 398, 0; 1, 21, 398, 20 |
+
+The tool row is 28 high in a head of 27, so the head cuts half a point above and below. The frame stands whole when the head is 29.
+
+## group
+
+The three hosts agree in the rects: the header is the top `head-h` of the card, the frame is drawn over it, and the header pads
+`card-head-pad` and the line of the frame, which is none at the seam. The fold is `fitHead` with the name as its one tab. Two rows of the
+table of card hold here too: the kept tools and ⋯.
+
+Rects by hand, group card 400 x 300 with a gap, tools two splits, pair, fullscreen and close: header 0, 0, 400, 28; tool row 133 wide at 256;
+name 11, 237 wide; with the icon of an activity (icon 13, gap 4) the name starts at 28 without its start padding and is 220 wide.
+
+## plane
+
+The cards, the group cards, the rules and the dividers come from `soksak-placement` (`notes/card-grid.md`, branch feat/card-grid-F2190). The
+parts around them:
+
+| Disagreement | Where | Decision |
+| --- | --- | --- |
+| The page pads the stage so that the plane starts and ends on device pixels; the natives place it at the inset | `app.css` `planeGutter`, `device-grid.js`; `components_cards.go:420`, `components_cards.rs:1998` | the inset alone. The engine gives points and each host rounds the edges that it paints, as for every other region; a padding of one region moves its cards against the rects of the engine |
+| The stage at the seam lies on the line above it and on the line of a left column | `app.css:243`, `components_cards.go:765` | on the line of each neighbour, as decided in work-area |
+
+Rects by hand, stage 1200 x 669: gap 12, the plane is 12, 12, 1176, 645, with the line of the stage in the inset; at the seam it is
+1, 1, 1198, 667.
+
+## document
+
+One box over the window, the background in the same box behind every part. The three hosts agree; a window of 1200 x 700 gives both
+0, 0, 1200, 700. `viewTheme` and `surfaceModuleHost` place nothing: the first carries the tokens, the second is the body that the host draws in
+the seat of a surface, `{"kind": "Seat"}`.
+
 ## Can one tree express the card grid?
 
 Compared on random slicing trees of depth 3 (300 per line, less those of one card; a one-off script, no tool of the repository) between the grid library (`packages/soksak`) and a flex tree in which a cut is a
@@ -98,16 +157,17 @@ So the plane is one tree of seats, with the lines drawn over it from the answer 
 
 | Key | Component | Why |
 | --- | --- | --- |
-| a node that gives a seat to another region | work-area | the column, the space row, the plane and the settings tab are regions |
-| `margin` below zero, by a holder rule | `planeStage` | the stage shares the line of each bar at the seam |
+| `Region` and `Seat` nodes, `slot` on a child | work-area | the column, the space row, the plane and the settings tab are regions |
+| `margin` below zero | `planeStage` | the stage shares the line of each bar at the seam |
 | a kind | `cardFrame`, `cardHead`, `cardTab`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, the parts of the plane but `planeDropLabel`, the parts of the document | `SPEC_DRAWN_FAMILIES` of `generate-components.mjs` leaves them out |
 | `margin` | `workEmptyLine`, `workPlaceholderLine` (below, token `size`), `homeBrand` (below, `home-brand-below`) | the room under the line |
-| `justify: center` | `workEmptyState`, `workPlaceholder`, `workEmptyAction` | the middle of the body |
-| `reverse` with `wrap` of a column | `workEmptyState` | the button stays in a low body |
-| `maxWidth` of a fill, placed by `cross` of the holder | `homePanel` (`home-w`) | the launcher stands in the middle |
-| `columns` (`mark`, `fr`, `auto`, `auto`), or the `fr` column as a grow of `homeRowMain` | `homeRow` | the middle column takes the rest |
-| `alignSelf: start` | `homeRowName` | the press area is the name |
-| `grow: 1` of a text | `homeRowQuestion` | the buttons stand at the end |
-| `shrink` of a text that is cut or wraps | `homeEntryValue`, `homeRowName` | a long text leaves its siblings their room |
+| `justify-content: center` | `workEmptyState`, `workPlaceholder`, `workEmptyAction` | the middle of the body |
+| `flex-wrap: wrap-reverse` of a column | `workEmptyState` | the button stays in a low body |
+| `width: 100%` with `max-width`, `align-items: center` of the holder | `homePanel` (`home-w`) | the launcher stands in the middle |
+| `flex: 1 1 0` with `min-width: 0` on `homeRowMain` | `homeRow` | the middle column takes the rest |
+| `align-self: flex-start` | `homeRowName` | the press area is the name |
+| `flex-grow: 1` | `homeRowQuestion` | the buttons stand at the end |
+| `flex-shrink: 1` with `min-width: 0` | `homeEntryValue`, `homeRowName` | a long text leaves its siblings their room |
+| `flex: 1 1 0` with a `max-height` of `head-h` and `foot-h`, in a body that grows last, or grid rows `minmax(0, head-h) 1fr minmax(0, foot-h)` | `cardFrame` | a low card shares its height between its head and its status line |
 | the innermost press only | `homeRow` with its buttons | a press of the pin also opens the project today (`spec-surface.js:881`) |
 | the role `option` with its selected state | `homeRow` | the rows of a listbox |
