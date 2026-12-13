@@ -26,6 +26,7 @@ use crate::binder::Press;
 use crate::components::FrameLook;
 use crate::components_controls::{Choice, SelectOption};
 use crate::components_spec_kinds::spec_token;
+use crate::components_spec_place::{SpecContent, SpecPlaced, SpecRects};
 use crate::spec_surface::{SpecDrawn, word};
 
 /// SpecDrawer draws a resolved node with the generated component of its kind, with the drawn children of the node. It is a type of the
@@ -61,7 +62,7 @@ pub struct SpecDispatcher {
     gaps: RefCell<BTreeSet<String>>,
     /// rects is the placement of the surface that the dispatcher draws, whose boxes it wraps each drawn node in
     /// ([placement](../../../docs/spec/spec-layout.md#placement)); none draws the nodes unplaced.
-    rects: Option<crate::components_spec_place::SpecRects>,
+    rects: Option<SpecRects>,
 }
 
 impl SpecDispatcher {
@@ -82,7 +83,7 @@ impl SpecDispatcher {
     }
 
     /// placed returns the dispatcher that wraps each drawn node in a box that the layout engine places at rects.
-    pub fn placed(mut self, rects: crate::components_spec_place::SpecRects) -> Self {
+    pub fn placed(mut self, rects: SpecRects) -> Self {
         self.rects = Some(rects);
         self
     }
@@ -114,31 +115,45 @@ impl SpecDispatcher {
         window: &mut Window,
         cx: &mut App,
     ) -> Vec<AnyElement> {
+        match self.rects.clone() {
+            Some(rects) => rects.drawing(|| self.draw_nodes(surface, nodes, window, cx)),
+            None => self.draw_nodes(surface, nodes, window, cx),
+        }
+    }
+
+    fn draw_nodes(
+        &self,
+        surface: &str,
+        nodes: &[SpecDrawn],
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<AnyElement> {
         nodes
             .iter()
             .filter_map(|node| {
                 let draw = self.drawer_of(surface, &node.kind)?;
-                let children = self.draw(surface, &node.children, window, cx);
+                let mut children = self.draw_nodes(surface, &node.children, window, cx);
+                // A windowed list scrolls in its scroll part, which holds the space of its content (spec_list).
+                if let Some(rects) = &self.rects
+                    && node.list.is_none()
+                    && SpecPlaced::scrolls(&node.kind)
+                {
+                    children.push(
+                        SpecContent::new(node.path.clone(), rects.clone()).into_any_element(),
+                    );
+                }
                 let element = draw(node, children, window, cx);
-                // The box of the drawn node, which the layout engine places at its rect; a leaf is drawn a second time, which its box
-                // lays out alone to read the size of its content.
+                // The box of the drawn node, which the layout engine places at its rect; a leaf is drawn a second time, which the root
+                // lays out alone to read the size of its content. A windowed list placed its parts itself.
                 Some(match &self.rects {
-                    Some(rects) => {
-                        let placed = crate::components_spec_place::SpecPlaced::new(
-                            node.path.clone(),
-                            &node.kind,
-                            element,
-                            rects.clone(),
-                        );
-                        if crate::components_spec_place::SpecPlaced::is_leaf(&node.kind) {
-                            placed
-                                .measured(draw(node, Vec::new(), window, cx))
-                                .into_any_element()
-                        } else {
-                            placed.into_any_element()
+                    Some(rects) if node.list.is_none() => {
+                        if SpecPlaced::is_leaf(&node.kind) {
+                            rects.leaf(&node.path, draw(node, Vec::new(), window, cx));
                         }
+                        SpecPlaced::new(node.path.clone(), element, rects.clone())
+                            .into_any_element()
                     }
-                    None => element,
+                    _ => element,
                 })
             })
             .collect()
@@ -1154,8 +1169,21 @@ pub fn spec_list(
     list_box: impl FnOnce(Vec<AnyElement>) -> AnyElement,
     row: impl Fn(AnyElement) -> AnyElement,
 ) -> AnyElement {
+    // The rows, and the scroll and the spaces of a windowed list, are boxes of the layout engine at the paths of the parts of the list
+    // ([the drawn tree](../../../docs/spec/spec-layout.md#the-drawn-tree)).
+    let rects = SpecRects::current();
+    let part = |path: String, element: AnyElement| match &rects {
+        Some(rects) => {
+            SpecPlaced::new(format!("{}{path}", n.path), element, rects.clone()).into_any_element()
+        }
+        None => element,
+    };
     let Some(list) = n.list.clone() else {
-        return list_box(children.into_iter().map(row).collect());
+        let rows = children.into_iter().enumerate();
+        return list_box(
+            rows.map(|(i, child)| part(format!("/row/{i}"), row(child)))
+                .collect(),
+        );
     };
     let id = format!("spec-list {} {}", list.surface, list.id);
     let kept = window.use_keyed_state(ElementId::Name(id.into()), cx, |_, _| SpecListKept {
@@ -1189,7 +1217,8 @@ pub fn spec_list(
     let rows: Vec<AnyElement> = children
         .into_iter()
         .zip(keys.iter().cloned())
-        .map(|(child, key)| {
+        .enumerate()
+        .map(|(i, (child, key))| {
             let kept = kept.clone();
             div()
                 .flex()
@@ -1206,7 +1235,7 @@ pub fn spec_list(
                         window.request_animation_frame();
                     }
                 })
-                .child(row(child))
+                .child(part(format!("/row/{i}"), row(child)))
                 .into_any_element()
         })
         .collect();
@@ -1274,15 +1303,22 @@ pub fn spec_list(
     }
     // The rows scroll in the generated scroll box of the list between the generated spaces of the rows before and after them, as the page
     // and mygo draw a List; the scroll keeps its position in the scroll handle of the list, which its keyed state holds.
-    crate::components_generic::GenericListScroll::new(&scroll, look)
-        .child(crate::components_generic::GenericListSpace::new(
-            px(before),
-            look,
-        ))
-        .child(list_box(rows))
-        .child(crate::components_generic::GenericListSpace::new(
-            px(after),
-            look,
-        ))
-        .into_any_element()
+    let space = |path: &str, height: f32| {
+        if let Some(rects) = &rects {
+            rects.space(&format!("{}{path}", n.path), height);
+        }
+        let space = crate::components_generic::GenericListSpace::new(px(height), look);
+        part(path.into(), space.into_any_element())
+    };
+    let mut scroller = crate::components_generic::GenericListScroll::new(&scroll, look)
+        .child(space("/before", before))
+        .child(part(String::new(), list_box(rows)))
+        .child(space("/after", after));
+    if let Some(rects) = &rects {
+        scroller = scroller.child(SpecContent::new(
+            format!("{}/scroll", n.path),
+            rects.clone(),
+        ));
+    }
+    part("/scroll".into(), scroller.into_any_element())
 }

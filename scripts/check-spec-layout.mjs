@@ -23,6 +23,7 @@ export const RENDERERS = Object.freeze([
   "packages/workbench-mygo/src/spec_place.go",
   "packages/workbench-gpuikit/src/spec_surface.rs",
   "packages/workbench-gpuikit/src/components_spec.rs",
+  "packages/workbench-gpuikit/src/components_spec_place.rs",
 ]);
 
 /** The layout calls of each language. */
@@ -39,6 +40,7 @@ export const LAYOUT_CALLS = Object.freeze({
 export const ADAPTERS = Object.freeze({
   "packages/workbench-mygo/src/spec_place.go": Object.freeze({
     specPlaceAt: "puts the element that each drawn node built in the absolute box of its rect of the engine, the only geometry a spec node gets on mygo; it lays out no flex",
+    specPlaceContent: "gives the space of the content of a scroll the content height of the engine, so the scroll reaches its last box, which is absolute and gives it no height; the boxes keep their rects",
   }),
   "packages/workbench/spec-place.js": Object.freeze({
     clearWritten: "clears the size of the rect that the last placement wrote on a box, so a leaf is measured at the box of its component",

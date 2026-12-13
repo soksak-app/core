@@ -1589,9 +1589,16 @@ func (d *SpecDispatcher) Draw(s *Shell, c *ui.Context, surface string, nodes []S
 			continue
 		}
 		children := node.Children
-		draw(s, c, node, func() { d.Draw(s, c, surface, children) })
+		boxes := s.spec.boxesOf(surface)
+		draw(s, c, node, func() {
+			d.Draw(s, c, surface, children)
+			// A windowed list scrolls in its scroll part, which holds the space of its content (specList).
+			if node.List == nil && boxes != nil && s.spec.layoutKinds.scrolls[node.Kind] {
+				s.specContent(c, boxes, node.Path)
+			}
+		})
 		// The box of the drawn node is the outermost element that its drawer built, which the layout engine places (spec_place.go).
-		s.spec.boxesOf(surface).record(node.Path, node.Kind, c.Last())
+		boxes.record(node.Path, node.Kind, c.Last())
 	}
 }
 

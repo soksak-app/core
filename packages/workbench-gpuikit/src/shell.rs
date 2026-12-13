@@ -509,6 +509,9 @@ pub struct Model {
     /// spec_load is the value of `core.ui.load`, read after the spec surfaces applied the messages of a frame, so it changes at most
     /// once per frame ([load](../../../docs/spec/plugin-ui.md#load)).
     pub spec_load: Value,
+    /// spec_layouts holds the placement of each drawn spec surface by its id, which `core.ui.layout` reports
+    /// ([the recorded placement](../../../docs/spec/spec-layout.md#the-recorded-placement)).
+    pub spec_layouts: BTreeMap<String, crate::components_spec_place::SpecRects>,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
     /// settings_saving counts the settings writes that the window started and the host has not answered, which `core.settings`
@@ -815,6 +818,7 @@ impl Model {
             spec_surfaces: BTreeMap::new(),
             spec_elements: BTreeMap::new(),
             spec_load: json!({"plugins": []}),
+            spec_layouts: BTreeMap::new(),
             answers: HashMap::new(),
             settings_saving: 0,
             request_places: HashMap::new(),
@@ -952,9 +956,10 @@ impl Model {
         let x = controls.get("x").and_then(Value::as_f64).ok_or_else(|| {
             format!("window controls answer {controls}, which has no x coordinate")
         })?;
-        let width = controls.get("w").and_then(Value::as_f64).ok_or_else(|| {
-            format!("window controls answer {controls}, which has no width")
-        })?;
+        let width = controls
+            .get("w")
+            .and_then(Value::as_f64)
+            .ok_or_else(|| format!("window controls answer {controls}, which has no width"))?;
         if width > 0.0 {
             self.controls_width = (x + width) as f32;
         }
@@ -2742,7 +2747,10 @@ fn layer_drop_parts(
             px(target.h as f32),
             draw.frame,
         )
-        .part(crate::components_cards::PlaneDropLabel::new(LAYER_DROP_LABEL, draw.frame))
+        .part(crate::components_cards::PlaneDropLabel::new(
+            LAYER_DROP_LABEL,
+            draw.frame,
+        ))
         .top(Some(surfaces), "layer drop")
     });
     let (x, y) = drop.point;
@@ -3301,8 +3309,6 @@ pub struct Shell {
     spec_answers: Rc<RefCell<Vec<(Call, Result<Value, Refusal>)>>>,
     /// spec_gaps holds the kinds that no generated component draws, which the dispatcher reports and the window shows once.
     spec_gaps: Rc<RefCell<Vec<String>>>,
-    /// spec_rects holds the placement of each spec surface by its id, the rects of the layout engine that its boxes stand at.
-    spec_rects: BTreeMap<String, crate::components_spec_place::SpecRects>,
     /// element_focus is the focus handle of the element that takes the keyboard in the next frame, which `core.focus.set` asks
     /// for ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     element_focus: Option<FocusHandle>,
@@ -3391,7 +3397,6 @@ impl Shell {
             spec_services: HashMap::new(),
             spec_answers: Rc::default(),
             spec_gaps: Rc::default(),
-            spec_rects: BTreeMap::new(),
             spec_data_watches: HashSet::new(),
             request_watches: HashSet::new(),
             choice_watches: HashSet::new(),
@@ -4226,13 +4231,12 @@ impl Shell {
                     .into_iter()
                     .map(|(id, kind, run)| {
                         let read = match (run, &folder) {
-                            (Some(run), Some(folder)) => accounts::Read::State(accounts::status_of(
-                                calls,
-                                &store,
-                                folder,
-                                (&id, &kind, run),
-                            )),
-                            _ => accounts::Read::Key(accounts::key_found(calls, &store.plugin, &id)),
+                            (Some(run), Some(folder)) => accounts::Read::State(
+                                accounts::status_of(calls, &store, folder, (&id, &kind, run)),
+                            ),
+                            _ => {
+                                accounts::Read::Key(accounts::key_found(calls, &store.plugin, &id))
+                            }
                         };
                         (store.plugin.clone(), id, read)
                     })
@@ -4393,9 +4397,9 @@ impl Shell {
                             // default: a provider record passed the record check, which requires its models.
                             let models = record["models"].as_array().cloned().unwrap_or_default();
                             // A row that another window removed since the check is refused as the check refuses it.
-                            let changed = change
-                                .apply(&models)
-                                .ok_or_else(|| format!("account {id} has no models row {}", change.row()))?;
+                            let changed = change.apply(&models).ok_or_else(|| {
+                                format!("account {id} has no models row {}", change.row())
+                            })?;
                             record["models"] = json!(changed);
                             Ok(Some(next))
                         })
@@ -5470,7 +5474,9 @@ impl Shell {
                     }
                     shell.surfaces.placement_ended();
                     shell.last_placement = placed.clone().map(drop);
-                    shell.verifying.placed(&placed, &mut shell.model.controls_width);
+                    shell
+                        .verifying
+                        .placed(&placed, &mut shell.model.controls_width);
                     match (&placed, &held) {
                         (Ok(_), Some(held)) => shell.view_regions.placed(true, |surface| {
                             held.surfaces.iter().any(|kept| kept["id"] == surface)
@@ -8847,7 +8853,10 @@ impl Shell {
                 let argument = view_exposure::start_served(&service, &surface, method, &params);
                 (service, argument)
             }
-            None => (surface.clone(), view_exposure::start(&surface, method, &params)),
+            None => (
+                surface.clone(),
+                view_exposure::start(&surface, method, &params),
+            ),
         };
         let calls = self.calls.clone();
         let previous = self.status_follows.remove(&view);
@@ -9596,8 +9605,14 @@ impl Shell {
 
     /// tab_hold starts the drag of a tab from the window point at of its press, in points of the plane that the last frame drew
     /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
-    pub fn tab_hold(&mut self, drag: &crate::plane_drag::TabDrag, at: Point<Pixels>, cx: &mut Context<Self>) {
-        let origin = cards::drawn_plane(&self.binder).map_or_else(Point::default, |plane| plane.origin);
+    pub fn tab_hold(
+        &mut self,
+        drag: &crate::plane_drag::TabDrag,
+        at: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        let origin =
+            cards::drawn_plane(&self.binder).map_or_else(Point::default, |plane| plane.origin);
         let number = |pixels: Pixels| f64::from(f32::from(pixels));
         let (x, y) = (number(at.x - origin.x), number(at.y - origin.y));
         self.model.tab_drag_begin(drag.command.clone(), x, y);
@@ -9612,7 +9627,8 @@ impl Shell {
         let card = dragging.strip()?;
         // silent: a plane without a layout tree has no tab strip, so the drag targets no strip index.
         let tree = self.model.plane_tree(self.plane).ok()?;
-        let origin = cards::drawn_plane(&self.binder).map_or(0., |plane| f64::from(f32::from(plane.origin.x)));
+        let origin = cards::drawn_plane(&self.binder)
+            .map_or(0., |plane| f64::from(f32::from(plane.origin.x)));
         let data = crate::card_commands::card_data_of(&tree, card);
         let index = crate::layout::card_data::drawn_tabs(&data)
             .iter()
@@ -12055,6 +12071,14 @@ fn read_status(
         "core.plugin.views" => Some(Ok(model.processes.views())),
         "core.pointer" => Some(Ok(model.pointer.status())),
         "core.ui.load" => Some(Ok(model.spec_load.clone())),
+        "core.ui.layout" => {
+            let surfaces: Vec<Value> = model
+                .spec_layouts
+                .iter()
+                .filter_map(|(id, rects)| rects.status(id))
+                .collect();
+            Some(Ok(json!({"surfaces": surfaces})))
+        }
         "core.surfaces" => {
             let mut listed = view_exposure::surfaces_status(model, held);
             if let Some(rows) = listed.as_array_mut() {
@@ -12238,7 +12262,12 @@ impl Shell {
         // and the model answers their requests as core registers them.
         self.model.spec_elements = self.spec.elements().groups();
         self.binder.set_spec_elements(
-            self.model.spec_elements.values().flatten().cloned().collect(),
+            self.model
+                .spec_elements
+                .values()
+                .flatten()
+                .cloned()
+                .collect(),
         );
         self.push_spec(pushes, cx);
         let mut rows = Vec::new();
@@ -12276,6 +12305,7 @@ impl Shell {
             self.send_view_reply(&call, &answer, cx);
         }
         let ids: Vec<String> = self.model.spec_surfaces.keys().cloned().collect();
+        self.model.spec_layouts.retain(|id, _| ids.contains(id));
         let drawn = self.spec_draw(self.binder.clone(), look, ids, window, cx);
         for gap in std::mem::take(&mut *self.spec_gaps.borrow_mut()) {
             self.model.fail("ui", gap);
@@ -12328,7 +12358,12 @@ impl Shell {
             if let Some(tree) = self.spec.tree(&id) {
                 // The layout engine places each drawn node of the surface at its rect in the seat of the root
                 // ([placement](../../../docs/spec/spec-layout.md#placement)).
-                let rects = self.spec_rects.entry(id.clone()).or_default().clone();
+                let rects = self
+                    .model
+                    .spec_layouts
+                    .entry(id.clone())
+                    .or_default()
+                    .clone();
                 let dispatcher = SpecDispatcher::new(
                     "gpuikit",
                     report.clone(),
@@ -12656,18 +12691,20 @@ impl Render for Shell {
         let root = root.part(chrome::status_bar(&draw, width, bar, window));
         // A read of the status of the settings tab behind the shown screen lays out its page without drawing it, so the status lists
         // the elements of the page as the page shows them when the tab comes to the front ([status](../../../docs/spec/settings.md#status)).
-        let root = match !self.behind_read.is_empty() && model.settings.open && screen != Screen::Settings {
-            true => root.part(Behind::new(
-                self.binder.clone(),
-                Point::new(px(0.), top),
-                Size {
-                    width,
-                    height: content,
-                },
-                settings_tab_host(width, content, settings_tab_view::settings_tab(&page)),
-            )),
-            false => root,
-        };
+        let root =
+            match !self.behind_read.is_empty() && model.settings.open && screen != Screen::Settings
+            {
+                true => root.part(Behind::new(
+                    self.binder.clone(),
+                    Point::new(px(0.), top),
+                    Size {
+                        width,
+                        height: content,
+                    },
+                    settings_tab_host(width, content, settings_tab_view::settings_tab(&page)),
+                )),
+                false => root,
+            };
         // A dialog surface, the open dialog or the shown modal, stands over the workbench: every element below it is inert and takes
         // no pointer, the title bar included, which the seat of the dialog leaves out, while the error toasts lie above it
         // ([exposure](../../../docs/spec/exposure.md)). The generated backdrop covers the window and occludes it; the host blurs it.

@@ -535,6 +535,10 @@ const specLoadListeners = new Set();
 export function specLoadState() {
   return { plugins: specs ? specs.load() : [] };
 }
+/** The value of core.ui.layout: the last placement of each drawn spec surface of the window (docs/spec/spec-layout.md). */
+export function specLayoutState() {
+  return { surfaces: specs ? specs.layout() : [] };
+}
 /** Runs listener after each frame of the spec host, which reads core.ui.load again; returns its removal. */
 export function onSpecLoad(listener) {
   specLoadListeners.add(listener);

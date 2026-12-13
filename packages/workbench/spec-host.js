@@ -6,7 +6,7 @@
 import { SpecDispatcher, SpecSurface, specElapsedLabel, specLoadOf } from "./spec-surface.js";
 import { generatedSpecKinds } from "./spec-kinds.js";
 import { cardSpecSurfaceElement } from "./components-card.js";
-import { specLayoutEngine, specPlace } from "./spec-place.js";
+import { specLayoutEngine, specDrawnBoxes, specPlace } from "./spec-place.js";
 
 /** Runs run each time the size of el changes, and returns what stops it: a ResizeObserver of the window of el. */
 function defaultResized(el, run) {
@@ -51,8 +51,9 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
   /** Places the drawn nodes of entry at the rects of the engine, and places them again when the size of its root changes. */
   function place(entry) {
     if (solver === null || entry.boxes === undefined) return;
-    const answer = specPlace(solver, entry.root, entry.surface.tree(), entry.boxes);
-    if (answer.error !== undefined) report(`ui ${entry.id}: ${answer.error}`);
+    entry.placement = specPlace(solver, entry.root, entry.surface.tree(), entry.boxes);
+    const { error } = entry.placement.answer;
+    if (error !== undefined) report(`ui ${entry.id}: ${error}`);
   }
 
   const schedule = () => {
@@ -247,7 +248,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       root.dataset.surface = surfaceId;
       slot.append(root);
       // next is the earliest next change of its elapsed labels; lists holds the kept scroll of each drawn list {row, top, atEnd}, and placed the work of each list of the draw under way.
-      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, lists: new Map(), placed: null, next: null, boxes: undefined };
+      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, lists: new Map(), placed: null, next: null, boxes: undefined, placement: null };
       // A root of a new size, as a card that resizes, places its tree again; a leaf of a new size, as a field that grows with its text,
       // too.
       entry.unresize = resized(root, () => place(entry));
@@ -414,6 +415,10 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
 
     /** The load of the plugins of the mounted spec surfaces, the entries of core.ui.load. */
     load: () => lastLoad,
+
+    /** The last placement of each drawn spec surface by the layout engine, the surfaces of core.ui.layout, ordered by surface. */
+    layout: () => [...surfaces.keys()].sort().map((id) => surfaces.get(id)).filter((entry) => entry.placement !== null)
+      .map((entry) => ({ surface: entry.id, ...entry.placement, drawn: specDrawnBoxes(entry.root, entry.boxes) })),
   };
 }
 

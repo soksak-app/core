@@ -61,7 +61,7 @@ const cards = cases.cases.map((each, i) => {
   document.body.append(card);
   // The engine places the drawn tree as the spec host places it (spec-host.js), once the fields fit their text.
   placing.push(() => {
-    const answer = specPlace(solver, surfaceRoot, surface.tree(), ctx.boxes);
+    const { answer } = specPlace(solver, surfaceRoot, surface.tree(), ctx.boxes);
     if (answer.error !== undefined) throw new Error(each.name + ": " + answer.error);
     engines[i] = { rects: answer.rects, boxes: ctx.boxes, root: surfaceRoot };
   });
