@@ -483,12 +483,7 @@
       },
       "look": {
         "diameter": "u-3",
-        "fill": "kind",
-        "place": {
-          "anchor": "top-left",
-          "x": "notice-dot-left",
-          "y": "notice-dot-top"
-        }
+        "fill": "kind"
       },
       "css": {
         "position": "absolute",

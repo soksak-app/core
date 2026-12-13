@@ -342,8 +342,8 @@ picker 40, dialogs 34, layers 92, debug 90이다. Case는 tree가 그린 leaf만
 - `placed`는 picker와 알림 팝오버의 둘째 배치에서 맞고, 자리 정하기의 상자를 쓴다.
 - 제목줄 row의 높이는 host가 계산하므로 state의 길이 `below`로 받는다. `layer-chip-min-w`(62)는 선언했다.
 - `layerFrame`과 `modalFrame`은 view 문서의 틀이므로, 창이 그리는 상자는 `layerBox`와 `modalBox`다.
-- `layerHead`는 `css` 옆에 field `place`를 남긴다. Kit은 머리줄을 view 문서의 맨 위에 고정하고, tree에서는 머리줄이 `layerBox`의 흐름에 선다.
-  Kit이 같은 tree를 그릴 때까지 열린 문제다.
+- `css` 옆에 `place`를 남기는 예외는 `layerHead`와 `layerLine` 둘뿐이다. Kit은 둘을 view 문서에 고정한다. 머리줄은 맨 위에, 선은 가장자리 위에 둔다.
+  Tree에서는 머리줄이 `layerBox`의 흐름에 서고 선은 그 안에서 absolute다. Generator가 kit의 그리기를 정할 때까지 열린 문제다.
 - `layerChip`의 손잡이는 component 안의 부분이라 tree에 없다. 실행에서는 11.5 x 11을 주었다.
 
 ## 메뉴의 자리 정하기
