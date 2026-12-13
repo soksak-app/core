@@ -449,7 +449,8 @@
                 {
                   "kind": "Each",
                   "props": {
-                    "items": "/badges"
+                    "items": "/badges",
+                    "key": "item:/key"
                   },
                   "item": {
                     "kind": "controlsBadge",
@@ -828,13 +829,17 @@
             },
             "theme": {
               "kind": "Region",
-              "name": "settings-look",
-              "state": "/look"
+              "props": {
+                "name": "settings-look",
+                "state": "/look"
+              }
             },
             "setup": {
               "kind": "Region",
-              "name": "setup",
-              "state": "/setup"
+              "props": {
+                "name": "setup",
+                "state": "/setup"
+              }
             },
             "status": {
               "kind": "settingsStatusList",
@@ -1028,8 +1033,10 @@
       "children": [
         {
           "kind": "Region",
-          "name": "settings-row",
-          "state": "/row"
+          "props": {
+            "name": "settings-row",
+            "state": "/row"
+          }
         }
       ]
     },
@@ -1255,18 +1262,24 @@
     },
     "accounts": {
       "kind": "Region",
-      "name": "settings-accounts",
-      "state": "/accounts"
+      "props": {
+        "name": "settings-accounts",
+        "state": "/accounts"
+      }
     },
     "look": {
       "kind": "Region",
-      "name": "settings-look",
-      "state": "/look"
+      "props": {
+        "name": "settings-look",
+        "state": "/look"
+      }
     },
     "plugins": {
       "kind": "Region",
-      "name": "settings-plugins",
-      "state": "/plugins"
+      "props": {
+        "name": "settings-plugins",
+        "state": "/plugins"
+      }
     }
   }
 }

@@ -56,8 +56,10 @@
                 },
                 "item": {
                   "kind": "Region",
-                  "name": "settings-row",
-                  "state": "item:"
+                  "props": {
+                    "name": "settings-row",
+                    "state": "item:"
+                  }
                 }
               }
             ]
@@ -76,8 +78,10 @@
                 },
                 "item": {
                   "kind": "Region",
-                  "name": "settings-row",
-                  "state": "item:"
+                  "props": {
+                    "name": "settings-row",
+                    "state": "item:"
+                  }
                 }
               }
             ]
@@ -90,8 +94,10 @@
             },
             "item": {
               "kind": "Region",
-              "name": "settings-row",
-              "state": "item:"
+              "props": {
+                "name": "settings-row",
+                "state": "item:"
+              }
             }
           }
         }
@@ -102,7 +108,8 @@
           {
             "kind": "Each",
             "props": {
-              "items": "item:/line/keys"
+              "items": "item:/line/keys",
+              "key": "item:/id"
             },
             "item": {
               "kind": "controlsKeyItem",

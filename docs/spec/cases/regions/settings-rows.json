@@ -180,18 +180,22 @@
             "line": {
               "keys": [
                 {
+                  "id": "left",
                   "key": "⌘B",
                   "name": "왼쪽"
                 },
                 {
+                  "id": "right",
                   "key": "⌥⌘B",
                   "name": "오른쪽"
                 },
                 {
+                  "id": "top",
                   "key": "⇧⌘J",
                   "name": "위"
                 },
                 {
+                  "id": "bottom",
                   "key": "⌘J",
                   "name": "아래"
                 }
