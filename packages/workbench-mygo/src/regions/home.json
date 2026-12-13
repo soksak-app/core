@@ -1,0 +1,601 @@
+{
+  "kind": "homeScreen",
+  "children": [
+    {
+      "kind": "homePad",
+      "children": [
+        {
+          "kind": "homePanel",
+          "children": [
+            {
+              "kind": "homeBrand",
+              "children": [
+                {
+                  "kind": "homeLogo",
+                  "props": {
+                    "icon": "brand-logo",
+                    "label": "soksak"
+                  }
+                },
+                {
+                  "kind": "homeQuestion",
+                  "props": {
+                    "text": "어디서 시작할까?"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "homeSearchBox",
+              "props": {
+                "label": "프로젝트 찾기"
+              },
+              "children": [
+                {
+                  "kind": "homeSearchIcon"
+                },
+                {
+                  "kind": "homeSearchField",
+                  "props": {
+                    "now": "/query",
+                    "placeholder": "프로젝트 찾기 또는 폴더 경로 붙여넣기",
+                    "label": "프로젝트 찾기"
+                  },
+                  "expose": "core.home.search",
+                  "commit": {
+                    "command": "core.home.search",
+                    "valueName": "query",
+                    "on": [
+                      "input"
+                    ]
+                  },
+                  "autoFocus": true
+                },
+                {
+                  "kind": "controlsSearchKey",
+                  "children": [
+                    {
+                      "kind": "controlsSearchKeyText",
+                      "props": {
+                        "text": "/keys/search"
+                      }
+                    }
+                  ],
+                  "when": {
+                    "not": {
+                      "empty": "/keys/search"
+                    }
+                  }
+                }
+              ],
+              "expose": "core.home.search-box"
+            },
+            {
+              "kind": "homeActions",
+              "children": [
+                {
+                  "kind": "homeActionButton",
+                  "props": {
+                    "label": "새 프로젝트",
+                    "icon": "plus",
+                    "primary": true
+                  },
+                  "expose": "core.home.add",
+                  "press": {
+                    "command": "core.home.add"
+                  }
+                },
+                {
+                  "kind": "homeActionButton",
+                  "props": {
+                    "label": "폴더 열기",
+                    "icon": "folder"
+                  },
+                  "expose": "core.home.open-folder",
+                  "press": {
+                    "command": "core.home.open-folder"
+                  }
+                },
+                {
+                  "kind": "homeActionButton",
+                  "props": {
+                    "label": "git 저장소 가져오기",
+                    "icon": "refresh"
+                  },
+                  "expose": "core.home.import",
+                  "press": {
+                    "command": "core.home.import"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "homeList",
+              "props": {
+                "label": "프로젝트"
+              },
+              "children": [
+                {
+                  "kind": "Each",
+                  "props": {
+                    "items": "/entries",
+                    "key": "item:/key"
+                  },
+                  "item": {
+                    "kind": "Switch",
+                    "on": "item:/entry",
+                    "cases": {
+                      "pinned": {
+                        "kind": "homeGroupTitle",
+                        "props": {
+                          "text": "고정"
+                        }
+                      },
+                      "recent": {
+                        "kind": "homeGroupTitle",
+                        "props": {
+                          "text": "최근"
+                        }
+                      },
+                      "row": {
+                        "kind": "homeRow",
+                        "props": {
+                          "label": "item:/title",
+                          "selected": "item:/selected",
+                          "separated": "item:/separated"
+                        },
+                        "children": [
+                          {
+                            "kind": "projectMark",
+                            "props": {
+                              "text": "item:/initial",
+                              "id": "item:/id"
+                            }
+                          },
+                          {
+                            "kind": "homeRowMain",
+                            "children": [
+                              {
+                                "kind": "homeRowName",
+                                "props": {
+                                  "label": "item:/title"
+                                },
+                                "children": [
+                                  {
+                                    "kind": "controlsBadge",
+                                    "props": {
+                                      "text": "열림",
+                                      "tone": "acc"
+                                    },
+                                    "when": {
+                                      "eq": [
+                                        "item:/open",
+                                        true
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "expose": "core.home.open",
+                                "press": {
+                                  "command": "core.home.open",
+                                  "params": {
+                                    "project": "item:/id"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "homeRowPath",
+                                "props": {
+                                  "text": "item:/root"
+                                },
+                                "expose": "core.home.row-path"
+                              },
+                              {
+                                "kind": "homeRowMissing",
+                                "props": {
+                                  "text": "폴더를 열 수 없음"
+                                },
+                                "when": {
+                                  "eq": [
+                                    "item:/folderFailed",
+                                    true
+                                  ]
+                                }
+                              },
+                              {
+                                "kind": "homeRowMissing",
+                                "props": {
+                                  "text": "레이아웃을 열 수 없음"
+                                },
+                                "when": {
+                                  "eq": [
+                                    "item:/layoutFailed",
+                                    true
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "homeRowMeta",
+                            "children": [
+                              {
+                                "kind": "homeRowMetaLine",
+                                "props": {
+                                  "text": {
+                                    "format": "스페이스 {n}",
+                                    "values": {
+                                      "n": "item:/spaces"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "Switch",
+                                "on": "item:/day/kind",
+                                "cases": {
+                                  "today": {
+                                    "kind": "homeRowMetaLine",
+                                    "props": {
+                                      "text": "오늘"
+                                    }
+                                  },
+                                  "yesterday": {
+                                    "kind": "homeRowMetaLine",
+                                    "props": {
+                                      "text": "어제"
+                                    }
+                                  },
+                                  "days": {
+                                    "kind": "homeRowMetaLine",
+                                    "props": {
+                                      "text": {
+                                        "format": "{n}일 전",
+                                        "values": {
+                                          "n": "item:/day/days"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "date": {
+                                    "kind": "homeRowMetaLine",
+                                    "props": {
+                                      "text": {
+                                        "format": "{m}월 {d}일",
+                                        "values": {
+                                          "m": "item:/day/month",
+                                          "d": "item:/day/date"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "homeRowActions",
+                            "props": {
+                              "selected": "item:/selected",
+                              "pinned": "item:/pinned"
+                            },
+                            "children": [
+                              {
+                                "kind": "Switch",
+                                "on": "item:/pinned",
+                                "cases": {
+                                  "true": {
+                                    "kind": "homeRowPin",
+                                    "props": {
+                                      "label": {
+                                        "format": "{t} 고정 풀기",
+                                        "values": {
+                                          "t": "item:/title"
+                                        }
+                                      },
+                                      "icon": "pinOn",
+                                      "pressed": true
+                                    },
+                                    "expose": "core.home.pin",
+                                    "press": {
+                                      "command": "core.home.pin",
+                                      "params": {
+                                        "project": "item:/id"
+                                      }
+                                    }
+                                  },
+                                  "false": {
+                                    "kind": "homeRowPin",
+                                    "props": {
+                                      "label": {
+                                        "format": "{t} 위에 고정",
+                                        "values": {
+                                          "t": "item:/title"
+                                        }
+                                      },
+                                      "icon": "pin"
+                                    },
+                                    "expose": "core.home.pin",
+                                    "press": {
+                                      "command": "core.home.pin",
+                                      "params": {
+                                        "project": "item:/id"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "homeRowRemove",
+                                "props": {
+                                  "label": {
+                                    "format": "{t} 목록에서 빼기",
+                                    "values": {
+                                      "t": "item:/title"
+                                    }
+                                  },
+                                  "icon": "row-close"
+                                },
+                                "expose": "core.home.remove-ask",
+                                "press": {
+                                  "command": "core.home.confirm",
+                                  "params": {
+                                    "project": "item:/id",
+                                    "answer": "ask"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "press": {
+                          "command": "core.home.open",
+                          "params": {
+                            "project": "item:/id"
+                          }
+                        }
+                      },
+                      "confirm": {
+                        "kind": "homeRowConfirm",
+                        "props": {
+                          "separated": "item:/separated"
+                        },
+                        "children": [
+                          {
+                            "kind": "homeRowQuestion",
+                            "props": {
+                              "text": {
+                                "format": "{t} — 목록에서 뺄까? 폴더는 그대로 둔다.",
+                                "values": {
+                                  "t": "item:/title"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "kind": "homeRowConfirmButtons",
+                            "children": [
+                              {
+                                "kind": "Each",
+                                "props": {
+                                  "items": "item:/answers",
+                                  "key": "item:/key"
+                                },
+                                "item": {
+                                  "kind": "Switch",
+                                  "on": "item:/answer",
+                                  "cases": {
+                                    "no": {
+                                      "kind": "controlsButton",
+                                      "props": {
+                                        "label": "취소",
+                                        "variant": "secondary"
+                                      },
+                                      "expose": "core.home.confirm",
+                                      "press": {
+                                        "command": "core.home.confirm",
+                                        "params": {
+                                          "project": "item:/project",
+                                          "answer": "no"
+                                        }
+                                      }
+                                    },
+                                    "yes": {
+                                      "kind": "controlsButton",
+                                      "props": {
+                                        "label": "빼기",
+                                        "variant": "danger"
+                                      },
+                                      "expose": "core.home.confirm",
+                                      "press": {
+                                        "command": "core.home.confirm",
+                                        "params": {
+                                          "project": "item:/project",
+                                          "answer": "yes"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "path": {
+                        "kind": "homeEntry",
+                        "children": [
+                          {
+                            "kind": "homeEntryHint",
+                            "props": {
+                              "text": "이 경로를 프로젝트로 연다:"
+                            }
+                          },
+                          {
+                            "kind": "homeEntryValue",
+                            "props": {
+                              "text": "item:/value"
+                            }
+                          },
+                          {
+                            "kind": "controlsButton",
+                            "props": {
+                              "label": "열기",
+                              "variant": "primary",
+                              "size": "sm"
+                            },
+                            "expose": "core.home.path",
+                            "press": {
+                              "command": "core.home.open-path",
+                              "params": {
+                                "path": "item:/value"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "git": {
+                        "kind": "homeEntry",
+                        "children": [
+                          {
+                            "kind": "homeEntryValue",
+                            "props": {
+                              "text": "item:/value"
+                            }
+                          },
+                          {
+                            "kind": "controlsButton",
+                            "props": {
+                              "label": "git 저장소 가져오기",
+                              "variant": "primary",
+                              "size": "sm"
+                            },
+                            "expose": "core.home.clone",
+                            "press": {
+                              "command": "core.home.clone",
+                              "params": {
+                                "address": "item:/value"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "none": {
+                        "kind": "homeNoResults",
+                        "props": {
+                          "text": {
+                            "format": "“{q}”와 맞는 프로젝트가 없다.",
+                            "values": {
+                              "q": "item:/value"
+                            }
+                          }
+                        },
+                        "expose": "core.home.no-results"
+                      },
+                      "progress": {
+                        "kind": "homeCloneProgress",
+                        "props": {
+                          "text": "item:/value"
+                        },
+                        "expose": "core.home.clone-progress"
+                      }
+                    }
+                  }
+                }
+              ],
+              "expose": "core.home.list",
+              "when": {
+                "not": {
+                  "empty": "/entries"
+                }
+              }
+            },
+            {
+              "kind": "homeFoot",
+              "children": [
+                {
+                  "kind": "homeFootKey",
+                  "children": [
+                    {
+                      "kind": "homeFootCap",
+                      "props": {
+                        "text": "↑↓"
+                      }
+                    },
+                    {
+                      "kind": "homeFootLabel",
+                      "props": {
+                        "text": "이동"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "homeFootKey",
+                  "children": [
+                    {
+                      "kind": "homeFootCap",
+                      "props": {
+                        "text": "Enter"
+                      }
+                    },
+                    {
+                      "kind": "homeFootLabel",
+                      "props": {
+                        "text": "열기"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "homeFootKey",
+                  "children": [
+                    {
+                      "kind": "homeFootCap",
+                      "props": {
+                        "text": "/keys/confirm"
+                      }
+                    },
+                    {
+                      "kind": "homeFootLabel",
+                      "props": {
+                        "text": "목록에서 빼기"
+                      }
+                    }
+                  ],
+                  "when": {
+                    "not": {
+                      "empty": "/keys/confirm"
+                    }
+                  }
+                },
+                {
+                  "kind": "homeFootKey",
+                  "children": [
+                    {
+                      "kind": "homeFootCap",
+                      "props": {
+                        "text": "/keys/settings"
+                      }
+                    },
+                    {
+                      "kind": "homeFootLabel",
+                      "props": {
+                        "text": "설정 · 플러그인"
+                      }
+                    }
+                  ],
+                  "when": {
+                    "not": {
+                      "empty": "/keys/settings"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "kind": "Each",
+  "props": {
+    "items": "/bodies",
+    "key": "item:/key"
+  },
+  "item": {
+    "kind": "Switch",
+    "on": "item:/body",
+    "cases": {
+      "empty": {
+        "kind": "workEmptyState",
+        "children": [
+          {
+            "kind": "workEmptyAction",
+            "children": [
+              {
+                "kind": "cardButton",
+                "props": {
+                  "label": "탭 추가"
+                },
+                "expose": "core.card.empty-add",
+                "press": {
+                  "command": "core.card.empty-add",
+                  "params": {
+                    "card": "item:/card"
+                  }
+                },
+                "when": {
+                  "ne": [
+                    "item:/fullscreen",
+                    true
+                  ]
+                }
+              },
+              {
+                "kind": "cardButton",
+                "props": {
+                  "label": "탭 추가",
+                  "title": "전체 화면에서는 배치를 바꿀 수 없다",
+                  "disabled": true
+                },
+                "expose": "core.card.empty-add",
+                "press": {
+                  "command": "core.card.empty-add",
+                  "params": {
+                    "card": "item:/card"
+                  }
+                },
+                "when": {
+                  "eq": [
+                    "item:/fullscreen",
+                    true
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "kind": "workEmptyLine",
+            "props": {
+              "text": "열린 탭이 없습니다."
+            }
+          }
+        ]
+      },
+      "missing": {
+        "kind": "workPlaceholder",
+        "children": [
+          {
+            "kind": "workPlaceholderLine",
+            "props": {
+              "text": {
+                "format": "{plugin} 플러그인이 설치되어 있지 않습니다.",
+                "values": {
+                  "plugin": "item:/plugin"
+                }
+              }
+            }
+          },
+          {
+            "kind": "cardButton",
+            "props": {
+              "label": "설치"
+            },
+            "expose": "core.card.placeholder-action",
+            "press": {
+              "command": "core.plugins.install",
+              "params": {
+                "plugin": "item:/plugin"
+              }
+            },
+            "when": {
+              "eq": [
+                "item:/installable",
+                true
+              ]
+            }
+          }
+        ]
+      },
+      "disabled": {
+        "kind": "workPlaceholder",
+        "children": [
+          {
+            "kind": "workPlaceholderLine",
+            "props": {
+              "text": {
+                "format": "{plugin} 플러그인을 사용하지 않습니다.",
+                "values": {
+                  "plugin": "item:/plugin"
+                }
+              }
+            }
+          },
+          {
+            "kind": "cardButton",
+            "props": {
+              "label": "사용"
+            },
+            "expose": "core.card.placeholder-action",
+            "press": {
+              "command": "core.plugins.enable",
+              "params": {
+                "plugin": "item:/plugin"
+              }
+            }
+          }
+        ]
+      },
+      "refused": {
+        "kind": "workPlaceholder",
+        "children": [
+          {
+            "kind": "workPlaceholderLine",
+            "props": {
+              "text": {
+                "format": "{plugin} 플러그인의 설치된 버전을 불러오지 못했습니다.",
+                "values": {
+                  "plugin": "item:/plugin"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "reload": {
+        "kind": "workPlaceholder",
+        "children": [
+          {
+            "kind": "workPlaceholderLine",
+            "props": {
+              "text": {
+                "format": "창을 다시 불러오면 {plugin} 플러그인이 열립니다.",
+                "values": {
+                  "plugin": "item:/plugin"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "host": {
+        "kind": "workPlaceholder",
+        "children": [
+          {
+            "kind": "workPlaceholderLine",
+            "props": {
+              "text": {
+                "format": "{plugin} 플러그인은 네이티브 호스트가 있어야 설치됩니다.",
+                "values": {
+                  "plugin": "item:/plugin"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "requires": {
+        "kind": "workPlaceholder",
+        "children": [
+          {
+            "kind": "workPlaceholderLine",
+            "props": {
+              "text": {
+                "format": "{plugin} 플러그인에 필요한 {category} 플러그인이 없습니다.",
+                "values": {
+                  "plugin": "item:/plugin",
+                  "category": "item:/category"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "unread": {
+        "kind": "workPlaceholder",
+        "children": [
+          {
+            "kind": "workPlaceholderLine",
+            "props": {
+              "text": "열 수 없음"
+            }
+          }
+        ]
+      },
+      "params": {
+        "kind": "workPlaceholder",
+        "children": [
+          {
+            "kind": "workPlaceholderLine",
+            "props": {
+              "text": "열 수 없음"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
