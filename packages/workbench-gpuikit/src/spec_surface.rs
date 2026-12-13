@@ -1607,8 +1607,10 @@ impl SpecSurface {
             return None;
         }
         for (param, field) in drawn.drafts.remove(event).into_iter().flatten() {
-            call.params
-                .insert(param, Value::String(self.draft(&field, item)));
+            let text = self.draft(&field, item);
+            if !text.is_empty() {
+                call.params.insert(param, Value::String(text));
+            }
         }
         if let Some(chosen) = chosen.filter(|_| event == "select") {
             call.params

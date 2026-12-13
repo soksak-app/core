@@ -46,6 +46,10 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
   const dom = new JSDOM(pageMarkup(), { url });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;
+  // jsdom computes no layout, so no size changes and the layout engine, whose module the page fetches, places no region.
+  dom.window.ResizeObserver = class { observe() {} disconnect() {} };
+  const fetched = globalThis.fetch;
+  globalThis.fetch = (url, ...rest) => (String(url).endsWith("/layout.wasm") ? new Promise(() => {}) : fetched(url, ...rest));
   globalThis.document = dom.window.document;
   // jsdom has no layout, so it has no scrollIntoView; the scroll of a picker is drawn in a window check, and this stub only lets the picker open.
   dom.window.Element.prototype.scrollIntoView = function scrollIntoView() {};

@@ -206,3 +206,21 @@ test("the page expose binds only commands declared for the page and runs registe
   root.append(button);
   assert.deepEqual(expose.audit(root), []);
 });
+
+test("attach connects an element whose events another owner runs, and a delegation around it runs nothing for it", async () => {
+  const b = binder();
+  const root = element("div");
+  const pressed = element("button", "page.pressed");
+  root.append(pressed);
+  document.body.append(root);
+  assert.equal(b.audit(root).length, 1);
+  b.delegate(root);
+  b.attach(pressed, "fixture.press", { id: "a" });
+  assert.deepEqual(b.audit(root), []);
+  assert.deepEqual(commandOf(pressed), { name: "fixture.press", params: { id: "a" } });
+  pressed.dispatchEvent(event("click"));
+  await settle();
+  assert.deepEqual(b.calls, []);
+  assert.throws(() => b.attach(element("button"), "fixture.none"), /is not declared/);
+  root.remove();
+});

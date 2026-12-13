@@ -8202,6 +8202,11 @@
         "description": "The login state badge of an account row, with its text and tone."
       },
       {
+        "name": "core.settings-tab.account-kind-value",
+        "description": "The kind value of each account row, whose tooltip is the label of the kind.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.account-source",
         "description": "The source caption of an account row: the text that names the source covering its login."
       },

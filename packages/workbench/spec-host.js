@@ -16,6 +16,22 @@ function defaultResized(el, run) {
   return () => observer.disconnect();
 }
 
+/** The focused element inside root by its name and key, with its selection, or null. */
+function focusIn(root) {
+  const focused = root.ownerDocument.activeElement;
+  if (!root.contains(focused) || focused.dataset.expose === undefined) return null;
+  // default: an element that holds no text has no selection.
+  return { expose: focused.dataset.expose, key: focused.dataset.key, from: focused.selectionStart ?? null, to: focused.selectionEnd ?? null };
+}
+
+/** Gives the focus and the selection of kept, read by focusIn, to the same element of root, where the person left them. */
+function refocus(root, kept) {
+  if (kept === null) return;
+  const again = [...root.querySelectorAll("[data-expose]")].find((el) => el.dataset.expose === kept.expose && el.dataset.key === kept.key);
+  again?.focus();
+  if (kept.from !== null && typeof again?.setSelectionRange === "function") again.setSelectionRange(kept.from, kept.to);
+}
+
 /** The view calls of the protocol that a service makes. */
 export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply", "ui.scroll"]);
 
@@ -25,10 +41,11 @@ export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.rep
  * params, owner, caller, marks) runs a command of the plugin owner on its service with the caller surface and the marks ui. now() is the
  * clock of the frame in milliseconds, and after(ms, run) runs run once after ms and returns what cancels it: the one timer of the host,
  * which an ElapsedText needs (docs/spec/spec-renderer.md#generic-kinds). layout() gives the layout engine that places the drawn nodes
- * (spec-place.js), and resized(el, run) runs run each time the size of el changes and returns what stops it. runCore(command, params) runs a
+ * (spec-place.js), and resized(el, run) runs run each time the size of el changes and returns what stops it. attach(el, command, params)
+ * connects an element of a region to the command of its event. runCore(command, params) runs a
  * command of core, which the events of a region of the workbench name.
  */
-export function createSpecHost({ requestFrame, emit, report, showError, runUI, loaded = () => {}, now = () => Date.now(), after = defaultAfter, layout = specLayoutEngine, resized = defaultResized, runCore }) {
+export function createSpecHost({ requestFrame, emit, report, showError, runUI, loaded = () => {}, now = () => Date.now(), after = defaultAfter, layout = specLayoutEngine, resized = defaultResized, runCore, attach }) {
   const surfaces = new Map();
   // The entries of core.ui.load, read once per frame (docs/spec/plugin-ui.md#load).
   let lastLoad = [];
@@ -52,7 +69,8 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
 
   /** Places the drawn nodes of entry at the rects of the engine, and places them again when the size of its root changes. */
   function place(entry) {
-    if (solver === null || entry.boxes === undefined) return;
+    // A root outside the document has no size; the first size of its place places it.
+    if (solver === null || entry.boxes === undefined || !entry.root.isConnected) return;
     const answer = specPlace(solver, entry.root, entry.surface.tree(), entry.boxes, { content: entry.region });
     if (answer.error !== undefined) report(`ui ${entry.id}: ${answer.error}`);
   }
@@ -81,6 +99,8 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     // The box of each drawn node by its path, which the layout engine places (spec-place.js), and the work that places them again.
     boxes: entry.boxes,
     place: () => place(entry),
+    // The events of a region are commands of core, so its elements are connected as the other elements of the workbench are.
+    ...(entry.region ? { attach } : {}),
     clock: (node) => {
       const { text, next } = specElapsedLabel(node, frameNow);
       if (next !== null && (entry.next === null || next < entry.next)) entry.next = next;
@@ -206,10 +226,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
   /** Draws the tree of entry into its root again; the focused element of a name and a key keeps the focus. */
   function draw(entry) {
     const doc = entry.root.ownerDocument;
-    const focused = doc.activeElement;
-    // default: an element that holds no text has no selection.
-    const kept = entry.root.contains(focused) ? { expose: focused.dataset.expose, key: focused.dataset.key,
-      from: focused.selectionStart ?? null, to: focused.selectionEnd ?? null } : null;
+    const kept = focusIn(entry.root);
     entry.next = null;
     entry.placed = new Map();
     entry.boxes = new Map();
@@ -228,12 +245,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
       if (!entry.lists.has(list)) entry.lists.set(list, { row: 0, top: 0, atEnd: true });
       work();
     }
-    if (kept?.expose !== undefined) {
-      const again = [...entry.root.querySelectorAll("[data-expose]")].find((el) => el.dataset.expose === kept.expose && el.dataset.key === kept.key);
-      again?.focus();
-      // The new field has the caret where the person left it.
-      if (kept.from !== null && typeof again?.setSelectionRange === "function") again.setSelectionRange(kept.from, kept.to);
-    }
+    refocus(entry.root, kept);
     for (const problem of entry.surface.problems()) report(problem);
     drawn.add(entry.id);
   }
@@ -311,7 +323,17 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
         entry.surface.offer("ui.state", { surface: id, revision: ++entry.revision, state, lists: {} }, (_reply, error) => {
           if (error) report(error.message);
         });
-        schedule();
+        // The region draws its state in the same turn, so a page that is built again shows no empty frame.
+        entry.surface.frame();
+        if (entry.composing) entry.redraw = true;
+        else draw(entry);
+      }
+      // A page that is built again takes the root out of the document and puts it back, which takes the focus from its field.
+      const kept = focusIn(entry.root);
+      if (kept !== null) {
+        queueMicrotask(() => {
+          if (entry.root.isConnected && focusIn(entry.root) === null) refocus(entry.root, kept);
+        });
       }
       return entry.root;
     },
