@@ -173,7 +173,7 @@ impl App {
     }
 
     /// close ends the shell of window, which draws no more.
-    pub fn close(&self, window: &Window) {
+    pub fn close(&self, window: &Window, _cx: &GpuiApp) {
         self.shells.borrow_mut().remove(window.label());
     }
 

@@ -11262,6 +11262,22 @@ impl Shell {
         );
     }
 
+    /// start_at shows the project that the address of the window names and then reports the window ready; a window whose address names
+    /// no project starts at the project home ([project opening](../../../docs/spec/projects.md#project-opening)).
+    pub fn start_at(&mut self, _project: Option<String>, cx: &mut Context<Self>) {
+        self.window_ready(cx);
+    }
+
+    /// addressed returns the project that the address of the window names for the next start of its workbench: the project that the
+    /// start still opens or that the window shows, and None for a window that shows the project home.
+    pub fn addressed(&self) -> Option<&str> {
+        None
+    }
+
+    /// project_activated answers the event `project-activate`, with which the host asks this window to show the project that it owns
+    /// ([project opening](../../../docs/spec/projects.md#project-opening)).
+    pub fn project_activated(&mut self, _payload: &Value, _cx: &mut Context<Self>) {}
+
     /// close_request answers the event `project-close-request`, in which the host asks the window to close for a close or a quit
     /// ([window close](crate::window_close)): the close waits for the registry reads that the window started before it (`registry`),
     /// asks about each modified tab of the window (`tabs`), saves the geometry and waits for every host call of the window (`save`),

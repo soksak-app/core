@@ -19,7 +19,10 @@ fn window() -> Window {
         "main",
         Arc::new(WindowData::default()),
     );
-    app.window_of(Arc::new(FixtureFrontend::named("main")))
+    app.window_of(Arc::new(FixtureFrontend::at_address(
+        "main",
+        "index.html?project=gone",
+    )))
 }
 
 /// environment returns an environment declaration whose new space holds the card main with one tab of notes.
@@ -106,7 +109,9 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
         emit(cx, "unheard", Value::Null),
         Err("the gpuikit workbench reads no event unheard".to_string())
     );
-    workbench.close(&host);
+    // The window shows the project home at its end, so the next start of its workbench begins there.
+    cx.update(|_, cx| workbench.close(&host, cx));
+    assert_eq!(host.address().as_deref(), Some("index.html"));
     assert_eq!(
         emit(cx, "appearance", json!({"mode": "dark"})),
         Err("the event appearance arrived for window main, which has no workbench".to_string())
