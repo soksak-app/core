@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -487,21 +488,33 @@ func (s *Shell) specGroupOf(id string) ([]string, bool, bool) {
 
 // specPress runs the event of the element name in the row item of a spec surface, and tells whether name is an element of one. The
 // surface gives the command, its params and the drawn revision, and runs nothing while it is inert; params, the params that the drawn
-// part gives at the press (the value of a select), replace those of the slot.
+// part gives at the press (the value of a select), stand over those of the slot.
 func (s *Shell) specPress(name, item string, params any) bool {
 	id, surface := s.specElementOf(name)
 	if surface == nil {
 		return false
 	}
-	call, ok := surface.Press(name, item, "press")
+	event := "press"
+	call, ok := surface.Press(name, item, event)
 	if !ok {
-		call, ok = surface.Press(name, item, "select")
+		event = "select"
+		call, ok = surface.Press(name, item, event)
 	}
 	if !ok {
 		return true
 	}
 	if given, isMap := params.(map[string]any); isMap {
-		call.Params = given
+		// The drawn part cloned the params of the slot, which hold no draft; those that the surface read at the press stay.
+		params := maps.Clone(call.Params)
+		if params == nil {
+			params = map[string]any{}
+		}
+		maps.Copy(params, given)
+		call.Params = params
+	}
+	if read := surface.EventDrafts(name, item, event); len(read) > 0 {
+		s.runSpecCommit(id, surface, item, call, read)
+		return true
 	}
 	s.runSpecEvent(id, surface, call)
 	return true
@@ -515,7 +528,7 @@ func (s *Shell) specCommit(name, item, trigger string, composing bool) bool {
 		return false
 	}
 	if call, ok := surface.Commit(name, item, trigger, composing); ok {
-		s.runSpecCommit(id, surface, name, item, call)
+		s.runSpecCommit(id, surface, item, call, specSent(name, trigger))
 	}
 	return true
 }
@@ -590,6 +603,9 @@ func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest 
 	if at, ok := s.spec.carets[key]; ok {
 		delete(s.spec.carets, key)
 		field.SetTextSelection(at, at)
+	}
+	if surface != nil && surface.Typed(expose, item) {
+		s.specCommit(expose, item, "input", false)
 	}
 	focused := field.Focused()
 	if s.spec.blurCommits[key] && !focused {
@@ -693,15 +709,23 @@ func (s *Shell) specCommitKey(name, item, key string) bool {
 	if !ok {
 		return false
 	}
-	s.runSpecCommit(id, surface, name, item, call)
+	s.runSpecCommit(id, surface, item, call, specSent(name, "enter"))
 	return true
 }
 
-// runSpecCommit runs the commit call of the text widget name in the row item and clears its draft on the frame after the command succeeded.
+// specSent is the fields that a commit of the text widget name on trigger clears: Enter sends the text, a blur and an input keep it.
+func specSent(name, trigger string) []string {
+	if trigger == "enter" {
+		return []string{name}
+	}
+	return nil
+}
+
+// runSpecCommit runs call of the row item and clears the drafts of the fields sent on the frame after the command succeeded.
 // The draft is the bound value of the text input: written outside its key callback, the next build of the input takes it, as the input of
 // mygo replaces its text by a bound value that changed since the last frame (textInputBase and applyString of ui of the fork), even over
 // what was typed in between.
-func (s *Shell) runSpecCommit(id string, surface *SpecSurface, name, item string, call SpecCall) {
+func (s *Shell) runSpecCommit(id string, surface *SpecSurface, item string, call SpecCall, sent []string) {
 	params, err := json.Marshal(call.Params)
 	if err != nil {
 		s.binder.fail(call.Command, err)
@@ -713,8 +737,13 @@ func (s *Shell) runSpecCommit(id string, surface *SpecSurface, name, item string
 			s.binder.fail(call.Command, err)
 			return
 		}
+		if len(sent) == 0 {
+			return
+		}
 		cleared := func() {
-			surface.Committed(name, item)
+			for _, name := range sent {
+				surface.Committed(name, item)
+			}
 			if s.options.Invalidate != nil {
 				s.options.Invalidate()
 			}

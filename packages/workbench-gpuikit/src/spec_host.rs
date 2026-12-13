@@ -286,20 +286,11 @@ pub fn spec_layer_part(
 }
 
 /// spec_request returns the run of call, the event of an element of the spec surface surface, on the view of the service of its
-/// plugin: the command with the params of the slot and chosen, the value of a select, under `value`, the caller `{kind: "surface",
-/// surface}` and `ui {surface, revision}` with the drawn revision ([events of the tree](../../../docs/spec/plugin-ui.md#events-of-the-tree)).
-pub fn spec_request(
-    surface: &str,
-    call: SpecCall,
-    chosen: Option<String>,
-) -> view_commands::Request {
-    let mut params = call.params;
-    if let Some(chosen) = chosen {
-        params.insert("value".to_string(), Value::String(chosen));
-    }
+/// plugin: the command with the params that the surface gave at the event, the caller `{kind: "surface", surface}` and `ui {surface, revision}` with the drawn revision ([events of the tree](../../../docs/spec/plugin-ui.md#events-of-the-tree)).
+pub fn spec_request(surface: &str, call: SpecCall) -> view_commands::Request {
     view_commands::Request {
         command: call.command,
-        params: Value::Object(params),
+        params: Value::Object(call.params),
         caller: json!({"kind": "surface", "surface": surface}),
         cids: None,
         ui: Some(json!({"surface": surface, "revision": call.revision})),
@@ -448,7 +439,7 @@ impl SpecHost {
     }
 
     /// input takes the report of the text widget expose in the row item of the mounted surface id: "draft" with its text sets
-    /// the draft, "caret" with its caret in code points places the suggestion list, "Enter", "Shift+Enter" and "Mod+Enter" commit by
+    /// the draft and commits on input, "caret" with its caret in code points places the suggestion list, "Enter", "Shift+Enter" and "Mod+Enter" commit by
     /// the key, and "blur" hides the list and commits on blur. While the suggestion list is open, "ArrowDown", "ArrowUp", "Escape",
     /// "Enter" and "Tab" are its keys (suggest_key), "pick" with the key of a row runs it (suggest_pick) and "mark" marks it
     /// (suggest_mark). It returns None for another report or a surface that is not mounted. The widget reports no key during a
@@ -472,7 +463,11 @@ impl SpecHost {
             "draft" => {
                 // default: a draft report without a text empties the draft.
                 surface.set_draft(expose, item, text.unwrap_or_default());
-                return Some(SpecInput::Drafted);
+                return Some(
+                    surface
+                        .commit(expose, item, "input", false)
+                        .map_or(SpecInput::Drafted, |call| SpecInput::Commit(call, false)),
+                );
             }
             "caret" => {
                 // default: a caret that is no count places no list.

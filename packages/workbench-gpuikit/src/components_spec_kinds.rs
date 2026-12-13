@@ -412,6 +412,19 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds
 }
 
+/// generated_spec_field gives the text prop of a generated field kind, which a text widget of the host draws; None for another kind.
+pub fn generated_spec_field(kind: &str) -> Option<&'static str> {
+    match kind {
+        "controlsTextInput" => Some("now"),
+        "controlsStepValue" => Some("value"),
+        "controlsSliderValue" => Some("value"),
+        "controlsSearchField" => Some("now"),
+        "TextArea" => Some("draft"),
+        "homeSearchField" => Some("now"),
+        _ => None,
+    }
+}
+
 /// generated_spec_parts gives the element suffixes that the generated drawer of each kind draws.
 pub fn generated_spec_parts(kind: &str) -> &'static [&'static str] {
     match kind {

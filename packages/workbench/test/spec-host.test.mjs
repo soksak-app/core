@@ -280,3 +280,27 @@ test("a Select of a spec surface draws its name on the box alone", () => {
   assert.deepEqual(named.map((el) => el.className), ["spec-select"], "the select draws its name on more than its box");
   assert.equal(h.host.elementsOf("probe.group", "tab-1").elements.length, 1);
 });
+
+test("a redraw waits for the end of a composition and keeps the selection of the focused field", () => {
+  const h = harness();
+  h.host.mount(h.slot, { surfaceId: "tab-1", pluginId: "probe", ui: "room", spec: SPEC });
+  const state = (revision, title) => {
+    h.host.call("ui.state", { surface: "tab-1", revision, state: { title, count: 2 } }, "probe", true, h.push);
+    h.flush();
+  };
+  state(1, "Room");
+  const field = () => h.slot.querySelector('[data-expose="probe.text"]');
+  const first = field();
+  first.focus();
+  first.value = "typed";
+  first.dispatchEvent(new h.window.Event("input", { bubbles: true }));
+  first.setSelectionRange(2, 3);
+  first.dispatchEvent(new h.window.Event("compositionstart", { bubbles: true }));
+  state(2, "Other");
+  assert.equal(field(), first, "the field stays while the input method composes");
+  first.dispatchEvent(new h.window.Event("compositionend", { bubbles: true }));
+  h.flush();
+  assert.notEqual(field(), first, "the draw that waited runs after the composition");
+  assert.equal(field().value, "typed");
+  assert.deepEqual([field().selectionStart, field().selectionEnd], [2, 3]);
+});

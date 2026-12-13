@@ -179,7 +179,11 @@ surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 �
 
 이벤트 슬롯(`press`, `commit`, `select`)을 가진 노드는 그 슬롯이 가리키는 명령을 실행한다. 그 명령은 `exposes.commands`에 선언되고 서비스가 등록한 플러그인의 명령이며, 플러그인의 서비스에서 명령 레지스트리를 거쳐, 슬롯을 읽은 뒤의 params로 돈다. `caller`는 스펙 surface를 담은 `{kind: "surface", surface}`이고, 요청은 그려진 리비전 `ui: {surface, revision}`을 실어 보내며, 처리기는 그것을 컨텍스트의 `ui`로 받는다. 기록은 `workbench.command`다. 서비스가 등록하지 않은 명령은 다른 명령처럼 거부하고, 누르기는 그 거부와 함께 기록된다.
 
-`commit` 슬롯은 `{command, params?, valueName?, on?}`이고 다른 멤버는 없다. 필드의 초안은 params의 `valueName`(기본값 `"value"`) 아래로 들어가고, `on`은 커밋하는 키를 `"enter"`와 `"blur"`의 배열(기본값 `["enter", "blur"]`)로 정하므로, 커밋의 모양 전체를 슬롯이 선언하고 렌더러는 스스로 더하는 것이 없다.
+`commit` 슬롯은 `{command, params?, valueName?, on?}`이고 다른 멤버는 없다. 필드의 초안은 params의 `valueName`(기본값 `"value"`) 아래로 들어가고, `on`은 커밋하는 때를 `"enter"`, `"blur"`, 글이 바뀔 때마다인 `"input"`의 배열(기본값 `["enter", "blur"]`)로 정하므로, 커밋의 모양 전체를 슬롯이 선언하고 렌더러는 스스로 더하는 것이 없다.
+
+`select` 슬롯은 `{command, params?, valueName?}`이다. 고른 값은 params의 `valueName`(기본값 `"value"`) 아래로 들어간다.
+
+`press`나 `select`의 param은 `{"draft": "<expose>"}`일 수 있다. 같은 행에서 그 요소 이름을 가진 필드에 친 글이고, 아무도 치지 않았으면 빈 글이다. 글이 비밀일 수 있으므로 렌더러는 이벤트가 돌 때 그것을 읽고 그려진 트리에는 쓰지 않는다. 스펙의 어떤 노드도 노출하지 않는 이름은 마운트에서 `ui <surface>: draft at <path> names no element <name>`으로 거부한다. 공유 케이스는 `docs/spec/cases/spec-events.json`이다.
 
 ### 스펙 surface의 요소와 상태
 

@@ -446,7 +446,7 @@ fn a_spec_surface_emits_the_ui_events() {
     surface.presented();
     surface.presented();
     surface.service_ended();
-    surface.press("room.bubble", "a", "press");
+    surface.press("room.bubble", "a", "press", None);
     surface.commit("room.composer", "", "enter", false);
     let events: Vec<(&str, &str, Value)> = surface
         .take_events()
@@ -538,7 +538,7 @@ fn a_spec_surface_is_inert_after_the_service_ends() {
     );
     let tree = surface.tree();
     assert!(tree.len() == 1 && tree[0].inert && find(&tree, "roomBubble").unwrap().inert);
-    assert_eq!(surface.press("room.bubble", "a", "press"), None);
+    assert_eq!(surface.press("room.bubble", "a", "press", None), None);
     surface.set_draft("room.composer", "", "x");
     assert_eq!(surface.commit("room.composer", "", "enter", false), None);
     offer(
@@ -549,7 +549,7 @@ fn a_spec_surface_is_inert_after_the_service_ends() {
     );
     surface.frame();
     assert!(!surface.inert());
-    let call = surface.press("room.bubble", "a", "press").unwrap();
+    let call = surface.press("room.bubble", "a", "press", None).unwrap();
     assert_eq!((call.command.as_str(), call.revision), ("room.open", 2));
 }
 
