@@ -20,10 +20,13 @@ use soksak_host::menu::Menu;
 
 use super::{MainPage, Platform, WindowListener};
 
+#[path = "dealloc_record.rs"]
+mod dealloc_record;
 #[path = "menu.rs"]
 mod menu;
 #[path = "top_layer.rs"]
 mod top_layer;
+pub use dealloc_record::record_dealloc_failures;
 pub use menu::key_equivalent;
 
 /// The macOS implementation of the platform interface.
@@ -296,6 +299,12 @@ impl Platform for Darwin {
     ) -> Result<gpui::Application, String> {
         let application = gpui::application().with_assets(assets);
         receive_deep_links(&application);
+        soksak_host::application_log::log_failure(
+            "gpui dealloc",
+            record_dealloc_failures(|text| {
+                soksak_host::application_log::log_error("gpui dealloc", text);
+            }),
+        );
         // The second GPUI view of each window is its top layer ([top layer](top_layer.rs)).
         // default: a second application of the same process, as in a test, keeps the provider that the first gave.
         let _ = soksak_host::top_layer::provide(&top_layer::DarwinTopLayer);

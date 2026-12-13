@@ -36,7 +36,9 @@ url = "2"
 # GPUI brings these crates on macOS (docs/spec/hosts.md#host-function-sources). A window on macOS holds the window composition of
 # packages/native and no main page, so the adapter builds no web view on macOS and reads the NSWindow of a GPUI window through its
 # raw window handle.
+# GPUI reports an exception of the dealloc of its windows through log (src/platform/darwin/dealloc_record.rs).
 [target.'cfg(target_os = "macos")'.dependencies]
+log = { version = "0.4", features = ["std"] }
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = [
     "NSApplication",
