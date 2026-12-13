@@ -6,10 +6,16 @@
       "on": "/kind",
       "cases": {
         "dialog": {
-          "kind": "dialogSeat"
+          "kind": "dialogSeat",
+          "props": {
+            "below": "/below"
+          }
         },
         "modal": {
           "kind": "modalBox",
+          "props": {
+            "below": "/below"
+          },
           "children": [
             {
               "kind": "modalHead",

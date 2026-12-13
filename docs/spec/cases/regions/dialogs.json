@@ -3,7 +3,6 @@
   "region": "dialogs",
   "lengths": {
     "bw": 1,
-    "chrome-h": 38,
     "u-0": 0,
     "u-2": 4,
     "u-3": 6,
@@ -13,7 +12,9 @@
     "set-input-pad": 10,
     "set-row-pad-x": 14,
     "button-sm-h": 24,
-    "set-btn-sm-pad": 8
+    "set-btn-sm-pad": 8,
+    "field-h": 28,
+    "set-btn-pad": 12
   },
   "cases": [
     {
@@ -24,7 +25,8 @@
         "plugin": "agents",
         "title": null,
         "waiting": 0,
-        "places": []
+        "places": [],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -86,7 +88,8 @@
             "label": "카드: 셸",
             "card": "c2"
           }
-        ]
+        ],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -176,7 +179,8 @@
             "label": "카드: 셸",
             "card": "c2"
           }
-        ]
+        ],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -250,7 +254,8 @@
             "label": "카드: 셸",
             "card": "c2"
           }
-        ]
+        ],
+        "below": 38
       },
       "seat": {
         "w": 480,
@@ -384,7 +389,8 @@
             "label": "카드: 셸",
             "card": "c11"
           }
-        ]
+        ],
+        "below": 38
       },
       "seat": {
         "w": 1280,

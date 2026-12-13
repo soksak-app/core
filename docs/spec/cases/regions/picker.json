@@ -12,7 +12,8 @@
     "w-picker": 264,
     "w-picker-grouped": 304,
     "picker-max-h": 238,
-    "picker-grouped-max-h": 480
+    "picker-grouped-max-h": 480,
+    "u-6": 12
   },
   "cases": [
     {

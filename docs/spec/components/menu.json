@@ -926,17 +926,23 @@
       "summary": "the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface",
       "element": null,
       "role": null,
-      "params": [],
+      "params": [
+        {
+          "name": "below",
+          "kind": "length"
+        }
+      ],
       "parts": {
         "kind": "seat"
       },
       "look": {
-        "layer": "dialog-seat-z",
-        "top": "chrome"
+        "layer": "dialog-seat-z"
       },
       "css": {
         "position": "absolute",
-        "top": "chrome-row",
+        "top": {
+          "prop": "below"
+        },
         "right": 0,
         "bottom": 0,
         "left": 0

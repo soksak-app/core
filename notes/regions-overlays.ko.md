@@ -335,13 +335,12 @@ picker 40, dialogs 34, layers 92, debug 90이다. Case는 tree가 그린 leaf만
 ## Component spec 안의 CSS
 
 `docs/spec/components`는 위의 표를 각 component와 modifier의 field `css`로 담고, 그 파일로도 Chrome이 같은 rect 402개를 준다.
-[regions-overlays-css.json](regions-overlays-css.json)에는 공용 control 여섯만 남았다. 그 파일들은 설정과 카드의 것이다. 거기에 CSS가 들어가면 이
-파일을 지운다.
+실행: `node packages/layout/css/region-styles.mjs overlays`. 설정과 카드의 공용 control 여섯도 자기 CSS를 담는다.
 
 - Leaf의 크기는 상자 전체다. Host가 leaf의 padding과 선을 그 안에 그리므로, 실행에서는 그것을 뺀다.
 - `modifiers`는 prop이 맞는 동안 속성을 바꾸고, `items`는 holder의 각 자식의 style이다.
 - `placed`는 picker와 알림 팝오버의 둘째 배치에서 맞고, 자리 정하기의 상자를 쓴다.
-- `chrome-row`는 host가 계산하는 제목줄 row의 높이이고, `layer-chip-min-w`(62)는 새것이다. 두 이름 모두 아직 선언에 없다.
+- 제목줄 row의 높이는 host가 계산하므로 state의 길이 `below`로 받는다. `layer-chip-min-w`(62)는 선언했다.
 - `layerFrame`과 `modalFrame`은 view 문서의 틀이므로, 창이 그리는 상자는 `layerBox`와 `modalBox`다.
 - `layerHead`는 `css` 옆에 field `place`를 남긴다. Kit은 머리줄을 view 문서의 맨 위에 고정하고, tree에서는 머리줄이 `layerBox`의 흐름에 선다.
   Kit이 같은 tree를 그릴 때까지 열린 문제다.

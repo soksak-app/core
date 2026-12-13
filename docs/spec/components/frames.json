@@ -853,6 +853,10 @@
         {
           "name": "children",
           "kind": "children"
+        },
+        {
+          "name": "below",
+          "kind": "length"
         }
       ],
       "parts": {
@@ -863,7 +867,9 @@
       "css": {
         "flex-direction": "column",
         "position": "absolute",
-        "top": "chrome-row",
+        "top": {
+          "prop": "below"
+        },
         "right": 0,
         "bottom": 0,
         "left": 0,

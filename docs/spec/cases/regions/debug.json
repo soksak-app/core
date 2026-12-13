@@ -28,7 +28,8 @@
     "field-pad-y": 5,
     "set-input-pad": 10,
     "act-w": 24,
-    "act-h": 22
+    "act-h": 22,
+    "set-card-max-h": 0.74
   },
   "cases": [
     {

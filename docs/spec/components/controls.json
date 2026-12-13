@@ -264,17 +264,25 @@
         ]
       },
       "look": {
-        "height": "card-button",
-        "padding": [
-          "u-0",
-          "u-4"
-        ],
         "radius": "r-2",
         "color": "fg",
         "background": "bg",
         "border": "edge",
         "edge": true,
         "reset": "font"
+      },
+      "css": {
+        "align-items": "center",
+        "height": "card-button",
+        "padding-top": 0,
+        "padding-right": "u-4",
+        "padding-bottom": 0,
+        "padding-left": "u-4",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "flex-shrink": 0
       },
       "title": "{label} 보기",
       "states": [
@@ -917,16 +925,23 @@
         "font": "ui-font",
         "size": "set-text",
         "color": "fg",
-        "height": "field-h",
-        "padding": [
-          "u-0",
-          "set-input-pad"
-        ],
         "border": "edge",
         "background": "bg",
         "radius": "set-r",
-        "placeholder": "muted",
-        "width": "fill"
+        "placeholder": "muted"
+      },
+      "css": {
+        "height": "field-h",
+        "width": "100%",
+        "min-width": 0,
+        "padding-top": 0,
+        "padding-right": "set-input-pad",
+        "padding-bottom": 0,
+        "padding-left": "set-input-pad",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw"
       },
       "modifiers": [
         {
@@ -1785,18 +1800,27 @@
         ]
       },
       "look": {
-        "height": "field-h",
-        "padding": [
-          "u-0",
-          "set-btn-pad"
-        ],
-        "gap": "u-3",
         "radius": "set-r",
         "edge": true,
         "border": "edge",
         "background": "card",
-        "color": "fg",
-        "fixed": true
+        "color": "fg"
+      },
+      "css": {
+        "align-items": "center",
+        "justify-content": "center",
+        "column-gap": "u-3",
+        "row-gap": "u-3",
+        "height": "field-h",
+        "padding-top": 0,
+        "padding-right": "set-btn-pad",
+        "padding-bottom": 0,
+        "padding-left": "set-btn-pad",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "flex-shrink": 0
       },
       "states": [
         {
@@ -1866,22 +1890,22 @@
           "modifier": "size",
           "value": "sm",
           "look": {
-            "height": "button-sm-h",
-            "padding": [
-              "u-0",
-              "set-btn-sm-pad"
-            ],
             "size": "set-text-sm"
+          },
+          "css": {
+            "height": "button-sm-h",
+            "padding-right": "set-btn-sm-pad",
+            "padding-left": "set-btn-sm-pad"
           },
           "design": "canvas/Components.dc.html:501 .set-btn--sm"
         },
         {
           "modifier": "iconOnly",
-          "look": {
-            "square": true,
-            "padding": [
-              "u-0"
-            ]
+          "look": {},
+          "css": {
+            "width": "field-h",
+            "padding-right": 0,
+            "padding-left": 0
           },
           "design": "packages/workbench/settings.css .set-btn--icon",
           "textAs": "label"
@@ -2855,16 +2879,20 @@
         ]
       },
       "look": {
-        "height": "set-badge-h",
-        "padding": [
-          "u-0",
-          "set-badge-pad"
-        ],
         "radius": "set-r-pill",
         "fill": "tone",
-        "color": "tone",
-        "gap": "u-2",
-        "fixed": true
+        "color": "tone"
+      },
+      "css": {
+        "align-items": "center",
+        "column-gap": "u-2",
+        "row-gap": "u-2",
+        "height": "set-badge-h",
+        "padding-top": 0,
+        "padding-right": "set-badge-pad",
+        "padding-bottom": 0,
+        "padding-left": "set-badge-pad",
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [],
@@ -2872,12 +2900,12 @@
         {
           "modifier": "chip",
           "look": {
-            "height": "set-chip-badge-h",
-            "padding": [
-              "u-0",
-              "set-chip-badge-pad"
-            ],
             "size": "set-text-chip-badge"
+          },
+          "css": {
+            "height": "set-chip-badge-h",
+            "padding-right": "set-chip-badge-pad",
+            "padding-left": "set-chip-badge-pad"
           }
         }
       ],
@@ -2978,6 +3006,9 @@
       "look": {
         "diameter": "notice-dot-size",
         "fill": "activity"
+      },
+      "css": {
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [],

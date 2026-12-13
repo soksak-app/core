@@ -17,7 +17,9 @@
     "toast-pad-x": 12,
     "toast-line-h": 36,
     "toast-more-pad-x": 10,
-    "toast-bar": 2
+    "toast-bar": 2,
+    "toast-stack-share": 0.5,
+    "u-12": 24
   },
   "cases": [
     {

@@ -280,15 +280,24 @@
         ]
       },
       "look": {
-        "padding": [
-          "field-pad-y",
-          "u-6"
-        ],
         "radius": "r-2",
         "color": "fg",
         "background": "bg",
         "border": "edge",
         "edge": true
+      },
+      "css": {
+        "align-items": "center",
+        "justify-content": "center",
+        "padding-top": "field-pad-y",
+        "padding-right": "u-6",
+        "padding-bottom": "field-pad-y",
+        "padding-left": "u-6",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "flex-shrink": 0
       },
       "states": [
         {
@@ -310,8 +319,9 @@
       "modifiers": [
         {
           "modifier": "fill",
-          "look": {
-            "width": "fill"
+          "look": {},
+          "css": {
+            "width": "100%"
           },
           "design": "packages/workbench/app.css .dbg-row__acts .ui-button"
         }

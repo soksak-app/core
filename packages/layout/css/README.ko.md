@@ -30,7 +30,7 @@ Chrome은 각 변을 1/64 px 격자에 둔다. 반올림하지 않는 엔진은 
   다른 Chrome이 준 taffy의 `tests/xml`과 비교하고 다른 점을 모두 출력한다. 자리를 차지하는 스크롤바가 있는 fixture와, 사례에서는 고정
   높이의 내용이 되는 줄바꿈 글이 있는 fixture이다.
 - `region-styles.mjs [--write] [--drop] [<group>...]`는 workbench 구역의 사례가 적은 사각형을 Chrome의 사각형과 비교한다. 각 부품의 CSS는
-  `regions/<group>.mjs`에서 읽고 페이지의 부품이 필요 없으므로, 호스트가 구역을 그리기 전에도 비교한다. 새 그룹은 자기 표를 그곳에 더하고,
+  `regions/<group>.mjs`에서 읽고 페이지의 부품이 필요 없으므로, 호스트가 구역을 그리기 전에도 비교한다. `overlays`의 표는 component spec의 field `css`이며 `spec-styles.mjs`가 읽는다. 새 그룹은 자기 표를 그곳에 더하고,
   `layout-css-regions.test.mjs`가 그 표를 Chrome과 맞춘다. `--write`는 `cases/regions-<group>.json`을 쓰고, `--drop`은 선언을 하나씩 뺐을 때
   달라지는 사각형을 센다.
 - `region-cases.mjs [--write] [--json <file>] <commit>...`는 각 커밋의 workbench 구역을 읽는다. 페이지가 `docs/spec/cases/regions`의 각 사례의

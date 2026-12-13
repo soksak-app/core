@@ -1,8 +1,0 @@
-{
- "cardButton": {"css": {"flex-shrink": 0}},
- "controlsActivityDot": {"css": {"flex-shrink": 0}},
- "controlsBadge": {"css": {"flex-shrink": 0}},
- "controlsButton": {"css": {"flex-shrink": 0}},
- "controlsOverlayToggle": {"css": {"flex-shrink": 0}},
- "controlsTextInput": {"css": {"width": "100%", "min-width": 0}}
-}

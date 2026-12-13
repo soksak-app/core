@@ -24,7 +24,9 @@
     "set-btn-sm-pad": 8,
     "notice-dot-size": 7,
     "bp-row-narrow": 480,
-    "bp-row-stack": 320
+    "bp-row-stack": 320,
+    "field-h": 28,
+    "set-btn-pad": 12
   },
   "cases": [
     {

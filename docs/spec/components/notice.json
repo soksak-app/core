@@ -130,7 +130,9 @@
           },
           "css": {
             "position": "absolute",
-            "top": "chrome-row",
+            "top": {
+              "prop": "below"
+            },
             "right": 0,
             "bottom": 0,
             "left": "auto",

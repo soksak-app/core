@@ -1486,6 +1486,7 @@
     "layer-edge-corner": "6px",
     "layer-chip-icon": "12px",
     "layer-chip-max-w": "50%",
+    "layer-chip-min-w": "62px",
     "drop-band": "5px",
     "drop-band-margin": "3px",
     "placeholder-gap": "10px",

@@ -4,7 +4,8 @@
     "label": "알림",
     "style": "/style",
     "anchor": "/anchor",
-    "align": "end"
+    "align": "end",
+    "below": "/below"
   },
   "children": [
     {

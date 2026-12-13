@@ -400,7 +400,8 @@
         "toastClose",
         "toastLineClose",
         "toastMore",
-        "toastBar"
+        "toastBar",
+        "toastLineTitle"
       ],
       "hand": {
         "page": {},
@@ -471,7 +472,8 @@
         "pickerItem",
         "topLayerCopy",
         "topLayerSheet",
-        "tooltipFrame"
+        "tooltipFrame",
+        "pickerList"
       ],
       "hand": {
         "page": {
@@ -774,7 +776,11 @@
         "layerLine",
         "layerEdge",
         "layerFrame",
-        "layerSeat"
+        "layerSeat",
+        "layerStack",
+        "layerBox",
+        "layerBody",
+        "layerToggles"
       ],
       "hand": {
         "page": {},
@@ -799,7 +805,9 @@
         "modalFrame",
         "dialogFrame",
         "dialogBackdrop",
-        "dialogSeat"
+        "dialogSeat",
+        "modalBox",
+        "modalSeat"
       ],
       "hand": {
         "page": {},
@@ -836,7 +844,9 @@
         "debugTimelineRow",
         "debugImage",
         "debugScrim",
-        "debugCard"
+        "debugCard",
+        "debugBody",
+        "debugView"
       ],
       "hand": {
         "page": {},

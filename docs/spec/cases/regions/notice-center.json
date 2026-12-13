@@ -3,7 +3,6 @@
   "region": "notice-center",
   "lengths": {
     "bw": 1,
-    "chrome-h": 38,
     "u-2": 4,
     "u-3": 6,
     "toast-gap": 8,
@@ -36,7 +35,8 @@
     "notice-foot-pad-y": 8,
     "notice-foot-pad-x": 14,
     "notice-empty-pad-y": 40,
-    "notice-empty-pad-x": 20
+    "notice-empty-pad-x": 20,
+    "notice-glyph": 12
   },
   "cases": [
     {
@@ -127,7 +127,8 @@
               }
             ]
           }
-        ]
+        ],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -308,7 +309,8 @@
               }
             ]
           }
-        ]
+        ],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -381,7 +383,8 @@
             "text": "진행 중 0"
           }
         ],
-        "groups": []
+        "groups": [],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -435,7 +438,8 @@
             "text": "진행 중 1"
           }
         ],
-        "groups": []
+        "groups": [],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -506,7 +510,8 @@
               }
             ]
           }
-        ]
+        ],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -588,7 +593,8 @@
               }
             ]
           }
-        ]
+        ],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -667,7 +673,8 @@
               }
             ]
           }
-        ]
+        ],
+        "below": 38
       },
       "seat": {
         "w": 360,
@@ -728,7 +735,8 @@
             "text": "진행 중 0"
           }
         ],
-        "groups": []
+        "groups": [],
+        "below": 38
       },
       "seat": {
         "w": 1280,
@@ -779,7 +787,8 @@
             "text": "진행 중 0"
           }
         ],
-        "groups": []
+        "groups": [],
+        "below": 38
       },
       "seat": {
         "w": 360,
