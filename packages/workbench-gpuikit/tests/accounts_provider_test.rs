@@ -471,6 +471,7 @@ fn the_row_of_a_provider_account_draws_the_key_and_the_model_rows() {
             .collect()
     };
     assert!(texts("core.settings-tab.account-state").iter().any(|text| text == "키 없음"));
+    assert_eq!(texts("core.settings-tab.account-model-add"), ["모델"], "the plus is the icon of the button");
     // An icon-only button states its title as its accessible label, which the binder does not record as a text.
     let buttons: Vec<String> = cx.update(|window, cx| {
         window.refresh();

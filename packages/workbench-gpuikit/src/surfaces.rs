@@ -170,8 +170,12 @@ impl SurfaceSlots {
     }
 
     /// set_layered tells whether the top layer of the window draws the parts of the top layer in its own window, whose frames then
-    /// record the items.
+    /// record the items. The items of the last placement stay until the first frame of the layer, because the host ends the window
+    /// of a layer without an item.
     pub fn set_layered(&self, layered: bool) {
+        if layered && !self.layered.get() {
+            *self.top.borrow_mut() = self.last_top.borrow().clone();
+        }
         self.layered.set(layered);
     }
 

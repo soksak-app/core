@@ -57,12 +57,11 @@ func (s *Shell) installedEntries(rows []PluginRow) ([]pluginEntry, error) {
 		}
 		return 2
 	}
-	byName := pluginNameOrder()
 	slices.SortStableFunc(entries, func(a, b pluginEntry) int {
 		if d := rank(a) - rank(b); d != 0 {
 			return d
 		}
-		return byName(a.row.Name, b.row.Name)
+		return compareNames(a.row.Name, b.row.Name)
 	})
 	return entries, nil
 }
@@ -638,7 +637,6 @@ func (s *Shell) browseListRows(b *settingsBuilder, commands []string) []settings
 // sortBrowseCatalog orders the catalog rows of Browse: updated puts the newest update date first, with a row without a date last, and
 // name orders by name; a tie is ordered by name (docs/spec/settings.md#plugins).
 func sortBrowseCatalog(catalog []PluginRow, choice string) {
-	byName := pluginNameOrder()
 	sort.SliceStable(catalog, func(i, j int) bool {
 		if choice == "installs" && catalog[i].installs != catalog[j].installs {
 			return catalog[i].installs > catalog[j].installs
@@ -655,7 +653,7 @@ func sortBrowseCatalog(catalog []PluginRow, choice string) {
 				return a > b
 			}
 		}
-		return byName(catalog[i].Name, catalog[j].Name) < 0
+		return compareNames(catalog[i].Name, catalog[j].Name) < 0
 	})
 }
 

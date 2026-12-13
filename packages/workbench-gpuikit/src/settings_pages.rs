@@ -32,33 +32,23 @@ fn in_category(row: &Value, category: &str) -> bool {
             .is_some_and(|categories| categories.iter().any(|item| item == category))
 }
 
-/// script_place is the place of the script of letter in the locale ko: signs, digits, Hangul, Chinese characters, other letters.
-fn script_place(letter: char) -> u8 {
-    match letter {
-        '\u{1100}'..='\u{11ff}' | '\u{3130}'..='\u{318f}' | '\u{ac00}'..='\u{d7a3}' => 2,
-        '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' => 3,
-        letter if letter.is_numeric() => 1,
-        letter if letter.is_alphabetic() => 4,
-        _ => 0,
-    }
-}
-
-/// compare_names orders two plugin names in the order of the locale ko, whatever the locale of the system is
-/// ([plugins](../../../docs/spec/settings.md#plugins), the shared cases `docs/spec/cases/plugin-name-order.json`): the scripts in
-/// their places, without regard to the letter case first, and the small letter first between names that are otherwise equal.
-pub fn compare_names(a: &str, b: &str) -> Ordering {
-    let letters = |name: &str| -> Vec<(u8, char)> {
+/// by_name orders two rows by their names in the name order: without letter case, the ASCII characters that are no letters first, then
+/// the Hangul syllables, then every other character, and names that differ only in letter case by code point
+/// ([installed](../../../docs/spec/settings.md#installed)).
+fn by_name(a: &Value, b: &Value) -> Ordering {
+    let key = |name: &str| -> Vec<(u8, char)> {
         name.to_lowercase()
             .chars()
-            .map(|letter| (script_place(letter), letter))
+            .map(|character| match character {
+                'a'..='z' => (2, character),
+                '\0'..='\x7f' => (0, character),
+                '\u{ac00}'..='\u{d7a3}' => (1, character),
+                _ => (2, character),
+            })
             .collect()
     };
-    letters(a).cmp(&letters(b)).then_with(|| b.cmp(a))
-}
-
-/// by_name orders two rows by their names.
-fn by_name(a: &Value, b: &Value) -> Ordering {
-    compare_names(text(&a["name"]), text(&b["name"]))
+    let (a, b) = (text(&a["name"]), text(&b["name"]));
+    key(a).cmp(&key(b)).then_with(|| a.cmp(b))
 }
 
 /// order returns the comparison of the rows of Browse of sort: installs puts the most installs first and a row without a count last,
@@ -284,6 +274,22 @@ pub struct InstalledRows {
 const INSTALLED_FILTERS: [&str; 5] = ["all", "active", "disabled", "updates", "problems"];
 
 impl Model {
+    /// category_label_of returns the label of the plugin category that the meta line of the plugin row of row starts with, None for a
+    /// plugin without one ([installed](../../../docs/spec/settings.md#installed)).
+    pub fn category_label_of(&self, row: &Value) -> Option<String> {
+        let loaded = self
+            .plugins
+            .iter()
+            .find(|plugin| row["id"] == plugin.id.as_str());
+        let category = match loaded {
+            Some(plugin) => plugin.categories.first().map(String::as_str),
+            None => None,
+        };
+        category
+            .or_else(|| row["categories"][0].as_str())
+            .map(|category| declarations().category_label(category).to_string())
+    }
+
     /// installed_rows returns the rows of Installed for the filter and the search that the tab keeps: a row has a problem when it
     /// misses a required plugin or its state is requires or refused, and the search matches without case the name, the id, the
     /// description and the label of each category of the row.

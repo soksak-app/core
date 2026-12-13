@@ -1,0 +1,34 @@
+{
+  "description": "The name order of the plugin rows of the settings tab (docs/spec/settings.md#installed): each case gives the plugin names in the order in which a list that is sorted by name shows them.",
+  "cases": [
+    {
+      "name": "a name that another continues comes first, and a Hangul word comes before a Latin word",
+      "sorted": [
+        "에이전트",
+        "에이전트 클럽하우스",
+        "에이전트 GUI",
+        "터미널",
+        "파일"
+      ]
+    },
+    {
+      "name": "digits, then Hangul, then Latin",
+      "sorted": [
+        "3D 보기",
+        "가계부",
+        "터미널",
+        "Alpha",
+        "beta"
+      ]
+    },
+    {
+      "name": "letter case decides only between names that are otherwise the same",
+      "sorted": [
+        "alpha",
+        "Beta",
+        "beta",
+        "Gamma"
+      ]
+    }
+  ]
+}

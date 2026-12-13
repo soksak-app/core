@@ -8,7 +8,7 @@
 - F2189-2: Wails와 Tauri page의 `core.surfaces`가 mygo와 gpuikit처럼 mount된 각 spec 표면을 `composition` `spec`으로 나열하므로, 방의 멤버 섹션이 수를 보인다.
 - F2189-3: gpuikit의 `core.notices.clear-all`이 page와 mygo처럼 progress 항목을 남기며, progress 묶음에는 지우기 버튼이 없다.
 - F2189-4: 모든 workbench에서 계정의 모델 매핑에 행을 더하는 버튼이 더하기 icon과 글 `모델`을 그린다.
-- F2189-5: 모든 workbench의 설치됨과 찾아보기가 시스템의 locale과 관계없이 locale `ko`의 순서로 플러그인 이름을 나열한다.
+- F2189-5: 모든 workbench의 설치됨과 찾아보기가 시스템의 locale과 관계없이 한 이름 순서로 플러그인 이름을 나열한다.
 
 ## 2026-12-12
 - F2007-2: web 작업대가 추가를 저장한 뒤 새 기록을 그리기 전에 새 계정 줄의 식별자를 비우므로, 이미 있는 식별자라는 오류를 더는 기록하지 않는다.
