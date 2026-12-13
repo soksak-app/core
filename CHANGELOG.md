@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-13
+- F2189-1: A text of one line keeps its own width in its row on mygo as on the page and gpuikit, so the value box of a slider shows its unit `px` whole.
+
 ## 2026-12-12
 - F2007-2: After a stored add the web workbench empties the identifier of the new account line before it draws the new record, so it no longer records the error that the identifier is held.
 - F2007-1: An account row of every workbench (web, mygo and gpuikit) writes the end of its login in the local time zone as the design does, `2026. 12. 26. 04:24까지`, instead of the raw ISO 8601 text of the status program, and writes the reset of a usage line the same way.

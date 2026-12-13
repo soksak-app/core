@@ -514,6 +514,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2189-1",
+    implementation: [{ file: "scripts/generate-components.mjs", symbol: 'if (plainText && (look.fixed === true || look.wrap === "none")) chain += ".Shrink(0)";' }],
+    tests: [
+      { file: "scripts/test/generate-text.test.mjs", id: "a text of one line keeps its own width in its holder in the three hosts" },
+      { file: "packages/workbench-mygo/tests/settings_slider_unit_test.go", id: "TestTheUnitOfASliderKeepsItsWholeText" },
+    ],
+    expected: "A text of wrap none keeps its own width in its row on the page, mygo and gpuikit, so the unit px of a slider shows whole beside its number.",
+    levels: ["unit"],
+  },
+  {
     id: "F2007-1",
     implementation: [
       { file: "packages/workbench/settings-account-list.js", symbol: "export function instantText(instant) {" },

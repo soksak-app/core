@@ -100,7 +100,7 @@ func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FixedLineHeight(s.step("line-control")).FontWeight(s.weight("weight-strong")).LetterSpacing(s.step("size-control") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
+	ui.Text(at, text).Shrink(0).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FixedLineHeight(s.step("line-control")).FontWeight(s.weight("weight-strong")).LetterSpacing(s.step("size-control") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarHeadLayout

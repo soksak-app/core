@@ -12087,7 +12087,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.grow === 1) chain += ".Grow(1)";
   // A fixed text part of no box keeps its own size in its holder, and one of align center centers its lines across its width (F1987-70.13).
   const plainText = component.parts.kind === "text" && childrenOf(component) === undefined && !isBox(look);
-  if (plainText && look.fixed === true) chain += ".Shrink(0)";
+  // A text of one line keeps its own width too, as flex:none of the page and flex_none of gpuikit (F2189-1).
+  if (plainText && (look.fixed === true || look.wrap === "none")) chain += ".Shrink(0)";
   if (plainText && look.textAlign === "center") chain += ".TextAlign(ui.Center)";
   if (look.wrap === "none" || look.wrap === "lines") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
