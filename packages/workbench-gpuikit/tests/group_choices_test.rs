@@ -70,6 +70,14 @@ fn model() -> Model {
 /// open opens a window of 1200 by 800 whose shell shows the model, records each host call into the returned record, answers every
 /// call with null and draws a frame.
 fn open(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext, Record) {
+    open_model(app, model())
+}
+
+/// open_model opens the window of [open] with model.
+fn open_model(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext, Record) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let record: Record = Arc::default();
@@ -88,7 +96,7 @@ fn open(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTest
     });
     let shown = binder.clone();
     let (shell, cx) =
-        app.add_window_view(move |window, cx| Shell::new(shown, model(), calls, window, cx));
+        app.add_window_view(move |window, cx| Shell::new(shown, model, calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     redraw(cx);
     (binder, shell, cx, record)
@@ -494,7 +502,10 @@ fn the_header_fit_of_an_owned_group_counts_its_choices() {
                         .width,
                 )
             };
-            (width_of("core.group.header"), width_of("core.group.choices"))
+            (
+                width_of("core.group.header"),
+                width_of("core.group.choices"),
+            )
         };
         if header < choices + 2. * gap + more + 2. * pad {
             break;
@@ -513,4 +524,101 @@ fn the_header_fit_of_an_owned_group_counts_its_choices() {
         stages.contains(&json!("bar")) && stages.contains(&json!("menu")),
         "the widths reach the stages {stages:?}, not bar and menu"
     );
+}
+
+/// badge returns the badge of the content card id in `core.grid`.
+fn badge(shell: &Entity<Shell>, cx: &mut VisualTestContext, id: &str) -> Value {
+    cx.update(|_, cx| shell.read(cx).model().badge_value(id))
+}
+
+// contract: layout.group-owner.service
+#[test]
+fn the_service_of_the_plugin_of_the_owner_tab_acts_for_that_tab() {
+    let mut app = TestAppContext::single();
+    let mut served = model();
+    for plugin in &mut served.plugins {
+        plugin.service = Some("service.html".to_string());
+    }
+    let (_, shell, cx, record) = open_model(&mut app, served);
+    let service = "service/main/plain";
+    let tree = json!({"direction": "column", "children": [{"tabs": [{"tab": OTHER}]}, {"tabs": [{"plugin": TERM}]}]});
+    let applied = run_as(
+        &shell,
+        cx,
+        service,
+        "core.layout.apply",
+        json!({"group": {"name": "Room", "card": "b"}, "tree": tree, "owner": OWNER}),
+    )
+    .expect("the apply of the service");
+    let room = applied["group"].as_str().expect("the group").to_string();
+    let member = applied["cards"][0]["card"]
+        .as_str()
+        .expect("a member card")
+        .to_string();
+    let choices = json!(["탭으로", "펼치기"]);
+    let offered = run_as(
+        &shell,
+        cx,
+        service,
+        "core.group.choices",
+        json!({"group": room, "choices": choices, "choice": "탭으로"}),
+    );
+    let marked = run_as(
+        &shell,
+        cx,
+        service,
+        "core.card.badge",
+        json!({"card": member, "text": "2/4"}),
+    );
+    assert_eq!((offered, marked), (Ok(Value::Null), Ok(Value::Null)));
+    let held = stored(&shell, cx, &room);
+    let shown = json!({"text": "2/4", "tone": "acc"});
+    assert_eq!(held["choices"], choices);
+    assert_eq!(badge(&shell, cx, &member), shown);
+    // Every other surface stays refused: another tab of the plugin, the service of another plugin, and a service of another window.
+    for caller in [OTHER, "service/main/term", "service/other/plain"] {
+        assert_eq!(
+            run_as(
+                &shell,
+                cx,
+                caller,
+                "core.group.choices",
+                json!({"group": room, "choices": null})
+            ),
+            Err(format!(
+                "group {room} belongs to {OWNER}; only its owner changes it"
+            )),
+            "{caller}"
+        );
+        assert_eq!(
+            run_as(
+                &shell,
+                cx,
+                caller,
+                "core.card.badge",
+                json!({"card": member, "text": null})
+            ),
+            Err(format!(
+                "card {member} belongs to the group {room} of {OWNER}; only its owner changes it"
+            )),
+            "{caller}"
+        );
+    }
+    assert_eq!(stored(&shell, cx, &room), held);
+    assert_eq!(badge(&shell, cx, &member), shown);
+    // The press of a person reaches the service that subscribed, as it reaches the owner tab.
+    for surface in [service, OWNER, OTHER] {
+        assert_eq!(subscribe(&shell, cx, &record, surface), Ok(()), "{surface}");
+    }
+    run(
+        &shell,
+        cx,
+        "core.group.choice",
+        json!({"group": room, "choice": "펼치기"}),
+    )
+    .expect("the choice of a person");
+    let data = vec![json!({"group": room, "choice": "펼치기"})];
+    assert_eq!(asked(&record, service), data);
+    assert_eq!(asked(&record, OWNER), data);
+    assert_eq!(asked(&record, OTHER), Vec::<Value>::new());
 }

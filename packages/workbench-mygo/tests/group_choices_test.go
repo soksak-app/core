@@ -339,3 +339,64 @@ func TestTheHeaderFitOfAnOwnedGroupCountsItsChoices(t *testing.T) {
 		t.Fatalf("the widths reach the stages %v, not bar, menu and folded", stages)
 	}
 }
+
+// contract: layout.group-owner.service
+func TestTheServiceOfThePluginOfTheOwnerTabActsForThatTab(t *testing.T) {
+	host := &choicesHost{}
+	extra := host.table()
+	extra["viewReload"] = func(context.Context, json.RawMessage) (any, error) { return nil, nil }
+	f := newTabShell(t, &storedHost{installed: layoutServicePlugins, extra: extra, projects: []map[string]any{gridProject(treeSpace("spc-aaaaaa",
+		cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))), kidNode(0.4, cardNode("b", tab("tab-bbbbbb", "plain"))),
+			kidNode(0.3, cardNode("c", tab("tab-cccccc", "notes"))))))}})
+	f.open(t)
+	tree := `{"direction":"column","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	applied, err := f.applyAs(plainService, "core.layout.apply", `{"group":{"name":"Room","card":"b"},"tree":`+tree+`,"owner":"tab-aaaaaa"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, _ := applied["group"].(string)
+	cards, _ := applied["cards"].([]any)
+	member, _ := cards[0].(map[string]any)["card"].(string)
+	if _, err := f.applyAs(plainService, "core.group.choices", `{"group":"`+room+`","choices":["탭으로","펼치기"],"choice":"탭으로"}`); err != nil {
+		t.Errorf("the choices of the service failed with %v", err)
+	}
+	if _, err := f.applyAs(plainService, "core.card.badge", `{"card":"`+member+`","text":"2/4"}`); err != nil {
+		t.Errorf("the badge of the service failed with %v", err)
+	}
+	if t.Failed() {
+		return
+	}
+	stored, badge := f.boxData(room), map[string]any{"text": "2/4", "tone": "acc"}
+	if !reflect.DeepEqual(stored["choices"], []any{"탭으로", "펼치기"}) || !reflect.DeepEqual(f.badgeOf(member), badge) {
+		t.Fatalf("the service stored %v and the badge %v", stored, f.badgeOf(member))
+	}
+	// Every other surface stays refused: another tab of the plugin, the service of another plugin, and a service of another window.
+	for _, caller := range []string{"tab-bbbbbb", "tab-cccccc", "service/" + windowName + "/notes", "service/other/plain"} {
+		want := "group " + room + " belongs to tab-aaaaaa; only its owner changes it"
+		if _, err := f.applyAs(caller, "core.group.choices", `{"group":"`+room+`","choices":null}`); err == nil || err.Error() != want {
+			t.Errorf("the choices of %s failed with %v, want %s", caller, err, want)
+		}
+		want = "card " + member + " belongs to the group " + room + " of tab-aaaaaa; only its owner changes it"
+		if _, err := f.applyAs(caller, "core.card.badge", `{"card":"`+member+`","text":null}`); err == nil || err.Error() != want {
+			t.Errorf("the badge of %s failed with %v, want %s", caller, err, want)
+		}
+	}
+	if !reflect.DeepEqual(f.boxData(room), stored) || !reflect.DeepEqual(f.badgeOf(member), badge) {
+		t.Fatal("a refused surface changed the group")
+	}
+	// The press of a person reaches the service that subscribed, as it reaches the owner tab.
+	for id, surface := range []string{plainService, "tab-aaaaaa", "tab-bbbbbb"} {
+		f.shell.Event("view-call", []any{map[string]any{"surface": surface, "plugin": "plain", "generation": 1, "id": id + 1, "command": "runtime.native.on", "params": map[string]any{"name": "group-choice"}}})
+		f.settle()
+		if got := host.replyError(float64(id + 1)); got != "" {
+			t.Fatalf("runtime.native.on group-choice of %s answered %q", surface, got)
+		}
+	}
+	f.click("core.group.choice", room+":펼치기")
+	want := []any{map[string]any{"group": room, "choice": "펼치기"}}
+	for surface, want := range map[string][]any{plainService: want, "tab-aaaaaa": want, "tab-bbbbbb": {}} {
+		if got := host.asked(surface); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s received %v, want %v", surface, got, want)
+		}
+	}
+}

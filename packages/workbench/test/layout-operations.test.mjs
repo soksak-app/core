@@ -1146,6 +1146,39 @@ test("core.layout.apply with owner naming a tab records that tab as the owner wh
   assert.equal(plane.groupOwner(room), null);
 });
 
+// contract: layout.group-owner.service
+test("the service of the plugin of the owner tab acts for that tab: it stores the choices and the badge and receives the choice of a person", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.4, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+    { share: 0.3, node: { card: "c", tabs: [view("tab-ccccc1", EDITOR, { path: "a.html" })] } },
+  ] }, "a");
+  const tree = { direction: "column", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] };
+  const applied = await asTab(PLAIN_SERVICE, "core.layout.apply", { group: { name: "Room", card: "b" }, tree, owner: "tab-aaaaa1" });
+  const room = applied.group;
+  const [member] = applied.cards.map(({ card }) => card);
+  const choices = ["탭으로", "펼치기"];
+  await assert.doesNotReject(asTab(PLAIN_SERVICE, "core.group.choices", { group: room, choices, choice: "탭으로" }));
+  await assert.doesNotReject(asTab(PLAIN_SERVICE, "core.card.badge", { card: member, text: "2/4" }));
+  const stored = boxData(room);
+  assert.deepEqual([stored.choices, stored.choice], [choices, "탭으로"]);
+  assert.deepEqual(await badgeOf(member), { text: "2/4", tone: "acc" });
+  // Every other surface stays refused: another tab of the plugin, the service of another plugin, and a service of another window.
+  for (const caller of ["tab-aaaaa2", "tab-ccccc1", `service/${WINDOW}/${EDITOR}`, `service/other/${PLAIN}`]) {
+    await refuses(asTab(caller, "core.group.choices", { group: room, choices: null }), `group ${room} belongs to tab-aaaaa1; only its owner changes it`);
+    await refuses(asTab(caller, "core.card.badge", { card: member, text: null }), `card ${member} belongs to the group ${room} of tab-aaaaa1; only its owner changes it`);
+  }
+  assert.deepEqual(boxData(room), stored);
+  assert.deepEqual(await badgeOf(member), { text: "2/4", tone: "acc" });
+  // The press of a person reaches the service that subscribed, as it reaches the owner tab.
+  const asked = [];
+  const ends = [PLAIN_SERVICE, "tab-aaaaa1", "tab-aaaaa2"].map((surface) => plane.onGroupChoice(surface, (data) => asked.push([surface, data])));
+  await run("core.group.choice", { group: room, choice: "펼치기" });
+  for (const end of ends) end();
+  const data = { group: room, choice: "펼치기" };
+  assert.deepEqual(asked, [["tab-aaaaa1", data], [PLAIN_SERVICE, data]]);
+});
+
 // contract: layout.group-owner.release
 test("a group is released when its owner tab closes or a stored layout does not hold its owner, and keeps its name and leader", { timeout: 5000 }, async () => {
   // The close of the owner tab releases the group: the box keeps name and leader and loses owner, tools, choices and choice.
