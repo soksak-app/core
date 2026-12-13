@@ -109,7 +109,9 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
         emit(cx, "unheard", Value::Null),
         Err("the gpuikit workbench reads no event unheard".to_string())
     );
-    // The window shows the project home at its end, so the next start of its workbench begins there.
+    // The project of the address is not in the registry, so the window shows the project home once its start ended, and the next
+    // start of its workbench begins there.
+    cx.run_until_parked();
     cx.update(|_, cx| workbench.close(&host, cx));
     assert_eq!(host.address().as_deref(), Some("index.html"));
     assert_eq!(

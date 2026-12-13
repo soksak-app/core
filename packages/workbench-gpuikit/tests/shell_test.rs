@@ -556,6 +556,8 @@ fn a_frame_that_draws_views_declares_them_and_prepares_and_presents_their_placem
             tab["origin"] = json!({"directory": null});
         }
     }
+    shown.record["spaces"][1]["layout"]["state"]["root"]["data"]["tabs"][0]["origin"] =
+        json!({"directory": null});
     model.projects = vec![shown];
     let host = Host::default();
     let mut app = TestAppContext::single();
@@ -569,6 +571,8 @@ fn a_frame_that_draws_views_declares_them_and_prepares_and_presents_their_placem
         [
             "compositionDeclare",
             "compositionDeclare",
+            "compositionDeclare",
+            "compositionDeclare",
             "syncSurfaces",
             "presentSurfaces"
         ],
@@ -576,15 +580,17 @@ fn a_frame_that_draws_views_declares_them_and_prepares_and_presents_their_placem
     );
     assert_eq!(placed[0].1["surface"], json!("a1"));
     assert_eq!(placed[1].1["surface"], json!("b1"));
-    let ids: Vec<&Value> = placed[2].1["surfaces"]
+    // The hidden tabs of a plugin without surface.unload mount with the project
+    // ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    let ids: Vec<&Value> = placed[4].1["surfaces"]
         .as_array()
         .expect("the surfaces of the preparation")
         .iter()
         .map(|surface| &surface["id"])
         .collect();
-    assert_eq!(ids, [&json!("a1"), &json!("b1")]);
+    assert_eq!(ids, [&json!("a1"), &json!("b1"), &json!("a2"), &json!("c1")]);
     assert_eq!(
-        placed[3].1,
+        placed[5].1,
         json!({"ticket": 4, "placements": [], "settled": true}),
         "the presentation of the answered preparation"
     );
@@ -630,8 +636,9 @@ fn a_placement_that_sends_no_preparation_cancels_the_transaction_that_its_frame_
             .collect()
     };
     let opened = placed(&host);
-    // The first lines are placed, and the refusals of the two views show two error toasts, items of the top layer, which the next
-    // layout request carries ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+    // The first lines are placed, and the refusals of the views of the two shown and the two hidden tabs show error toasts, of which
+    // a window shows three ([toasts](../../../docs/spec/notifications.md#toasts)): items of the top layer, which the next layout
+    // request carries ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
     assert_eq!(
         opened
             .iter()
@@ -652,7 +659,7 @@ fn a_placement_that_sends_no_preparation_cancels_the_transaction_that_its_frame_
         .iter()
         .map(|item| &item["id"])
         .collect();
-    assert_eq!(toasts.len(), 2, "{opened:?}");
+    assert_eq!(toasts.len(), 3, "{opened:?}");
     assert!(
         toasts
             .iter()
@@ -2001,7 +2008,9 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
         [
             (&json!("core"), &Value::Null),
             (&json!("surface"), &json!("a1")),
-            (&json!("surface"), &json!("b1"))
+            (&json!("surface"), &json!("b1")),
+            (&json!("surface"), &json!("a2")),
+            (&json!("surface"), &json!("c1"))
         ]
     );
     let entry = |group: &Value, member: &str, name: &str| -> Value {
@@ -2203,7 +2212,11 @@ fn the_surfaces_status_lists_the_views_and_an_element_rectangle_of_a_view_is_in_
         .iter()
         .filter_map(|entry| entry["surface"].as_str())
         .collect();
-    assert_eq!(ids, ["a1", "b1"], "the active tab of each card: {reply}");
+    assert_eq!(
+        ids,
+        ["a1", "b1", "a2", "c1"],
+        "the active tab of each card, then the hidden tabs: {reply}"
+    );
     let a1 = &surfaces[0];
     assert_eq!(a1["exposes"], json!(["status notes.state"]));
     assert_eq!(
