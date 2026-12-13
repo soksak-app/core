@@ -997,9 +997,6 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
     let work = model.screen() == Screen::Work;
     let (mut cards, mut groups, mut pane) = (Vec::new(), Vec::new(), 0);
     for id in tree.cards() {
-        if is_place(&id) {
-            continue;
-        }
         // A card that the fullscreen card hides reports an empty rectangle.
         let rect = shown.iter().find(|(card, _)| *card == id).map_or(
             Rect {
@@ -1034,6 +1031,9 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         // The arrangement shows the card by the state of the window and not by what a frame drew.
         let arranged = shown.iter().any(|(card, _)| *card == id);
         let (status, notice) = match model.card_line(&id) {
+            // A fixed window sidebar has no status line, so its status is null
+            // ([fixed placement](../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)).
+            None if is_place(&id) => (Value::Null, Value::Null),
             Some((_, entry)) => (
                 Value::Null,
                 json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),

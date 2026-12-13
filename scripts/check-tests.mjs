@@ -835,7 +835,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench-mygo/src/shell_statuses.go", symbol: "func (s *Shell) sectionProgress(id string) SectionProgress {" },
       { file: "packages/workbench-gpuikit/src/sidebar_sections.rs", symbol: "    pub fn status(" },
-      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "        \"core.sidebars\" => Some(model.sidebars_status(binder, plane, &model.spec_surfaces))," },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "        \"core.sidebars\" => Some(model.sidebars_status(binder, plane, held))," },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/spec_section_progress_test.go", id: "TestSpecSectionProgressIsMountedAfterItsSpecMounts" },

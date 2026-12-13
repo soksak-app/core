@@ -4714,11 +4714,31 @@ impl Shell {
     /// attach_layer leaves the parts of the top layer to the view of the top layer of the window, which the host opened: the
     /// view draws them with a binder of its own, whose elements follow those of the window in its tree, and its frames record the
     /// items of the top layer ([top layer](crate::top_layer)).
-    pub fn attach_layer(&mut self, cx: &mut Context<Self>) {
+    /// It returns that binder, which names the view in [detach_layer](Self::detach_layer).
+    pub fn attach_layer(&mut self, cx: &mut Context<Self>) -> Rc<Binder> {
         let layer = Rc::new(Binder::default());
-        self.binder.set_layer(layer.clone());
+        self.binder.set_layer(Some(layer.clone()));
         self.surfaces.set_layered(true);
-        self.layer = Some(layer);
+        self.layer = Some(layer.clone());
+        cx.notify();
+        layer
+    }
+
+    /// detach_layer takes the parts of the top layer back to the window of the shell when the view of the layer that draws with
+    /// layer ended, as the host ends its window while the layer draws nothing, so a part that opens later is drawn and reaches the
+    /// host, which opens the next window of the layer ([life](../../../docs/spec/native-surfaces.md#top-layer)). A view that ended
+    /// after the next view attached changes nothing.
+    pub fn detach_layer(&mut self, layer: &Rc<Binder>, cx: &mut Context<Self>) {
+        if !self
+            .layer
+            .as_ref()
+            .is_some_and(|held| Rc::ptr_eq(held, layer))
+        {
+            return;
+        }
+        self.binder.set_layer(None);
+        self.surfaces.set_layered(false);
+        self.layer = None;
         cx.notify();
     }
 
@@ -7578,7 +7598,7 @@ impl Shell {
     /// a command that the view registered with `runtime.command.register` goes to the view as `viewRequest`, and the reply of the
     /// view answers it through `exposureReply` with the surface ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),
     /// view exposure). Every other request goes through the host call `viewEvent` with the event `exposure-request` and
-    /// `{id, surface, method, params}` while the view subscribed to the event, and is refused through `exposureReply` with the
+    /// `{id, surface, served?, method, params}` while the view subscribed to the event, and is refused through `exposureReply` with the
     /// surface while the view did not, so the request ends with that refusal.
     fn deliver_request(
         &mut self,
@@ -7630,11 +7650,16 @@ impl Shell {
             .map(|(_, generation)| *generation)
             .max();
         let (name, argument) = match subscribed {
-            Some(generation) => (
-                "viewEvent",
-                json!({"surface": surface, "generation": generation, "event": view_calls::REQUEST_EVENT,
-                    "data": {"id": request.id, "surface": surface, "method": request.method, "params": request.params}}),
-            ),
+            Some(generation) => {
+                let mut data = json!({"id": request.id, "surface": surface, "method": request.method, "params": request.params});
+                if let Some(served) = &request.served {
+                    data["served"] = json!(served);
+                }
+                (
+                    "viewEvent",
+                    json!({"surface": surface, "generation": generation, "event": view_calls::REQUEST_EVENT, "data": data}),
+                )
+            }
             None => (
                 "exposureReply",
                 view_exposure::refusal(
@@ -12044,7 +12069,7 @@ fn read_status(
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.rail" => Some(cards::rail(model, binder, plane)),
-        "core.sidebars" => Some(model.sidebars_status(binder, plane, &model.spec_surfaces)),
+        "core.sidebars" => Some(model.sidebars_status(binder, plane, held)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
         "core.plugin-categories" => Some(Ok(model.plugin_categories())),
         "core.plugin.open-calls" => Some(Ok(model.processes.open_calls())),
