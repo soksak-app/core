@@ -766,12 +766,13 @@ const FEATURE_LINKS = [
   {
     id: "F2182",
     implementation: [
-      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "static void madeDealloc(id self, SEL selector) {" },
+      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "static void overrideMethod(id object, SEL selector, Override override) {" },
     ],
     tests: [
       { file: "packages/host/rust/tests/platform/darwin/top_layer_window_test.rs", id: "the_window_of_the_layer_is_released_without_an_exception" },
+      { file: "packages/host/rust/tests/platform/darwin/top_layer_window_test.rs", id: "the_window_of_the_layer_keeps_its_class_and_states_its_content_view" },
     ],
-    expected: "A window whose content view the macOS top layer adopted takes back its earlier class before its dealloc, so -[NSWindow dealloc] removes its observers without an exception, after the removal of the view, while it is adopted and with an observer after the adoption.",
+    expected: "A window whose content view the macOS top layer adopted keeps its class and notifies its content view, so -[NSWindow dealloc] removes the observers that came before and after the adoption without an exception.",
     levels: ["unit"],
   },
   {
@@ -8721,7 +8722,7 @@ const FEATURE_LINKS = [
   {
     id: "F2158",
     implementation: [
-      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "if (!objc_getAssociatedObject(self, &layerKey)) return send(&parent, selector, point);" },
+      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "if (!objc_getAssociatedObject(self, &layerKey)) return answer(self, @selector(hitTest:), point);" },
     ],
     tests: [
       { file: "packages/host/rust/tests/platform/darwin/top_view_test.rs", id: "an_observed_view_of_the_class_of_the_layer_keeps_its_hit_test" },

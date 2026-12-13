@@ -16,8 +16,8 @@ int sp_top_view_adopt(void *window, void *view, char **error);
 // top left of the view. A point lies in an item by the hit rule of the top layer: in its rectangle with the left and top edges inside
 // and the right and bottom edges outside, and, in a corner square whose side is the radius limited to half the shorter side, within
 // the radius of the centre of that corner. A view that is not adopted, such as the modal web view of a menu, keeps its place in its
-// window and takes the hit rule with its first items. Returns 1, or 0 when the view takes no hit test. Main thread only.
-int sp_top_view_set_items(void *view, const double *items, size_t count);
+// window and takes the hit rule with its first items. Main thread only.
+void sp_top_view_set_items(void *view, const double *items, size_t count);
 
 // Takes the adopted view out of its window; the window that it came from states its own content view again. Main thread only.
 void sp_top_view_remove(void *view);
