@@ -1,0 +1,320 @@
+{
+  "kind": "toastStack",
+  "props": {
+    "form": "/form",
+    "drawer": "/drawer"
+  },
+  "children": [
+    {
+      "kind": "Switch",
+      "on": "/form",
+      "cases": {
+        "card": {
+          "kind": "toastMore",
+          "props": {
+            "text": {
+              "format": "+{rest}개 더",
+              "values": {
+                "rest": "/rest"
+              }
+            },
+            "tone": ""
+          },
+          "expose": "core.toasts.more",
+          "press": {
+            "command": "core.toasts.list",
+            "params": {
+              "open": "/openNext"
+            }
+          },
+          "when": {
+            "ne": [
+              "/rest",
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "kind": "Each",
+      "props": {
+        "items": "/cards",
+        "key": "item:/id"
+      },
+      "item": {
+        "kind": "toastBox",
+        "props": {
+          "behind": "item:/behind"
+        },
+        "children": [
+          {
+            "kind": "toastBody",
+            "children": [
+              {
+                "kind": "toastHead",
+                "children": [
+                  {
+                    "kind": "toastMark",
+                    "props": {
+                      "icon": {
+                        "format": "notice-{kind}",
+                        "values": {
+                          "kind": "item:/kind"
+                        }
+                      },
+                      "kind": "item:/kind",
+                      "turning": "item:/turning"
+                    }
+                  },
+                  {
+                    "kind": "Switch",
+                    "on": "item:/count",
+                    "cases": {
+                      "1": {
+                        "kind": "toastTitle",
+                        "props": {
+                          "text": "item:/title",
+                          "color": "fg"
+                        }
+                      }
+                    },
+                    "default": {
+                      "kind": "toastTitle",
+                      "props": {
+                        "text": {
+                          "format": "{title} ×{count}",
+                          "values": {
+                            "title": "item:/title",
+                            "count": "item:/count"
+                          }
+                        },
+                        "color": "fg"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "toastText",
+                "props": {
+                  "text": "item:/text"
+                },
+                "when": {
+                  "not": {
+                    "empty": "item:/text"
+                  }
+                }
+              },
+              {
+                "kind": "toastActionRow",
+                "children": [
+                  {
+                    "kind": "Each",
+                    "props": {
+                      "items": "item:/actions",
+                      "key": {
+                        "format": "{id}:{action}",
+                        "values": {
+                          "id": "item:/id",
+                          "action": "item:/action"
+                        }
+                      }
+                    },
+                    "item": {
+                      "kind": "toastAction",
+                      "props": {
+                        "text": "item:/label"
+                      },
+                      "expose": "core.notices.action",
+                      "press": {
+                        "command": "core.notices.act",
+                        "params": {
+                          "id": "item:/id",
+                          "action": "item:/action"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "when": {
+                  "not": {
+                    "empty": "item:/actions"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "toastClose",
+            "props": {
+              "text": "닫기"
+            },
+            "expose": "core.notices.close",
+            "press": {
+              "command": "core.notices.close",
+              "params": {
+                "id": "item:/id"
+              }
+            }
+          },
+          {
+            "kind": "toastBar",
+            "props": {
+              "left": "item:/left",
+              "time": "item:/time",
+              "held": "item:/held",
+              "color": "fg"
+            },
+            "when": {
+              "not": {
+                "empty": "item:/left"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "Each",
+      "props": {
+        "items": "/line",
+        "key": "item:/id"
+      },
+      "item": {
+        "kind": "toastLine",
+        "children": [
+          {
+            "kind": "toastHead",
+            "children": [
+              {
+                "kind": "toastMark",
+                "props": {
+                  "icon": {
+                    "format": "notice-{kind}",
+                    "values": {
+                      "kind": "item:/kind"
+                    }
+                  },
+                  "kind": "item:/kind",
+                  "turning": "item:/turning"
+                }
+              },
+              {
+                "kind": "Switch",
+                "on": "item:/count",
+                "cases": {
+                  "1": {
+                    "kind": "toastLineTitle",
+                    "props": {
+                      "text": "item:/title",
+                      "color": "bg"
+                    }
+                  }
+                },
+                "default": {
+                  "kind": "toastLineTitle",
+                  "props": {
+                    "text": {
+                      "format": "{title} ×{count}",
+                      "values": {
+                        "title": "item:/title",
+                        "count": "item:/count"
+                      }
+                    },
+                    "color": "bg"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "Each",
+            "props": {
+              "items": "item:/actions",
+              "key": {
+                "format": "{id}:{action}",
+                "values": {
+                  "id": "item:/id",
+                  "action": "item:/action"
+                }
+              }
+            },
+            "item": {
+              "kind": "toastAction",
+              "props": {
+                "text": "item:/label"
+              },
+              "expose": "core.notices.action",
+              "press": {
+                "command": "core.notices.act",
+                "params": {
+                  "id": "item:/id",
+                  "action": "item:/action"
+                }
+              }
+            }
+          },
+          {
+            "kind": "toastMore",
+            "props": {
+              "text": {
+                "format": "{rest}",
+                "values": {
+                  "rest": "/rest"
+                }
+              },
+              "tone": "error"
+            },
+            "expose": "core.toasts.more",
+            "press": {
+              "command": "core.toasts.list",
+              "params": {
+                "open": "/openNext"
+              }
+            },
+            "when": {
+              "ne": [
+                "/rest",
+                0
+              ]
+            }
+          },
+          {
+            "kind": "toastLineClose",
+            "props": {
+              "text": "닫기"
+            },
+            "expose": "core.notices.close",
+            "press": {
+              "command": "core.notices.close",
+              "params": {
+                "id": "item:/id"
+              }
+            }
+          },
+          {
+            "kind": "toastBar",
+            "props": {
+              "left": "item:/left",
+              "time": "item:/time",
+              "held": "item:/held",
+              "color": "bg"
+            },
+            "when": {
+              "not": {
+                "empty": "item:/left"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "when": {
+    "ne": [
+      "/shown",
+      0
+    ]
+  }
+}

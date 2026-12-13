@@ -783,7 +783,8 @@ func (r *declaredSpecRoute) specInvalidName(name string) bool {
 	}
 	return false
 }
-func (r declaredSpecRoute) specPress(string, string, any) bool { return true }
+func (r declaredSpecRoute) specDrawing() string                         { return "" }
+func (r declaredSpecRoute) specPress(string, string, string, any) bool { return true }
 
 func TestSpecSelectDrawsThroughBinderWithSurfaceNames(t *testing.T) {
 	surface, err := NewSpecSurface("probe", "tab-1", json.RawMessage(`{"kind":"Select","expose":"probe.select","props":{"options":[{"value":"a","label":"A"}],"now":"a"}}`), sok.DefaultUICaps)

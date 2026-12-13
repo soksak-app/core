@@ -46,7 +46,7 @@ unsafe extern "C" {
 
 unsafe extern "C" {
     fn sp_top_view_adopt(window: Id, view: Id, error: *mut *mut c_char) -> i32;
-    fn sp_top_view_set_items(view: Id, items: *const f64, count: usize);
+    fn sp_top_view_set_items(view: Id, items: *const f64, count: usize) -> i32;
     fn sp_top_view_remove(view: Id);
     fn free(pointer: *mut c_void);
 }

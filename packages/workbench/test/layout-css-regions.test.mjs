@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { measure } from "../../layout/css/chrome.mjs";
+import { cssValue, specStyles } from "../../layout/css/spec-styles.mjs";
 import { apart, groupCases, groups, withRegions } from "../../layout/css/region-styles.mjs";
 
 for (const group of groups()) {
@@ -32,4 +33,25 @@ test("a Region node stands for the tree of its region in the state that it gives
   const inner = (state) => withRegions({ kind: "Region", props: { name: "inner", state } }, tree);
   assert.equal(inner("/one").item.props.text, "/one/name");
   assert.throws(() => inner("item:/one"), /reads \/name of its state inside an Each/);
+});
+
+test("a css value of a component spec becomes the CSS of its node, and an unknown name is refused", () => {
+  const lengths = { pad: 8, line: 1.5, share: 0.74 };
+  const value = (property, each, props = {}) => cssValue(property, each, props, lengths);
+  assert.equal(value("height", "pad"), 8);
+  assert.equal(value("height", "100%"), "100%");
+  assert.equal(value("position", "absolute"), "absolute");
+  assert.equal(value("max-height", { share: "share" }), "74%");
+  assert.equal(value("top", { prop: "below" }, { below: 38 }), 38);
+  assert.equal(value("top", { sum: ["pad", { times: ["line", { prop: "n" }] }], less: [2] }, { n: 4 }), 12);
+  assert.equal(value("margin-top", { times: ["pad", 2], negative: true }), -16);
+  assert.throws(() => value("height", "pda"), /no case states the length pda/);
+  assert.throws(() => value("top", { prop: "below" }), /the prop below is no number/);
+  assert.throws(() => value("top", { plus: ["pad"] }), /unknown form plus/);
+});
+
+test("a modifier replaces the css of its component while its prop holds", () => {
+  const { noticePanel } = specStyles(["notice-center"]);
+  assert.equal(noticePanel({ style: "popover", below: 38 }).position, undefined);
+  assert.equal(noticePanel({ style: "drawer", below: 38 }).top, 38);
 });

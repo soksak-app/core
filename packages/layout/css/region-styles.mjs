@@ -17,6 +17,11 @@ const read = (path) => JSON.parse(readFileSync(new URL(path, SPEC), "utf8"));
 /** What every node has when its component states nothing else. */
 const NODE = Object.freeze({ display: "flex", "box-sizing": "border-box", position: "relative" });
 const SEAT = Object.freeze({ width: "100%", height: "100%" });
+/** A seat that limits no root, for the size of a root that is placed by it. */
+const OPEN = Object.freeze({ w: 4000, h: 4000 });
+const OWN = Object.freeze({ "align-self": "flex-start", "flex-shrink": 0 });
+/** The properties of the inside of a box. */
+const INSIDE = /^(padding-|border-|row-gap$|column-gap$)/;
 
 /** The groups that have a table of styles. */
 export const groups = () => readdirSync(new URL("regions/", import.meta.url)).filter((name) => name.endsWith(".mjs")).map((name) => name.slice(0, -".mjs".length)).sort();
@@ -58,27 +63,45 @@ function drawn(region, tree, state) {
 
 /** The cases of a group as trees of styles: {name, seat, tree, measure}, hand, the stated rects by the paths of the nodes, and kinds. */
 export async function groupCases(group) {
-  const { REGIONS, STYLES } = await import(new URL(`regions/${group}.mjs`, import.meta.url));
-  return REGIONS.flatMap((region) => {
+  // default: a group may draw no part beside a tree and place no root by its size.
+  const { REGIONS, STYLES, PARTS = {}, placed = () => null } = await import(new URL(`regions/${group}.mjs`, import.meta.url));
+  const once = REGIONS.flatMap((region) => {
     const tree = withRegions(read(`regions/${region}.json`));
     return read(`cases/regions/${region}.json`).cases.map((each) => {
       const kinds = {};
       const sizes = Object.fromEntries(Object.entries(each.measure).map(([path, [width, height]]) => [path, [width, height, 0]]));
+      const place = (size) => placed(region, each.state, size, each.seat);
+      const build = (seat, given) => {
+        const nodes = drawn(region, tree, each.state).map((node) => styled({ ...node, props: { ...node.props, ...given } }));
+        return { name: `${region}: ${each.name}`, seat, tree: { id: "seat", style: { ...NODE, ...SEAT }, ...(nodes.length > 0 ? { children: nodes } : {}) }, measure: sizes };
+      };
       const styled = (node, holder, outer) => {
         if (STYLES[node.kind] === undefined) throw new Error(`${group}: the component ${node.kind} has no styles`);
         kinds[node.path] = node.kind;
         const style = { ...NODE, ...STYLES[node.kind](node.props, holder, outer) };
         // A leaf that does not shrink is never cut, so its least width is its width.
         if (style["flex-shrink"] === 0 && sizes[node.path] !== undefined) sizes[node.path][2] = sizes[node.path][0];
-        // The root of a region takes its seat, unless it stands out of the flow.
-        if (holder === undefined && style.position !== "absolute") Object.assign(style, SEAT);
-        return { id: node.path, style, ...(node.children.length > 0 ? { children: node.children.map((child) => styled(child, node, holder)) } : {}) };
+        // The size of a leaf is its whole box: the host draws its padding and its border inside it.
+        if (node.children.length === 0 && each.measure[node.path] !== undefined) for (const key of Object.keys(style)) if (INSIDE.test(key)) delete style[key];
+        const part = PARTS[node.kind];
+        if (part !== undefined) sizes[`${node.path}:part`] = [...part.size, part.size[0]];
+        const parts = part === undefined ? [] : [{ id: `${node.path}:part`, style: { ...NODE, ...part.style } }];
+        // The root of a region takes its seat, unless it stands out of the flow or is placed by its own size.
+        if (holder === undefined && style.position !== "absolute") Object.assign(style, place({ w: 0, h: 0 }) === null ? SEAT : OWN);
+        const children = [...parts, ...node.children.map((child) => styled(child, node, holder))];
+        return { id: node.path, style, ...(children.length > 0 ? { children } : {}) };
       };
-      const nodes = drawn(region, tree, each.state).map((node) => styled(node));
-      return { name: `${region}: ${each.name}`, seat: each.seat, tree: { id: "seat", style: { ...NODE, ...SEAT }, ...(nodes.length > 0 ? { children: nodes } : {}) },
-        measure: sizes, hand: each.rects, kinds };
+      return { ...build(each.seat, {}), hand: each.rects, kinds, build, place };
     });
   });
+  // A root that is placed by its size is laid out alone first, in a seat that limits nothing, and then in the box of its place.
+  const roots = once.filter(({ place }) => place({ w: 0, h: 0 }) !== null);
+  const first = roots.length === 0 ? [] : await measure(roots.map(({ build }) => build(OPEN, {})));
+  for (const [index, root] of roots.entries()) {
+    if (first[index].error !== undefined) throw new Error(`${root.name}: ${first[index].error}`);
+    Object.assign(root, root.build(root.seat, root.place(first[index].rects["0"])));
+  }
+  return once.map(({ name, seat, tree, measure: held, hand, kinds }) => ({ name, seat, tree, measure: held, hand, kinds }));
 }
 
 const bare = ({ name, seat, tree, measure: sizes }) => ({ name, seat, tree, measure: sizes });

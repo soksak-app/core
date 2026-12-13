@@ -1,0 +1,150 @@
+{
+  "kind": "pickerLayer",
+  "props": {
+    "label": "/title",
+    "grouped": "/grouped",
+    "anchor": "/anchor",
+    "align": "/align"
+  },
+  "children": [
+    {
+      "kind": "pickerHead",
+      "props": {
+        "text": "/title"
+      },
+      "when": {
+        "not": {
+          "empty": "/title"
+        }
+      }
+    },
+    {
+      "kind": "pickerList",
+      "children": [
+        {
+          "kind": "Each",
+          "props": {
+            "items": "/rows",
+            "key": "item:/key"
+          },
+          "item": {
+            "kind": "Switch",
+            "on": "item:/kind",
+            "cases": {
+              "group": {
+                "kind": "pickerGroup",
+                "props": {
+                  "group": "item:/key",
+                  "plane": "item:/map",
+                  "label": "item:/name",
+                  "depth": "item:/depth"
+                }
+              },
+              "keep": {
+                "kind": "pickerItem",
+                "props": {
+                  "key": "item:/key",
+                  "label": "item:/name",
+                  "icon": "item:/icon",
+                  "mark": "item:/mark",
+                  "depth": "item:/depth",
+                  "active": "item:/active",
+                  "highlighted": "item:/highlighted",
+                  "grouped": "/grouped"
+                },
+                "expose": "core.tab.menu-keep",
+                "press": {
+                  "command": "core.picker.pick",
+                  "params": {
+                    "index": "item:/index"
+                  }
+                }
+              },
+              "layer": {
+                "kind": "pickerItem",
+                "props": {
+                  "key": "item:/key",
+                  "label": "item:/name",
+                  "icon": "item:/icon",
+                  "mark": "item:/mark",
+                  "depth": "item:/depth",
+                  "active": "item:/active",
+                  "highlighted": "item:/highlighted",
+                  "grouped": "/grouped"
+                },
+                "expose": "core.tab.menu-layer",
+                "press": {
+                  "command": "core.picker.pick",
+                  "params": {
+                    "index": "item:/index"
+                  }
+                }
+              },
+              "waiting": {
+                "kind": "pickerItem",
+                "props": {
+                  "key": "item:/key",
+                  "label": "item:/name",
+                  "icon": "item:/icon",
+                  "mark": "item:/mark",
+                  "depth": "item:/depth",
+                  "active": "item:/active",
+                  "highlighted": "item:/highlighted",
+                  "grouped": "/grouped"
+                },
+                "expose": "core.statusbar.waiting-item",
+                "press": {
+                  "command": "core.picker.pick",
+                  "params": {
+                    "index": "item:/index"
+                  }
+                }
+              },
+              "fold": {
+                "kind": "pickerItem",
+                "props": {
+                  "key": "item:/key",
+                  "label": "item:/name",
+                  "icon": "item:/icon",
+                  "mark": "item:/mark",
+                  "depth": "item:/depth",
+                  "active": "item:/active",
+                  "highlighted": "item:/highlighted",
+                  "grouped": "/grouped"
+                },
+                "expose": "core.statusbar.fold-item",
+                "press": {
+                  "command": "core.picker.pick",
+                  "params": {
+                    "index": "item:/index"
+                  }
+                }
+              }
+            },
+            "default": {
+              "kind": "pickerItem",
+              "props": {
+                "key": "item:/key",
+                "label": "item:/name",
+                "icon": "item:/icon",
+                "mark": "item:/mark",
+                "depth": "item:/depth",
+                "active": "item:/active",
+                "highlighted": "item:/highlighted",
+                "grouped": "/grouped"
+              },
+              "expose": "core.picker.item",
+              "press": {
+                "command": "core.picker.pick",
+                "params": {
+                  "index": "item:/index"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "expose": "core.picker.layer"
+}

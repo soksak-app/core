@@ -1,0 +1,875 @@
+{
+  "summary": "The cases of the region toasts (docs/spec/regions/toasts.json, F2190): the state that a host gives the region, its seat, which is the whole window, the length of each token at the default theme, the box [w, h] of each leaf by its path at the width that it stands at, and the rect and the item of the drawn nodes by their paths; null is a node that is not drawn. The rects are computed from the numbers of docs/spec/notifications.md#toasts, so a case can prove the engine wrong.",
+  "region": "toasts",
+  "lengths": {
+    "bw": 1,
+    "statusbar-h": 24,
+    "notice-center-w": 380,
+    "toast-width": 330,
+    "toast-right": 12,
+    "toast-bottom": 10,
+    "toast-line-bottom": 12,
+    "toast-gap": 8,
+    "toast-deck-lift": 10,
+    "toast-pad-top": 11,
+    "toast-pad-right": 10,
+    "toast-pad-bottom": 12,
+    "toast-pad-x": 12,
+    "toast-line-h": 36,
+    "toast-more-pad-x": 10,
+    "toast-bar": 2,
+    "toast-stack-share": 0.5,
+    "u-12": 24
+  },
+  "cases": [
+    {
+      "name": "the card form: three toasts above each other, the newest lowest, under the count of two others",
+      "state": {
+        "form": "card",
+        "spread": false,
+        "drawer": false,
+        "shown": 3,
+        "rest": 2,
+        "openNext": true,
+        "cards": [
+          {
+            "id": "n1",
+            "kind": "success",
+            "title": "저장했다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [],
+            "left": 1,
+            "time": 4000,
+            "held": false,
+            "behind": 0
+          },
+          {
+            "id": "n2",
+            "kind": "error",
+            "title": "터미널을 열지 못했다",
+            "count": 1,
+            "text": "셸을 시작하지 못했다: /bin/zsh를 찾을 수 없다",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n2",
+                "action": 0,
+                "label": "카드로 가기"
+              },
+              {
+                "id": "n2",
+                "action": 1,
+                "label": "자세히"
+              }
+            ],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 0
+          },
+          {
+            "id": "n3",
+            "kind": "progress",
+            "title": "가져오는 중",
+            "count": 2,
+            "text": "",
+            "turning": true,
+            "actions": [],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 0
+          }
+        ],
+        "line": []
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/0/card": [56, 15],
+        "0/1/0/0/0/0": [12, 12],
+        "0/1/0/0/0/1/1": [90, 16],
+        "0/1/0/1": [26, 26],
+        "0/1/1/0/0/0": [12, 12],
+        "0/1/1/0/0/1/1": [130, 16],
+        "0/1/1/1": [26, 26],
+        "0/1/1/0/1": [270, 32],
+        "0/1/1/0/2/0/0": [58, 16],
+        "0/1/1/0/2/0/1": [34, 16],
+        "0/1/2/0/0/0": [12, 12],
+        "0/1/2/0/0/1/default": [84, 16],
+        "0/1/2/1": [26, 26]
+      },
+      "rects": {
+        "0": { "x": 938, "y": 528, "w": 330, "h": 238 },
+        "0/0/card": { "x": 1212, "y": 528, "w": 56, "h": 15 },
+        "0/1/0": { "x": 938, "y": 551, "w": 330, "h": 51 },
+        "0/1/0/0": { "x": 951, "y": 563, "w": 272, "h": 16 },
+        "0/1/0/0/0": { "x": 951, "y": 563, "w": 272, "h": 16 },
+        "0/1/0/0/0/0": { "x": 951, "y": 563, "w": 12, "h": 12 },
+        "0/1/0/0/0/1/1": { "x": 971, "y": 563, "w": 90, "h": 16 },
+        "0/1/0/1": { "x": 1231, "y": 563, "w": 26, "h": 26 },
+        "0/1/0/2": { "x": 939, "y": 599, "w": 328, "h": 2 },
+        "0/1/1": { "x": 938, "y": 610, "w": 330, "h": 97 },
+        "0/1/1/0": { "x": 951, "y": 622, "w": 272, "h": 72 },
+        "0/1/1/0/0": { "x": 951, "y": 622, "w": 272, "h": 16 },
+        "0/1/1/0/1": { "x": 951, "y": 638, "w": 272, "h": 32 },
+        "0/1/1/0/2": { "x": 951, "y": 670, "w": 272, "h": 24 },
+        "0/1/1/0/2/0/0": { "x": 951, "y": 678, "w": 58, "h": 16 },
+        "0/1/1/0/2/0/1": { "x": 1017, "y": 678, "w": 34, "h": 16 },
+        "0/1/1/1": { "x": 1231, "y": 622, "w": 26, "h": 26 },
+        "0/1/1/2": null,
+        "0/1/2": { "x": 938, "y": 715, "w": 330, "h": 51 },
+        "0/1/2/0/0/1/default": { "x": 971, "y": 727, "w": 84, "h": 16 }
+      },
+      "items": {
+        "0/0/card": "",
+        "0/1/0": "n1",
+        "0/1/1/0/2/0/0": "n2:0",
+        "0/1/1/0/2/0/1": "n2:1",
+        "0/1/1/1": "n2"
+      }
+    },
+    {
+      "name": "no toast draws no stack",
+      "state": {
+        "form": "card",
+        "spread": false,
+        "drawer": false,
+        "shown": 0,
+        "rest": 0,
+        "openNext": true,
+        "cards": [],
+        "line": []
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {},
+      "rects": {
+        "0": null
+      },
+      "items": {}
+    },
+    {
+      "name": "the collapsed deck: the front toast alone takes room, and 10 points of each toast behind it stand above",
+      "state": {
+        "form": "deck",
+        "spread": false,
+        "drawer": false,
+        "shown": 3,
+        "rest": 0,
+        "openNext": true,
+        "cards": [
+          {
+            "id": "n1",
+            "kind": "success",
+            "title": "저장했다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [],
+            "left": 1,
+            "time": 4000,
+            "held": false,
+            "behind": 2
+          },
+          {
+            "id": "n2",
+            "kind": "error",
+            "title": "터미널을 열지 못했다",
+            "count": 1,
+            "text": "셸을 시작하지 못했다: /bin/zsh를 찾을 수 없다",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n2",
+                "action": 0,
+                "label": "카드로 가기"
+              },
+              {
+                "id": "n2",
+                "action": 1,
+                "label": "자세히"
+              }
+            ],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 1
+          },
+          {
+            "id": "n3",
+            "kind": "progress",
+            "title": "가져오는 중",
+            "count": 2,
+            "text": "",
+            "turning": true,
+            "actions": [],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 0
+          }
+        ],
+        "line": []
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/1/0/0/0/0": [12, 12],
+        "0/1/0/0/0/1/1": [90, 16],
+        "0/1/0/1": [26, 26],
+        "0/1/1/0/0/0": [12, 12],
+        "0/1/1/0/0/1/1": [130, 16],
+        "0/1/1/1": [26, 26],
+        "0/1/1/0/1": [270, 32],
+        "0/1/1/0/2/0/0": [58, 16],
+        "0/1/1/0/2/0/1": [34, 16],
+        "0/1/2/0/0/0": [12, 12],
+        "0/1/2/0/0/1/default": [84, 16],
+        "0/1/2/1": [26, 26]
+      },
+      "rects": {
+        "0": { "x": 938, "y": 715, "w": 330, "h": 51 },
+        "0/1/0": { "x": 938, "y": 695, "w": 330, "h": 51 },
+        "0/1/0/0": { "x": 951, "y": 707, "w": 272, "h": 16 },
+        "0/1/1": { "x": 938, "y": 705, "w": 330, "h": 51 },
+        "0/1/1/0/0": { "x": 951, "y": 717, "w": 272, "h": 16 },
+        "0/1/2": { "x": 938, "y": 715, "w": 330, "h": 51 }
+      },
+      "items": {
+        "0/1/0": "n1",
+        "0/1/2": "n3"
+      }
+    },
+    {
+      "name": "a low toast behind a high front toast has the height of the front one",
+      "state": {
+        "form": "deck",
+        "spread": false,
+        "drawer": false,
+        "shown": 2,
+        "rest": 0,
+        "openNext": true,
+        "cards": [
+          {
+            "id": "n3",
+            "kind": "progress",
+            "title": "가져오는 중",
+            "count": 2,
+            "text": "",
+            "turning": true,
+            "actions": [],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 1
+          },
+          {
+            "id": "n2",
+            "kind": "error",
+            "title": "터미널을 열지 못했다",
+            "count": 1,
+            "text": "셸을 시작하지 못했다: /bin/zsh를 찾을 수 없다",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n2",
+                "action": 0,
+                "label": "카드로 가기"
+              },
+              {
+                "id": "n2",
+                "action": 1,
+                "label": "자세히"
+              }
+            ],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 0
+          }
+        ],
+        "line": []
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/1/0/0/0/0": [12, 12],
+        "0/1/0/0/0/1/default": [84, 16],
+        "0/1/0/1": [26, 26],
+        "0/1/1/0/0/0": [12, 12],
+        "0/1/1/0/0/1/1": [130, 16],
+        "0/1/1/1": [26, 26],
+        "0/1/1/0/1": [270, 32],
+        "0/1/1/0/2/0/0": [58, 16],
+        "0/1/1/0/2/0/1": [34, 16]
+      },
+      "rects": {
+        "0": { "x": 938, "y": 669, "w": 330, "h": 97 },
+        "0/1/0": { "x": 938, "y": 659, "w": 330, "h": 97 },
+        "0/1/1": { "x": 938, "y": 669, "w": 330, "h": 97 }
+      },
+      "items": {
+        "0/1/1": "n2"
+      }
+    },
+    {
+      "name": "the spread deck form stands each toast whole and 8 points apart",
+      "state": {
+        "form": "deck",
+        "spread": true,
+        "drawer": false,
+        "shown": 3,
+        "rest": 0,
+        "openNext": true,
+        "cards": [
+          {
+            "id": "n1",
+            "kind": "success",
+            "title": "저장했다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [],
+            "left": 1,
+            "time": 4000,
+            "held": false,
+            "behind": 0
+          },
+          {
+            "id": "n2",
+            "kind": "error",
+            "title": "터미널을 열지 못했다",
+            "count": 1,
+            "text": "셸을 시작하지 못했다: /bin/zsh를 찾을 수 없다",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n2",
+                "action": 0,
+                "label": "카드로 가기"
+              },
+              {
+                "id": "n2",
+                "action": 1,
+                "label": "자세히"
+              }
+            ],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 0
+          },
+          {
+            "id": "n3",
+            "kind": "progress",
+            "title": "가져오는 중",
+            "count": 2,
+            "text": "",
+            "turning": true,
+            "actions": [],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 0
+          }
+        ],
+        "line": []
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/1/0/0/0/0": [12, 12],
+        "0/1/0/0/0/1/1": [90, 16],
+        "0/1/0/1": [26, 26],
+        "0/1/1/0/0/0": [12, 12],
+        "0/1/1/0/0/1/1": [130, 16],
+        "0/1/1/1": [26, 26],
+        "0/1/1/0/1": [270, 32],
+        "0/1/1/0/2/0/0": [58, 16],
+        "0/1/1/0/2/0/1": [34, 16],
+        "0/1/2/0/0/0": [12, 12],
+        "0/1/2/0/0/1/default": [84, 16],
+        "0/1/2/1": [26, 26]
+      },
+      "rects": {
+        "0": { "x": 938, "y": 551, "w": 330, "h": 215 },
+        "0/1/0": { "x": 938, "y": 551, "w": 330, "h": 51 },
+        "0/1/1": { "x": 938, "y": 610, "w": 330, "h": 97 },
+        "0/1/2": { "x": 938, "y": 715, "w": 330, "h": 51 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the line form: one line at the center, as wide as its parts, with the count of two others",
+      "state": {
+        "form": "line",
+        "spread": false,
+        "drawer": false,
+        "shown": 1,
+        "rest": 2,
+        "openNext": true,
+        "cards": [],
+        "line": [
+          {
+            "id": "n5",
+            "kind": "error",
+            "title": "연결이 끊겼다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n5",
+                "action": 0,
+                "label": "자세히"
+              }
+            ],
+            "left": 0.5,
+            "time": 2500,
+            "held": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/2/0/0/0": [12, 12],
+        "0/2/0/0/1/1": [120, 16],
+        "0/2/0/1/0": [58, 16],
+        "0/2/0/2": [27, 15],
+        "0/2/0/3": [26, 26]
+      },
+      "rects": {
+        "0": { "x": 475, "y": 728, "w": 330, "h": 36 },
+        "0/2/0": { "x": 490.5, "y": 728, "w": 299, "h": 36 },
+        "0/2/0/0": { "x": 503.5, "y": 738, "w": 140, "h": 16 },
+        "0/2/0/0/0": { "x": 503.5, "y": 738, "w": 12, "h": 12 },
+        "0/2/0/0/1/1": { "x": 523.5, "y": 738, "w": 120, "h": 16 },
+        "0/2/0/1/0": { "x": 651.5, "y": 738, "w": 58, "h": 16 },
+        "0/2/0/2": { "x": 717.5, "y": 738.5, "w": 27, "h": 15 },
+        "0/2/0/3": { "x": 752.5, "y": 733, "w": 26, "h": 26 },
+        "0/2/0/4": { "x": 491.5, "y": 761, "w": 297, "h": 2 }
+      },
+      "items": {
+        "0/2/0/1/0": "n5:0",
+        "0/2/0/2": "n5",
+        "0/2/0/3": "n5"
+      }
+    },
+    {
+      "name": "the longest line is as wide as the stack and cuts its title, not its controls",
+      "state": {
+        "form": "line",
+        "spread": false,
+        "drawer": false,
+        "shown": 1,
+        "rest": 2,
+        "openNext": true,
+        "cards": [],
+        "line": [
+          {
+            "id": "n5",
+            "kind": "error",
+            "title": "연결이 끊겼다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n5",
+                "action": 0,
+                "label": "자세히"
+              }
+            ],
+            "left": 0.5,
+            "time": 2500,
+            "held": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/2/0/0/0": [12, 12],
+        "0/2/0/0/1/1": [900, 16],
+        "0/2/0/1/0": [58, 16],
+        "0/2/0/2": [27, 15],
+        "0/2/0/3": [26, 26]
+      },
+      "rects": {
+        "0/2/0": { "x": 475, "y": 728, "w": 330, "h": 36 },
+        "0/2/0/0": { "x": 488, "y": 738, "w": 171, "h": 16 },
+        "0/2/0/0/1/1": { "x": 508, "y": 738, "w": 151, "h": 16 },
+        "0/2/0/1/0": { "x": 667, "y": 738, "w": 58, "h": 16 },
+        "0/2/0/2": { "x": 733, "y": 738.5, "w": 27, "h": 15 },
+        "0/2/0/3": { "x": 768, "y": 733, "w": 26, "h": 26 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the open list of the line form is the other toasts as cards above the line",
+      "state": {
+        "form": "line",
+        "spread": false,
+        "drawer": false,
+        "shown": 2,
+        "rest": 1,
+        "openNext": false,
+        "cards": [
+          {
+            "id": "n1",
+            "kind": "success",
+            "title": "저장했다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [],
+            "left": 1,
+            "time": 4000,
+            "held": false,
+            "behind": 0
+          }
+        ],
+        "line": [
+          {
+            "id": "n5",
+            "kind": "error",
+            "title": "연결이 끊겼다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n5",
+                "action": 0,
+                "label": "자세히"
+              }
+            ],
+            "left": 0.5,
+            "time": 2500,
+            "held": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/1/0/0/0/0": [12, 12],
+        "0/1/0/0/0/1/1": [90, 16],
+        "0/1/0/1": [26, 26],
+        "0/2/0/0/0": [12, 12],
+        "0/2/0/0/1/1": [120, 16],
+        "0/2/0/1/0": [58, 16],
+        "0/2/0/2": [27, 15],
+        "0/2/0/3": [26, 26]
+      },
+      "rects": {
+        "0": { "x": 475, "y": 669, "w": 330, "h": 95 },
+        "0/1/0": { "x": 475, "y": 669, "w": 330, "h": 51 },
+        "0/2/0": { "x": 490.5, "y": 728, "w": 299, "h": 36 }
+      },
+      "items": {
+        "0/1/0": "n1",
+        "0/2/0": "n5"
+      }
+    },
+    {
+      "name": "the narrow window: the stack leaves 12 points on each side and the title and the text wrap",
+      "state": {
+        "form": "card",
+        "spread": false,
+        "drawer": false,
+        "shown": 1,
+        "rest": 0,
+        "openNext": true,
+        "cards": [
+          {
+            "id": "n2",
+            "kind": "error",
+            "title": "터미널을 열지 못했다",
+            "count": 1,
+            "text": "셸을 시작하지 못했다: /bin/zsh를 찾을 수 없다",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n2",
+                "action": 0,
+                "label": "카드로 가기"
+              },
+              {
+                "id": "n2",
+                "action": 1,
+                "label": "자세히"
+              }
+            ],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 0
+          }
+        ],
+        "line": []
+      },
+      "seat": {
+        "w": 320,
+        "h": 480
+      },
+      "measure": {
+        "0/1/0/0/0/0": [12, 12],
+        "0/1/0/0/0/1/1": [218, 48],
+        "0/1/0/1": [26, 26],
+        "0/1/0/0/1": [238, 64],
+        "0/1/0/0/2/0/0": [58, 16],
+        "0/1/0/0/2/0/1": [34, 16]
+      },
+      "rects": {
+        "0": { "x": 12, "y": 285, "w": 296, "h": 161 },
+        "0/1/0": { "x": 12, "y": 285, "w": 296, "h": 161 },
+        "0/1/0/0": { "x": 25, "y": 297, "w": 238, "h": 136 },
+        "0/1/0/0/0/1/1": { "x": 45, "y": 297, "w": 218, "h": 48 },
+        "0/1/0/0/1": { "x": 25, "y": 345, "w": 238, "h": 64 },
+        "0/1/0/0/2/0/0": { "x": 25, "y": 417, "w": 58, "h": 16 },
+        "0/1/0/1": { "x": 271, "y": 297, "w": 26, "h": 26 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the wide window: the stack keeps its width at the right edge",
+      "state": {
+        "form": "card",
+        "spread": false,
+        "drawer": false,
+        "shown": 1,
+        "rest": 0,
+        "openNext": true,
+        "cards": [
+          {
+            "id": "n1",
+            "kind": "success",
+            "title": "저장했다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [],
+            "left": 1,
+            "time": 4000,
+            "held": false,
+            "behind": 0
+          }
+        ],
+        "line": []
+      },
+      "seat": {
+        "w": 2560,
+        "h": 1440
+      },
+      "measure": {
+        "0/1/0/0/0/0": [12, 12],
+        "0/1/0/0/0/1/1": [90, 16],
+        "0/1/0/1": [26, 26]
+      },
+      "rects": {
+        "0": { "x": 2218, "y": 1355, "w": 330, "h": 51 },
+        "0/1/0": { "x": 2218, "y": 1355, "w": 330, "h": 51 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a stack above half of the window is half of it high and scrolls; its rects are those of the offset 0",
+      "state": {
+        "form": "card",
+        "spread": false,
+        "drawer": false,
+        "shown": 3,
+        "rest": 0,
+        "openNext": true,
+        "cards": [
+          {
+            "id": "n1",
+            "kind": "success",
+            "title": "저장했다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [],
+            "left": 1,
+            "time": 4000,
+            "held": false,
+            "behind": 0
+          },
+          {
+            "id": "n2",
+            "kind": "error",
+            "title": "터미널을 열지 못했다",
+            "count": 1,
+            "text": "셸을 시작하지 못했다: /bin/zsh를 찾을 수 없다",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n2",
+                "action": 0,
+                "label": "카드로 가기"
+              },
+              {
+                "id": "n2",
+                "action": 1,
+                "label": "자세히"
+              }
+            ],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 0
+          },
+          {
+            "id": "n3",
+            "kind": "progress",
+            "title": "가져오는 중",
+            "count": 2,
+            "text": "",
+            "turning": true,
+            "actions": [],
+            "left": null,
+            "time": 0,
+            "held": false,
+            "behind": 0
+          }
+        ],
+        "line": []
+      },
+      "seat": {
+        "w": 1280,
+        "h": 300
+      },
+      "measure": {
+        "0/1/0/0/0/0": [12, 12],
+        "0/1/0/0/0/1/1": [90, 16],
+        "0/1/0/1": [26, 26],
+        "0/1/1/0/0/0": [12, 12],
+        "0/1/1/0/0/1/1": [130, 16],
+        "0/1/1/1": [26, 26],
+        "0/1/1/0/1": [270, 32],
+        "0/1/1/0/2/0/0": [58, 16],
+        "0/1/1/0/2/0/1": [34, 16],
+        "0/1/2/0/0/0": [12, 12],
+        "0/1/2/0/0/1/default": [84, 16],
+        "0/1/2/1": [26, 26]
+      },
+      "rects": {
+        "0": { "x": 938, "y": 116, "w": 330, "h": 150 },
+        "0/1/0": { "x": 938, "y": 116, "w": 330, "h": 51 },
+        "0/1/1": { "x": 938, "y": 175, "w": 330, "h": 97 },
+        "0/1/2": { "x": 938, "y": 280, "w": 330, "h": 51 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the open drawer moves the stack to its left",
+      "state": {
+        "form": "card",
+        "spread": false,
+        "drawer": true,
+        "shown": 1,
+        "rest": 0,
+        "openNext": true,
+        "cards": [
+          {
+            "id": "n1",
+            "kind": "success",
+            "title": "저장했다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [],
+            "left": 1,
+            "time": 4000,
+            "held": false,
+            "behind": 0
+          }
+        ],
+        "line": []
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/1/0/0/0/0": [12, 12],
+        "0/1/0/0/0/1/1": [90, 16],
+        "0/1/0/1": [26, 26]
+      },
+      "rects": {
+        "0": { "x": 558, "y": 715, "w": 330, "h": 51 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the open drawer centers the line in the room at its left",
+      "state": {
+        "form": "line",
+        "spread": false,
+        "drawer": true,
+        "shown": 1,
+        "rest": 2,
+        "openNext": true,
+        "cards": [],
+        "line": [
+          {
+            "id": "n5",
+            "kind": "error",
+            "title": "연결이 끊겼다",
+            "count": 1,
+            "text": "",
+            "turning": false,
+            "actions": [
+              {
+                "id": "n5",
+                "action": 0,
+                "label": "자세히"
+              }
+            ],
+            "left": 0.5,
+            "time": 2500,
+            "held": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 1280,
+        "h": 800
+      },
+      "measure": {
+        "0/2/0/0/0": [12, 12],
+        "0/2/0/0/1/1": [120, 16],
+        "0/2/0/1/0": [58, 16],
+        "0/2/0/2": [27, 15],
+        "0/2/0/3": [26, 26]
+      },
+      "rects": {
+        "0": { "x": 285, "y": 728, "w": 330, "h": 36 },
+        "0/2/0": { "x": 300.5, "y": 728, "w": 299, "h": 36 }
+      },
+      "items": {}
+    }
+  ]
+}

@@ -179,7 +179,7 @@ func (s *Shell) homeEntry(c *ui.Context, items func()) {
 
 // homeEntryHint draws the hint of the row of a typed path, on one line, showing text in the color fg2. It is no element.
 func (s *Shell) homeEntryHint(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setText * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
 }
 
 // generated:end homeEntryHint
@@ -418,7 +418,7 @@ func (s *Shell) homeRowMeta(c *ui.Context, lines func()) {
 // homeRowMetaLine draws a line of the meta of a project row, the space count or the day of the last opening, on one line, showing text in
 // the color fg3. It is no element.
 func (s *Shell) homeRowMetaLine(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextHelp * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg3)
 }
 
 // generated:end homeRowMetaLine
@@ -540,7 +540,7 @@ func (s *Shell) homeFootCap(c *ui.Context, text string) {
 
 // homeFootLabel draws the label of a key hint of the home footer, on one line, showing text in the color muted. It is no element.
 func (s *Shell) homeFootLabel(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.metrics.setTextXs * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end homeFootLabel

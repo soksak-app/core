@@ -74,7 +74,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsOverlayToggle(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"), specFlag(n, "pressed"))
 	}
 	kinds["controlsSelect"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.controlsSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "press"), specSelect(n))
+		s.controlsSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "select"), specSelect(n))
 	}
 	kinds["controlsSectionTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsSectionTitle(c, n.Expose, specText(n, "text"))
@@ -104,7 +104,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsPath(c, specText(n, "text"), specFlag(n, "elide"))
 	}
 	kinds["controlsTextInput"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(c, n, s.controlsTextInput(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label"), specFlag(n, "secret"), specFlag(n, "mono"), func(string) bool { return specFlag(n, "invalid") }, specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxLength")), nil)
+		s.specField(c, n, s.controlsTextInput(s.specFieldAt(c, n), n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label"), specFlag(n, "secret"), specFlag(n, "mono"), func(string) bool { return specFlag(n, "invalid") }, specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxLength")), nil)
 	}
 	kinds["controlsNumber"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsNumber(c, n.Expose, n.Item, children, specText(n, "label"), specFlag(n, "disabled"))
@@ -118,7 +118,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsStepValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, func() ui.Element {
 			// silent: a spec node runs no command of the step of the keys, so only the field is kept.
-			field, _ := s.controlsStepValue(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
+			field, _ := s.controlsStepValue(s.specFieldAt(c, n), n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
 			return field
 		}(), nil)
 	}
@@ -134,7 +134,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsSliderValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, func() ui.Element {
 			// silent: a spec node runs no command of the step of the keys, so only the field is kept.
-			field, _ := s.controlsSliderValue(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
+			field, _ := s.controlsSliderValue(s.specFieldAt(c, n), n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
 			return field
 		}(), nil)
 	}
@@ -151,7 +151,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsIcon(c, specText(n, "icon"))
 	}
 	kinds["controlsSearchField"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(c, n, s.controlsSearchField(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
+		s.specField(c, n, s.controlsSearchField(s.specFieldAt(c, n), n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
 	}
 	kinds["controlsSearchKey"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsSearchKey(c, children)
@@ -294,6 +294,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCard(c, n.Expose, specText(n, "label"), children)
 	}
+	kinds["debugBody"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugBody(c, children)
+	}
+	kinds["debugView"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugView(c, children)
+	}
 	kinds["Text"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
 	}
@@ -316,10 +322,10 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericChoiceGroup(c, n.Expose, specName(n, "choice"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "select"), specSelect(n))
 	}
 	kinds["Select"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specFlag(n, "shrink"), specCommand(n, "press"), specSelect(n))
+		s.genericSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specFlag(n, "shrink"), specCommand(n, "select"), specSelect(n))
 	}
 	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(c, n, s.genericTextArea(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")), s.genericSuggest)
+		s.specField(c, n, s.genericTextArea(s.specFieldAt(c, n), n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")), s.genericSuggest)
 	}
 	kinds["Card"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericCard(c, children, specTextOr(n, "tone", "default"), specTextOr(n, "color", "none"))
@@ -448,7 +454,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.homeSearchIcon(c)
 	}
 	kinds["homeSearchField"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(c, n, s.homeSearchField(s.binder.Name(c, n.Expose, n.Item), n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
+		s.specField(c, n, s.homeSearchField(s.specFieldAt(c, n), n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
 	}
 	kinds["setupStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.setupStatus(c, children)
@@ -539,6 +545,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["tooltipFrame"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.tooltipFrame(c, specText(n, "text"), children)
+	}
+	kinds["pickerList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.pickerList(c, children)
 	}
 	kinds["noticeHeading"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeHeading(c, n.Expose, specText(n, "text"))
@@ -1116,6 +1125,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["toastMore"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.toastMore(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specText(n, "tone"), specParams(n, "press"))
 	}
+	kinds["toastLineTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastLineTitle(c, specText(n, "text"), specColor(s, n, "color"))
+	}
 	return kinds
 }
 
@@ -1341,6 +1353,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["toastClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["toastLineClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["toastMore"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["toastLineTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "color", Kind: "color", Required: true}}
 	return props
 }
 

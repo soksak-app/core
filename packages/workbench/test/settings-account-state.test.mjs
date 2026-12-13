@@ -1,6 +1,7 @@
 // The accounts of a plugin in the region settings-accounts: the state that the page gives it, and what the region then draws and runs
 // (docs/spec/settings.md#plugin-page, docs/spec/regions/settings-accounts.json).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { accountRegionState } from "../settings-account-state.js";
@@ -90,4 +91,15 @@ test("a provider account shows its key state and its model rows, each error unde
   assert.ok(root.textContent.includes("이미 있는 별칭이다."));
   const codex = drawn({ accounts: [provided({ kind: "mesh-codex", models: [{ alias: "fast", model: "gpt-5.6-luna", error: null }] })] });
   assert.deepEqual([codex.at("account-model-alias", "mesh:1").tagName, codex.at("account-model-alias", "mesh:1").value], ["INPUT", "fast"]);
+});
+
+test("the state of the region is the state of each shared case, which mygo and gpuikit give too", (t) => {
+  const { zone, cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/account-region-state.json", import.meta.url), "utf8"));
+  const before = process.env.TZ;
+  t.after(() => {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  });
+  process.env.TZ = zone;
+  for (const { name, input, state } of cases) assert.deepEqual(accountRegionState(input), state, name);
 });

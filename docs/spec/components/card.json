@@ -290,6 +290,19 @@
         "border": "edge",
         "edge": true
       },
+      "css": {
+        "align-items": "center",
+        "justify-content": "center",
+        "padding-top": "field-pad-y",
+        "padding-right": "u-6",
+        "padding-bottom": "field-pad-y",
+        "padding-left": "u-6",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "flex-shrink": 0
+      },
       "states": [
         {
           "state": "hover",
@@ -313,7 +326,10 @@
           "look": {
             "width": "fill"
           },
-          "design": "packages/workbench/app.css .dbg-row__acts .ui-button"
+          "design": "packages/workbench/app.css .dbg-row__acts .ui-button",
+          "css": {
+            "width": "100%"
+          }
         }
       ],
       "behaviors": [
@@ -879,6 +895,27 @@
         "topItem": true,
         "level": "drop"
       },
+      "css": {
+        "align-items": "center",
+        "position": "absolute",
+        "left": {
+          "prop": "left"
+        },
+        "top": {
+          "prop": "top"
+        },
+        "width": {
+          "prop": "width"
+        },
+        "height": {
+          "prop": "height"
+        },
+        "border-top-width": "drop-border",
+        "border-right-width": "drop-border",
+        "border-bottom-width": "drop-border",
+        "border-left-width": "drop-border",
+        "justify-content": "center"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -893,7 +930,8 @@
         "width": "width",
         "height": "height",
         "over": "window"
-      }
+      },
+      "placeFor": "host"
     },
     {
       "name": "planeDropLabel",
@@ -1027,6 +1065,22 @@
         "topItem": true,
         "level": "drop"
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "set-chip-gap",
+        "column-gap": "set-chip-gap",
+        "padding-top": "u-1",
+        "padding-right": "u-4",
+        "padding-bottom": "u-1",
+        "padding-left": "u-3",
+        "position": "absolute",
+        "left": {
+          "prop": "left"
+        },
+        "top": {
+          "prop": "top"
+        }
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -1047,7 +1101,8 @@
         "left": "left",
         "top": "top",
         "over": "window"
-      }
+      },
+      "placeFor": "host"
     },
     {
       "name": "planeDivider",

@@ -257,6 +257,16 @@ func (s *Shell) toastBar(c *ui.Context, left *float64, time float64, held bool, 
 
 // generated:end toastBar
 
+// generated:begin toastLineTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastLineTitle draws the title of a toast in the line form, one line that ends in an ellipsis, showing text in the color color. It is no
+// element.
+func (s *Shell) toastLineTitle(c *ui.Context, text string, color ui.Color) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontToken("font")).FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).LetterSpacing(s.textSmall() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
+}
+
+// generated:end toastLineTitle
+
 // toastMeasure measures the text of the toasts in the font of the theme at the line height of the workbench, in the locale and the
 // direction of the window.
 type toastMeasure struct {

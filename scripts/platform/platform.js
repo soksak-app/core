@@ -173,6 +173,11 @@ export async function crashReports(app, since, { platform = process.platform, ..
   return (await implementation('crashReports', platform))(app, since, options);
 }
 
+/** The file of the crash report that the system wrote for the process `pid` of `app` since `since` (ms), or null when it wrote none. */
+export async function crashReportOf(app, pid, since, { platform = process.platform, ...options } = {}) {
+  return (await implementation('crashReportOf', platform))(app, pid, since, options);
+}
+
 /** The running services that the system started for the process `pid`, as `{pid, label}`; a failed listing rejects with the reason. */
 export async function processServices(pid, { platform = process.platform } = {}) {
   return (await implementation('processServices', platform))(pid);

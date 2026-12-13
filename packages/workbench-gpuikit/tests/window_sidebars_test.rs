@@ -388,6 +388,89 @@ fn sidebars(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     .expect("the status core.sidebars")
 }
 
+/// tree_model returns the window of [model] whose left side shows the list set s3 of the section fixture-tree.tree, a section of a
+/// view composition.
+fn tree_model() -> Model {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let manifests = vec![
+        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+        json!({"id": "fixture-tree", "name": "Tree", "sections": [
+            {"id": "fixture-tree.tree", "name": "트리", "composition": {"kind": "view", "page": "tree.html"}, "height": "fill"},
+        ]}),
+    ];
+    let mut model = model();
+    model.plugins = Model::declared("main", &environment, &manifests)
+        .expect("the declared model")
+        .plugins;
+    model.common.insert(
+        "sets".into(),
+        json!([{"id": "s3", "title": "Tree", "sections": ["fixture-tree.tree"], "layout": "list"}]),
+    );
+    model.common.insert(
+        "links".into(),
+        json!([{"place": "left", "plugin": null, "set": "s3"}]),
+    );
+    model
+}
+
+/// A section of a view composition is mounted and ready while its view lives, and reports the reason once the view stopped
+/// ([statuses](../../../docs/spec/exposure.md)).
+// contract: sidebars.section.live-view-is-mounted
+#[test]
+fn a_section_of_a_live_view_is_mounted_and_reports_the_error_of_a_stopped_one() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx, _) = open(&mut app, tree_model(), 1200.);
+    let section = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        let section = sidebars(shell, cx)[0]["sections"][0].clone();
+        json!({"id": section["id"], "mounted": section["mounted"], "phase": section["phase"], "error": section["error"]})
+    };
+    assert_eq!(
+        section(&shell, cx),
+        json!({"id": "fixture-tree.tree", "mounted": true, "phase": "ready", "error": null})
+    );
+    let stopped = json!({"surface": "s1/left/fixture-tree.tree", "plugin": "fixture-tree", "reason": "the view stopped"});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_stopped(&stopped, cx)));
+    redraw(cx);
+    assert_eq!(
+        section(&shell, cx),
+        json!({"id": "fixture-tree.tree", "mounted": false, "phase": "error", "error": "the view stopped"})
+    );
+}
+
+/// `core.grid` lists a fixed window sidebar with the cards of the plane, without a tab, a status text or a pane
+/// ([fixed placement](../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)).
+// contract: grid.window-sidebar.is-a-card-without-a-status
+#[test]
+fn core_grid_lists_the_window_sidebar_without_a_status() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx, _) = open(&mut app, tree_model(), 1200.);
+    let changed: Changed = Rc::new(|_, _| {});
+    let grid = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.grid"}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .expect("the status core.grid");
+    let cards: Vec<Value> = grid["cards"]
+        .as_array()
+        .expect("the cards")
+        .iter()
+        .map(|card| json!({"id": card["id"], "fixed": card["fixed"], "status": card["status"], "tabs": card["tabs"].as_array().map(Vec::len), "active": card["active"]}))
+        .collect();
+    assert_eq!(
+        cards,
+        [
+            json!({"id": "left", "fixed": true, "status": null, "tabs": 0, "active": null}),
+            json!({"id": "a", "fixed": false, "status": cards[1]["status"], "tabs": 1, "active": "a1"}),
+        ]
+    );
+    assert!(cards[1]["status"].is_string(), "{}", cards[1]);
+}
+
 /// A window sidebar reports its spec section mounted when the spec loads; spec sections draw in the native renderer and do not use a
 /// view seat ([sections](../../../docs/spec/plugins.md#sections),
 /// [spec surfaces](../../../docs/spec/spec-renderer.md#seats-without-a-view)).

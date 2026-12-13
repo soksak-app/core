@@ -60,6 +60,37 @@ card의 도구 줄은 도구마다 갈래를 두지 않고, 도구 표 하나로
 
 `core.grid.size {card, axis, size}`는 보이는 space의 grid에 있는 카드 하나에 축의 크기를 point로 준다. `x`는 폭, `y`는 높이이며, layout의 `setSize`가 주는 것과 같다([모델](../../packages/soksak/docs/layout.md#the-model)). 크기는 tree에서 그 카드의 것이므로 같은 행이나 열의 다른 카드는 자기 크기를 지키고, 나란한 두 카드 아래의 카드처럼 다른 축의 여러 cut의 칸에 걸친 카드도 다른 카드처럼 그 크기를 받는다. 창은 바뀐 뒤 layout을 저장한다. grid에 없는 카드와 0 이상의 유한한 수가 아닌 크기는 `cannot size <card> on <axis>`로 실패하고 아무것도 바꾸지 않는다. `x`와 `y`가 아닌 축은 parameter 검사([명령 parameter](exposure.ko.md#command-parameters))가 거부한다. case 파일 `docs/spec/cases/grid-size.json`이 이 규칙을 담고, workbench case `grid.size.sizes-the-card-itself`가 각 workbench에서 그것을 돌린다.
 
+## 메뉴
+
+Workbench의 메뉴는 창 위의 선택 레이어 하나다. 더하기와 분할 메뉴, ⋯ 메뉴, 탭 목록, 스페이스 앱, 상태 표시줄의 메뉴, 탭이나 surface의 메뉴, 선택지가 있는 질문이 모두 그렇다. Tree는 region [picker.json](regions/picker.json)이고, 수는 frame factor 1의 point다.
+
+- **Anchor.** 레이어는 자신을 연 버튼의 아랫변에서 6(`u-3`) 아래에 선다. 탭이나 surface의 메뉴는 누른 점을 크기가 없는 anchor로 쓴다. 더하기, 분할, ⋯, 그룹 메뉴와 탭의 변경을 묻는 질문은 오른쪽 변을 버튼의 오른쪽 변에 맞추고, 다른 레이어는 왼쪽 변을 anchor의 왼쪽 변에 맞춘다. 버튼이 더 그려지지 않는 레이어는 열릴 때 버튼이 있던 상자를 쓴다.
+- **위쪽.** 레이어가 anchor 아래의 자리보다 높고 위의 자리가 더 크면, 레이어의 아랫변이 anchor의 윗변에서 6 위에 선다. 그래서 상태 표시줄의 메뉴는 자신의 버튼을 가리지 않는다.
+- **창.** 레이어는 plane이 아니라 창의 모든 변에서 2(`u-1`) 안쪽에 있다. 들어갈 때까지 anchor를 따라 옮긴다.
+- **크기.** 폭은 가장 넓은 줄의 폭이고 168(`w-picker-min`)부터 264(`w-picker`)까지, 항목이 묶음으로 서면 304(`w-picker-grouped`)까지며, 창에서 4를 뺀 폭을 넘지 않는다. 높이는 238(`picker-max-h`) 이하다. 묶음이 있는 레이어는 480(`picker-grouped-max-h`) 이하이고 창에서 24(`u-12`)를 뺀 높이 이하다. 레이어가 선 쪽의 자리보다 높아지지 않는다.
+- **내용.** 질문은 맨 위에 있고, 그 아래의 목록이 스크롤되는 동안 그대로 있다. 제목이 없는 탭의 메뉴처럼 질문이 없는 레이어는 첫 항목부터 시작한다. 들어가지 않는 이름은 줄임표로 끝나고 질문은 줄이 바뀐다.
+
+<a id="place-of-a-menu"></a>**메뉴의 자리 정하기.** 이 규칙은 배치 engine 밖에 있고 모든 host가 함께 쓰는 순수 함수 하나다. Anchor의 상자, 레이어의 크기, 창의 크기, `gap` 6, `inside` 2, 맞추는 쪽을 받아 레이어의 상자를 준다. Engine이 먼저 창 없이 레이어만 배치해 그 크기를 얻는다. 묶음이 있는 레이어의 높이는 여기서 창에서 24를 뺀 높이를 넘지 않게 한다. 그다음 engine이 상자 `left`, `top`, `w`, `h` 안에 레이어를 배치하므로, 높이를 잃은 목록은 스크롤된다. 알림 센터의 팝오버도 종을 anchor로, `inside`를 12로 하여 같은 함수로 놓는다([알림 센터](notifications.ko.md#알림-센터)).
+
+```text
+w     = min(size.w, window.w - 2 * inside)
+below = window.h - inside - (anchor.y + anchor.h + gap)
+above = anchor.y - gap - inside
+up    = size.h > below and above > below
+h     = min(size.h, max(0, up ? above : below))
+x     = align is end ? anchor.x + anchor.w - w : anchor.x
+left  = min(max(x, inside), window.w - inside - w)
+top   = up ? anchor.y - gap - h : anchor.y + anchor.h + gap
+```
+
+<a id="dates-and-times"></a>
+## 날짜와 시각
+
+Region이 보이는 모든 날짜와 시각은 애플리케이션의 formatter 하나가 시스템의 지역 시간대로 쓴 글이다. Region의 상태는 완성된 글을 담고, tree는 날짜를 조립하지 않는다. Formatter의 형식은 둘이다.
+
+- `day`는 24시간 단위가 아니라 달력의 날을 센다. 오늘, 어제, 2일부터 6일 전까지는 `<n>일 전`, 그보다 이전은 `<M>월 <D>일`이다. 프로젝트를 마지막으로 연 날이 쓴다([프로젝트](projects.ko.md)).
+- `instant`는 `YYYY. MM. DD. HH:mm`이다. 24시간제이고 연도를 뺀 모든 칸이 두 자리이며 초가 없다([공유 case](cases/account-times.json)). 계정의 행([계정](plugins.ko.md#accounts))과 디버그 화면의 파일([디버그](debug.ko.md))이 쓴다.
+
 ## 빈 카드
 
 탭이 없는 content card는 빈 카드다. 새 space는 빈 카드 하나로 시작하고, 닫을 수 없는 card를 떠나는 마지막 탭은 그 card를 빈 카드로 남긴다([레이아웃 다루기](cli.ko.md#레이아웃에-동작하기)). 빈 카드의 body는 빈 상태를 보이므로, 사람은 빈 body 대신 card에 탭이 없다는 것과 할 일을 읽는다. 빈 상태는 body 가운데에 놓인 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가(element `core.card.empty-add`)이며, 불러오지 않은 plugin의 placeholder의 component와 theme token을 쓴다([불러오지 않은 플러그인](plugins.ko.md#불러오지-않은-플러그인)). 줄은 body 글자 크기의 muted 글자색이고, button은 placeholder button의 모양이며, 둘 사이에는 body 글자 크기와 `placeholder-gap`의 간격이 있다. 줄은 `workbench.json`의 `cardTools`의 `empty`이고 button label은 `add`이므로, button은 머리의 탭 추가 도구의 이름을 가진다.

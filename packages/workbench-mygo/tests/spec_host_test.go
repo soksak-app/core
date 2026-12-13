@@ -287,6 +287,23 @@ func TestASpecSurfaceIsNeverGivenToSyncSurfaces(t *testing.T) {
 	}
 }
 
+// The window lists its spec tab in core.surfaces with the composition spec and no applied frame (docs/spec/exposure.md#plugin-processes).
+// contract: surfaces.spec-row
+func TestTheSurfacesStatusListsTheSpecTab(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	tab := pluginTab(t, w.f, "boxprobe")
+	for _, row := range status[[]map[string]any](t, w.f, "core.surfaces") {
+		if row["surface"] != tab {
+			continue
+		}
+		if row["plugin"] != "boxprobe" || row["kind"] != "tab" || row["composition"] != "spec" || row["applied"] != nil {
+			t.Fatalf("the row of the spec tab is %v", row)
+		}
+		return
+	}
+	t.Fatalf("core.surfaces does not list the spec tab %s", tab)
+}
+
 // A spec surface is one group of the window snapshot whose elements the window registered from its drawn tree, and once its service
 // ends each item is inert (docs/spec/exposure.md#window-snapshot, docs/spec/plugin-ui.md#service-end).
 func TestASpecSurfaceIsOneSnapshotGroupInertAfterItsService(t *testing.T) {

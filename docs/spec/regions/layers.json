@@ -1,0 +1,298 @@
+{
+  "kind": "layerStack",
+  "children": [
+    {
+      "kind": "Each",
+      "props": {
+        "items": "/layers",
+        "key": "item:/tab"
+      },
+      "item": {
+        "kind": "layerBox",
+        "props": {
+          "left": "item:/frame/x",
+          "top": "item:/frame/y",
+          "width": "item:/frame/w",
+          "height": "item:/frame/h"
+        },
+        "children": [
+          {
+            "kind": "layerHead",
+            "children": [
+              {
+                "kind": "layerChip",
+                "props": {
+                  "grip": "settings-grip"
+                },
+                "children": [
+                  {
+                    "kind": "layerChipIcon",
+                    "props": {
+                      "markup": "item:/icon"
+                    },
+                    "when": {
+                      "not": {
+                        "empty": "item:/icon"
+                      }
+                    }
+                  },
+                  {
+                    "kind": "controlsActivityDot",
+                    "props": {
+                      "activity": "item:/activity"
+                    },
+                    "when": {
+                      "not": {
+                        "empty": "item:/activity"
+                      }
+                    }
+                  },
+                  {
+                    "kind": "layerChipTitle",
+                    "props": {
+                      "text": "item:/title"
+                    },
+                    "when": {
+                      "not": {
+                        "empty": "item:/title"
+                      }
+                    }
+                  },
+                  {
+                    "kind": "layerChipTitle",
+                    "props": {
+                      "text": "item:/plugin"
+                    },
+                    "when": {
+                      "empty": "item:/title"
+                    }
+                  }
+                ],
+                "expose": "core.layer.chip"
+              },
+              {
+                "kind": "Switch",
+                "on": "item:/badge",
+                "cases": {
+                  "attention": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "확인 필요",
+                      "tone": "warn"
+                    }
+                  },
+                  "running": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "작업 중",
+                      "tone": "acc"
+                    }
+                  },
+                  "failed": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "실패",
+                      "tone": "err"
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "layerMove",
+                "expose": "core.layer.move"
+              },
+              {
+                "kind": "controlsButton",
+                "props": {
+                  "label": "카드로 돌려놓기",
+                  "variant": "ghost",
+                  "size": "sm",
+                  "tip": "item:/homeName"
+                },
+                "expose": "core.layer.home",
+                "press": {
+                  "command": "core.layout.move",
+                  "params": {
+                    "tab": "item:/tab",
+                    "card": "item:/home"
+                  }
+                },
+                "when": {
+                  "not": {
+                    "empty": "item:/home"
+                  }
+                }
+              },
+              {
+                "kind": "layerToggles",
+                "children": [
+                  {
+                    "kind": "Each",
+                    "props": {
+                      "items": "item:/overlays",
+                      "key": "item:/overlay"
+                    },
+                    "item": {
+                      "kind": "controlsOverlayToggle",
+                      "props": {
+                        "label": "item:/label",
+                        "pressed": "item:/shown"
+                      },
+                      "expose": "core.tab.overlay",
+                      "press": {
+                        "command": "core.tab.overlay",
+                        "params": {
+                          "tab": "item:/tab",
+                          "overlay": "item:/overlay",
+                          "shown": "item:/next"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "when": {
+                  "not": {
+                    "empty": "item:/overlays"
+                  }
+                }
+              },
+              {
+                "kind": "controlsButton",
+                "props": {
+                  "label": "닫기",
+                  "variant": "ghost",
+                  "size": "sm"
+                },
+                "expose": "core.layer.hide",
+                "press": {
+                  "command": "core.layer.hide",
+                  "params": {
+                    "tab": "item:/tab"
+                  }
+                }
+              },
+              {
+                "kind": "controlsButton",
+                "props": {
+                  "label": "끄기",
+                  "variant": "ghost",
+                  "size": "sm"
+                },
+                "expose": "core.layer.off",
+                "press": {
+                  "command": "core.layer.off",
+                  "params": {
+                    "tab": "item:/tab"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "layerBody"
+          },
+          {
+            "kind": "layerLine"
+          },
+          {
+            "kind": "layerEdge",
+            "props": {
+              "edge": "n"
+            },
+            "expose": "core.layer.resize"
+          },
+          {
+            "kind": "layerEdge",
+            "props": {
+              "edge": "s"
+            },
+            "expose": "core.layer.resize"
+          },
+          {
+            "kind": "layerEdge",
+            "props": {
+              "edge": "e"
+            },
+            "expose": "core.layer.resize"
+          },
+          {
+            "kind": "layerEdge",
+            "props": {
+              "edge": "w"
+            },
+            "expose": "core.layer.resize"
+          },
+          {
+            "kind": "layerEdge",
+            "props": {
+              "edge": "ne"
+            },
+            "expose": "core.layer.resize"
+          },
+          {
+            "kind": "layerEdge",
+            "props": {
+              "edge": "nw"
+            },
+            "expose": "core.layer.resize"
+          },
+          {
+            "kind": "layerEdge",
+            "props": {
+              "edge": "se"
+            },
+            "expose": "core.layer.resize"
+          },
+          {
+            "kind": "layerEdge",
+            "props": {
+              "edge": "sw"
+            },
+            "expose": "core.layer.resize"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "layerDropTarget",
+      "props": {
+        "label": "여기에 놓으면 이 카드의 탭",
+        "left": "/target/x",
+        "top": "/target/y",
+        "width": "/target/w",
+        "height": "/target/h"
+      },
+      "children": [
+        {
+          "kind": "planeDropLabel",
+          "props": {
+            "text": "여기에 놓으면 이 카드의 탭"
+          }
+        }
+      ],
+      "expose": "core.layer.drop",
+      "when": {
+        "not": {
+          "empty": "/target"
+        }
+      }
+    },
+    {
+      "kind": "layerChipGhost",
+      "props": {
+        "label": "/ghost/title",
+        "title": "/ghost/title",
+        "grip": "settings-grip",
+        "lifted": true,
+        "left": "/ghost/x",
+        "top": "/ghost/y"
+      },
+      "expose": "core.layer.ghost",
+      "when": {
+        "not": {
+          "empty": "/ghost"
+        }
+      }
+    }
+  ]
+}

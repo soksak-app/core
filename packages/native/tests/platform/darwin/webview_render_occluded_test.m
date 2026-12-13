@@ -1,6 +1,6 @@
 // Checks that each web view whose document must render while its window is occluded has the occlusion detection of WebKit
 // turned off through sp_webview_render_occluded: a modal web view that a host places directly in the content view, the
-// registered main web view and a view page placed in a surface. WebKit hides the document of a web view in an occluded
+// registered main web view, a view page placed in a surface and the layer web view that a page host adopts as its top layer. WebKit hides the document of a web view in an occluded
 // window and stops its rendering otherwise, so a modal of a covered window would not render and a still capture would hold
 // the workbench without it. A web view that nothing configures keeps the detection, so the checks see the change of the
 // function. The check does not activate the application.
@@ -8,6 +8,8 @@
 #import <WebKit/WebKit.h>
 #import "window_facts.h"
 #import "webview_geometry.h"
+#import "host_api_webview.h"
+#import "main_thread.h"
 #import "private/webkit.h"
 
 static int failures = 0;
@@ -17,7 +19,11 @@ static void check(BOOL condition, NSString *message) {
     if (!condition) failures++;
 }
 
+// The check runs on the main thread, so the calls of the host interface run where they are made.
+static void directly(void (^block)(void)) { block(); }
+
 int main(void) { @autoreleasepool {
+    hostInstallMainThread(directly, directly);
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
     [NSApp finishLaunching];
@@ -54,7 +60,15 @@ int main(void) { @autoreleasepool {
     check(sp_surface_place_view(surface, page), @"the view page is placed in its surface");
     check(!page._windowOcclusionDetectionEnabled, @"the placed view page does not detect the occlusion of its window");
 
+    // The layer web view draws the toasts above the native views (docs/spec/native-surfaces.md#top-layer), so an occluded window that
+    // is captured shows them.
+    WKWebView *layer = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    check(layer._windowOcclusionDetectionEnabled, @"a layer web view that is not adopted detects the occlusion of its window");
+    check(topLayerViewAdopt((uintptr_t)window, layer) == 1, @"the layer web view is adopted as the top layer");
+    check(!layer._windowOcclusionDetectionEnabled, @"the adopted layer web view does not detect the occlusion of its window");
+
     check(!NSApp.isActive, @"application stays inactive");
+    topLayerViewRemove(layer);
     sp_surface_unplace_view(page);
     sp_surface_close(surface);
     [window close];

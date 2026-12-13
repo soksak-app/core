@@ -469,6 +469,7 @@ test("switching to or closing into a space that fails the plane check changes ne
   await wire.finish();
 });
 
+// contract: projects.start.shows-the-project-of-the-address
 test("the start document draws the window's project before the store connects and the activation resumes it", async () => {
   const project = { ...structuredClone(PROJECT), id: "prj-begin", root: "/work/begin" };
   await prepare("projects-switch-start-document", { projects: [project] });

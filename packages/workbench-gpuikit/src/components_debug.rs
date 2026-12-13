@@ -1952,6 +1952,113 @@ impl RenderOnce for DebugFilterRow {
 
 // generated:end debugFilterRow
 
+// generated:begin debugBody by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugBody is the content of the debug view under its bar, which scrolls while the bar stays: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct DebugBody {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugBody {
+    /// new returns the content of the debug view under its bar, which scrolls while the bar stays.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for DebugBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().children(self.children)
+    }
+}
+
+// generated:end debugBody
+
+// generated:begin debugView by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugView is the column of the parts of one view of the debug card: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugView {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugView {
+    /// new returns the column of the parts of one view of the debug card.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for DebugView {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugView {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().children(self.children)
+    }
+}
+
+// generated:end debugView
+
 /// debug_progress composes the progress of a save of the logs folder: the generated DebugProgress row of the generated bar, bound as
 /// core.debug.progress in a holder that takes the free width of the row, and the generated text of the written and the total megabytes.
 pub fn debug_progress(

@@ -267,3 +267,81 @@ export function viewThemeApply(root, { scheme, tokens }) {
   return root;
 }
 // generated:end viewTheme
+
+// generated:begin modalBox by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the div of the frame of a modal that the window draws around the tree of a spec surface: the head, the places and the card in the document doc and returns it. */
+export function modalBoxElement(doc) {
+  return modalBoxApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of modalBox on root, an element that the caller holds, and returns root. */
+export function modalBoxApply(root) {
+  root.className = "modal-box";
+  return root;
+}
+// generated:end modalBox
+
+// generated:begin modalSeat by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the div of the seat of the card of a modal that the window draws, the height that the head and the places leave in the document doc and returns it. */
+export function modalSeatElement(doc) {
+  return modalSeatApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of modalSeat on root, an element that the caller holds, and returns root. */
+export function modalSeatApply(root) {
+  root.className = "modal-box__seat";
+  return root;
+}
+// generated:end modalSeat
+
+// generated:begin layerStack by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the div of the stack of the layers that the window draws, over the whole window, which takes no pointer outside its children in the document doc and returns it. */
+export function layerStackElement(doc) {
+  return layerStackApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of layerStack on root, an element that the caller holds, and returns root. */
+export function layerStackApply(root) {
+  root.className = "layer-stack";
+  return root;
+}
+// generated:end layerStack
+
+// generated:begin layerBox by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the div of the box of one layer that the window draws, at the stored frame of the layer: its head, its body, its line and its edges in the document doc and returns it. */
+export function layerBoxElement(doc) {
+  return layerBoxApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of layerBox on root, an element that the caller holds, and returns root. */
+export function layerBoxApply(root) {
+  root.className = "layer-box";
+  return root;
+}
+// generated:end layerBox
+
+// generated:begin layerBody by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the div of the seat of the tree or the view of a layer below its head in the document doc and returns it. */
+export function layerBodyElement(doc) {
+  return layerBodyApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of layerBody on root, an element that the caller holds, and returns root. */
+export function layerBodyApply(root) {
+  root.className = "layer-box__body";
+  return root;
+}
+// generated:end layerBody
+
+// generated:begin layerToggles by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block
+/** Creates the div of the overlay toggles in the head of a layer, which scroll when the head has no room for all of them in the document doc and returns it. */
+export function layerTogglesElement(doc) {
+  return layerTogglesApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of layerToggles on root, an element that the caller holds, and returns root. */
+export function layerTogglesApply(root) {
+  root.className = "layer-box__toggles";
+  return root;
+}
+// generated:end layerToggles

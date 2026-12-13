@@ -597,3 +597,16 @@ export function tooltipFrameApply(root, { text, children = [] } = {}) {
   return root;
 }
 // generated:end tooltipFrame
+
+// generated:begin pickerList by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of the list of the items of the picker under its question, which scrolls while the question stays in the document doc and returns it. */
+export function pickerListElement(doc) {
+  return pickerListApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of pickerList on root, an element that the caller holds, and returns root. */
+export function pickerListApply(root) {
+  root.className = "picker__list";
+  return root;
+}
+// generated:end pickerList

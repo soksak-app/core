@@ -1,0 +1,453 @@
+{
+  "kind": "noticePanel",
+  "props": {
+    "label": "알림",
+    "style": "/style",
+    "anchor": "/anchor",
+    "align": "end",
+    "below": "/below"
+  },
+  "children": [
+    {
+      "kind": "noticeHead",
+      "children": [
+        {
+          "kind": "noticeHeading",
+          "props": {
+            "text": "알림"
+          }
+        },
+        {
+          "kind": "noticeSpacer"
+        },
+        {
+          "kind": "noticeHeadButton",
+          "props": {
+            "text": "모두 읽음으로",
+            "icon": "notice-read",
+            "disabled": "/allRead"
+          },
+          "expose": "core.notices.read-all",
+          "press": {
+            "command": "core.notices.read-all",
+            "params": {}
+          }
+        },
+        {
+          "kind": "noticeHeadGear",
+          "props": {
+            "text": "알림 설정"
+          },
+          "expose": "core.notices.settings",
+          "press": {
+            "command": "core.settings-tab.nav",
+            "params": {
+              "page": "behavior",
+              "group": "notices"
+            }
+          }
+        },
+        {
+          "kind": "noticeHeadButton",
+          "props": {
+            "text": "알림 센터 닫기",
+            "icon": "close"
+          },
+          "expose": "core.notices.toggle",
+          "press": {
+            "command": "core.notices.toggle",
+            "params": {}
+          }
+        }
+      ]
+    },
+    {
+      "kind": "noticeFilters",
+      "children": [
+        {
+          "kind": "noticeFilter",
+          "props": {
+            "label": "거르기",
+            "options": "/filters",
+            "now": "/filter"
+          },
+          "expose": "core.notices.filters",
+          "select": {
+            "command": "core.notices.filter",
+            "params": {},
+            "valueName": "filter"
+          }
+        },
+        {
+          "kind": "noticeSpacer"
+        },
+        {
+          "kind": "noticeQuietLabel",
+          "props": {
+            "text": "조용히"
+          }
+        },
+        {
+          "kind": "controlsToggle",
+          "props": {
+            "label": "조용히",
+            "now": "/quiet"
+          },
+          "expose": "core.notices.quiet",
+          "press": {
+            "command": "core.settings.change",
+            "params": {
+              "key": "quietToasts",
+              "value": "/quietNext",
+              "scope": "common"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "noticeGroups",
+      "children": [
+        {
+          "kind": "Each",
+          "props": {
+            "items": "/groups",
+            "key": "item:/group"
+          },
+          "item": {
+            "kind": "noticeGroup",
+            "children": [
+              {
+                "kind": "noticeGroupLabel",
+                "children": [
+                  {
+                    "kind": "Switch",
+                    "on": "item:/group",
+                    "cases": {
+                      "progress": {
+                        "kind": "noticeGroupName",
+                        "props": {
+                          "text": "진행 중"
+                        }
+                      },
+                      "today": {
+                        "kind": "noticeGroupName",
+                        "props": {
+                          "text": "오늘"
+                        }
+                      },
+                      "yesterday": {
+                        "kind": "noticeGroupName",
+                        "props": {
+                          "text": "어제"
+                        }
+                      }
+                    },
+                    "default": {
+                      "kind": "noticeGroupName",
+                      "props": {
+                        "text": "item:/group"
+                      }
+                    }
+                  },
+                  {
+                    "kind": "noticeClearButton",
+                    "props": {
+                      "text": "지우기"
+                    },
+                    "expose": "core.notices.clear",
+                    "press": {
+                      "command": "core.notices.clear",
+                      "params": {
+                        "group": "item:/group"
+                      }
+                    },
+                    "when": {
+                      "ne": [
+                        "item:/group",
+                        "progress"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "Each",
+                "props": {
+                  "items": "item:/entries",
+                  "key": "item:/id"
+                },
+                "item": {
+                  "kind": "noticeEntry",
+                  "props": {
+                    "label": "item:/title",
+                    "shown": "item:/marked",
+                    "reveal": "item:/reveal"
+                  },
+                  "children": [
+                    {
+                      "kind": "Switch",
+                      "on": "item:/kind",
+                      "cases": {
+                        "progress": {
+                          "kind": "noticeEntryMark",
+                          "props": {
+                            "icon": {
+                              "format": "notice-{kind}",
+                              "values": {
+                                "kind": "item:/kind"
+                              }
+                            },
+                            "kind": "item:/kind",
+                            "turning": true
+                          },
+                          "expose": "core.notices.ring"
+                        }
+                      },
+                      "default": {
+                        "kind": "noticeEntryMark",
+                        "props": {
+                          "icon": {
+                            "format": "notice-{kind}",
+                            "values": {
+                              "kind": "item:/kind"
+                            }
+                          },
+                          "kind": "item:/kind"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "noticeEntryBody",
+                      "children": [
+                        {
+                          "kind": "Switch",
+                          "on": "item:/count",
+                          "cases": {
+                            "1": {
+                              "kind": "noticeEntryTitle",
+                              "props": {
+                                "text": "item:/title"
+                              }
+                            }
+                          },
+                          "default": {
+                            "kind": "noticeEntryTitle",
+                            "props": {
+                              "text": {
+                                "format": "{title} ×{count}",
+                                "values": {
+                                  "title": "item:/title",
+                                  "count": "item:/count"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "kind": "noticeEntryText",
+                          "props": {
+                            "text": "item:/text"
+                          },
+                          "when": {
+                            "not": {
+                              "empty": "item:/text"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "noticeProgressBar",
+                          "props": {
+                            "fraction": "item:/progress"
+                          },
+                          "when": {
+                            "eq": [
+                              "item:/kind",
+                              "progress"
+                            ]
+                          }
+                        },
+                        {
+                          "kind": "noticeMeta",
+                          "children": [
+                            {
+                              "kind": "Switch",
+                              "on": "item:/source",
+                              "cases": {
+                                "settings": {
+                                  "kind": "noticeSource",
+                                  "props": {
+                                    "text": "설정"
+                                  }
+                                },
+                                "core": {
+                                  "kind": "noticeSource",
+                                  "props": {
+                                    "text": "soksak"
+                                  }
+                                }
+                              },
+                              "default": {
+                                "kind": "noticeSource",
+                                "props": {
+                                  "text": "item:/sourceName"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "noticeEntryActions",
+                          "children": [
+                            {
+                              "kind": "Each",
+                              "props": {
+                                "items": "item:/actions",
+                                "key": {
+                                  "format": "{id}:{action}",
+                                  "values": {
+                                    "id": "item:/id",
+                                    "action": "item:/action"
+                                  }
+                                }
+                              },
+                              "item": {
+                                "kind": "toastAction",
+                                "props": {
+                                  "text": "item:/label"
+                                },
+                                "expose": "core.notices.action",
+                                "press": {
+                                  "command": "core.notices.act",
+                                  "params": {
+                                    "id": "item:/id",
+                                    "action": "item:/action"
+                                  }
+                                }
+                              }
+                            }
+                          ],
+                          "when": {
+                            "not": {
+                              "empty": "item:/actions"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "noticeSide",
+                      "children": [
+                        {
+                          "kind": "noticeTime",
+                          "props": {
+                            "text": "item:/time"
+                          }
+                        },
+                        {
+                          "kind": "toastClose",
+                          "props": {
+                            "text": {
+                              "format": "{title} 지우기",
+                              "values": {
+                                "title": "item:/title"
+                              }
+                            }
+                          },
+                          "expose": "core.notices.close",
+                          "press": {
+                            "command": "core.notices.close",
+                            "params": {
+                              "id": "item:/id"
+                            }
+                          },
+                          "when": {
+                            "eq": [
+                              "item:/closable",
+                              true
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "noticeUnreadDot",
+                      "props": {
+                        "kind": "item:/kind"
+                      },
+                      "when": {
+                        "eq": [
+                          "item:/read",
+                          false
+                        ]
+                      }
+                    }
+                  ],
+                  "expose": "core.notices.entry",
+                  "press": {
+                    "command": "core.notices.open",
+                    "params": {
+                      "id": "item:/id"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "noticeEmpty",
+          "children": [
+            {
+              "kind": "noticeEmptyBell"
+            },
+            {
+              "kind": "Switch",
+              "on": "/filter",
+              "cases": {
+                "all": {
+                  "kind": "noticeEmptyText",
+                  "props": {
+                    "text": "알림이 없다"
+                  }
+                }
+              },
+              "default": {
+                "kind": "noticeEmptyText",
+                "props": {
+                  "text": "해당하는 알림이 없다"
+                }
+              }
+            }
+          ],
+          "when": {
+            "empty": "/groups"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "noticeFoot",
+      "children": [
+        {
+          "kind": "noticeFootText",
+          "props": {
+            "text": "오류는 지울 때까지, 나머지는 7일 동안 남는다"
+          }
+        },
+        {
+          "kind": "noticeClearAllButton",
+          "props": {
+            "text": "모두 지우기"
+          },
+          "expose": "core.notices.clear-all",
+          "press": {
+            "command": "core.notices.clear-all",
+            "params": {}
+          }
+        }
+      ]
+    }
+  ],
+  "expose": "core.notices.panel"
+}

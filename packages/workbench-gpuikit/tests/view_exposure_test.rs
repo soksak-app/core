@@ -402,6 +402,38 @@ fn the_surfaces_status_lists_a_section_with_its_sidebar() {
     );
 }
 
+/// `core.surfaces` lists a mounted spec surface with the composition `spec` and no applied frame, because the workbench draws it
+/// ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)).
+// contract: surfaces.spec-row
+#[test]
+fn the_surfaces_status_lists_a_mounted_spec_surface() {
+    let mut window = model(Some("a"), &[]);
+    window
+        .spec_surfaces
+        .insert("tab-room".into(), ("notes".into(), None));
+    let listed = surfaces_status(&window, &Held::default());
+    let row = &listed[0];
+    assert_eq!(
+        (
+            &row["surface"],
+            &row["plugin"],
+            &row["kind"],
+            &row["composition"],
+            &row["applied"],
+            &row["status"]
+        ),
+        (
+            &json!("tab-room"),
+            &json!("notes"),
+            &json!("tab"),
+            &json!("spec"),
+            &json!(null),
+            &json!({"phase": "ready", "error": null})
+        ),
+        "core.surfaces lists {listed}"
+    );
+}
+
 /// `core.surfaces` lists the service of a plugin with the kind `service`, `visible` false, no sidebar, no dialog and no declared
 /// frame, because no slot holds it ([services](../../../docs/spec/plugins.md#services)).
 // contract: service.one-per-window

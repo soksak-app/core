@@ -58,7 +58,7 @@ func (s *Shell) debugNote(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(at, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end debugNote
@@ -275,7 +275,7 @@ func (s *Shell) debugProgress(c *ui.Context, children func()) {
 // debugProgressText draws the written and the total megabytes of a save of the logs folder, muted and small after its bar, showing text in
 // the color muted. It is no element.
 func (s *Shell) debugProgressText(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end debugProgressText
@@ -340,6 +340,25 @@ func (s *Shell) debugFilterRow(c *ui.Context, items ...func()) {
 }
 
 // generated:end debugFilterRow
+
+// generated:begin debugBody by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugBody draws the content of the debug view under its bar, which scrolls while the bar stays: a row of no element name, and children
+// draws its items.
+func (s *Shell) debugBody(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Stretch).Children(children)
+}
+
+// generated:end debugBody
+
+// generated:begin debugView by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugView draws the column of the parts of one view of the debug card: a row of no element name, and children draws its items.
+func (s *Shell) debugView(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Stretch).Children(children)
+}
+
+// generated:end debugView
 
 // drawDebugFilterField draws a text field of a filter member. It runs the filter when the field submits or loses the focus, as
 // the change of an input does, so a query does not run for each key.

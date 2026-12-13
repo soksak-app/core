@@ -3,6 +3,8 @@ package workbench_test
 import (
 	"reflect"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // The page agents holds the section accounts with one account list for each loaded plugin that declares accounts. The list is headed
@@ -19,7 +21,7 @@ func TestTheAgentPageDrawsTheAccountListOfThePluginThatDeclaresAccounts(t *testi
 		t.Fatalf("core.accounts on the agent page is %s", got)
 	}
 	rows := f.control("core.settings-tab.account")
-	want := []string{"work claude 로그인됨"+localInstant("2026-12-01T09:00:00+09:00")+"까지5시간 42% · "+localInstant("2026-11-26T15:00:00+09:00")+" 초기화로그아웃work 계정 제거"}
+	want := []string{"workclaude로그인됨"+localInstant("2026-12-01T09:00:00+09:00")+"까지5시간 42% · "+localInstant("2026-11-26T15:00:00+09:00")+" 초기화로그아웃"}
 	var labels []string
 	for _, row := range rows {
 		labels = append(labels, row.Label)
@@ -27,15 +29,28 @@ func TestTheAgentPageDrawsTheAccountListOfThePluginThatDeclaresAccounts(t *testi
 	if !reflect.DeepEqual(labels, want) {
 		t.Fatalf("the agent page rows are %q, want %q", labels, want)
 	}
-	heads := 0
-	for _, text := range f.tester.Texts() {
-		if text == "에이전트" {
-			heads++
-		}
-	}
+	// The menu names the plugin too (docs/spec/settings.md#menu), so only the pane counts.
+	heads := paneTexts(f, "에이전트")
 	if heads != 1 {
 		t.Fatalf("the agent page draws the plugin head %d times; the texts are %q", heads, f.tester.Texts())
 	}
+}
+
+// paneTexts returns the count of the drawn texts of the pane of the settings tab that read label.
+func paneTexts(f *shellFixture, label string) int {
+	f.t.Helper()
+	count := 0
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if node.Label == label && node.FontSize > 0 && len(node.Children) == 0 {
+				count++
+			}
+			walk(node.Children)
+		}
+	}
+	walk(exposedNodeOf(f, "core.settings-tab.pane", "").Children)
+	return count
 }
 
 // The account row draws its identifier at set-text (12.5 points, the .acct-row of the design) and its CLI at set-text-help (11.5 points,

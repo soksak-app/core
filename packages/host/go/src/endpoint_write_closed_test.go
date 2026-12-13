@@ -2,7 +2,9 @@ package host
 
 import (
 	"net"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -59,5 +61,35 @@ func TestAWriteThatTheCloseOfTheConnectionEndsIsNoError(t *testing.T) {
 	}
 	if !notSent {
 		t.Fatalf("no record of the frame not sent: %v", bufferedTraces(t, "host.record.info"))
+	}
+}
+
+// notConnected is a connection whose write fails as a write to a unix socket of macOS does after the socket of the peer is gone.
+type notConnected struct{ net.Conn }
+
+func (c notConnected) Write([]byte) (int, error) {
+	return 0, &net.OpError{Op: "write", Net: "unix", Err: os.NewSyscallError("write", syscall.ENOTCONN)}
+}
+
+// A peer that closes its unix socket leaves the socket of the host without a connection, and a write before the reader reads that end
+// fails with ENOTCONN on macOS. It is the end of the peer, as a broken pipe is (docs/spec/endpoint.md#closing).
+// contract: endpoint.close.reply-after-peer-close
+func TestAWriteToASocketThatThePeerLeftIsNoError(t *testing.T) {
+	isolateTraceRecords(t)
+	local, peer := net.Pipe()
+	defer peer.Close()
+	c := &endpointConn{conn: notConnected{local}, topics: map[topic]bool{}, out: make(chan endpointFrame, 4), done: make(chan struct{})}
+	written := make(chan struct{})
+	go func() {
+		c.write()
+		close(written)
+	}()
+	c.send([]byte(`{"jsonrpc":"2.0","method":"status.changed","params":{}}`), "status.changed")
+	<-written
+	if errors := bufferedTraces(t, "host.record.error"); len(errors) != 0 {
+		t.Fatalf("the write to a socket that the peer left is an error record: %v", errors)
+	}
+	if reason := c.closeReason(); reason != "peer closed" {
+		t.Fatalf("the connection closed with %q, not with peer closed", reason)
 	}
 }

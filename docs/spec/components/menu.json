@@ -800,6 +800,20 @@
         "line": "line-height",
         "hidden": true
       },
+      "css": {
+        "flex-direction": "column",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "padding-top": "u-2",
+        "padding-right": "u-2",
+        "padding-bottom": "u-2",
+        "padding-left": "u-2",
+        "min-width": "w-picker-min",
+        "max-width": "w-picker",
+        "max-height": "picker-max-h"
+      },
       "states": [],
       "modifiers": [
         {
@@ -810,6 +824,31 @@
               "length": "picker-grouped-max-h",
               "margin": "u-12"
             }
+          },
+          "css": {
+            "max-width": "w-picker-grouped",
+            "max-height": "picker-grouped-max-h"
+          }
+        },
+        {
+          "modifier": "placed",
+          "css": {
+            "position": "absolute",
+            "left": {
+              "prop": "left"
+            },
+            "top": {
+              "prop": "top"
+            },
+            "width": {
+              "prop": "width"
+            },
+            "height": {
+              "prop": "height"
+            },
+            "min-width": 0,
+            "max-width": "none",
+            "max-height": "none"
           }
         }
       ],
@@ -828,6 +867,28 @@
           "look": {
             "level": "popup"
           }
+        }
+      ],
+      "cssParams": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "placed",
+          "kind": "flag"
         }
       ]
     },
@@ -852,6 +913,13 @@
         "layer": "dialog-cover-z",
         "cover": true,
         "blur": "scrim-blur"
+      },
+      "css": {
+        "position": "absolute",
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
       },
       "states": [],
       "behaviors": [],
@@ -902,13 +970,28 @@
         "layer": "dialog-seat-z",
         "top": "chrome"
       },
+      "css": {
+        "position": "absolute",
+        "top": {
+          "prop": "below"
+        },
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
         "page": {
           "class": "dialog-seat"
         }
-      }
+      },
+      "cssParams": [
+        {
+          "name": "below",
+          "kind": "length"
+        }
+      ]
     },
     {
       "name": "layerSeat",
@@ -982,6 +1065,13 @@
           "u-3"
         ],
         "frame": true
+      },
+      "css": {
+        "padding-top": "u-2",
+        "padding-right": "u-4",
+        "padding-bottom": "u-3",
+        "padding-left": "u-4",
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [],
@@ -1073,6 +1163,29 @@
           "size": "size-small",
           "color": "muted"
         }
+      },
+      "css": {
+        "align-items": "center",
+        "row-gap": "u-4",
+        "column-gap": "u-4",
+        "padding-top": "u-3",
+        "padding-right": "u-4",
+        "padding-bottom": "u-2",
+        "padding-left": {
+          "sum": [
+            "u-4",
+            {
+              "times": [
+                "u-6",
+                {
+                  "prop": "depth"
+                }
+              ]
+            }
+          ]
+        },
+        "flex-shrink": 0,
+        "min-width": 0
       },
       "states": [],
       "behaviors": [],
@@ -1184,6 +1297,28 @@
         "color": "fg",
         "width": "fill",
         "frame": true
+      },
+      "css": {
+        "row-gap": "u-4",
+        "column-gap": "u-4",
+        "padding-top": "u-3",
+        "padding-right": "u-4",
+        "padding-bottom": "u-3",
+        "padding-left": {
+          "sum": [
+            "u-4",
+            {
+              "times": [
+                "u-6",
+                {
+                  "prop": "depth"
+                }
+              ]
+            }
+          ]
+        },
+        "flex-shrink": 0,
+        "min-width": 0
       },
       "states": [
         {
@@ -1521,6 +1656,39 @@
       "targets": {
         "page": {
           "class": "tooltip-frame"
+        }
+      }
+    },
+    {
+      "name": "pickerList",
+      "family": "menu",
+      "summary": "the list of the items of the picker under its question, which scrolls while the question stays",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "overflow-x": "hidden",
+        "overflow-y": "scroll",
+        "flex-shrink": 1,
+        "min-height": 0
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "picker__list",
+          "tag": "div"
         }
       }
     }

@@ -29,6 +29,9 @@
           "u-0"
         ]
       },
+      "css": {
+        "padding-bottom": "u-6"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -64,6 +67,9 @@
         "wrap": "none",
         "color": "muted"
       },
+      "css": {
+        "flex-shrink": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -94,6 +100,12 @@
         "color": "fg",
         "grow": 1
       },
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "min-width": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -123,6 +135,12 @@
         "wrap": "ellipsis",
         "color": "fg",
         "grow": 1
+      },
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "min-width": 0
       },
       "states": [],
       "behaviors": [],
@@ -158,6 +176,12 @@
           "u-0"
         ]
       },
+      "css": {
+        "row-gap": "set-actions-gap",
+        "column-gap": "set-actions-gap",
+        "flex-wrap": "wrap",
+        "margin-bottom": "set-actions-margin"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -186,6 +210,11 @@
         "gap": "u-4",
         "align": "center",
         "width": "fill"
+      },
+      "css": {
+        "align-items": "center",
+        "row-gap": "u-4",
+        "column-gap": "u-4"
       },
       "states": [],
       "behaviors": [],
@@ -230,6 +259,9 @@
           "color": "fg"
         }
       },
+      "css": {
+        "flex-direction": "column"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -263,6 +295,17 @@
         "gap": "u-4",
         "fixed": true
       },
+      "css": {
+        "flex-shrink": 0,
+        "row-gap": "u-4",
+        "column-gap": "u-4"
+      },
+      "items": {
+        "css": {
+          "flex-shrink": 0,
+          "width": "dbg-act-w"
+        }
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -284,6 +327,11 @@
       },
       "look": {
         "grow": 1
+      },
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0
       },
       "states": [],
       "behaviors": [],
@@ -333,6 +381,12 @@
         "minHeight": "dbg-row-h",
         "width": "fill"
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "dbg-row-gap",
+        "column-gap": "dbg-row-gap",
+        "min-height": "dbg-row-h"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -375,6 +429,18 @@
           ],
           "color": "edge"
         }
+      },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "set-card-head-gap",
+        "column-gap": "set-card-head-gap",
+        "padding-top": 0,
+        "padding-right": "set-card-head-pad-end",
+        "padding-bottom": 0,
+        "padding-left": "set-card-head-pad-start",
+        "border-bottom-width": "bw",
+        "height": "set-card-head-h"
       },
       "states": [],
       "behaviors": [],
@@ -471,6 +537,21 @@
         ],
         "width": "fill"
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "u-4",
+        "column-gap": "u-4",
+        "flex-wrap": "wrap",
+        "padding-bottom": "u-6"
+      },
+      "items": {
+        "css": {
+          "flex-grow": 1,
+          "flex-shrink": 1,
+          "flex-basis": "w-sort",
+          "min-width": 0
+        }
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -509,6 +590,17 @@
         "width": "fill",
         "background": "card"
       },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "dbg-bar-gap",
+        "column-gap": "dbg-bar-gap",
+        "padding-top": "u-2",
+        "padding-right": 0,
+        "padding-bottom": "u-8",
+        "padding-left": 0,
+        "min-height": "dbg-row-h"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -543,6 +635,20 @@
           "u-0"
         ],
         "width": "fill"
+      },
+      "css": {
+        "align-items": "center",
+        "row-gap": "u-4",
+        "column-gap": "u-4",
+        "padding-bottom": "u-6"
+      },
+      "items": {
+        "css": {
+          "flex-grow": 1,
+          "flex-shrink": 1,
+          "flex-basis": 0,
+          "min-width": 0
+        }
       },
       "states": [],
       "behaviors": [],
@@ -633,6 +739,12 @@
         "color": "fg",
         "grow": 1
       },
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "min-width": 0
+      },
       "modifiers": [
         {
           "modifier": "context",
@@ -678,6 +790,12 @@
         "fill": "rail",
         "grow": true
       },
+      "css": {
+        "height": "u-2",
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -712,6 +830,12 @@
           "u-4",
           "u-0"
         ]
+      },
+      "css": {
+        "align-items": "center",
+        "row-gap": "u-4",
+        "column-gap": "u-4",
+        "padding-bottom": "u-4"
       },
       "states": [],
       "behaviors": [],
@@ -786,6 +910,14 @@
           "dbg-pane-pad-x"
         ]
       },
+      "css": {
+        "flex-direction": "column",
+        "flex-shrink": 1,
+        "min-height": 0,
+        "padding-top": "dbg-pane-pad-top",
+        "padding-right": "dbg-pane-pad-x",
+        "padding-left": "dbg-pane-pad-x"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -814,6 +946,11 @@
         "align": "start",
         "gap": "u-4",
         "width": "fill"
+      },
+      "css": {
+        "row-gap": "u-4",
+        "column-gap": "u-4",
+        "align-items": "flex-start"
       },
       "states": [],
       "behaviors": [],
@@ -899,6 +1036,19 @@
           "u-0"
         ]
       },
+      "css": {
+        "flex-direction": "column",
+        "align-items": "center",
+        "position": "absolute",
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0,
+        "padding-top": 0,
+        "padding-right": "u-8",
+        "padding-bottom": 0,
+        "padding-left": "u-8"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -954,11 +1104,93 @@
         "clip": true,
         "line": "line-height"
       },
+      "css": {
+        "flex-direction": "column",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "overflow-x": "hidden",
+        "overflow-y": "hidden",
+        "width": "w-debug-card",
+        "max-width": "100%",
+        "max-height": {
+          "share": "set-card-max-h"
+        },
+        "margin-top": "set-card-top",
+        "margin-bottom": "u-8",
+        "flex-shrink": 1,
+        "min-height": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
         "page": {
           "class": "dbg-card"
+        }
+      }
+    },
+    {
+      "name": "debugBody",
+      "family": "debug",
+      "summary": "the content of the debug view under its bar, which scrolls while the bar stays",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "overflow-x": "hidden",
+        "overflow-y": "scroll",
+        "flex-shrink": 1,
+        "min-height": 0,
+        "padding-bottom": "dbg-pane-pad-bottom"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__body",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "debugView",
+      "family": "debug",
+      "summary": "the column of the parts of one view of the debug card",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "flex-shrink": 0
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__view",
+          "tag": "div"
         }
       }
     }

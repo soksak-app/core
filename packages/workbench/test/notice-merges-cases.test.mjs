@@ -46,6 +46,9 @@ for (const each of file.cases) {
       } else if (step.focus) {
         store.focusCard(step.focus);
         ids.push(null);
+      } else if (step.clearAll) {
+        store.clearAll();
+        ids.push(null);
       } else if (step.quiet) {
         settings.quietToasts = true;
         ids.push(null);
@@ -55,7 +58,7 @@ for (const each of file.cases) {
       } else if (step.show) {
         const { kind, title, source } = step.show;
         ids.push(source === "plugin"
-          ? store.show({ kind, title, source: { kind: "plugin", plugin: "acme" } })
+          ? store.show({ kind, title, source: { kind: "plugin", plugin: "acme" }, ...(kind === "progress" ? { progress: null } : {}) })
           : store.showTab({ kind, title, text: "" }, tabs[source]));
       } else {
         store.close(ids[step.close]);

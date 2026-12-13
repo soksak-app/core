@@ -386,6 +386,43 @@ export const FRAMES_STYLE = `/* generated:begin modalHead by scripts/generate-co
   background: rgb(0 0 0 / var(--scrim-alpha)) !important;
 }
 /* generated:end dialogFrame */
+
+/* generated:begin modalBox by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.modal-box {
+  display: flex;
+}
+/* generated:end modalBox */
+
+/* generated:begin modalSeat by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.modal-box__seat {
+  display: flex;
+}
+/* generated:end modalSeat */
+
+/* generated:begin layerStack by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.layer-stack {
+  display: flex;
+  pointer-events: none;
+}
+/* generated:end layerStack */
+
+/* generated:begin layerBox by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.layer-box {
+  display: flex;
+}
+/* generated:end layerBox */
+
+/* generated:begin layerBody by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.layer-box__body {
+  display: flex;
+}
+/* generated:end layerBody */
+
+/* generated:begin layerToggles by scripts/generate-components.mjs from docs/spec/components/frames.json; edit the spec, not this block */
+.layer-box__toggles {
+  display: flex;
+}
+/* generated:end layerToggles */
 `;
 
 /** The height in points of the head of a layer, below which the body of the page of the view starts. */

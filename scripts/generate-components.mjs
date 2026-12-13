@@ -17,6 +17,7 @@
 // fails on a difference, a missing block and a block that no component of the spec names.
 //
 //   node scripts/generate-components.mjs     writes every block
+import { SCHEMA_PATH, cssNames, cssSchema, styleTable, styleTokens, takeCss } from "./component-css.mjs";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { spawnWithInput } from "./child-input.mjs";
@@ -1030,6 +1031,9 @@ export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
   const steps = stepNames(declaration.scale);
+  // The css of a component is read first and leaves the fields that the writers of the hosts read (F2190).
+  const lengths = cssNames(declaration, steps);
+  spec = { ...spec, components: spec.components.map((component) => takeCss(component, lengths)) };
   // The values of the steps of the scale at a text size of 13 and a radius of 10, as the widths of the breakpoints that a row compares.
   const stepValues = declaration.scale === undefined ? {} : scaleOf({ size: 13, radius: 10 }, declaration.scale);
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
@@ -10729,7 +10733,7 @@ export function engineKinds(components) {
   }
   // The space before and after the drawn rows of a windowed list is a box of a fixed height that the host gives as its measure.
   const space = components.find((each) => each.name === "genericListSpace");
-  if (space !== undefined) kinds[space.name] = { holder: false, look: { axis: "row", cross: "stretch" }, modifiers: [] };
+  if (space !== undefined) kinds[space.name] = { holder: false, fixed: true, look: { axis: "row", cross: "stretch" }, modifiers: [] };
   return kinds;
 }
 
@@ -11919,7 +11923,9 @@ function pageTextRules(component) {
   if (boxed(component) || height !== undefined) declarations.push("box-sizing:border-box");
   // A button of children lays its row at the start, so a box of a modifier centers the row, as a button of the page centers its text.
   if (children !== undefined && boxed(component)) declarations.push("justify-content:center");
-  const color = pageColor(component, component.look.color);
+  // A color parameter without a default is the color of the holder, which a text inherits and a button does not by itself: the
+  // style of the browser gives a button the button text color of the system.
+  const color = pageColor(component, component.look.color) ?? (component.parts.kind === "button" && component.look.color !== undefined ? "inherit" : null);
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
   const rules = [`${selector}{${declarations.join(";")}}`];
@@ -12113,7 +12119,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.grow === 1) chain += ".Grow(1)";
   // A fixed text part of no box keeps its own size in its holder, and one of align center centers its lines across its width (F1987-70.13).
   const plainText = component.parts.kind === "text" && childrenOf(component) === undefined && !isBox(look);
-  if (plainText && look.fixed === true) chain += ".Shrink(0)";
+  // A text of one line keeps its own width too, as flex:none of the page and flex_none of gpuikit (F2189-1).
+  if (plainText && (look.fixed === true || look.wrap === "none")) chain += ".Shrink(0)";
   if (plainText && look.textAlign === "center") chain += ".TextAlign(ui.Center)";
   if (look.wrap === "none" || look.wrap === "lines") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
@@ -18499,7 +18506,7 @@ function topLevelPieces(list) {
 const ownElement = (component) => component.params.find((param) => param.kind === "element")?.name;
 
 /** The event of the node that a component runs: select for a choice of radios, press otherwise. */
-const specEvent = (component) => (component.parts.kind === "radios" ? "select" : "press");
+const specEvent = (component) => (["radios", "select"].includes(component.parts.kind) ? "select" : "press");
 
 /** The Go argument of the draw method of component for its parameter name of type type, read from the drawn node n. */
 /** The param of component of name, or undefined. */
@@ -18632,7 +18639,7 @@ function goSpecCall(component) {
   if (component.parts.kind !== "field") return call;
   // The text widget of a field carries the element name of its node in the element tree, as a press of the binder does, so the window
   // snapshot lists it and reads its place (F2183): the field is created in the context of its name and its row item.
-  const named = call.replace(/^s\.([A-Za-z]+)\(c, /, (_, name) => `s.${name}(s.binder.Name(c, n.Expose, n.Item), `);
+  const named = call.replace(/^s\.([A-Za-z]+)\(c, /, (_, name) => `s.${name}(s.specFieldAt(c, n), `);
   if (named === call) throw new Error(`${component.name}: the drawer of a field takes no context c first`);
   return fieldDrawer(component, named);
 }
@@ -19201,10 +19208,12 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "// PaletteColor is a color of the theme that a part of the set draws, as a color prop of a spec node names it.", "type PaletteColor = ui.Color", "",
     "// SpecTextKey is a key that a text field of the set takes, which the suggestion list of a spec text area reads.", "type SpecTextKey = ui.TextKey", ""];
   const kinds = engineKinds(components);
+  const styles = styleTable(components);
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
     [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n"),
     // The kinds table of the one layout engine, which the crate embeds (packages/layout, F2183).
-    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds }, null, 1)}\n` };
+    "packages/layout/kinds.json": `${JSON.stringify({ generated: SPEC_KIND_HEADER, tokens: engineTokens(kinds), kinds, styleTokens: styleTokens(styles), styles }, null, 1)}\n`,
+    [SCHEMA_PATH]: `${JSON.stringify(cssSchema(), null, 2)}\n` };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */

@@ -11,6 +11,7 @@ use crate::{
     binder::Binder,
     cards::{shown_cards, shown_places},
     layout::{card_data, groups::GroupTree, sidebars::SIDES, tree::is_place},
+    placement::Held,
     plugins::{Section, SectionHeight},
     settings_sets::side_name,
     shell::{Model, Screen},
@@ -82,21 +83,21 @@ impl DrawnSidebar {
             && (!self.tabs() || self.tab.as_deref() == Some(section.section.id.as_str()))
     }
 
-    /// status returns the entry of the sidebar in `core.sidebars`, with rect, the rectangle of its set: a card sidebar reports its
-    /// status text and its notice, and a window sidebar has neither member.
+    /// status returns the entry of the sidebar in `core.sidebars`, with rect, the rectangle of its set, and state, the state of a
+    /// section surface by its id, or None for a surface that does not exist.
     pub fn status(
         &self,
         rect: Value,
-        spec_surfaces: &std::collections::BTreeMap<String, (String, Option<String>)>,
+        state: &dyn Fn(&str) -> Option<Result<(), String>>,
     ) -> Value {
         let sections: Vec<Value> = self
             .sections
             .iter()
             .map(|drawn| {
-                let mounted = spec_surfaces.get(&drawn.surface_id);
-                let phase = mounted.map(|(_, error)| match error {
-                    Some(_) => "error",
-                    None => "ready",
+                let state = state(&drawn.surface_id);
+                let phase = state.as_ref().map(|state| match state {
+                    Err(_) => "error",
+                    Ok(()) => "ready",
                 });
                 json!({
                     "id": drawn.section.id,
@@ -104,10 +105,9 @@ impl DrawnSidebar {
                     "surfaceId": drawn.surface_id,
                     "surface": self.surface,
                     "height": drawn.section.height.value(),
-                    // A view mounts by its seat placement; a spec mounts as soon as its spec loads.
-                    "mounted": mounted.is_some_and(|(_, error)| error.is_none()),
+                    "mounted": state == Some(Ok(())),
                     "phase": phase,
-                    "error": mounted.and_then(|(_, error)| error.as_deref()),
+                    "error": state.and_then(Result::err),
                     "clipped": false,
                 })
             })
@@ -395,14 +395,23 @@ impl Model {
     }
 
     /// sidebars_status returns `core.sidebars`: each sidebar that the frame draws, with the rectangle of its set in the window as
-    /// binder recorded it in the last frame, `{0, 0, 0, 0}` for the set of a folded side, which the frame does not lay out.
+    /// binder recorded it in the last frame, `{0, 0, 0, 0}` for the set of a folded side, which the frame does not lay out. The view of
+    /// a section is mounted from the placement that declared its composition to the host, as held states, until it stops, and a spec
+    /// section from the load of its spec.
     pub fn sidebars_status(
         &self,
         binder: &Binder,
         plane: Option<Size<Pixels>>,
-        spec_surfaces: &std::collections::BTreeMap<String, (String, Option<String>)>,
+        held: &Held,
     ) -> Result<Value, String> {
         let sidebars = self.drawn_sidebars(plane)?;
+        let state = |id: &str| match self.spec_surfaces.get(id) {
+            Some((_, error)) => Some(error.clone().map_or(Ok(()), Err)),
+            None => held.declared.contains(id).then(|| {
+                self.stopped_view(id)
+                    .map_or(Ok(()), |reason| Err(reason.to_string()))
+            }),
+        };
         Ok(Value::Array(
             sidebars
                 .iter()
@@ -412,7 +421,7 @@ impl Model {
                         .reported(SET_RECT, &sidebar.sidebar)
                         // default: the set of a folded side has no place, as the page reports the box of a set that it does not lay out.
                         .unwrap_or_else(|| json!({"x": 0., "y": 0., "w": 0., "h": 0.}));
-                    sidebar.status(rect, spec_surfaces)
+                    sidebar.status(rect, &state)
                 })
                 .collect(),
         ))
@@ -493,16 +502,12 @@ mod tests {
             drawn: true,
             open: true,
         };
-        let id = sidebar.sections[0].surface_id.clone();
-        let ready = sidebar.status(json!({}), &[(id.clone(), ("clubhouse".into(), None))].into());
+        let ready = sidebar.status(json!({}), &|_| Some(Ok(())));
         assert_eq!(ready["sections"][0]["mounted"], true);
         assert_eq!(ready["sections"][0]["phase"], "ready");
         assert_eq!(ready["sections"][0]["error"], Value::Null);
 
-        let failed = sidebar.status(
-            json!({}),
-            &[(id, ("clubhouse".into(), Some("spec unavailable".into())))].into(),
-        );
+        let failed = sidebar.status(json!({}), &|_| Some(Err("spec unavailable".to_string())));
         assert_eq!(failed["sections"][0]["mounted"], false);
         assert_eq!(failed["sections"][0]["phase"], "error");
         assert_eq!(failed["sections"][0]["error"], "spec unavailable");

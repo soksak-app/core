@@ -26,6 +26,30 @@ of the node. Every field has a value; none is left to a host.
 
 A `fill` on the cross axis of the holder means the whole cross room of the holder, as `cross` `stretch` does for that child.
 
+### CSS of a component
+
+A component states its layout as CSS in the field `css` of its spec, and so does each part, each modifier and, for every child of the
+component, `items`. The properties are the CSS properties without shorthands, and `packages/layout/css/style.mjs` holds the one list of them
+with their keywords; `component-css.schema.json` states the form. `scripts/component-css.mjs` reads the field and refuses an unknown property,
+a shorthand, an unknown length and a wrong keyword with the file and the path.
+
+| Value | Meaning |
+| --- | --- |
+| a keyword, `"50%"`, `0` | as CSS reads it; `flex-grow`, `flex-shrink` and `aspect-ratio` take any number from 0 |
+| a name, such as `"u-3"` | the length of a chrome metric, of a step of the scale or of `bw`, the border width |
+| `{"prop": name}` | the number of a prop of the node |
+| `{"share": name}` | a declared share as a percentage |
+| `{"sum": [...], "less": [...]}` | the sum of the first lengths less the others |
+| `{"times": [...], "negative": true}` | the product, below zero with `negative` |
+
+`cssParams` names the props that only the CSS reads. A modifier replaces the properties that it states while its prop holds. The generator
+writes the CSS of each component as data to `styles` of `packages/layout/kinds.json`, with the names that it reads in `styleTokens`. No host
+draws from it yet: the hosts and the engine read the look, which stands beside the CSS until the engine reads `styles`.
+
+The CSS states the place of a component, so the field `place` beside `css` is refused. The exception is a component whose `placeFor` names who
+still reads `place`: `view-document` for the kit of the view documents, which does not read the CSS, and `host` for hand code of a host. The
+exception ends with that reader.
+
 ## The solver
 
 `solve(tree, seat, measure)` returns the rectangle `{x, y, w, h}` of each node, relative to the seat, for the tree, the seat size
@@ -76,10 +100,14 @@ after its drawn rows, at `<path>/before` and `<path>/after`.
 
 ### Leaves
 
-The box of a leaf is the box that its generated component draws: the host frees the element of the leaf from its holder and reads its
-size at its own content width. A leaf takes no more width than its holder has for it, so the host measures it again at the width of its
-rectangle, and solves again when its height changed there (a wrapped text, a field of lines). A space of a windowed list has the height of
-the rows that it stands for.
+The box of a leaf is the box that its generated component draws. Every host measures by this one procedure, which the engine leads:
+
+1. The host frees the element of each leaf from its holder, reads its size at its own content width and gives it as `measure`, by path. A
+   space of a windowed list has the width 0 and the height of the rows that it stands for. The engine refuses a leaf without a measure.
+2. The engine solves. When the width of a leaf in the answer is not its own width, its height can follow that width (a wrapped text, a
+   field of lines), so the answer holds `ask`: the width of each such leaf, by path.
+3. The host measures each asked leaf at that width, gives `[width, height]` as `heights`, by path, and solves again. The answer of an
+   input with the heights holds no `ask`, and its rectangles are the placement.
 
 ### Placement
 
@@ -93,6 +121,19 @@ names. A holder of scroll `y` holds a space of its content height, so its conten
 generated components that it draws and each function of a host that lays it out by hand, with its count of layout calls.
 `scripts/check-workbench-regions.mjs` refuses a function with hand layout and a component that no region names, and a count above the
 recorded one; a recorded count only goes down. `engine` is true for a region whose rectangles come from the solver on every host.
+
+### The recorded placement
+
+Each host declares the status `core.ui.layout`: `surfaces`, the last placement of each drawn spec surface, ordered by surface. An entry
+holds `surface`, the id of the surface, `input`, the exact last input of the engine (`drawn`, `seat`, `lengths`, `measure`, `heights`),
+`answer`, its `rects` or the `error` of a refusal, and `drawn`, the box `[x, y, w, h]` of each path as the host laid it out in its last
+frame, relative to the seat at no scroll. A refusal is an error of the host as well.
+
+`scripts/compare-spec-layout.mjs` reads the status of the hosts through `sok` and compares it level by level: the keys of the input, the
+answer, then the drawn boxes of each host against its own answer. Numbers are equal as 32-bit floats, with no tolerance;
+a web view keeps a length in units of 1/64, so a box of a page host is the rectangle taken down to that grid. The first level
+that differs is the cause: an input that differs is a fault of the host that gave it, an answer that differs at equal inputs one of the
+engine module, and a box that differs from the answer one of the placement of that host.
 
 ## Cases
 

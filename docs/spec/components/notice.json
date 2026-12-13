@@ -107,16 +107,14 @@
         "topItem": true,
         "level": "notice"
       },
-      "place": {
-        "position": "fixed",
-        "top": "below",
-        "right": "toast-right",
-        "maxHeight": {
-          "min": [
-            "notice-center-max-h",
-            "room"
-          ]
-        }
+      "css": {
+        "flex-direction": "column",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "width": "notice-center-w",
+        "max-height": "notice-center-max-h"
       },
       "states": [],
       "modifiers": [
@@ -137,6 +135,38 @@
             "right": "u-0",
             "height": "room",
             "maxHeight": null
+          },
+          "css": {
+            "position": "absolute",
+            "top": {
+              "prop": "below"
+            },
+            "right": 0,
+            "bottom": 0,
+            "left": "auto",
+            "max-width": "100%",
+            "max-height": "none"
+          }
+        },
+        {
+          "modifier": "placed",
+          "css": {
+            "position": "absolute",
+            "left": {
+              "prop": "left"
+            },
+            "top": {
+              "prop": "top"
+            },
+            "width": {
+              "prop": "width"
+            },
+            "height": {
+              "prop": "height"
+            },
+            "min-width": 0,
+            "max-width": "none",
+            "max-height": "none"
           }
         }
       ],
@@ -146,7 +176,41 @@
           "class": "notice-center",
           "tag": "section"
         }
-      }
+      },
+      "place": {
+        "position": "fixed",
+        "top": "below",
+        "right": "toast-right",
+        "maxHeight": {
+          "min": [
+            "notice-center-max-h",
+            "room"
+          ]
+        }
+      },
+      "cssParams": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "placed",
+          "kind": "flag"
+        }
+      ],
+      "placeFor": "host"
     },
     {
       "name": "noticeGroupName",
@@ -251,6 +315,9 @@
           "u-0"
         ]
       },
+      "css": {
+        "margin-top": "notice-meta-top"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -329,6 +396,10 @@
         ],
         "radius": "notice-radius-xs"
       },
+      "css": {
+        "padding-right": "u-3",
+        "padding-left": "u-3"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -362,6 +433,10 @@
         "scale": "text-caption-at-base",
         "wrap": "wrap",
         "color": "muted"
+      },
+      "css": {
+        "flex-shrink": 1,
+        "min-width": 0
       },
       "states": [],
       "behaviors": [],
@@ -467,13 +542,21 @@
           "y": "notice-dot-top"
         }
       },
+      "css": {
+        "position": "absolute",
+        "top": "notice-dot-top",
+        "right": "auto",
+        "bottom": "auto",
+        "left": "notice-dot-left"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
         "page": {
           "class": "notice-center__dot"
         }
-      }
+      },
+      "placeFor": "host"
     },
     {
       "name": "noticeProgressBar",
@@ -501,6 +584,11 @@
           "u-0",
           "u-0"
         ]
+      },
+      "css": {
+        "height": "u-2",
+        "margin-top": "notice-act-top",
+        "align-self": "stretch"
       },
       "states": [],
       "behaviors": [],
@@ -689,6 +777,12 @@
           "color": "fg3"
         }
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "notice-meta-gap",
+        "column-gap": "notice-meta-gap",
+        "margin-top": "notice-meta-top"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -723,6 +817,11 @@
           "u-0"
         ]
       },
+      "css": {
+        "row-gap": "notice-act-gap",
+        "column-gap": "notice-act-gap",
+        "margin-top": "notice-act-top"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -752,6 +851,13 @@
         "direction": "column",
         "align": "end",
         "gap": "toast-gap"
+      },
+      "css": {
+        "flex-direction": "column",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "align-items": "flex-end"
       },
       "states": [],
       "behaviors": [],
@@ -843,6 +949,17 @@
         "stroke": "icon",
         "color": "kind"
       },
+      "css": {
+        "flex-shrink": 0,
+        "margin-right": {
+          "sum": [
+            "notice-item-grid"
+          ],
+          "less": [
+            "notice-glyph"
+          ]
+        }
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -912,6 +1029,18 @@
         "clip": true,
         "scrollInto": "reveal"
       },
+      "css": {
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": "notice-item-pad-top",
+        "padding-right": "notice-item-pad-right",
+        "padding-bottom": "notice-item-pad-bottom",
+        "padding-left": "notice-item-pad-left",
+        "border-top-width": "bw",
+        "overflow-x": "hidden",
+        "overflow-y": "hidden",
+        "align-items": "flex-start"
+      },
       "states": [],
       "modifiers": [
         {
@@ -951,6 +1080,13 @@
         "direction": "column",
         "grow": true
       },
+      "css": {
+        "flex-direction": "column",
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "min-width": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -984,6 +1120,17 @@
           "notice-empty-pad-y",
           "notice-empty-pad-x"
         ]
+      },
+      "css": {
+        "flex-direction": "column",
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": "notice-empty-pad-y",
+        "padding-right": "notice-empty-pad-x",
+        "padding-bottom": "notice-empty-pad-y",
+        "padding-left": "notice-empty-pad-x"
       },
       "states": [],
       "behaviors": [],
@@ -1049,6 +1196,18 @@
           "color": "rule"
         }
       },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": "notice-foot-pad-y",
+        "padding-right": "notice-foot-pad-x",
+        "padding-bottom": "notice-foot-pad-y",
+        "padding-left": "notice-foot-pad-x",
+        "border-top-width": "bw",
+        "justify-content": "space-between"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -1085,6 +1244,16 @@
           "notice-head-pad-left"
         ]
       },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": "notice-head-pad-top",
+        "padding-right": "notice-head-pad-right",
+        "padding-bottom": "notice-head-pad-bottom",
+        "padding-left": "notice-head-pad-left"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -1119,6 +1288,14 @@
           "notice-group-pad-x",
           "notice-group-pad-bottom"
         ]
+      },
+      "css": {
+        "align-items": "center",
+        "padding-top": "notice-group-pad-top",
+        "padding-right": "notice-group-pad-x",
+        "padding-bottom": "notice-group-pad-bottom",
+        "padding-left": "notice-group-pad-x",
+        "justify-content": "space-between"
       },
       "states": [],
       "behaviors": [],
@@ -1170,6 +1347,11 @@
       "look": {
         "grow": 1
       },
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -1198,6 +1380,14 @@
         "width": "fill",
         "direction": "column"
       },
+      "css": {
+        "flex-direction": "column",
+        "overflow-x": "hidden",
+        "overflow-y": "scroll",
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "min-height": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -1225,6 +1415,10 @@
       "look": {
         "width": "fill",
         "direction": "column"
+      },
+      "css": {
+        "flex-direction": "column",
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [],
@@ -1413,6 +1607,17 @@
           "color": "rule"
         }
       },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": 0,
+        "padding-right": "notice-bar-pad-right",
+        "padding-bottom": "notice-bar-pad-bottom",
+        "padding-left": "notice-bar-pad-left",
+        "border-bottom-width": "bw"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -1481,6 +1686,11 @@
       "look": {
         "align": "center",
         "gap": "toast-gap"
+      },
+      "css": {
+        "align-items": "center",
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap"
       },
       "states": [],
       "behaviors": [

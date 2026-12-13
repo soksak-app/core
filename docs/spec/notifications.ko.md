@@ -60,14 +60,14 @@ Toast는 창 아래쪽 상태줄 위에 있으며, 모든 card와 surface 위에
 | 값 | 라벨 | 모양 |
 | --- | --- | --- |
 | `card` | 카드 | 오른쪽 아래의 열. 새것이 가장 아래에 오므로 새 토스트는 아래에 붙는다. 토스트 셋을 보이고, 그 위의 `+<n>개 더` 줄이 나머지를 센다. 스스로 닫히는 토스트는 남은 시간을 아래쪽의 얇은 막대로 보인다 |
-| `line` | 한 줄 | 상태줄 바로 위, 아래쪽 가운데의 반전 색 한 줄. Notice 하나를 보이고, 줄 안, 닫기 control 앞의 빨간 수가 나머지 수를 보인다. 수를 누르면 `core.toasts.list {open}`를 실행해 줄 위에 카드 형식의 열로 보인다. 줄은 action 하나를 보인다 |
-| `deck` | 덱 | 오른쪽 아래의 더미. 앞의 토스트는 가장 새롭고 가장 아래에 있으며 온전히 보이고, 그 뒤의 토스트는 각각 `toast-deck-lift`만큼 올라가고 `toast-deck-scale` 배율로 그려진다. 더미 위에 포인터를 두거나 그 토스트에 키보드 포커스가 있으면 위로 펼쳐져, 각 토스트가 온전히 `toast-gap` 간격으로 보인다 |
+| `line` | 한 줄 | 상태줄 바로 위, 아래쪽 가운데의 반전 색 한 줄. Notice 하나를 보이고, 줄 안, 닫기 control 앞의 빨간 수가 나머지 수를 보인다. 수를 누르면 `core.toasts.list {open}`를 실행해 줄 위에 카드 형식의 열로 보인다. 줄의 폭은 그 부분들의 폭이며 더미의 폭을 넘지 않는다. 줄은 action 하나를 보이고, title은 한 줄이며, 폭을 지키는 action, 수, 닫기 control이 남긴 자리에서 말줄임표로 끝난다 |
+| `deck` | 덱 | 오른쪽 아래의 더미. 앞의 토스트는 가장 새롭고 가장 아래에 있으며 온전히 보이고, 혼자 자리를 차지한다. 더미의 높이는 앞 토스트의 높이다. 그 뒤의 n번째 토스트는 앞 토스트의 상자를 `toast-deck-lift`(10 point)의 n배만큼 올린 상자를 가지므로, 윗변이 앞 토스트의 윗변보다 10 point의 n배 위에 있다. 높이는 앞 토스트의 높이이고 넘치는 내용은 잘리며, 10 point의 띠만 남기고 앞 토스트에 가려진다. 뒤의 토스트는 모두 같은 배율 `toast-deck-scale`로, 자기 윗변의 가운데를 기준으로 그려지므로 띠는 10 point 높이를 지킨다. 보이는 토스트는 수 표시 없이 모두 띠를 가진다. 앞 토스트와 띠를 합친 높이는 창의 `toast-stack-share` 이하이고, 그 위로 나가는 것은 잘린다. 앞 토스트나 띠 위에 포인터를 두거나 더미의 토스트에 키보드 포커스가 있으면 위로 펼쳐져, 각 토스트가 온전히, 정확히 `toast-gap` 간격으로 보인다 |
 
-모든 모양은 하나의 더미, component `toastStack`이다([component](host-parity.ko.md#하나의-spec에서-만드는-component)). 폭은 `toast-width`이고 창 폭에서 양쪽 `toast-right`를 뺀 폭을 넘지 않으며, 높이는 창 높이의 `toast-stack-share`를 넘지 않는다. 이보다 높은 더미는 그 높이 안에서 스크롤되므로, 어떤 토스트도 창 위쪽 밖에 놓이지 않는다. 스크롤은 가장 새 toast에서 시작한다. 가장 새 toast는 가장 아래에 있고, 사람이 그곳에서 스크롤해 벗어나지 않은 동안에는 새 toast가 와도 가장 새 toast가 보인다. 카드 모양의 수 `+<n>개 더`는 더미에서 토스트 위의 부분이고, 한 줄 모양의 열린 목록은 같은 더미에서 줄 위에 놓인 카드 모양의 토스트들이다. 더미는 토스트와 수 위에서만 포인터를 받는다.
+모든 모양은 하나의 더미, component `toastStack`이다([component](host-parity.ko.md#하나의-spec에서-만드는-component)). 폭은 `toast-width`이고 창 폭에서 양쪽 `toast-right`를 뺀 폭을 넘지 않으며, 높이는 창 높이의 `toast-stack-share`를 넘지 않는다. 이보다 높은 더미는 그 높이 안에서 스크롤되므로, 어떤 토스트도 창 위쪽 밖에 놓이지 않는다. 토스트가 없으면 더미를 그리지 않는다. 스크롤은 가장 새 toast에서 시작한다. 가장 새 toast는 가장 아래에 있고, 사람이 그곳에서 스크롤해 벗어나지 않은 동안에는 새 toast가 와도 가장 새 toast가 보인다. 카드 모양의 수 `+<n>개 더`는 더미에서 토스트 위의 부분이고, 한 줄 모양의 열린 목록은 같은 더미에서 줄 위에 놓인 카드 모양의 토스트들이다. 더미는 토스트와 수 위에서만 포인터를 받는다.
 
-Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 control은 `core.notices.close {id}`를 실행한다. Action을 실행하면 toast가 닫힌다. 다시 실행할 수 있는 source는 실패한 작업을 `{label: "다시 시도", command, params}` action으로 오류 notice의 첫 action에 넘긴다. Core는 재시도를 더하지 않으며, core가 만든 오류에는 `다시 시도`가 없다. 오류 toast는 또 `자세히`를 제공한다. `자세히`는 `core.notices.show {id}`를 실행해 알림 센터를 그 notice에 맞춰 연다. Warning toast는 그것을 해결하는 action, 예컨대 설치를 제공한다. Success toast는 `되돌리기`나 `설정 열기`를 제공할 수 있다.
+Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 control은 `core.notices.close {id}`를 실행한다. Action은 요소 `core.notices.action`이고 item은 `<id>:<n>`, 곧 notice의 id와 [번호](exposure.ko.md#알림-누르기의-명령)다. 누르면 `core.notices.act {id, action}`를 실행한다. Action을 실행하면 toast가 닫힌다. 다시 실행할 수 있는 source는 실패한 작업을 `{label: "다시 시도", command, params}` action으로 오류 notice의 첫 action에 넘긴다. Core는 재시도를 더하지 않으며, core가 만든 오류에는 `다시 시도`가 없다. 오류 toast는 또 `자세히`를 제공한다. `자세히`는 `core.notices.show {id}`를 실행해 알림 센터를 그 notice에 맞춰 연다. Warning toast는 그것을 해결하는 action, 예컨대 설치를 제공한다. Success toast는 `되돌리기`나 `설정 열기`를 제공할 수 있다.
 
-알림 센터가 열려 있으면 toast는 나타나지 않으며, 새 notice는 알림 센터에만 보인다. 알림 센터가 서랍이면 toast는 그 왼쪽에 놓인다. 조용히(`quietToasts`)를 켜면 `error` notice만 toast로 보이고, 나머지 notice는 알림 센터와 그 card의 status line에만 간다.
+알림 센터가 열려 있으면 toast는 나타나지 않으며, 새 notice는 알림 센터에만 보인다. 알림 센터가 열릴 때 보이던 toast는 자리와 시간을 지킨다. 알림 센터가 서랍이면 toast는 그 왼쪽에 놓인다. 더미의 오른쪽 변은 창의 오른쪽 변에서 `notice-center-w`와 `toast-right`만큼 떨어지고, 한 줄은 서랍 왼쪽에 남은 자리의 가운데에 놓인다. 조용히(`quietToasts`)를 켜면 `error` notice만 toast로 보이고, 나머지 notice는 알림 센터와 그 card의 status line에만 간다.
 
 오류 toast는 `role="alert"`, 나머지 toast는 `role="status"`를 가진다. Reduced motion이 켜져 있으면 toast는 애니메이션 없이 나타나고 닫히며, 진행 toast의 표식은 돌지 않고, 어느 toast도 남은 시간 막대를 보여 주지 않는다.
 
@@ -77,15 +77,16 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 
 ## 알림 센터
 
-설정 알림 센터(`noticeCenterStyle`)은 `popover`(팝오버)와 `drawer`(서랍) 중 하나를 고른다. 팝오버는 종 아래로 내려온다. 서랍은 제목줄 아래에서 창 아래까지 창의 오른쪽을 채운다. Escape와 닫기 control이 센터를 닫는다. 제목줄 row는 frame text 배율에 따라 높아진다([글자 크기](text-size.md)). 팝오버, 서랍, 토스트는 그려진 row 아래에서 시작하므로, row가 이들을 가리지 않고 이들도 종을 가리지 않는다.
+설정 알림 센터(`noticeCenterStyle`)은 `popover`(팝오버)와 `drawer`(서랍) 중 하나를 고른다. 팝오버는 종 아래로 내려온다. 서랍은 제목줄 아래에서 창 아래까지 창의 오른쪽을 채운다. Escape와 닫기 control이 센터를 닫는다. 팝오버는 메뉴의 자리를 정하는 함수로 종에 맞춰 놓는다([메뉴의 자리](example-model.ko.md#place-of-a-menu)). 종의 상자는 상태로 들어온다. 둘의 오른쪽 변이 맞고, 팝오버는 종의 6 point(`u-3`) 아래에 서며, 창의 각 변에서 `toast-right`(12 point) 안쪽에 머문다. 폭은 `notice-center-w`이고 높이는 내용의 높이이며 `notice-center-max-h`를 넘지 않는다. 창의 자리가 더 작으면 그 자리만 쓴다. 서랍의 윗변은 제목줄 row의 아랫변이다. 서랍은 창의 오른쪽 변에 붙고, 폭은 `notice-center-w`이며 창을 넘지 않고, 아랫변은 창의 아랫변이다. 머리, 거르기, 바닥글은 자리를 지키고 그 사이의 목록이 스크롤된다. 서랍에서는 목록이 그 사이의 자리를 모두 차지하므로 바닥글이 맨 아래에 놓인다. 제목줄 row는 frame text 배율에 따라 높아진다([글자 크기](text-size.md)). 서랍은 그려진 row 아래에서, 팝오버는 그려진 종 아래에서 시작하므로 둘 다 종을 가리지 않는다.
 
 - 머리에는 `알림`, 모두 읽음 아이콘 버튼(`core.notices.read-all`, 라벨 `모두 읽음으로`, 읽지 않은 항목이 없으면 비활성), 버튼 ⚙(제목줄 ⚙와 같은 크기와 굵기의 설정 icon), 닫기 control(element `core.notices.toggle`, `core.notices.toggle`을 실행)이 있다. ⚙은 `core.settings-tab.nav {page: "behavior", group: "notices"}`를 실행해 동작 페이지의 알림 묶음이 보이는 설정 탭을 연다.
 - 필터 세그먼트는 radio group이며 `전체 <n>`, `오류·경고 <n>`, `진행 중 <n>`을 보이며(`core.notices.filter {filter}`, 값은 `all`, `problems`, `progress`), 오른쪽 끝에 스위치 조용히가 있다(element `core.notices.quiet`, `core.settings.set {patch: {quietToasts}}`를 실행한다). 이 스위치는 component set의 공용 Toggle(`Components.dc.html`과 `packages/workbench/settings.css`의 `.set-toggle`)이며 track과 knob이 상태를 보인다. 그 앞에 `docs/spec/components/notice.json`의 글 조각 `noticeQuietLabel`인 label 조용히가 caption 크기, fg2로 놓인다. label이 스위치의 이름이고, 스위치에는 글이 없다.
-- 목록은 항목을 묶는다. `진행 중`이 먼저 오며 각 항목에 진행 막대가 있다. 그다음 `오늘`, `어제`, 그리고 그 이전의 날마다 묶음이 온다. 각 묶음에는 버튼 `지우기`(`core.notices.clear {group}`)가 있다.
+- 목록은 항목을 묶는다. `진행 중`이 먼저 오며 각 항목에 진행 막대가 있다. 그다음 `오늘`, `어제`, 그리고 그 이전의 날마다 묶음이 온다. `진행 중`이 아닌 각 묶음에는 버튼 `지우기`(`core.notices.clear {group}`)가 있다. 진행 항목은 그 작업과 함께 끝난다.
+- 목록은 항목을 묶는다. `진행 중`이 먼저 오며 각 항목에 진행 막대가 있다. 그다음 `오늘`, `어제`, 그리고 그 이전의 날마다 묶음이 온다. `진행 중`을 뺀 각 묶음에는 버튼 `지우기`(`core.notices.clear {group}`)가 있다. progress 항목은 그 작업과 함께 끝나기 때문이다.
 - 항목은 아이콘, 수가 붙은 title, text, source chip(항목이 보관한 tab 이름, plugin 이름, `설정` 또는 `soksak`), action을 보인다. 항목의 side column은 시간과, notice가 toast나 status line에 보이는 동안 닫기 control(`core.notices.close {id}`)을 보인다. 그 command는 보이는 notice만 닫기 때문이다. Progress 항목에는 닫기 control이 없다. 읽지 않은 항목은 왼쪽에 점이 있으며, error의 점은 error token이다. Card notice 항목을 누르면 `core.card.focus {card}`를 실행한다.
 - 거르기에 맞는 항목이 없으면 목록은 종 아이콘과 `알림이 없다`(거르기가 all이 아니면 `해당하는 알림이 없다`)를 보인다.
 - 바닥글은 `오류는 지울 때까지, 나머지는 7일 동안 남는다`와 버튼 `모두 지우기`(`core.notices.clear-all`)를 보인다.
-- 센터가 열린 동안 도착한 항목은 1초 동안 그 묶음의 맨 위에서 강조된다.
+- 센터가 열린 동안 도착한 항목은 1초 동안 그 묶음의 맨 위에서, 보여 준 항목의 바탕 `bg`로 강조된다.
 
 알림 센터는 항목을 애플리케이션 설정 디렉터리의 `notices.json`에 보관한다([프로젝트 식별](projects.ko.md#프로젝트-식별)). 설계상 notice는 며칠 남아야 하므로 재시작이 이를 지우면 안 된다. 파일은 `{format: 2, notices}`를 담으며, 현재 형식으로만 읽는다. 다른 형식은 파일 이름과 발견한 형식을 밝히는 오류로 거부한다. Card 항목은 추가될 때 tab의 제목을 `source.label`에 보관하며, chip은 그 이름을 보인다. label이 없는 card 항목은 거부한다. 재시작 뒤 card나 tab이 더 없는 항목은 글과 source chip을 유지하며, action과 focus 누르기가 없다. 워크벤치는 파일을 읽을 때, 쓸 때, 센터를 열 때 만료된 항목을 제거하므로 만료를 위한 timer가 돌지 않는다. 센터가 닫힌 동안 notice의 변경은 view를 위해 항목 목록을 복사하지 않는다. 종은 읽지 않은 수와 문제 표시를 항목에서 그대로 읽고, 센터는 열린 동안에만 그린다.
 
@@ -125,9 +126,11 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 | `core.notices.toggle` | command | 센터를 열거나 닫는다 |
 | `core.notices.filter {filter}` | command | 센터의 필터를 정한다 |
 | `core.notices.read-all` | command | 모든 항목을 읽음으로 표시한다 |
-| `core.notices.clear {group}` | command | 센터 묶음의 항목을 지운다 |
-| `core.notices.clear-all` | command | 모든 항목을 지운다 |
+| `core.notices.open {id}` | command | 항목을 읽음으로 표시하고, 있는 card의 항목이면 `core.card.focus {card}`처럼 그 card에 focus를 준다. 항목이 없는 id는 -32602로 실패한다([알림 누르기의 명령](exposure.ko.md#알림-누르기의-명령)) |
+| `core.notices.clear {group}` | command | 센터의 묶음 `today`, `yesterday` 또는 날 `YYYY-MM-DD`의 항목을 지운다. 다른 묶음은 `group <group> is not today, yesterday or a day`로 거부한다 |
+| `core.notices.clear-all` | command | progress 항목을 뺀 모든 항목을 지운다. progress 항목은 작업이 끝날 때까지 토스트와 함께 남는다([공유 case](cases/notice-merges.json)) |
 | `core.notices.close {id}` | command | notice의 toast와 status line notice를 닫고 항목은 남긴다. 보이는 notice가 없는 id는 -32602와 메시지 `notice <id> is not shown`으로 실패한다. 더 이상 보이지 않는 notice, 예를 들어 timer가 끝낸 toast를 닫으면 같은 이유로 실패한다 |
+| `core.notices.act {id, action}` | command | Notice의 toast와 status line notice를 닫고 번호 `action`의 action이 가진 command를 실행한다. 항목이 없는 id와 action이 없는 번호는 -32602로 실패한다. 번호, 단계의 순서, 오류는 [알림 누르기의 명령](exposure.ko.md#알림-누르기의-명령)에 있다 |
 | `core.notices.show {id}` | command | 알림 센터를 열고 `id`의 항목으로 스크롤하며 그 항목을 보인 항목으로 표시한다. 항목이 없는 id는 -32602로 실패하고 id를 이름으로 적는다 |
 | `core.toasts.list {open}` | command | `open`이 true면 줄 형식 아래에 나머지 toast를 카드 형식의 열로 보이고, false면 숨긴다. Escape와 수를 한 번 더 누르는 것도 숨긴다 |
 | `core.toasts` | status | `{toasts, listOpen}`: 보이는 toast를 순서대로 나열한다. 각각은 `id`, `kind`, `title`, `count`와 밀리초 단위의 남은 시간을 가지며, 사용자를 기다리는 동안에는 `null`이다. `listOpen`은 줄 형식이 나머지 toast의 목록을 보이는지다 |

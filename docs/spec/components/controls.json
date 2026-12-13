@@ -276,6 +276,19 @@
         "edge": true,
         "reset": "font"
       },
+      "css": {
+        "align-items": "center",
+        "height": "card-button",
+        "padding-top": 0,
+        "padding-right": "u-4",
+        "padding-bottom": 0,
+        "padding-left": "u-4",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "flex-shrink": 0
+      },
       "title": "{label} 보기",
       "states": [
         {
@@ -927,6 +940,19 @@
         "radius": "set-r",
         "placeholder": "muted",
         "width": "fill"
+      },
+      "css": {
+        "height": "field-h",
+        "width": "100%",
+        "min-width": 0,
+        "padding-top": 0,
+        "padding-right": "set-input-pad",
+        "padding-bottom": 0,
+        "padding-left": "set-input-pad",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw"
       },
       "modifiers": [
         {
@@ -1798,6 +1824,22 @@
         "color": "fg",
         "fixed": true
       },
+      "css": {
+        "align-items": "center",
+        "justify-content": "center",
+        "column-gap": "u-3",
+        "row-gap": "u-3",
+        "height": "field-h",
+        "padding-top": 0,
+        "padding-right": "set-btn-pad",
+        "padding-bottom": 0,
+        "padding-left": "set-btn-pad",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "flex-shrink": 0
+      },
       "states": [
         {
           "state": "hover",
@@ -1873,7 +1915,12 @@
             ],
             "size": "set-text-sm"
           },
-          "design": "canvas/Components.dc.html:501 .set-btn--sm"
+          "design": "canvas/Components.dc.html:501 .set-btn--sm",
+          "css": {
+            "height": "button-sm-h",
+            "padding-right": "set-btn-sm-pad",
+            "padding-left": "set-btn-sm-pad"
+          }
         },
         {
           "modifier": "iconOnly",
@@ -1884,7 +1931,12 @@
             ]
           },
           "design": "packages/workbench/settings.css .set-btn--icon",
-          "textAs": "label"
+          "textAs": "label",
+          "css": {
+            "width": "field-h",
+            "padding-right": 0,
+            "padding-left": 0
+          }
         },
         {
           "modifier": "selected",
@@ -2866,6 +2918,17 @@
         "gap": "u-2",
         "fixed": true
       },
+      "css": {
+        "align-items": "center",
+        "column-gap": "u-2",
+        "row-gap": "u-2",
+        "height": "set-badge-h",
+        "padding-top": 0,
+        "padding-right": "set-badge-pad",
+        "padding-bottom": 0,
+        "padding-left": "set-badge-pad",
+        "flex-shrink": 0
+      },
       "states": [],
       "behaviors": [],
       "modifiers": [
@@ -2878,6 +2941,11 @@
               "set-chip-badge-pad"
             ],
             "size": "set-text-chip-badge"
+          },
+          "css": {
+            "height": "set-chip-badge-h",
+            "padding-right": "set-chip-badge-pad",
+            "padding-left": "set-chip-badge-pad"
           }
         }
       ],
@@ -2978,6 +3046,9 @@
       "look": {
         "diameter": "notice-dot-size",
         "fill": "activity"
+      },
+      "css": {
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [],
