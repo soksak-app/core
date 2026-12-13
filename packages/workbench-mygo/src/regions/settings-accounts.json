@@ -358,7 +358,6 @@
                             "text": "item:/error",
                             "shown": true
                           },
-                          "expose": "core.settings-tab.text-error",
                           "children": [
                             {
                               "kind": "controlsHelpIcon",
@@ -373,7 +372,8 @@
                                 "text": "item:/error"
                               }
                             }
-                          ]
+                          ],
+                          "expose": "core.settings-tab.text-error"
                         }
                       }
                     }
@@ -579,20 +579,20 @@
                 "disabled": "/fresh/blocked"
               },
               "expose": "core.settings-tab.account-add",
-              "press": {
-                "command": "core.accounts.add",
-                "params": {
-                  "plugin": "/plugin",
-                  "id": "/fresh/id",
-                  "kind": "/fresh/kind"
-                }
-              },
               "when": {
                 "not": {
                   "eq": [
                     "/fresh/provider",
                     true
                   ]
+                }
+              },
+              "press": {
+                "command": "core.accounts.add",
+                "params": {
+                  "plugin": "/plugin",
+                  "id": "/fresh/id",
+                  "kind": "/fresh/kind"
                 }
               }
             },
@@ -605,6 +605,12 @@
                 "disabled": "/fresh/blocked"
               },
               "expose": "core.settings-tab.account-add",
+              "when": {
+                "eq": [
+                  "/fresh/provider",
+                  true
+                ]
+              },
               "press": {
                 "command": "core.accounts.add",
                 "params": {
@@ -615,12 +621,6 @@
                     "draft": "core.settings-tab.account-new-key"
                   }
                 }
-              },
-              "when": {
-                "eq": [
-                  "/fresh/provider",
-                  true
-                ]
               }
             }
           ]

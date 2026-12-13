@@ -1,0 +1,499 @@
+{
+  "catalogId": "soksak:workbench",
+  "protocolVersion": "1.0",
+  "components": {
+    "Each": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Each"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "Switch": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Switch"
+        },
+        "on": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "child": {
+                "$ref": "common_types.json#/$defs/ComponentId"
+              }
+            },
+            "required": [
+              "name",
+              "child"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "controlsBadge": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "controlsBadge"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "tone": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "expose": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "controlsButton": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "controlsButton"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "variant": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "size": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "expose": {
+          "type": "string"
+        },
+        "press": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "icon": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "iconOnly": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "when": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "disabled": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "controlsCaption": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "controlsCaption"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "when": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "expose": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "controlsHelpIcon": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "controlsHelpIcon"
+        },
+        "icon": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "tone": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "controlsHelpLine": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "controlsHelpLine"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "shown": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "when": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "expose": {
+          "type": "string"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "controlsHelpText": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "controlsHelpText"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "controlsSelect": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "controlsSelect"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "options": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "now": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "when": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "expose": {
+          "type": "string"
+        },
+        "select": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "selectOptions": {
+          "type": "object",
+          "properties": {
+            "valueName": {
+              "type": "string"
+            },
+            "on": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "controlsTextInput": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "controlsTextInput"
+        },
+        "secret": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "expose": {
+          "type": "string"
+        },
+        "commit": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "now": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "mono": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "when": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "maxLength": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "commitOptions": {
+          "type": "object",
+          "properties": {
+            "valueName": {
+              "type": "string"
+            },
+            "on": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccount": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccount"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "expose": {
+          "type": "string"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountButtons": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountButtons"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountHead": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountHead"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountKey": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountKey"
+        },
+        "when": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountKind": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountKind"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "tip": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "expose": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountKindBox": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountKindBox"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountList": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountList"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountModel": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountModel"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "expose": {
+          "type": "string"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountModels": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountModels"
+        },
+        "when": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountName": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountName"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsAccountNew": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsAccountNew"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    },
+    "settingsRowPad": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "settingsRowPad"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

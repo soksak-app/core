@@ -1,0 +1,1017 @@
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "settings-accounts",
+    "catalogId": "soksak:workbench",
+    "components": [
+      {
+        "id": "root",
+        "component": "settingsAccountList",
+        "children": [
+          "Each",
+          "settingsRowPad2"
+        ]
+      },
+      {
+        "id": "Each",
+        "component": "Each",
+        "children": {
+          "componentId": "settingsRowPad",
+          "path": "/accounts"
+        },
+        "@metadata": {
+          "extensions": {
+            "soksak_key": "id"
+          }
+        }
+      },
+      {
+        "id": "settingsRowPad",
+        "component": "settingsRowPad",
+        "children": [
+          "settingsAccount"
+        ]
+      },
+      {
+        "id": "settingsAccount",
+        "component": "settingsAccount",
+        "label": {
+          "@path": "id"
+        },
+        "expose": "core.settings-tab.account",
+        "children": [
+          "settingsAccountHead",
+          "controlsCaption",
+          "controlsCaption2",
+          "controlsHelpLine",
+          "Each2",
+          "settingsAccountKey",
+          "settingsAccountModels",
+          "settingsAccountButtons"
+        ]
+      },
+      {
+        "id": "settingsAccountHead",
+        "component": "settingsAccountHead",
+        "children": [
+          "settingsAccountName",
+          "settingsAccountKind",
+          "Switch"
+        ]
+      },
+      {
+        "id": "settingsAccountName",
+        "component": "settingsAccountName",
+        "text": {
+          "@path": "id"
+        }
+      },
+      {
+        "id": "settingsAccountKind",
+        "component": "settingsAccountKind",
+        "text": {
+          "@path": "kind"
+        },
+        "tip": {
+          "@path": "kindLabel"
+        },
+        "expose": "core.settings-tab.account-kind-value"
+      },
+      {
+        "id": "Switch",
+        "component": "Switch",
+        "on": {
+          "@path": "state"
+        },
+        "cases": [
+          {
+            "name": "running",
+            "child": "controlsBadge"
+          },
+          {
+            "name": "in",
+            "child": "controlsBadge2"
+          },
+          {
+            "name": "out",
+            "child": "controlsBadge3"
+          },
+          {
+            "name": "unknown",
+            "child": "controlsBadge4"
+          },
+          {
+            "name": "key",
+            "child": "controlsBadge5"
+          },
+          {
+            "name": "no-key",
+            "child": "controlsBadge6"
+          }
+        ]
+      },
+      {
+        "id": "controlsBadge",
+        "component": "controlsBadge",
+        "text": "로그인 중",
+        "tone": "acc",
+        "expose": "core.settings-tab.account-state"
+      },
+      {
+        "id": "controlsBadge2",
+        "component": "controlsBadge",
+        "text": "로그인됨",
+        "tone": "ok",
+        "expose": "core.settings-tab.account-state"
+      },
+      {
+        "id": "controlsBadge3",
+        "component": "controlsBadge",
+        "text": "로그인 안 됨",
+        "tone": "neutral",
+        "expose": "core.settings-tab.account-state"
+      },
+      {
+        "id": "controlsBadge4",
+        "component": "controlsBadge",
+        "text": "-",
+        "tone": "neutral",
+        "expose": "core.settings-tab.account-state"
+      },
+      {
+        "id": "controlsBadge5",
+        "component": "controlsBadge",
+        "text": "키 설정됨",
+        "tone": "ok",
+        "expose": "core.settings-tab.account-state"
+      },
+      {
+        "id": "controlsBadge6",
+        "component": "controlsBadge",
+        "text": "키 없음",
+        "tone": "neutral",
+        "expose": "core.settings-tab.account-state"
+      },
+      {
+        "id": "controlsCaption",
+        "component": "controlsCaption",
+        "text": {
+          "@call": "format",
+          "args": {
+            "template": "{until}까지",
+            "values": {
+              "until": {
+                "@path": "until"
+              }
+            }
+          }
+        },
+        "when": {
+          "@call": "not",
+          "args": {
+            "value": {
+              "@call": "empty",
+              "args": {
+                "value": {
+                  "@path": "until"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "controlsCaption2",
+        "component": "controlsCaption",
+        "text": {
+          "@path": "source"
+        },
+        "when": {
+          "@call": "not",
+          "args": {
+            "value": {
+              "@call": "empty",
+              "args": {
+                "value": {
+                  "@path": "source"
+                }
+              }
+            }
+          }
+        },
+        "expose": "core.settings-tab.account-source"
+      },
+      {
+        "id": "controlsHelpLine",
+        "component": "controlsHelpLine",
+        "text": {
+          "@path": "error"
+        },
+        "shown": true,
+        "when": {
+          "@call": "not",
+          "args": {
+            "value": {
+              "@call": "empty",
+              "args": {
+                "value": {
+                  "@path": "error"
+                }
+              }
+            }
+          }
+        },
+        "expose": "core.settings-tab.text-error",
+        "children": [
+          "controlsHelpIcon",
+          "controlsHelpText"
+        ]
+      },
+      {
+        "id": "controlsHelpIcon",
+        "component": "controlsHelpIcon",
+        "icon": "badge-warn",
+        "tone": "no"
+      },
+      {
+        "id": "controlsHelpText",
+        "component": "controlsHelpText",
+        "text": {
+          "@path": "error"
+        }
+      },
+      {
+        "id": "Each2",
+        "component": "Each",
+        "children": {
+          "componentId": "controlsCaption3",
+          "path": "usage"
+        },
+        "@metadata": {
+          "extensions": {
+            "soksak_key": "key"
+          }
+        }
+      },
+      {
+        "id": "controlsCaption3",
+        "component": "controlsCaption",
+        "text": {
+          "@path": "text"
+        }
+      },
+      {
+        "id": "settingsAccountKey",
+        "component": "settingsAccountKey",
+        "when": {
+          "@call": "not",
+          "args": {
+            "value": {
+              "@call": "empty",
+              "args": {
+                "value": {
+                  "@path": "provider"
+                }
+              }
+            }
+          }
+        },
+        "children": [
+          "controlsTextInput",
+          "controlsButton",
+          "controlsButton2"
+        ]
+      },
+      {
+        "id": "controlsTextInput",
+        "component": "controlsTextInput",
+        "secret": true,
+        "label": {
+          "@call": "format",
+          "args": {
+            "template": "{id} API 키",
+            "values": {
+              "id": {
+                "@path": "id"
+              }
+            }
+          }
+        },
+        "expose": "core.settings-tab.account-key",
+        "commit": {
+          "event": {
+            "name": "core.accounts.key-set",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              }
+            }
+          }
+        },
+        "commitOptions": {
+          "on": [
+            "enter"
+          ]
+        }
+      },
+      {
+        "id": "controlsButton",
+        "component": "controlsButton",
+        "label": "설정",
+        "variant": "primary",
+        "size": "sm",
+        "expose": "core.settings-tab.account-key-set",
+        "press": {
+          "event": {
+            "name": "core.accounts.key-set",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              },
+              "value": {
+                "@call": "draft",
+                "args": {
+                  "element": "core.settings-tab.account-key"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "controlsButton2",
+        "component": "controlsButton",
+        "label": "지우기",
+        "size": "sm",
+        "expose": "core.settings-tab.account-key-clear",
+        "press": {
+          "event": {
+            "name": "core.accounts.key-clear",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "settingsAccountModels",
+        "component": "settingsAccountModels",
+        "when": {
+          "@call": "not",
+          "args": {
+            "value": {
+              "@call": "empty",
+              "args": {
+                "value": {
+                  "@path": "provider"
+                }
+              }
+            }
+          }
+        },
+        "children": [
+          "Each3",
+          "controlsButton4"
+        ]
+      },
+      {
+        "id": "Each3",
+        "component": "Each",
+        "children": {
+          "componentId": "Switch2",
+          "path": "models"
+        },
+        "@metadata": {
+          "extensions": {
+            "soksak_key": "key"
+          }
+        }
+      },
+      {
+        "id": "Switch2",
+        "component": "Switch",
+        "on": {
+          "@path": "line"
+        },
+        "cases": [
+          {
+            "name": "model",
+            "child": "settingsAccountModel"
+          },
+          {
+            "name": "error",
+            "child": "controlsHelpLine2"
+          }
+        ]
+      },
+      {
+        "id": "settingsAccountModel",
+        "component": "settingsAccountModel",
+        "label": {
+          "@call": "format",
+          "args": {
+            "template": "{row}번 줄",
+            "values": {
+              "row": {
+                "@path": "row"
+              }
+            }
+          }
+        },
+        "expose": "core.settings-tab.account-model",
+        "children": [
+          "settingsAccountKindBox",
+          "controlsTextInput3",
+          "controlsButton3"
+        ]
+      },
+      {
+        "id": "settingsAccountKindBox",
+        "component": "settingsAccountKindBox",
+        "children": [
+          "controlsSelect",
+          "controlsTextInput2"
+        ]
+      },
+      {
+        "id": "controlsSelect",
+        "component": "controlsSelect",
+        "label": "별칭",
+        "options": {
+          "@path": "options"
+        },
+        "now": {
+          "@path": "alias"
+        },
+        "when": {
+          "@call": "eq",
+          "args": {
+            "a": {
+              "@path": "interface"
+            },
+            "b": "claude"
+          }
+        },
+        "expose": "core.settings-tab.account-model-alias",
+        "select": {
+          "event": {
+            "name": "core.accounts.model-set",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              },
+              "row": {
+                "@path": "row"
+              },
+              "model": {
+                "@path": "model"
+              }
+            }
+          }
+        },
+        "selectOptions": {
+          "valueName": "alias"
+        }
+      },
+      {
+        "id": "controlsTextInput2",
+        "component": "controlsTextInput",
+        "now": {
+          "@path": "alias"
+        },
+        "mono": true,
+        "placeholder": "별칭",
+        "label": "별칭",
+        "when": {
+          "@call": "eq",
+          "args": {
+            "a": {
+              "@path": "interface"
+            },
+            "b": "codex"
+          }
+        },
+        "expose": "core.settings-tab.account-model-alias",
+        "commit": {
+          "event": {
+            "name": "core.accounts.model-set",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              },
+              "row": {
+                "@path": "row"
+              },
+              "model": {
+                "@path": "model"
+              }
+            }
+          }
+        },
+        "commitOptions": {
+          "valueName": "alias"
+        }
+      },
+      {
+        "id": "controlsTextInput3",
+        "component": "controlsTextInput",
+        "now": {
+          "@path": "model"
+        },
+        "mono": true,
+        "placeholder": "모델",
+        "label": "모델",
+        "expose": "core.settings-tab.account-model-name",
+        "commit": {
+          "event": {
+            "name": "core.accounts.model-set",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              },
+              "row": {
+                "@path": "row"
+              },
+              "alias": {
+                "@path": "alias"
+              }
+            }
+          }
+        },
+        "commitOptions": {
+          "valueName": "model"
+        }
+      },
+      {
+        "id": "controlsButton3",
+        "component": "controlsButton",
+        "label": {
+          "@call": "format",
+          "args": {
+            "template": "{row}번 줄 제거",
+            "values": {
+              "row": {
+                "@path": "row"
+              }
+            }
+          }
+        },
+        "icon": "settings-close",
+        "iconOnly": true,
+        "variant": "ghost",
+        "size": "sm",
+        "expose": "core.settings-tab.account-model-remove",
+        "press": {
+          "event": {
+            "name": "core.accounts.model-remove",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              },
+              "row": {
+                "@path": "row"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "controlsHelpLine2",
+        "component": "controlsHelpLine",
+        "text": {
+          "@path": "error"
+        },
+        "shown": true,
+        "expose": "core.settings-tab.text-error",
+        "children": [
+          "controlsHelpIcon2",
+          "controlsHelpText2"
+        ]
+      },
+      {
+        "id": "controlsHelpIcon2",
+        "component": "controlsHelpIcon",
+        "icon": "badge-warn",
+        "tone": "no"
+      },
+      {
+        "id": "controlsHelpText2",
+        "component": "controlsHelpText",
+        "text": {
+          "@path": "error"
+        }
+      },
+      {
+        "id": "controlsButton4",
+        "component": "controlsButton",
+        "label": "모델",
+        "icon": "settings-plus",
+        "size": "sm",
+        "expose": "core.settings-tab.account-model-add",
+        "press": {
+          "event": {
+            "name": "core.accounts.model-add",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "settingsAccountButtons",
+        "component": "settingsAccountButtons",
+        "children": [
+          "controlsButton5",
+          "controlsButton6",
+          "controlsButton7",
+          "controlsButton8"
+        ]
+      },
+      {
+        "id": "controlsButton5",
+        "component": "controlsButton",
+        "label": "취소",
+        "when": {
+          "@call": "eq",
+          "args": {
+            "a": {
+              "@path": "state"
+            },
+            "b": "running"
+          }
+        },
+        "expose": "core.settings-tab.account-login-cancel",
+        "press": {
+          "event": {
+            "name": "core.accounts.login-cancel",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "controlsButton6",
+        "component": "controlsButton",
+        "label": "로그인",
+        "size": "sm",
+        "when": {
+          "@call": "eq",
+          "args": {
+            "a": {
+              "@path": "state"
+            },
+            "b": "out"
+          }
+        },
+        "expose": "core.settings-tab.account-login",
+        "press": {
+          "event": {
+            "name": "core.accounts.login",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "controlsButton7",
+        "component": "controlsButton",
+        "label": "로그아웃",
+        "when": {
+          "@call": "eq",
+          "args": {
+            "a": {
+              "@path": "state"
+            },
+            "b": "in"
+          }
+        },
+        "expose": "core.settings-tab.account-logout",
+        "press": {
+          "event": {
+            "name": "core.accounts.logout",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "controlsButton8",
+        "component": "controlsButton",
+        "label": {
+          "@call": "format",
+          "args": {
+            "template": "{id} 계정 제거",
+            "values": {
+              "id": {
+                "@path": "id"
+              }
+            }
+          }
+        },
+        "icon": "settings-close",
+        "iconOnly": true,
+        "variant": "ghost",
+        "size": "sm",
+        "expose": "core.settings-tab.account-remove",
+        "press": {
+          "event": {
+            "name": "core.accounts.remove",
+            "context": {
+              "plugin": {
+                "@path": "plugin"
+              },
+              "id": {
+                "@path": "id"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "settingsRowPad2",
+        "component": "settingsRowPad",
+        "children": [
+          "settingsAccountNew",
+          "controlsHelpLine3"
+        ]
+      },
+      {
+        "id": "settingsAccountNew",
+        "component": "settingsAccountNew",
+        "children": [
+          "controlsTextInput4",
+          "settingsAccountKindBox2",
+          "controlsTextInput5",
+          "controlsButton9",
+          "controlsButton10"
+        ]
+      },
+      {
+        "id": "controlsTextInput4",
+        "component": "controlsTextInput",
+        "now": {
+          "@path": "/fresh/id"
+        },
+        "mono": true,
+        "maxLength": 40,
+        "placeholder": "새 계정 식별자",
+        "label": "새 계정 식별자",
+        "expose": "core.settings-tab.account-id",
+        "commit": {
+          "event": {
+            "name": "core.settings-tab.account-id",
+            "context": {
+              "plugin": {
+                "@path": "/plugin"
+              }
+            }
+          }
+        },
+        "commitOptions": {
+          "valueName": "id",
+          "on": [
+            "input"
+          ]
+        }
+      },
+      {
+        "id": "settingsAccountKindBox2",
+        "component": "settingsAccountKindBox",
+        "children": [
+          "controlsSelect2"
+        ]
+      },
+      {
+        "id": "controlsSelect2",
+        "component": "controlsSelect",
+        "label": "종류",
+        "options": {
+          "@path": "/fresh/kinds"
+        },
+        "now": {
+          "@path": "/fresh/kind"
+        },
+        "expose": "core.settings-tab.account-kind",
+        "select": {
+          "event": {
+            "name": "core.settings-tab.account-kind",
+            "context": {
+              "plugin": {
+                "@path": "/plugin"
+              }
+            }
+          }
+        },
+        "selectOptions": {
+          "valueName": "kind"
+        }
+      },
+      {
+        "id": "controlsTextInput5",
+        "component": "controlsTextInput",
+        "secret": true,
+        "label": "API 키",
+        "when": {
+          "@call": "eq",
+          "args": {
+            "a": {
+              "@path": "/fresh/provider"
+            },
+            "b": true
+          }
+        },
+        "expose": "core.settings-tab.account-new-key",
+        "commit": {
+          "event": {
+            "name": "core.accounts.add",
+            "context": {
+              "plugin": {
+                "@path": "/plugin"
+              },
+              "id": {
+                "@path": "/fresh/id"
+              },
+              "kind": {
+                "@path": "/fresh/kind"
+              }
+            }
+          }
+        },
+        "commitOptions": {
+          "valueName": "key",
+          "on": [
+            "enter"
+          ]
+        }
+      },
+      {
+        "id": "controlsButton9",
+        "component": "controlsButton",
+        "label": "추가",
+        "variant": "primary",
+        "icon": "settings-plus",
+        "disabled": {
+          "@path": "/fresh/blocked"
+        },
+        "when": {
+          "@call": "not",
+          "args": {
+            "value": {
+              "@call": "eq",
+              "args": {
+                "a": {
+                  "@path": "/fresh/provider"
+                },
+                "b": true
+              }
+            }
+          }
+        },
+        "expose": "core.settings-tab.account-add",
+        "press": {
+          "event": {
+            "name": "core.accounts.add",
+            "context": {
+              "plugin": {
+                "@path": "/plugin"
+              },
+              "id": {
+                "@path": "/fresh/id"
+              },
+              "kind": {
+                "@path": "/fresh/kind"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "controlsButton10",
+        "component": "controlsButton",
+        "label": "추가",
+        "variant": "primary",
+        "icon": "settings-plus",
+        "disabled": {
+          "@path": "/fresh/blocked"
+        },
+        "when": {
+          "@call": "eq",
+          "args": {
+            "a": {
+              "@path": "/fresh/provider"
+            },
+            "b": true
+          }
+        },
+        "expose": "core.settings-tab.account-add",
+        "press": {
+          "event": {
+            "name": "core.accounts.add",
+            "context": {
+              "plugin": {
+                "@path": "/plugin"
+              },
+              "id": {
+                "@path": "/fresh/id"
+              },
+              "kind": {
+                "@path": "/fresh/kind"
+              },
+              "key": {
+                "@call": "draft",
+                "args": {
+                  "element": "core.settings-tab.account-new-key"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "controlsHelpLine3",
+        "component": "controlsHelpLine",
+        "text": {
+          "@path": "/fresh/error"
+        },
+        "shown": true,
+        "when": {
+          "@call": "not",
+          "args": {
+            "value": {
+              "@call": "empty",
+              "args": {
+                "value": {
+                  "@path": "/fresh/error"
+                }
+              }
+            }
+          }
+        },
+        "expose": "core.settings-tab.text-error",
+        "children": [
+          "controlsHelpIcon3",
+          "controlsHelpText3"
+        ]
+      },
+      {
+        "id": "controlsHelpIcon3",
+        "component": "controlsHelpIcon",
+        "icon": "badge-warn",
+        "tone": "no"
+      },
+      {
+        "id": "controlsHelpText3",
+        "component": "controlsHelpText",
+        "text": {
+          "@path": "/fresh/error"
+        }
+      }
+    ]
+  }
+}
