@@ -129,8 +129,16 @@ Beside the CSS:
 
 ### Replay on the page
 
-The nine cases resolve without a problem and each row has its key. The four without an entry are drawn at other rects, because
-the looks of the table above are missing, and five stop at `the engine has no kind noticeEntry`.
+The nine cases resolve without a problem and each row has its key. Five stop at `the engine has no kind noticeEntry`. The four
+without an entry are drawn at other rects, and the cause is known: Chrome with the table above less these properties gives the rects of the
+engine for each of the 19 nodes in each of the four cases, so nothing else differs.
+
+| Component | Property that the kinds table lacks | What the engine gives |
+| --- | --- | --- |
+| `noticePanel` | `position`, `left`, `top`; in the drawer `inset` and `max-width` | 380 wide and as high as its content at 0, 0 |
+| `noticeSpacer` | `flex-grow` | 0 wide, so the buttons follow the title. Its look says `grow: 1`, and the generator reads only `grow: true` |
+| `noticeGroups` | `flex-grow` | in the drawer the list is as high as its content |
+| `noticeFoot` | `justify-content` | the button follows the text; its look says `justify: between`, which the generator does not write |
 
 ## picker
 
@@ -327,6 +335,17 @@ the thirteenth place button of a modal still fits the first line. Three forms we
 - A grid is not needed: the three grids of these regions, an entry, a file and its actions, are one row each, and with flex Chrome gives the
   same 402 rects.
 - The share 74% of `debugCard` counts the content box of its holder, so `debugScrim` has no padding above and below.
+
+## The tables as data
+
+[regions-overlays-css.json](regions-overlays-css.json) holds the tables above for the move into `docs/spec/components`: 87 components, CSS
+longhands, and a token name for each length. Chrome gives the same 402 rects from it. The file goes when the component specs hold the CSS.
+
+- `modifiers` replace properties while a prop holds, as the modifiers of a component do; `items` is the style of each child of a holder.
+- `{"prop"}` is a prop of the node, `{"share"}` a token as a percentage, `{"sum", "less"}` and `{"times", "negative"}` the sums and products.
+- `placed` holds in the second layout of the picker and the notice popover, with the box of the placement.
+- `chrome-row` is the height of the title bar row, which a host computes, and `layer-chip-min-w` (62) is new; no declaration has either name.
+- The grip of `layerChip` is a part inside the component and stands in no tree; the run gave it 11.5 by 11.
 
 ## Placement of a menu
 
