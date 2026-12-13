@@ -89,7 +89,7 @@ top   = up ? anchor.y - gap - h : anchor.y + anchor.h + gap
 Region이 보이는 모든 날짜와 시각은 애플리케이션의 formatter 하나가 시스템의 지역 시간대로 쓴 글이다. Region의 상태는 완성된 글을 담고, tree는 날짜를 조립하지 않는다. Formatter의 형식은 둘이다.
 
 - `day`는 24시간 단위가 아니라 달력의 날을 센다. 오늘, 어제, 2일부터 6일 전까지는 `<n>일 전`, 그보다 이전은 `<M>월 <D>일`이다. 프로젝트를 마지막으로 연 날이 쓴다([프로젝트](projects.ko.md)).
-- `instant`는 `YYYY. MM. DD. HH:mm`이다. 24시간제이고 연도를 뺀 모든 칸이 두 자리이며 초가 없다([공유 case](cases/account-times.json)). 계정의 행([계정](plugins.ko.md#계정-home))과 디버그 화면의 파일([디버그](debug.ko.md))이 쓴다.
+- `instant`는 `YYYY. MM. DD. HH:mm`이다. 24시간제이고 연도를 뺀 모든 칸이 두 자리이며 초가 없다([공유 case](cases/account-times.json)). 계정의 행([계정](plugins.ko.md#accounts))과 디버그 화면의 파일([디버그](debug.ko.md))이 쓴다.
 
 ## 빈 카드
 
