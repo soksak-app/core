@@ -19,6 +19,7 @@ func accountsErrorShell(t *testing.T) *Shell {
 		Accounts: &accountsDeclaration{Kinds: []accountKind{{Value: "claude", Label: "Claude Code"}}},
 		Data:     map[string]dataDeclaration{"accounts": {Schema: json.RawMessage(`{"type":"array"}`)}},
 	}
+	// The region of the accounts needs the declared names and no seat, since the test draws no frame.
 	// The page records the error lines of its fields through the error display; this shell keeps no record of them.
 	s := &Shell{settings: store, settingsState: newSettingsTab(), units: map[string]*installedUnit{"agents": unit}, errors: NewShownErrors(func(string) {})}
 	s.surfaces.pluginData = map[string]map[string]json.RawMessage{"agents": {
@@ -64,19 +65,13 @@ func TestTheAccountRowDrawsTheErrorOfItsLastStatusRun(t *testing.T) {
 	s.accounts.statusErrors = map[string]map[string]string{"agents": {"a1": failure}}
 	b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
 	s.buildAccounts(b, &LoadedPlugin{ID: "agents"}, s.units["agents"].Accounts)
-	var rows []*accountRow
+	errors := map[string]string{}
 	for _, control := range b.model.controls {
 		if control.Name == "core.settings-tab.account" {
-			rows = append(rows, control.account)
+			errors[*control.Key] = control.Label
 		}
 	}
-	if len(rows) != 2 {
-		t.Fatalf("the group Accounts draws %d account rows, want 2", len(rows))
-	}
-	if rows[0].error != failure {
-		t.Fatalf("the error line of a1 is %q, want %q", rows[0].error, failure)
-	}
-	if rows[1].error != "" {
-		t.Fatalf("the error line of a2 is %q, want none", rows[1].error)
+	if len(errors) != 2 || !strings.HasSuffix(errors["a1"], failure) || strings.Contains(errors["a2"], "account a") {
+		t.Fatalf("the rows show %q, want the failure %q in the row of a1 alone", errors, failure)
 	}
 }

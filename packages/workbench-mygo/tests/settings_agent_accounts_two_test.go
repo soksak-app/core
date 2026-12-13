@@ -48,8 +48,8 @@ func TestTheAgentPageKeepsOneDraftForEachAccountList(t *testing.T) {
 		rows = append(rows, row.Label)
 	}
 	wantRows := []string{
-		"work claude 로그인 안 됨로그인work 계정 제거",
-		"tools-1 codex 로그인 안 됨로그인tools-1 계정 제거",
+		"workclaude로그인 안 됨로그인",
+		"tools-1codex로그인 안 됨로그인",
 	}
 	if !reflect.DeepEqual(rows, wantRows) {
 		t.Fatalf("the agent page rows are %q, want %q", rows, wantRows)

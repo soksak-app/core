@@ -13,7 +13,7 @@
 // --write rewrites core-exposure.json of plugin-api and the copies from the workbench declarations.
 //
 //   node scripts/check-exposure.mjs [--write]
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { auditExposure, sourceFiles } from "../packages/plugin-api/exposure-check.js";
 import { urlPath } from "./url-path.mjs";
@@ -289,6 +289,28 @@ const READERS = Object.freeze({
 });
 
 /**
+ * The element names of a region tree of docs/spec/regions, which the spec renderer of every workbench draws: each expose, and each part of
+ * a kind of parts under its name, as the shown value and the options of a select.
+ */
+export function regionElements(node, parts) {
+  if (Array.isArray(node)) return node.flatMap((item) => regionElements(item, parts));
+  if (node === null || typeof node !== "object") return [];
+  const own = typeof node.kind === "string" && typeof node.expose === "string"
+    // default: a kind without parts draws its own element alone.
+    ? [node.expose, ...(parts[node.kind] ?? []).filter((part) => part !== "suggest" || node.suggest !== undefined).map((part) => `${node.expose}.${part}`)] : [];
+  return [...own, ...Object.values(node).flatMap((value) => regionElements(value, parts))];
+}
+
+/** Adds the element names of the regions, which names holds, to what each reader of readers finds, with a finding for an undeclared one. */
+export function withRegions(readers, names, declared) {
+  const undeclared = [...new Set(names)].filter((name) => !declared.has(name)).map((name) => `docs/spec/regions: element ${name} is not declared`);
+  return Object.fromEntries(Object.entries(readers).map(([language, read]) => [language, (row) => {
+    const { errors, gaps } = read(row);
+    return { errors: [...errors, ...undeclared], gaps: new Map([...gaps].filter(([name]) => !names.includes(name))) };
+  }]));
+}
+
+/**
  * The findings of rules 1 and 2 for each row of the implementations table, read through readers: the findings of rule 1, and each
  * gap of rule 2 that the exemptions do not list, with the exemption rules of workbench-exemptions.mjs (rule 5).
  */
@@ -305,7 +327,13 @@ export function repositoryWorkbenchExposure() {
   const coreExposes = readJson(join(WORKBENCH, "exposure.json")).exposes;
   const bridge = readFileSync(join(ROOT, "packages/plugin-api/view.js"), "utf8");
   const readers = Object.fromEntries(Object.entries(READERS).map(([language, read]) => [language, (row) => read(row, coreExposes, bridge)]));
-  return auditWorkbenchExposure(workbenches, readers, repositoryExemptions(ROOT, workbenches));
+  // The table of the parts is read as text: its module imports the page.
+  const table = /^export const generatedSpecParts = Object\.freeze\((\{[\s\S]*?\n\})\);/m.exec(readFileSync(join(WORKBENCH, "spec-kinds.js"), "utf8"));
+  if (table === null) throw new Error("packages/workbench/spec-kinds.js holds no generatedSpecParts");
+  const parts = JSON.parse(table[1].replace(/,(\s*\})/g, "$1"));
+  const regions = join(ROOT, "docs/spec/regions");
+  const names = readdirSync(regions).flatMap((file) => regionElements(readJson(join(regions, file)), parts));
+  return auditWorkbenchExposure(workbenches, withRegions(readers, names, new Set(coreExposes.element.map(({ name }) => name))), repositoryExemptions(ROOT, workbenches));
 }
 
 if (isProgram(import.meta.url)) {

@@ -69,9 +69,14 @@ modifier의 look을 읽고, component의 length parameter를 이름하는 높이
 
 ### Leaves
 
-leaf의 box는 그 생성 component가 그리는 box다. host는 leaf의 element를 holder에서 떼어 자기 content 폭에서 크기를 읽는다. leaf는
-holder가 내준 폭보다 넓지 않으므로 host는 rectangle 폭에서 다시 재고, 거기서 높이가 바뀌면(감긴 text, 여러 줄 field) 다시 푼다.
-windowed list의 space는 그것이 대신하는 row들의 높이를 갖는다.
+leaf의 box는 그 생성 component가 그리는 box다. 모든 host는 engine이 이끄는 다음 한 절차로 잰다.
+
+1. host는 각 leaf의 element를 holder에서 떼어 자기 content 폭에서 크기를 읽고 path별 `measure`로 준다. windowed list의 space는 폭 0과
+   그것이 대신하는 row들의 높이를 갖는다. engine은 measure가 없는 leaf를 거절한다.
+2. engine이 푼다. 답에서 leaf의 폭이 자기 폭과 다르면 높이가 그 폭을 따를 수 있으므로(감긴 text, 여러 줄 field) 답은 그런 각 leaf의
+   폭을 path별로 담은 `ask`를 갖는다.
+3. host는 물어본 각 leaf를 그 폭에서 재어 `[폭, 높이]`를 path별 `heights`로 주고 다시 푼다. heights를 가진 input의 답에는 `ask`가
+   없고, 그 rectangle이 배치다.
 
 ### Placement
 
@@ -85,6 +90,17 @@ space를 가져 content가 scroll된다.
 손으로 배치하는 각 host 함수와 그 layout 호출 수와 함께 적는다. `scripts/check-workbench-regions.mjs`는 어떤 region도 이름 붙이지 않은 손
 배치 함수와 component를 거절하고, 기록보다 큰 수를 거절한다. 기록된 수는 내려가기만 한다. `engine`은 모든 host에서 사각형이 solver에서 나오는
 region에서 true다.
+
+### The recorded placement
+
+각 host는 status `core.ui.layout`을 선언한다. `surfaces`는 그려진 각 spec surface의 마지막 배치이며 surface 순서다. 각 항목은 surface id인
+`surface`, engine의 정확한 마지막 input인 `input`(`drawn`, `seat`, `lengths`, `measure`, `heights`), `rects`나 거절의 `error`를 담은
+`answer`, host가 마지막 frame에서 배치한 각 path의 box `[x, y, w, h]`를 scroll이 없을 때 seat 기준으로 담은 `drawn`을 갖는다. 거절은
+host의 error이기도 하다.
+
+`scripts/compare-spec-layout.mjs`는 `sok`으로 host들의 status를 읽어 단계별로 비교한다. input의 key, 답, 그리고 각 host의 그려진 box와 그
+host 자신의 답 순서다. 숫자는 32-bit float로 같아야 하고 허용 오차는 없다. 처음 다른 단계가 원인이다. 다른 input은 그것을 준 host의
+결함, 같은 input에서 다른 답은 engine module의 결함, 답과 다른 box는 그 host 배치의 결함이다.
 
 ## Cases
 

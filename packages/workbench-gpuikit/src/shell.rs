@@ -85,6 +85,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
+    regions::{account_region_state, accounts_region},
     spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part, spec_root},
     spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
@@ -509,6 +510,9 @@ pub struct Model {
     /// spec_load is the value of `core.ui.load`, read after the spec surfaces applied the messages of a frame, so it changes at most
     /// once per frame ([load](../../../docs/spec/plugin-ui.md#load)).
     pub spec_load: Value,
+    /// spec_layouts holds the placement of each drawn spec surface by its id, which `core.ui.layout` reports
+    /// ([the recorded placement](../../../docs/spec/spec-layout.md#the-recorded-placement)).
+    pub spec_layouts: BTreeMap<String, crate::components_spec_place::SpecRects>,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
     /// settings_saving counts the settings writes that the window started and the host has not answered, which `core.settings`
@@ -815,6 +819,7 @@ impl Model {
             spec_surfaces: BTreeMap::new(),
             spec_elements: BTreeMap::new(),
             spec_load: json!({"plugins": []}),
+            spec_layouts: BTreeMap::new(),
             answers: HashMap::new(),
             settings_saving: 0,
             request_places: HashMap::new(),
@@ -952,9 +957,10 @@ impl Model {
         let x = controls.get("x").and_then(Value::as_f64).ok_or_else(|| {
             format!("window controls answer {controls}, which has no x coordinate")
         })?;
-        let width = controls.get("w").and_then(Value::as_f64).ok_or_else(|| {
-            format!("window controls answer {controls}, which has no width")
-        })?;
+        let width = controls
+            .get("w")
+            .and_then(Value::as_f64)
+            .ok_or_else(|| format!("window controls answer {controls}, which has no width"))?;
         if width > 0.0 {
             self.controls_width = (x + width) as f32;
         }
@@ -2641,12 +2647,6 @@ pub struct Fields {
     pub settings_searches: HashMap<String, FieldState>,
     /// settings_secrets holds the masked field of each secret Text item of the settings pages that the tab showed, by its key.
     pub settings_secrets: HashMap<String, FieldState>,
-    /// account_ids holds the identifier field of the row New account of each plugin that declares accounts, by its plugin.
-    pub account_ids: HashMap<String, FieldState>,
-    /// account_fields holds the masked key field of each account of a custom provider (`key:<plugin>/<id>`), the key field of the
-    /// row New account of each plugin (`new-key:<plugin>`), and the alias and model fields of each row of a model mapping
-    /// (`alias:<plugin>/<id>:<row>` and `model:<plugin>/<id>:<row>`), by those names.
-    pub account_fields: HashMap<String, FieldState>,
     /// set_title is the name field of the editor of the edited set ([set editor](../../../docs/spec/settings.md#set-editor)).
     pub set_title: FieldState,
     pub rename: FieldState,
@@ -2742,7 +2742,10 @@ fn layer_drop_parts(
             px(target.h as f32),
             draw.frame,
         )
-        .part(crate::components_cards::PlaneDropLabel::new(LAYER_DROP_LABEL, draw.frame))
+        .part(crate::components_cards::PlaneDropLabel::new(
+            LAYER_DROP_LABEL,
+            draw.frame,
+        ))
         .top(Some(surfaces), "layer drop")
     });
     let (x, y) = drop.point;
@@ -3301,8 +3304,6 @@ pub struct Shell {
     spec_answers: Rc<RefCell<Vec<(Call, Result<Value, Refusal>)>>>,
     /// spec_gaps holds the kinds that no generated component draws, which the dispatcher reports and the window shows once.
     spec_gaps: Rc<RefCell<Vec<String>>>,
-    /// spec_rects holds the placement of each spec surface by its id, the rects of the layout engine that its boxes stand at.
-    spec_rects: BTreeMap<String, crate::components_spec_place::SpecRects>,
     /// element_focus is the focus handle of the element that takes the keyboard in the next frame, which `core.focus.set` asks
     /// for ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     element_focus: Option<FocusHandle>,
@@ -3391,7 +3392,6 @@ impl Shell {
             spec_services: HashMap::new(),
             spec_answers: Rc::default(),
             spec_gaps: Rc::default(),
-            spec_rects: BTreeMap::new(),
             spec_data_watches: HashSet::new(),
             request_watches: HashSet::new(),
             choice_watches: HashSet::new(),
@@ -3434,8 +3434,6 @@ impl Shell {
                 settings_texts: HashMap::new(),
                 settings_searches: HashMap::new(),
                 settings_secrets: HashMap::new(),
-                account_ids: HashMap::new(),
-                account_fields: HashMap::new(),
                 set_title: FieldState::new(window, cx),
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
@@ -4226,13 +4224,12 @@ impl Shell {
                     .into_iter()
                     .map(|(id, kind, run)| {
                         let read = match (run, &folder) {
-                            (Some(run), Some(folder)) => accounts::Read::State(accounts::status_of(
-                                calls,
-                                &store,
-                                folder,
-                                (&id, &kind, run),
-                            )),
-                            _ => accounts::Read::Key(accounts::key_found(calls, &store.plugin, &id)),
+                            (Some(run), Some(folder)) => accounts::Read::State(
+                                accounts::status_of(calls, &store, folder, (&id, &kind, run)),
+                            ),
+                            _ => {
+                                accounts::Read::Key(accounts::key_found(calls, &store.plugin, &id))
+                            }
                         };
                         (store.plugin.clone(), id, read)
                     })
@@ -4393,9 +4390,9 @@ impl Shell {
                             // default: a provider record passed the record check, which requires its models.
                             let models = record["models"].as_array().cloned().unwrap_or_default();
                             // A row that another window removed since the check is refused as the check refuses it.
-                            let changed = change
-                                .apply(&models)
-                                .ok_or_else(|| format!("account {id} has no models row {}", change.row()))?;
+                            let changed = change.apply(&models).ok_or_else(|| {
+                                format!("account {id} has no models row {}", change.row())
+                            })?;
                             record["models"] = json!(changed);
                             Ok(Some(next))
                         })
@@ -5470,7 +5467,9 @@ impl Shell {
                     }
                     shell.surfaces.placement_ended();
                     shell.last_placement = placed.clone().map(drop);
-                    shell.verifying.placed(&placed, &mut shell.model.controls_width);
+                    shell
+                        .verifying
+                        .placed(&placed, &mut shell.model.controls_width);
                     match (&placed, &held) {
                         (Ok(_), Some(held)) => shell.view_regions.placed(true, |surface| {
                             held.surfaces.iter().any(|kept| kept["id"] == surface)
@@ -8847,7 +8846,10 @@ impl Shell {
                 let argument = view_exposure::start_served(&service, &surface, method, &params);
                 (service, argument)
             }
-            None => (surface.clone(), view_exposure::start(&surface, method, &params)),
+            None => (
+                surface.clone(),
+                view_exposure::start(&surface, method, &params),
+            ),
         };
         let calls = self.calls.clone();
         let previous = self.status_follows.remove(&view);
@@ -9373,6 +9375,11 @@ impl Shell {
     /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)). A command that calls the host changes the model
     /// when the host answers.
     pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
+        self.performed(command, params, cx);
+    }
+
+    /// performed runs command as [perform](Self::perform) does and returns whether it started without a refusal.
+    fn performed(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) -> bool {
         // A command of a plugin, which an element of a plugin page runs, is checked by the schema that its plugin declares.
         let refusal = match (
             declarations().is_command(command),
@@ -9388,10 +9395,12 @@ impl Shell {
         };
         if let Some(refusal) = refusal.or_else(|| self.dialog_command_refusal(command)) {
             self.model.fail(command, refusal);
-            return;
+            return false;
         }
         let was_open = self.model.settings.open;
-        if let Err(error) = self.start(command, params, cx) {
+        let started = self.start(command, params, cx);
+        let ran = started.is_ok();
+        if let Err(error) = started {
             self.model.fail(command, error);
         }
         // When the settings page opens, the window reads the stored state of every declared secret key
@@ -9400,6 +9409,7 @@ impl Shell {
             self.read_secrets(cx);
         }
         self.tell_following(cx);
+        ran
     }
 
     /// run_view_command runs command, which no runner of the window knows, as a command of a plugin from an element of the window:
@@ -9596,8 +9606,14 @@ impl Shell {
 
     /// tab_hold starts the drag of a tab from the window point at of its press, in points of the plane that the last frame drew
     /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
-    pub fn tab_hold(&mut self, drag: &crate::plane_drag::TabDrag, at: Point<Pixels>, cx: &mut Context<Self>) {
-        let origin = cards::drawn_plane(&self.binder).map_or_else(Point::default, |plane| plane.origin);
+    pub fn tab_hold(
+        &mut self,
+        drag: &crate::plane_drag::TabDrag,
+        at: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        let origin =
+            cards::drawn_plane(&self.binder).map_or_else(Point::default, |plane| plane.origin);
         let number = |pixels: Pixels| f64::from(f32::from(pixels));
         let (x, y) = (number(at.x - origin.x), number(at.y - origin.y));
         self.model.tab_drag_begin(drag.command.clone(), x, y);
@@ -9612,7 +9628,8 @@ impl Shell {
         let card = dragging.strip()?;
         // silent: a plane without a layout tree has no tab strip, so the drag targets no strip index.
         let tree = self.model.plane_tree(self.plane).ok()?;
-        let origin = cards::drawn_plane(&self.binder).map_or(0., |plane| f64::from(f32::from(plane.origin.x)));
+        let origin = cards::drawn_plane(&self.binder)
+            .map_or(0., |plane| f64::from(f32::from(plane.origin.x)));
         let data = crate::card_commands::card_data_of(&tree, card);
         let index = crate::layout::card_data::drawn_tabs(&data)
             .iter()
@@ -12055,6 +12072,14 @@ fn read_status(
         "core.plugin.views" => Some(Ok(model.processes.views())),
         "core.pointer" => Some(Ok(model.pointer.status())),
         "core.ui.load" => Some(Ok(model.spec_load.clone())),
+        "core.ui.layout" => {
+            let surfaces: Vec<Value> = model
+                .spec_layouts
+                .iter()
+                .filter_map(|(id, rects)| rects.status(id))
+                .collect();
+            Some(Ok(json!({"surfaces": surfaces})))
+        }
         "core.surfaces" => {
             let mut listed = view_exposure::surfaces_status(model, held);
             if let Some(rows) = listed.as_array_mut() {
@@ -12238,7 +12263,12 @@ impl Shell {
         // and the model answers their requests as core registers them.
         self.model.spec_elements = self.spec.elements().groups();
         self.binder.set_spec_elements(
-            self.model.spec_elements.values().flatten().cloned().collect(),
+            self.model
+                .spec_elements
+                .values()
+                .flatten()
+                .cloned()
+                .collect(),
         );
         self.push_spec(pushes, cx);
         let mut rows = Vec::new();
@@ -12276,11 +12306,56 @@ impl Shell {
             self.send_view_reply(&call, &answer, cx);
         }
         let ids: Vec<String> = self.model.spec_surfaces.keys().cloned().collect();
+        self.model.spec_layouts.retain(|id, _| ids.contains(id));
         let drawn = self.spec_draw(self.binder.clone(), look, ids, window, cx);
         for gap in std::mem::take(&mut *self.spec_gaps.borrow_mut()) {
             self.model.fail("ui", gap);
         }
         drawn
+    }
+
+    /// region_frame gives each region that the window shows its state and returns its drawn tree by its id, drawn at look: the region
+    /// settings-accounts of each plugin whose accounts the settings tab shows
+    /// ([regions](../../../docs/spec/spec-renderer.md#regions-of-the-workbench)).
+    fn region_frame(
+        &mut self,
+        look: FrameLook,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> BTreeMap<String, Drawn> {
+        // The until and the resets of an account are written in the time zone of the system (docs/spec/plugins.md#accounts).
+        // default: jiff answers UTC for a system that names no time zone.
+        let zone = jiff::tz::TimeZone::system();
+        let mut ids = Vec::new();
+        for plugin in self.model.shown_account_plugins() {
+            let declared = match self.model.account_plugin(&plugin) {
+                Ok(declared) => declared,
+                // invariant: shown_account_plugins lists only plugins that declare accounts.
+                Err(error) => panic!("the accounts of {plugin}: {error}"),
+            };
+            // default: records that the store refuses show no account; the read of the page showed their error when the page appeared.
+            let accounts = self.model.account_rows(&plugin).unwrap_or_default();
+            // default: a plugin whose row New account was never typed in holds no identifier and no chosen kind.
+            let fields = self
+                .model
+                .accounts
+                .new
+                .get(&plugin)
+                .cloned()
+                .unwrap_or_default();
+            let state = account_region_state(&plugin, &accounts, &declared, &fields, &zone);
+            let id = accounts_region(&plugin);
+            match self.spec.regions.give(&id, "settings-accounts", state) {
+                Ok(problems) => {
+                    for problem in problems {
+                        self.model.record_error("ui", &problem);
+                    }
+                    ids.push(id);
+                }
+                Err(error) => crate::components::draw_error(format!("the accounts of {plugin}: {error}")),
+            }
+        }
+        self.spec_draw(self.binder.clone(), look, ids, window, cx)
     }
 
     /// spec_draw returns the drawn tree of each spec surface of ids that holds a tree, drawn with the generated components at look into
@@ -12297,7 +12372,10 @@ impl Shell {
         let gaps = self.spec_gaps.clone();
         let report: Rc<dyn Fn(String)> = Rc::new(move |gap| gaps.borrow_mut().push(gap));
         let shell = cx.entity().downgrade();
-        let press = SpecPress::new(
+        // An element keeps the surface that drew it: two surfaces can draw the same element name and the same row.
+        let press_of = |surface: &str| {
+            let (shell, surface) = (shell.clone(), surface.to_string());
+            SpecPress::new(
             move |expose: &str,
                   item: &str,
                   event: &str,
@@ -12308,6 +12386,7 @@ impl Shell {
                     (expose.to_string(), item.to_string(), event.to_string());
                 let ran = shell.update(cx, |shell, cx| {
                     shell.spec_press(
+                        &surface,
                         &expose,
                         &item,
                         &event,
@@ -12322,46 +12401,53 @@ impl Shell {
                     ));
                 }
             },
-        );
+            )
+        };
         let mut drawn = BTreeMap::new();
         for id in ids {
             if let Some(tree) = self.spec.tree(&id) {
                 // The layout engine places each drawn node of the surface at its rect in the seat of the root
                 // ([placement](../../../docs/spec/spec-layout.md#placement)).
-                let rects = self.spec_rects.entry(id.clone()).or_default().clone();
+                let rects = self
+                    .model
+                    .spec_layouts
+                    .entry(id.clone())
+                    .or_default()
+                    .clone();
                 let dispatcher = SpecDispatcher::new(
                     "gpuikit",
                     report.clone(),
-                    vec![generated_spec_kinds(binder.clone(), look, press.clone())],
+                    vec![generated_spec_kinds(binder.clone(), look, press_of(&id))],
                 )
                 .placed(rects.clone());
-                let nodes = dispatcher.draw(&id, &tree, window, cx);
-                drawn.insert(id, Drawn::of(spec_root(nodes, tree, look, rects)));
+                // The widgets of a surface keep their state under its id.
+                let nodes = window.with_id(SharedString::from(id.clone()), |window| {
+                    dispatcher.draw(&id, &tree, window, cx)
+                });
+                let root = spec_root(nodes, tree, look, rects);
+                let root = match self.spec.regions.holds(&id) {
+                    true => root.of_content(),
+                    false => root,
+                };
+                drawn.insert(id, Drawn::of(root));
             }
         }
         drawn
     }
 
-    /// spec_press runs the event slot of the element expose in the row item of a spec surface on the service of its plugin, with the
-    /// chosen value of a select under params.value. An inert surface runs nothing and records `workbench.ui.inert`.
+    /// spec_press runs the event slot of the element expose in the row item of the spec surface id on the service of its plugin, or of
+    /// the region id as a command of core, with the chosen value of a select under params.value. An inert surface runs nothing and
+    /// records `workbench.ui.inert`.
     fn spec_press(
         &mut self,
+        id: &str,
         expose: &str,
         item: &str,
         slot: &str,
         chosen: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let Some(id) = self
-            .spec
-            .elements()
-            .groups()
-            .into_iter()
-            .find(|(_, names)| names.iter().any(|name| name == expose))
-            .map(|(id, _)| id)
-        else {
-            return;
-        };
+        let id = id.to_string();
         // A text widget reports its text and its keys as events of its own; a commit by Enter clears the draft once it ran, and a
         // press or a select the drafts that it read. A row of the suggestion list runs its suggest command, whose answer becomes the
         // draft and the caret.
@@ -12390,6 +12476,15 @@ impl Shell {
             self.model.events.extend(self.spec.take_events());
             return;
         };
+        // The event of a region runs a command of core as a press of the window does, and a command that ran clears the drafts it read.
+        if self.spec.regions.holds(&id) {
+            if self.performed(&call.command, &Value::Object(call.params), cx) {
+                for field in &sent {
+                    self.spec.committed(&id, field, item);
+                }
+            }
+            return;
+        }
         // The event runs on the view of the service of the plugin, which registered the command, with the drawn revision.
         let Some((service, _)) = self
             .model
@@ -12498,6 +12593,16 @@ impl Render for Shell {
             Some(look) => self.spec_frame(look, window, cx),
             None => BTreeMap::new(),
         });
+        // The regions of the settings tab draw at the look of its content.
+        if let Some(look) = self
+            .model
+            .drawn_look()
+            // invariant: drawn_look returns a look whose palette reads.
+            .map(|applied| applied.content().expect("the applied theme").unframed())
+        {
+            let regions = self.region_frame(look, window, cx);
+            spec_drawn.borrow_mut().extend(regions);
+        }
         crate::spec_surface::spec_clock_framed(window, cx);
         self.hold_toasts(window, cx);
         self.drive_toasts(cx);
@@ -12548,33 +12653,6 @@ impl Render for Shell {
                     .settings_secrets
                     .entry(key)
                     .or_insert_with(|| FieldState::new(window, cx));
-            }
-            // The key, alias and model fields of the accounts of custom providers keep their text across frames.
-            for name in settings_tab_view::account_field_names(model) {
-                self.fields
-                    .account_fields
-                    .entry(name)
-                    .or_insert_with(|| FieldState::new(window, cx));
-            }
-            // The identifier field of the row New account shows the identifier that the model keeps, which a finished add and another
-            // page clear; a typed text is already the kept one and is not set again, so the cursor stays where it is.
-            for plugin in model.account_plugins() {
-                // The plugins are those that declare accounts, so their row New account is read.
-                let (id, _) = match model.new_account(&plugin) {
-                    Ok(fields) => fields,
-                    // invariant: account_plugins lists only plugins that declare accounts, whose row new_account reads.
-                    Err(error) => panic!("the row New account of {plugin}: {error}"),
-                };
-                let field = self
-                    .fields
-                    .account_ids
-                    .entry(plugin)
-                    .or_insert_with(|| FieldState::new(window, cx))
-                    .state()
-                    .clone();
-                if field.read(cx).value().as_ref() != id {
-                    field.update(cx, |field, cx| field.set_value(id, window, cx));
-                }
             }
         }
         if std::mem::take(&mut self.find_focus) && screen == Screen::Settings {
@@ -12660,18 +12738,20 @@ impl Render for Shell {
         let root = root.part(chrome::status_bar(&draw, width, bar, window));
         // A read of the status of the settings tab behind the shown screen lays out its page without drawing it, so the status lists
         // the elements of the page as the page shows them when the tab comes to the front ([status](../../../docs/spec/settings.md#status)).
-        let root = match !self.behind_read.is_empty() && model.settings.open && screen != Screen::Settings {
-            true => root.part(Behind::new(
-                self.binder.clone(),
-                Point::new(px(0.), top),
-                Size {
-                    width,
-                    height: content,
-                },
-                settings_tab_host(width, content, settings_tab_view::settings_tab(&page)),
-            )),
-            false => root,
-        };
+        let root =
+            match !self.behind_read.is_empty() && model.settings.open && screen != Screen::Settings
+            {
+                true => root.part(Behind::new(
+                    self.binder.clone(),
+                    Point::new(px(0.), top),
+                    Size {
+                        width,
+                        height: content,
+                    },
+                    settings_tab_host(width, content, settings_tab_view::settings_tab(&page)),
+                )),
+                false => root,
+            };
         // A dialog surface, the open dialog or the shown modal, stands over the workbench: every element below it is inert and takes
         // no pointer, the title bar included, which the seat of the dialog leaves out, while the error toasts lie above it
         // ([exposure](../../../docs/spec/exposure.md)). The generated backdrop covers the window and occludes it; the host blurs it.

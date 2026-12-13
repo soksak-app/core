@@ -10728,7 +10728,7 @@ export function engineKinds(components) {
   }
   // The space before and after the drawn rows of a windowed list is a box of a fixed height that the host gives as its measure.
   const space = components.find((each) => each.name === "genericListSpace");
-  if (space !== undefined) kinds[space.name] = { holder: false, look: { axis: "row", cross: "stretch" }, modifiers: [] };
+  if (space !== undefined) kinds[space.name] = { holder: false, fixed: true, look: { axis: "row", cross: "stretch" }, modifiers: [] };
   return kinds;
 }
 
@@ -18498,7 +18498,7 @@ function topLevelPieces(list) {
 const ownElement = (component) => component.params.find((param) => param.kind === "element")?.name;
 
 /** The event of the node that a component runs: select for a choice of radios, press otherwise. */
-const specEvent = (component) => (component.parts.kind === "radios" ? "select" : "press");
+const specEvent = (component) => (["radios", "select"].includes(component.parts.kind) ? "select" : "press");
 
 /** The Go argument of the draw method of component for its parameter name of type type, read from the drawn node n. */
 /** The param of component of name, or undefined. */
@@ -18631,7 +18631,7 @@ function goSpecCall(component) {
   if (component.parts.kind !== "field") return call;
   // The text widget of a field carries the element name of its node in the element tree, as a press of the binder does, so the window
   // snapshot lists it and reads its place (F2183): the field is created in the context of its name and its row item.
-  const named = call.replace(/^s\.([A-Za-z]+)\(c, /, (_, name) => `s.${name}(s.binder.Name(c, n.Expose, n.Item), `);
+  const named = call.replace(/^s\.([A-Za-z]+)\(c, /, (_, name) => `s.${name}(s.specFieldAt(c, n), `);
   if (named === call) throw new Error(`${component.name}: the drawer of a field takes no context c first`);
   return fieldDrawer(component, named);
 }

@@ -436,7 +436,7 @@ fn an_add_creates_or_reuses_the_home_stores_the_record_and_reads_the_state() {
 }
 
 /// account_plugins lists only the plugins that declare accounts, and each of them reads its declaration and its row New account,
-/// which the account rows of the settings tab and the identifier fields of the window rely on.
+/// which the region settings-accounts of the settings tab relies on.
 #[test]
 fn every_plugin_of_account_plugins_reads_its_declaration_and_its_row_new_account() {
     let environment =
@@ -447,8 +447,8 @@ fn every_plugin_of_account_plugins_reads_its_declaration_and_its_row_new_account
         Model::declared("main", &environment, &[manifest(), plain]).expect("the declared model");
     assert_eq!(model.account_plugins(), ["agent"]);
     for plugin in model.account_plugins() {
-        model.account_plugin(&plugin).expect("the declaration of the accounts");
-        model.new_account(&plugin).expect("the row New account");
+        let declared = model.account_plugin(&plugin).expect("the declaration of the accounts");
+        assert!(!declared.kinds.is_empty(), "the row New account starts with the first kind");
     }
     assert_eq!(
         model.account_plugin("plain").err().as_deref(),
