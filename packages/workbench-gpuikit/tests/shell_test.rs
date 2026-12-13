@@ -1635,6 +1635,40 @@ fn a_request_for_an_entry_of_a_view_goes_to_the_view_and_returns_its_reply() {
     );
 }
 
+/// A request for a status that a service registered on a spec surface carries `served`, which the view receives as the host sent it,
+/// and the window shows no error for it ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+// contract: view.exposure.request-reaches-the-view-with-served
+#[test]
+fn a_request_reaches_the_view_with_served() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.native.on",
+            json!({"name": "exposure-request"})
+        ),
+        Ok(Value::Null)
+    );
+    let request = json!({"id": 5, "surface": "a1", "method": "status.get", "params": {"name": "notes.state"}});
+    let mut served = request.clone();
+    served["served"] = json!("spec-tab");
+    deliver(&shell, cx, request.clone());
+    deliver(&shell, cx, served.clone());
+    let data: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "viewEvent")
+        .map(|(_, argument)| argument["data"].clone())
+        .collect();
+    assert_eq!(data, [request, served]);
+    assert_eq!(recorded_errors(&host), Vec::<Value>::new());
+}
+
 /// A status of a spec tab is registered by the service of its plugin with `served`, and the spec tab has no view of its own. A
 /// view that watches that status on the spec tab is followed through the service: the window forwards `status.watch` to the service
 /// with `served`, the same as a request of a client, and the host refuses no missing surface
