@@ -46,9 +46,10 @@ export function parseArguments(args) {
 
 const round = (value) => Math.round(value * 10) / 10;
 
-/** The box {x, y, w, h} in points of a rect that `sok element rect` printed. */
+/** The box {x, y, w, h} in points of the window of a rect that `sok element rect` printed: its place in its document plus the place of the document. */
 export function rectBox(rect) {
-  return { x: round(rect.x), y: round(rect.y), w: round(rect.width), h: round(rect.height) };
+  const { x, y } = rect.document ?? { x: 0, y: 0 };
+  return { x: round(x + rect.x), y: round(y + rect.y), w: round(rect.width), h: round(rect.height) };
 }
 
 /** The key of a recognized text: its letters and digits alone, so a space or a mark that the recognition reads differently is one text. */
