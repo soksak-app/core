@@ -159,6 +159,7 @@ const RULES = [
   { css: ".set-preview", design: ".c-pv" },
   { css: ".set-preview__card", design: ".card" },
   { css: ".set-preview__head", design: ".card-h" },
+  { css: ".set-preview__name", design: ".card-h" },
   { css: ".set-preview__span", design: ".card-b" },
   { css: '.set-preview__span[data-tone="bold"]', design: ".card-b b" },
   { css: '.set-preview__span[data-tone="accent"]', design: ".card-b em" },
