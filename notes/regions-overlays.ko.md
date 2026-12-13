@@ -212,7 +212,7 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 | --- | --- | --- |
 | `dialogBackdrop` | `position: absolute; inset: 0` | 창 |
 | `dialogSeat` | `position: absolute; inset: 38 0 0 0` | 제목줄 row 아래의 leaf |
-| `modalFrame` | `position: absolute; inset: 38 0 0 0; flex-direction: column; padding: 16` | 틀 |
+| `modalBox`, 새것 | `position: absolute; inset: 38 0 0 0; flex-direction: column; padding: 16` | 틀 |
 | `modalHead` | `flex-shrink: 0` | 높이를 지킨다 |
 | `modalPlaces` | `flex-wrap: wrap; flex-shrink: 0` | 높이를 지킨다 |
 | `modalTitle` | `flex: 1 1 0; min-width: 0` | 버튼이 머리 안에 남는다 |
@@ -220,7 +220,7 @@ Dialog의 seat는 세 host에서 같다. 제목줄 아래의 창 내용이다. �
 
 ### Page의 재생
 
-다섯 case가 문제 없이 풀리고 줄마다 key가 맞다. 하나는 `the engine has no kind dialogSeat`에서, 넷은 `modalFrame`에서 멈춘다.
+다섯 case가 문제 없이 풀리고 줄마다 key가 맞다. 하나는 `the engine has no kind dialogSeat`에서, 넷은 `modalBox`에서 멈춘다.
 
 Spec의 어디에도 창의 최소 크기가 없고 어느 host도 그것을 정하지 않으므로, 그 크기의 case는 없다.
 
@@ -253,7 +253,7 @@ Spec의 어디에도 창의 최소 크기가 없고 어느 host도 그것을 정
 | Component | CSS | 이유 |
 | --- | --- | --- |
 | `layerStack`, 새것 | `position: absolute; inset: 0` | 창; 자식 밖에서 pointer를 받지 않는다 |
-| `layerFrame` | `position: absolute; left: x; top: y; width: w; height: h; flex-direction: column` | prop으로 받은 저장한 틀 |
+| `layerBox`, 새것 | `position: absolute; left: x; top: y; width: w; height: h; flex-direction: column` | prop으로 받은 저장한 틀 |
 | `layerDropTarget` | `position: absolute; left: x; top: y; width: w; height: h; border: 2` | prop으로 받은 끄는 점 아래의 카드 |
 | `layerChipGhost` | `position: absolute; left: x; top: y` | 점에 놓인 leaf |
 | `layerChip` | `flex: 0 1000 auto; min-width: 62; max-width: 50%` | 토글보다 먼저 폭을 내준다; 손잡이는 `flex-shrink: 0`인 자식이다 |
@@ -332,15 +332,19 @@ picker 40, dialogs 34, layers 92, debug 90이다. Case는 tree가 그린 leaf만
 - Grid는 필요 없다. 이 region의 grid 셋, 곧 항목, 파일, 파일의 동작은 각각 한 줄이고, flex로도 Chrome의 rect 402개가 모두 같다.
 - `debugCard`의 비율 74%는 holder의 content 상자로 센다. 그래서 `debugScrim`에는 위아래 padding이 없다.
 
-## 데이터로 쓴 표
+## Component spec 안의 CSS
 
-[regions-overlays-css.json](regions-overlays-css.json)은 위의 표를 `docs/spec/components`로 옮기기 위해 담는다. Component 87개, CSS longhand, 길이마다
-token 이름이다. Chrome은 이 파일로도 같은 rect 402개를 준다. Component spec이 CSS를 담으면 이 파일을 지운다.
+`docs/spec/components`는 위의 표를 각 component와 modifier의 field `css`로 담고, 그 파일로도 Chrome이 같은 rect 402개를 준다.
+[regions-overlays-css.json](regions-overlays-css.json)에는 공용 control 여섯만 남았다. 그 파일들은 설정과 카드의 것이다. 거기에 CSS가 들어가면 이
+파일을 지운다.
 
-- `modifiers`는 component의 modifier처럼 prop이 맞는 동안 속성을 바꾼다. `items`는 holder의 각 자식의 style이다.
-- `{"prop"}`은 노드의 prop, `{"share"}`는 비율로 쓰는 token, `{"sum", "less"}`와 `{"times", "negative"}`는 합과 곱이다.
+- Leaf의 크기는 상자 전체다. Host가 leaf의 padding과 선을 그 안에 그리므로, 실행에서는 그것을 뺀다.
+- `modifiers`는 prop이 맞는 동안 속성을 바꾸고, `items`는 holder의 각 자식의 style이다.
 - `placed`는 picker와 알림 팝오버의 둘째 배치에서 맞고, 자리 정하기의 상자를 쓴다.
 - `chrome-row`는 host가 계산하는 제목줄 row의 높이이고, `layer-chip-min-w`(62)는 새것이다. 두 이름 모두 아직 선언에 없다.
+- `layerFrame`과 `modalFrame`은 view 문서의 틀이므로, 창이 그리는 상자는 `layerBox`와 `modalBox`다.
+- `layerHead`는 `css` 옆에 field `place`를 남긴다. Kit은 머리줄을 view 문서의 맨 위에 고정하고, tree에서는 머리줄이 `layerBox`의 흐름에 선다.
+  Kit이 같은 tree를 그릴 때까지 열린 문제다.
 - `layerChip`의 손잡이는 component 안의 부분이라 tree에 없다. 실행에서는 11.5 x 11을 주었다.
 
 ## 메뉴의 자리 정하기

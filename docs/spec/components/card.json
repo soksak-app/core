@@ -860,8 +860,6 @@
         "placed": true
       },
       "look": {
-        "align": "center",
-        "justify": "center",
         "background": "acc-soft",
         "border": {
           "sides": [
@@ -879,20 +877,33 @@
         "topItem": true,
         "level": "drop"
       },
+      "css": {
+        "align-items": "center",
+        "position": "absolute",
+        "left": {
+          "prop": "left"
+        },
+        "top": {
+          "prop": "top"
+        },
+        "width": {
+          "prop": "width"
+        },
+        "height": {
+          "prop": "height"
+        },
+        "border-top-width": "drop-border",
+        "border-right-width": "drop-border",
+        "border-bottom-width": "drop-border",
+        "border-left-width": "drop-border",
+        "justify-content": "center"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
         "page": {
           "class": "layer-drop"
         }
-      },
-      "place": {
-        "position": "fixed",
-        "left": "left",
-        "top": "top",
-        "width": "width",
-        "height": "height",
-        "over": "window"
       }
     },
     {
@@ -1003,14 +1014,6 @@
         "placed": true
       },
       "look": {
-        "align": "center",
-        "gap": "set-chip-gap",
-        "padding": [
-          "u-1",
-          "u-4",
-          "u-1",
-          "u-3"
-        ],
         "background": "bg",
         "border": {
           "sides": [
@@ -1027,6 +1030,22 @@
         "topItem": true,
         "level": "drop"
       },
+      "css": {
+        "align-items": "center",
+        "row-gap": "set-chip-gap",
+        "column-gap": "set-chip-gap",
+        "padding-top": "u-1",
+        "padding-right": "u-4",
+        "padding-bottom": "u-1",
+        "padding-left": "u-3",
+        "position": "absolute",
+        "left": {
+          "prop": "left"
+        },
+        "top": {
+          "prop": "top"
+        }
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -1041,13 +1060,7 @@
             "opacity": "ghost-opacity"
           }
         }
-      ],
-      "place": {
-        "position": "fixed",
-        "left": "left",
-        "top": "top",
-        "over": "window"
-      }
+      ]
     },
     {
       "name": "planeDivider",

@@ -214,7 +214,7 @@ Plain CSS at the default theme; each number is a token of the spec.
 | --- | --- | --- |
 | `dialogBackdrop` | `position: absolute; inset: 0` | the window |
 | `dialogSeat` | `position: absolute; inset: 38 0 0 0` | a leaf below the title bar row |
-| `modalFrame` | `position: absolute; inset: 38 0 0 0; flex-direction: column; padding: 16` | the frame |
+| `modalBox`, new | `position: absolute; inset: 38 0 0 0; flex-direction: column; padding: 16` | the frame |
 | `modalHead` | `flex-shrink: 0` | it keeps its height |
 | `modalPlaces` | `flex-wrap: wrap; flex-shrink: 0` | it keeps its height |
 | `modalTitle` | `flex: 1 1 0; min-width: 0` | the buttons stay in the head |
@@ -222,7 +222,7 @@ Plain CSS at the default theme; each number is a token of the spec.
 
 ### Replay on the page
 
-The five cases resolve without a problem and each row has its key. One stops at `the engine has no kind dialogSeat`, four at `modalFrame`.
+The five cases resolve without a problem and each row has its key. One stops at `the engine has no kind dialogSeat`, four at `modalBox`.
 
 No part of the spec names a least size of a window, and no host sets one, so no case stands at that size.
 
@@ -256,7 +256,7 @@ Plain CSS at the default theme; each number is a token of the spec.
 | Component | CSS | Why |
 | --- | --- | --- |
 | `layerStack`, new | `position: absolute; inset: 0` | the window; it takes no pointer outside its children |
-| `layerFrame` | `position: absolute; left: x; top: y; width: w; height: h; flex-direction: column` | the stored frame, from the props |
+| `layerBox`, new | `position: absolute; left: x; top: y; width: w; height: h; flex-direction: column` | the stored frame, from the props |
 | `layerDropTarget` | `position: absolute; left: x; top: y; width: w; height: h; border: 2` | the card under the drag, from the props |
 | `layerChipGhost` | `position: absolute; left: x; top: y` | a leaf at the point |
 | `layerChip` | `flex: 0 1000 auto; min-width: 62; max-width: 50%` | the chip gives way before the toggles; its grip is a child of it with `flex-shrink: 0` |
@@ -336,15 +336,19 @@ the thirteenth place button of a modal still fits the first line. Three forms we
   same 402 rects.
 - The share 74% of `debugCard` counts the content box of its holder, so `debugScrim` has no padding above and below.
 
-## The tables as data
+## The CSS in the component specs
 
-[regions-overlays-css.json](regions-overlays-css.json) holds the tables above for the move into `docs/spec/components`: 87 components, CSS
-longhands, and a token name for each length. Chrome gives the same 402 rects from it. The file goes when the component specs hold the CSS.
+`docs/spec/components` holds the tables above as the field `css` of each component and modifier, and Chrome gives the same 402 rects from
+those files. [regions-overlays-css.json](regions-overlays-css.json) holds only the six shared controls, whose files belong to the settings
+and the card; it goes when they hold their CSS.
 
-- `modifiers` replace properties while a prop holds, as the modifiers of a component do; `items` is the style of each child of a holder.
-- `{"prop"}` is a prop of the node, `{"share"}` a token as a percentage, `{"sum", "less"}` and `{"times", "negative"}` the sums and products.
+- The measure of a leaf is its whole box: the host draws the padding and the border of a leaf inside it, so the run leaves them out.
+- `modifiers` replace properties while a prop holds; `items` is the style of each child of a holder.
 - `placed` holds in the second layout of the picker and the notice popover, with the box of the placement.
 - `chrome-row` is the height of the title bar row, which a host computes, and `layer-chip-min-w` (62) is new; no declaration has either name.
+- `layerFrame` and `modalFrame` are frames of the document of a view, so the boxes that the window draws are `layerBox` and `modalBox`.
+- `layerHead` keeps its field `place` beside `css`: the kit fixes the head at the top of the document of a view, and in the tree it stands in
+  the flow of `layerBox`. This is open until the kit draws the same tree.
 - The grip of `layerChip` is a part inside the component and stands in no tree; the run gave it 11.5 by 11.
 
 ## Placement of a menu

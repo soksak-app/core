@@ -81,9 +81,6 @@
         "placed": true
       },
       "look": {
-        "direction": "column",
-        "width": "notice-center-w",
-        "scroll": true,
         "background": "card",
         "text": {
           "scale": "text-caption-at-base",
@@ -107,16 +104,14 @@
         "topItem": true,
         "level": "notice"
       },
-      "place": {
-        "position": "fixed",
-        "top": "below",
-        "right": "toast-right",
-        "maxHeight": {
-          "min": [
-            "notice-center-max-h",
-            "room"
-          ]
-        }
+      "css": {
+        "flex-direction": "column",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "width": "notice-center-w",
+        "max-height": "notice-center-max-h"
       },
       "states": [],
       "modifiers": [
@@ -133,10 +128,35 @@
               "opacity": "notice-drawer-shadow-alpha"
             }
           },
-          "place": {
-            "right": "u-0",
-            "height": "room",
-            "maxHeight": null
+          "css": {
+            "position": "absolute",
+            "top": "chrome-row",
+            "right": 0,
+            "bottom": 0,
+            "left": "auto",
+            "max-width": "100%",
+            "max-height": "none"
+          }
+        },
+        {
+          "modifier": "placed",
+          "css": {
+            "position": "absolute",
+            "left": {
+              "prop": "left"
+            },
+            "top": {
+              "prop": "top"
+            },
+            "width": {
+              "prop": "width"
+            },
+            "height": {
+              "prop": "height"
+            },
+            "min-width": 0,
+            "max-width": "none",
+            "max-height": "none"
           }
         }
       ],
@@ -243,13 +263,10 @@
       "look": {
         "scale": "text-small-at-base",
         "wrap": "wrap",
-        "color": "fg2",
-        "margin": [
-          "notice-meta-top",
-          "u-0",
-          "u-0",
-          "u-0"
-        ]
+        "color": "fg2"
+      },
+      "css": {
+        "margin-top": "notice-meta-top"
       },
       "states": [],
       "behaviors": [],
@@ -323,11 +340,11 @@
         "wrap": "none",
         "color": "fg2",
         "fill": "bg4",
-        "padding": [
-          "u-0",
-          "u-3"
-        ],
         "radius": "notice-radius-xs"
+      },
+      "css": {
+        "padding-right": "u-3",
+        "padding-left": "u-3"
       },
       "states": [],
       "behaviors": [],
@@ -362,6 +379,10 @@
         "scale": "text-caption-at-base",
         "wrap": "wrap",
         "color": "muted"
+      },
+      "css": {
+        "flex-shrink": 1,
+        "min-width": 0
       },
       "states": [],
       "behaviors": [],
@@ -467,6 +488,13 @@
           "y": "notice-dot-top"
         }
       },
+      "css": {
+        "position": "absolute",
+        "top": "notice-dot-top",
+        "right": "auto",
+        "bottom": "auto",
+        "left": "notice-dot-left"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -492,15 +520,13 @@
         "fraction": "fraction"
       },
       "look": {
-        "height": "u-2",
         "track": "line2",
-        "fill": "rail",
-        "margin": [
-          "notice-act-top",
-          "u-0",
-          "u-0",
-          "u-0"
-        ]
+        "fill": "rail"
+      },
+      "css": {
+        "height": "u-2",
+        "margin-top": "notice-act-top",
+        "align-self": "stretch"
       },
       "states": [],
       "behaviors": [],
@@ -676,18 +702,16 @@
         "children": "children"
       },
       "look": {
-        "align": "center",
-        "gap": "notice-meta-gap",
-        "margin": [
-          "notice-meta-top",
-          "u-0",
-          "u-0",
-          "u-0"
-        ],
         "text": {
           "scale": "text-caption-at-base",
           "color": "fg3"
         }
+      },
+      "css": {
+        "align-items": "center",
+        "row-gap": "notice-meta-gap",
+        "column-gap": "notice-meta-gap",
+        "margin-top": "notice-meta-top"
       },
       "states": [],
       "behaviors": [],
@@ -714,14 +738,11 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "gap": "notice-act-gap",
-        "margin": [
-          "notice-act-top",
-          "u-0",
-          "u-0",
-          "u-0"
-        ]
+      "look": {},
+      "css": {
+        "row-gap": "notice-act-gap",
+        "column-gap": "notice-act-gap",
+        "margin-top": "notice-act-top"
       },
       "states": [],
       "behaviors": [],
@@ -748,10 +769,13 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "direction": "column",
-        "align": "end",
-        "gap": "toast-gap"
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "align-items": "flex-end"
       },
       "states": [],
       "behaviors": [],
@@ -843,6 +867,17 @@
         "stroke": "icon",
         "color": "kind"
       },
+      "css": {
+        "flex-shrink": 0,
+        "margin-right": {
+          "sum": [
+            "notice-item-grid"
+          ],
+          "less": [
+            "notice-glyph"
+          ]
+        }
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -889,20 +924,6 @@
         "label": "label"
       },
       "look": {
-        "columns": [
-          "notice-item-grid",
-          "fr",
-          "auto"
-        ],
-        "align": "start",
-        "gap": "toast-gap",
-        "padding": [
-          "notice-item-pad-top",
-          "notice-item-pad-right",
-          "notice-item-pad-bottom",
-          "notice-item-pad-left"
-        ],
-        "width": "fill",
         "border": {
           "sides": [
             "top"
@@ -912,14 +933,26 @@
         "clip": true,
         "scrollInto": "reveal"
       },
+      "css": {
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": "notice-item-pad-top",
+        "padding-right": "notice-item-pad-right",
+        "padding-bottom": "notice-item-pad-bottom",
+        "padding-left": "notice-item-pad-left",
+        "border-top-width": "bw",
+        "overflow-x": "hidden",
+        "overflow-y": "hidden",
+        "align-items": "flex-start"
+      },
       "states": [],
       "modifiers": [
         {
           "modifier": "shown",
+          "design": "docs/spec/notifications.md#commands-and-statuses",
           "look": {
             "background": "bg"
-          },
-          "design": "docs/spec/notifications.md#commands-and-statuses"
+          }
         }
       ],
       "behaviors": [
@@ -947,9 +980,13 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "direction": "column",
-        "grow": true
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "min-width": 0
       },
       "states": [],
       "behaviors": [],
@@ -975,15 +1012,17 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "width": "fill",
-        "direction": "column",
-        "align": "center",
-        "gap": "toast-gap",
-        "padding": [
-          "notice-empty-pad-y",
-          "notice-empty-pad-x"
-        ]
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": "notice-empty-pad-y",
+        "padding-right": "notice-empty-pad-x",
+        "padding-bottom": "notice-empty-pad-y",
+        "padding-left": "notice-empty-pad-x"
       },
       "states": [],
       "behaviors": [],
@@ -1034,20 +1073,24 @@
         "children": "children"
       },
       "look": {
-        "width": "fill",
-        "align": "center",
-        "justify": "between",
-        "gap": "toast-gap",
-        "padding": [
-          "notice-foot-pad-y",
-          "notice-foot-pad-x"
-        ],
         "border": {
           "sides": [
             "top"
           ],
           "color": "rule"
         }
+      },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": "notice-foot-pad-y",
+        "padding-right": "notice-foot-pad-x",
+        "padding-bottom": "notice-foot-pad-y",
+        "padding-left": "notice-foot-pad-x",
+        "border-top-width": "bw",
+        "justify-content": "space-between"
       },
       "states": [],
       "behaviors": [],
@@ -1074,16 +1117,16 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "width": "fill",
-        "align": "center",
-        "gap": "toast-gap",
-        "padding": [
-          "notice-head-pad-top",
-          "notice-head-pad-right",
-          "notice-head-pad-bottom",
-          "notice-head-pad-left"
-        ]
+      "look": {},
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": "notice-head-pad-top",
+        "padding-right": "notice-head-pad-right",
+        "padding-bottom": "notice-head-pad-bottom",
+        "padding-left": "notice-head-pad-left"
       },
       "states": [],
       "behaviors": [],
@@ -1110,15 +1153,14 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "width": "fill",
-        "align": "center",
-        "justify": "between",
-        "padding": [
-          "notice-group-pad-top",
-          "notice-group-pad-x",
-          "notice-group-pad-bottom"
-        ]
+      "look": {},
+      "css": {
+        "align-items": "center",
+        "padding-top": "notice-group-pad-top",
+        "padding-right": "notice-group-pad-x",
+        "padding-bottom": "notice-group-pad-bottom",
+        "padding-left": "notice-group-pad-x",
+        "justify-content": "space-between"
       },
       "states": [],
       "behaviors": [],
@@ -1167,8 +1209,11 @@
       "parts": {
         "kind": "space"
       },
-      "look": {
-        "grow": 1
+      "look": {},
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0
       },
       "states": [],
       "behaviors": [],
@@ -1194,9 +1239,14 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "width": "fill",
-        "direction": "column"
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "overflow-x": "hidden",
+        "overflow-y": "scroll",
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "min-height": 0
       },
       "states": [],
       "behaviors": [],
@@ -1222,9 +1272,10 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "width": "fill",
-        "direction": "column"
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [],
@@ -1396,22 +1447,23 @@
         "children": "children"
       },
       "look": {
-        "width": "fill",
-        "align": "center",
-        "gap": "toast-gap",
-        "fixed": true,
-        "padding": [
-          "u-0",
-          "notice-bar-pad-right",
-          "notice-bar-pad-bottom",
-          "notice-bar-pad-left"
-        ],
         "border": {
           "sides": [
             "bottom"
           ],
           "color": "rule"
         }
+      },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": 0,
+        "padding-right": "notice-bar-pad-right",
+        "padding-bottom": "notice-bar-pad-bottom",
+        "padding-left": "notice-bar-pad-left",
+        "border-bottom-width": "bw"
       },
       "states": [],
       "behaviors": [],
@@ -1478,9 +1530,11 @@
           ]
         }
       },
-      "look": {
-        "align": "center",
-        "gap": "toast-gap"
+      "look": {},
+      "css": {
+        "align-items": "center",
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap"
       },
       "states": [],
       "behaviors": [

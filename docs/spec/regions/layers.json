@@ -8,7 +8,7 @@
         "key": "item:/tab"
       },
       "item": {
-        "kind": "layerFrame",
+        "kind": "layerBox",
         "props": {
           "left": "item:/frame/x",
           "top": "item:/frame/y",

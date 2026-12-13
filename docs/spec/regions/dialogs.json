@@ -9,7 +9,7 @@
           "kind": "dialogSeat"
         },
         "modal": {
-          "kind": "modalFrame",
+          "kind": "modalBox",
           "children": [
             {
               "kind": "modalHead",

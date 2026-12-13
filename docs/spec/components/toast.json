@@ -36,15 +36,36 @@
         "children": "children"
       },
       "look": {
-        "width": "toast-width",
         "side": "toast-right",
         "bottom": "toast-bottom",
         "centerBottom": "toast-line-bottom",
-        "gap": "toast-gap",
         "lift": "toast-deck-lift",
         "scale": "toast-deck-scale",
         "share": "toast-stack-share",
         "bleed": "toast-shadow-blur"
+      },
+      "css": {
+        "flex-direction": "column",
+        "position": "absolute",
+        "top": "auto",
+        "right": "toast-right",
+        "bottom": {
+          "sum": [
+            "u-12",
+            "toast-bottom"
+          ]
+        },
+        "left": "toast-right",
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "overflow-x": "hidden",
+        "overflow-y": "scroll",
+        "max-width": "toast-width",
+        "margin-left": "auto",
+        "max-height": {
+          "share": "toast-stack-share"
+        },
+        "align-items": "flex-end"
       },
       "states": [],
       "behaviors": [],
@@ -53,7 +74,34 @@
           "class": "toasts",
           "stretch": "toast"
         }
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "form",
+          "value": "line",
+          "css": {
+            "align-items": "center",
+            "bottom": {
+              "sum": [
+                "u-12",
+                "toast-line-bottom"
+              ]
+            },
+            "margin-right": "auto"
+          }
+        },
+        {
+          "modifier": "drawer",
+          "css": {
+            "right": {
+              "sum": [
+                "notice-center-w",
+                "toast-right"
+              ]
+            }
+          }
+        }
+      ]
     },
     {
       "name": "toastBox",
@@ -73,15 +121,6 @@
         "placed": true
       },
       "look": {
-        "width": "toast-width",
-        "gap": "toast-gap",
-        "align": "start",
-        "padding": [
-          "toast-pad-top",
-          "toast-pad-right",
-          "toast-pad-bottom",
-          "toast-pad-x"
-        ],
         "background": "card",
         "text": {
           "color": "fg"
@@ -101,6 +140,23 @@
         "topItem": true,
         "hold": true
       },
+      "css": {
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "padding-top": "toast-pad-top",
+        "padding-right": "toast-pad-right",
+        "padding-bottom": "toast-pad-bottom",
+        "padding-left": "toast-pad-x",
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "overflow-x": "hidden",
+        "overflow-y": "hidden",
+        "align-self": "stretch",
+        "flex-shrink": 0,
+        "align-items": "flex-start"
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -108,7 +164,34 @@
           "class": "toast",
           "tag": "div"
         }
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "behind",
+          "css": {
+            "position": "absolute",
+            "top": {
+              "times": [
+                "toast-deck-lift",
+                {
+                  "prop": "behind"
+                }
+              ],
+              "negative": true
+            },
+            "right": 0,
+            "bottom": {
+              "times": [
+                "toast-deck-lift",
+                {
+                  "prop": "behind"
+                }
+              ]
+            },
+            "left": 0
+          }
+        }
+      ]
     },
     {
       "name": "toastLine",
@@ -128,15 +211,6 @@
         "placed": true
       },
       "look": {
-        "height": "toast-line-h",
-        "gap": "toast-gap",
-        "align": "center",
-        "padding": [
-          "u-0",
-          "toast-pad-right",
-          "u-0",
-          "toast-pad-x"
-        ],
         "background": "fg",
         "text": {
           "color": "bg"
@@ -155,6 +229,24 @@
         "clip": true,
         "topItem": true,
         "hold": true
+      },
+      "css": {
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "align-items": "center",
+        "padding-top": 0,
+        "padding-right": "toast-pad-right",
+        "padding-bottom": 0,
+        "padding-left": "toast-pad-x",
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "flex-shrink": 0,
+        "overflow-x": "hidden",
+        "overflow-y": "hidden",
+        "height": "toast-line-h",
+        "max-width": "100%"
       },
       "states": [],
       "behaviors": [],
@@ -181,9 +273,13 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "direction": "column",
-        "grow": true
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "min-width": 0
       },
       "states": [],
       "behaviors": [],
@@ -210,14 +306,11 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "gap": "toast-gap",
-        "padding": [
-          "toast-gap",
-          "u-0",
-          "u-0",
-          "u-0"
-        ]
+      "look": {},
+      "css": {
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "padding-top": "toast-gap"
       },
       "states": [],
       "behaviors": [],
@@ -244,9 +337,13 @@
         "kind": "row",
         "children": "children"
       },
-      "look": {
-        "gap": "toast-gap",
-        "align": "start"
+      "look": {},
+      "css": {
+        "row-gap": "toast-gap",
+        "column-gap": "toast-gap",
+        "flex-shrink": 1,
+        "min-width": 0,
+        "align-items": "flex-start"
       },
       "states": [],
       "behaviors": [],
@@ -293,6 +390,9 @@
         "stroke": "icon",
         "color": "kind"
       },
+      "css": {
+        "flex-shrink": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -326,6 +426,10 @@
         "weight": "weight-strong",
         "wrap": "anywhere",
         "color": "color"
+      },
+      "css": {
+        "flex-shrink": 1,
+        "min-width": 0
       },
       "states": [],
       "behaviors": [],
@@ -395,6 +499,9 @@
         "wrap": "none",
         "color": "focus"
       },
+      "css": {
+        "flex-shrink": 0
+      },
       "states": [],
       "behaviors": [
         "press"
@@ -444,6 +551,9 @@
         },
         "radius": "notice-radius-sm",
         "color": "fg2"
+      },
+      "css": {
+        "flex-shrink": 0
       },
       "states": [
         {
@@ -503,6 +613,9 @@
         },
         "radius": "notice-radius-sm",
         "color": "fg2-inv"
+      },
+      "css": {
+        "flex-shrink": 0
       },
       "states": [
         {
@@ -565,12 +678,13 @@
         "wrap": "none",
         "color": "tone",
         "fill": "tone",
-        "padding": [
-          "u-0",
-          "toast-more-pad-x"
-        ],
         "radius": "toast-line-h",
         "topItem": true
+      },
+      "css": {
+        "padding-right": "toast-more-pad-x",
+        "padding-left": "toast-more-pad-x",
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [
@@ -613,15 +727,60 @@
         "hold": "held"
       },
       "look": {
-        "height": "toast-bar",
         "color": "color",
         "opacity": "toast-bar-opacity"
+      },
+      "css": {
+        "height": "toast-bar",
+        "position": "absolute",
+        "top": "auto",
+        "right": 0,
+        "bottom": 0,
+        "left": 0
       },
       "states": [],
       "behaviors": [],
       "targets": {
         "page": {
           "class": "toast__bar"
+        }
+      }
+    },
+    {
+      "name": "toastLineTitle",
+      "family": "toast",
+      "summary": "the title of a toast in the line form, one line that ends in an ellipsis",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "color",
+          "kind": "color"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "weight": "weight-strong",
+        "wrap": "ellipsis",
+        "color": "color"
+      },
+      "css": {
+        "flex-shrink": 1,
+        "min-width": 0
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast-line__title"
         }
       }
     }

@@ -18,15 +18,6 @@
         "children": "children"
       },
       "look": {
-        "align": "center",
-        "gap": "u-4",
-        "minHeight": "set-card-head-h",
-        "padding": [
-          "u-4",
-          "set-input-pad",
-          "u-4",
-          "set-row-pad-x"
-        ],
         "background": "card",
         "color": "fg",
         "border": {
@@ -48,6 +39,21 @@
           "fontToken": "font"
         },
         "document": true
+      },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "row-gap": "u-4",
+        "column-gap": "u-4",
+        "padding-top": "u-4",
+        "padding-right": "set-input-pad",
+        "padding-bottom": "u-4",
+        "padding-left": "set-row-pad-x",
+        "min-height": "set-card-head-h"
       },
       "states": [],
       "behaviors": [],
@@ -77,8 +83,13 @@
         "size": "size-base",
         "weight": "weight-strong",
         "wrap": "ellipsis",
-        "color": "fg",
-        "grow": 1
+        "color": "fg"
+      },
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "min-width": 0
       },
       "states": [],
       "behaviors": [],
@@ -134,15 +145,6 @@
         "children": "children"
       },
       "look": {
-        "align": "center",
-        "gap": "u-2",
-        "wrap": true,
-        "padding": [
-          "u-2",
-          "set-input-pad",
-          "u-3",
-          "set-row-pad-x"
-        ],
         "background": "card",
         "border": {
           "sides": [
@@ -152,6 +154,20 @@
           ],
           "color": "edge"
         }
+      },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "u-2",
+        "column-gap": "u-2",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "padding-top": "u-2",
+        "padding-right": "set-input-pad",
+        "padding-bottom": "u-3",
+        "padding-left": "set-row-pad-x",
+        "flex-wrap": "wrap"
       },
       "states": [],
       "behaviors": [],
@@ -180,13 +196,11 @@
       "look": {
         "size": "set-text-sm",
         "color": "muted",
-        "wrap": "none",
-        "padding": [
-          "u-0",
-          "u-2",
-          "u-0",
-          "u-0"
-        ]
+        "wrap": "none"
+      },
+      "css": {
+        "padding-right": "u-2",
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [],
@@ -213,13 +227,6 @@
         "children": "children"
       },
       "look": {
-        "height": "layer-head-h",
-        "align": "center",
-        "gap": "u-3",
-        "padding": [
-          "u-0",
-          "u-4"
-        ],
         "background": "card",
         "color": "fg",
         "border": {
@@ -232,6 +239,18 @@
           "fontToken": "font"
         },
         "document": true
+      },
+      "css": {
+        "align-items": "center",
+        "flex-shrink": 0,
+        "row-gap": "u-3",
+        "column-gap": "u-3",
+        "padding-top": 0,
+        "padding-right": "u-4",
+        "padding-bottom": 0,
+        "padding-left": "u-4",
+        "border-bottom-width": "bw",
+        "height": "layer-head-h"
       },
       "states": [],
       "behaviors": [],
@@ -283,16 +302,6 @@
         ]
       },
       "look": {
-        "fixed": true,
-        "align": "center",
-        "gap": "set-chip-gap",
-        "maxWidth": "layer-chip-max-w",
-        "padding": [
-          "u-1",
-          "u-4",
-          "u-1",
-          "u-3"
-        ],
         "background": "bg",
         "border": {
           "sides": [
@@ -306,6 +315,22 @@
         "radius": "set-r-chip",
         "gesture": "grab",
         "drag": true
+      },
+      "css": {
+        "align-items": "center",
+        "border-top-width": "bw",
+        "border-right-width": "bw",
+        "border-bottom-width": "bw",
+        "border-left-width": "bw",
+        "row-gap": "set-chip-gap",
+        "column-gap": "set-chip-gap",
+        "padding-top": "u-1",
+        "padding-right": "u-4",
+        "padding-bottom": "u-1",
+        "padding-left": "u-3",
+        "flex-shrink": 1000,
+        "min-width": "layer-chip-min-w",
+        "max-width": "50%"
       },
       "states": [],
       "behaviors": [],
@@ -336,11 +361,12 @@
         "children": "children",
         "markup": "markup"
       },
-      "look": {
-        "fixed": true,
-        "align": "center",
+      "look": {},
+      "css": {
+        "align-items": "center",
         "width": "layer-chip-icon",
-        "height": "layer-chip-icon"
+        "height": "layer-chip-icon",
+        "flex-shrink": 0
       },
       "states": [],
       "behaviors": [],
@@ -372,6 +398,10 @@
         "wrap": "ellipsis",
         "color": "fg"
       },
+      "css": {
+        "flex-shrink": 1,
+        "min-width": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -397,10 +427,15 @@
         "children": "children"
       },
       "look": {
-        "grow": true,
         "alignSelf": "stretch",
         "gesture": "move",
         "drag": true
+      },
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "align-self": "stretch"
       },
       "states": [],
       "behaviors": [],
@@ -469,6 +504,13 @@
         },
         "pointerEvents": "none"
       },
+      "css": {
+        "position": "absolute",
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      },
       "states": [],
       "behaviors": [],
       "targets": {
@@ -508,11 +550,11 @@
         "kind": "row",
         "children": "children"
       },
-      "place": {
-        "position": "fixed"
-      },
       "look": {
         "drag": true
+      },
+      "css": {
+        "position": "absolute"
       },
       "states": [],
       "behaviors": [],
@@ -523,12 +565,11 @@
           "look": {
             "gesture": "ns-resize"
           },
-          "place": {
-            "top": "u-0",
+          "css": {
+            "top": 0,
             "right": "layer-edge-corner",
-            "bottom": null,
+            "bottom": "auto",
             "left": "layer-edge-corner",
-            "width": null,
             "height": "layer-edge-w"
           }
         },
@@ -538,12 +579,11 @@
           "look": {
             "gesture": "ns-resize"
           },
-          "place": {
-            "top": null,
+          "css": {
+            "top": "auto",
             "right": "layer-edge-corner",
-            "bottom": "u-0",
+            "bottom": 0,
             "left": "layer-edge-corner",
-            "width": null,
             "height": "layer-edge-w"
           }
         },
@@ -553,13 +593,12 @@
           "look": {
             "gesture": "ew-resize"
           },
-          "place": {
+          "css": {
             "top": "layer-edge-corner",
-            "right": "u-0",
+            "right": 0,
             "bottom": "layer-edge-corner",
-            "left": null,
-            "width": "layer-edge-w",
-            "height": null
+            "left": "auto",
+            "width": "layer-edge-w"
           }
         },
         {
@@ -568,13 +607,12 @@
           "look": {
             "gesture": "ew-resize"
           },
-          "place": {
+          "css": {
             "top": "layer-edge-corner",
-            "right": null,
+            "right": "auto",
             "bottom": "layer-edge-corner",
-            "left": "u-0",
-            "width": "layer-edge-w",
-            "height": null
+            "left": 0,
+            "width": "layer-edge-w"
           }
         },
         {
@@ -583,11 +621,11 @@
           "look": {
             "gesture": "nesw-resize"
           },
-          "place": {
-            "top": "u-0",
-            "right": "u-0",
-            "bottom": null,
-            "left": null,
+          "css": {
+            "top": 0,
+            "right": 0,
+            "bottom": "auto",
+            "left": "auto",
             "width": "layer-edge-corner",
             "height": "layer-edge-corner"
           }
@@ -598,11 +636,11 @@
           "look": {
             "gesture": "nwse-resize"
           },
-          "place": {
-            "top": "u-0",
-            "right": null,
-            "bottom": null,
-            "left": "u-0",
+          "css": {
+            "top": 0,
+            "right": "auto",
+            "bottom": "auto",
+            "left": 0,
             "width": "layer-edge-corner",
             "height": "layer-edge-corner"
           }
@@ -613,11 +651,11 @@
           "look": {
             "gesture": "nwse-resize"
           },
-          "place": {
-            "top": null,
-            "right": "u-0",
-            "bottom": "u-0",
-            "left": null,
+          "css": {
+            "top": "auto",
+            "right": 0,
+            "bottom": 0,
+            "left": "auto",
             "width": "layer-edge-corner",
             "height": "layer-edge-corner"
           }
@@ -628,11 +666,11 @@
           "look": {
             "gesture": "nesw-resize"
           },
-          "place": {
-            "top": null,
-            "right": null,
-            "bottom": "u-0",
-            "left": "u-0",
+          "css": {
+            "top": "auto",
+            "right": "auto",
+            "bottom": 0,
+            "left": 0,
             "width": "layer-edge-corner",
             "height": "layer-edge-corner"
           }
@@ -802,6 +840,223 @@
       "targets": {
         "page": {
           "class": "sok-view-theme"
+        }
+      }
+    },
+    {
+      "name": "modalBox",
+      "family": "frames",
+      "summary": "the frame of a modal that the window draws around the tree of a spec surface: the head, the places and the card",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "position": "absolute",
+        "top": "chrome-row",
+        "right": 0,
+        "bottom": 0,
+        "left": 0,
+        "padding-top": "u-8",
+        "padding-right": "u-8",
+        "padding-bottom": "u-8",
+        "padding-left": "u-8"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "modal-box",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "modalSeat",
+      "family": "frames",
+      "summary": "the seat of the card of a modal that the window draws, the height that the head and the places leave",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {},
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "min-height": 0
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "modal-box__seat",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "layerStack",
+      "family": "frames",
+      "summary": "the stack of the layers that the window draws, over the whole window, which takes no pointer outside its children",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "pointerEvents": "none"
+      },
+      "css": {
+        "position": "absolute",
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-stack",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "layerBox",
+      "family": "frames",
+      "summary": "the box of one layer that the window draws, at the stored frame of the layer: its head, its body, its line and its edges",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "css": {
+        "flex-direction": "column",
+        "position": "absolute",
+        "left": {
+          "prop": "left"
+        },
+        "top": {
+          "prop": "top"
+        },
+        "width": {
+          "prop": "width"
+        },
+        "height": {
+          "prop": "height"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-box",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "layerBody",
+      "family": "frames",
+      "summary": "the seat of the tree or the view of a layer below its head",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {},
+      "css": {
+        "flex-grow": 1,
+        "flex-shrink": 1,
+        "flex-basis": 0,
+        "min-height": 0
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-box__body",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "layerToggles",
+      "family": "frames",
+      "summary": "the overlay toggles in the head of a layer, which scroll when the head has no room for all of them",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "css": {
+        "row-gap": "u-3",
+        "column-gap": "u-3",
+        "overflow-x": "scroll",
+        "overflow-y": "hidden",
+        "flex-shrink": 1,
+        "min-width": 0
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-box__toggles",
+          "tag": "div"
         }
       }
     }
