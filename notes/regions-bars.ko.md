@@ -175,6 +175,21 @@ point가 필요하다. 시작 여백 12, 창 버튼 69, 이름이 있는 마크 
 8이다. 창의 나머지가 탭을 스크롤하는 부분의 자리이고, 480에서는 89 point다. 탭은 이름 말고 35 point를 쓴다. 여백 10 두 개, 간격 6, 닫기 버튼
 9다. 이름의 최소 너비를 적은 토큰은 없다. 창 버튼이 없으면 합은 322다. 설정 탭의 칩은 106을 더한다.
 
+## 없어지는 손으로 쓴 CSS
+
+생성 블록 밖에는 다섯 region의 class를 쓰는 규칙이 없다. page는 생성된 규칙으로 이 region들을 그리고, 그 규칙은 generator가 spec에 따라
+바꾼다. 사람이 쓴 것은 `app.css`의 `:root` 변수와 스크립트의 대입 두 곳이다.
+
+| Region | page에서 region을 옮기는 커밋에서 없어지는 것 |
+| --- | --- |
+| sidebar | `--section-height`(`sidebar-sections.js:184`)와 `section-heights.js`. 높이는 `flex`가 준다 |
+| status-bar | 없음 |
+| space-row, project-column, title-bar | `--bar-tab-font-size`(`app.css:21`)와 `--chip-hover`(`app.css:43`). 셋 가운데 마지막 region과 함께 |
+| title-bar | `--controls-w`(`app.css:81`, `index.html:518`). `--chrome-row`(`app.css:89`)는 `dialogSeat`와 `notice-view.js:258`이 읽지 않게 된 뒤 |
+
+`--inset`(`sidebarFold`)과 `--text-caption`은 다른 region도 써서 마지막으로 읽는 곳과 함께 없어진다. `--chip`, `--chip-on`, `--chip-sel`,
+`--r-sm`, `--sidebar-head-font-size`(`app.css:20,34,42,44,45`)는 지금 읽는 규칙이 없어서 region을 기다리지 않는다.
+
 ## Rects in Chrome
 
 `node packages/layout/css/region-styles.mjs bars`가 케이스를 Chrome과 비교한다. 그 표 `regions/bars.mjs`는 컴포넌트 스펙이 CSS를 가질 때까지 위의 CSS를

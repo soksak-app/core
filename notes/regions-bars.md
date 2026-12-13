@@ -178,6 +178,21 @@ and the add button 25, the gap 12, the tools 167 and the end padding 8. The rest
 89 points at 480. A tab takes 35 points and its name: two paddings of 10, the gap of 6 and the close button of 9. No token states a least
 width of its name. Without window buttons the sum is 322. The chip of the settings tab adds 106.
 
+## Hand-written CSS that goes away
+
+No rule outside a generated block names a class of the five regions: the page draws them by generated rules, and the generator changes those
+with the specs. What a person wrote for them is the set of variables in `:root` of `app.css` and two assignments in scripts.
+
+| Region | Goes away in the commit that moves the region on the page |
+| --- | --- |
+| sidebar | `--section-height` (`sidebar-sections.js:184`) with `section-heights.js`; `flex` gives the heights |
+| status-bar | nothing |
+| space-row, project-column, title-bar | `--bar-tab-font-size` (`app.css:21`) and `--chip-hover` (`app.css:43`), with the last of the three |
+| title-bar | `--controls-w` (`app.css:81`, `index.html:518`); `--chrome-row` (`app.css:89`) too, once `dialogSeat` and `notice-view.js:258` do not read it |
+
+`--inset` (`sidebarFold`) and `--text-caption` serve other regions too and go away with the last reader. No rule reads `--chip`, `--chip-on`,
+`--chip-sel`, `--r-sm` and `--sidebar-head-font-size` (`app.css:20,34,42,44,45`) now, so they wait for no region.
+
 ## Rects in Chrome
 
 `node packages/layout/css/region-styles.mjs bars` compares the cases with Chrome; its table `regions/bars.mjs` holds the CSS above until the
