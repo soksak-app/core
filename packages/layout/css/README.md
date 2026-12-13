@@ -31,6 +31,10 @@ Chrome places each edge on a grid of 1/64 px; an engine that rounds nothing give
 - `import-taffy.mjs <checkout of taffy>` writes `cases/taffy.json` from the flexbox fixtures of taffy (MIT, `LICENSE-taffy`). It compares
   its border-box rects with those of the `tests/xml` of taffy, which another Chrome gave, and prints each difference: a fixture with
   scrollbars that take room, or with a text that wraps, which a case holds as a content of a fixed height.
+- `region-styles.mjs [--write] [--drop] [<group>...]` compares the rects that the cases of the workbench regions state with those of Chrome. It
+  takes the CSS of each component from `regions/<group>.mjs` and needs no component of the page, so it compares a region before a host draws
+  it. A new group adds its table there, and `layout-css-regions.test.mjs` holds it to Chrome. `--write` writes `cases/regions-<group>.json`,
+  and `--drop` counts the stated rects that differ without each declaration.
 - `region-cases.mjs [--write] [--json <file>] <commit>...` reads the regions of the workbench at each commit. The page draws the tree of
   each case of `docs/spec/cases/regions` with its generated components and stylesheets, each leaf has the size that the case gives it, and
   Chrome places the elements. It compares the rects that the case states by hand with those of Chrome and prints each difference, and

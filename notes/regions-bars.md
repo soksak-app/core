@@ -48,7 +48,7 @@ where the table says nothing else.
 
 Beside the CSS:
 
-- A shared part that a tree refers to by its name: the set.
+- The node `Region` in the resolver. The elements of the set keep the item of the sidebar that holds the node.
 
 The five shared cases of `docs/spec/cases/layout/section-heights.json` follow from the numbers of the sections, computed by hand:
 
@@ -60,9 +60,9 @@ The five shared cases of `docs/spec/cases/layout/section-heights.json` follow fr
 | 160, then fill with a caption, in 100 | 160, 56 | the fill section stays at its least height of 56: 44, 32 |
 | fill with a caption and fill in 300 | 56, 32 | each takes 106 of the 212 left: 138, 138 |
 
-The set stands twice in the tree, under `window` and under `card`, and the two copies are equal. No outer node can hold the difference:
-`sidebarWindow` has a border on each side and a radius, `sidebarCard` one line by its side, and a `Switch` replaces a whole node. The copies become
-one when a tree can refer to a shared part by its name.
+The set is a region of its own, `docs/spec/regions/sidebar-set.json`. `window` and `card` hold it as a `Region` node with the sidebar as its state. The
+root of a `Region` stands at the path of the node, so the paths of the cases are the same. The renderers do not know the node yet, so the page
+replay of the sidebar fails at it, and `region-styles.mjs` puts the tree in its place.
 
 ## 2. status-bar
 
@@ -172,7 +172,8 @@ where the table says nothing else.
 
 ## Rects in Chrome
 
-Each case was laid out by Chrome 159 with the CSS of the tables above and the leaves at the sizes of the case: 234 of 234 stated rects are the rects
+`node packages/layout/css/region-styles.mjs bars` compares the cases with Chrome; its table `regions/bars.mjs` holds the CSS above until the
+component specs state it. Each case was laid out by Chrome 159 with the CSS of the tables above and the leaves at the sizes of the case: 234 of 234 stated rects are the rects
 of Chrome, sidebar 89, status-bar 40, space-row 23, project-column 34 and title-bar 48. No rect had to change. Two sizes of the cases did, because
 the size of a leaf is its whole box: the button of the settings chip is 70 by 24 and the number of the bell 12 by 14.
 

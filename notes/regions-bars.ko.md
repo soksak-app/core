@@ -47,7 +47,7 @@ element의 item이 된다.
 
 CSS 밖에서 필요한 것:
 
-- 트리가 이름으로 부르는 공유 부품: 세트.
+- 해석기의 노드 `Region`. 세트의 element는 그 노드를 가진 사이드바의 item을 유지한다.
 
 `docs/spec/cases/layout/section-heights.json`의 공유 케이스 다섯 개가 섹션의 수에서 나온다. 손으로 계산했다:
 
@@ -59,8 +59,9 @@ CSS 밖에서 필요한 것:
 | 100 안의 160, 다음 머리가 있는 fill | 160, 56 | fill 섹션은 최소 높이 56에 머문다: 44, 32 |
 | 300 안의 머리가 있는 fill과 fill | 56, 32 | 남은 212에서 106씩 가진다: 138, 138 |
 
-세트는 트리의 `window`와 `card` 아래에 두 번 있고, 두 사본은 같다. 바깥 노드가 차이를 담을 수는 없다. `sidebarWindow`는 네 변의 테두리와 반지름을,
-`sidebarCard`는 자기 변의 선 하나를 가지며, `Switch`는 노드 전체를 바꾸기 때문이다. 트리가 공유 부품을 이름으로 부를 수 있게 되면 사본을 하나로 합친다.
+세트는 따로 있는 영역 `docs/spec/regions/sidebar-set.json`이다. `window`와 `card`는 사이드바를 state로 주는 `Region` 노드로 세트를 가진다. `Region`의 뿌리는
+그 노드의 경로에 서므로 케이스의 경로는 그대로다. renderer는 아직 이 노드를 모르므로 sidebar의 페이지 재생은 여기서 실패하고,
+`region-styles.mjs`는 그 자리에 트리를 넣는다.
 
 ## 2. status-bar
 
@@ -169,7 +170,8 @@ CSS 밖에서 필요한 것:
 
 ## Rects in Chrome
 
-각 케이스를 Chrome 159가 위 표의 CSS와 케이스가 준 잎의 크기로 배치했다. 적힌 rect 234개 중 234개가 Chrome의 rect와 같다. sidebar 89, status-bar 40,
+`node packages/layout/css/region-styles.mjs bars`가 케이스를 Chrome과 비교한다. 그 표 `regions/bars.mjs`는 컴포넌트 스펙이 CSS를 가질 때까지 위의 CSS를
+담는다. 각 케이스를 Chrome 159가 위 표의 CSS와 케이스가 준 잎의 크기로 배치했다. 적힌 rect 234개 중 234개가 Chrome의 rect와 같다. sidebar 89, status-bar 40,
 space-row 23, project-column 34, title-bar 48이다. 고친 rect는 없다. 잎의 크기는 상자 전체이므로 케이스의 크기 두 개를 고쳤다. 설정 칩의 버튼은
 70 × 24, 벨의 숫자는 12 × 14다.
 
