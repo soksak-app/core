@@ -8,7 +8,7 @@ import { createSpecHost } from "../spec-host.js";
 
 const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/regions/settings-accounts.json", import.meta.url), "utf8"));
 
-function harness() {
+function harness(options = {}) {
   const { window } = new JSDOM("<!doctype html><body></body>");
   const frames = [];
   const ran = [];
@@ -17,7 +17,7 @@ function harness() {
     requestFrame: (run) => frames.push(run), emit: () => {}, report: (text) => reports.push(text), showError: () => {},
     runUI: () => assert.fail("an event of a region runs no plugin"),
     runCore: (command, params) => { ran.push({ command, params }); return Promise.resolve(null); },
-    layout: () => new Promise(() => {}), resized: () => () => {},
+    layout: () => new Promise(() => {}), resized: () => () => {}, ...options,
   });
   const flush = () => { while (frames.length > 0) frames.shift()(); };
   const region = (state, id = "accounts:agents") => {
@@ -63,4 +63,26 @@ test("the elements of a region are no elements of a spec surface, and an unknown
   assert.equal(h.host.declares("core.settings-tab.account-key"), false);
   assert.deepEqual(h.host.groups(), {});
   assert.throws(() => h.host.region(h.window.document, "x", "none", {}), { message: "the workbench has no region none" });
+});
+
+test("each element of an event of a region is attached to its command, with no typed text, and a select lists its options", () => {
+  const attached = new Map();
+  const h = harness({ attach: (el, command, params) => attached.set(el, [command, params]) });
+  const root = h.region(cases[0].state);
+  const of = (name, item) => attached.get(at(root, name, item));
+  const key = at(root, "core.settings-tab.account-key", "mesh");
+  key.value = "typed";
+  key.dispatchEvent(new h.window.Event("input", { bubbles: true }));
+  assert.deepEqual(of("core.settings-tab.account-key-set", "mesh"), ["core.accounts.key-set", { plugin: "agents", id: "mesh" }]);
+  assert.deepEqual(of("core.settings-tab.account-key", "mesh"), ["core.accounts.key-set", { plugin: "agents", id: "mesh" }]);
+  const kind = root.querySelector('[data-expose="core.settings-tab.account-kind"]');
+  assert.deepEqual(attached.get(kind), ["core.settings-tab.account-kind", { plugin: "agents" }]);
+  assert.deepEqual(JSON.parse(kind.dataset.options), cases[0].state.fresh.kinds.map(({ value }) => value));
+});
+
+test("an optional icon of a spec button is drawn as its design icon, never as its name", () => {
+  const root = harness().region(cases[0].state);
+  const remove = at(root, "core.settings-tab.account-remove", "mesh");
+  assert.ok(remove.querySelector("svg"));
+  assert.equal(remove.textContent, "");
 });

@@ -18887,6 +18887,11 @@ export function pageSpecArg(component, name) {
     const read = param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
     return `designIcon(${read}, ${JSON.stringify(child?.look.stroke ?? "icon")})`;
   }
+  // A factory of the component set takes the markup of its optional icon, drawn at the stroke of the icon child that names it.
+  if (param.kind === "icon" && param.optional && FAMILIES[component.family]?.page === "packages/workbench/components-form.js") {
+    const child = childrenOf(component)?.find((each) => each.kind === "icon" && each.icon === name);
+    return `specIcon(n, ${prop}, (icon) => designIcon(icon, ${JSON.stringify(child?.look.stroke ?? "design")}))`;
+  }
   if (["text", "icon", "svg"].includes(param.kind)) {
     if (param.optional) return `specNow(n, ${prop})`;
     return specTextDefault(component, name) === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${specTextDefault(component, name)})`;

@@ -3,6 +3,7 @@ import { dataFileCall, native, nativeModal, onSurfacePrepared, surfaces as hostS
 import { closeDialog, openDialog } from "./dialogs.js";
 import { surfaceErrorText } from "./surface-status.js";
 import { markViewSurface, registry } from "./exposure.js";
+import { attach } from "./commands.js";
 import { surfaceKindOf } from "./surface-listing.js";
 import { shownSectionSurfaces } from "./section-surfaces.js";
 import { onDataChange, viewDataOf } from "./plugin-data.js";
@@ -570,6 +571,7 @@ function specHost() {
     showError: (place, text) => showError(document, place, text),
     runUI: (command, params, owner, caller, marks) => registry.runUI(command, params, owner, caller, marks),
     runCore: (command, params) => registry.run(command, params),
+    attach,
     loaded: () => {
       for (const listener of specLoadListeners) listener();
     },

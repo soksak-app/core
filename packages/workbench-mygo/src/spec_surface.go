@@ -1401,7 +1401,9 @@ func (s *SpecSurface) Press(expose, item, event string) (SpecCall, bool) {
 	if fields := drawn.drafts[event]; len(fields) > 0 {
 		params := maps.Clone(call.Params)
 		for param, field := range fields {
-			params[param] = s.Draft(field, item)
+			if text := s.Draft(field, item); text != "" {
+				params[param] = text
+			}
 		}
 		call.Params = params
 	}

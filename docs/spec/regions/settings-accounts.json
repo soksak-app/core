@@ -30,7 +30,8 @@
                     "props": {
                       "text": "item:/kind",
                       "tip": "item:/kindLabel"
-                    }
+                    },
+                    "expose": "core.settings-tab.account-kind-value"
                   },
                   {
                     "kind": "Switch",
@@ -565,11 +566,43 @@
                 "params": {
                   "plugin": "/plugin",
                   "id": "/fresh/id",
+                  "kind": "/fresh/kind"
+                }
+              },
+              "when": {
+                "not": {
+                  "eq": [
+                    "/fresh/provider",
+                    true
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "controlsButton",
+              "props": {
+                "label": "추가",
+                "variant": "primary",
+                "icon": "settings-plus",
+                "disabled": "/fresh/blocked"
+              },
+              "expose": "core.settings-tab.account-add",
+              "press": {
+                "command": "core.accounts.add",
+                "params": {
+                  "plugin": "/plugin",
+                  "id": "/fresh/id",
                   "kind": "/fresh/kind",
                   "key": {
                     "draft": "core.settings-tab.account-new-key"
                   }
                 }
+              },
+              "when": {
+                "eq": [
+                  "/fresh/provider",
+                  true
+                ]
               }
             }
           ]
