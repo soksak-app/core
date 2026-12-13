@@ -5,6 +5,7 @@
 
 ## 2026-12-13
 - F2189-1: A text of one line keeps its own width in its row on mygo as on the page and gpuikit, so the value box of a slider shows its unit `px` whole.
+- F2189-3: `core.notices.clear-all` keeps the progress entries on gpuikit as on the page and mygo, and the group of the progress entries has no clear button there.
 
 ## 2026-12-12
 - F2007-2: After a stored add the web workbench empties the identifier of the new account line before it draws the new record, so it no longer records the error that the identifier is held.

@@ -524,6 +524,23 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2189-3",
+    implementation: [
+      { file: "packages/workbench/notices.js", symbol: 'for (const notice of [...notices]) if (notice.kind !== "progress") remove(notice);' },
+      { file: "packages/workbench-mygo/src/notice_store.go", symbol: "func (e *ShownErrors) ClearAllNotices() {" },
+      { file: "packages/workbench-gpuikit/src/notices.rs", symbol: 'self.notices.remove(|entry| entry.kind != "progress");' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/notice-merges-cases.test.mjs", id: "each.name" },
+      { file: "packages/workbench-mygo/src/notice_merges_cases_test.go", id: "TestEachNoticeMergeCaseGivesItsEntries" },
+      { file: "packages/workbench-mygo/tests/notice_center_rest_test.go", id: "TestAnOpenCenterWithAProgressEntryRestsWhenTheMotionIsReduced" },
+      { file: "packages/workbench-gpuikit/tests/notice_merges_cases_test.rs", id: "each_notice_merge_case_gives_its_entries" },
+      { file: "packages/workbench-gpuikit/tests/notices_test.rs", id: "the_entries_are_marked_read_and_cleared_by_group" },
+    ],
+    expected: "The clear of all entries keeps each progress entry and its toast on every workbench, and a window with an open center and a running progress entry comes to rest with reduced motion.",
+    levels: ["unit"],
+  },
+  {
     id: "F2007-1",
     implementation: [
       { file: "packages/workbench/settings-account-list.js", symbol: "export function instantText(instant) {" },
