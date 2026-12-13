@@ -85,6 +85,8 @@ test("a text that the recognition reads with one other character on a host is th
 
 test("a rect of sok element rect becomes a box rounded to 0.1 point", () => {
   assert.deepEqual(rectBox({ x: 560.05615, y: 110, width: 85.31797, height: 29, zoom: 1 }), box(560.1, 110, 85.3, 29));
+  // An element of a native modal answers its place in the document of the modal, with the place of that document in the window.
+  assert.deepEqual(rectBox({ document: { x: 649.5, y: 111.5 }, x: 5, y: 29, width: 163.5, height: 29, zoom: 1 }), box(654.5, 140.5, 163.5, 29));
 });
 
 test("the markdown table puts the reference first and marks differences and missing cells", () => {

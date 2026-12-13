@@ -213,6 +213,8 @@ pub struct StateRead {
     pub core: String,
     pub registry: Option<String>,
     pub index: Option<Result<Index, String>>,
+    /// folders is the number of plugin folders that the host counts.
+    pub folders: u64,
     pub installed: InstalledState,
     pub held: Vec<Value>,
     pub start_update: Vec<(String, String)>,
@@ -235,15 +237,13 @@ impl StateRead {
             .as_str()
             .ok_or_else(|| format!("plugin state: core is {}, not a version", state["core"]))?
             .to_string();
-        if !state["folders"].is_u64() {
+        let folders = state["folders"].as_u64().ok_or_else(|| {
             let value = match state.get("folders") {
                 Some(value) => value.to_string(),
                 None => "undefined".to_string(),
             };
-            return Err(format!(
-                "plugin state: folders is not a count of plugin folders, it has {value}"
-            ));
-        }
+            format!("plugin state: folders is not a count of plugin folders, it has {value}")
+        })?;
         let registry = match &state["registry"] {
             Value::Null => None,
             Value::String(url) => Some(url.clone()),
@@ -283,6 +283,7 @@ impl StateRead {
             core,
             registry,
             index,
+            folders,
             installed,
             held,
             start_update,

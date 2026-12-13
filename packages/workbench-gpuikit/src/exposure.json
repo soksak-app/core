@@ -8250,7 +8250,7 @@
       },
       {
         "name": "core.settings-tab.account-model-add",
-        "description": "The + 모델 button under the model mapping of each account of a custom provider, bound to core.accounts.model-add.",
+        "description": "The button 모델 with the plus icon under the model mapping of each account of a custom provider, bound to core.accounts.model-add.",
         "many": true
       },
       {

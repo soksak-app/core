@@ -133,6 +133,9 @@ fn each_notice_merge_case_gives_its_entries() {
                     )
                     .expect("core.card.focus");
                 ids.push(Value::Null);
+            } else if step["clearAll"] == json!(true) {
+                run(&mut model, "core.notices.clear-all", json!({}));
+                ids.push(Value::Null);
             } else if step["quiet"] == json!(true) {
                 model.common.insert("quietToasts".into(), json!(true));
                 ids.push(Value::Null);

@@ -8444,6 +8444,7 @@ dependencies = [
  "gpui-kit",
  "gpui-pre-windows",
  "http",
+ "log",
  "muda",
  "objc2 0.6.4",
  "objc2-app-kit 0.3.2",

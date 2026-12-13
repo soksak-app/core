@@ -1,0 +1,4 @@
+{
+  "description": "The button that adds a row to the model mapping of an account (docs/spec/plugins.md#accounts): the element, the command, the declared icon and the text of the button. The icon is the plus of the button, so its text holds no plus. The page, the mygo workbench and the gpuikit workbench draw the button with this icon and this text.",
+  "button": {"element": "core.settings-tab.account-model-add", "command": "core.accounts.model-add", "icon": "settings-plus", "text": "모델"}
+}

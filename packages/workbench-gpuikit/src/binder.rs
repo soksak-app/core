@@ -247,9 +247,10 @@ impl Binder {
         self.behind.set(open - 1);
     }
 
-    /// set_layer makes layer the binder of the top layer of the window.
-    pub fn set_layer(&self, layer: Rc<Binder>) {
-        *self.layer.borrow_mut() = Some(layer);
+    /// set_layer makes layer the binder of the top layer of the window, or None while the window draws the parts of the top layer
+    /// itself.
+    pub fn set_layer(&self, layer: Option<Rc<Binder>>) {
+        *self.layer.borrow_mut() = layer;
     }
 
     /// layer returns the binder of the top layer of the window, or None before the top layer draws.

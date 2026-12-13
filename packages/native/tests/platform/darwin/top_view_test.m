@@ -159,7 +159,7 @@ static void checkObservedLayerWindow(void) {
     own.title = @"again";
     check(observer.heard == 2, @"after the removal the observed window still notifies its observer");
     [own removeObserver:observer forKeyPath:@"title"];
-    check(object_getClass(layer) == viewClass, @"the removal gives the view of the layer back its runtime class");
+    check(object_getClass(layer) == viewClass, @"the adoption and the removal keep the runtime class of the view of the layer");
     NSWindow *plain = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 10, 10) styleMask:NSWindowStyleMaskBorderless
         backing:NSBackingStoreBuffered defer:NO];
     plain.releasedWhenClosed = NO;
@@ -168,9 +168,10 @@ static void checkObservedLayerWindow(void) {
     Class plainClass = object_getClass(plain);
     check(sp_top_view_adopt(window, second, &error) == 1, @"the plain window of the layer is adopted");
     free(error);
-    check(object_getClass(plain) != plainClass, @"the adoption gives the plain window of the layer the forwarding class");
+    check(plain.contentView == second, @"the plain window of the layer states the adopted view as its content view");
+    check(object_getClass(plain) == plainClass, @"the adoption keeps the runtime class of the plain window of the layer");
     sp_top_view_remove(second);
-    check(object_getClass(plain) == plainClass, @"the removal gives the plain window of the layer back its runtime class");
+    check(object_getClass(plain) == plainClass, @"the removal keeps the runtime class of the plain window of the layer");
     [plain close];
     [plain release];
     [own close];

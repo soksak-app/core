@@ -1,8 +1,10 @@
 //! The release of the window of the top layer of a gpuikit window on macOS against the native library (top_view.h,
 //! docs/spec/native-surfaces.md#top-layer), on the main thread of the process, which AppKit requires (`harness = false`). The
-//! adoption gives the window whose content view it takes a class of its own, and GPUI ends that window in an autorelease pool, after
-//! the removal of its view or while the view is adopted; `-[NSWindow dealloc]` must raise no exception then, since the dealloc of a
-//! GPUI window is `extern "C"` and an exception that leaves it aborts the app (F2182). An NSPanel subclass with a dealloc of its own
+//! adoption makes the window whose content view it takes answer for the window that holds the view, and GPUI ends that window in an
+//! autorelease pool, after the removal of its view or while the view is adopted; `-[NSWindow dealloc]` must raise no exception then,
+//! since the dealloc of a GPUI window is `extern "C"` and an exception that leaves it aborts the app (F2182). Key-value observing
+//! finds an observer by the class that the window had at the registration, and AppKit registers observers before and after the
+//! adoption, so the window keeps one class all its life, and it notifies the content view that the adoption and the removal change. An NSPanel subclass with a dealloc of its own
 //! stands for the GPUI window of kind PopUp. The target exists on every system, because Cargo declares a test target for all of
 //! them, and holds its test only on macOS.
 
@@ -131,8 +133,9 @@ mod darwin {
 
     /// Opens a base window and a GPUI layer window, unshown, adopts the content view of the layer window into the base window, and
     /// releases the layer window in an autorelease pool, as GPUI ends a window, after the removal of its view or while it is
-    /// adopted, with or without an observer of its own; returns the exceptions of the release.
-    fn release_layer_window(remove: bool, observe: bool) -> Result<Vec<String>, String> {
+    /// adopted, with or without an observer of its own, or with a title bar that AppKit makes after the adoption, whose view observes
+    /// the window until its dealloc; returns the exceptions of the release.
+    fn release_layer_window(remove: bool, observe: bool, title_bar: bool) -> Result<Vec<String>, String> {
         RAISED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
         // SAFETY: the pool is pushed and popped on this thread, around the objects that the test autoreleases.
         let pool = unsafe { objc_autoreleasePoolPush() };
@@ -161,6 +164,10 @@ mod darwin {
             send!(own, c"addObserver:forKeyPath:options:context:",
                 observer => Id, key => Id, 0_u64 => u64, std::ptr::null_mut::<c_void>() => *mut c_void; ());
         }
+        if title_bar {
+            // NSWindowStyleMaskTitled | NSWindowStyleMaskNonactivatingPanel: the frame view of the window gets a title bar.
+            send!(own, c"setStyleMask:", 1_u64 | 1_u64 << 7 => u64; ());
+        }
         if remove {
             // SAFETY: layer is the adopted view.
             unsafe { sp_top_view_remove(layer) };
@@ -186,6 +193,88 @@ mod darwin {
         Ok(RAISED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone())
     }
 
+    /// The changes of the content view that the observer of the test heard.
+    static HEARD: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+    /// observeValueForKeyPath:ofObject:change:context: of the observer of the test, which counts the changes.
+    extern "C" fn heard(_this: Id, _selector: Sel, _key: Id, _object: Id, _change: Id, _context: *mut c_void) {
+        HEARD.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    // The adoption and the removal change the content view that the window of the layer states and leave its runtime class, so
+    // key-value observing follows the content view and finds each observer under the class that the window had at its registration;
+    // another class or an unstated change makes the removal of an observer raise NSRangeException (F2182).
+    // contract: surfaces.top-layer.darwin-layer-window-keeps-its-class
+    pub fn the_window_of_the_layer_keeps_its_class_and_states_its_content_view() -> Result<(), String> {
+        // SAFETY: the pool is pushed and popped on this thread, around the objects that the test autoreleases.
+        let pool = unsafe { objc_autoreleasePoolPush() };
+        let open = |kind: Id| {
+            let window = send!(kind, c"alloc"; Id);
+            let window = send!(window, c"initWithContentRect:styleMask:backing:defer:",
+                rect(0.0, 0.0, 40.0, 30.0) => Rect, 0_u64 => u64, 2_u64 => u64, false => bool; Id);
+            send!(window, c"setReleasedWhenClosed:", false => bool; ());
+            window
+        };
+        let window = open(class(c"NSWindow"));
+        let own = open(gpui_panel_class());
+        let layer = new_view(rect(0.0, 0.0, 10.0, 10.0));
+        send!(own, c"setContentView:", layer => Id; ());
+        // SAFETY: the runtime makes and registers a new subclass of NSObject; the method takes the signature v@:@@@^v.
+        let observer_class = unsafe {
+            let made = objc_allocateClassPair(class(c"NSObject"), c"SPTestContentViewObserver".as_ptr(), 0);
+            class_addMethod(made, sel(c"observeValueForKeyPath:ofObject:change:context:"), heard as *const c_void,
+                c"v@:@@@^v".as_ptr());
+            objc_registerClassPair(made);
+            made
+        };
+        // SAFETY: both objects are alive.
+        let class_of = |object: Id| unsafe { object_getClass(object) };
+        let before = [class_of(own), class_of(layer)];
+        let mut error: *mut c_char = std::ptr::null_mut();
+        // SAFETY: window is a live NSWindow with a content view and layer the content view of own, on the main thread.
+        let adopted = unsafe { sp_top_view_adopt(window, layer, &mut error) };
+        let during = [class_of(own), class_of(layer)];
+        // SAFETY: layer is the adopted view.
+        unsafe { sp_top_view_remove(layer) };
+        let after = [class_of(own), class_of(layer)];
+        let observer = send!(send!(observer_class, c"alloc"; Id), c"init"; Id);
+        let key = send!(class(c"NSString"), c"stringWithUTF8String:", c"contentView".as_ptr() => *const c_char; Id);
+        send!(own, c"setContentView:", layer => Id; ());
+        send!(own, c"addObserver:forKeyPath:options:context:",
+            observer => Id, key => Id, 0_u64 => u64, std::ptr::null_mut::<c_void>() => *mut c_void; ());
+        let count = || HEARD.load(std::sync::atomic::Ordering::Relaxed);
+        let start = count();
+        // SAFETY: as the first adoption and removal.
+        let again = unsafe { sp_top_view_adopt(window, layer, &mut error) };
+        let heard_adoption = count() - start;
+        unsafe { sp_top_view_remove(layer) };
+        let heard_removal = count() - start - heard_adoption;
+        send!(own, c"removeObserver:forKeyPath:", observer => Id, key => Id; ());
+        for object in [own, window] {
+            send!(object, c"close"; ());
+            send!(object, c"release"; ());
+        }
+        for object in [layer, observer] {
+            send!(object, c"release"; ());
+        }
+        // SAFETY: the pool pushed above, popped once on the same thread.
+        unsafe { objc_autoreleasePoolPop(pool) };
+        if adopted != 1 || again != 1 {
+            return Err("the content view of the layer window is not adopted".into());
+        }
+        if during != before || after != before {
+            return Err(format!(
+                "the classes of the layer window and its view change: {before:?}, adopted {during:?}, removed {after:?}"
+            ));
+        }
+        if heard_adoption == 0 || heard_removal == 0 {
+            return Err(format!(
+                "the observer of the content view heard {heard_adoption} changes at the adoption and {heard_removal} at the removal"
+            ));
+        }
+        Ok(())
+    }
+
     // The release of a GPUI window of the layer raises no exception in -[NSWindow dealloc], after the removal of its view, while its
     // view is adopted, and when an observer of its own came after the adoption: an exception there aborts the gpuikit app (F2182).
     // contract: surfaces.top-layer.darwin-layer-window-is-released
@@ -194,12 +283,15 @@ mod darwin {
         // NSApplicationActivationPolicyProhibited: the test shows no Dock icon.
         send!(application, c"setActivationPolicy:", 2_i64 => i64; bool);
         let mut failures = Vec::new();
-        for (remove, observe, case) in [
-            (true, false, "after the removal of its view"),
-            (false, false, "while its view is adopted"),
-            (true, true, "with an observer that came after the adoption"),
+        for (remove, observe, title_bar, case) in [
+            (true, false, false, "after the removal of its view"),
+            (false, false, false, "while its view is adopted"),
+            (true, true, false, "with an observer that came after the adoption"),
+            (true, false, true, "after the removal, with an observer of AppKit that came after the adoption"),
+            (false, false, true, "while its view is adopted, with an observer of AppKit that came after the adoption"),
+            (true, true, true, "with observers of AppKit and of its own that came after the adoption"),
         ] {
-            let raised = release_layer_window(remove, observe)?;
+            let raised = release_layer_window(remove, observe, title_bar)?;
             if !raised.is_empty() {
                 failures.push(format!("{case}: {}", raised.join("; ")));
             }
@@ -213,10 +305,16 @@ mod darwin {
 }
 
 #[cfg(target_os = "macos")]
-const TESTS: &[main_thread::MainTest] = &[(
-    "the_window_of_the_layer_is_released_without_an_exception",
-    darwin::the_window_of_the_layer_is_released_without_an_exception,
-)];
+const TESTS: &[main_thread::MainTest] = &[
+    (
+        "the_window_of_the_layer_is_released_without_an_exception",
+        darwin::the_window_of_the_layer_is_released_without_an_exception,
+    ),
+    (
+        "the_window_of_the_layer_keeps_its_class_and_states_its_content_view",
+        darwin::the_window_of_the_layer_keeps_its_class_and_states_its_content_view,
+    ),
+];
 
 /// Another system has no tests in this target.
 #[cfg(not(target_os = "macos"))]

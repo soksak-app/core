@@ -39,6 +39,12 @@ function type(query) {
   search().dispatchEvent(new window.Event("input", { bubbles: true }));
 }
 
+// contract: settings.installed.category-of-a-local-plugin
+test("the row of a plugin that the registry does not list shows the category of its manifest", () => {
+  const row = document.querySelector('.set-plugin-row[data-plugin="alpha"]');
+  assert.ok(row.textContent.includes("터미널 · alpha"), row.textContent);
+});
+
 test("Installed shows the rows whose category matches the query", () => {
   type("terminal");
   assert.deepEqual(shownIds(), ["alpha"]);

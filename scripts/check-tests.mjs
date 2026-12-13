@@ -193,7 +193,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("B3 measurement output", "js-ts", ["scripts/b3-out.mjs"], ["scripts/test/b3-out.test.mjs"]),
   lane("measurement footprints", "js-ts", ["scripts/footprints.mjs"], ["scripts/test/footprints.test.mjs"]),
   lane("room tab measurement of the hosts", "js-ts", ["scripts/measure-room-hosts.mjs"], ["scripts/test/measure-room-hosts.test.mjs"]),
-  lane("screen measurement of the hosts", "js-ts", ["scripts/measure-host-screens.mjs"], ["scripts/test/measure-host-screens.test.mjs"]),
+  lane("screen measurement of the hosts", "js-ts", ["scripts/measure-host-screens.mjs", "scripts/measured-hosts.mjs"], ["scripts/test/measure-host-screens.test.mjs", "scripts/test/measured-hosts.test.mjs", "scripts/test/platform/darwin/screen-pixels.test.mjs"]),
   lane("frame records", "js-ts", ["scripts/frame-records.mjs"], ["scripts/test/frame-records.test.mjs"]),
   lane("application update check", "js-ts", ["scripts/check-app-update.mjs"], ["scripts/test/check-app-update.test.mjs"]),
   lane("Go native package declaration", "declaration", ["scripts/go-native-packages.json"], ["scripts/test/go-repeat-inputs.test.mjs", "scripts/test/repeat-go.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
@@ -223,7 +223,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/spec_section_progress_test.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/choice_or_test.go","packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/picker_lengths_test.go", "packages/workbench-mygo/src/picker_icon_box_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/preview_parts_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/scale_test.go", "packages/workbench-mygo/src/snapshot_item_states_test.go", "packages/workbench-mygo/src/icon_stroke_test.go", "packages/workbench-mygo/src/part_frame_test.go", "packages/workbench-mygo/src/settings_text_size_test.go", "packages/workbench-mygo/src/notice_merges_cases_test.go", "packages/workbench-mygo/src/text_lengths_test.go", "packages/workbench-mygo/src/spec_surface_test.go", "packages/workbench-mygo/src/spec_kinds_cases_test.go", "packages/workbench-mygo/src/spec_layout_cases_test.go", "packages/workbench-mygo/src/layout_engine_test.go", "packages/workbench-mygo/src/layout_css_cases_test.go", "packages/workbench-mygo/src/generic_narrow_test.go", "packages/workbench-mygo/src/section_spec_progress_test.go", "packages/workbench-mygo/src/cut_text_font_test.go", "packages/workbench-mygo/src/settings_plugin_preview_cases_test.go", "packages/workbench-mygo/src/tab_tips_test.go", "packages/workbench-mygo/src/settings_keep_all_test.go", "packages/workbench-mygo/src/seat_layer_test.go", "packages/workbench-mygo/src/layer_overflow_drawn_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/spec_section_progress_test.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/choice_or_test.go","packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/picker_lengths_test.go", "packages/workbench-mygo/src/picker_icon_box_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/preview_parts_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/scale_test.go", "packages/workbench-mygo/src/snapshot_item_states_test.go", "packages/workbench-mygo/src/icon_stroke_test.go", "packages/workbench-mygo/src/part_frame_test.go", "packages/workbench-mygo/src/settings_text_size_test.go", "packages/workbench-mygo/src/notice_merges_cases_test.go", "packages/workbench-mygo/src/name_order_test.go", "packages/workbench-mygo/src/surface_composition_kind_test.go", "packages/workbench-mygo/src/text_lengths_test.go", "packages/workbench-mygo/src/spec_surface_test.go", "packages/workbench-mygo/src/spec_kinds_cases_test.go", "packages/workbench-mygo/src/spec_layout_cases_test.go", "packages/workbench-mygo/src/layout_engine_test.go", "packages/workbench-mygo/src/generic_narrow_test.go", "packages/workbench-mygo/src/section_spec_progress_test.go", "packages/workbench-mygo/src/cut_text_font_test.go", "packages/workbench-mygo/src/settings_plugin_preview_cases_test.go", "packages/workbench-mygo/src/tab_tips_test.go", "packages/workbench-mygo/src/settings_keep_all_test.go", "packages/workbench-mygo/src/seat_layer_test.go", "packages/workbench-mygo/src/layer_overflow_drawn_test.go", "packages/workbench-mygo/src/layout_css_cases_test.go"]),
 
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
@@ -520,6 +520,80 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2189-1",
+    implementation: [{ file: "scripts/generate-components.mjs", symbol: 'if (plainText && (look.fixed === true || look.wrap === "none")) chain += ".Shrink(0)";' }],
+    tests: [
+      { file: "scripts/test/generate-text.test.mjs", id: "a text of one line keeps its own width in its holder in the three hosts" },
+      { file: "packages/workbench-mygo/tests/settings_slider_unit_test.go", id: "TestTheUnitOfASliderKeepsItsWholeText" },
+    ],
+    expected: "A text of wrap none keeps its own width in its row on the page, mygo and gpuikit, so the unit px of a slider shows whole beside its number.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2189-2",
+    implementation: [
+      { file: "packages/workbench/surface-listing.js", symbol: "export function specSurfaceEntries(mounts, seats) {" },
+      { file: "packages/workbench/compositor.js", symbol: "export function specSurfaceSeats() {" },
+      { file: "packages/workbench-mygo/src/surfaces.go", symbol: "func (held *heldSurface) compositionKind() (string, error) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/surface-listing.test.mjs", id: "core.surfaces lists each mounted spec surface with its slot, and a spec surface without a slot as not visible" },
+      { file: "packages/workbench/test/spec-memory-shown.test.mjs", id: "a shown spec tab is a shown tab of the memory saver, though the compositor record holds no seat for it" },
+      { file: "packages/workbench-mygo/tests/spec_host_test.go", id: "TestTheSurfacesStatusListsTheSpecTab" },
+      { file: "packages/workbench-mygo/src/surface_composition_kind_test.go", id: "TestASectionSurfaceHasTheKindOfItsComposition" },
+      { file: "packages/workbench-gpuikit/tests/view_exposure_test.rs", id: "the_surfaces_status_lists_a_mounted_spec_surface" },
+    ],
+    expected: "core.surfaces lists each mounted spec surface with the composition spec on every workbench, so a section that follows a spec tab finds it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2189-3",
+    implementation: [
+      { file: "packages/workbench/notices.js", symbol: 'for (const notice of [...notices]) if (notice.kind !== "progress") remove(notice);' },
+      { file: "packages/workbench-mygo/src/notice_store.go", symbol: "func (e *ShownErrors) ClearAllNotices() {" },
+      { file: "packages/workbench-gpuikit/src/notices.rs", symbol: 'self.notices.remove(|entry| entry.kind != "progress");' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/notice-merges-cases.test.mjs", id: "each.name" },
+      { file: "packages/workbench-mygo/src/notice_merges_cases_test.go", id: "TestEachNoticeMergeCaseGivesItsEntries" },
+      { file: "packages/workbench-mygo/tests/notice_center_rest_test.go", id: "TestAnOpenCenterWithAProgressEntryRestsWhenTheMotionIsReduced" },
+      { file: "packages/workbench-gpuikit/tests/notice_merges_cases_test.rs", id: "each_notice_merge_case_gives_its_entries" },
+      { file: "packages/workbench-gpuikit/tests/notices_test.rs", id: "the_entries_are_marked_read_and_cleared_by_group" },
+    ],
+    expected: "The clear of all entries keeps each progress entry and its toast on every workbench, and a window with an open center and a running progress entry comes to rest with reduced motion.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2189-4",
+    implementation: [
+      { file: "packages/workbench/settings-account-list.js", symbol: 'label: "모델", icon: "settings-plus", size: "sm",' },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: '"core.settings-tab.account-model-add", "모델"' },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: '"모델".into(),' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "the model rows of a provider account draw the alias select, the model field, the remove button and the error line, and + adds a row" },
+      { file: "packages/workbench-mygo/tests/accounts_provider_test.go", id: "TestTheRowOfAProviderAccountDrawsItsKeyAndItsModelRows" },
+      { file: "packages/workbench-gpuikit/tests/accounts_provider_test.rs", id: "the_row_of_a_provider_account_draws_the_key_and_the_model_rows" },
+    ],
+    expected: "The button that adds a row to the model mapping draws the icon settings-plus once and the text of the shared case account-model-add.json on every workbench.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2189-5",
+    implementation: [
+      { file: "packages/workbench/name-order.js", symbol: "export const compareNames = (a, b) =>" },
+      { file: "packages/workbench-mygo/src/name_order.go", symbol: "func compareNames(a, b string) int {" },
+      { file: "packages/workbench-gpuikit/src/settings_pages.rs", symbol: "fn by_name(a: &Value, b: &Value) -> Ordering {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/name-order-cases.test.mjs", id: "the plugin names stand in the order of the cases" },
+      { file: "packages/workbench-mygo/src/name_order_test.go", id: "TestThePluginNamesStandInTheOrderOfTheCases" },
+      { file: "packages/workbench-gpuikit/tests/settings_plugin_menu_test.rs", id: "the_plugin_rows_stand_in_the_name_order_of_the_cases" },
+    ],
+    expected: "Every workbench lists the plugin names of Installed and Browse in the one name order of the shared cases name-order.json.",
+    levels: ["unit"],
+  },
+  {
     id: "F2007-1",
     implementation: [
       { file: "packages/workbench/settings-account-list.js", symbol: "export function instantText(instant) {" },
@@ -782,12 +856,13 @@ const FEATURE_LINKS = [
   {
     id: "F2182",
     implementation: [
-      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "static void madeDealloc(id self, SEL selector) {" },
+      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "static void overrideMethod(id object, SEL selector, Override override) {" },
     ],
     tests: [
       { file: "packages/host/rust/tests/platform/darwin/top_layer_window_test.rs", id: "the_window_of_the_layer_is_released_without_an_exception" },
+      { file: "packages/host/rust/tests/platform/darwin/top_layer_window_test.rs", id: "the_window_of_the_layer_keeps_its_class_and_states_its_content_view" },
     ],
-    expected: "A window whose content view the macOS top layer adopted takes back its earlier class before its dealloc, so -[NSWindow dealloc] removes its observers without an exception, after the removal of the view, while it is adopted and with an observer after the adoption.",
+    expected: "A window whose content view the macOS top layer adopted keeps its class and notifies its content view, so -[NSWindow dealloc] removes the observers that came before and after the adoption without an exception.",
     levels: ["unit"],
   },
   {
@@ -852,7 +927,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench-mygo/src/shell_statuses.go", symbol: "func (s *Shell) sectionProgress(id string) SectionProgress {" },
       { file: "packages/workbench-gpuikit/src/sidebar_sections.rs", symbol: "    pub fn status(" },
-      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "        \"core.sidebars\" => Some(model.sidebars_status(binder, plane, &model.spec_surfaces))," },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "        \"core.sidebars\" => Some(model.sidebars_status(binder, plane, held))," },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/spec_section_progress_test.go", id: "TestSpecSectionProgressIsMountedAfterItsSpecMounts" },
@@ -7577,7 +7652,7 @@ const FEATURE_LINKS = [
     id: "F1147",
     implementation: [
       { file: "packages/workbench/host.js", symbol: "function toastCuts() {" },
-      { file: "packages/workbench/plane.js", symbol: "errorToasts(document).watch(() => { if (grid) settle(); });" },
+      { file: "packages/workbench/plane.js", symbol: "errorToasts(document).watch(() => { if (grid) redrawPlane(); });" },
       { file: "packages/host/go/src/surfaces.go", symbol: "window overlay needs cut" },
       { file: "packages/host/rust/src/surfaces.rs", symbol: "let cut = overlay.cut.ok_or(\"window overlay needs cut\")?;" },
       { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "- (void)applyCuts" },
@@ -8737,7 +8812,7 @@ const FEATURE_LINKS = [
   {
     id: "F2158",
     implementation: [
-      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "if (!objc_getAssociatedObject(self, &layerKey)) return send(&parent, selector, point);" },
+      { file: "packages/native/src/platform/darwin/top_view.m", symbol: "if (!objc_getAssociatedObject(self, &layerKey)) return answer(self, @selector(hitTest:), point);" },
     ],
     tests: [
       { file: "packages/host/rust/tests/platform/darwin/top_view_test.rs", id: "an_observed_view_of_the_class_of_the_layer_keeps_its_hit_test" },

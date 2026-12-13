@@ -58,7 +58,7 @@ func (s *Shell) debugNote(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(at, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end debugNote
@@ -275,7 +275,7 @@ func (s *Shell) debugProgress(c *ui.Context, children func()) {
 // debugProgressText draws the written and the total megabytes of a save of the logs folder, muted and small after its bar, showing text in
 // the color muted. It is no element.
 func (s *Shell) debugProgressText(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
+	ui.Text(c, text).Shrink(0).SingleLine().Font(s.fontToken("font")).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).FontWeight(s.weight("weight-regular")).LetterSpacing(s.step("size-small") * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Muted)
 }
 
 // generated:end debugProgressText

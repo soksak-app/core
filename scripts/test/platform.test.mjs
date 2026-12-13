@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { applicationArtifact, applicationExecutables, crashReports, currentSystem, listProcesses, openApplication, openDisplaySession, PlatformOperationNotImplemented,
+import { applicationArtifact, applicationExecutables, crashReportOf, crashReports, currentSystem, listProcesses, openApplication, openDisplaySession, PlatformOperationNotImplemented,
   executableFile, processExecutable, processFolderRoot, programFile, processServices, processStacks, quitApplication, releaseKey, releasePlatform, removeEndedDisplaySession, runNativeTests,
   systemCommand, temporaryFolderVariables, waitForLockRelease } from '../platform/platform.js';
 import { processExecutable as linuxProcessExecutable } from '../platform/linux/process-executable.mjs';
@@ -21,6 +21,7 @@ const OPERATIONS = [
   ['listProcesses', (platform) => listProcesses({ platform })],
   ['runNativeTests', (platform) => runNativeTests('test-app', { platform })],
   ['crashReports', (platform) => crashReports('mygo', 0, { platform })],
+  ['crashReportOf', (platform) => crashReportOf('mygo', 1, 0, { platform })],
   ['openApplication', (platform) => openApplication('/work/sok-mygo', { platform })],
   ['processStacks', (platform) => processStacks(1, '/work/stacks.txt', { platform })],
   ['processServices', (platform) => processServices(1, { platform })],
@@ -194,6 +195,7 @@ const calls = {
   listProcesses: () => selected.listProcesses(),
   runNativeTests: () => selected.runNativeTests('test-app'),
   crashReports: () => selected.crashReports('mygo', 0),
+  crashReportOf: () => selected.crashReportOf('mygo', 1, 0),
   openApplication: () => selected.openApplication('/work/sok-mygo'),
   processStacks: () => selected.processStacks(1, '/work/stacks.txt'),
   processServices: () => selected.processServices(1),

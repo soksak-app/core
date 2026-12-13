@@ -169,6 +169,7 @@ func TestAppStartsWhenTheWindowShows(t *testing.T) {
 }
 
 // A reload builds a new workbench, which shows the project that the address of the window names before the window is ready.
+// contract: projects.start.shows-the-project-of-the-address
 func TestAStartShowsTheProjectOfTheAddress(t *testing.T) {
 	opened := openedShell(t)
 	stored := opened.host
@@ -186,6 +187,25 @@ func TestAStartShowsTheProjectOfTheAddress(t *testing.T) {
 	}
 	if window.address != "/?project="+id {
 		t.Fatalf("the address is %s", window.address)
+	}
+}
+
+// The host asks the window that owns a project to show it, as another window opens it (docs/spec/projects.md#project-opening).
+// contract: projects.activate.shows-the-project-of-the-event
+func TestTheEventProjectActivateShowsItsProject(t *testing.T) {
+	stored := openedShell(t).host
+	id := stored.projects[0]["id"].(string)
+	app, window, queue, _ := fixtureApp(t, stored)
+	app.Build(window)
+	app.Shown(window)
+	queue.drain(t)
+	if window.address == "/?project="+id {
+		t.Fatal("the window without an address shows the project before the event")
+	}
+	app.Emit(window, "project-activate", id)
+	queue.drain(t)
+	if window.address != "/?project="+id {
+		t.Fatalf("the window shows %q after the event, want the project %s", window.address, id)
 	}
 }
 

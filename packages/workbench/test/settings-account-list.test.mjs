@@ -168,7 +168,12 @@ test("the model rows of a provider account draw the alias select, the model fiel
   assert.equal(commandOf(lines[1], "core.accounts.model-remove").getAttribute("aria-label"), "2번 줄 제거");
   assert.deepEqual(JSON.parse(commandOf(lines[1], "core.accounts.model-remove").dataset.params), { plugin: "agents", id: "mesh", row: 2 });
   assert.ok(row.textContent.includes("이미 있는 별칭이다."), "the error line of the second row is not drawn");
-  assert.equal(buttonOf(row, "+ 모델").dataset.command, "core.accounts.model-add");
+  // The icon is the plus of the add button, so its text holds none (docs/spec/cases/account-model-add.json).
+  const { button } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/account-model-add.json", import.meta.url), "utf8"));
+  const add = row.querySelector(`[data-expose="${button.element}"]`);
+  assert.equal(add.textContent, button.text);
+  assert.equal(add.dataset.command, button.command);
+  assert.equal(add.querySelectorAll("svg").length, 1, "the add button draws its plus icon once");
 });
 
 test("a codex provider row takes its alias in a text field, and the new account row shows a key field only for a provider", (t) => {
