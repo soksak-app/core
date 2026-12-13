@@ -68,9 +68,7 @@
             "selected": true,
             "separated": false,
             "spaces": 2,
-            "day": {
-              "kind": "today"
-            },
+            "day": "오늘",
             "folderFailed": false,
             "layoutFailed": false
           },
@@ -90,9 +88,7 @@
             "selected": false,
             "separated": false,
             "spaces": 1,
-            "day": {
-              "kind": "yesterday"
-            },
+            "day": "어제",
             "folderFailed": false,
             "layoutFailed": false
           },
@@ -215,7 +211,7 @@
           52,
           17
         ],
-        "0/0/0/3/0/1/row/2/1/today": [
+        "0/0/0/3/0/1/row/2/1": [
           22,
           17
         ],
@@ -243,7 +239,7 @@
           52,
           17
         ],
-        "0/0/0/3/0/3/row/2/1/yesterday": [
+        "0/0/0/3/0/3/row/2/1": [
           22,
           17
         ],
@@ -421,7 +417,7 @@
           "w": 52,
           "h": 17
         },
-        "0/0/0/3/0/1/row/2/1/today": {
+        "0/0/0/3/0/1/row/2/1": {
           "x": 737,
           "y": 244,
           "w": 22,
@@ -487,7 +483,7 @@
           "w": 52,
           "h": 34
         },
-        "0/0/0/3/0/3/row/2/1/yesterday": {
+        "0/0/0/3/0/3/row/2/1": {
           "x": 737,
           "y": 321.5,
           "w": 22,

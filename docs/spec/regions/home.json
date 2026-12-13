@@ -231,43 +231,13 @@
                                 }
                               },
                               {
-                                "kind": "Switch",
-                                "on": "item:/day/kind",
-                                "cases": {
-                                  "today": {
-                                    "kind": "homeRowMetaLine",
-                                    "props": {
-                                      "text": "오늘"
-                                    }
-                                  },
-                                  "yesterday": {
-                                    "kind": "homeRowMetaLine",
-                                    "props": {
-                                      "text": "어제"
-                                    }
-                                  },
-                                  "days": {
-                                    "kind": "homeRowMetaLine",
-                                    "props": {
-                                      "text": {
-                                        "format": "{n}일 전",
-                                        "values": {
-                                          "n": "item:/day/days"
-                                        }
-                                      }
-                                    }
-                                  },
-                                  "date": {
-                                    "kind": "homeRowMetaLine",
-                                    "props": {
-                                      "text": {
-                                        "format": "{m}월 {d}일",
-                                        "values": {
-                                          "m": "item:/day/month",
-                                          "d": "item:/day/date"
-                                        }
-                                      }
-                                    }
+                                "kind": "homeRowMetaLine",
+                                "props": {
+                                  "text": "item:/day"
+                                },
+                                "when": {
+                                  "not": {
+                                    "empty": "item:/day"
                                   }
                                 }
                               }
