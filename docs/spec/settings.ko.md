@@ -744,11 +744,11 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | `theme` | `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand`, `paper` |
 | `mode` | `dark`, `light` 또는 `system`(실제 모드는 시스템 외형을 따른다) |
 | `font` | `mono-system`, `mono-jet`, `mono-d2coding`, `sans-system` |
-| `gap` | 0부터 32까지의 정수(px). 인접한 두 카드 사이의 간격 전체다. 스테이지는 디자인의 `.cards`가 카드를 gutter만큼 띄우는 것처럼 평면의 각 변에 자기 테두리를 포함해 간격 전체를 둔다. divider rule은 그 여백 안으로 간격의 절반만큼 들어가고, 스테이지의 모서리는 반지름과 간격의 절반이다. 0이면 두 카드가 한 줄을 공유한다. 평면 간격은 테두리 너비이고, 카드는 자기 테두리와 모서리를 그리지 않는다. 탭 드래그의 drop zone은 모서리를 그리지 않고 테두리 너비의 테두리를 그린다. 스테이지는 여백이 없고 위 줄을 space bar의 아래 줄과 공유한다. 프로젝트 탭이 왼쪽에 있으면 왼쪽 줄도 프로젝트 열의 오른쪽 줄과 공유한다. 그래서 평면의 가장자리는 양쪽에서 한 줄이다(seam) |
+| `gap` | 0부터 32까지의 정수(px). 인접한 두 카드 사이의 간격 전체다. 스테이지는 디자인의 `.cards`가 카드를 gutter만큼 띄우는 것처럼 평면의 각 변에 자기 테두리를 포함해 간격 전체를 둔다. divider rule은 그 여백 안으로 간격의 절반만큼 들어가고, 스테이지의 모서리는 반지름과 간격의 절반이다. 0이면 두 카드가 한 줄을 공유한다. 평면 간격은 테두리 너비이고, 카드는 자기 테두리와 모서리를 그리지 않는다. 탭 드래그의 drop zone은 모서리를 그리지 않고 테두리 너비의 테두리를 그린다. 스테이지는 여백이 없고 위 줄을 space bar의 아래 줄과 공유한다. 프로젝트 탭이 왼쪽에 있으면 왼쪽 줄도 프로젝트 열의 오른쪽 줄과 공유하고, 오른쪽에 있으면 오른쪽 줄을 그 열의 왼쪽 줄과 공유한다. 아래 줄은 아래 막대의 위 줄과 공유하며, 그 막대는 `bottom`이면 프로젝트 탭의 줄이고 아니면 상태 표시줄이다. 그래서 스테이지는 줄을 공유하는 막대 쪽으로 `bw`만큼 크고, 평면의 가장자리는 모든 변에서 한 줄이다(seam) |
 | `radius` | 0부터 20까지의 정수(px) |
 | `size` | 10부터 20까지의 정수(px) |
 | `textSize` | [글자 크기 단계](text-size.ko.md)의 값, 전역 범위, 기본값 1 |
-| `projectTabs` | `top`, `bottom`, `left` 또는 `right`, 기본값 `top`. `top`은 프로젝트 탭을 로고 옆 제목줄에 둔다. `bottom`은 작업 영역 아래의 줄에 둔다. `left`와 `right`는 작업 영역의 그 변에 있는 열에 둔다. 프로젝트 홈은 어느 위치에서도 프로젝트 탭을 그리지 않는다 |
+| `projectTabs` | `top`, `bottom`, `left` 또는 `right`, 기본값 `top`. `top`은 프로젝트 탭을 로고 옆 제목줄에 둔다. `bottom`은 작업 영역 아래의 줄에 둔다. `left`와 `right`는 작업 영역의 그 변에 있는 열에 둔다. 설정 탭이 앞에 있는 동안에도 열과 줄은 제자리에 있다. 설정 탭은 `top`의 탭이 있는 제목줄을 남기는 것처럼 space bar와 스테이지의 자리만 쓰므로, 어느 위치에서든 프로젝트 탭을 누르면 설정을 떠난다. 프로젝트 홈은 어느 위치에서도 프로젝트 탭을 그리지 않는다 |
 | `left`, `right`, `top`, `bottom`, `dim`, `diagnostics.performance` | 불리언. `left`와 `right`의 기본값은 `true`, `top`과 `bottom`은 `false`, `dim`과 `diagnostics.performance`는 `false` |
 | `sidebarOrder` | `left`, `right`, `top`, `bottom`이 각각 한 번씩 들어 있는 배열. 기본값은 `["left", "right", "top", "bottom"]`이며, 창 사이드바가 평면의 공간을 차지하는 순서다([외부 창 사이드바](external-sidebars.ko.md#고정-배치와-저장)). 반복되거나 빠지거나 다른 값은 `Invalid setting sidebarOrder: <value> is not an order of "left", "right", "top", "bottom"`으로 거부된다 |
 | `<plugin>.win.order`, `<plugin>.card.order` | `sidebarOrder`와 같은 형식의 배열. 기본값은 `["left", "right", "top", "bottom"]`이며, 플러그인 자기 설정의 범위를 따른다 |

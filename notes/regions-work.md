@@ -31,6 +31,28 @@ The heights of the spec are written out: 19 + 13 + 10 + 30 = 72 points.
 
 The spec was silent on a path longer than its row: it takes the rest of the row and breaks there, and the button keeps its width.
 
+## work-area
+
+| Disagreement | Where | Decision |
+| --- | --- | --- |
+| The settings tab in front: the page keeps the column of the project tabs and takes the row away, mygo and gpuikit take both away | `components-shell.js:104`, `bar-tabs.js:150`; `shell.go:1583`; `shell.rs:12636` | both stay, as the tabs of `top` do; the tab takes the room of the space row and the stage |
+| The row of the project tabs stands inside the work screen on the page and under the columns on the natives | `components-shell.js:104`; `components_work.go:31`, `components_work.rs:73` | inside, under the space row and the stage; a window has one place of the tabs, so no column stands beside the row |
+| The line between the stage and a right column, a bottom row or the status bar at the seam: two lines on each host | `app.css:243`, `cards.go:25` | one line; the spec asked for one line on each side and named two of the four |
+
+The tree is `workArea` with the column of `left`, the `workScreen` and the column of `right`; the work screen holds the settings tab, or the
+space row and the stage, and then the row of `bottom`. Rects by hand, area 1200 x 700, column 64, space row 31, row 35 (the numbers of the
+regions project-column and space-row), `bw` 1:
+
+| State | Space row | Stage with a gap | Stage at the seam |
+| --- | --- | --- | --- |
+| `top` | 0, 0, 1200, 31 | 0, 31, 1200, 669 | 0, 30, 1200, 671 |
+| `left` | 64, 0, 1136, 31 | 64, 31, 1136, 669 | 63, 30, 1137, 671 |
+| `right` | 0, 0, 1136, 31 | 0, 31, 1136, 669 | 0, 30, 1137, 671 |
+| `bottom` | 0, 0, 1200, 31 | 0, 31, 1200, 634 | 0, 30, 1200, 636 |
+
+The tree is not written yet. Each of its leaves is another region (project-column, space-row, plane, settings-frame), and a surface spec has
+no node that gives a seat to a region; `planeStage` is no kind either.
+
 ## Can one tree express the card grid?
 
 Compared on random slicing trees of depth 3 (300 per line, less those of one card; a one-off script, no tool of the repository) between the grid library (`packages/soksak`) and a flex tree in which a cut is a
@@ -72,6 +94,9 @@ So the plane is one tree of seats, with the lines drawn over it from the answer 
 
 | Key | Component | Why |
 | --- | --- | --- |
+| a node that gives a seat to another region | work-area | the column, the space row, the plane and the settings tab are regions |
+| `margin` below zero, by a holder rule | `planeStage` | the stage shares the line of each bar at the seam |
+| a kind | `cardFrame`, `cardHead`, `cardTab`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, the parts of the plane but `planeDropLabel`, the parts of the document | `SPEC_DRAWN_FAMILIES` of `generate-components.mjs` leaves them out |
 | `margin` | `workEmptyLine`, `workPlaceholderLine` (below, token `size`), `homeBrand` (below, `home-brand-below`) | the room under the line |
 | `justify: center` | `workEmptyState`, `workPlaceholder`, `workEmptyAction` | the middle of the body |
 | `reverse` with `wrap` of a column | `workEmptyState` | the button stays in a low body |

@@ -31,6 +31,28 @@ spec에 높이를 적었다: 19 + 13 + 10 + 30 = 72포인트.
 
 spec은 줄보다 긴 경로를 말하지 않았다. 경로는 줄의 남은 폭을 쓰고 그 안에서 줄바꿈하며, button은 자기 폭을 지킨다.
 
+## work-area
+
+| 어긋남 | 위치 | 결정 |
+| --- | --- | --- |
+| 설정 탭이 앞에 있을 때 page는 프로젝트 탭의 열을 남기고 줄은 없앤다. mygo와 gpuikit은 둘 다 없앤다 | `components-shell.js:104`, `bar-tabs.js:150`; `shell.go:1583`; `shell.rs:12636` | `top`의 탭처럼 둘 다 남는다. 설정 탭은 space row와 stage의 자리를 쓴다 |
+| 프로젝트 탭의 줄이 page에서는 work screen 안에, 네이티브에서는 열들의 아래에 있다 | `components-shell.js:104`; `components_work.go:31`, `components_work.rs:73` | 안에, space row와 stage 아래에 둔다. 창에서 탭의 자리는 하나이므로 줄 옆에 열이 서지 않는다 |
+| seam에서 stage와 오른쪽 열, 아래 줄, 상태 표시줄 사이의 선이 host마다 두 줄이다 | `app.css:243`, `cards.go:25` | 한 줄. spec은 각 변의 한 줄을 요구하면서 네 변 중 둘만 적었다 |
+
+tree는 `left`의 열, `workScreen`, `right`의 열을 가진 `workArea`다. work screen은 설정 탭 또는 space row와 stage를 담고, 그 아래에
+`bottom`의 줄을 담는다. 손으로 계산한 rect이며 영역 1200 x 700, 열 64, space row 31, 줄 35(region project-column과 space-row의 숫자),
+`bw` 1이다.
+
+| 상태 | space row | 간격이 있는 stage | seam의 stage |
+| --- | --- | --- | --- |
+| `top` | 0, 0, 1200, 31 | 0, 31, 1200, 669 | 0, 30, 1200, 671 |
+| `left` | 64, 0, 1136, 31 | 64, 31, 1136, 669 | 63, 30, 1137, 671 |
+| `right` | 0, 0, 1136, 31 | 0, 31, 1136, 669 | 0, 30, 1137, 671 |
+| `bottom` | 0, 0, 1200, 31 | 0, 31, 1200, 634 | 0, 30, 1200, 636 |
+
+tree는 아직 쓰지 않았다. 잎이 모두 다른 region(project-column, space-row, plane, settings-frame)인데 surface spec에는 region에 자리를 주는
+node가 없고, `planeStage`도 kind가 아니다.
+
 ## tree 하나로 카드 격자를 나타낼 수 있는가
 
 격자 라이브러리(`packages/soksak`)와 flex tree를 깊이 3의 무작위 tree에서 비교했다(행마다 300개에서 card 하나짜리를 뺀 것. 한 번 쓰는
@@ -69,6 +91,9 @@ padding `[head-h + gap, u, u, u]`의 column이다.
 
 | key | component | 이유 |
 | --- | --- | --- |
+| 다른 region에 자리를 주는 node | work-area | 열, space row, plane, 설정 탭이 region이다 |
+| holder 규칙으로 주는 0보다 작은 `margin` | `planeStage` | seam에서 stage가 각 막대의 선을 공유한다 |
+| kind | `cardFrame`, `cardHead`, `cardTab`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, `planeDropLabel`을 뺀 plane의 부품, document의 부품 | `generate-components.mjs`의 `SPEC_DRAWN_FAMILIES`가 뺀다 |
 | `margin` | `workEmptyLine`, `workPlaceholderLine`(아래, token `size`), `homeBrand`(아래, `home-brand-below`) | 줄 아래의 자리 |
 | `justify: center` | `workEmptyState`, `workPlaceholder`, `workEmptyAction` | body의 가운데 |
 | column의 `wrap`과 함께 쓰는 `reverse` | `workEmptyState` | 낮은 body에 button이 남는다 |
