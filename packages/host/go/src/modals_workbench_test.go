@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // A dialog that the workbench draws itself blurs the documents of the window and each document created while it is open.
@@ -239,5 +241,18 @@ func TestADialogBackgroundCarriesTheRadius(t *testing.T) {
 	s.setWorkbenchDialogRadius(5)
 	if got := s.dialogRadius(); got != 5 {
 		t.Fatalf("the host keeps the radius %v, not 5", got)
+	}
+}
+
+// The web view of a menu holds the shadow of its card, so it takes the pointer only on the card; a dialog takes every point.
+// contract: modal.menu-takes-the-pointer-on-its-card
+func TestAMenuTakesThePointerOnlyOnItsCard(t *testing.T) {
+	input := modalInput("menu", Rect{X: 16, Y: 10, W: 173.5, H: 92}, 8)
+	want := platform.TopLayerItem{X: 16, Y: 10, W: 173.5, H: 92, Radius: 8}
+	if len(input) != 1 || input[0] != want {
+		t.Fatalf("the input area of a menu is %v, not its card %v", input, want)
+	}
+	if input := modalInput("dialog", Rect{W: 100, H: 50}, 0); input != nil {
+		t.Fatalf("a dialog is limited to %v", input)
 	}
 }

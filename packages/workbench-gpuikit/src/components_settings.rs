@@ -4290,26 +4290,49 @@ impl RenderOnce for SettingsAccountName {
 
 // generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsAccountKind is the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
-/// shows the label of the kind as its tooltip, showing text in the color muted. It is no element.
+/// SettingsAccountKind is the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, with the label
+/// of the kind as its tooltip, showing text in the color muted. It is the element of its name.
 #[derive(IntoElement)]
 pub struct SettingsAccountKind {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
     text: SharedString,
+    tip: SharedString,
     look: FrameLook,
 }
 
 impl SettingsAccountKind {
-    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
             text: text.into(),
+            tip: tip.into(),
             look: look.unframed(),
         }
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
     }
 }
 
 impl SettingsAccountKind {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
+        let text = div()
+            .id(ElementId::Name(self.name.clone()))
+            .tipped(self.tip.clone(), self.look.look())
             .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-help"))
             .letter_spacing(
@@ -4320,7 +4343,10 @@ impl SettingsAccountKind {
             .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.muted)
             .w(declarations().length("set-account-kind-w"))
-            .child(self.text)
+            .child(self.text.clone());
+        Bound::new(self.binder, self.name, text)
+            .item(self.item.clone())
+            .text(self.text)
     }
 }
 
@@ -8467,418 +8493,6 @@ pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -
         look.unframed(),
     )
     .on_press(more)
-}
-
-/// Account is one row of AccountList: the identifier, the kind value with its label, the login state (`None` while unknown), whether a login runs,
-/// the day until which the login holds, the source of the account, the usage lines, the error of the last status run, which the page
-/// draws through the error display path, and the handlers of its buttons.
-pub struct Account {
-    id: SharedString,
-    kind: SharedString,
-    kind_label: SharedString,
-    login: Option<bool>,
-    running: bool,
-    until: Option<SharedString>,
-    source: Option<SharedString>,
-    usage: Vec<SharedString>,
-    error: Option<AnyElement>,
-    provided: Option<Provided>,
-    on_login: Press,
-    on_cancel: Press,
-    on_logout: Press,
-    on_remove: Press,
-}
-
-/// Provided is what the row of an account of a custom provider draws in place of its login: whether the keychain holds its key (None
-/// before the first read), its masked key field with the handlers of Set and Clear, the rows of its model mapping and the handler of the add model
-/// button ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
-pub struct Provided {
-    pub key: Option<bool>,
-    pub field: AnyElement,
-    pub on_set: Press,
-    pub on_clear: Press,
-    pub models: Vec<ModelRow>,
-    pub on_add: Press,
-}
-
-/// ModelRow is one row of a model mapping: its row number from 1, its alias control (a select or a field), its model field, the handler
-/// of its remove button and the error line under it.
-pub struct ModelRow {
-    pub row: usize,
-    pub alias: AnyElement,
-    pub model: AnyElement,
-    pub on_remove: Press,
-    pub error: Option<AnyElement>,
-}
-
-impl Account {
-    /// new returns the row of the account id of the kind value kind with the label kind_label in the login state login, whose
-    /// buttons run on_login, on_cancel, on_logout and on_remove.
-    pub fn new(
-        id: impl Into<SharedString>,
-        (kind, kind_label): (impl Into<SharedString>, impl Into<SharedString>),
-        login: Option<bool>,
-        on_login: Press,
-        on_cancel: Press,
-        on_logout: Press,
-        on_remove: Press,
-    ) -> Self {
-        Self {
-            id: id.into(),
-            kind: kind.into(),
-            kind_label: kind_label.into(),
-            login,
-            running: false,
-            until: None,
-            source: None,
-            usage: Vec::new(),
-            error: None,
-            provided: None,
-            on_login,
-            on_cancel,
-            on_logout,
-            on_remove,
-        }
-    }
-
-    /// running marks the login of the account as running.
-    pub fn running(mut self) -> Self {
-        self.running = true;
-        self
-    }
-
-    /// until shows the line until <day> while the account is logged in.
-    pub fn until(mut self, day: impl Into<SharedString>) -> Self {
-        self.until = Some(day.into());
-        self
-    }
-
-    /// source shows the source line of the account, the element core.settings-tab.account-source.
-    pub fn source(mut self, source: impl Into<SharedString>) -> Self {
-        self.source = Some(source.into());
-        self
-    }
-
-    /// usage adds a usage line.
-    pub fn usage(mut self, line: impl Into<SharedString>) -> Self {
-        self.usage.push(line.into());
-        self
-    }
-
-    /// error shows the error of the last status run, drawn by the error display path, under the head.
-    pub fn error(mut self, error: impl IntoElement) -> Self {
-        self.error = Some(error.into_any_element());
-        self
-    }
-
-    /// provided makes the row the row of an account of a custom provider, which shows its key and its model mapping in place of its login.
-    pub fn provided(mut self, provided: Provided) -> Self {
-        self.provided = Some(provided);
-        self
-    }
-}
-
-/// provider_parts draws the key and the model mapping of an account of a custom provider: the generated SettingsAccountKey with the
-/// masked field and the buttons Set (primary, sm, core.settings-tab.account-key-set) and Clear (sm, core.settings-tab.account-key-clear),
-/// then the generated SettingsAccountModels with one generated SettingsAccountModel per row (core.settings-tab.account-model, item the row
-/// number), whose alias stands in SettingsAccountKindBox, then its model field and its icon-only ghost close button titled the remove label of row n
-/// (core.settings-tab.account-model-remove), each followed by its error line, and last the add model button (sm, icon settings-plus,
-/// core.settings-tab.account-model-add) ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
-fn provider_parts(
-    binder: &Rc<Binder>,
-    look: &Look,
-    id: &SharedString,
-    provided: Provided,
-) -> (AnyElement, AnyElement) {
-    let frame = look.unframed();
-    let button = |name: &str, label: String, item: SharedString, icon: Option<&str>, variant: &str| {
-        controls::ControlsButton::new(
-            binder,
-            name,
-            label,
-            item,
-            "",
-            icon.map(SharedString::from),
-            false,
-            false,
-            false,
-            variant.to_string(),
-            "sm",
-            look.unframed(),
-        )
-    };
-    let key = SettingsAccountKey::new(frame)
-        .part(provided.field)
-        .part(
-            button("core.settings-tab.account-key-set", "설정".into(), id.clone(), None, "primary")
-                .on_press(provided.on_set),
-        )
-        .part(
-            button("core.settings-tab.account-key-clear", "지우기".into(), id.clone(), None, "secondary")
-                .on_press(provided.on_clear),
-        );
-    let mut models = SettingsAccountModels::new(frame);
-    for row in provided.models {
-        let item: SharedString = format!("{id}:{}", row.row).into();
-        let remove = controls::ControlsButton::new(
-            binder,
-            "core.settings-tab.account-model-remove",
-            format!("{}번 줄 제거", row.row),
-            item.clone(),
-            "",
-            Some("settings-close".into()),
-            true,
-            false,
-            false,
-            "ghost",
-            "sm",
-            look.unframed(),
-        )
-        .on_press(row.on_remove);
-        models = models.part(
-            SettingsAccountModel::new(
-                binder,
-                "core.settings-tab.account-model",
-                item,
-                format!("{}번 줄", row.row),
-                frame,
-            )
-            .part(SettingsAccountKindBox::new(frame).part(row.alias))
-            .part(row.model)
-            .part(remove),
-        );
-        models = models.children(row.error);
-    }
-    let models = models.part(
-        button(
-            "core.settings-tab.account-model-add",
-            "모델".into(),
-            id.clone(),
-            Some("settings-plus"),
-            "secondary",
-        )
-        .on_press(provided.on_add),
-    );
-    (key.into_any_element(), models.into_any_element())
-}
-
-/// account_row draws one account, the design's .set-account: the element core.settings-tab.account with the role group, a column of
-/// lines u-4 apart. The head holds, u-2 apart, in the UI mono font the identifier at set-text and the kind value in
-/// set-account-kind-w at set-text-help in fg3 with the label of the kind as its Tooltip, and the login badge core.settings-tab.account-state: Logging in (acc) while a login runs,
-/// Logged in (ok), Not logged in (neutral) or `-` (neutral) while unknown. The lines under it are until <until> while logged in, the source
-/// core.settings-tab.account-source, the error and the usage lines; the buttons, u-2 apart, are Cancel
-/// (core.settings-tab.account-login-cancel) while a login runs, Log in (sm, core.settings-tab.account-login) while logged out or Log out
-/// (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove Remove account <id>
-/// with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
-    let frame = look.unframed();
-    let id = account.id;
-    // An account of a custom provider shows the key badge in place of the login: the key-set badge (ok) for a stored key and the no-key badge (neutral)
-    // otherwise ([plugin page](../../../docs/spec/plugins.md#model-mapping)).
-    let (state, tone) = match (&account.provided, account.running, account.login) {
-        (Some(provided), _, _) => match provided.key {
-            Some(true) => ("키 설정됨", controls::Tone::Ok),
-            _ => ("키 없음", controls::Tone::Neutral),
-        },
-        (None, true, _) => ("로그인 중", controls::Tone::Acc),
-        (None, false, Some(true)) => ("로그인됨", controls::Tone::Ok),
-        (None, false, Some(false)) => ("로그인 안 됨", controls::Tone::Neutral),
-        (None, false, None) => ("-", controls::Tone::Neutral),
-    };
-    let button = |name: &str, label: &str, size: &str, press: Press| {
-        controls::ControlsButton::new(
-            binder,
-            name,
-            label.to_string(),
-            id.clone(),
-            "",
-            None,
-            false,
-            false,
-            false,
-            "secondary",
-            size.to_string(),
-            look.unframed(),
-        )
-        .on_press(press)
-    };
-    let parts = account
-        .provided
-        .map(|provided| provider_parts(binder, look, &id, provided));
-    let session = match (account.running, account.login) {
-        _ if parts.is_some() => None,
-        (true, _) => Some(button(
-            "core.settings-tab.account-login-cancel",
-            "취소",
-            "md",
-            account.on_cancel,
-        )),
-        (false, Some(false)) => Some(button(
-            "core.settings-tab.account-login",
-            "로그인",
-            "sm",
-            account.on_login,
-        )),
-        (false, Some(true)) => Some(button(
-            "core.settings-tab.account-logout",
-            "로그아웃",
-            "md",
-            account.on_logout,
-        )),
-        (false, None) => None,
-    };
-    let until = account
-        .until
-        .filter(|_| account.login == Some(true) && !account.running);
-    // The row and its parts are the generated SettingsAccount, SettingsAccountHead, SettingsAccountName, SettingsAccountKind and
-    // SettingsAccountButtons.
-    SettingsAccount::new(
-        binder,
-        "core.settings-tab.account",
-        id.clone(),
-        id.clone(),
-        frame,
-    )
-    .part(
-        SettingsAccountHead::new(frame)
-            .part(SettingsAccountName::new(id.clone(), frame))
-            .part(
-                div()
-                    .id(ElementId::Name(format!("account/{id}/kind").into()))
-                    .tipped(account.kind_label, *look)
-                    .child(SettingsAccountKind::new(account.kind, frame)),
-            )
-            .part(
-                controls::Badge::new(state, tone, *look)
-                    .named(binder, "core.settings-tab.account-state"),
-            ),
-    )
-    .when_some(until, |row, until| {
-        row.part(controls::Caption::new(format!("{until}까지"), *look))
-    })
-    .when_some(account.source, |row, source| {
-        row.part(
-            controls::Caption::new(source, *look).bound(binder, "core.settings-tab.account-source"),
-        )
-    })
-    .children(account.error)
-    .children(
-        account
-            .usage
-            .into_iter()
-            .map(|line| controls::Caption::new(line, *look)),
-    )
-    .children(parts.map(|(key, models)| [key, models]).into_iter().flatten())
-    .part(
-        SettingsAccountButtons::new(frame).children(session).part(
-            controls::ControlsButton::new(
-                binder,
-                "core.settings-tab.account-remove",
-                format!("{id} 계정 제거"),
-                id.clone(),
-                "",
-                Some("settings-close".into()),
-                true,
-                false,
-                false,
-                "ghost",
-                "sm",
-                look.unframed(),
-            )
-            .on_press(account.on_remove),
-        ),
-    )
-}
-
-/// account_list draws AccountList, the design's .set-accounts-list: the row of each account one under another, and under them its
-/// last row new, the row New account that account_new draws ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-pub fn account_list(
-    binder: &Rc<Binder>,
-    look: &Look,
-    accounts: Vec<Account>,
-    new: impl IntoElement,
-) -> impl IntoElement {
-    SettingsAccountList::new(look.unframed())
-        .children(
-            accounts
-                .into_iter()
-                .map(|account| account_row(binder, look, account)),
-        )
-        .child(new)
-}
-
-/// NewAccount is the form of a new account of AccountList: the plugin of the account, the kinds of the plugin with the chosen one and its handler, the error of
-/// the typed identifier and the handler of the add, absent while the identifier is empty or refused.
-pub struct NewAccount {
-    pub plugin: SharedString,
-    pub kinds: Vec<controls::SelectOption>,
-    pub kind: SharedString,
-    pub on_kind: Change<SharedString>,
-    pub error: Option<SharedString>,
-    pub add: Option<Press>,
-    /// key is the masked key field core.settings-tab.account-new-key, shown while the select names a custom provider.
-    pub key: Option<AnyElement>,
-}
-
-/// account_new draws the form of a new account, the design's .set-account--new: u-4 apart, the identifier field, which the page
-/// owns with its input state, the Select core.settings-tab.account-kind in set-account-kind-w and the primary button
-/// core.settings-tab.account-add Add with the icon settings-plus, disabled without its handler; then the error line of the
-/// identifier ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-pub fn account_new(
-    binder: &Rc<Binder>,
-    look: &Look,
-    id: impl IntoElement,
-    form: NewAccount,
-) -> impl IntoElement {
-    let frame = look.unframed();
-    // The error line of the identifier is keyed as mygo keys it and the page sets data-key.
-    let item = format!("account-id:{}", form.plugin);
-    let add = controls::ControlsButton::new(
-        binder,
-        "core.settings-tab.account-add",
-        "추가",
-        "",
-        "",
-        Some("settings-plus".into()),
-        false,
-        form.add.is_none(),
-        false,
-        "primary",
-        "md",
-        look.unframed(),
-    );
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .child(
-            SettingsAccountNew::new(frame)
-                .part(div().flex().flex_col().w_full().child(id))
-                .part(
-                    SettingsAccountKindBox::new(frame).part(
-                        controls::ControlsSelect::new(
-                            binder,
-                            "core.settings-tab.account-kind",
-                            "core.settings-tab.account-kind",
-                            "core.settings-tab.select-value",
-                            form.kinds,
-                            look.unframed(),
-                        )
-                        .item("account-kind")
-                        .now(form.kind)
-                        .label("종류")
-                        .on_choose(controls::choosing(form.on_kind)),
-                    ),
-                )
-                .children(form.key)
-                .part(match form.add {
-                    Some(press) => add.on_press(press),
-                    None => add,
-                }),
-        )
-        .when_some(form.error, |form, message| {
-            form.child(field_error(binder, look, item, message))
-        })
 }
 
 /// ThemeSwatch is a swatch of the Theme of the component set: the name of its theme, the colors of that theme in the color scheme of

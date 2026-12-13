@@ -21,7 +21,7 @@
 // Every finding names its file and line. A finding is not an exemption: the check fails until the site is drawn by a component.
 //
 //   node scripts/check-components.mjs
-import { execFileSync } from "node:child_process";
+import { execWithInput } from "./child-input.mjs";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parse } from "acorn";
@@ -111,8 +111,9 @@ const STYLE_ALLOWANCE = Object.freeze({
   "debug-ui.js": { props: ["visibility"], tokens: [] },
   // The one writer of the geometry of a spec node (F2183, docs/spec/spec-layout.md#placement): the rect of the layout engine is the only
   // geometry a spec node gets, so spec-place.js puts each node in an absolute box at its rect and frees a leaf to measure its box; no other
-  // file writes the position or the size of a spec node.
-  "spec-place.js": { props: ["position", "left", "top", "width", "height"], tokens: [] },
+  // file writes the position or the size of a spec node. It reads the length of a token of an expression as the scroll margin of the root,
+  // which places nothing.
+  "spec-place.js": { props: ["position", "left", "top", "width", "height", "scrollMarginTop"], tokens: [] },
 });
 const tokenAllowed = (token, entries) => entries.some((entry) => entry === "*" || entry === token || (entry.endsWith("*") && token.startsWith(entry.slice(0, -1))));
 
@@ -173,7 +174,7 @@ export function auditWebModule(file, text) {
  */
 export function readGo(sources) {
   if (sources.length === 0) return [];
-  const facts = JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/go-syntax.go`], { cwd: ROOT, input: JSON.stringify(sources), encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"] }));
+  const facts = JSON.parse(execWithInput("go", ["run", `${ROOT}scripts/go-syntax.go`], { cwd: ROOT, input: JSON.stringify(sources), encoding: "utf8", maxBuffer: 1 << 28, errors: "pipe" }));
   for (const { file, error } of facts) if (error) throw new Error(`${file}: go/parser refuses the source: ${error}`);
   return facts;
 }
@@ -209,8 +210,8 @@ export function auditGoFile(file, facts) {
  */
 export function readRust(sources) {
   if (sources.length === 0) return [];
-  const facts = JSON.parse(execFileSync(cargoCommand(), ["run", "-q", "--locked", "-p", "soksak-rust-syntax"],
-    { cwd: ROOT, input: JSON.stringify(sources), encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"] }));
+  const facts = JSON.parse(execWithInput(cargoCommand(), ["run", "-q", "--locked", "-p", "soksak-rust-syntax"],
+    { cwd: ROOT, input: JSON.stringify(sources), encoding: "utf8", maxBuffer: 1 << 28, errors: "pipe" }));
   for (const { file, error } of facts) if (error) throw new Error(`${file}:${error}`);
   return facts;
 }

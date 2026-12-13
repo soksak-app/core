@@ -33,12 +33,19 @@ test("the wasm layout engine gives the rects of each solver case exactly", async
   assert.deepEqual(failures, []);
 });
 
+/** The answer of the engine on a drawn case; a case of no heights gives none. */
+const solveDrawn = (engine, { drawn, seat, measure, heights = {} }) => engine.solve({ drawn, seat, lengths: DRAWN.lengths, measure, heights });
+
 test("the wasm layout engine places the drawn tree of each drawn case exactly", async () => {
   const engine = await layoutEngine(readFileSync(MODULE));
   const failures = DRAWN.cases.flatMap((each) =>
-    failuresOf(each.name, engine.solve({ drawn: each.drawn, seat: each.seat, lengths: DRAWN.lengths, measure: each.measure }), each.rects),
+    failuresOf(each.name, solveDrawn(engine, each), each.rects),
   );
   assert.deepEqual(failures, []);
+  for (const each of DRAWN.cases) {
+    // default: an answer that asks for nothing holds no ask.
+    if (each.ask !== undefined) assert.deepEqual(solveDrawn(engine, each).ask ?? {}, each.ask, each.name);
+  }
 });
 
 test("the wasm layout engine refuses a node that is no layout with its id", async () => {

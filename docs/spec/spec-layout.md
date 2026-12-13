@@ -30,9 +30,14 @@ A `fill` on the cross axis of the holder means the whole cross room of the holde
 
 `solve(tree, seat, measure)` returns the rectangle `{x, y, w, h}` of each node, relative to the seat, for the tree, the seat size
 `{w, h}` and `measure(node, width)`, which gives the size `{w, h}` of the content of a leaf node (a text, a field) laid out at most
-`width` wide. The root takes the seat: its rectangle is `{0, 0, seat.w, seat.h}`. Each holder of a known rectangle then places its
+`width` wide. The root takes the seat: its rectangle is `{0, 0, seat.w, seat.h}`. A seat whose `h` is null, the
+seat of a region in a scrolling page, has the height of its content: the rectangle of the root gives that height. Each holder of a known rectangle then places its
 children by these steps, and each child places its own children the same way.
 
+0. Each measured size of a leaf is taken up to the next 1/64 of a point, on each axis, before the solver reads it: the grid of the
+   LayoutUnit of Chrome, which lays a measured text width out at the next 1/64 up (`packages/workbench/test/layout-unit.test.mjs`
+   measures it). The engine rounds every measure so, for every host, so a text whose shaper gives 25.840332 on one host and 25.84375 on
+   another stands at 25.84375 on both.
 1. The room of the holder is its rectangle less its padding: `inner = w - left - right` across a row's cross axis and so on.
    Let `main` be the length of the room on the main axis and `crossRoom` its length on the cross axis.
 2. The children of an anchor leave the flow; the others are the flow children, in their order.
@@ -62,23 +67,49 @@ it paints.
 
 A host sends the engine its drawn tree, not layout nodes: each drawn node as its kind, its path, its props and its children, the seat,
 the length in points of each token that the kinds table names (`packages/layout/kinds.json`, which the generator writes from the look of
-each component and its modifiers) and the box of each leaf. The engine reads the look of each kind and of each modifier whose prop holds,
-adds the border width `bw` to the padding of each bordered side, and places the roots in the generated root `cardSpecSurface`. A List
-puts each child in its row part at `<path>/row/<index>`; a windowed list stands in its scroll at `<path>/scroll` between the spaces of the
-rows before and after its drawn rows, at `<path>/before` and `<path>/after`.
+each component and its modifiers, with the list `tokens` of those names: a step of the scale, a chrome metric or a theme length) and the
+box of each leaf. The engine reads the look of each kind and of each modifier whose prop holds, places a height or a width that names a
+length parameter of the component at the prop of the node of that name, makes a `square` node as wide as its fixed height, adds the border
+width `bw` to the padding of each bordered side, and places the roots in the generated root `cardSpecSurface`. A List puts each child in
+its row part at `<path>/row/<index>`; a windowed list stands in its scroll at `<path>/scroll` between the spaces of the rows before and
+after its drawn rows, at `<path>/before` and `<path>/after`.
 
 ### Leaves
 
-The box of a leaf is the box that its generated component draws: the host frees the element of the leaf from its holder and reads its
-size at its own content width. A leaf takes no more width than its holder has for it, so the host measures it again at the width of its
-rectangle, and solves again when its height changed there (a wrapped text, a field of lines). A space of a windowed list has the height of
-the rows that it stands for.
+The box of a leaf is the box that its generated component draws. Every host measures by this one procedure, which the engine leads:
+
+1. The host frees the element of each leaf from its holder, reads its size at its own content width and gives it as `measure`, by path. A
+   space of a windowed list has the width 0 and the height of the rows that it stands for. The engine refuses a leaf without a measure.
+2. The engine solves. When the width of a leaf in the answer is not its own width, its height can follow that width (a wrapped text, a
+   field of lines), so the answer holds `ask`: the width of each such leaf, by path.
+3. The host measures each asked leaf at that width, gives `[width, height]` as `heights`, by path, and solves again. The answer of an
+   input with the heights holds no `ask`, and its rectangles are the placement.
 
 ### Placement
 
 Each host draws every node in an absolute box at its rectangle, relative to the box of its holder inside the border of the holder, and
 lays out no node with a flex of its own; `scripts/check-spec-layout.mjs` refuses a layout call in a renderer outside the adapters that it
 names. A holder of scroll `y` holds a space of its content height, so its content scrolls.
+
+### Workbench regions
+
+`workbench-regions.json` names every region of the workbench (the title bar, the sidebar, the accounts of the settings) with the
+generated components that it draws and each function of a host that lays it out by hand, with its count of layout calls.
+`scripts/check-workbench-regions.mjs` refuses a function with hand layout and a component that no region names, and a count above the
+recorded one; a recorded count only goes down. `engine` is true for a region whose rectangles come from the solver on every host.
+
+### The recorded placement
+
+Each host declares the status `core.ui.layout`: `surfaces`, the last placement of each drawn spec surface, ordered by surface. An entry
+holds `surface`, the id of the surface, `input`, the exact last input of the engine (`drawn`, `seat`, `lengths`, `measure`, `heights`),
+`answer`, its `rects` or the `error` of a refusal, and `drawn`, the box `[x, y, w, h]` of each path as the host laid it out in its last
+frame, relative to the seat at no scroll. A refusal is an error of the host as well.
+
+`scripts/compare-spec-layout.mjs` reads the status of the hosts through `sok` and compares it level by level: the keys of the input, the
+answer, then the drawn boxes of each host against its own answer. Numbers are equal as 32-bit floats, with no tolerance;
+a web view keeps a length in units of 1/64, so a box of a page host is the rectangle taken down to that grid. The first level
+that differs is the cause: an input that differs is a fault of the host that gave it, an answer that differs at equal inputs one of the
+engine module, and a box that differs from the answer one of the placement of that host.
 
 ## Cases
 

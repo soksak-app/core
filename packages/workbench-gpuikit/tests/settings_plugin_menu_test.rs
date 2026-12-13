@@ -98,7 +98,8 @@ fn the_menu_shows_the_folder_count_and_the_catalog_count() {
     assert_eq!((end("installed"), end("browse")), (Some("3"), Some("2")));
 }
 
-/// The badge of 설치됨 counts the plugins with an update while none has a problem, and the badge of 에이전트 연동 the setup parts that are not ok.
+/// The badge of Installed counts the plugins with an update while none has a problem, and the badge of the agents page the setup parts
+/// that are not ok.
 #[test]
 fn the_menu_badges_count_the_updates_and_the_setup_parts_that_are_not_ok() {
     let mut model = installed();

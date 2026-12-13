@@ -35,6 +35,8 @@ type ShellOptions struct {
 	Calls    *Calls
 	// Environment is the text of the environment declaration of the application.
 	Environment []byte
+	// Layout is the module of the layout engine that places the nodes of the spec surfaces (docs/spec/spec-layout.md, F2183).
+	Layout []byte
 	// Invalidate asks for a frame.
 	Invalidate func()
 	// FirstScreen tells the window that the start shows its first screen: the project home or the project of the window, or the failure

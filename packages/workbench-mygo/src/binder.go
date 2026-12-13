@@ -41,6 +41,20 @@ func (b *Binder) Route(spec specRoute) { b.spec = spec }
 // specElement reports whether name is an element of a spec surface of the window.
 func (b *Binder) specElement(name string) bool { return b.spec != nil && b.spec.specDeclares(name) }
 
+// drawing is the spec surface or the region whose tree the window draws now, "" outside of one. An element keeps it, so that its press
+// runs on the surface that drew it when two surfaces declare its name.
+func (b *Binder) drawing() string {
+	if b.spec == nil {
+		return ""
+	}
+	return b.spec.specDrawing()
+}
+
+// specPress runs the event of the element name in the row item that the surface from drew, and tells whether a surface holds it.
+func (b *Binder) specPress(from, name, item string, params any) bool {
+	return (from != "" || b.specElement(name)) && b.spec.specPress(from, name, item, params)
+}
+
 // specInvalidName reports whether name belongs to a spec surface but is not declared by it.
 func (b *Binder) specInvalidName(name string) bool { return b.spec != nil && b.spec.specInvalidName(name) }
 
@@ -64,11 +78,12 @@ func (b *Binder) Bound(element ui.Element, name string) ui.Element {
 // the elements of the same name. Add its look and its children to the element that it returns. An empty command binds none: the
 // press reaches the pointer sequence and runs nothing (F1987-7.121).
 func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui.Element {
+	from := b.drawing()
 	return b.Bound(pressElement(b.next(c, name, command, item, params)).OnClick(func() {
 		if b.pointer != nil {
 			b.pointer.Click(name)
 		}
-		if b.specElement(name) && b.spec.specPress(name, item, params) {
+		if b.specPress(from, name, item, params) {
 			return
 		}
 		if command != "" {
@@ -83,11 +98,12 @@ func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui
 
 // PressWith is Press with the parameters that params returns at the press, so a button sends what the page holds at that moment.
 func (b *Binder) PressWith(c *ui.Context, name, command, item string, params func() map[string]any) ui.Element {
+	from := b.drawing()
 	return b.Bound(pressElement(b.next(c, name, command, item, nil)).OnClick(func() {
 		if b.pointer != nil {
 			b.pointer.Click(name)
 		}
-		if b.specElement(name) && b.spec.specPress(name, item, params()) {
+		if b.specPress(from, name, item, params()) {
 			return
 		}
 		b.run(command, params())
@@ -125,8 +141,9 @@ func (b *Binder) Absent(c *ui.Context, name, command, item string, params any) u
 // the function that runs the command with the value of the widget.
 func (b *Binder) Control(c *ui.Context, name, command, item string) func(params any) {
 	b.next(c, name, command, item, nil)
+	from := b.drawing()
 	return func(params any) {
-		if b.specElement(name) && b.spec.specPress(name, item, params) {
+		if b.specPress(from, name, item, params) {
 			return
 		}
 		b.run(command, params)

@@ -290,10 +290,12 @@ check-host-contracts:
 	@node scripts/test-hosts.mjs --static
 
 # Checks that each settings module draws its visible elements through a component of the component set (F1290, docs/spec/settings.md#controls).
-# It also checks that the spec surface renderers lay out no node by hand outside the generated blocks (F2183).
+# It also checks that the spec surface renderers lay out no node by hand outside the generated blocks (F2183),
+# and that no workbench region gains layout by hand (F2190).
 check-components:
 	@node scripts/check-components.mjs
 	@node scripts/check-spec-layout.mjs
+	@node scripts/check-workbench-regions.mjs
 
 # Checks that each hand parent of gpuikit adds the siblings of a layered part in the order of their LAYER (F1987-14.16).
 check-layer-order:
@@ -699,7 +701,7 @@ build-fixture-registry-from-sok:
 copy-wailsv3 = pnpm -F @soksak/wailsv3 exec sok-copy-frontend src/frontend --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
 copy-tauriv2 = pnpm -F @soksak/tauriv2 exec sok-copy-frontend src/frontend --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
 # No page runs the workbench on the mygo host, so its staging is the view root.
-copy-mygo = pnpm -F @soksak/mygo exec sok-copy-frontend src/frontend --no-main-page $(1)
+copy-mygo = pnpm -F @soksak/mygo exec sok-copy-frontend src/frontend --no-main-page --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
 # The gpuikit application reads the staged page files beside its executable, so its staging folder is the bundle folder.
 copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend --layout $(CURDIR)/build/layout/soksak_layout.wasm $(1)
 
@@ -743,7 +745,7 @@ copy-frontend-wailsv3: build build-layout-wasm
 copy-frontend-tauriv2: build build-layout-wasm
 	@$(call copy-tauriv2,--diagnostics)
 
-copy-frontend-mygo: build
+copy-frontend-mygo: build build-layout-wasm
 	@$(call copy-mygo,--diagnostics)
 
 copy-frontend-gpuikit: build build-layout-wasm
@@ -776,7 +778,7 @@ build-gpuikit: check-cargo build-native copy-frontend-gpuikit
 build-gpuikit-release: check-no-mygo-path check-cargo build-native build build-layout-wasm
 	$(build-gpuikit-release-recipe)
 
-build-mygo-release: check-no-mygo-path build-native-mygo build
+build-mygo-release: check-no-mygo-path build-native-mygo build build-layout-wasm
 	$(build-mygo-release-recipe)
 
 run-tauriv2: build-tauriv2

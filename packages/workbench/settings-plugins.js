@@ -15,10 +15,8 @@ import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
 import { declaredItemCommands, declaredPage } from "./settings-declared.js";
 import { state, BROWSE_CATEGORIES } from "./settings-state.js";
-import { accountList } from "./settings-account-list.js";
-
-/** The commands of an AccountList by position: add, remove, login, login-cancel, logout (docs/spec/settings.md#plugin-page). */
-const ACCOUNT_COMMANDS = ["core.accounts.add", "core.accounts.remove", "core.accounts.login", "core.accounts.login-cancel", "core.accounts.logout"];
+import { accountRegionState } from "./settings-account-state.js";
+import { workbenchRegion } from "./surface-modules.js";
 import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
@@ -679,8 +677,11 @@ function settingsGroups(unit) {
   return pages.flatMap((page) => declaredPage(page, { plugin: unit.id }));
 }
 
-/** The rows of the group Account of one plugin: a row for each account, and the row of the new account (docs/spec/settings.md#plugin-page). */
-function accountRows(plugin, listed, commands) {
+/**
+ * The accounts of one plugin and its new account row, the region settings-accounts (docs/spec/regions/settings-accounts.json) drawn from
+ * the accounts that the page lists and the draft of the new row (docs/spec/settings.md#plugin-page).
+ */
+export function accountsRegion(plugin, listed = accounts.list(plugin)) {
   // default: a plugin without an account draft starts with an empty draft (docs/spec/plugins.md#accounts).
   const draft = state.accounts[plugin] ?? { id: "", kind: null };
   const declared = pluginAccounts(plugin).accounts;
@@ -690,27 +691,24 @@ function accountRows(plugin, listed, commands) {
     if (account.error !== null) recordTabError(where, account.error);
     else hideTabError(where);
   }
-  const { rows, fresh, error, help } = accountList({
-    plugin, accounts: listed, kinds: declared.kinds, providers: declared.providers ?? [], commands, params: (account) => ({ plugin, id: account.id }), draft: { id: draft.id, kind: draft.kind }, // default: a declaration without providers has none to display.
-  });
+  // default: a declaration without providers has none to display.
+  const given = accountRegionState({ plugin, accounts: listed, kinds: declared.kinds, providers: declared.providers ?? [], draft });
   // The error of the identifier goes through the error display path, which records it once when it appears (docs/spec/settings.md#controls).
-  if (error !== null) showTabError(`settings account-id:${plugin}`, error);
+  if (given.fresh.error !== null) showTabError(`settings account-id:${plugin}`, given.fresh.error);
   else hideTabError(`settings account-id:${plugin}`);
-  return [...rows, row({ label: "새 계정", control: fresh, extras: [help], key: "account-new", wide: true })];
+  return workbenchRegion(`region:settings-accounts:${plugin}`, "settings-accounts", given);
 }
 
-/** The row of one plugin's AccountList in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */
-export function accountPluginRow(plugin, listed, commands) {
-  const list = settingsAccountListElement(document);
-  list.append(...accountRows(plugin, listed, commands));
+/** The row of one plugin's accounts in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */
+export function accountPluginRow(plugin, listed) {
   // default: a plugin that is not loaded in this window is named by its id (docs/spec/settings.md#agents).
   const name = pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin;
-  return row({ label: name, control: list, wide: true, key: `account-list:${plugin}` });
+  return row({ label: name, control: accountsRegion(plugin, listed), wide: true, key: `account-list:${plugin}` });
 }
 
-/** The groups Account of the plugin page, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
+/** The groups Account of the plugin page, one per plugin, each with its accounts and the new account row (docs/spec/settings.md#plugin-page). */
 export function accountsGroup(plugins) {
-  return plugins.map((plugin) => section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: accountRows(plugin, accounts.list(plugin), ACCOUNT_COMMANDS) }));
+  return plugins.map((plugin) => section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [accountsRegion(plugin)] }));
 }
 
 /** The items of the group of the plugins in the menu: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */

@@ -3,6 +3,8 @@
 //! owner (docs/spec/native-surfaces.md#regions).
 
 use super::{Overlay, open_for_test};
+use crate::surfaces::Rect;
+use crate::top_layer::holds;
 
 // A workbench's dialog claim belongs to that workbench, not to the persistent native window, so its successor does not inherit
 // a claim that no longer exists: the regions lose the blur and a region made afterwards starts without it.
@@ -82,4 +84,34 @@ fn a_dialog_background_carries_the_radius() {
     let overlay = Overlay::default();
     overlay.set_dialog_radius(5.);
     assert_eq!(overlay.dialog_radius(), Ok(5.));
+}
+
+// The webview of a menu holds the shadow of its card, so it takes the pointer only on the card; a dialog takes every point.
+// contract: modal.menu-takes-the-pointer-on-its-card
+#[test]
+fn a_menu_takes_the_pointer_only_on_its_card() {
+    let card = Rect {
+        x: 16.,
+        y: 10.,
+        w: 173.5,
+        h: 92.,
+    };
+    let input = super::modal_input("menu", card, 8.).expect("a menu has an input area");
+    assert!(holds(&input, 100., 50.), "the card takes no press");
+    assert!(
+        !holds(&input, 8., 50.),
+        "the shadow beside the card takes a press"
+    );
+    assert!(
+        !holds(&input, 100., 110.),
+        "the shadow below the card takes a press"
+    );
+    assert!(
+        !holds(&input, 16.5, 10.5),
+        "the round corner of the card takes a press outside it"
+    );
+    assert!(
+        super::modal_input("dialog", card, 0.).is_none(),
+        "a dialog is limited to its card"
+    );
 }

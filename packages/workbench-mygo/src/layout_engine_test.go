@@ -3,6 +3,7 @@ package workbench
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"math"
 	"os"
 	"os/exec"
@@ -97,6 +98,8 @@ func TestTheWasmLayoutEnginePlacesTheDrawnTreeOfEachDrawnCase(t *testing.T) {
 			Name    string                        `json:"name"`
 			Seat    json.RawMessage               `json:"seat"`
 			Measure json.RawMessage               `json:"measure"`
+			Heights map[string][2]float32         `json:"heights"`
+			Ask     map[string]float32            `json:"ask"`
 			Drawn   json.RawMessage               `json:"drawn"`
 			Rects   map[string]map[string]float64 `json:"rects"`
 		} `json:"cases"`
@@ -105,10 +108,18 @@ func TestTheWasmLayoutEnginePlacesTheDrawnTreeOfEachDrawnCase(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, each := range file.Cases {
-		answer, err := engine.Solve(ctx, map[string]any{"drawn": each.Drawn, "seat": each.Seat, "lengths": file.Lengths, "measure": each.Measure})
+		if each.Heights == nil {
+			// A case of no heights gives none.
+			each.Heights = map[string][2]float32{}
+		}
+		answer, err := engine.Solve(ctx, map[string]any{"drawn": each.Drawn, "seat": each.Seat, "lengths": file.Lengths, "measure": each.Measure, "heights": each.Heights})
 		if err != nil || answer.Error != "" {
 			t.Errorf("%s: %v %s", each.Name, err, answer.Error)
 			continue
+		}
+		// A case that names the leaves the engine asks for wants those alone.
+		if each.Ask != nil && !maps.Equal(answer.Ask, each.Ask) {
+			t.Errorf("%s: asks %v, want %v", each.Name, answer.Ask, each.Ask)
 		}
 		for id, want := range each.Rects {
 			rect, ok := answer.Rects[id]

@@ -1682,7 +1682,10 @@ fn write_peer_frame<W: Write + ?Sized>(writer: &mut W, frame: &[u8]) -> Result<(
         .write_all(frame)
         .and_then(|()| writer.flush())
         .map_err(|error| match error.kind() {
-            ErrorKind::BrokenPipe | ErrorKind::ConnectionReset => Unsent::PeerClosed,
+            // A unix socket of macOS whose peer is gone answers a write with ENOTCONN until the reader reads the end.
+            ErrorKind::BrokenPipe | ErrorKind::ConnectionReset | ErrorKind::NotConnected => {
+                Unsent::PeerClosed
+            }
             _ => Unsent::Failed(error.to_string()),
         })
 }

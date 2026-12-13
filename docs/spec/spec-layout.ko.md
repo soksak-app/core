@@ -29,8 +29,12 @@ holder의 cross axis에서 `fill`은 그 child에 대한 `cross` `stretch`처럼
 
 `solve(tree, seat, measure)`는 tree, seat 크기 `{w, h}`, 그리고 leaf node(text, field)의 내용 크기 `{w, h}`를 최대 `width` 폭으로 주는
 `measure(node, width)`로부터 seat 기준 각 node의 rectangle `{x, y, w, h}`를 돌려준다. root는 seat를 차지한다: `{0, 0, seat.w, seat.h}`.
+`h`가 null인 seat, 곧 scroll하는 page 안 region의 seat는 content의 높이를 갖고, root의 rectangle이 그 높이를 준다.
 rectangle이 정해진 각 holder는 다음 단계로 children을 배치하고, 각 child도 같은 방법으로 자기 children을 배치한다.
 
+0. solver가 읽기 전에 leaf의 각 측정 크기를 축마다 다음 1/64 point로 올린다. Chrome LayoutUnit의 grid이며, Chrome은 측정한 text 폭을
+   다음 1/64로 올려 배치한다(`packages/workbench/test/layout-unit.test.mjs`가 잰다). engine이 모든 host의 측정을 이렇게 올리므로, 한
+   host의 shaper가 25.840332, 다른 host가 25.84375를 주는 text는 둘 다 25.84375에 선다.
 1. holder의 공간은 rectangle에서 padding을 뺀 것이다. `main`은 main axis 길이, `crossRoom`은 cross axis 길이다.
 2. anchor child는 flow를 떠난다. 나머지가 순서대로 flow children이다.
 3. 각 flow child의 cross 크기: cross axis의 `{px}`, `fill`이거나 holder의 `cross`가 `stretch`이면 `crossRoom`, 아니면 내용 cross 크기(4단계).
@@ -56,22 +60,48 @@ rectangle이 정해진 각 holder는 다음 단계로 children을 배치하고, 
 ## Drawn tree
 
 host는 engine에 layout node가 아니라 drawn tree를 보낸다. 각 drawn node의 kind, path, props, children, seat, kinds table
-(`packages/layout/kinds.json`, generator가 각 component의 look과 modifier로 쓴다)이 이름 붙인 각 token의 point 길이, 각 leaf의 box다.
-engine은 각 kind의 look과 prop이 성립하는 modifier의 look을 읽고, border가 있는 각 변의 padding에 border 폭 `bw`를 더하고, root들을
-생성된 root `cardSpecSurface`에 놓는다. List는 각 child를 `<path>/row/<index>`의 row part에 넣는다. windowed list는
-`<path>/scroll`의 scroll 안에서, 그리지 않은 앞뒤 row의 space `<path>/before`, `<path>/after` 사이에 선다.
+(`packages/layout/kinds.json`, generator가 각 component의 look과 modifier로 쓰고 그 이름의 목록 `tokens`를 함께 쓴다: scale의
+step, chrome metric, theme 길이)이 이름 붙인 각 token의 point 길이, 각 leaf의 box다. engine은 각 kind의 look과 prop이 성립하는
+modifier의 look을 읽고, component의 length parameter를 이름하는 높이나 폭은 node의 그 prop 길이로 두고, `square` node의 폭은 고정 높이와 같게
+하고, border가 있는 각 변의 padding에 border 폭 `bw`를 더하고, root들을 생성된 root `cardSpecSurface`에 놓는다. List는 각 child를
+`<path>/row/<index>`의 row part에 넣는다. windowed list는 `<path>/scroll`의 scroll 안에서, 그리지 않은 앞뒤 row의 space
+`<path>/before`, `<path>/after` 사이에 선다.
 
 ### Leaves
 
-leaf의 box는 그 생성 component가 그리는 box다. host는 leaf의 element를 holder에서 떼어 자기 content 폭에서 크기를 읽는다. leaf는
-holder가 내준 폭보다 넓지 않으므로 host는 rectangle 폭에서 다시 재고, 거기서 높이가 바뀌면(감긴 text, 여러 줄 field) 다시 푼다.
-windowed list의 space는 그것이 대신하는 row들의 높이를 갖는다.
+leaf의 box는 그 생성 component가 그리는 box다. 모든 host는 engine이 이끄는 다음 한 절차로 잰다.
+
+1. host는 각 leaf의 element를 holder에서 떼어 자기 content 폭에서 크기를 읽고 path별 `measure`로 준다. windowed list의 space는 폭 0과
+   그것이 대신하는 row들의 높이를 갖는다. engine은 measure가 없는 leaf를 거절한다.
+2. engine이 푼다. 답에서 leaf의 폭이 자기 폭과 다르면 높이가 그 폭을 따를 수 있으므로(감긴 text, 여러 줄 field) 답은 그런 각 leaf의
+   폭을 path별로 담은 `ask`를 갖는다.
+3. host는 물어본 각 leaf를 그 폭에서 재어 `[폭, 높이]`를 path별 `heights`로 주고 다시 푼다. heights를 가진 input의 답에는 `ask`가
+   없고, 그 rectangle이 배치다.
 
 ### Placement
 
 각 host는 모든 node를 holder box 기준, holder border 안쪽의 rectangle 자리에 absolute box로 그리고, 어떤 node도 자기 flex로 배치하지
 않는다. `scripts/check-spec-layout.mjs`는 이름 붙인 adapter 밖 renderer의 layout 호출을 거절한다. scroll `y` holder는 content 높이의
 space를 가져 content가 scroll된다.
+
+### Workbench regions
+
+`workbench-regions.json`은 workbench의 모든 region(title bar, sidebar, 설정의 계정)을 그 region이 그리는 생성된 component, 그리고 region을
+손으로 배치하는 각 host 함수와 그 layout 호출 수와 함께 적는다. `scripts/check-workbench-regions.mjs`는 어떤 region도 이름 붙이지 않은 손
+배치 함수와 component를 거절하고, 기록보다 큰 수를 거절한다. 기록된 수는 내려가기만 한다. `engine`은 모든 host에서 사각형이 solver에서 나오는
+region에서 true다.
+
+### The recorded placement
+
+각 host는 status `core.ui.layout`을 선언한다. `surfaces`는 그려진 각 spec surface의 마지막 배치이며 surface 순서다. 각 항목은 surface id인
+`surface`, engine의 정확한 마지막 input인 `input`(`drawn`, `seat`, `lengths`, `measure`, `heights`), `rects`나 거절의 `error`를 담은
+`answer`, host가 마지막 frame에서 배치한 각 path의 box `[x, y, w, h]`를 scroll이 없을 때 seat 기준으로 담은 `drawn`을 갖는다. 거절은
+host의 error이기도 하다.
+
+`scripts/compare-spec-layout.mjs`는 `sok`으로 host들의 status를 읽어 단계별로 비교한다. input의 key, 답, 그리고 각 host의 그려진 box와 그
+host 자신의 답 순서다. 숫자는 32-bit float로 같아야 하고 허용 오차는 없다. web view는 길이를 1/64 단위로 가지므로
+page host의 box는 rectangle을 그 격자로 내린 값이다. 처음 다른 단계가 원인이다. 다른 input은 그것을 준 host의
+결함, 같은 input에서 다른 답은 engine module의 결함, 답과 다른 box는 그 host 배치의 결함이다.
 
 ## Cases
 

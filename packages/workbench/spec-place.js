@@ -2,29 +2,10 @@
 // tree goes to the engine with the length of each token of the kinds table, read from the custom properties of the surface root, and
 // the box of each leaf as its generated component draws it; each node then stands in an absolute box at its rect, so no flex of the
 // page places a node of a spec surface. mygo and gpuikit place the same tree at the same rects. A leaf whose height follows its width
-// (a wrapped text, a field of lines) is measured again at the width of its rect, and a size that changes after the draw (a field that
+// (a wrapped text, a field of lines) is measured again at the width that the engine asks for, and a size that changes after the draw (a field that
 // grows, a list space) places the tree again.
 import { genericListSpaceElement, genericListSpacePlace } from "./components-generic.js";
 import { layoutEngine } from "./layout-engine.js";
-
-/** The token names that the kinds table reads, and bw, the border width that a bordered side adds to its padding. */
-function tokensOf(kinds) {
-  const names = new Set(["bw"]);
-  const add = (look) => {
-    for (const key of ["gap", "minHeight", "minWidth"]) if (typeof look[key] === "string") names.add(look[key]);
-    // default: a look of no padding names no padding token.
-    for (const side of look.padding ?? []) names.add(side);
-  };
-  for (const kind of Object.values(kinds)) {
-    add(kind.look);
-    for (const modifier of kind.modifiers) add(modifier.look);
-  }
-  names.delete("u-0");
-  return [...names].sort();
-}
-
-/** The tokens of the kinds table of each engine, read once. */
-const tokens = new WeakMap();
 
 /** The engine of the page: the module layout.wasm beside this file, instantiated once. */
 let engine = null;
@@ -37,14 +18,23 @@ export function specLayoutEngine(url = new URL("./layout.wasm", import.meta.url)
   return engine;
 }
 
-/** The length in points of each token of the kinds table on el, the root of a surface, as the theme and the scale set them. */
-function lengthsOf(solver, el) {
-  if (!tokens.has(solver)) tokens.set(solver, tokensOf(solver.kinds));
+/**
+ * The length in points of each token of the kinds table on el, the root of a surface, as the theme and the scale set them. A token of
+ * an expression (--gutter) has its length as the scroll margin of el, which the browser computes in px and which places nothing.
+ */
+export function specLengths(solver, el) {
   const style = el.ownerDocument.defaultView.getComputedStyle(el);
   const lengths = {};
-  for (const name of tokens.get(solver)) {
-    const value = Number.parseFloat(style.getPropertyValue(`--${name}`));
-    if (Number.isFinite(value)) lengths[name] = value;
+  for (const name of solver.tokens) {
+    const text = style.getPropertyValue(`--${name}`).trim();
+    if (text === "") continue;
+    if (/^-?[\d.]+(px)?$/.test(text)) {
+      lengths[name] = Number.parseFloat(text);
+      continue;
+    }
+    el.style.scrollMarginTop = `var(--${name})`;
+    lengths[name] = Number.parseFloat(style.scrollMarginTop);
+    el.style.scrollMarginTop = "";
   }
   return lengths;
 }
@@ -84,13 +74,13 @@ function clearWritten(el) {
   if (el.style.height === last.height) el.style.height = "";
 }
 
-/** The box [w, h] of each leaf: at its own width, or at width when one is given, as its component draws it. */
+/** The box [w, h] of each leaf of leaves as its component draws it: at its own width, or at its width in widths. */
 function measureLeaves(leaves, widths) {
   for (const [path, el] of leaves) {
     if (el.dataset.layoutKind === SPACE) continue;
     clearWritten(el);
     el.style.position = "absolute";
-    el.style.width = widths?.has(path) ? `${widths.get(path)}px` : "max-content";
+    el.style.width = widths === null ? "max-content" : `${widths[path]}px`;
   }
   const measure = {};
   for (const [path, el] of leaves) {
@@ -113,29 +103,31 @@ function borderOf(el) {
 
 /**
  * Places the drawn nodes of root, the generated root of a spec surface, at the rects of the engine: placed holds the element of each
- * drawn node and part by its path. It returns the rects, or the refusal of the engine, which the caller reports.
+ * drawn node and part by its path. With content the root takes the height of its content, as a region in a scrolling page. It returns
+ * the last input of the engine and its answer: the rects, or the refusal {error}, which the caller reports.
  */
-export function specPlace(solver, root, nodes, placed) {
+export function specPlace(solver, root, nodes, placed, { content = false } = {}) {
   const paths = [];
   const drawn = drawnOf(solver.kinds, nodes, placed, paths);
   const leaves = paths.map((path) => [path, placed.get(path)]);
   const holders = new Map([...placed].map(([path, el]) => [el, path]));
   const box = root.getBoundingClientRect();
-  const seat = { w: box.width, h: box.height };
-  const lengths = lengthsOf(solver, root);
-  let measure = measureLeaves(leaves, null);
-  let answer = solver.solve({ drawn, seat, lengths, measure });
-  if (answer.error !== undefined) return answer;
-  // A leaf whose height follows its width takes the height of its box at the width of its rect.
-  // default: a leaf that the engine gives no rect is measured again at no width.
-  const widths = new Map(leaves.map(([path]) => [path, answer.rects[path]?.w ?? 0]));
-  const again = measureLeaves(leaves, widths);
-  if (leaves.some(([path]) => again[path][1] !== measure[path][1])) {
-    measure = Object.fromEntries(leaves.map(([path]) => [path, [measure[path][0], again[path][1]]]));
-    answer = solver.solve({ drawn, seat, lengths, measure });
-    if (answer.error !== undefined) return answer;
+  const seat = { w: box.width, h: content ? null : box.height };
+  const lengths = specLengths(solver, root);
+  // The one measuring procedure of every host (docs/spec/spec-layout.md#leaves): the natural box of each leaf, then the height of each
+  // leaf that the engine asks for at its width.
+  const input = { drawn, seat, lengths, measure: measureLeaves(leaves, null), heights: {} };
+  let answer = solver.solve(input);
+  while (answer.error === undefined && answer.ask !== undefined) {
+    const { ask } = answer;
+    const asked = measureLeaves(leaves.filter(([path]) => ask[path] !== undefined), ask);
+    for (const [path, width] of Object.entries(ask)) input.heights[path] = [width, asked[path][1]];
+    answer = solver.solve(input);
   }
+  if (answer.error !== undefined) return { input, answer };
   root.style.position = "relative";
+  // default: a region that draws no node has no height.
+  if (content) root.style.height = `${Math.max(0, ...nodes.map((node) => (answer.rects[node.path] === undefined ? 0 : answer.rects[node.path].y + answer.rects[node.path].h)))}px`;
   for (const [path, el] of placed) {
     const rect = answer.rects[path];
     if (rect === undefined) continue;
@@ -166,7 +158,21 @@ export function specPlace(solver, root, nodes, placed) {
     genericListSpacePlace(space, { height: rect.content - borderOf(el)[1] });
     space.style.position = "absolute";
   }
-  return answer;
+  return { input, answer };
+}
+
+/**
+ * The box [x, y, w, h] of each placed element of root by its path as the browser laid it out, relative to root at no scroll, which the
+ * status core.ui.layout gives beside the answer of the engine.
+ */
+export function specDrawnBoxes(root, placed) {
+  const seat = root.getBoundingClientRect();
+  return Object.fromEntries([...placed].map(([path, el]) => {
+    const rect = el.getBoundingClientRect();
+    let y = rect.y - seat.y;
+    for (let at = el.parentElement; at !== null && at !== root; at = at.parentElement) y += at.scrollTop;
+    return [path, [rect.x - seat.x, y, rect.width, rect.height]];
+  }));
 }
 
 /**

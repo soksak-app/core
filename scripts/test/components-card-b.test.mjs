@@ -304,6 +304,12 @@ test("the close mark of a card tab is the generated cardTabClose in the three wo
   assert.doesNotMatch(read("packages/workbench/components-card.js"), /function closeTab\(/);
 });
 
+// A button does not take the color of its holder by itself: WebKit gives it the button text color of the system, so the mark of a tab at
+// rest was a neutral gray on the page where mygo and gpuikit drew the color of the tab.
+test("the close mark of a card tab takes the color of its tab on the page", () => {
+  assert.match(read("packages/workbench/app.css"), /^button\.tab__x\{[^}]*;color:inherit;/m);
+});
+
 test("the close mark names itself by its close label and a press on it stops at the mark in gpuikit", () => {
   // The accessible name of the close mark is its close label, not the visible mark (cardButton's accessible into label), and a press
   // stops its propagation, as the hand mark of the tab did, so the tab does not select (docs/spec/host-parity.md#components-from-one-spec).

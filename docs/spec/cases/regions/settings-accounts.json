@@ -1,0 +1,256 @@
+{
+  "summary": "The cases of the region settings-accounts (docs/spec/regions/settings-accounts.json, F2190): each case is the state that a host gives the region, its seat (a height of null is the height of its content), the length of each token at the default theme (text 13, radius 6), the box [w, h] of each leaf by its path, and the rect and the item of the drawn nodes by their paths. Every host resolves the region with its renderer and places it by the engine at these rects exactly.",
+  "region": "settings-accounts",
+  "lengths": {
+    "u-1": 2,
+    "u-2": 4,
+    "u-3": 6,
+    "u-4": 8,
+    "u-6": 12,
+    "u-8": 16,
+    "bw": 1,
+    "field-h": 28,
+    "button-sm-h": 24,
+    "set-badge-h": 20,
+    "set-row-pad-x": 14,
+    "set-row-pad-y": 10,
+    "set-account-kind-w": 110,
+    "set-input-pad": 10,
+    "set-btn-pad": 12,
+    "set-btn-sm-pad": 8,
+    "set-badge-pad": 7
+  },
+  "cases": [
+    {
+      "name": "an account of a provider, a logged in account and the new account",
+      "state": {
+        "plugin": "agents",
+        "accounts": [
+          {
+            "plugin": "agents",
+            "id": "mesh",
+            "kind": "mesh-claude",
+            "kindLabel": "AI Mesh (claude)",
+            "state": "key",
+            "until": null,
+            "source": null,
+            "error": null,
+            "usage": [],
+            "provider": "claude",
+            "models": []
+          },
+          {
+            "plugin": "agents",
+            "id": "work",
+            "kind": "claude",
+            "kindLabel": "Claude",
+            "state": "in",
+            "until": "2026. 12. 31. 09:00",
+            "source": null,
+            "error": null,
+            "usage": [
+              "5시간 40%"
+            ],
+            "provider": null,
+            "models": []
+          }
+        ],
+        "fresh": {
+          "id": "",
+          "kinds": [
+            {
+              "value": "claude",
+              "text": "claude"
+            }
+          ],
+          "kind": "claude",
+          "provider": false,
+          "blocked": true,
+          "error": null
+        }
+      },
+      "seat": {
+        "w": 946,
+        "h": null
+      },
+      "measure": {
+        "0/0/0/0/0/0": [24, 16],
+        "0/0/0/0/0/1": [78, 15],
+        "0/0/0/0/0/2/key": [66, 20],
+        "0/0/0/0/5/0": [60, 28],
+        "0/0/0/0/5/1": [39, 24],
+        "0/0/0/0/5/2": [49, 24],
+        "0/0/0/0/6/1": [62, 24],
+        "0/0/0/0/7/3": [24, 24],
+        "0/0/1/0/0/0": [26, 16],
+        "0/0/1/0/0/1": [40, 15],
+        "0/0/1/0/0/2/in": [64, 20],
+        "0/0/1/0/1": [130, 14],
+        "0/0/1/0/4/0": [60, 14],
+        "0/0/1/0/7/2": [76, 28],
+        "0/0/1/0/7/3": [24, 24],
+        "0/1/0/0": [120, 28],
+        "0/1/0/1/0": [90, 28],
+        "0/1/0/3": [70, 28]
+      },
+      "rects": {
+        "0": { "x": 0, "y": 0, "w": 946, "h": 380 },
+        "0/0/0": { "x": 0, "y": 0, "w": 946, "h": 140 },
+        "0/0/0/0": { "x": 14, "y": 10, "w": 918, "h": 120 },
+        "0/0/0/0/0": { "x": 14, "y": 10, "w": 918, "h": 20 },
+        "0/0/0/0/0/0": { "x": 14, "y": 12, "w": 24, "h": 16 },
+        "0/0/0/0/0/1": { "x": 42, "y": 12.5, "w": 110, "h": 15 },
+        "0/0/0/0/0/2/key": { "x": 156, "y": 10, "w": 66, "h": 20 },
+        "0/0/0/0/5": { "x": 14, "y": 38, "w": 918, "h": 28 },
+        "0/0/0/0/5/0": { "x": 14, "y": 38, "w": 814, "h": 28 },
+        "0/0/0/0/5/1": { "x": 836, "y": 40, "w": 39, "h": 24 },
+        "0/0/0/0/5/2": { "x": 883, "y": 40, "w": 49, "h": 24 },
+        "0/0/0/0/6": { "x": 14, "y": 74, "w": 918, "h": 24 },
+        "0/0/0/0/6/1": { "x": 14, "y": 74, "w": 62, "h": 24 },
+        "0/0/0/0/7": { "x": 14, "y": 106, "w": 918, "h": 24 },
+        "0/0/0/0/7/3": { "x": 14, "y": 106, "w": 24, "h": 24 },
+        "0/0/1": { "x": 0, "y": 140, "w": 946, "h": 120 },
+        "0/0/1/0": { "x": 14, "y": 150, "w": 918, "h": 100 },
+        "0/0/1/0/0": { "x": 14, "y": 150, "w": 918, "h": 20 },
+        "0/0/1/0/0/0": { "x": 14, "y": 152, "w": 26, "h": 16 },
+        "0/0/1/0/0/1": { "x": 44, "y": 152.5, "w": 110, "h": 15 },
+        "0/0/1/0/0/2/in": { "x": 158, "y": 150, "w": 64, "h": 20 },
+        "0/0/1/0/1": { "x": 14, "y": 178, "w": 918, "h": 14 },
+        "0/0/1/0/4/0": { "x": 14, "y": 200, "w": 918, "h": 14 },
+        "0/0/1/0/7": { "x": 14, "y": 222, "w": 918, "h": 28 },
+        "0/0/1/0/7/2": { "x": 14, "y": 222, "w": 76, "h": 28 },
+        "0/0/1/0/7/3": { "x": 94, "y": 224, "w": 24, "h": 24 },
+        "0/1": { "x": 0, "y": 260, "w": 946, "h": 120 },
+        "0/1/0": { "x": 14, "y": 270, "w": 918, "h": 100 },
+        "0/1/0/0": { "x": 14, "y": 270, "w": 918, "h": 28 },
+        "0/1/0/1": { "x": 14, "y": 306, "w": 110, "h": 28 },
+        "0/1/0/1/0": { "x": 14, "y": 306, "w": 110, "h": 28 },
+        "0/1/0/3": { "x": 14, "y": 342, "w": 70, "h": 28 }
+      },
+      "items": {
+        "0/0/0/0": "mesh",
+        "0/0/0/0/5/1": "mesh",
+        "0/0/1/0": "work",
+        "0/0/1/0/7/2": "work",
+        "0/1/0/3": ""
+      }
+    },
+    {
+      "name": "the model rows with an error line, and the new account of a provider with an error",
+      "state": {
+        "plugin": "agents",
+        "accounts": [
+          {
+            "plugin": "agents",
+            "until": null,
+            "source": null,
+            "error": null,
+            "usage": [],
+            "provider": "claude",
+            "models": [
+              {
+                "line": "model",
+                "key": "mesh:1",
+                "plugin": "agents",
+                "id": "mesh",
+                "row": 1,
+                "interface": "claude",
+                "alias": "opus",
+                "options": [
+                  {
+                    "value": "opus",
+                    "text": "opus"
+                  }
+                ],
+                "model": "gpt"
+              },
+              {
+                "line": "error",
+                "key": "mesh:1:error",
+                "error": "bad alias"
+              },
+              {
+                "line": "model",
+                "key": "mesh:2",
+                "plugin": "agents",
+                "id": "mesh",
+                "row": 2,
+                "interface": "claude",
+                "alias": "opus",
+                "options": [
+                  {
+                    "value": "opus",
+                    "text": "opus"
+                  }
+                ],
+                "model": "gpt"
+              }
+            ],
+            "id": "mesh",
+            "kind": "mesh",
+            "kindLabel": "Mesh",
+            "state": "no-key"
+          }
+        ],
+        "fresh": {
+          "id": "mesh",
+          "kinds": [
+            {
+              "value": "mesh",
+              "text": "Mesh"
+            }
+          ],
+          "kind": "mesh",
+          "provider": true,
+          "blocked": true,
+          "error": "used"
+        }
+      },
+      "seat": {
+        "w": 946,
+        "h": null
+      },
+      "measure": {
+        "0/0/0/0/0/0": [24, 16],
+        "0/0/0/0/0/1": [28, 15],
+        "0/0/0/0/0/2/no-key": [52, 20],
+        "0/0/0/0/5/0": [60, 28],
+        "0/0/0/0/5/1": [39, 24],
+        "0/0/0/0/5/2": [49, 24],
+        "0/0/0/0/6/0/0/model/0/0": [96, 28],
+        "0/0/0/0/6/0/0/model/1": [60, 28],
+        "0/0/0/0/6/0/0/model/2": [24, 24],
+        "0/0/0/0/6/0/1/error/0": [14, 14],
+        "0/0/0/0/6/0/1/error/1": [50, 14],
+        "0/0/0/0/6/0/2/model/0/0": [96, 28],
+        "0/0/0/0/6/0/2/model/1": [60, 28],
+        "0/0/0/0/6/0/2/model/2": [24, 24],
+        "0/0/0/0/6/1": [62, 24],
+        "0/0/0/0/7/3": [24, 24],
+        "0/1/0/0": [120, 28],
+        "0/1/0/1/0": [90, 28],
+        "0/1/0/2": [60, 28],
+        "0/1/0/4": [70, 28],
+        "0/1/1/0": [14, 14],
+        "0/1/1/1": [24, 14]
+      },
+      "rects": {
+        "0/0/0/0/0": { "x": 14, "y": 10, "w": 918, "h": 20 },
+        "0/0/0/0/5": { "x": 14, "y": 38, "w": 918, "h": 28 },
+        "0/0/0/0/6/0/0/model": { "x": 14, "y": 74, "w": 918, "h": 28 },
+        "0/0/0/0/6/0/0/model/0": { "x": 14, "y": 74, "w": 110, "h": 28 },
+        "0/0/0/0/6/0/0/model/0/0": { "x": 14, "y": 74, "w": 110, "h": 28 },
+        "0/0/0/0/6/0/0/model/1": { "x": 128, "y": 74, "w": 776, "h": 28 },
+        "0/0/0/0/6/0/0/model/2": { "x": 908, "y": 76, "w": 24, "h": 24 }
+      },
+      "items": {
+        "0/0/0/0": "mesh",
+        "0/0/0/0/6/0/0/model/2": "mesh:1",
+        "0/0/0/0/6/0/1/error": "mesh:1:error",
+        "0/0/0/0/6/0/2/model/2": "mesh:2",
+        "0/0/0/0/6/1": "mesh",
+        "0/1/1": ""
+      }
+    }
+  ]
+}

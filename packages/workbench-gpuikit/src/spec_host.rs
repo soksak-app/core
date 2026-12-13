@@ -266,9 +266,12 @@ impl Model {
 /// ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
 pub fn spec_root(
     nodes: impl IntoIterator<Item = impl IntoElement>,
+    tree: Vec<crate::spec_surface::SpecDrawn>,
     look: crate::components::FrameLook,
-) -> impl IntoElement {
-    crate::components_cards::CardSpecSurface::new(look).children(nodes)
+    rects: crate::components_spec_place::SpecRects,
+) -> crate::components_spec_place::CardSpecPlaced {
+    // The generated root of a spec surface, placed by the layout engine: it fills its seat and places each drawn node at its rect.
+    crate::components_spec_place::CardSpecPlaced::new(nodes, tree, look, rects)
 }
 
 /// spec_layer_part returns the part that draws tree, the drawn tree of the spec layer layer, at the frame of the layer, an object of the
@@ -283,20 +286,11 @@ pub fn spec_layer_part(
 }
 
 /// spec_request returns the run of call, the event of an element of the spec surface surface, on the view of the service of its
-/// plugin: the command with the params of the slot and chosen, the value of a select, under `value`, the caller `{kind: "surface",
-/// surface}` and `ui {surface, revision}` with the drawn revision ([events of the tree](../../../docs/spec/plugin-ui.md#events-of-the-tree)).
-pub fn spec_request(
-    surface: &str,
-    call: SpecCall,
-    chosen: Option<String>,
-) -> view_commands::Request {
-    let mut params = call.params;
-    if let Some(chosen) = chosen {
-        params.insert("value".to_string(), Value::String(chosen));
-    }
+/// plugin: the command with the params that the surface gave at the event, the caller `{kind: "surface", surface}` and `ui {surface, revision}` with the drawn revision ([events of the tree](../../../docs/spec/plugin-ui.md#events-of-the-tree)).
+pub fn spec_request(surface: &str, call: SpecCall) -> view_commands::Request {
     view_commands::Request {
         command: call.command,
-        params: Value::Object(params),
+        params: Value::Object(call.params),
         caller: json!({"kind": "surface", "surface": surface}),
         cids: None,
         ui: Some(json!({"surface": surface, "revision": call.revision})),
@@ -315,6 +309,8 @@ pub struct SpecHost {
     failed: BTreeMap<String, String>,
     subscribed: BTreeSet<String>,
     elements: SpecElements,
+    /// regions are the mounted regions of the workbench, whose events run commands of core.
+    pub regions: crate::regions::Regions,
 }
 
 impl SpecHost {
@@ -445,7 +441,7 @@ impl SpecHost {
     }
 
     /// input takes the report of the text widget expose in the row item of the mounted surface id: "draft" with its text sets
-    /// the draft, "caret" with its caret in code points places the suggestion list, "Enter", "Shift+Enter" and "Mod+Enter" commit by
+    /// the draft and commits on input, "caret" with its caret in code points places the suggestion list, "Enter", "Shift+Enter" and "Mod+Enter" commit by
     /// the key, and "blur" hides the list and commits on blur. While the suggestion list is open, "ArrowDown", "ArrowUp", "Escape",
     /// "Enter" and "Tab" are its keys (suggest_key), "pick" with the key of a row runs it (suggest_pick) and "mark" marks it
     /// (suggest_mark). It returns None for another report or a surface that is not mounted. The widget reports no key during a
@@ -458,7 +454,7 @@ impl SpecHost {
         report: &str,
         text: Option<&str>,
     ) -> Option<SpecInput> {
-        let surface = self.surfaces.get_mut(id)?;
+        let surface = self.surface_mut(id)?;
         // The caret of the widget, and whether its suggestion list is open at it.
         let caret = surface.caret(expose, item);
         let open =
@@ -469,7 +465,11 @@ impl SpecHost {
             "draft" => {
                 // default: a draft report without a text empties the draft.
                 surface.set_draft(expose, item, text.unwrap_or_default());
-                return Some(SpecInput::Drafted);
+                return Some(
+                    surface
+                        .commit(expose, item, "input", false)
+                        .map_or(SpecInput::Drafted, |call| SpecInput::Commit(call, false)),
+                );
             }
             "caret" => {
                 // default: a caret that is no count places no list.
@@ -516,12 +516,12 @@ impl SpecHost {
         item: &str,
         answer: &Value,
     ) -> Option<usize> {
-        self.surfaces.get_mut(id)?.suggested(expose, item, answer)
+        self.surface_mut(id)?.suggested(expose, item, answer)
     }
 
     /// committed clears the draft of the text widget expose in the row item of the surface id after its commit by Enter ran.
     pub fn committed(&mut self, id: &str, expose: &str, item: &str) {
-        if let Some(surface) = self.surfaces.get_mut(id) {
+        if let Some(surface) = self.surface_mut(id) {
             surface.committed(expose, item);
         }
     }
@@ -594,17 +594,20 @@ impl SpecHost {
         }
     }
 
-    /// tree returns the drawn tree of the mounted surface id, None for a surface that is not mounted.
+    /// tree returns the drawn tree of the mounted surface or region id, None for one that is not mounted.
     pub fn tree(&mut self, id: &str) -> Option<Vec<SpecDrawn>> {
-        self.surfaces.get_mut(id).map(|surface| {
+        self.surface_mut(id).map(|surface| {
             surface.drawing();
             surface.tree()
         })
     }
 
-    /// surface_mut returns the mounted surface id.
+    /// surface_mut returns the mounted surface or region id.
     pub fn surface_mut(&mut self, id: &str) -> Option<&mut SpecSurface> {
-        self.surfaces.get_mut(id)
+        match self.regions.holds(id) {
+            true => self.regions.surface_mut(id),
+            false => self.surfaces.get_mut(id),
+        }
     }
 
     /// statuses returns each mount by its id: its plugin, and None once its surface mounted or the error of its spec.

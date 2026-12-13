@@ -6,11 +6,11 @@ import (
 	"strings"
 )
 
-// nameGroup is the group of a character in the name order: ASCII characters that are no letters, then the Hangul syllables, then every
-// other one.
-func nameGroup(character rune) int {
+// nameOrderGroup is the group of a character in the name order: the ASCII characters that are no letters, then the Hangul syllables,
+// then every other character.
+func nameOrderGroup(character rune) int {
 	switch {
-	case character < 0x80 && (character < 'a' || character > 'z'):
+	case character <= 0x7f && (character < 'a' || character > 'z'):
 		return 0
 	case character >= 0xac00 && character <= 0xd7a3:
 		return 1
@@ -22,7 +22,7 @@ func nameGroup(character rune) int {
 // (docs/spec/settings.md#installed).
 func compareNames(a, b string) int {
 	order := slices.CompareFunc([]rune(strings.ToLower(a)), []rune(strings.ToLower(b)), func(x, y rune) int {
-		return cmp.Or(cmp.Compare(nameGroup(x), nameGroup(y)), cmp.Compare(x, y))
+		return cmp.Or(cmp.Compare(nameOrderGroup(x), nameOrderGroup(y)), cmp.Compare(x, y))
 	})
-	return cmp.Or(order, slices.Compare([]rune(a), []rune(b)))
+	return cmp.Or(order, strings.Compare(a, b))
 }

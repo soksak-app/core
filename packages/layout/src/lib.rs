@@ -65,6 +65,9 @@ pub struct Node {
     pub axis: String,
     #[serde(default)]
     pub padding: [f32; 4],
+    /// The border width on the left and the top side, part of the padding, which the answer gives as the inset of the node.
+    #[serde(default)]
+    pub inset: [f32; 2],
     #[serde(default)]
     pub gap: f32,
     #[serde(default = "start")]
@@ -82,6 +85,9 @@ pub struct Node {
     /// A holder of wrap lays its items out in lines that wrap at its width, each line at the gap of the holder.
     #[serde(default)]
     pub wrap: bool,
+    /// A leaf of fixed has its measured height at every width.
+    #[serde(default)]
+    pub fixed: bool,
     #[serde(default)]
     pub children: Vec<Node>,
 }
@@ -102,6 +108,14 @@ pub struct Rect {
     pub w: f32,
     pub h: f32,
     pub content: f32,
+    /// The border width on the left and the top side of a node of a drawn tree, inside which a host places the boxes of its children:
+    /// a host box is placed relative to the box of its holder inside the border of the holder (docs/spec/spec-layout.md#placement).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub inset: [f32; 2],
+}
+
+fn is_zero(inset: &[f32; 2]) -> bool {
+    *inset == [0., 0.]
 }
 
 /// Input is one call of the engine: the layout tree, the size of its seat and the content size [w, h] of each leaf by its id.
@@ -113,11 +127,12 @@ pub struct Input {
     pub measure: BTreeMap<String, [f32; 2]>,
 }
 
-/// Seat is the size of the seat of a spec surface.
-#[derive(Clone, Copy, Debug, Deserialize)]
+/// Seat is the size of the seat of a spec surface; a seat of no height, such as a region of a scrolling page, takes the height of its
+/// content, which the rect of the root gives.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub struct Seat {
     pub w: f32,
-    pub h: f32,
+    pub h: Option<f32>,
 }
 
 /// The taffy style of node in a holder of axis holder (None for the root), every field set.
@@ -259,7 +274,7 @@ fn build(
     node: &Node,
     holder: Option<&Node>,
     measures: &BTreeMap<String, [f32; 2]>,
-    ids: &mut Vec<(NodeId, String)>,
+    ids: &mut Vec<(NodeId, String, [f32; 2])>,
 ) -> Result<NodeId, String> {
     let style = style_of(node, holder)?;
     let id = if node.children.is_empty() {
@@ -282,7 +297,7 @@ fn build(
             .new_with_children(style, &children)
             .map_err(|error| error.to_string())?
     };
-    ids.push((id, node.id.clone()));
+    ids.push((id, node.id.clone(), node.inset));
     Ok(id)
 }
 
@@ -295,7 +310,10 @@ pub fn solve(input: &Input) -> Result<BTreeMap<String, Rect>, String> {
     let root = build(&mut taffy, &input.tree, None, &input.measure, &mut ids)?;
     let seat = taffy::Size {
         width: AvailableSpace::Definite(input.seat.w),
-        height: AvailableSpace::Definite(input.seat.h),
+        height: input
+            .seat
+            .h
+            .map_or(AvailableSpace::MaxContent, AvailableSpace::Definite),
     };
     taffy
         .compute_layout_with_measure(root, seat, |input: LayoutInput, _node, leaf, _style| {
@@ -326,14 +344,14 @@ fn place(
     x: f32,
     y: f32,
     rects: &mut BTreeMap<String, Rect>,
-    ids: &[(NodeId, String)],
+    ids: &[(NodeId, String, [f32; 2])],
 ) -> Result<(), String> {
     let layout = taffy.layout(node).map_err(|error| error.to_string())?;
     let (at_x, at_y) = (x + layout.location.x, y + layout.location.y);
-    let name = ids
+    let (name, inset) = ids
         .iter()
-        .find(|(id, _)| *id == node)
-        .map(|(_, name)| name.clone())
+        .find(|(id, _, _)| *id == node)
+        .map(|(_, name, inset)| (name.clone(), *inset))
         .unwrap_or_default(); // default: every built node has its id
     let scrolls = taffy
         .style(node)
@@ -351,6 +369,7 @@ fn place(
             } else {
                 0.
             },
+            inset,
         },
     );
     for child in taffy.children(node).map_err(|error| error.to_string())? {
@@ -362,6 +381,14 @@ fn place(
 /// The kinds table of the generator (packages/layout/kinds.json): the layout of the look of each spec-drawn kind and of its modifiers.
 const KINDS: &str = include_str!("../kinds.json");
 
+/// Extent is a width or a height of a look: "fill", a token, or the prop of the drawn node that holds its length in points.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum Extent {
+    Token(String),
+    Prop { prop: String },
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 struct KindLook {
     axis: Option<String>,
@@ -370,14 +397,15 @@ struct KindLook {
     border: Option<[bool; 4]>,
     cross: Option<String>,
     grow: Option<bool>,
-    width: Option<String>,
-    height: Option<String>,
+    width: Option<Extent>,
+    height: Option<Extent>,
     scroll: Option<String>,
     #[serde(rename = "minHeight")]
     min_height: Option<String>,
     #[serde(rename = "minWidth")]
     min_width: Option<String>,
     wrap: Option<bool>,
+    square: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -397,6 +425,9 @@ struct Kind {
     /// The kind of the scroll of a windowed list and of the spaces of the rows before and after its drawn rows.
     scroll: Option<String>,
     space: Option<String>,
+    /// A leaf of a fixed height has its measured height at every width, as the space of a windowed list that stands for its rows.
+    #[serde(default)]
+    fixed: bool,
 }
 
 #[derive(Deserialize)]
@@ -406,7 +437,7 @@ struct KindsFile {
 
 /// Drawn is a node of the drawn tree of a host (docs/spec/spec-renderer.md#shadow-tree): its kind, its path, its resolved props and its
 /// children; the fields that do not place a node are left out.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Drawn {
     pub kind: String,
     pub path: String,
@@ -467,13 +498,28 @@ fn part(kind: &str, path: String, children: Vec<Drawn>) -> Drawn {
 
 /// DrawnInput is one call of the engine on a drawn tree: the drawn roots, the seat, the length in points of each token that the kinds
 /// name (u-k, chrome metrics, bw), and the box size [w, h] of each leaf by its path, as its generated component draws it.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct DrawnInput {
     pub drawn: Vec<Drawn>,
     pub seat: Seat,
     pub lengths: BTreeMap<String, f32>,
     #[serde(default)]
     pub measure: BTreeMap<String, [f32; 2]>,
+    /// The height of a leaf at a width that the engine asked for, [width, height] by its path.
+    #[serde(default)]
+    pub heights: BTreeMap<String, [f32; 2]>,
+}
+
+/// DrawnAnswer is the answer of the engine on a drawn tree: the rect of each node by its path, and the width of each leaf whose height
+/// at that width the engine needs. A host measures each leaf that the answer asks for at its width, gives the heights with the same input
+/// and calls again; an answer that asks for nothing is the placement. The second answer asks for nothing: the widths follow from the
+/// natural measures alone, which do not change between the two calls.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct DrawnAnswer {
+    pub rects: BTreeMap<String, Rect>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub ask: BTreeMap<String, f32>,
 }
 
 /// The value of the prop of a drawn node as the generated drawers read a choice or a flag: a string, a number or a boolean as text.
@@ -504,7 +550,7 @@ fn look_of(kind: &Kind, drawn: &Drawn) -> KindLook {
         }
         take!(
             axis, gap, padding, border, cross, grow, width, height, scroll, min_height, min_width,
-            wrap
+            wrap, square
         );
     }
     look
@@ -537,27 +583,48 @@ fn node_of(
             padding[at] = length(side)?;
         }
     }
+    let mut inset = [0f32; 2];
     if let Some(sides) = look.border {
         for (at, drawn) in sides.iter().enumerate() {
             if *drawn {
                 padding[at] += border;
             }
         }
+        // The border is on the top side (0) and the left side (3) of the order top, right, bottom, left.
+        inset = [
+            if sides[3] { border } else { 0. },
+            if sides[0] { border } else { 0. },
+        ];
     }
     let axis = look.axis.clone().unwrap_or_else(|| "row".into()); // default: a look of no direction is a row, as the page writes it
     let along_row = holder_axis == Some("row");
-    let fill = |declared: &Option<String>, main: bool| -> Size {
-        if declared.as_deref() == Some("fill") {
-            return Size::Fill(1.);
+    let extent = |declared: &Option<Extent>, main: bool| -> Result<Size, String> {
+        match declared {
+            Some(Extent::Token(token)) if token == "fill" => return Ok(Size::Fill(1.)),
+            // A size of a token is that fixed length.
+            Some(Extent::Token(token)) => return Ok(Size::Px(length(token)?)),
+            // A size of a prop is the length that the node gives; a node that gives none takes its content.
+            Some(Extent::Prop { prop }) => {
+                if let Some(given) = drawn.props.get(prop).and_then(serde_json::Value::as_f64) {
+                    return Ok(Size::Px(given as f32));
+                }
+            }
+            None => {}
         }
         if main && look.grow == Some(true) {
-            return Size::Fill(1.);
+            return Ok(Size::Fill(1.));
         }
-        Size::Content
+        Ok(Size::Content)
     };
     // A node of a fill on an axis takes the room of its holder there; a node of none takes its content, a leaf its measured box.
-    let width = fill(&look.width, along_row);
-    let height = fill(&look.height, !along_row && holder_axis.is_some());
+    let mut width = extent(&look.width, along_row)?;
+    let height = extent(&look.height, !along_row && holder_axis.is_some())?;
+    // A square box is as wide as its fixed height.
+    if look.square == Some(true)
+        && let Size::Px(side) = height
+    {
+        width = Size::Px(side);
+    }
     let min = [
         look.min_width
             .as_deref()
@@ -583,6 +650,7 @@ fn node_of(
         id: drawn.path.clone(),
         axis: axis.clone(),
         padding,
+        inset,
         gap: look
             .gap
             .as_deref()
@@ -597,13 +665,21 @@ fn node_of(
         anchor: None,
         leaf: !kind.holder,
         wrap: look.wrap == Some(true),
+        fixed: kind.fixed,
         children,
     })
 }
 
-/// solve_drawn returns the rect of each node of the drawn tree of a host by its path: the drawn roots stand in the generated root of a
-/// spec surface (cardSpecSurface), a column that fills the seat.
-pub fn solve_drawn(input: &DrawnInput) -> Result<BTreeMap<String, Rect>, String> {
+/// on_grid is length up to the next 1/64 of a point, the LayoutUnit of Chrome; a length on the grid stays.
+pub fn on_grid(length: f32) -> f32 {
+    (length * 64.).ceil() / 64.
+}
+
+/// solve_drawn places the drawn tree of a host: the drawn roots stand in the generated root of a spec surface (cardSpecSurface), a
+/// column that fills the seat. This is the one measuring procedure of every host (docs/spec/spec-layout.md#leaves): the natural box of
+/// each leaf gives each width; a leaf that stands at another width than its natural one needs its height there, which the engine takes
+/// from heights or asks for; the heights then give the placement.
+pub fn solve_drawn(input: &DrawnInput) -> Result<DrawnAnswer, String> {
     let kinds = serde_json::from_str::<KindsFile>(KINDS)
         .map_err(|error| format!("kinds.json: {error}"))?
         .kinds;
@@ -615,34 +691,73 @@ pub fn solve_drawn(input: &DrawnInput) -> Result<BTreeMap<String, Rect>, String>
         windowed: false,
     };
     let tree = node_of(&with_parts(&root, &kinds), &kinds, &input.lengths, None)?;
-    let mut measure = input.measure.clone();
-    // A leaf the host gives no box has none.
-    fn fill_missing(node: &Node, measure: &mut BTreeMap<String, [f32; 2]>) {
-        if node.leaf {
-            measure.entry(node.id.clone()).or_insert([0., 0.]);
-        }
-        for child in &node.children {
-            fill_missing(child, measure);
-        }
+    let mut leaves = Vec::new();
+    leaves_of(&tree, &mut leaves);
+    // Step 0: each measured size of a leaf stands on the grid of the LayoutUnit of Chrome, the next 1/64 of a point up, on every host.
+    let mut measure = BTreeMap::new();
+    for leaf in &leaves {
+        let size = input
+            .measure
+            .get(&leaf.id)
+            .ok_or_else(|| format!("{}: the leaf has no measure", leaf.id))?;
+        measure.insert(leaf.id.clone(), size.map(on_grid));
     }
-    fill_missing(&tree, &mut measure);
-    solve(&Input {
-        tree,
+    let mut call = Input {
+        tree: tree.clone(),
         seat: input.seat,
         measure,
-    })
+    };
+    let rects = solve(&call)?;
+    let mut ask = BTreeMap::new();
+    let mut changed = false;
+    for leaf in &leaves {
+        // A leaf of a fixed height, as a space of a windowed list that stands for its rows, has that height at every width.
+        if matches!(leaf.height, Size::Px(_)) || leaf.fixed {
+            continue;
+        }
+        let width = rects[&leaf.id].w;
+        let natural = call.measure[&leaf.id];
+        if width == natural[0] {
+            continue;
+        }
+        match input.heights.get(&leaf.id) {
+            Some([at, height]) if *at == width => {
+                let height = on_grid(*height);
+                if height != natural[1] {
+                    call.measure.insert(leaf.id.clone(), [natural[0], height]);
+                    changed = true;
+                }
+            }
+            _ => {
+                ask.insert(leaf.id.clone(), width);
+            }
+        }
+    }
+    let rects = if changed { solve(&call)? } else { rects };
+    Ok(DrawnAnswer { rects, ask })
 }
 
-/// solve_drawn_json reads a drawn input of JSON and writes its rects as JSON, as solve_json does.
+/// The leaves of a tree, in their order.
+fn leaves_of<'a>(node: &'a Node, leaves: &mut Vec<&'a Node>) {
+    if node.leaf {
+        leaves.push(node);
+    }
+    for child in &node.children {
+        leaves_of(child, leaves);
+    }
+}
+
+/// solve_drawn_json reads a drawn input of JSON and writes its answer as JSON {"rects": {path: rect}, "ask": {path: width}}, or
+/// {"error": text} for a refused input.
 pub fn solve_drawn_json(input: &[u8]) -> Vec<u8> {
     let answer = match serde_json::from_slice::<DrawnInput>(input)
         .map_err(|error| error.to_string())
         .and_then(|input| solve_drawn(&input))
     {
-        Ok(rects) => serde_json::json!({ "rects": rects }),
-        Err(error) => serde_json::json!({ "error": error }),
+        Ok(answer) => serde_json::to_vec(&answer),
+        Err(error) => serde_json::to_vec(&serde_json::json!({ "error": error })),
     };
-    serde_json::to_vec(&answer).unwrap_or_default() // default: a value of json! always writes
+    answer.unwrap_or_default() // default: an answer of numbers and texts always writes
 }
 
 /// solve_json reads an input of JSON and writes its rects as JSON {"rects": {id: rect}}, or {"error": text} for a refused input.

@@ -145,7 +145,7 @@ test("per-host checks build only the selected host and core frontend", { timeout
 });
 
 test("the mygo application stages its view root, not a main page", { timeout: 10000 }, () => {
-  for (const [target, flags] of [["copy-frontend-mygo", /sok-copy-frontend src\/frontend --no-main-page --diagnostics$/m], ["build-mygo", /sok-copy-frontend src\/frontend --no-main-page --diagnostics$/m], ["build-mygo-release", /sok-copy-frontend src\/frontend --no-main-page/]]) {
+  for (const [target, flags] of [["copy-frontend-mygo", /sok-copy-frontend src\/frontend --no-main-page --layout \S*\/build\/layout\/soksak_layout\.wasm --diagnostics$/m], ["build-mygo", /sok-copy-frontend src\/frontend --no-main-page --layout \S*\/build\/layout\/soksak_layout\.wasm --diagnostics$/m], ["build-mygo-release", /sok-copy-frontend src\/frontend --no-main-page --layout \S*\/build\/layout\/soksak_layout\.wasm/]]) {
     const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", target], { cwd: workspace, encoding: "utf8" });
     assert.match(output, flags, output);
   }

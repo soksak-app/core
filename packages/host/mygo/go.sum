@@ -18,6 +18,8 @@ github.com/google/jsonschema-go v0.4.3/go.mod h1:r5quNTdLOYEz95Ru18zA0ydNbBuYoo9
 github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.37/go.mod h1:oXV8k2qCCWGKVhMfgxB9B8NZ6wn5VAARuan+kOtgw3E=
 github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.40 h1:nwMFWArIGEsQV2UeoaUjo++XRgioLMTVFDTZjdjnwJM=
 github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.40/go.mod h1:oXV8k2qCCWGKVhMfgxB9B8NZ6wn5VAARuan+kOtgw3E=
+github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.43 h1:N8LmKoXTaP/7eEIPEDamRFuGp/Nj7jjHhnusPSapqcw=
+github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.43/go.mod h1:oXV8k2qCCWGKVhMfgxB9B8NZ6wn5VAARuan+kOtgw3E=
 github.com/min-0-max/purego v0.11.1-soksak.2 h1:t6y6IhklynssEYRphRAR8ifWnjCgz2D+QgLo9NZUC0A=
 github.com/min-0-max/purego v0.11.1-soksak.2/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
 github.com/modelcontextprotocol/go-sdk v1.8.0 h1:KIvahhYqwtbeniWVPs3TcXEA7b8jEtwfBpOTAI+Urx4=

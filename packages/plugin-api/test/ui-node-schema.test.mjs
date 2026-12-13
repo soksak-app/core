@@ -13,6 +13,6 @@ test("the commit slot declares command, params, valueName and on, and no other m
   assert.deepEqual(Object.keys(commit.properties).sort(), ["command", "on", "params", "valueName"]);
   assert.deepEqual(commit.properties.valueName, { type: "string", minLength: 1, default: "value" });
   assert.deepEqual(commit.properties.on, {
-    type: "array", items: { enum: ["enter", "blur"] }, minItems: 1, uniqueItems: true, default: ["enter", "blur"],
+    type: "array", items: { enum: ["enter", "blur", "input"] }, minItems: 1, uniqueItems: true, default: ["enter", "blur"],
   });
 });

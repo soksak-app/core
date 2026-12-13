@@ -16,12 +16,14 @@ use serde_json::{Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 use soksak_workbench_gpuikit::{
     binder::Binder,
-    components::{FrameLook, Palette, read_font_families},
+    components::{FrameLook, Palette, read_font_families, take_draw_errors},
     components_binder::Root,
-    components_cards::{CardBody, CardSpecSurface},
+    components_cards::CardBody,
     components_spec::{SpecDispatcher, SpecPress},
     components_spec_kinds::generated_spec_kinds,
-    spec_surface::SpecSurface,
+    components_spec_place::{SpecRects, spec_lengths},
+    spec_host::spec_root,
+    spec_surface::{SpecDrawn, SpecSurface},
 };
 
 const CASES: &str = include_str!("../../../docs/spec/cases/spec-layout.json");
@@ -39,6 +41,7 @@ struct SpecSeat {
     binder: Rc<Binder>,
     surface: SpecSurface,
     dispatcher: SpecDispatcher,
+    rects: SpecRects,
     w: f32,
     h: f32,
 }
@@ -47,13 +50,14 @@ impl Render for SpecSeat {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tree = self.surface.tree();
         let drawn = self.dispatcher.draw("tab-1", &tree, window, cx);
+        // The layout engine places the drawn tree in the generated root of a spec surface, as Shell::spec_draw seats it.
         Root::new(self.binder.clone()).child(
             div()
                 .w(px(self.w))
                 .h(px(self.h))
                 .flex()
                 .flex_col()
-                .child(CardBody::new().child(CardSpecSurface::new(look()).children(drawn))),
+                .child(CardBody::new().child(spec_root(drawn, tree, look(), self.rects.clone()))),
         )
     }
 }
@@ -73,13 +77,19 @@ fn key(rect: [f32; 4], key: &str) -> f32 {
 }
 
 /// rects draws spec in a seat of size and returns the rect of each named element, the first of each name.
-fn rects(app: &mut TestAppContext, spec: &Value, w: f32, h: f32) -> BTreeMap<String, [f32; 4]> {
+fn rects(
+    app: &mut TestAppContext,
+    spec: &Value,
+    w: f32,
+    h: f32,
+) -> (BTreeMap<String, [f32; 4]>, SpecRects) {
     app.update(|cx| {
         gpui_kit::init(cx);
         read_font_families(cx);
     });
     let binder = Rc::new(Binder::default());
-    let mut surface = SpecSurface::new("probe", "tab-1", &spec.to_string(), DEFAULT_UI_CAPS).unwrap();
+    let mut surface =
+        SpecSurface::new("probe", "tab-1", &spec.to_string(), DEFAULT_UI_CAPS).unwrap();
     surface.offer(
         "ui.state",
         json!({"surface": "tab-1", "revision": 1, "state": {}, "lists": {}}),
@@ -87,16 +97,26 @@ fn rects(app: &mut TestAppContext, spec: &Value, w: f32, h: f32) -> BTreeMap<Str
     );
     surface.frame();
     let press = SpecPress::new(|_, _, _, _, _, _| {});
+    let rects = SpecRects::default();
     let dispatcher = SpecDispatcher::new(
         "gpuikit",
         Rc::new(|_| {}),
         vec![generated_spec_kinds(binder.clone(), look(), press)],
-    );
+    )
+    .placed(rects.clone());
     let (_, cx): (_, &mut VisualTestContext) = app.add_window_view({
-        let binder = binder.clone();
-        move |_, _| SpecSeat { binder, surface, dispatcher, w, h }
+        let (binder, rects) = (binder.clone(), rects.clone());
+        move |_, _| SpecSeat {
+            binder,
+            surface,
+            dispatcher,
+            rects,
+            w,
+            h,
+        }
     });
-    for _ in 0..3 {
+    // The first frame gives the root its seat and the leaves their sizes, the next frames place the tree at the rects of the engine.
+    for _ in 0..4 {
         cx.run_until_parked();
         cx.update(|window, cx| {
             window.refresh();
@@ -114,7 +134,71 @@ fn rects(app: &mut TestAppContext, spec: &Value, w: f32, h: f32) -> BTreeMap<Str
             ]);
         }
     }
-    out
+    (out, rects)
+}
+
+/// Refused draws a root whose tree holds a kind that the kinds table lacks.
+struct Refused {
+    tree: Vec<SpecDrawn>,
+    rects: SpecRects,
+}
+
+impl Render for Refused {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let none: Vec<gpui_kit::AnyElement> = Vec::new();
+        div().w(px(100.)).h(px(50.)).child(spec_root(
+            none,
+            self.tree.clone(),
+            look(),
+            self.rects.clone(),
+        ))
+    }
+}
+
+/// A tree that the engine refuses stands in core.ui.layout with its error, and the error is queued for the log (host.error) in that frame.
+#[gpui_kit::test]
+fn a_refusal_of_the_layout_engine_is_recorded(app: &mut TestAppContext) {
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
+    let spec = json!({"kind": "Column", "children": [{"kind": "Text", "props": {"text": "a"}}]});
+    let mut surface =
+        SpecSurface::new("probe", "tab-1", &spec.to_string(), DEFAULT_UI_CAPS).unwrap();
+    surface.offer(
+        "ui.state",
+        json!({"surface": "tab-1", "revision": 1, "state": {}, "lists": {}}),
+        Box::new(|_| {}),
+    );
+    surface.frame();
+    let mut tree = surface.tree();
+    tree[0].kind = "NoKind".into();
+    take_draw_errors();
+    let rects = SpecRects::default();
+    let (_, cx): (_, &mut VisualTestContext) = app.add_window_view({
+        let rects = rects.clone();
+        move |_, _| Refused { tree, rects }
+    });
+    cx.run_until_parked();
+    let refusal = "0: kind NoKind has no layout";
+    assert_eq!(
+        take_draw_errors(),
+        [format!("the layout engine of spec surfaces: {refusal}")]
+    );
+    let status = rects.status("tab-1").expect("the placement is recorded");
+    assert_eq!(status["answer"], json!({"error": refusal}));
+    assert_eq!(status["input"]["drawn"][0]["kind"], "NoKind");
+}
+
+/// The length of each token of the kinds table on gpuikit is the number of the shared drawn cases, which the page and mygo give too.
+#[test]
+fn the_spec_layout_lengths_are_those_of_the_cases() {
+    let file: Value = serde_json::from_str(include_str!(
+        "../../../docs/spec/cases/spec-layout-drawn.json"
+    ))
+    .unwrap();
+    let want: BTreeMap<String, f32> = serde_json::from_value(file["lengths"].clone()).unwrap();
+    assert_eq!(spec_lengths(look()), want);
 }
 
 #[gpui_kit::test]
@@ -128,7 +212,48 @@ fn the_spec_layout_cases_place_each_named_node(app: &mut TestAppContext) {
             case["size"]["w"].as_f64().unwrap() as f32,
             case["size"]["h"].as_f64().unwrap() as f32,
         );
-        let drawn = rects(app, &case["spec"], w, h);
+        let (drawn, placed) = rects(app, &case["spec"], w, h);
+        // Each box stands at the rect that the engine gave its path, exactly; the rects of each case go to
+        // build/spec-layout/gpuikit-<case>.txt beside the page and mygo.
+        let (engine, boxes) = (placed.rects(), placed.drawn());
+        // core.ui.layout gives the input and the answer of this placement, and the engine answers that input the same again.
+        let status = placed.status("tab-1").expect("the placement is recorded");
+        let input: soksak_layout::DrawnInput =
+            serde_json::from_value(status["input"].clone()).unwrap();
+        let again = soksak_layout::solve_drawn(&input).unwrap();
+        if json!(again) != status["answer"] || json!(boxes) != status["drawn"] {
+            failures.push(format!("{name}: the status is not the placement: {status}"));
+        }
+        if engine.is_empty() {
+            failures.push(format!("{name}: the engine placed no node"));
+        }
+        let mut lines = Vec::new();
+        for (path, r) in &engine {
+            let mut line = format!("{path:?} engine {} {} {} {}", r.x, r.y, r.w, r.h);
+            if let Some(b) = boxes.get(path) {
+                line += &format!(" gpuikit {} {} {} {}", b[0], b[1], b[2], b[3]);
+                if *b != [r.x, r.y, r.w, r.h] {
+                    failures.push(format!(
+                        "{name}: {path} stands at {b:?}, the engine gives {} {} {} {}",
+                        r.x, r.y, r.w, r.h
+                    ));
+                }
+            }
+            lines.push(line);
+        }
+        for path in boxes.keys().filter(|path| !engine.contains_key(*path)) {
+            failures.push(format!(
+                "{name}: {path} is drawn but not placed by the engine"
+            ));
+        }
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../build/spec-layout");
+        std::fs::create_dir_all(folder).unwrap();
+        let file = name.replace(' ', "-").replace([':', '/'], "");
+        std::fs::write(
+            format!("{folder}/gpuikit-{file}.txt"),
+            lines.join("\n") + "\n",
+        )
+        .unwrap();
         for (node, want) in case["rects"].as_object().unwrap() {
             let Some(rect) = drawn.get(node) else {
                 failures.push(format!("{name}: {node} is not drawn"));
@@ -149,7 +274,9 @@ fn the_spec_layout_cases_place_each_named_node(app: &mut TestAppContext) {
                 };
                 let got = key(*rect, k);
                 if (got - expected).abs() > tolerance {
-                    failures.push(format!("{name}: {node} {k} = {got}, want {expected} (rect {rect:?})"));
+                    failures.push(format!(
+                        "{name}: {node} {k} = {got}, want {expected} (rect {rect:?})"
+                    ));
                 }
             }
         }

@@ -4,7 +4,7 @@ import { mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { crashReports, listProcesses, openApplication, waitForLockRelease } from '../../../platform/darwin/end-to-end.mjs';
+import { crashReportOf, crashReports, listProcesses, openApplication, waitForLockRelease } from '../../../platform/darwin/end-to-end.mjs';
 
 test('listProcesses lists this process with its parent, executable and arguments', { timeout: 10000 }, async () => {
   const own = (await listProcesses()).find((record) => record.pid === process.pid);
@@ -46,4 +46,18 @@ test('crashReports returns a record of each report of the application written si
   const records = crashReports('mygo', 10_000, { folder });
   assert.deepEqual(records.map((record) => record.report), [report]);
   assert.deepEqual(records[0].fault, { thread: "thread 0", image: "sok-mygo", path: "/work/sok-mygo", arch: "arm64", load: "0x100000000", address: "0x100000040" });
+});
+
+test('crashReportOf waits for the whole report of the process and answers null at its limit', { timeout: 10000 }, async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), 'soksak-crash-reports-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const report = (pid) => `${JSON.stringify({ app_name: 'sok-gpuikit' })}\n${JSON.stringify({ pid })}`;
+  await writeFile(join(folder, 'sok-gpuikit-2026-12-13-100000.ips'), report(6));
+  assert.equal(await crashReportOf('gpuikit', 7, 0, { folder, limitMs: 50 }), null);
+  const file = join(folder, 'sok-gpuikit-2026-12-13-104103.ips');
+  const found = crashReportOf('gpuikit', 7, 0, { folder, limitMs: 8000 });
+  await writeFile(file, report(7).slice(0, -2));
+  await writeFile(file, report(7));
+  assert.equal(await found, file);
+  assert.equal(await crashReportOf('gpuikit', 7, Date.now() + 60_000, { folder, limitMs: 50 }), null);
 });

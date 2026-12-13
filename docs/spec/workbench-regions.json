@@ -1,0 +1,887 @@
+{
+  "source": "F2190: the regions of the workbench with their generated components and each function that still lays a region out by hand; scripts/check-workbench-regions.mjs holds the code to it, and its counts only go down",
+  "regions": [
+    {
+      "name": "document",
+      "summary": "the document of the window, its root, its background and the parts that any region draws (icons, named absent parts)",
+      "engine": false,
+      "components": [
+        "viewTheme",
+        "documentRoot",
+        "appBackground",
+        "surfaceModuleHost"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components.go absentSlots": 3,
+          "components.go drawCutText": 3,
+          "components_binder.go drawAbsent": 2,
+          "components_chrome.go drawImageIcon": 1,
+          "components_settings.go exposedBox": 1,
+          "size_axes.go sizeAxes": 8
+        },
+        "gpuikit": {
+          "components.rs fill": 1,
+          "components.rs Icon::render": 2,
+          "components.rs ImageIcon::render": 3,
+          "components.rs Logo::render": 3,
+          "components_binder.rs Root::request_layout": 1,
+          "components_chrome.rs WindowRoot::render": 2
+        }
+      }
+    },
+    {
+      "name": "title-bar",
+      "summary": "the first row of the window: the brand, the project tabs and the buttons",
+      "engine": false,
+      "components": [
+        "chromeBrand",
+        "chromeAct",
+        "chromeSwitch",
+        "chromeTools",
+        "chromeToolSeparator",
+        "chromeBell",
+        "chromeBellCount",
+        "chromeSettingsChip",
+        "chromeSettingsChipOpen",
+        "chromeSettingsChipClose",
+        "chromeBar",
+        "chromeBarAdd",
+        "projectTabs"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_chrome.go drawChrome": 5
+        },
+        "gpuikit": {}
+      }
+    },
+    {
+      "name": "project-column",
+      "summary": "the project tabs as a column or a row of the window",
+      "engine": false,
+      "components": [
+        "projectMark",
+        "projectColumn",
+        "projectRow",
+        "projectTab",
+        "projectTabClose",
+        "projectColumnTab",
+        "projectColumnTabClose"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_projects.go drawProjectColumn": 4
+        },
+        "gpuikit": {}
+      }
+    },
+    {
+      "name": "space-row",
+      "summary": "the space tabs above the plane",
+      "engine": false,
+      "components": [
+        "spaceRow",
+        "tabRenameField",
+        "spaceTab",
+        "spaceTabClose"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_spaces.go drawSpaces": 3
+        },
+        "gpuikit": {}
+      }
+    },
+    {
+      "name": "work-area",
+      "summary": "the work screen: the column of the rows, the sidebars and the plane, and the place of a settings tab",
+      "engine": false,
+      "components": [
+        "workArea",
+        "workScreen"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_work.go drawWorkArea": 16,
+          "components_work.go drawSettingsTabPlace": 2,
+          "screens.go drawSettingsTabHost": 4
+        },
+        "gpuikit": {
+          "components_work.rs work_area": 21,
+          "components_work.rs settings_tab_place": 3,
+          "components_work.rs work_column": 3,
+          "components_work.rs settings_tab_host": 3
+        }
+      }
+    },
+    {
+      "name": "work-empty",
+      "summary": "the empty state and the placeholder of a work screen",
+      "engine": false,
+      "components": [
+        "workPlaceholder",
+        "workPlaceholderLine",
+        "workEmptyState",
+        "workEmptyLine"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_work.go drawEmptyState": 5
+        },
+        "gpuikit": {
+          "components_work.rs placeholder": 5,
+          "components_work.rs empty_state": 11
+        }
+      }
+    },
+    {
+      "name": "plane",
+      "summary": "the plane of the cards: its stage, rails, rules, drop marks and the seats of the cards",
+      "engine": false,
+      "components": [
+        "planeRail",
+        "planeRailBox",
+        "planeFocusMark",
+        "planeRule",
+        "planeDropPreview",
+        "planeDropLabel",
+        "planeDivider",
+        "planeStage",
+        "planeGutter"
+      ],
+      "hand": {
+        "page": {
+          "compositor.js sizedCard": 4,
+          "compositor.js commit": 4,
+          "plane.js drawDrop": 4
+        },
+        "mygo": {
+          "cards.go drawCard": 4,
+          "components.go surfaceSlot": 3,
+          "components.go placedSlot": 5,
+          "components.go placedView": 4,
+          "components.go surfaceView": 1,
+          "components.go surfaceRoom": 2,
+          "components_cards.go blurLayer": 5,
+          "components_cards.go cardSlot": 5
+        },
+        "gpuikit": {
+          "components_cards.rs card_place": 6
+        }
+      }
+    },
+    {
+      "name": "card",
+      "summary": "a card: its head, its tabs, its tools and its status line",
+      "engine": false,
+      "components": [
+        "cardHeadDot",
+        "cardBody",
+        "cardStatus",
+        "cardStatusText",
+        "cardSurfaceStatus",
+        "cardSurfaceMark",
+        "cardButton",
+        "cardToolRow",
+        "cardTabStrip",
+        "cardHeadButton",
+        "cardToolPair",
+        "cardOverlayRow",
+        "cardTabClose",
+        "cardLineHold",
+        "cardFrame",
+        "cardTab",
+        "cardHead"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_cards.go cardStatusColumn": 5,
+          "components_cards.go cardTabRow": 4,
+          "components_cards.go growRow": 2,
+          "components_cards.go nameSlot": 2,
+          "shell_sidebars.go drawCardSide": 4
+        },
+        "gpuikit": {
+          "components_cards.rs head_button": 1,
+          "components_cards.rs card_status": 4,
+          "components_cards.rs SideColumn::grip": 1,
+          "components_cards.rs SideColumn::render": 6,
+          "components_cards.rs sided": 32
+        }
+      }
+    },
+    {
+      "name": "group",
+      "summary": "a group card: its frame and its head",
+      "engine": false,
+      "components": [
+        "groupHead",
+        "groupName",
+        "groupCard"
+      ],
+      "hand": {
+        "page": {
+          "components-card.js groupHeadHeight": 1,
+          "components-card.js groupNameWidth": 1
+        },
+        "mygo": {
+          "group_cards.go drawGroupHead": 1
+        },
+        "gpuikit": {
+          "components_cards.rs GroupHeader::render": 4
+        }
+      }
+    },
+    {
+      "name": "sidebar",
+      "summary": "a sidebar of the window or of a card: its head, its tabs and its sections",
+      "engine": false,
+      "components": [
+        "sidebarWindow",
+        "sidebarHead",
+        "sidebarHeadOrder",
+        "sidebarHeadTitle",
+        "sidebarHeadLayout",
+        "sidebarFoldHold",
+        "sidebarFold",
+        "sidebarNoSet",
+        "sidebarSectionHeader",
+        "sidebarSectionName",
+        "sidebarStatus",
+        "sidebarTabStrip",
+        "sidebarTab",
+        "sidebarLineHold",
+        "sidebarTabsBox",
+        "sidebarSet",
+        "sidebarGrip",
+        "sidebarCard",
+        "sidebarEdge",
+        "sidebarEdgeButton",
+        "sidebarSection",
+        "sidebarSectionBody"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_sidebar.go sidebarContent": 2,
+          "components_sidebar.go hiddenSet": 2,
+          "components_sidebar.go hiddenTabList": 2,
+          "components_sidebar.go hiddenSectionName": 2,
+          "components_sidebar.go absentSection": 2,
+          "components_sidebar.go hiddenSection": 2,
+          "components_sidebar.go seatBox": 1
+        },
+        "gpuikit": {
+          "components_sidebar.rs WindowSidebarPlace::render": 5,
+          "components_sidebar.rs sidebar_content": 2,
+          "components_sidebar.rs hidden_set": 2,
+          "components_sidebar.rs tabs_set": 3
+        }
+      }
+    },
+    {
+      "name": "status-bar",
+      "summary": "the status bar of the work screen and of the home",
+      "engine": false,
+      "components": [
+        "statusBar",
+        "statusText",
+        "statusButton",
+        "statusLayerIcon",
+        "statusWaiting",
+        "statusFold",
+        "statusSpacer",
+        "statusDot",
+        "activityIcon"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {},
+        "gpuikit": {}
+      }
+    },
+    {
+      "name": "home",
+      "summary": "the project home",
+      "engine": false,
+      "components": [
+        "homeScreen",
+        "homePad",
+        "homePanel",
+        "homeBrand",
+        "homeLogo",
+        "homeQuestion",
+        "homeActions",
+        "homeActionButton",
+        "homeList",
+        "homeGroupTitle",
+        "homeEntry",
+        "homeEntryHint",
+        "homeEntryValue",
+        "homeNoResults",
+        "homeCloneProgress",
+        "homeRow",
+        "homeRowMain",
+        "homeRowName",
+        "homeRowConfirm",
+        "homeRowQuestion",
+        "homeRowConfirmButtons",
+        "homeRowPath",
+        "homeRowMissing",
+        "homeRowMeta",
+        "homeRowMetaLine",
+        "homeRowActions",
+        "homeRowPin",
+        "homeRowRemove",
+        "homeFoot",
+        "homeFootKey",
+        "homeFootCap",
+        "homeFootLabel",
+        "homeSearchBox",
+        "homeSearchIcon",
+        "homeSearchField"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_home.go homeRoom": 2
+        },
+        "gpuikit": {
+          "components_home.rs home_frame": 4,
+          "components_home.rs HomeSearch::render": 2
+        }
+      }
+    },
+    {
+      "name": "setup",
+      "summary": "the setup of the command line and of the files",
+      "engine": false,
+      "components": [
+        "setupStatus",
+        "setupSummary",
+        "setupControl",
+        "setupFile"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_settings.go drawSetupRow": 1
+        },
+        "gpuikit": {
+          "components_setup.rs setup_row": 1
+        }
+      }
+    },
+    {
+      "name": "toasts",
+      "summary": "the stack of the toasts",
+      "engine": false,
+      "components": [
+        "toastUndo",
+        "toastUndoText",
+        "toastStack",
+        "toastBox",
+        "toastLine",
+        "toastBody",
+        "toastActionRow",
+        "toastHead",
+        "toastMark",
+        "toastTitle",
+        "toastText",
+        "toastAction",
+        "toastClose",
+        "toastLineClose",
+        "toastMore",
+        "toastBar"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "errors_screen.go drawErrorToasts": 2
+        },
+        "gpuikit": {}
+      }
+    },
+    {
+      "name": "notice-center",
+      "summary": "the notice center",
+      "engine": false,
+      "components": [
+        "noticeHeading",
+        "noticePanel",
+        "noticeGroupName",
+        "noticeEntryTitle",
+        "noticeEntryText",
+        "noticeTime",
+        "noticeSource",
+        "noticeFootText",
+        "noticeEmptyText",
+        "noticeQuietLabel",
+        "noticeUnreadDot",
+        "noticeProgressBar",
+        "noticeClearAllButton",
+        "noticeClearButton",
+        "noticeCardAction",
+        "noticeCardText",
+        "noticeMeta",
+        "noticeEntryActions",
+        "noticeSide",
+        "noticeCardClose",
+        "noticeEntryMark",
+        "noticeEntry",
+        "noticeEntryBody",
+        "noticeEmpty",
+        "noticeEmptyBell",
+        "noticeFoot",
+        "noticeHead",
+        "noticeGroupLabel",
+        "noticeCardTitle",
+        "noticeSpacer",
+        "noticeGroups",
+        "noticeGroup",
+        "noticeCardMark",
+        "noticeHeadButton",
+        "noticeHeadGear",
+        "noticeFilters",
+        "noticeFilter",
+        "noticeCardLine"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {},
+        "gpuikit": {}
+      }
+    },
+    {
+      "name": "picker",
+      "summary": "the menu and the picker layer, and the copy of the page for a layer over a native surface",
+      "engine": false,
+      "components": [
+        "pickerLayer",
+        "pickerHead",
+        "pickerGroup",
+        "pickerItem",
+        "topLayerCopy",
+        "topLayerSheet",
+        "tooltipFrame"
+      ],
+      "hand": {
+        "page": {
+          "overlay.html stylesheet": 12,
+          "plane.js openLayer": 2,
+          "plane.js fit": 2,
+          "top-layer.html stylesheet": 5
+        },
+        "mygo": {
+          "components_picker.go drawPickerLayer": 4,
+          "components_picker.go drawPickerList": 2
+        },
+        "gpuikit": {
+          "components_picker.rs LayerKeys::render": 3,
+          "components_picker.rs PickerRelay::render": 2,
+          "components_picker.rs picker_list": 5
+        }
+      }
+    },
+    {
+      "name": "settings-frame",
+      "summary": "the settings screen: its menu, its head, its page, its foot and its sections",
+      "engine": false,
+      "components": [
+        "settingsPageTitle",
+        "settingsPageDescription",
+        "settingsMenuLabel",
+        "settingsMenuDot",
+        "settingsMenuCount",
+        "settingsSectionNote",
+        "settingsBackLink",
+        "settingsMenu",
+        "settingsMenuItem",
+        "settingsTab",
+        "settingsSurface",
+        "settingsMain",
+        "settingsBody",
+        "settingsStatusList",
+        "settingsSection",
+        "settingsFoldTitle",
+        "settingsFoldBox",
+        "settingsFold",
+        "settingsFoot",
+        "settingsFootLine",
+        "settingsFootOk",
+        "settingsFootSaved",
+        "settingsSearchCrumb",
+        "settingsHeadScope",
+        "settingsHeadFolder",
+        "settingsToolSearch",
+        "settingsToolFill",
+        "settingsPageHead",
+        "settingsStatusRow"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_settings.go drawSettingsTab": 5,
+          "components_settings.go drawSettingsToast": 3,
+          "components_settings.go drawSettingsHead": 7,
+          "components_settings.go drawBackLink": 1,
+          "components_settings.go drawSettingsScopeRow": 2,
+          "components_settings.go drawSettingsGroup": 3,
+          "components_settings.go drawSettingsFoot": 1,
+          "components_settings.go drawStatusList": 5
+        },
+        "gpuikit": {
+          "components_settings.rs result_row": 4,
+          "components_settings.rs back_link": 2,
+          "components_settings.rs page_head": 13,
+          "components_settings.rs pane": 5,
+          "components_settings.rs toast": 3,
+          "components_settings.rs status": 1,
+          "components_settings.rs page_column": 3
+        }
+      }
+    },
+    {
+      "name": "settings-rows",
+      "summary": "a row of the settings and its controls",
+      "engine": false,
+      "components": [
+        "controlsLink",
+        "controlsValue",
+        "controlsSegmented",
+        "controlsOverlayToggle",
+        "controlsSelect",
+        "controlsSectionTitle",
+        "controlsSectionDescription",
+        "controlsRowName",
+        "controlsRowDescription",
+        "controlsBox",
+        "controlsCaption",
+        "controlsPath",
+        "controlsTextInput",
+        "controlsNumber",
+        "controlsStepButton",
+        "controlsStepRule",
+        "controlsStepValue",
+        "controlsStepUnit",
+        "controlsStepUnitText",
+        "controlsSliderValueBox",
+        "controlsSliderValue",
+        "controlsSliderUnit",
+        "controlsSearchBox",
+        "controlsSearchIcon",
+        "controlsIcon",
+        "controlsSearchField",
+        "controlsSearchKey",
+        "controlsSearchKeyText",
+        "controlsButton",
+        "controlsToggle",
+        "controlsChip",
+        "controlsChipText",
+        "controlsChipRemove",
+        "controlsTextBox",
+        "controlsHelpLine",
+        "controlsHelpIcon",
+        "controlsHelpText",
+        "controlsSlider",
+        "controlsSliderRange",
+        "controlsKeyBox",
+        "controlsKeyText",
+        "controlsKeyItem",
+        "controlsKeyLine",
+        "controlsChoiceText",
+        "controlsChoiceBody",
+        "controlsChoiceRow",
+        "controlsFolder",
+        "controlsBadge",
+        "controlsAppliedMark",
+        "controlsActivityDot",
+        "settingsSideList",
+        "settingsSideRow",
+        "settingsSideSelect",
+        "settingsSideNote",
+        "settingsSideMoves",
+        "settingsChips",
+        "settingsOrderBlock",
+        "settingsOrderList",
+        "settingsOrderRow",
+        "settingsRowPad",
+        "settingsRow",
+        "settingsRowLead",
+        "settingsRowWide",
+        "settingsRowBranch"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_settings.go drawSettingsRow": 26,
+          "components_settings.go drawLabelArea": 7,
+          "components_settings.go drawControl": 5,
+          "components_settings.go settingsSelect": 5,
+          "components_settings.go drawSideRow": 2,
+          "components_settings.go drawOrderRow": 2,
+          "components_settings.go drawTextControl": 4
+        },
+        "gpuikit": {
+          "components_controls.rs Search::render": 2,
+          "components_settings.rs move_buttons": 3,
+          "components_settings.rs side_list": 1,
+          "components_settings.rs secret_control": 7
+        }
+      }
+    },
+    {
+      "name": "settings-look",
+      "summary": "the look page: the theme swatches, the preview and the settings sets",
+      "engine": false,
+      "components": [
+        "settingsSetList",
+        "settingsSetCard",
+        "settingsSetBody",
+        "settingsSetHead",
+        "settingsSetTitle",
+        "settingsSetActions",
+        "settingsSetConfirm",
+        "settingsSetRowsCard",
+        "settingsSetEditor",
+        "settingsSetEditorLine",
+        "settingsSetEditorLabel",
+        "settingsSetEditorValue",
+        "settingsSetEditorSections",
+        "settingsSetEditorName",
+        "settingsSetNew",
+        "settingsThemeGrid",
+        "settingsThemeSwatch",
+        "settingsThemePreview",
+        "settingsThemeRail",
+        "settingsThemeCard",
+        "settingsThemeDot",
+        "settingsPreview",
+        "settingsPreviewCard",
+        "settingsPreviewHead",
+        "settingsPreviewBody",
+        "settingsPreviewSpan"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "components_settings.go drawPreview": 1,
+          "components_settings.go drawSetEditor": 1
+        },
+        "gpuikit": {
+          "components_settings.rs preview_card": 2,
+          "components_settings.rs set_card": 4,
+          "components_settings.rs set_list": 4,
+          "components_settings.rs set_editor": 3,
+          "components_settings.rs theme_swatches": 1
+        }
+      }
+    },
+    {
+      "name": "settings-accounts",
+      "summary": "the accounts of a plugin in the settings",
+      "engine": false,
+      "components": [
+        "settingsAccountList",
+        "settingsAccount",
+        "settingsAccountHead",
+        "settingsAccountName",
+        "settingsAccountKind",
+        "settingsAccountButtons",
+        "settingsAccountNew",
+        "settingsAccountKindBox",
+        "settingsAccountKey",
+        "settingsAccountModels",
+        "settingsAccountModel"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {},
+        "gpuikit": {}
+      }
+    },
+    {
+      "name": "settings-plugins",
+      "summary": "the plugin pages of the settings: the installed and the browsed plugins",
+      "engine": false,
+      "components": [
+        "settingsPluginHead",
+        "settingsPluginLab",
+        "settingsPluginMeta",
+        "settingsPluginOperation",
+        "settingsPluginList",
+        "settingsPluginRow",
+        "settingsPluginName",
+        "settingsPluginPreviewRow",
+        "settingsPluginActions",
+        "settingsPluginNeeds",
+        "settingsPluginNeed",
+        "settingsPluginNeedName",
+        "settingsPluginRemoval",
+        "settingsBrowseHead",
+        "settingsBrowseTop",
+        "settingsBrowseSearch",
+        "settingsBrowseSort",
+        "settingsBrowseCategory",
+        "settingsBrowseSub",
+        "settingsBrowseCount",
+        "settingsPluginTool",
+        "settingsBrowseCard",
+        "settingsBrowseBox",
+        "settingsBrowseText",
+        "settingsBrowseTitle",
+        "settingsPluginSections",
+        "settingsPluginWarn",
+        "settingsPluginWarnMark",
+        "settingsPluginWarnText",
+        "settingsBrowseColumn"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {},
+        "gpuikit": {
+          "components_settings.rs plugin_row_lines": 2,
+          "components_settings.rs plugin_row": 3,
+          "components_settings.rs plugin_list": 3
+        }
+      }
+    },
+    {
+      "name": "layers",
+      "summary": "a layer of a plugin over the window",
+      "engine": false,
+      "components": [
+        "layerDropTarget",
+        "layerChipGhost",
+        "layerHead",
+        "layerChip",
+        "layerChipIcon",
+        "layerChipTitle",
+        "layerMove",
+        "layerSlot",
+        "layerLine",
+        "layerEdge",
+        "layerFrame",
+        "layerSeat"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {},
+        "gpuikit": {
+          "components_top.rs spec_layer_frame": 6
+        }
+      }
+    },
+    {
+      "name": "dialogs",
+      "summary": "the modal dialogs and their frames",
+      "engine": false,
+      "components": [
+        "modalHead",
+        "modalTitle",
+        "modalWaiting",
+        "modalPlaces",
+        "modalPlacesCaption",
+        "frameSheet",
+        "kitSheet",
+        "modalFrame",
+        "dialogFrame",
+        "dialogBackdrop",
+        "dialogSeat"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {},
+        "gpuikit": {}
+      }
+    },
+    {
+      "name": "debug",
+      "summary": "the debug screen",
+      "engine": false,
+      "components": [
+        "debugCaption",
+        "debugNote",
+        "debugPath",
+        "debugTitle",
+        "debugActions",
+        "debugSaveRow",
+        "debugRows",
+        "debugFileActions",
+        "debugFileSpace",
+        "debugFileRow",
+        "debugHead",
+        "debugClose",
+        "debugFilterRow",
+        "debugBar",
+        "debugChoiceRow",
+        "debugFileText",
+        "debugLine",
+        "debugProgressBar",
+        "debugProgress",
+        "debugProgressText",
+        "debugPane",
+        "debugTimelineRow",
+        "debugImage",
+        "debugScrim",
+        "debugCard"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {
+          "debug_screen.go drawDebugState": 1,
+          "debug_screen.go drawTimelineFilters": 1
+        },
+        "gpuikit": {
+          "components_debug.rs debug_rows": 3,
+          "components_debug.rs debug_progress": 3
+        }
+      }
+    },
+    {
+      "name": "plugin-surfaces",
+      "summary": "the surfaces that a plugin declares in a spec, which the engine places (F2183)",
+      "engine": true,
+      "components": [
+        "cardSpecSurface",
+        "genericText",
+        "genericDivider",
+        "genericElapsedText",
+        "genericRow",
+        "genericColumn",
+        "genericButton",
+        "genericChoiceGroup",
+        "genericSelect",
+        "genericTextArea",
+        "genericCard",
+        "genericAvatar",
+        "genericRichText",
+        "genericList",
+        "genericListRow",
+        "genericListScroll",
+        "genericSuggest",
+        "genericDot",
+        "genericChip",
+        "genericProgress",
+        "genericBadge",
+        "genericListSpace",
+        "genericCaretMirror",
+        "genericSuggestAnchor",
+        "roomStateDot"
+      ],
+      "hand": {
+        "page": {},
+        "mygo": {},
+        "gpuikit": {}
+      }
+    }
+  ]
+}
