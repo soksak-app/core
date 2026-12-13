@@ -1622,6 +1622,26 @@ func (s *Shell) settingsPreviewBody(c *ui.Context, lines func()) {
 
 // generated:end settingsPreviewBody
 
+// generated:begin settingsPreviewName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewName draws the name in the head of a sample card of the look preview, on one line in the mono font of the font setting at
+// card-tab-at-base in fg2, showing text in the color fg2. It is no element.
+func (s *Shell) settingsPreviewName(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Font(s.fontToken("set-preview-font")).FontSize(s.textAt(s.metrics.cardTabAtBase)).FixedLineHeight(lineBox(s.textAt(s.metrics.cardTabAtBase), s.metrics.lineHeight)).FontWeight(s.weight("weight-regular")).LetterSpacing(s.textAt(s.metrics.cardTabAtBase) * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(s.palette.Fg2)
+}
+
+// generated:end settingsPreviewName
+
+// generated:begin settingsPreviewLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewLine draws one sample line of the look preview, its spans next to each other with no space between them: a row of no
+// element name, and spans draws its items.
+func (s *Shell) settingsPreviewLine(c *ui.Context, spans func()) {
+	ui.Row(c).AlignItems(ui.Stretch).Children(spans)
+}
+
+// generated:end settingsPreviewLine
+
 // generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsPreviewSpan draws one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at
@@ -1641,7 +1661,7 @@ func (s *Shell) settingsPreviewSpan(c *ui.Context, text string, tone string) {
 	if tone == "accent" {
 		color = s.palette.Rail
 	}
-	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.lineHeight)).FontWeight(weight).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
+	ui.Text(c, text).SingleLine().Font(s.fontToken("font")).FontSize(s.textBody()).FixedLineHeight(lineBox(s.textBody(), s.metrics.setPreviewLineHeight)).FontWeight(weight).LetterSpacing(s.textBody() * float32(s.options.Declared.ChromeNumber("letter-spacing", "em"))).TextColor(color)
 }
 
 // generated:end settingsPreviewSpan

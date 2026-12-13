@@ -1,0 +1,899 @@
+{
+  "kind": "Switch",
+  "on": "/part",
+  "cases": {
+    "themes": {
+      "kind": "settingsThemeGrid",
+      "children": [
+        {
+          "kind": "Each",
+          "props": {
+            "items": "/themes",
+            "key": "item:/key"
+          },
+          "item": {
+            "kind": "settingsThemeSwatch",
+            "props": {
+              "label": "item:/name",
+              "checked": "item:/checked",
+              "disabled": "/disabled"
+            },
+            "children": [
+              {
+                "kind": "settingsThemePreview",
+                "props": {
+                  "fill": "item:/colors/bg1",
+                  "edge": "item:/colors/line"
+                },
+                "children": [
+                  {
+                    "kind": "settingsThemeRail",
+                    "props": {
+                      "fill": "item:/colors/rail"
+                    }
+                  },
+                  {
+                    "kind": "settingsThemeCard",
+                    "props": {
+                      "fill": "item:/colors/bg2",
+                      "edge": "item:/colors/line2"
+                    },
+                    "children": [
+                      {
+                        "kind": "settingsThemeDot",
+                        "props": {
+                          "fill": "item:/colors/rail"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "settingsThemeCard",
+                    "props": {
+                      "fill": "item:/colors/bg2",
+                      "edge": "item:/colors/line2"
+                    }
+                  }
+                ]
+              }
+            ],
+            "expose": "core.settings-tab.theme",
+            "press": {
+              "command": "core.settings.theme",
+              "params": {
+                "name": "item:/name",
+                "scope": "/scope"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "preview": {
+      "kind": "settingsPreview",
+      "props": {
+        "label": "미리보기"
+      },
+      "children": [
+        {
+          "kind": "settingsPreviewCard",
+          "children": [
+            {
+              "kind": "settingsPreviewHead",
+              "children": [
+                {
+                  "kind": "cardHeadDot"
+                },
+                {
+                  "kind": "settingsPreviewName",
+                  "props": {
+                    "text": "터미널"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "settingsPreviewBody",
+              "children": [
+                {
+                  "kind": "settingsPreviewLine",
+                  "children": [
+                    {
+                      "kind": "settingsPreviewSpan",
+                      "props": {
+                        "text": {
+                          "text": "~/project1"
+                        },
+                        "tone": "bold"
+                      }
+                    },
+                    {
+                      "kind": "settingsPreviewSpan",
+                      "props": {
+                        "text": {
+                          "text": " $ sok status"
+                        },
+                        "tone": "plain"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "settingsPreviewLine",
+                  "children": [
+                    {
+                      "kind": "settingsPreviewSpan",
+                      "props": {
+                        "text": {
+                          "text": "●"
+                        },
+                        "tone": "accent"
+                      }
+                    },
+                    {
+                      "kind": "settingsPreviewSpan",
+                      "props": {
+                        "text": {
+                          "text": " 3 cards · 2 agents"
+                        },
+                        "tone": "plain"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "settingsPreviewCard",
+          "children": [
+            {
+              "kind": "settingsPreviewHead",
+              "children": [
+                {
+                  "kind": "cardHeadDot"
+                },
+                {
+                  "kind": "settingsPreviewName",
+                  "props": {
+                    "text": "브라우저"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "settingsPreviewBody",
+              "children": [
+                {
+                  "kind": "settingsPreviewLine",
+                  "children": [
+                    {
+                      "kind": "settingsPreviewSpan",
+                      "props": {
+                        "text": {
+                          "text": "localhost:5173"
+                        },
+                        "tone": "plain"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "settingsPreviewLine",
+                  "children": [
+                    {
+                      "kind": "settingsPreviewSpan",
+                      "props": {
+                        "text": {
+                          "text": "200"
+                        },
+                        "tone": "bold"
+                      }
+                    },
+                    {
+                      "kind": "settingsPreviewSpan",
+                      "props": {
+                        "text": {
+                          "text": " GET /settings"
+                        },
+                        "tone": "plain"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "sets": {
+      "kind": "settingsSetList",
+      "children": [
+        {
+          "kind": "controlsCaption",
+          "props": {
+            "text": "세트가 없다. 새 세트를 만들어 사이드바에 보여 줄 섹션을 고른다."
+          },
+          "when": {
+            "empty": "/lines"
+          }
+        },
+        {
+          "kind": "Each",
+          "props": {
+            "items": "/lines",
+            "key": "item:/key"
+          },
+          "item": {
+            "kind": "Switch",
+            "on": "item:/line",
+            "cases": {
+              "set": {
+                "kind": "settingsSetCard",
+                "props": {
+                  "label": "item:/name",
+                  "on": "item:/edited"
+                },
+                "children": [
+                  {
+                    "kind": "settingsSetBody",
+                    "children": [
+                      {
+                        "kind": "settingsSetHead",
+                        "children": [
+                          {
+                            "kind": "settingsSetTitle",
+                            "props": {
+                              "text": "item:/name"
+                            }
+                          },
+                          {
+                            "kind": "Switch",
+                            "on": "item:/layout",
+                            "cases": {
+                              "tabs": {
+                                "kind": "controlsBadge",
+                                "props": {
+                                  "text": "탭",
+                                  "tone": "neutral"
+                                },
+                                "expose": "core.settings-tab.badge"
+                              },
+                              "list": {
+                                "kind": "controlsBadge",
+                                "props": {
+                                  "text": "목록",
+                                  "tone": "neutral"
+                                },
+                                "expose": "core.settings-tab.badge"
+                              }
+                            }
+                          },
+                          {
+                            "kind": "controlsCaption",
+                            "props": {
+                              "text": {
+                                "format": "· 쓰는 곳: {uses}",
+                                "values": {
+                                  "uses": "item:/uses"
+                                }
+                              },
+                              "help": true
+                            },
+                            "when": {
+                              "not": {
+                                "empty": "item:/uses"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "settingsPluginSections",
+                        "children": [
+                          {
+                            "kind": "Each",
+                            "props": {
+                              "items": "item:/chips",
+                              "key": "item:/key"
+                            },
+                            "item": {
+                              "kind": "controlsChip",
+                              "props": {
+                                "label": "item:/label",
+                                "missing": "item:/missing",
+                                "tip": "item:/tip"
+                              },
+                              "children": [
+                                {
+                                  "kind": "controlsChipText",
+                                  "props": {
+                                    "text": "item:/label"
+                                  }
+                                }
+                              ],
+                              "expose": "core.settings-tab.value-chip"
+                            }
+                          },
+                          {
+                            "kind": "controlsCaption",
+                            "props": {
+                              "text": "섹션 없음",
+                              "help": true,
+                              "regular": true
+                            },
+                            "when": {
+                              "empty": "item:/chips"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "Switch",
+                    "on": "item:/actions",
+                    "cases": {
+                      "edit": {
+                        "kind": "settingsSetActions",
+                        "children": [
+                          {
+                            "kind": "controlsButton",
+                            "props": {
+                              "label": "편집",
+                              "variant": "secondary",
+                              "size": "sm"
+                            },
+                            "expose": "core.settings-tab.edit",
+                            "press": {
+                              "command": "core.settings-tab.edit",
+                              "params": {
+                                "set": "item:/id"
+                              }
+                            }
+                          },
+                          {
+                            "kind": "controlsButton",
+                            "props": {
+                              "label": "삭제",
+                              "variant": "ghost",
+                              "size": "sm"
+                            },
+                            "expose": "core.settings-tab.delete",
+                            "press": {
+                              "command": "core.settings-tab.confirm",
+                              "params": {
+                                "kind": "set",
+                                "id": "item:/id",
+                                "answer": "ask"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "done": {
+                        "kind": "settingsSetActions",
+                        "children": [
+                          {
+                            "kind": "controlsButton",
+                            "props": {
+                              "label": "완료",
+                              "variant": "primary",
+                              "size": "sm"
+                            },
+                            "expose": "core.settings-tab.edit",
+                            "press": {
+                              "command": "core.settings-tab.edit",
+                              "params": {
+                                "set": null
+                              }
+                            }
+                          },
+                          {
+                            "kind": "controlsButton",
+                            "props": {
+                              "label": "삭제",
+                              "variant": "ghost",
+                              "size": "sm"
+                            },
+                            "expose": "core.settings-tab.delete",
+                            "press": {
+                              "command": "core.settings-tab.confirm",
+                              "params": {
+                                "kind": "set",
+                                "id": "item:/id",
+                                "answer": "ask"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "confirm": {
+                        "kind": "settingsSetActions",
+                        "children": [
+                          {
+                            "kind": "settingsSetConfirm",
+                            "children": [
+                              {
+                                "kind": "controlsCaption",
+                                "props": {
+                                  "text": "쓰는 곳은 “사용 안 함”이 된다.",
+                                  "help": true,
+                                  "regular": true
+                                },
+                                "when": {
+                                  "not": {
+                                    "empty": "item:/uses"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "controlsCaption",
+                                "props": {
+                                  "text": "삭제할까?",
+                                  "help": true,
+                                  "regular": true
+                                },
+                                "when": {
+                                  "empty": "item:/uses"
+                                }
+                              },
+                              {
+                                "kind": "controlsButton",
+                                "props": {
+                                  "label": "취소",
+                                  "variant": "ghost",
+                                  "size": "sm"
+                                },
+                                "expose": "core.settings-tab.confirm-no",
+                                "press": {
+                                  "command": "core.settings-tab.confirm",
+                                  "params": {
+                                    "kind": "set",
+                                    "id": "item:/id",
+                                    "answer": "no"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "controlsButton",
+                                "props": {
+                                  "label": "삭제",
+                                  "variant": "danger",
+                                  "size": "sm"
+                                },
+                                "expose": "core.settings-tab.confirm-yes",
+                                "press": {
+                                  "command": "core.settings-tab.confirm",
+                                  "params": {
+                                    "kind": "set",
+                                    "id": "item:/id",
+                                    "answer": "yes"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "expose": "core.settings-tab.set-card"
+              },
+              "editor": {
+                "kind": "settingsSetEditor",
+                "children": [
+                  {
+                    "kind": "settingsSetEditorLine",
+                    "children": [
+                      {
+                        "kind": "settingsSetEditorLabel",
+                        "children": [
+                          {
+                            "kind": "settingsSetEditorName",
+                            "props": {
+                              "text": "이름"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "settingsSetEditorValue",
+                        "children": [
+                          {
+                            "kind": "controlsTextBox",
+                            "props": {
+                              "label": "세트 이름"
+                            },
+                            "children": [
+                              {
+                                "kind": "controlsTextInput",
+                                "props": {
+                                  "now": "item:/title",
+                                  "maxLength": 40,
+                                  "invalid": "item:/invalid",
+                                  "label": "세트 이름"
+                                },
+                                "expose": "core.settings-tab.set-title",
+                                "commit": {
+                                  "command": "core.settings.sets.update",
+                                  "params": {
+                                    "id": "item:/id",
+                                    "scope": "/scope"
+                                  },
+                                  "valueName": "title"
+                                }
+                              },
+                              {
+                                "kind": "controlsHelpLine",
+                                "props": {
+                                  "shown": true
+                                },
+                                "children": [
+                                  {
+                                    "kind": "controlsHelpIcon",
+                                    "props": {
+                                      "icon": "badge-warn",
+                                      "tone": "no"
+                                    }
+                                  },
+                                  {
+                                    "kind": "controlsHelpText",
+                                    "props": {
+                                      "text": "이름이 필요하다."
+                                    }
+                                  }
+                                ],
+                                "expose": "core.settings-tab.text-error",
+                                "when": {
+                                  "eq": [
+                                    "item:/invalid",
+                                    true
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "settingsSetEditorLine",
+                    "children": [
+                      {
+                        "kind": "settingsSetEditorLabel",
+                        "children": [
+                          {
+                            "kind": "settingsSetEditorName",
+                            "props": {
+                              "text": "배치"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "settingsSetEditorValue",
+                        "children": [
+                          {
+                            "kind": "Row",
+                            "children": [
+                              {
+                                "kind": "controlsSegmented",
+                                "props": {
+                                  "label": "배치",
+                                  "options": [
+                                    {
+                                      "value": "list",
+                                      "text": "목록"
+                                    },
+                                    {
+                                      "value": "tabs",
+                                      "text": "탭"
+                                    }
+                                  ],
+                                  "now": "item:/layout"
+                                },
+                                "expose": "core.settings-tab.segmented",
+                                "select": {
+                                  "command": "core.settings.sets.update",
+                                  "params": {
+                                    "id": "item:/id",
+                                    "scope": "/scope"
+                                  },
+                                  "valueName": "layout"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "settingsSetEditorLine",
+                    "children": [
+                      {
+                        "kind": "settingsSetEditorLabel",
+                        "children": [
+                          {
+                            "kind": "settingsSetEditorName",
+                            "props": {
+                              "text": "섹션"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "settingsSetEditorValue",
+                        "children": [
+                          {
+                            "kind": "settingsSetEditorSections",
+                            "children": [
+                              {
+                                "kind": "settingsPluginSections",
+                                "children": [
+                                  {
+                                    "kind": "Each",
+                                    "props": {
+                                      "items": "item:/chips",
+                                      "key": "item:/key"
+                                    },
+                                    "item": {
+                                      "kind": "controlsChip",
+                                      "props": {
+                                        "label": "item:/label",
+                                        "missing": "item:/missing",
+                                        "tip": "item:/tip",
+                                        "removable": true
+                                      },
+                                      "children": [
+                                        {
+                                          "kind": "controlsChipText",
+                                          "props": {
+                                            "text": "item:/label"
+                                          }
+                                        },
+                                        {
+                                          "kind": "controlsChipRemove",
+                                          "props": {
+                                            "label": {
+                                              "format": "{label} 빼기",
+                                              "values": {
+                                                "label": "item:/label"
+                                              }
+                                            },
+                                            "icon": "settings-close"
+                                          },
+                                          "expose": "core.settings-tab.row-act",
+                                          "press": {
+                                            "command": "core.settings.sets.row",
+                                            "params": {
+                                              "id": "item:/set",
+                                              "action": "remove",
+                                              "index": "item:/index",
+                                              "scope": "/scope"
+                                            }
+                                          }
+                                        }
+                                      ],
+                                      "expose": "core.settings-tab.value-chip"
+                                    }
+                                  }
+                                ],
+                                "when": {
+                                  "not": {
+                                    "empty": "item:/chips"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "controlsCaption",
+                                "props": {
+                                  "text": "아직 섹션이 없다."
+                                },
+                                "when": {
+                                  "empty": "item:/chips"
+                                }
+                              },
+                              {
+                                "kind": "controlsSelect",
+                                "props": {
+                                  "label": "섹션 추가",
+                                  "options": "item:/options",
+                                  "now": "",
+                                  "disabled": "item:/full"
+                                },
+                                "expose": "core.settings-tab.add",
+                                "select": {
+                                  "command": "core.settings.sets.row",
+                                  "params": {
+                                    "id": "item:/id",
+                                    "action": "add",
+                                    "scope": "/scope"
+                                  },
+                                  "valueName": "section"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "settingsSetEditorLine",
+                    "children": [
+                      {
+                        "kind": "settingsSetEditorLabel"
+                      },
+                      {
+                        "kind": "settingsSetEditorValue",
+                        "children": [
+                          {
+                            "kind": "settingsSetEditorSections",
+                            "children": [
+                              {
+                                "kind": "controlsCaption",
+                                "props": {
+                                  "text": "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.",
+                                  "help": true,
+                                  "regular": true
+                                }
+                              },
+                              {
+                                "kind": "Row",
+                                "children": [
+                                  {
+                                    "kind": "controlsButton",
+                                    "props": {
+                                      "label": "완료",
+                                      "variant": "primary",
+                                      "size": "sm"
+                                    },
+                                    "expose": "core.settings-tab.edit",
+                                    "press": {
+                                      "command": "core.settings-tab.edit",
+                                      "params": {
+                                        "set": null
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "kind": "settingsSetNew",
+          "children": [
+            {
+              "kind": "controlsButton",
+              "props": {
+                "label": "새 세트",
+                "icon": "settings-plus"
+              },
+              "expose": "core.settings-tab.create",
+              "press": {
+                "command": "core.settings.sets.create",
+                "params": {
+                  "scope": "/scope"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "settingsChips",
+          "children": [
+            {
+              "kind": "Each",
+              "props": {
+                "items": "/marks",
+                "key": "item:/key"
+              },
+              "item": {
+                "kind": "Switch",
+                "on": "item:/mark",
+                "cases": {
+                  "override": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": {
+                        "format": "{project} 값",
+                        "values": {
+                          "project": "/project"
+                        }
+                      },
+                      "tone": "acc"
+                    },
+                    "expose": "core.settings-tab.override"
+                  },
+                  "reset": {
+                    "kind": "controlsButton",
+                    "props": {
+                      "label": {
+                        "format": "{label} 전역 값으로 되돌리기",
+                        "values": {
+                          "label": "/label"
+                        }
+                      },
+                      "icon": "settings-reset",
+                      "iconOnly": true,
+                      "variant": "ghost",
+                      "size": "sm"
+                    },
+                    "expose": "core.settings-tab.reset",
+                    "press": {
+                      "command": "core.settings.reset",
+                      "params": {
+                        "keys": "/keys",
+                        "scope": "project"
+                      }
+                    }
+                  },
+                  "global": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": "전역 전용",
+                      "tone": "neutral"
+                    },
+                    "expose": "core.settings-tab.badge"
+                  },
+                  "missing": {
+                    "kind": "controlsBadge",
+                    "props": {
+                      "text": {
+                        "format": "{plugin} 필요",
+                        "values": {
+                          "plugin": "item:/plugin"
+                        }
+                      },
+                      "tone": "warn"
+                    },
+                    "expose": "core.settings-tab.badge"
+                  },
+                  "applied": {
+                    "kind": "controlsAppliedMark",
+                    "props": {
+                      "label": {
+                        "format": "{project}: {value}",
+                        "values": {
+                          "project": "/project",
+                          "value": "item:/value"
+                        }
+                      }
+                    },
+                    "expose": "core.settings-tab.applied",
+                    "press": {
+                      "command": "core.settings-tab.scope",
+                      "params": {
+                        "scope": "project"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "when": {
+            "not": {
+              "empty": "/marks"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

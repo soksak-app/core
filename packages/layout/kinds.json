@@ -4027,6 +4027,22 @@
    },
    "modifiers": []
   },
+  "settingsPreviewName": {
+   "holder": false,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
+  "settingsPreviewLine": {
+   "holder": true,
+   "look": {
+    "axis": "row",
+    "cross": "stretch"
+   },
+   "modifiers": []
+  },
   "settingsPreviewSpan": {
    "holder": false,
    "look": {

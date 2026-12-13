@@ -83,6 +83,29 @@ export function settingsPreviewBodyApply(root) {
 }
 // generated:end settingsPreviewBody
 
+// generated:begin settingsPreviewName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name in the head of a sample card of the look preview, on one line in the mono font of the font setting at card-tab-at-base in fg2 in the document doc, showing text. */
+export function settingsPreviewNameElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-preview__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPreviewName
+
+// generated:begin settingsPreviewLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one sample line of the look preview, its spans next to each other with no space between them in the document doc and returns it. */
+export function settingsPreviewLineElement(doc) {
+  return settingsPreviewLineApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsPreviewLine on root, an element that the caller holds, and returns root. */
+export function settingsPreviewLineApply(root) {
+  root.className = "set-preview__line";
+  return root;
+}
+// generated:end settingsPreviewLine
+
 // generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at weight-strong, and accent in rail in the document doc, showing text. */
 export function settingsPreviewSpanElement(doc, { text, tone = "plain" } = {}) {

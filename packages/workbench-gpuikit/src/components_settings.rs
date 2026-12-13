@@ -5900,6 +5900,105 @@ impl RenderOnce for SettingsPreviewBody {
 
 // generated:end settingsPreviewBody
 
+// generated:begin settingsPreviewName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPreviewName is the name in the head of a sample card of the look preview, on one line in the mono font of the font setting at
+/// card-tab-at-base in fg2, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsPreviewName {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPreviewName {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPreviewName {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("card-tab-at-base"))
+            .letter_spacing(
+                self.look.text("card-tab-at-base") * declarations().unit("letter-spacing", "em"),
+            )
+            .line_height(self.look.line(self.look.text("card-tab-at-base")))
+            .font_weight(self.look.weight("weight-regular"))
+            .stack_font(&self.look.palette.font_token("set-preview-font"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPreviewName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPreviewName
+
+// generated:begin settingsPreviewLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPreviewLine is one sample line of the look preview, its spans next to each other with no space between them: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPreviewLine {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPreviewLine {
+    /// new returns one sample line of the look preview, its spans next to each other with no space between them.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsPreviewLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPreviewLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().children(self.children)
+    }
+}
+
+// generated:end settingsPreviewLine
+
 // generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPreviewSpan is one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at
@@ -5934,12 +6033,15 @@ impl SettingsPreviewSpan {
 impl SettingsPreviewSpan {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(px(self.look.size))
             .letter_spacing(px(self.look.size) * declarations().unit("letter-spacing", "em"))
-            .line_height(self.look.line(px(self.look.size)))
+            .line_height(
+                self.look
+                    .line_of(px(self.look.size), "set-preview-line-height"),
+            )
+            .stack_font(&self.look.palette.font_token("font"))
             .text_color(self.look.palette.fg2)
             .when(&*self.tone == "bold", |text| {
                 text.text_color(self.look.palette.fg)

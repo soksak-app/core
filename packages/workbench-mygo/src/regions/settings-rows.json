@@ -85,6 +85,20 @@
                 }
               }
             ]
+          },
+          "bare": {
+            "kind": "Each",
+            "props": {
+              "items": "item:/rows",
+              "key": "item:/key"
+            },
+            "item": {
+              "kind": "Region",
+              "props": {
+                "name": "settings-row",
+                "state": "item:"
+              }
+            }
           }
         }
       },

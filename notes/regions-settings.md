@@ -93,3 +93,37 @@ then the line of a search without a match and the card of the catalog. The seat 
 | the name of a segment | controlsSegmented | the box is `core.settings-tab.segmented` and a segment `core.settings-tab.scope` |
 | a `label` param | settingsMenu | the page names the menu `설정 메뉴` by hand |
 | Escape empties a field and commits | controlsSearchField | the page does it by hand |
+
+## settings-look
+
+One tree, `settings-look.json`, with the parts `themes`, `preview` and `sets`. `settings-row` holds it: `themes` in the control of a wide
+row, `preview` and `sets` as a line of its own. A section of `box` `bare` draws its lines without a box.
+
+| Part | Page | mygo | gpuikit | Decision |
+| --- | --- | --- | --- | --- |
+| the last line of the set editor | `settings-components.js:946` the line on saving in the label column, 72 wide, the button in the value column | as the page | as the page | the line in the value column, as the design draws it, and the button under it |
+| the select of the sections when none is left | absent | not compared | disabled | disabled (the spec text) |
+| the font of a sample span | `--ui-font` | `ui-font` | `ui-font` | the font of the font setting; the look of `settingsPreviewSpan` said none, so the generator gave the UI font |
+| the text of the sample body | texts and spans with line breaks | a row for each line | a row for each line | `settingsPreviewLine`, new, for each line |
+| the name of a sample card | a bare text | a bare text | a bare text | `settingsPreviewName`, new |
+| the line of a list without a set | `settings-sets.js:95` | none | none | on every host |
+| the item of a section chip | the section, the same in the card and in the editor | `chip:<set>:<index>` | `chip:<set>:<index>`, the same in both | `chip:` in the card and `edit:` in the editor |
+| the item of `완료` in the editor | none | `done:<set>`, the same in the card | `done:<set>` | `editor:<set>`, the key of the line; in the card the set |
+
+A set without a name shows `(이름 없음)`. The text stands in the state, because the accessible name of the card is the same text.
+
+The replay agrees with every rect of the cases but those that need the first four lines below. The shared line of two cards at the gap 0 has no
+case: the lengths of a case file are the same for all its cases.
+
+### Needed for settings-look
+
+| Need | Component | Why |
+| --- | --- | --- |
+| `columns` with a least width | settingsThemeGrid | the engine lays the swatches on one line |
+| the place of the children of a button | settingsThemeSwatch | the preview over the name |
+| `padX` | settingsPreviewHead | 10 points at each side |
+| `padEnd` of the modifier `removable` | controlsChip | 3 points in place of 8 |
+| `edge` as a border of 1 point | settingsThemeSwatch | the preview stands 1 + 4 points inside |
+| `place` with an anchor at the edge of the box, over its padding | settingsThemeRail, settingsThemeDot | the bar at the start, the dot in the corner |
+| the seam: no gutter, and the second card one line back | settingsPreview, settingsPreviewCard | the gap 0 |
+| a `label` param and the role `radiogroup` | settingsThemeGrid | the page names the group `테마` by hand |

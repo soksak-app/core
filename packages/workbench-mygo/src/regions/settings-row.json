@@ -826,6 +826,13 @@
                 }
               ]
             },
+            "theme": {
+              "kind": "Region",
+              "props": {
+                "name": "settings-look",
+                "state": "/look"
+              }
+            },
             "status": {
               "kind": "settingsStatusList",
               "props": {
@@ -1250,6 +1257,13 @@
       "props": {
         "name": "settings-accounts",
         "state": "/accounts"
+      }
+    },
+    "look": {
+      "kind": "Region",
+      "props": {
+        "name": "settings-look",
+        "state": "/look"
       }
     }
   }

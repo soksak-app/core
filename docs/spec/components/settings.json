@@ -2708,6 +2708,67 @@
       }
     },
     {
+      "name": "settingsPreviewName",
+      "family": "settings",
+      "summary": "the name in the head of a sample card of the look preview, on one line in the mono font of the font setting at card-tab-at-base in fg2",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "fontToken": "set-preview-font",
+        "scale": "card-tab-at-base",
+        "wrap": "none",
+        "color": "fg2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-preview__name"
+        }
+      },
+      "files": {
+        "page": "components-pages.js"
+      }
+    },
+    {
+      "name": "settingsPreviewLine",
+      "family": "settings",
+      "summary": "one sample line of the look preview, its spans next to each other with no space between them",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "spans",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "spans"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-preview__line"
+        }
+      },
+      "files": {
+        "page": "components-pages.js"
+      }
+    },
+    {
       "name": "settingsPreviewSpan",
       "family": "settings",
       "summary": "one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at weight-strong, and accent in rail",
@@ -2734,6 +2795,9 @@
         "text": "text"
       },
       "look": {
+        "fontToken": "font",
+        "size": "size",
+        "line": "set-preview-line-height",
         "wrap": "lines",
         "color": "fg2"
       },

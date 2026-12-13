@@ -337,8 +337,16 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 .set-preview__body{display:block;position:relative;overflow:hidden;padding:var(--set-preview-pad-y) var(--u-6);font-family:var(--font);font-size:var(--size);line-height:var(--set-preview-line-height);white-space:pre;color:var(--fg2)}
 /* generated:end settingsPreviewBody */
 
+/* generated:begin settingsPreviewName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-preview__name{font-family:var(--set-preview-font);font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));font-weight:var(--weight-regular);line-height:var(--line-height);letter-spacing:var(--letter-spacing);flex:none;white-space:nowrap;color:var(--fg2)}
+/* generated:end settingsPreviewName */
+
+/* generated:begin settingsPreviewLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-preview__line{display:flex}
+/* generated:end settingsPreviewLine */
+
 /* generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-preview__span{font-family:var(--ui-font);font-size:var(--size);line-height:var(--line-height);letter-spacing:var(--letter-spacing);white-space:pre;color:var(--fg2)}
+.set-preview__span{font-family:var(--font);font-size:var(--size);line-height:var(--set-preview-line-height);letter-spacing:var(--letter-spacing);white-space:pre;color:var(--fg2)}
 .set-preview__span[data-tone="bold"]{color:var(--fg);font-weight:var(--weight-strong)}
 .set-preview__span[data-tone="accent"]{color:var(--rail)}
 /* generated:end settingsPreviewSpan */

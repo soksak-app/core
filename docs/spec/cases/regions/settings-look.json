@@ -1,0 +1,543 @@
+{
+  "summary": "The cases of the parts of the pages of the look and of the sidebar sets (docs/spec/regions/settings-look.json, F2190): the theme swatches, the preview and the list of the sets with its editor. Every rect is computed from the numbers of docs/spec/settings.md; a part of a kind stands at <path>/<key> of its slot.",
+  "region": "settings-look",
+  "lengths": {
+    "bw": 1,
+    "u-1": 2,
+    "u-2": 4,
+    "u-3": 6,
+    "u-4": 8,
+    "u-6": 12,
+    "u-8": 16,
+    "field-h": 28,
+    "button-sm-h": 24,
+    "w-step": 26,
+    "w-step-number": 40,
+    "w-number-box": 76,
+    "w-reading": 600,
+    "bp-row-narrow": 480,
+    "bp-row-stack": 320,
+    "set-row-label-max": 0.45,
+    "set-control-w": 260,
+    "set-row-h": 36,
+    "set-row-gap": 16,
+    "set-row-pad-x": 14,
+    "set-row-pad-y": 10,
+    "set-row-sub-pad": 36,
+    "set-grp-gap": 22,
+    "set-grp-t-gap": 2,
+    "set-grp-d-gap": 8,
+    "set-grp-indent": 2,
+    "set-desc-after-gap": 10,
+    "set-keys-gap-x": 14,
+    "set-keys-gap-y": 6,
+    "set-slider-gap": 10,
+    "set-range-h": 4,
+    "set-range-min-w": 60,
+    "set-unit-in-pad-start": 3,
+    "set-toggle-w": 34,
+    "set-toggle-h": 20,
+    "set-seg-pad": 2,
+    "set-input-pad": 10,
+    "set-btn-pad": 12,
+    "set-btn-sm-pad": 8,
+    "set-badge-h": 20,
+    "set-badge-pad": 7,
+    "set-chip-h": 24,
+    "set-chip-gap": 5,
+    "set-chip-rm-pad": 3,
+    "set-chip-x": 18,
+    "set-kbd-h": 18,
+    "set-menu-icon": 16,
+    "set-side-n": 18,
+    "set-side-name-w": 56,
+    "set-side-row-min-h": 44,
+    "set-side-pad-y": 6,
+    "set-side-pad-end": 8,
+    "set-side-pad-start": 14,
+    "set-order-select-w": 200,
+    "set-order-row-h": 32,
+    "set-order-n": 14,
+    "set-order-pad-start": 8,
+    "set-order-pad-end": 4,
+    "set-status-badge-w": 78,
+    "set-status-pad-y": 7,
+    "set-menu-w": 204,
+    "set-menu-pad-y": 10,
+    "set-menu-pad-x": 8,
+    "set-menu-gap": 1,
+    "set-menu-item-h": 30,
+    "set-menu-item-pad-start": 10,
+    "set-back-pad-y": 3,
+    "set-back-space": 4,
+    "set-foot-h": 34,
+    "set-pad-x": 24,
+    "set-head-pad-b": 14,
+    "set-head-desc-gap": 2,
+    "set-pane-pad-b": 56,
+    "set-toast-h": 26,
+    "set-toast-pad-l": 10,
+    "set-browse-card-gap": 12,
+    "set-browse-card-mt": 14,
+    "set-browse-card-pad-y": 12,
+    "set-browse-card-pad-x": 14,
+    "gutter": 8,
+    "head-h": 28,
+    "card-head-gap": 8,
+    "card-head-pad": 10,
+    "set-preview-height": 128,
+    "set-preview-pad-y": 10,
+    "set-card-gap": 10,
+    "set-card-name-gap": 6,
+    "set-card-line-gap": 6,
+    "set-card-pad-y": 10,
+    "set-card-pad-x": 12,
+    "set-label-w": 72,
+    "theme-swatch-min-w": 76,
+    "theme-grid-gap": 6,
+    "theme-grid-margin": 0,
+    "theme-swatch-gap": 4,
+    "theme-swatch-pad": 4,
+    "theme-box-h": 38,
+    "theme-box-border": 1,
+    "theme-rail-w": 3,
+    "theme-pair-left": 9,
+    "theme-pair-inset": 6,
+    "theme-pair-gap": 4,
+    "theme-dot": 5,
+    "theme-dot-inset": 4
+  },
+  "cases": [
+    {
+      "name": "ten swatches in a wide row: as many columns of the least width as fit share the rest",
+      "state": {
+        "part": "themes",
+        "scope": "common",
+        "disabled": false,
+        "themes": [
+          {
+            "key": "theme:midnight",
+            "name": "midnight",
+            "checked": true,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:nord",
+            "name": "nord",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:solar",
+            "name": "solar",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:forest",
+            "name": "forest",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:ember",
+            "name": "ember",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:slate",
+            "name": "slate",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:mist",
+            "name": "mist",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:grape",
+            "name": "grape",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:sand",
+            "name": "sand",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:paper",
+            "name": "paper",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          }
+        ]
+      },
+      "seat": {
+        "w": 672,
+        "h": null
+      },
+      "measure": {
+        "0/themes/0/0": [78.75, 66],
+        "0/themes/0/1": [78.75, 66],
+        "0/themes/0/2": [78.75, 66],
+        "0/themes/0/3": [78.75, 66],
+        "0/themes/0/4": [78.75, 66],
+        "0/themes/0/5": [78.75, 66],
+        "0/themes/0/6": [78.75, 66],
+        "0/themes/0/7": [78.75, 66],
+        "0/themes/0/8": [78.75, 66],
+        "0/themes/0/9": [78.75, 66]
+      },
+      "rects": {
+        "0/themes": { "x": 0, "y": 0, "w": 672, "h": 138 },
+        "0/themes/0/0": { "x": 0, "y": 0, "w": 78.75, "h": 66 },
+        "0/themes/0/1": { "x": 84.75, "y": 0, "w": 78.75, "h": 66 },
+        "0/themes/0/7": { "x": 593.25, "y": 0, "w": 78.75, "h": 66 },
+        "0/themes/0/8": { "x": 0, "y": 72, "w": 78.75, "h": 66 },
+        "0/themes/0/0/0": { "x": 5, "y": 5, "w": 68.75, "h": 38 },
+        "0/themes/0/0/0/0": { "x": 6, "y": 6, "w": 3, "h": 36 },
+        "0/themes/0/0/0/1": { "x": 15, "y": 12, "w": 23.875, "h": 24 },
+        "0/themes/0/0/0/1/0": { "x": 28.875, "y": 26, "w": 5, "h": 5 },
+        "0/themes/0/0/0/2": { "x": 42.875, "y": 12, "w": 23.875, "h": 24 }
+      },
+      "items": {
+        "0/themes/0/8": "theme:sand"
+      }
+    },
+    {
+      "name": "three swatches in a narrow row: two columns",
+      "state": {
+        "part": "themes",
+        "scope": "common",
+        "disabled": false,
+        "themes": [
+          {
+            "key": "theme:midnight",
+            "name": "midnight",
+            "checked": true,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:nord",
+            "name": "nord",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          },
+          {
+            "key": "theme:solar",
+            "name": "solar",
+            "checked": false,
+            "colors": {
+              "bg1": "#101216",
+              "line": "#22262e",
+              "rail": "#4c8dff",
+              "bg2": "#16191f",
+              "line2": "#333944"
+            }
+          }
+        ]
+      },
+      "seat": {
+        "w": 160,
+        "h": null
+      },
+      "measure": {
+        "0/themes/0/0": [77, 66],
+        "0/themes/0/1": [77, 66],
+        "0/themes/0/2": [77, 66]
+      },
+      "rects": {
+        "0/themes": { "x": 0, "y": 0, "w": 160, "h": 138 },
+        "0/themes/0/0": { "x": 0, "y": 0, "w": 77, "h": 66 },
+        "0/themes/0/1": { "x": 83, "y": 0, "w": 77, "h": 66 },
+        "0/themes/0/2": { "x": 0, "y": 72, "w": 77, "h": 66 }
+      },
+      "items": {}
+    },
+    {
+      "name": "the preview: two cards share the box, the gutter around and between them",
+      "state": {
+        "part": "preview"
+      },
+      "seat": {
+        "w": 648,
+        "h": null
+      },
+      "measure": {
+        "0/preview/0/0/0": [6, 6],
+        "0/preview/0/0/1": [40, 15],
+        "0/preview/1/0/0": [6, 6],
+        "0/preview/1/0/1": [40, 15],
+        "0/preview/0/1/0/0": [78, 21],
+        "0/preview/0/1/0/1": [94, 21],
+        "0/preview/0/1/1/0": [8, 21],
+        "0/preview/0/1/1/1": [150, 21],
+        "0/preview/1/1/0/0": [110, 21],
+        "0/preview/1/1/1/0": [24, 21],
+        "0/preview/1/1/1/1": [110, 21]
+      },
+      "rects": {
+        "0/preview": { "x": 0, "y": 0, "w": 648, "h": 128 },
+        "0/preview/0": { "x": 9, "y": 9, "w": 311, "h": 110 },
+        "0/preview/1": { "x": 328, "y": 9, "w": 311, "h": 110 },
+        "0/preview/0/0": { "x": 10, "y": 10, "w": 309, "h": 28 },
+        "0/preview/0/0/0": { "x": 20, "y": 20.5, "w": 6, "h": 6 },
+        "0/preview/0/0/1": { "x": 34, "y": 16, "w": 40, "h": 15 },
+        "0/preview/0/1": { "x": 10, "y": 38, "w": 309, "h": 62 },
+        "0/preview/0/1/0": { "x": 22, "y": 48, "w": 285, "h": 21 },
+        "0/preview/0/1/0/1": { "x": 100, "y": 48, "w": 94, "h": 21 },
+        "0/preview/0/1/1": { "x": 22, "y": 69, "w": 285, "h": 21 },
+        "0/preview/1/1/1/1": { "x": 365, "y": 69, "w": 110, "h": 21 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a set in edit with its editor, and a set that asks before its removal",
+      "state": {
+        "part": "sets",
+        "scope": "common",
+        "marks": [],
+        "lines": [
+          {
+            "line": "set",
+            "key": "a",
+            "id": "a",
+            "name": "기본",
+            "layout": "list",
+            "uses": "왼쪽",
+            "chips": [
+              {
+                "key": "chip:a:0",
+                "set": "a",
+                "index": 0,
+                "label": "파일",
+                "missing": false,
+                "tip": null
+              },
+              {
+                "key": "chip:a:1",
+                "set": "a",
+                "index": 1,
+                "label": "검색",
+                "missing": false,
+                "tip": null
+              }
+            ],
+            "actions": "done",
+            "edited": true
+          },
+          {
+            "line": "editor",
+            "key": "editor:a",
+            "id": "a",
+            "title": "기본",
+            "invalid": false,
+            "layout": "list",
+            "chips": [
+              {
+                "key": "edit:a:0",
+                "set": "a",
+                "index": 0,
+                "label": "파일",
+                "missing": false,
+                "tip": null
+              },
+              {
+                "key": "edit:a:1",
+                "set": "a",
+                "index": 1,
+                "label": "검색",
+                "missing": false,
+                "tip": null
+              }
+            ],
+            "options": [
+              {
+                "value": "",
+                "text": "섹션 추가…"
+              }
+            ],
+            "full": true
+          },
+          {
+            "line": "set",
+            "key": "b",
+            "id": "b",
+            "name": "둘째",
+            "layout": "list",
+            "uses": null,
+            "chips": [],
+            "actions": "confirm",
+            "edited": false
+          }
+        ]
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/sets/1/0/set/0/0/0": [60, 18],
+        "0/sets/1/0/set/0/0/1/list": [32, 20],
+        "0/sets/1/0/set/0/0/2": [120, 16],
+        "0/sets/1/0/set/0/1/0/0/0": [40, 16],
+        "0/sets/1/0/set/0/1/0/1/0": [40, 16],
+        "0/sets/1/0/set/1/done/0": [39, 24],
+        "0/sets/1/0/set/1/done/1": [39, 24],
+        "0/sets/1/1/editor/0/0/0": [24, 16],
+        "0/sets/1/1/editor/0/1/0/0": [200, 28],
+        "0/sets/1/1/editor/1/0/0": [24, 16],
+        "0/sets/1/1/editor/1/1/0/0": [90, 28],
+        "0/sets/1/1/editor/2/0/0": [24, 16],
+        "0/sets/1/1/editor/2/1/0/0/0/0/0": [40, 16],
+        "0/sets/1/1/editor/2/1/0/0/0/0/1": [18, 18],
+        "0/sets/1/1/editor/2/1/0/0/0/1/0": [40, 16],
+        "0/sets/1/1/editor/2/1/0/0/0/1/1": [18, 18],
+        "0/sets/1/1/editor/2/1/0/2": [120, 28],
+        "0/sets/1/1/editor/3/1/0/0": [300, 16],
+        "0/sets/1/1/editor/3/1/0/1/0": [39, 24],
+        "0/sets/1/2/set/0/0/0": [30, 18],
+        "0/sets/1/2/set/0/0/1/list": [32, 20],
+        "0/sets/1/2/set/0/1/1": [50, 16],
+        "0/sets/1/2/set/1/confirm/0/1": [60, 16],
+        "0/sets/1/2/set/1/confirm/0/2": [39, 24],
+        "0/sets/1/2/set/1/confirm/0/3": [39, 24],
+        "0/sets/2/0": [80, 28]
+      },
+      "rects": {
+        "0/sets": { "x": 0, "y": 0, "w": 700, "h": 394 },
+        "0/sets/1/0/set": { "x": 0, "y": 0, "w": 700, "h": 72 },
+        "0/sets/1/0/set/0": { "x": 13, "y": 11, "w": 582, "h": 50 },
+        "0/sets/1/0/set/0/0/0": { "x": 13, "y": 12, "w": 60, "h": 18 },
+        "0/sets/1/0/set/0/0/1/list": { "x": 79, "y": 11, "w": 32, "h": 20 },
+        "0/sets/1/0/set/0/0/2": { "x": 117, "y": 13, "w": 120, "h": 16 },
+        "0/sets/1/0/set/0/1/0/0": { "x": 13, "y": 37, "w": 58, "h": 24 },
+        "0/sets/1/0/set/0/1/0/1": { "x": 75, "y": 37, "w": 58, "h": 24 },
+        "0/sets/1/0/set/1/done": { "x": 605, "y": 24, "w": 82, "h": 24 },
+        "0/sets/1/0/set/1/done/1": { "x": 648, "y": 24, "w": 39, "h": 24 },
+        "0/sets/1/1/editor": { "x": 0, "y": 80, "w": 700, "h": 206 },
+        "0/sets/1/1/editor/0": { "x": 13, "y": 93, "w": 674, "h": 28 },
+        "0/sets/1/1/editor/0/0": { "x": 13, "y": 99, "w": 72, "h": 16 },
+        "0/sets/1/1/editor/0/1": { "x": 97, "y": 93, "w": 590, "h": 28 },
+        "0/sets/1/1/editor/1/1/0/0": { "x": 97, "y": 129, "w": 90, "h": 28 },
+        "0/sets/1/1/editor/2": { "x": 13, "y": 165, "w": 674, "h": 56 },
+        "0/sets/1/1/editor/2/1/0/0/0/1": { "x": 177, "y": 165, "w": 76, "h": 24 },
+        "0/sets/1/1/editor/2/1/0/2": { "x": 97, "y": 193, "w": 590, "h": 28 },
+        "0/sets/1/1/editor/3": { "x": 13, "y": 229, "w": 674, "h": 44 },
+        "0/sets/1/1/editor/3/1/0/1/0": { "x": 97, "y": 249, "w": 39, "h": 24 },
+        "0/sets/1/2/set": { "x": 0, "y": 294, "w": 700, "h": 64 },
+        "0/sets/1/2/set/0": { "x": 13, "y": 305, "w": 510, "h": 42 },
+        "0/sets/1/2/set/1/confirm": { "x": 533, "y": 314, "w": 154, "h": 24 },
+        "0/sets/1/2/set/1/confirm/0/3": { "x": 648, "y": 314, "w": 39, "h": 24 },
+        "0/sets/2": { "x": 0, "y": 366, "w": 700, "h": 28 },
+        "0/sets/2/0": { "x": 0, "y": 366, "w": 80, "h": 28 }
+      },
+      "items": {
+        "0/sets/1/1/editor/2/1/0/0/0/1": "edit:a:1",
+        "0/sets/1/0/set": "a",
+        "0/sets/1/0/set/1/done/0": "a",
+        "0/sets/1/1/editor/3/1/0/1/0": "editor:a"
+      }
+    },
+    {
+      "name": "no set: the line says what to do, over the button",
+      "state": {
+        "part": "sets",
+        "scope": "common",
+        "marks": [],
+        "lines": []
+      },
+      "seat": {
+        "w": 700,
+        "h": null
+      },
+      "measure": {
+        "0/sets/0": [320, 15],
+        "0/sets/2/0": [80, 28]
+      },
+      "rects": {
+        "0/sets": { "x": 0, "y": 0, "w": 700, "h": 51 },
+        "0/sets/0": { "x": 0, "y": 0, "w": 700, "h": 15 },
+        "0/sets/2/0": { "x": 0, "y": 23, "w": 80, "h": 28 }
+      },
+      "items": {}
+    }
+  ]
+}
