@@ -59,6 +59,7 @@
                       {
                         "kind": "barTabName",
                         "props": {
+                          "place": "column",
                           "text": "item:/title"
                         }
                       },
@@ -165,6 +166,7 @@
                       {
                         "kind": "barTabName",
                         "props": {
+                          "place": "column",
                           "text": "item:/title"
                         }
                       },

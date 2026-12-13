@@ -182,7 +182,6 @@ So the plane is one tree of seats, with the lines drawn over it from the answer 
 | Key | Component | Why |
 | --- | --- | --- |
 | `Region` and `Seat` nodes, `slot` on a child | work-area | the column, the space row, the plane and the settings tab are regions |
-| `flex: 1 1 0` with `min-width: 0` | `sidebarWindow` in a seat of the plane | it fills its place only as a root |
 | `margin` below zero | `planeStage` | the stage shares the line of each bar at the seam |
 | a kind | `cardFrame`, `cardHead`, `cardTab`, `cardTabName`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, the parts of the plane but `planeDropLabel`, the parts of the document | `SPEC_DRAWN_FAMILIES` of `generate-components.mjs` leaves them out |
 | `margin` | `workEmptyLine`, `workPlaceholderLine` (below, token `size`), `homeBrand` (below, `home-brand-below`) | the room under the line |

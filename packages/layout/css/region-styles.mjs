@@ -23,7 +23,7 @@ export const groups = () => readdirSync(new URL("regions/", import.meta.url)).fi
 
 /**
  * The tree with the tree of each Region node in its place: a value /x of that tree is the value x of the state that the node gives. The
- * renderer of the page has no Region yet. The row of an Each hides the state of the Region, so /x inside an Each of it is refused.
+ * renderer of the page has no Region yet. The row of an inner Each hides the row that a state item:... reads, so /x inside that Each is refused.
  */
 export function withRegions(node, tree = (name) => read(`regions/${name}.json`)) {
   if (Array.isArray(node)) return node.map((each) => withRegions(each, tree));
@@ -33,7 +33,7 @@ export function withRegions(node, tree = (name) => read(`regions/${name}.json`))
   const at = (value, row) => {
     if (typeof value === "string") {
       if (!value.startsWith("/")) return value;
-      if (row) throw new Error(`the region ${name} reads ${value} of its state inside an Each`);
+      if (row && state.startsWith("item:")) throw new Error(`the region ${name} reads ${value} of its state inside an Each`);
       return `${state}${value}`;
     }
     if (Array.isArray(value)) return value.map((each) => at(each, row));
@@ -63,17 +63,20 @@ export async function groupCases(group) {
     const tree = withRegions(read(`regions/${region}.json`));
     return read(`cases/regions/${region}.json`).cases.map((each) => {
       const kinds = {};
+      const sizes = Object.fromEntries(Object.entries(each.measure).map(([path, [width, height]]) => [path, [width, height, 0]]));
       const styled = (node, holder, outer) => {
         if (STYLES[node.kind] === undefined) throw new Error(`${group}: the component ${node.kind} has no styles`);
         kinds[node.path] = node.kind;
         const style = { ...NODE, ...STYLES[node.kind](node.props, holder, outer) };
+        // A leaf that does not shrink is never cut, so its least width is its width.
+        if (style["flex-shrink"] === 0 && sizes[node.path] !== undefined) sizes[node.path][2] = sizes[node.path][0];
         // The root of a region takes its seat, unless it stands out of the flow.
         if (holder === undefined && style.position !== "absolute") Object.assign(style, SEAT);
         return { id: node.path, style, ...(node.children.length > 0 ? { children: node.children.map((child) => styled(child, node, holder)) } : {}) };
       };
       const nodes = drawn(region, tree, each.state).map((node) => styled(node));
       return { name: `${region}: ${each.name}`, seat: each.seat, tree: { id: "seat", style: { ...NODE, ...SEAT }, ...(nodes.length > 0 ? { children: nodes } : {}) },
-        measure: Object.fromEntries(Object.entries(each.measure).map(([path, [width, height]]) => [path, [width, height, 0]])), hand: each.rects, kinds };
+        measure: sizes, hand: each.rects, kinds };
     });
   });
 }

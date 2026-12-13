@@ -173,7 +173,6 @@ padding `[head-h + gap, u, u, u]`의 column이다.
 | key | component | 이유 |
 | --- | --- | --- |
 | `Region`과 `Seat` node, 자식의 `slot` | work-area | 열, space row, plane, 설정 탭이 region이다 |
-| `flex: 1 1 0`과 `min-width: 0` | plane의 자리 안의 `sidebarWindow` | 뿌리일 때만 자리를 채운다 |
 | 0보다 작은 `margin` | `planeStage` | seam에서 stage가 각 막대의 선을 공유한다 |
 | kind | `cardFrame`, `cardHead`, `cardTab`, `cardTabName`, `cardBody`, `cardTabStrip`, `groupCard`, `groupName`, `planeDropLabel`을 뺀 plane의 부품, document의 부품 | `generate-components.mjs`의 `SPEC_DRAWN_FAMILIES`가 뺀다 |
 | `margin` | `workEmptyLine`, `workPlaceholderLine`(아래, token `size`), `homeBrand`(아래, `home-brand-below`) | 줄 아래의 자리 |

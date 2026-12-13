@@ -3,7 +3,7 @@
 import { STYLES as BARS } from "./bars.mjs";
 
 /** The regions whose components stand in STYLES. */
-export const REGIONS = ["home", "work-empty", "plane", "card", "group"];
+export const REGIONS = ["home", "work-empty", "work-area", "plane", "card", "group"];
 
 const pad = (top, right, bottom, left) => ({ "padding-top": top, "padding-right": right, "padding-bottom": bottom, "padding-left": left });
 const line = { "border-top-width": 1, "border-right-width": 1, "border-bottom-width": 1, "border-left-width": 1 };
@@ -18,7 +18,6 @@ const inBody = (up) => (up === undefined ? {} : { ...grow, "min-height": 0 });
 export const STYLES = {
   // the column, the space row and the window sidebar stand inside the work area
   ...BARS,
-  sidebarWindow: (p, up) => ({ ...BARS.sidebarWindow(p, up), ...(up === undefined ? {} : grow) }),
   // home
   homeScreen: () => ({ ...col, "overflow-y": "scroll" }),
   homePad: () => ({ ...col, ...mid, ...fix, ...full, ...pad(48, 24, 28, 24) }),
