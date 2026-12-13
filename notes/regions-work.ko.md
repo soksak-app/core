@@ -68,6 +68,9 @@ padding `[head-h + gap, u, u, u]`의 column이다.
 
 - **자리는 된다.** tree 하나가 card와 group card의 rect를 간격, frame, head까지 준다. group card의 flex 기준은 자기 padding이므로 같은
   몫은 새 key 없이 frame 안에서 같은 크기다. engine은 1.8e-4포인트 안에서 같다(f32로 센다).
+바뀐 결정: engine은 CSS만 받으므로 세 추가는 engine에 넣지 않는다. plane에 방이 있는 동안 몫의 100배가 첫째를, 최소 크기가 둘째를
+대신하고, 크기와 선은 engine 밖의 함수 둘이 된다(`notes/card-grid.md`, branch feat/card-grid-F2190). 처음에 쓴 추가는 다음과 같다.
+
 - **engine에 세 가지가 더 있어야 한다.** flex가 아니라 R5의 규칙이다.
   1. 한 holder의 fill weight는 합이 1 이상이어야 한다. 반올림으로 합이 1보다 조금 작아지면 card가 밀린다. 셋이 선 row(몫 0.498, 0.256,
      0.246)는 gap 1에서 간격 2포인트를 잃고, gap 12에서 잰 가장 큰 어긋남은 42포인트다. engine spec의 6단계대로 합으로 나누면 된다.

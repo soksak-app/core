@@ -68,6 +68,10 @@ row or a column of gap `u`, a kid of a fraction a `fill` of that weight and a gr
 - **The seats: yes.** One tree gives the rect of each card and each group card, with the gap, the frames and the heads. The flex base of a
   group card is its own padding, so equal fractions draw equal sizes inside the frames without a new key. The engine gives the same within
   1.8e-4 points (it counts in f32).
+Superseded: the engine takes CSS only, so none of the three additions goes into it. Shares times 100 replace the first and a least size
+the second while the plane has room; the sizes and the lines become two functions outside the engine (`notes/card-grid.md`, branch
+feat/card-grid-F2190). The additions as first written:
+
 - **Not without three additions of the engine**, which are rules of R5 and not of flex:
   1. The weights of the fills of a holder need a sum of at least 1. A sum that rounding leaves just below 1 moves the cards: a row of
      three (shares 0.498, 0.256, 0.246) loses its 2 points of gap at gap 1, and the largest shift measured at gap 12 is 42 points. The engine divides by the sum, as step 6 of
