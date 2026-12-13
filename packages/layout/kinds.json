@@ -1112,7 +1112,8 @@
     "axis": "row",
     "cross": "stretch",
     "gap": "set-keys-gap-x",
-    "width": "fill"
+    "width": "fill",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -1157,7 +1158,8 @@
     "axis": "row",
     "cross": "center",
     "gap": "u-4",
-    "width": "fill"
+    "width": "fill",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -1256,7 +1258,8 @@
    "look": {
     "axis": "row",
     "cross": "stretch",
-    "gap": "set-actions-gap"
+    "gap": "set-actions-gap",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -2049,7 +2052,8 @@
    "look": {
     "axis": "row",
     "cross": "stretch",
-    "gap": "home-acts-gap"
+    "gap": "home-acts-gap",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -2335,7 +2339,8 @@
      "home-foot-pad-x",
      "home-foot-pad-y",
      "home-foot-pad-x"
-    ]
+    ],
+    "wrap": true
    },
    "modifiers": []
   },
@@ -2429,7 +2434,8 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "u-2"
+    "gap": "u-2",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -3391,7 +3397,8 @@
     "axis": "row",
     "cross": "center",
     "gap": "set-plugin-lab-gap",
-    "minHeight": "set-plugin-lab-min-h"
+    "minHeight": "set-plugin-lab-min-h",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -3609,7 +3616,8 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "set-card-name-gap"
+    "gap": "set-card-name-gap",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -3736,7 +3744,8 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "u-2"
+    "gap": "u-2",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -3762,7 +3771,8 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "u-2"
+    "gap": "u-2",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -3828,7 +3838,8 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "u-4"
+    "gap": "u-4",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -4096,7 +4107,8 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "set-browse-top-gap"
+    "gap": "set-browse-top-gap",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -4174,7 +4186,8 @@
    "look": {
     "axis": "row",
     "cross": "stretch",
-    "gap": "set-browse-cats-gap"
+    "gap": "set-browse-cats-gap",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -4183,7 +4196,8 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "set-browse-sub-gap"
+    "gap": "set-browse-sub-gap",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -4215,7 +4229,8 @@
      "u-6",
      "u-0"
     ],
-    "width": "fill"
+    "width": "fill",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -4294,7 +4309,8 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "u-2"
+    "gap": "u-2",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -4303,7 +4319,8 @@
    "look": {
     "axis": "row",
     "cross": "center",
-    "gap": "u-2"
+    "gap": "u-2",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -4349,7 +4366,8 @@
      false,
      true,
      false
-    ]
+    ],
+    "wrap": true
    },
    "modifiers": []
   },
@@ -4616,7 +4634,8 @@
    "look": {
     "axis": "row",
     "cross": "stretch",
-    "gap": "u-2"
+    "gap": "u-2",
+    "wrap": true
    },
    "modifiers": []
   },
@@ -4895,7 +4914,8 @@
    "look": {
     "axis": "column",
     "cross": "stretch",
-    "gap": "placeholder-gap"
+    "gap": "placeholder-gap",
+    "wrap": true
    },
    "modifiers": []
   },

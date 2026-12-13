@@ -143,6 +143,30 @@
       }
     },
     {
+      "name": "a component whose look wraps breaks its items into lines",
+      "seat": { "w": 200, "h": 100 },
+      "drawn": [ { "kind": "settingsChips", "path": "0", "props": {}, "children": [
+        { "kind": "Text", "path": "0/0", "props": { "text": "one" } },
+        { "kind": "Text", "path": "0/1", "props": { "text": "two" } } ] } ],
+      "measure": { "0/0": [120, 16], "0/1": [100, 16] },
+      "rects": { "0/0": { "x": 0, "y": 0, "w": 120, "h": 16 }, "0/1": { "x": 0, "w": 100, "h": 16 } }
+    },
+    {
+      "name": "a seat of no height takes the height of its content",
+      "seat": { "w": 400, "h": null },
+      "drawn": [ { "kind": "Column", "path": "0", "props": {}, "children": [
+        { "kind": "Text", "path": "0/0", "props": { "text": "one" } },
+        { "kind": "Column", "path": "0/1", "props": { "fill": true }, "children": [ { "kind": "Text", "path": "0/1/0", "props": { "text": "two" } } ] } ] } ],
+      "measure": { "0/0": [20, 16], "0/1/0": [30, 32] },
+      "rects": {
+        "": { "x": 0, "y": 0, "w": 400, "h": 54 },
+        "0": { "x": 0, "y": 0, "w": 400, "h": 54 },
+        "0/0": { "x": 0, "y": 0, "w": 400, "h": 16 },
+        "0/1": { "x": 0, "y": 22, "w": 400, "h": 32 },
+        "0/1/0": { "x": 0, "y": 22, "w": 400, "h": 32 }
+      }
+    },
+    {
       "name": "column align centers and ends its items",
       "seat": { "w": 400, "h": 300 },
       "drawn": [ { "kind": "Column", "path": "0", "props": {}, "children": [

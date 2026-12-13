@@ -10691,7 +10691,8 @@ function engineLook(look, component) {
   if (look.minHeight !== undefined) out.minHeight = look.minHeight;
   if (look.minWidth !== undefined) out.minWidth = look.minWidth;
   if (look.flow === "row" || look.flow === "wrap") out.axis = "row";
-  if (look.flow === "wrap") out.wrap = true;
+  // A row look of wrap breaks its items into lines; a text look names how its text wraps instead.
+  if (look.flow === "wrap" || look.wrap === true) out.wrap = true;
   return out;
 }
 

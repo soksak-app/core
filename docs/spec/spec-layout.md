@@ -30,7 +30,8 @@ A `fill` on the cross axis of the holder means the whole cross room of the holde
 
 `solve(tree, seat, measure)` returns the rectangle `{x, y, w, h}` of each node, relative to the seat, for the tree, the seat size
 `{w, h}` and `measure(node, width)`, which gives the size `{w, h}` of the content of a leaf node (a text, a field) laid out at most
-`width` wide. The root takes the seat: its rectangle is `{0, 0, seat.w, seat.h}`. Each holder of a known rectangle then places its
+`width` wide. The root takes the seat: its rectangle is `{0, 0, seat.w, seat.h}`. A seat whose `h` is null, the
+seat of a region in a scrolling page, has the height of its content: the rectangle of the root gives that height. Each holder of a known rectangle then places its
 children by these steps, and each child places its own children the same way.
 
 0. Each measured size of a leaf is taken up to the next 1/64 of a point, on each axis, before the solver reads it: the grid of the

@@ -124,11 +124,12 @@ pub struct Input {
     pub measure: BTreeMap<String, [f32; 2]>,
 }
 
-/// Seat is the size of the seat of a spec surface.
+/// Seat is the size of the seat of a spec surface; a seat of no height, such as a region of a scrolling page, takes the height of its
+/// content, which the rect of the root gives.
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct Seat {
     pub w: f32,
-    pub h: f32,
+    pub h: Option<f32>,
 }
 
 /// The taffy style of node in a holder of axis holder (None for the root), every field set.
@@ -306,7 +307,10 @@ pub fn solve(input: &Input) -> Result<BTreeMap<String, Rect>, String> {
     let root = build(&mut taffy, &input.tree, None, &input.measure, &mut ids)?;
     let seat = taffy::Size {
         width: AvailableSpace::Definite(input.seat.w),
-        height: AvailableSpace::Definite(input.seat.h),
+        height: input
+            .seat
+            .h
+            .map_or(AvailableSpace::MaxContent, AvailableSpace::Definite),
     };
     taffy
         .compute_layout_with_measure(root, seat, |input: LayoutInput, _node, leaf, _style| {

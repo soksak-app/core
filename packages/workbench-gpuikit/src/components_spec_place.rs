@@ -217,7 +217,7 @@ impl Element for CardSpecPlaced {
             Some((w, h)) => {
                 let input = DrawnInput {
                     drawn: drawn_of(&self.tree, &|kind| kinds().holder.get(kind) == Some(&true)),
-                    seat: Seat { w, h },
+                    seat: Seat { w, h: Some(h) },
                     lengths: self.lengths.clone(),
                     measure: measured,
                 };

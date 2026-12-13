@@ -29,6 +29,7 @@ holder의 cross axis에서 `fill`은 그 child에 대한 `cross` `stretch`처럼
 
 `solve(tree, seat, measure)`는 tree, seat 크기 `{w, h}`, 그리고 leaf node(text, field)의 내용 크기 `{w, h}`를 최대 `width` 폭으로 주는
 `measure(node, width)`로부터 seat 기준 각 node의 rectangle `{x, y, w, h}`를 돌려준다. root는 seat를 차지한다: `{0, 0, seat.w, seat.h}`.
+`h`가 null인 seat, 곧 scroll하는 page 안 region의 seat는 content의 높이를 갖고, root의 rectangle이 그 높이를 준다.
 rectangle이 정해진 각 holder는 다음 단계로 children을 배치하고, 각 child도 같은 방법으로 자기 children을 배치한다.
 
 0. solver가 읽기 전에 leaf의 각 측정 크기를 축마다 다음 1/64 point로 올린다. Chrome LayoutUnit의 grid이며, Chrome은 측정한 text 폭을
