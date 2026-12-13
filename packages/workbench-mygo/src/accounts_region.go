@@ -42,7 +42,7 @@ func accountRegionState(plugin string, accounts []AccountView, declared *account
 			}
 			usage = append(usage, line)
 		}
-		rows = append(rows, map[string]any{"plugin": plugin, "id": account.ID, "kind": account.Kind, "kindLabel": label, "state": accountState(account, provider != nil),
+		rows = append(rows, map[string]any{"plugin": plugin, "id": account.ID, "kind": account.Kind, "kindLabel": label, "state": accountStateWord(account, provider != nil),
 			"until": until, "source": textOrNil(account.Source), "error": textOrNil(account.Error), "usage": usage, "provider": program, "models": lines})
 	}
 	// default: docs/spec/settings.md#plugins, the new account row selects the first declared kind until the person chooses one.
@@ -84,8 +84,8 @@ func providerOf(declared *accountsDeclaration, id string) *accountProvider {
 	return nil
 }
 
-// accountState is the state word of an account: the key of an account of a provider, else its login (docs/spec/plugins.md#accounts).
-func accountState(account AccountView, provided bool) string {
+// accountStateWord is the state word of an account: the key of an account of a provider, else its login (docs/spec/plugins.md#accounts).
+func accountStateWord(account AccountView, provided bool) string {
 	switch {
 	case provided && account.Key != nil && *account.Key == "set":
 		return "key"
