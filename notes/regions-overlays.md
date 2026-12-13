@@ -198,7 +198,7 @@ implementation, so the hosts do not differ on it. What was open:
 | Low window | the card has no rule | the head and the places keep their height, the card gives way and its content scrolls |
 | Dim of the title bar | none, the seat leaves it out | none; the backdrop covers it, blurs it and takes its pointer |
 
-`modalFrame` and `dialogFrame` are view frames of a document; the tree names `modalFrame` as the holder of the head, the places and the
+`modalFrame` and `dialogFrame` are view frames of a document; the tree names `modalBox` as the holder of the head, the places and the
 card. `frameSheet` and `kitSheet` hold style sheets and stand in no tree. The dim belongs to the seat.
 
 ### State
