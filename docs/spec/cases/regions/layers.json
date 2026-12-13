@@ -36,6 +36,7 @@
             "title": "터미널",
             "icon": "<path d=\"M2 4h12v8H2z\"/>",
             "activity": "running",
+            "badge": "running",
             "home": "c1",
             "homeName": "셸",
             "frame": { "x": 100, "y": 100, "w": 480, "h": 320 },
@@ -111,6 +112,7 @@
             "title": null,
             "icon": "<path d=\"M2 4h12v8H2z\"/>",
             "activity": null,
+            "badge": null,
             "home": null,
             "homeName": null,
             "frame": { "x": 100, "y": 100, "w": 600, "h": 320 },
@@ -122,6 +124,7 @@
             "title": null,
             "icon": "<path d=\"M2 4h12v8H2z\"/>",
             "activity": null,
+            "badge": null,
             "home": null,
             "homeName": null,
             "frame": { "x": 200, "y": 160, "w": 600, "h": 320 },
@@ -175,6 +178,7 @@
             "title": "아주 긴 제목",
             "icon": "<path d=\"M2 4h12v8H2z\"/>",
             "activity": null,
+            "badge": null,
             "home": null,
             "homeName": null,
             "frame": { "x": 100, "y": 100, "w": 480, "h": 320 },
@@ -204,7 +208,7 @@
       "items": {}
     },
     {
-      "name": "a layer narrower than 480: the badge and the button of the home card are left out",
+      "name": "a layer narrower than 480: the state names no badge and no home card",
       "state": {
         "layers": [
           {
@@ -213,8 +217,9 @@
             "title": "터미널",
             "icon": "<path d=\"M2 4h12v8H2z\"/>",
             "activity": "running",
-            "home": "c1",
-            "homeName": "셸",
+            "badge": null,
+            "home": null,
+            "homeName": null,
             "frame": { "x": 100, "y": 100, "w": 400, "h": 200 },
             "overlays": [
               {
@@ -257,7 +262,7 @@
       "items": {}
     },
     {
-      "name": "the least layer of 200 by 120: the chip gives up its title before a button leaves the head",
+      "name": "the least layer of 200 by 120, whose state names no overlay: the chip gives up its title before a button leaves the head",
       "state": {
         "layers": [
           {
@@ -266,18 +271,11 @@
             "title": "아주 긴 제목",
             "icon": "<path d=\"M2 4h12v8H2z\"/>",
             "activity": null,
+            "badge": null,
             "home": null,
             "homeName": null,
             "frame": { "x": 100, "y": 100, "w": 200, "h": 120 },
-            "overlays": [
-              {
-                "tab": "t1",
-                "overlay": "history",
-                "label": "기록",
-                "shown": false,
-                "next": true
-              }
-            ]
+            "overlays": []
           }
         ],
         "target": null,
@@ -325,6 +323,7 @@
             "title": "터미널",
             "icon": "<path d=\"M2 4h12v8H2z\"/>",
             "activity": null,
+            "badge": null,
             "home": null,
             "homeName": null,
             "frame": { "x": 700, "y": 100, "w": 480, "h": 320 },

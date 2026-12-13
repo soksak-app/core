@@ -65,7 +65,7 @@ Toast는 창 아래쪽 상태줄 위에 있으며, 모든 card와 surface 위에
 
 모든 모양은 하나의 더미, component `toastStack`이다([component](host-parity.ko.md#하나의-spec에서-만드는-component)). 폭은 `toast-width`이고 창 폭에서 양쪽 `toast-right`를 뺀 폭을 넘지 않으며, 높이는 창 높이의 `toast-stack-share`를 넘지 않는다. 이보다 높은 더미는 그 높이 안에서 스크롤되므로, 어떤 토스트도 창 위쪽 밖에 놓이지 않는다. 토스트가 없으면 더미를 그리지 않는다. 스크롤은 가장 새 toast에서 시작한다. 가장 새 toast는 가장 아래에 있고, 사람이 그곳에서 스크롤해 벗어나지 않은 동안에는 새 toast가 와도 가장 새 toast가 보인다. 카드 모양의 수 `+<n>개 더`는 더미에서 토스트 위의 부분이고, 한 줄 모양의 열린 목록은 같은 더미에서 줄 위에 놓인 카드 모양의 토스트들이다. 더미는 토스트와 수 위에서만 포인터를 받는다.
 
-Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 control은 `core.notices.close {id}`를 실행한다. Action은 요소 `core.notices.action`이고 item은 `<id>:<n>`, 곧 notice의 id와 0부터 센 자리다. 누르면 `core.notices.act {id, action}`를 실행한다. Action을 실행하면 toast가 닫힌다. 다시 실행할 수 있는 source는 실패한 작업을 `{label: "다시 시도", command, params}` action으로 오류 notice의 첫 action에 넘긴다. Core는 재시도를 더하지 않으며, core가 만든 오류에는 `다시 시도`가 없다. 오류 toast는 또 `자세히`를 제공한다. `자세히`는 `core.notices.show {id}`를 실행해 알림 센터를 그 notice에 맞춰 연다. Warning toast는 그것을 해결하는 action, 예컨대 설치를 제공한다. Success toast는 `되돌리기`나 `설정 열기`를 제공할 수 있다.
+Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 control은 `core.notices.close {id}`를 실행한다. Action은 요소 `core.notices.action`이고 item은 `<id>:<n>`, 곧 notice의 id와 [번호](exposure.ko.md#알림-누르기의-명령)다. 누르면 `core.notices.act {id, action}`를 실행한다. Action을 실행하면 toast가 닫힌다. 다시 실행할 수 있는 source는 실패한 작업을 `{label: "다시 시도", command, params}` action으로 오류 notice의 첫 action에 넘긴다. Core는 재시도를 더하지 않으며, core가 만든 오류에는 `다시 시도`가 없다. 오류 toast는 또 `자세히`를 제공한다. `자세히`는 `core.notices.show {id}`를 실행해 알림 센터를 그 notice에 맞춰 연다. Warning toast는 그것을 해결하는 action, 예컨대 설치를 제공한다. Success toast는 `되돌리기`나 `설정 열기`를 제공할 수 있다.
 
 알림 센터가 열려 있으면 toast는 나타나지 않으며, 새 notice는 알림 센터에만 보인다. 알림 센터가 열릴 때 보이던 toast는 자리와 시간을 지킨다. 알림 센터가 서랍이면 toast는 그 왼쪽에 놓인다. 더미의 오른쪽 변은 창의 오른쪽 변에서 `notice-center-w`와 `toast-right`만큼 떨어지고, 한 줄은 서랍 왼쪽에 남은 자리의 가운데에 놓인다. 조용히(`quietToasts`)를 켜면 `error` notice만 toast로 보이고, 나머지 notice는 알림 센터와 그 card의 status line에만 간다.
 
@@ -125,11 +125,11 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 | `core.notices.toggle` | command | 센터를 열거나 닫는다 |
 | `core.notices.filter {filter}` | command | 센터의 필터를 정한다 |
 | `core.notices.read-all` | command | 모든 항목을 읽음으로 표시한다 |
-| `core.notices.open {id}` | command | 항목을 읽음으로 표시하고, 있는 card의 항목이면 `core.card.focus {card}`처럼 그 card에 focus를 준다. 항목이 없는 id는 -32602로 실패한다 |
+| `core.notices.open {id}` | command | 항목을 읽음으로 표시하고, 있는 card의 항목이면 `core.card.focus {card}`처럼 그 card에 focus를 준다. 항목이 없는 id는 -32602로 실패한다([알림 누르기의 명령](exposure.ko.md#알림-누르기의-명령)) |
 | `core.notices.clear {group}` | command | 센터 묶음 `today`, `yesterday` 또는 하루의 항목을 지운다. `progress` 같은 다른 묶음은 -32602로 실패한다 |
 | `core.notices.clear-all` | command | 진행 항목이 아닌 모든 항목을 지운다. 진행 항목은 그 작업과 함께 끝난다 |
 | `core.notices.close {id}` | command | notice의 toast와 status line notice를 닫고 항목은 남긴다. 보이는 notice가 없는 id는 -32602와 메시지 `notice <id> is not shown`으로 실패한다. 더 이상 보이지 않는 notice, 예를 들어 timer가 끝낸 toast를 닫으면 같은 이유로 실패한다 |
-| `core.notices.act {id, action}` | command | 번호 `action`의 action이 가진 command를 실행하고 그 notice의 toast와 status line notice를 닫는다. 번호는 toast나 항목이 action을 보이는 순서로 0부터 센다. 항목이 없는 id와 action이 없는 번호는 -32602로 실패한다 |
+| `core.notices.act {id, action}` | command | Notice의 toast와 status line notice를 닫고 번호 `action`의 action이 가진 command를 실행한다. 항목이 없는 id와 action이 없는 번호는 -32602로 실패한다. 번호, 단계의 순서, 오류는 [알림 누르기의 명령](exposure.ko.md#알림-누르기의-명령)에 있다 |
 | `core.notices.show {id}` | command | 알림 센터를 열고 `id`의 항목으로 스크롤하며 그 항목을 보인 항목으로 표시한다. 항목이 없는 id는 -32602로 실패하고 id를 이름으로 적는다 |
 | `core.toasts.list {open}` | command | `open`이 true면 줄 형식 아래에 나머지 toast를 카드 형식의 열로 보이고, false면 숨긴다. Escape와 수를 한 번 더 누르는 것도 숨긴다 |
 | `core.toasts` | status | `{toasts, listOpen}`: 보이는 toast를 순서대로 나열한다. 각각은 `id`, `kind`, `title`, `count`와 밀리초 단위의 남은 시간을 가지며, 사용자를 기다리는 동안에는 `null`이다. `listOpen`은 줄 형식이 나머지 toast의 목록을 보이는지다 |

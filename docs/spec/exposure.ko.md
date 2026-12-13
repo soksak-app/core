@@ -194,6 +194,29 @@ mygo host에서는 워크벤치의 step이 native window가 닫힌 뒤에 실행
 
 진행 중이거나 복구된 애플리케이션 상태는 자신이 소유한 오류만 제거한다. Tab을 닫으면 그 tab을 가리키는 오류, 곧 tab의 작업 오류, 복원된 session의 오류, 멈춘 surface의 오류, program과 activity 오류를 철회한다. 각 오류가 설명하는 상태가 tab과 함께 끝났기 때문이다. 다른 tab과 workbench의 오류는 유지한다. 한 tab의 tab state나 tab session 쓰기가 실패하면 그것은 그 tab의 그 store의 오류이고, 같은 tab의 같은 store에 대한 다음 쓰기가 성공하면 그 오류를 거둔다. 그 오류가 말하는 실패가 끝났기 때문이다. 계속 유지되는 각 오류 발생에는 안정적인 출처가 있다. 같은 kind와 title의 발생은 notice 하나로 합치고, 합쳐진 notice는 가장 최근 발생의 출처를 가진다([알림 기록](notifications.ko.md#알림-기록)). Toast의 닫기 조작은 그 notice를 `core.notices.close`로 닫고, 닫힌 발생을 다시 그려도 닫힌 채로 유지된다. 상태가 변하거나 복구된 출처에서 다음 오류가 발생하면 toast를 다시 열고 알림 센터에 새 항목을 추가하며 그 애플리케이션 log 기록을 쓴다.
 
+### 알림 누르기의 명령
+
+알림의 action을 누르면 `core.notices.act`를, 알림 센터의 항목을 누르면 `core.notices.open`을 실행한다. 누르기의 효과는 그 명령이 전부다. 알림의 어떤 control도 명령 옆에 toast를 닫거나 card에 focus를 주거나 action의 명령을 실행하는 listener를 두지 않는다. `exposure.json`의 선언은 한 문장의 `description`과 함께 다음과 같다.
+
+```json
+{"name": "core.notices.act", "params": {"type": "object", "properties": {"id": {"type": "string"}, "action": {"type": "integer", "minimum": 0}}, "required": ["id", "action"]}, "result": {"type": "null"}}
+{"name": "core.notices.open", "inert": true, "params": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}, "result": {"type": "null"}}
+```
+
+알림의 action은 0부터 정해진 번호를 가진다. 먼저 기록의 `actions`가 그 순서대로 온다. 그다음은 `core.card.focus {card}`를 실행하는 `카드로 가기`이고, source가 `card`이거나 `card`가 null이 아닌 `sidebar`인 `warning`과 `error`에 있다. 그다음은 `core.notices.show {id}`를 실행하는 `자세히`이고 `error`에 있다. 번호는 보이는 자리와 focus에 따라 바뀌지 않는다. Focus를 가진 card의 toast에 `카드로 가기`가 없는 것처럼 어떤 action을 보이지 않는 자리는 그 번호를 비워 두며, `core.notices.act`는 어느 자리에서나 목록의 모든 번호를 받는다.
+
+`core.notices.act {id, action}`은 다음 단계를 이 순서로 한다.
+
+1. 검사한다. 거부하면 아무것도 바뀌지 않는다. 항목이 없는 `id`는 -32602 `notice <id> is not an entry`, 목록에 없는 번호는 -32602 `notice <id> has no action <action>`으로 실패한다. 명령이 `core.notices.act`인 action은 끝없이 자신을 실행할 수 있으므로 -32602 `notice <id> cannot run core.notices.act`로 실패한다. 선언되지 않았거나 parameter가 맞지 않거나 dialog가 열려 있어서 registry가 실행을 거부하는 명령은 그 거부의 code와 글로 실패한다.
+2. 알림이 보이고 있으면 `core.notices.close`처럼 toast와 status line notice를 닫는다. 보이지 않는 알림은 오류가 아니다. 다시 실패해 같은 오류를 알리는 명령의 새 발생이 보이도록 실행보다 먼저 닫는다.
+3. Action의 명령을 action의 `params`로, 없으면 `{}`로, 그리고 자신의 [caller](#명령의-caller)로 실행한다. 그 명령이 답하면 `null`을 답하고, 그 명령의 오류는 같은 code와 글로 답한다. 그때 알림은 닫힌 채로 있고 항목은 알림 센터에 남는다.
+
+알림이 보이고 있었으면 2단계에서 `core.toasts`와 `core.grid`가 바뀐다. `core.notices`는 항목과 `read`를 그대로 둔다. 그 밖의 변화는 action의 명령이 만든다.
+
+`core.notices.open {id}`는 항목이 없는 `id`이면 -32602 `notice <id> is not an entry`로 실패하고 아무것도 바꾸지 않는다. 아니면 항목의 `read`를 켠다. 그다음 알림의 source가 `card`이고 창에 그 card가 있으면 `core.card.focus {card}`가 하는 일을 하고, 그것이 답하면 답한다. 다른 source의 항목이나 닫힌 card의 항목은 읽음으로만 바꾸며 오류가 아니다. 답은 `null`이다. 같은 항목에 다시 실행해도 상태는 같다. 읽지 않은 항목이었으면 `core.notices`가, focus가 옮겨 갔으면 `core.grid`가 바뀐다. 알림 센터는 거르기와 보여 준 항목을 그대로 둔 채 열려 있다. 그 알림의 toast는 card가 focus를 받으면 [표시 자리](notifications.ko.md#표시-자리)의 규칙으로 빠지고, 아니면 남는다.
+
+항목 안의 control인 action이나 닫기 control을 누르면 그 control의 명령만 실행한다.
+
 ## 등록
 
 워크벤치는 코어 항목을 자기 등록소에 등록한다. 플러그인 표면 페이지는 `@soksak/plugin-api/page`로 항목을 등록한다. 코어 명령은 handler가 시작한 비동기 작업까지 handler가 끝나고, 판이 가장 새 배치를 그린 뒤 답한다. 배치를 바꾸는 명령 뒤에 배치를 읽는 쪽은 그려진 배치를 읽는다. 그려진 배치는 composition 을 아직 선언하지 않은 view 의 자리를 비워 두므로([view 표면](native-surfaces.ko.md#view-표면)), 답은 그런 선언을 기다리지 않는다. 진행 중인 선언에 대한 host 의 답만 기다리고, 그려진 배치가 가리키는 표면의 mount 실패는 그 답의 오류다. mygo 호스트는 워크벤치를 native 로 그린다. 실행 중에 frame 을 요청한 명령은, focus ring 의 이동을 포함해, 다음 frame 의 placement 가 끝나고, 그 뒤의 keyboard 호출에 호스트가 응답하고, watcher 가 그 frame 의 status 를 받은 뒤 답하므로, 답 뒤의 요청은 그 frame 의 요소를 찾는다. frame 을 요청하지 않은 실행은 바로 답한다. mygo 의 요소 요청(`element.rect`, `element.act`)은 마지막 frame 을 읽으므로, status 를 바꾼 host 의 답 뒤처럼 그려야 할 frame 이 남아 있으면 그 frame 뒤에 답하고, status 변화 뒤의 요청은 그 변화를 보이는 요소를 찾는다. 명령은 한 번 답한다. 같은 실행의 두 번째 답은 그 명령의 결함이며, workbench 는 그것을 오류 `command <name> answered a second time` 로 보이고 넘기지 않는다. mygo 창의 닫기와 워크벤치의 새 시작은 그것이 정해질 때 실행 중인 명령과 요청의 답을 기다리고, 그 뒤에 시작한 것은 기다리지 않는다: 뒤에 시작한 것은 닫기나 새 시작을 늦추지 않으며, 워크벤치의 끝이 그것을 끝낸다. 창의 표면이 처리하는 명령은 닫기가 기다리는 답이 아니다: 닫기가 그 표면을 끝내고 표면의 끝이 그 명령을 `surface-closed`로 끝내므로, 대화의 relay처럼 몇 시간을 기다리는 플러그인 명령도 닫기와 종료를 붙잡지 않는다([page 끝](hosts.ko.md#프로세스-생명주기)). mygo 워크벤치는 frame 의 status 를 frame 다음 step 에서 보낸다. 그 step 에서는 frame 의 element tree 를 읽을 수 있으므로, status 는 페이지가 render 뒤의 배치를 읽듯이 frame 이 보여 준 것을 말한다. main page 를 가진 호스트에서 명령은 그 뒤 페이지가 보낸 순서 있는 호출 모두에 호스트가 응답할 때까지 기다리므로, 명령이 연 modal 은 명령이 답할 때 창의 input 을 붙잡고 있다([native modals](native-modals.ko.md#키보드)). 기다림은 가장 새 배치를 기다리고, 기다리는 동안 더 새 배치가 예약되면 다시 기다린다. 더 새 배치가 대신한 배치는 그리지 않고 끝나기 때문이다. 그 뒤 그 그리기의 표면 slot을 읽고, slot이 가리키는 각 표면의 선언된 composition을 기다린다. 같은 표면의 이전 dispose를 기다리기 전에 mount 요청을 composition wait에 등록한다. replacement mount가 대기 중인 표면을 slot이 가리키면 그 mount를 기다리며 mount 실패를 그대로 보고한다. 이 명령이나 뒤의 명령이 제거한 표면은 기다림이 slot을 읽을 때 slot이 없다. 가장 새 그리기 뒤에 mount되지도 않고 mount 중도 아닌 표면을 가리키는 slot은 결함이며, 기다림은 `surface <id> is not mounted`로 실패한다. replacement가 없는 dispose는 mount된 상태나 대기 상태를 남기지 않는다. mounted surface entry에서 시작한 composition wait는 mount 등록이 pending이어도 해당 entry를 따른다. entry가 composition을 선언하기 전에 dispose가 시작되면 wait는 `surface <id> was disposed before declaring composition`으로 끝나며, mount 실패는 원래 오류를 반환한다. replacement mount를 기다리는 wait는 replacement entry를 따른다. 가장 새 배치가 실패하면 배치 대기열이 그 실패를 보이고, 그 배치는 표시되지 않았으므로 기다림은 slot을 읽지 않고 끝난다. 기다림 자체의 실패는 `exposure settled failed: <text>`로 쓴다. 두 경우 모두 명령은 handler의 결과로 답하며, 그 실패는 [애플리케이션 로그](hosts.ko.md#애플리케이션-로그)에 한 줄을 가진다.
@@ -257,7 +280,7 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 | 형태 | 요청 |
 | --- | --- |
 | `{kind: "surface", surface}` | 표면이 요청했다. 그 view, section, dialog, [service](plugins.ko.md#services)가 view 호출(`runtime.command`, `runtime.command.run`)로, 모듈 표면이 표면 context의 호출로 명령을 실행했거나, 그 표면이 시작한 process가 endpoint로 보냈다. process의 표면은 `agent.surface`가 그 process에 답하는 표면이며, 호스트는 이를 연결의 socket에서 읽는다([process identity](sidecars.ko.md#프로세스-identity)) |
-| `{kind: "core"}` | core가 요청했다. 누름, 키, 메뉴 항목, 다른 명령을 실행하는 core 명령 같은 workbench의 단계, 또는 `host.window.reload` 전의 project flush 같은 host의 단계다 |
+| `{kind: "core"}` | core가 요청했다. 누름, 키, 메뉴 항목, 다른 명령을 실행하는 core 명령 같은 workbench의 단계(단 [`core.notices.act`](#알림-누르기의-명령)가 실행하는 명령은 그 요청의 caller를 받는다. 알림의 action은 어느 caller나 고를 수 있기 때문이다), 또는 `host.window.reload` 전의 project flush 같은 host의 단계다 |
 | `{kind: "outside"}` | 어떤 표면도 시작하지 않은 process의 endpoint 연결이다. 그 process에는 `agent.surface`가 1014로 실패한다. 또는 애플리케이션이 열도록 요청받은 link다([딥링크](native-host.ko.md#딥링크)) |
 
 호스트는 endpoint에서 main page나 mygo workbench로 전달하는 모든 `command.run`에 `caller`를 더하며, 요청에 `caller` 멤버가 있는 endpoint의 `command.run`은 -32602 `command.run takes no caller: the application sets it`로 거부한다. 유효한 `caller`가 없는 전달된 `command.run`은 페이지의 registry와 mygo workbench가 -32602 `command.run for <name> requires a caller`로 거부한다. view의 명령은 view 요청으로 caller를 받는다([view 명령](native-surfaces.ko.md#view-표면)). 이유는 caller를 위해 동작하는 명령, 예를 들어 session을 그 view의 탭에 보여 주는 session view가 요청이 지정한 표면을 믿지 않게 하려는 것이다. 그런 parameter는 어떤 caller든 다른 표면을 대신해 동작하게 한다. `host.*` 명령은 handler context가 없는 호스트에서 실행된다.
