@@ -1,0 +1,817 @@
+{
+  "summary": "The cases of the region sidebar (docs/spec/regions/sidebar.json, F2190), in the form of settings-accounts.json: the state, the seat, the token lengths at the default theme, the box [w, h] of each leaf and the rect and the item of the drawn nodes. The seat is the card of a window sidebar, the place of a side of a card, or the stage for the edges. A rect of null is a node that takes no place: it keeps its element and no host draws it. sidebar-edge-offset is 30% of the stage.",
+  "region": "sidebar",
+  "lengths": {
+    "u-2": 4,
+    "u-3": 6,
+    "u-4": 8,
+    "bw": 1,
+    "head-h": 28,
+    "card-head-pad": 10,
+    "sidebar-head-gap": 6,
+    "order-badge-min": 16,
+    "sidebar-section-mt": 6,
+    "sidebar-section-mb": 2,
+    "section-min-h": 32,
+    "sidebar-tabs-mb": 6,
+    "sidebar-tab-pad-x": 6,
+    "sidebar-tab-pad-y": 1,
+    "divider": 6,
+    "sidebar-edge-w": 22,
+    "sidebar-edge-inset": 2
+  },
+  "cases": [
+    {
+      "name": "a window sidebar of a list: a fill section above a section of 160 points, and no fold control",
+      "state": {
+        "sidebars": [
+          {
+            "id": "left",
+            "form": "window",
+            "side": "left",
+            "sideName": "왼쪽",
+            "order": 1,
+            "scope": "common",
+            "hovered": false,
+            "set": "files",
+            "title": "파일",
+            "layout": "list",
+            "horizontalList": false,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "left/files.tree",
+                "sidebar": "left",
+                "section": "files.tree",
+                "name": "트리",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": false
+              },
+              {
+                "key": "left/files.bookmarks",
+                "sidebar": "left",
+                "section": "files.bookmarks",
+                "name": "북마크",
+                "height": 160,
+                "fill": false,
+                "caption": false,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 190,
+        "h": 643
+      },
+      "measure": {
+        "0/0/window/0/0": [16, 16],
+        "0/0/window/0/1": [28, 16],
+        "0/0/window/0/3/list": [22, 18],
+        "0/0/window/0/5/0": [18, 18]
+      },
+      "rects": {
+        "0/0/window": { "x": 0, "y": 0, "w": 190, "h": 643 },
+        "0/0/window/0": { "x": 1, "y": 1, "w": 188, "h": 28 },
+        "0/0/window/0/0": { "x": 11, "y": 7, "w": 16, "h": 16 },
+        "0/0/window/0/1": { "x": 33, "y": 7, "w": 28, "h": 16 },
+        "0/0/window/0/3/list": { "x": 67, "y": 6, "w": 22, "h": 18 },
+        "0/0/window/0/4": { "x": 95, "y": 15, "w": 84, "h": 0 },
+        "0/0/window/0/5": null,
+        "0/0/window/0/5/0": null,
+        "0/0/window/1": { "x": 1, "y": 29, "w": 188, "h": 613 },
+        "0/0/window/1/1/0": { "x": 1, "y": 29, "w": 188, "h": 453 },
+        "0/0/window/1/1/0/1": { "x": 1, "y": 29, "w": 188, "h": 453 },
+        "0/0/window/1/1/1": { "x": 1, "y": 482, "w": 188, "h": 160 },
+        "0/0/window/1/1/1/1": { "x": 1, "y": 482, "w": 188, "h": 160 }
+      },
+      "items": {
+        "0/0/window": "left",
+        "0/0/window/0": "left",
+        "0/0/window/0/5/0": "left",
+        "0/0/window/1": "left",
+        "0/0/window/1/1/0": "left/files.tree",
+        "0/0/window/1/1/1": "left/files.bookmarks"
+      }
+    },
+    {
+      "name": "the narrowest window sidebar under the pointer: the title gives way to the fold control, and the sections of a height give way together",
+      "state": {
+        "sidebars": [
+          {
+            "id": "left",
+            "form": "window",
+            "side": "left",
+            "sideName": "왼쪽",
+            "order": 1,
+            "scope": "common",
+            "hovered": true,
+            "set": "long",
+            "title": "이름이 아주 긴 사이드바 세트",
+            "layout": "list",
+            "horizontalList": false,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "left/a.one",
+                "sidebar": "left",
+                "section": "a.one",
+                "name": "하나",
+                "height": 160,
+                "fill": false,
+                "caption": false,
+                "hidden": false
+              },
+              {
+                "key": "left/a.two",
+                "sidebar": "left",
+                "section": "a.two",
+                "name": "둘",
+                "height": 100,
+                "fill": false,
+                "caption": false,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 120,
+        "h": 160
+      },
+      "measure": {
+        "0/0/window/0/0": [16, 16],
+        "0/0/window/0/1": [240, 16],
+        "0/0/window/0/3/list": [22, 18],
+        "0/0/window/0/5/0": [18, 18]
+      },
+      "rects": {
+        "0/0/window/0": { "x": 1, "y": 1, "w": 118, "h": 28 },
+        "0/0/window/0/0": { "x": 11, "y": 7, "w": 16, "h": 16 },
+        "0/0/window/0/1": { "x": 33, "y": 7, "w": 18, "h": 16 },
+        "0/0/window/0/3/list": { "x": 57, "y": 6, "w": 22, "h": 18 },
+        "0/0/window/0/4": { "x": 85, "y": 15, "w": 0, "h": 0 },
+        "0/0/window/0/5": { "x": 91, "y": 6, "w": 18, "h": 18 },
+        "0/0/window/0/5/0": { "x": 91, "y": 6, "w": 18, "h": 18 },
+        "0/0/window/1": { "x": 1, "y": 29, "w": 118, "h": 130 },
+        "0/0/window/1/1/0": { "x": 1, "y": 29, "w": 118, "h": 80 },
+        "0/0/window/1/1/1": { "x": 1, "y": 109, "w": 118, "h": 50 }
+      },
+      "items": {
+        "0/0/window/0/5/0": "left"
+      }
+    },
+    {
+      "name": "two fill sections share the room after their captions",
+      "state": {
+        "sidebars": [
+          {
+            "id": "right",
+            "form": "window",
+            "side": "right",
+            "sideName": "오른쪽",
+            "order": 2,
+            "scope": "common",
+            "hovered": false,
+            "set": "room",
+            "title": "방",
+            "layout": "list",
+            "horizontalList": false,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "right/room.members",
+                "sidebar": "right",
+                "section": "room.members",
+                "name": "멤버",
+                "height": null,
+                "fill": true,
+                "caption": true,
+                "hidden": false
+              },
+              {
+                "key": "right/room.list",
+                "sidebar": "right",
+                "section": "room.list",
+                "name": "방 목록",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 210,
+        "h": 330
+      },
+      "measure": {
+        "0/0/window/0/0": [16, 16],
+        "0/0/window/0/1": [12, 16],
+        "0/0/window/0/3/list": [22, 18],
+        "0/0/window/0/5/0": [18, 18],
+        "0/0/window/1/1/0/0/0": [60, 16]
+      },
+      "rects": {
+        "0/0/window/1": { "x": 1, "y": 29, "w": 208, "h": 300 },
+        "0/0/window/1/1/0": { "x": 1, "y": 29, "w": 208, "h": 162 },
+        "0/0/window/1/1/0/0": { "x": 1, "y": 29, "w": 208, "h": 24 },
+        "0/0/window/1/1/0/0/0": { "x": 9, "y": 35, "w": 60, "h": 16 },
+        "0/0/window/1/1/0/1": { "x": 1, "y": 53, "w": 208, "h": 138 },
+        "0/0/window/1/1/1": { "x": 1, "y": 191, "w": 208, "h": 138 },
+        "0/0/window/1/1/1/1": { "x": 1, "y": 191, "w": 208, "h": 138 }
+      },
+      "items": {
+        "0/0/window/1/1/0/0": "right/room.members",
+        "0/0/window/1/1/0/0/0": "right/room.members"
+      }
+    },
+    {
+      "name": "a short set: a fill section keeps 32 points and its caption, and the section of a height gives way",
+      "state": {
+        "sidebars": [
+          {
+            "id": "left",
+            "form": "window",
+            "side": "left",
+            "sideName": "왼쪽",
+            "order": 1,
+            "scope": "common",
+            "hovered": false,
+            "set": "files",
+            "title": "파일",
+            "layout": "list",
+            "horizontalList": false,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "left/files.bookmarks",
+                "sidebar": "left",
+                "section": "files.bookmarks",
+                "name": "북마크",
+                "height": 160,
+                "fill": false,
+                "caption": false,
+                "hidden": false
+              },
+              {
+                "key": "left/files.tree",
+                "sidebar": "left",
+                "section": "files.tree",
+                "name": "트리",
+                "height": null,
+                "fill": true,
+                "caption": true,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 190,
+        "h": 130
+      },
+      "measure": {
+        "0/0/window/0/0": [16, 16],
+        "0/0/window/0/1": [28, 16],
+        "0/0/window/0/3/list": [22, 18],
+        "0/0/window/0/5/0": [18, 18],
+        "0/0/window/1/1/1/0/0": [24, 16]
+      },
+      "rects": {
+        "0/0/window/1": { "x": 1, "y": 29, "w": 188, "h": 100 },
+        "0/0/window/1/1/0": { "x": 1, "y": 29, "w": 188, "h": 44 },
+        "0/0/window/1/1/1": { "x": 1, "y": 73, "w": 188, "h": 56 },
+        "0/0/window/1/1/1/0": { "x": 1, "y": 73, "w": 188, "h": 24 },
+        "0/0/window/1/1/1/1": { "x": 1, "y": 97, "w": 188, "h": 32 }
+      },
+      "items": {}
+    },
+    {
+      "name": "a tabs set: the tabs wrap, a missing section keeps its tab, and the selected section fills the room below the strip",
+      "state": {
+        "sidebars": [
+          {
+            "id": "right",
+            "form": "window",
+            "side": "right",
+            "sideName": "오른쪽",
+            "order": 1,
+            "scope": "common",
+            "hovered": false,
+            "set": "room",
+            "title": "방",
+            "layout": "tabs",
+            "horizontalList": false,
+            "tabs": [
+              {
+                "key": "right/room.members",
+                "sidebar": "right",
+                "section": "room.members",
+                "name": "멤버",
+                "selected": true,
+                "missing": false
+              },
+              {
+                "key": "right/gone.list",
+                "sidebar": "right",
+                "section": "gone.list",
+                "name": null,
+                "selected": false,
+                "missing": true
+              },
+              {
+                "key": "right/room.list",
+                "sidebar": "right",
+                "section": "room.list",
+                "name": "방 목록",
+                "selected": false,
+                "missing": false
+              }
+            ],
+            "sections": [
+              {
+                "key": "right/room.members",
+                "sidebar": "right",
+                "section": "room.members",
+                "name": "멤버",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": false
+              },
+              {
+                "key": "right/room.list",
+                "sidebar": "right",
+                "section": "room.list",
+                "name": "방 목록",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": true
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 142,
+        "h": 300
+      },
+      "measure": {
+        "0/0/window/0/0": [16, 16],
+        "0/0/window/0/1": [28, 16],
+        "0/0/window/0/3/list": [22, 18],
+        "0/0/window/0/5/0": [18, 18],
+        "0/0/window/0/3/tabs": [11, 18],
+        "0/0/window/1/0/0/0/false": [60, 18],
+        "0/0/window/1/0/0/1/true": [50, 18],
+        "0/0/window/1/0/0/2/false": [70, 18]
+      },
+      "rects": {
+        "0/0/window/0/3/tabs": { "x": 67, "y": 6, "w": 11, "h": 18 },
+        "0/0/window/1": { "x": 1, "y": 29, "w": 140, "h": 270 },
+        "0/0/window/1/0": { "x": 1, "y": 29, "w": 140, "h": 40 },
+        "0/0/window/1/0/0/0/false": { "x": 1, "y": 29, "w": 60, "h": 18 },
+        "0/0/window/1/0/0/1/true": { "x": 65, "y": 29, "w": 50, "h": 18 },
+        "0/0/window/1/0/0/2/false": { "x": 1, "y": 51, "w": 70, "h": 18 },
+        "0/0/window/1/1/0": { "x": 1, "y": 75, "w": 140, "h": 224 },
+        "0/0/window/1/1/0/1": { "x": 1, "y": 75, "w": 140, "h": 224 },
+        "0/0/window/1/1/1": null,
+        "0/0/window/1/1/1/1": null
+      },
+      "items": {
+        "0/0/window/1/0": "right",
+        "0/0/window/1/0/0/1/true": "right/gone.list",
+        "0/0/window/1/0/0/2/false": "right/room.list"
+      }
+    },
+    {
+      "name": "a window sidebar of no set: the side name, no layout word and the text that wraps",
+      "state": {
+        "sidebars": [
+          {
+            "id": "left",
+            "form": "window",
+            "side": "left",
+            "sideName": "왼쪽",
+            "order": 1,
+            "scope": "common",
+            "hovered": false,
+            "set": null,
+            "title": null,
+            "layout": null,
+            "horizontalList": false,
+            "tabs": [],
+            "sections": []
+          }
+        ]
+      },
+      "seat": {
+        "w": 190,
+        "h": 300
+      },
+      "measure": {
+        "0/0/window/0/0": [16, 16],
+        "0/0/window/0/2": [22, 16],
+        "0/0/window/2/0": [188, 44]
+      },
+      "rects": {
+        "0/0/window/0/2": { "x": 33, "y": 7, "w": 22, "h": 16 },
+        "0/0/window/0/4": { "x": 61, "y": 15, "w": 118, "h": 0 },
+        "0/0/window/2": { "x": 1, "y": 29, "w": 188, "h": 270 },
+        "0/0/window/2/0": { "x": 1, "y": 29, "w": 188, "h": 44 }
+      },
+      "items": {
+        "0/0/window/0": "left"
+      }
+    },
+    {
+      "name": "a wide window sidebar at the top: a list in a row shares the width, whatever height a section declares",
+      "state": {
+        "sidebars": [
+          {
+            "id": "top",
+            "form": "window",
+            "side": "top",
+            "sideName": "위",
+            "order": 1,
+            "scope": "common",
+            "hovered": false,
+            "set": "wide",
+            "title": "위 세트",
+            "layout": "list",
+            "horizontalList": true,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "top/a.one",
+                "sidebar": "top",
+                "section": "a.one",
+                "name": "하나",
+                "height": 160,
+                "fill": false,
+                "caption": true,
+                "hidden": false
+              },
+              {
+                "key": "top/a.two",
+                "sidebar": "top",
+                "section": "a.two",
+                "name": "둘",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": false
+              },
+              {
+                "key": "top/a.three",
+                "sidebar": "top",
+                "section": "a.three",
+                "name": "셋",
+                "height": 60,
+                "fill": false,
+                "caption": false,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 902,
+        "h": 150
+      },
+      "measure": {
+        "0/0/window/0/0": [16, 16],
+        "0/0/window/0/1": [44, 16],
+        "0/0/window/0/3/list": [22, 18],
+        "0/0/window/0/5/0": [18, 18],
+        "0/0/window/1/1/0/0/0": [24, 16]
+      },
+      "rects": {
+        "0/0/window/1": { "x": 1, "y": 29, "w": 900, "h": 120 },
+        "0/0/window/1/1/0": { "x": 1, "y": 29, "w": 300, "h": 120 },
+        "0/0/window/1/1/0/0": { "x": 1, "y": 29, "w": 300, "h": 24 },
+        "0/0/window/1/1/0/1": { "x": 1, "y": 53, "w": 300, "h": 96 },
+        "0/0/window/1/1/1": { "x": 301, "y": 29, "w": 300, "h": 120 },
+        "0/0/window/1/1/1/1": { "x": 301, "y": 29, "w": 300, "h": 120 },
+        "0/0/window/1/1/2": { "x": 601, "y": 29, "w": 300, "h": 120 },
+        "0/0/window/1/1/2/1": { "x": 601, "y": 29, "w": 300, "h": 120 }
+      },
+      "items": {}
+    },
+    {
+      "name": "an open card sidebar at the left: the set stops before the band of the grip",
+      "state": {
+        "sidebars": [
+          {
+            "id": "card-1:left",
+            "form": "card",
+            "card": "card-1",
+            "side": "left",
+            "sideName": "왼쪽",
+            "folded": false,
+            "fold": "open",
+            "set": "room",
+            "layout": "list",
+            "horizontalList": false,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "card-1:left/room.members",
+                "sidebar": "card-1:left",
+                "section": "room.members",
+                "name": "멤버",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 200,
+        "h": 400
+      },
+      "measure": {},
+      "rects": {
+        "0/0/card": { "x": 0, "y": 0, "w": 200, "h": 400 },
+        "0/0/card/0": { "x": 0, "y": 0, "w": 193, "h": 400 },
+        "0/0/card/0/1/0": { "x": 0, "y": 0, "w": 193, "h": 400 },
+        "0/0/card/0/1/0/1": { "x": 0, "y": 0, "w": 193, "h": 400 },
+        "0/0/card/1/open": { "x": 193, "y": 0, "w": 6, "h": 400 }
+      },
+      "items": {
+        "0/0/card/0": "card-1:left",
+        "0/0/card/1/open": "card-1:left",
+        "0/0/card/0/1/0": "card-1:left/room.members"
+      }
+    },
+    {
+      "name": "an open card sidebar at the right: the set stops before the band of the grip",
+      "state": {
+        "sidebars": [
+          {
+            "id": "card-1:right",
+            "form": "card",
+            "card": "card-1",
+            "side": "right",
+            "sideName": "오른쪽",
+            "folded": false,
+            "fold": "open",
+            "set": "room",
+            "layout": "list",
+            "horizontalList": false,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "card-1:right/room.members",
+                "sidebar": "card-1:right",
+                "section": "room.members",
+                "name": "멤버",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 200,
+        "h": 400
+      },
+      "measure": {},
+      "rects": {
+        "0/0/card": { "x": 0, "y": 0, "w": 200, "h": 400 },
+        "0/0/card/0": { "x": 7, "y": 0, "w": 193, "h": 400 },
+        "0/0/card/0/1/0": { "x": 7, "y": 0, "w": 193, "h": 400 },
+        "0/0/card/0/1/0/1": { "x": 7, "y": 0, "w": 193, "h": 400 },
+        "0/0/card/1/open": { "x": 1, "y": 0, "w": 6, "h": 400 }
+      },
+      "items": {
+        "0/0/card/0": "card-1:right",
+        "0/0/card/1/open": "card-1:right",
+        "0/0/card/0/1/0": "card-1:right/room.members"
+      }
+    },
+    {
+      "name": "an open card sidebar at the top: the set stops before the band of the grip",
+      "state": {
+        "sidebars": [
+          {
+            "id": "card-1:top",
+            "form": "card",
+            "card": "card-1",
+            "side": "top",
+            "sideName": "위",
+            "folded": false,
+            "fold": "open",
+            "set": "room",
+            "layout": "list",
+            "horizontalList": true,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "card-1:top/room.members",
+                "sidebar": "card-1:top",
+                "section": "room.members",
+                "name": "멤버",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 600,
+        "h": 120
+      },
+      "measure": {},
+      "rects": {
+        "0/0/card": { "x": 0, "y": 0, "w": 600, "h": 120 },
+        "0/0/card/0": { "x": 0, "y": 0, "w": 600, "h": 113 },
+        "0/0/card/0/1/0": { "x": 0, "y": 0, "w": 600, "h": 113 },
+        "0/0/card/0/1/0/1": { "x": 0, "y": 0, "w": 600, "h": 113 },
+        "0/0/card/1/open": { "x": 0, "y": 113, "w": 600, "h": 6 }
+      },
+      "items": {
+        "0/0/card/0": "card-1:top",
+        "0/0/card/1/open": "card-1:top",
+        "0/0/card/0/1/0": "card-1:top/room.members"
+      }
+    },
+    {
+      "name": "an open card sidebar at the bottom: the set stops before the band of the grip",
+      "state": {
+        "sidebars": [
+          {
+            "id": "card-1:bottom",
+            "form": "card",
+            "card": "card-1",
+            "side": "bottom",
+            "sideName": "아래",
+            "folded": false,
+            "fold": "open",
+            "set": "room",
+            "layout": "list",
+            "horizontalList": true,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "card-1:bottom/room.members",
+                "sidebar": "card-1:bottom",
+                "section": "room.members",
+                "name": "멤버",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 600,
+        "h": 120
+      },
+      "measure": {},
+      "rects": {
+        "0/0/card": { "x": 0, "y": 0, "w": 600, "h": 120 },
+        "0/0/card/0": { "x": 0, "y": 7, "w": 600, "h": 113 },
+        "0/0/card/0/1/0": { "x": 0, "y": 7, "w": 600, "h": 113 },
+        "0/0/card/0/1/0/1": { "x": 0, "y": 7, "w": 600, "h": 113 },
+        "0/0/card/1/open": { "x": 0, "y": 1, "w": 600, "h": 6 }
+      },
+      "items": {
+        "0/0/card/0": "card-1:bottom",
+        "0/0/card/1/open": "card-1:bottom",
+        "0/0/card/0/1/0": "card-1:bottom/room.members"
+      }
+    },
+    {
+      "name": "a folded card sidebar: the grip takes the room inside the line, and the set has no place",
+      "state": {
+        "sidebars": [
+          {
+            "id": "card-1:left",
+            "form": "card",
+            "card": "card-1",
+            "side": "left",
+            "sideName": "왼쪽",
+            "folded": true,
+            "fold": "folded",
+            "set": "room",
+            "layout": "list",
+            "horizontalList": false,
+            "tabs": [],
+            "sections": [
+              {
+                "key": "card-1:left/room.members",
+                "sidebar": "card-1:left",
+                "section": "room.members",
+                "name": "멤버",
+                "height": null,
+                "fill": true,
+                "caption": false,
+                "hidden": false
+              }
+            ]
+          }
+        ]
+      },
+      "seat": {
+        "w": 6,
+        "h": 400
+      },
+      "measure": {},
+      "rects": {
+        "0/0/card": { "x": 0, "y": 0, "w": 6, "h": 400 },
+        "0/0/card/0": null,
+        "0/0/card/0/1/0": null,
+        "0/0/card/1/folded": { "x": 0, "y": 0, "w": 5, "h": 400 }
+      },
+      "items": {
+        "0/0/card/0/1/0": "card-1:left/room.members"
+      }
+    },
+    {
+      "name": "the edges of the four hidden sides in the stage under the pointer",
+      "state": {
+        "sidebars": [
+          {
+            "id": "left",
+            "form": "edge",
+            "side": "left",
+            "sideName": "왼쪽",
+            "scope": "common",
+            "hovered": true
+          },
+          {
+            "id": "right",
+            "form": "edge",
+            "side": "right",
+            "sideName": "오른쪽",
+            "scope": "common",
+            "hovered": true
+          },
+          {
+            "id": "top",
+            "form": "edge",
+            "side": "top",
+            "sideName": "위",
+            "scope": "common",
+            "hovered": true
+          },
+          {
+            "id": "bottom",
+            "form": "edge",
+            "side": "bottom",
+            "sideName": "아래",
+            "scope": "common",
+            "hovered": true
+          }
+        ]
+      },
+      "seat": {
+        "w": 1000,
+        "h": 600
+      },
+      "measure": {
+        "0/0/edge/0": [16, 60],
+        "0/1/edge/0": [16, 70],
+        "0/2/edge/0": [42, 14],
+        "0/3/edge/0": [54, 14]
+      },
+      "rects": {
+        "0/0/edge": { "x": 2, "y": 180, "w": 22, "h": 240 },
+        "0/0/edge/0": { "x": 5, "y": 270, "w": 16, "h": 60 },
+        "0/1/edge": { "x": 976, "y": 180, "w": 22, "h": 240 },
+        "0/1/edge/0": { "x": 979, "y": 265, "w": 16, "h": 70 },
+        "0/2/edge": { "x": 300, "y": 2, "w": 400, "h": 22 },
+        "0/2/edge/0": { "x": 479, "y": 6, "w": 42, "h": 14 },
+        "0/3/edge": { "x": 300, "y": 576, "w": 400, "h": 22 },
+        "0/3/edge/0": { "x": 473, "y": 580, "w": 54, "h": 14 }
+      },
+      "items": {
+        "0/0/edge/0": "left",
+        "0/3/edge/0": "bottom"
+      }
+    }
+  ]
+}

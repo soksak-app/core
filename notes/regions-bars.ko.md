@@ -1,0 +1,41 @@
+# 막대 영역 (F2190)
+
+[English](regions-bars.md)
+
+sidebar, status-bar, space-row, project-column, title-bar 영역을 [워크벤치 영역](workbench-regions-plan.ko.md)의 방법으로 정한다. 각 절은 페이지,
+mygo, gpuikit이 오늘 영역을 다르게 조립하는 곳, 결정, 엔진에 필요한 것을 적는다. 파일 줄은 cb596f3f6c 기준이다.
+
+## 1. sidebar
+
+영역의 형태는 셋이고 형태마다 자리가 다르다. `window`는 창 사이드바이며 자리는 그 카드다. `card`는 내용 카드의 한 변이며 자리는 그 변의 자리다.
+`edge`는 숨은 변의 버튼들이며 자리는 무대다. `state.sidebars`는 그 자리의 사이드바 하나, 또는 가장자리마다 항목 하나를 담는다. `Each`의 행 키가
+element의 item이 된다.
+
+| 차이 | 위치 | 결정 |
+| --- | --- | --- |
+| 머리가 있는 fill 섹션: 페이지는 전체 자리를 똑같이 나눠 300인 세트에서 본문이 126과 150이고, mygo와 gpuikit은 머리를 뺀 자리를 나눠 138과 138이다 | `scripts/generate-components.mjs:11760`(`flex:1 1 0`), `sidebar_screen.go:129`, `components_sidebar.rs:1963` | 공통 사례 `section-heights.json`은 138과 138이다. 페이지 테스트는 아무것도 그리지 않는 `section-heights.js`를 실행하므로 이 차이를 찾지 못했다 |
+| `plugins.md`가 섹션은 줄지 않는다는 말과 높이가 있는 섹션은 줄어든다는 말을 함께 했다 | `docs/spec/plugins.md:216`, `:218` | 줄어든다. 앞 문장을 고쳤다 |
+| 틀 `core.card`의 이름: 페이지는 없고 mygo와 gpuikit은 변의 id다 | `components-card.js:38`, `shell_sidebars.go:44`, `cards.rs` `window_sidebar` | 머리와 같은 `<변 이름> 창 사이드바` |
+| 플러그인이 정한 세트의 머리: gpuikit은 일반 연결의 제목과 배치 낱말을 보이고 나머지는 보이는 세트의 것을 보인다 | `window_sidebars.rs:165` | `external-sidebars.md`대로 보이는 세트의 것 |
+| 숨은 변의 가장자리: gpuikit은 그리지 않는다 | `sidebar-edges.js`, `components_work.go:53`, gpuikit에는 `SidebarEdge`를 부르는 곳이 없다 | 모든 호스트가 그린다 |
+| 탭 아래 여백: mygo는 탭 줄을 `sidebarTabsBox`로, gpuikit은 자기 열로 감싸고 페이지는 감싸지 않는다 | `sidebar_screen.go:388`, `components_sidebar.rs:2207`, `sidebar-sections.js:262` | 탭 줄이 세트 안에 바로 있고 여백도 스스로 가진다. 호스트가 영역을 그리면 `sidebarTabsBox`를 지운다 |
+| 없는 섹션의 탭 item: 페이지는 섹션 id, mygo와 gpuikit은 `<사이드바>/<섹션>`이다 | `sidebar-sections.js:279`, `sidebar_screen.go:396`, `components_sidebar.rs:2204` | 다른 탭과 같은 `<사이드바>/<섹션>` |
+| 탭 세트의 숨은 섹션: 페이지는 숨은 element, gpuikit은 item 없는 absent element다 | `sidebar-sections.js:198`, `components_sidebar.rs:236` | 섹션이 `hidden`으로 트리에 남아 item을 가지고 자리는 숨는다 |
+| 접힌 변의 손잡이는 두께 6인데 자리가 5라서 -1에서 시작한다 | `app.css:415`, `shell_sidebars.go:196` | 선 안쪽 자리 5 point를 차지한다. 상자는 잘리는 부모 밖으로 나가지 않아야 한다 |
+| `sidebarStatus`와 `sidebarLineHold`는 부르는 곳이 없다. 상태 줄이 있는 사이드바가 없다 | `docs/spec/example-model.md`, `external-sidebars.md` | 트리에 넣지 않는다. 호스트 조립을 지울 때 함께 지운다 |
+
+엔진에 필요한 것과, 없으면 실패하는 이유:
+
+| 필요 | 컴포넌트 | 이유 |
+| --- | --- | --- |
+| 영역의 하나뿐인 뿌리 노드가 자리를 차지한다 | `sidebarWindow`(`place`에 너비와 높이가 있다) | 지금은 내용 높이라서 세트의 높이가 없다 |
+| `padX`를 왼쪽과 오른쪽 padding으로 | `sidebarHead`(`card-head-pad`), `sidebarStatus`, `statusBar` | 생성기가 버린다 |
+| 빈칸의 `grow: 1` | `statusSpacer` | `grow: true`만 읽는다 |
+| `wrap: ellipsis` 글자는 줄어든다: shrink 1, 최소 너비 0 | `sidebarHeadTitle`, `sidebarSectionName` | 제목이 접기 버튼을 머리 밖으로 민다 |
+| 자리 없는 노드: look `hidden`의 prop `hidden`, prop `hovered`가 참이 아닌 `reveal` 행, holder look `hidden`. 그 노드와 아래 노드에 rect가 없고 gap도 없다 | `sidebarSection`, `sidebarFoldHold`, `sidebarEdge`, 접힌 `sidebarCard` 안의 `sidebarSet` | element는 트리에 남는다 |
+| holder look: holder의 prop에 따른 `holders`의 look | `sidebarCard` 안의 `sidebarSet`(`side`, `folded`) | 손잡이 띠의 여백 |
+| 변마다의 `margin` | `sidebarTabStrip`(`sidebar-tabs-mb`), `sidebarSet`(`divider`) | 생성기가 버린다 |
+| `sectionHeight`: `fill` 섹션은 내용 높이에서 커지고 본문은 적어도 `section-min-h`다. 높이가 있는 섹션은 내용 높이에 비례해 줄고, 본문은 prop `height`를 가지며 그 안에서 준다. fill 섹션의 본문은 커진다. `horizontalList` 세트에서는 각 섹션이 너비에서 0부터 커지고 세트의 높이를 가지며 본문은 머리가 남긴 자리를 차지한다 | `sidebarSection`(prop `fill`, `hidden`), `sidebarSectionBody`(prop `height`) | `section-heights.json`의 다섯 사례가 여기서 나온다 |
+| seam 종류: `side`에 따라 holder의 안쪽 변에 서고, 두께는 `thick`이되 그 자리를 넘지 않으며, 변을 따라 전체 자리를 차지한다 | `sidebarGrip` | `kinds.json`에 이 종류가 없다 |
+| 한 축의 두 offset을 함께 가진 `place`, 자리에 대한 비율 길이(`sidebar-edge-offset`은 30%), `justify: center` | `sidebarEdge` | 가장자리는 무대의 네 변에 선다 |
+| 테두리 `width: card`를 별도의 길이로 | `sidebarWindow` | 테마의 seam이 선이면 0이고, 그때도 `bw`는 1이다 |
