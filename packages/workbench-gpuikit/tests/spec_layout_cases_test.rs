@@ -21,7 +21,7 @@ use soksak_workbench_gpuikit::{
     components_cards::CardBody,
     components_spec::{SpecDispatcher, SpecPress},
     components_spec_kinds::generated_spec_kinds,
-    components_spec_place::SpecRects,
+    components_spec_place::{SpecRects, spec_lengths},
     spec_host::spec_root,
     spec_surface::SpecSurface,
 };
@@ -135,6 +135,17 @@ fn rects(
         }
     }
     (out, rects)
+}
+
+/// The length of each token of the kinds table on gpuikit is the number of the shared drawn cases, which the page and mygo give too.
+#[test]
+fn the_spec_layout_lengths_are_those_of_the_cases() {
+    let file: Value = serde_json::from_str(include_str!(
+        "../../../docs/spec/cases/spec-layout-drawn.json"
+    ))
+    .unwrap();
+    let want: BTreeMap<String, f32> = serde_json::from_value(file["lengths"].clone()).unwrap();
+    assert_eq!(spec_lengths(look()), want);
 }
 
 #[gpui_kit::test]

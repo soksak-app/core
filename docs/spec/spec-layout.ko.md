@@ -59,10 +59,12 @@ rectangle이 정해진 각 holder는 다음 단계로 children을 배치하고, 
 ## Drawn tree
 
 host는 engine에 layout node가 아니라 drawn tree를 보낸다. 각 drawn node의 kind, path, props, children, seat, kinds table
-(`packages/layout/kinds.json`, generator가 각 component의 look과 modifier로 쓴다)이 이름 붙인 각 token의 point 길이, 각 leaf의 box다.
-engine은 각 kind의 look과 prop이 성립하는 modifier의 look을 읽고, border가 있는 각 변의 padding에 border 폭 `bw`를 더하고, root들을
-생성된 root `cardSpecSurface`에 놓는다. List는 각 child를 `<path>/row/<index>`의 row part에 넣는다. windowed list는
-`<path>/scroll`의 scroll 안에서, 그리지 않은 앞뒤 row의 space `<path>/before`, `<path>/after` 사이에 선다.
+(`packages/layout/kinds.json`, generator가 각 component의 look과 modifier로 쓰고 그 이름의 목록 `tokens`를 함께 쓴다: scale의
+step, chrome metric, theme 길이)이 이름 붙인 각 token의 point 길이, 각 leaf의 box다. engine은 각 kind의 look과 prop이 성립하는
+modifier의 look을 읽고, component의 length parameter를 이름하는 높이나 폭은 node의 그 prop 길이로 두고, `square` node의 폭은 고정 높이와 같게
+하고, border가 있는 각 변의 padding에 border 폭 `bw`를 더하고, root들을 생성된 root `cardSpecSurface`에 놓는다. List는 각 child를
+`<path>/row/<index>`의 row part에 넣는다. windowed list는 `<path>/scroll`의 scroll 안에서, 그리지 않은 앞뒤 row의 space
+`<path>/before`, `<path>/after` 사이에 선다.
 
 ### Leaves
 

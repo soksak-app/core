@@ -673,6 +673,19 @@ pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {
     })
 }
 
+/// spec_theme_length is the theme length name of the palette of look, which no scale or chrome metric holds, none for another name: the
+/// layout engine reads it as a token of the kinds table (docs/spec/spec-layout.md#the-drawn-tree).
+#[rustfmt::skip]
+pub fn spec_theme_length(look: &FrameLook, name: &str) -> Option<gpui_kit::Pixels> {
+    Some(match name {
+        "bw" => look.palette.bw,
+        "half-gap" => look.palette.half_gap(),
+        "gutter" => look.palette.gutter(),
+        "bw-back" => look.palette.bw_back(),
+        _ => return None,
+    })
+}
+
 /// spec_provide gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too:
 /// a node of a kind provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).
 #[rustfmt::skip]

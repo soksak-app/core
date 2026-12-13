@@ -7,25 +7,6 @@
 import { genericListSpaceElement, genericListSpacePlace } from "./components-generic.js";
 import { layoutEngine } from "./layout-engine.js";
 
-/** The token names that the kinds table reads, and bw, the border width that a bordered side adds to its padding. */
-function tokensOf(kinds) {
-  const names = new Set(["bw"]);
-  const add = (look) => {
-    for (const key of ["gap", "minHeight", "minWidth"]) if (typeof look[key] === "string") names.add(look[key]);
-    // default: a look of no padding names no padding token.
-    for (const side of look.padding ?? []) names.add(side);
-  };
-  for (const kind of Object.values(kinds)) {
-    add(kind.look);
-    for (const modifier of kind.modifiers) add(modifier.look);
-  }
-  names.delete("u-0");
-  return [...names].sort();
-}
-
-/** The tokens of the kinds table of each engine, read once. */
-const tokens = new WeakMap();
-
 /** The engine of the page: the module layout.wasm beside this file, instantiated once. */
 let engine = null;
 export function specLayoutEngine(url = new URL("./layout.wasm", import.meta.url)) {
@@ -37,14 +18,23 @@ export function specLayoutEngine(url = new URL("./layout.wasm", import.meta.url)
   return engine;
 }
 
-/** The length in points of each token of the kinds table on el, the root of a surface, as the theme and the scale set them. */
-function lengthsOf(solver, el) {
-  if (!tokens.has(solver)) tokens.set(solver, tokensOf(solver.kinds));
+/**
+ * The length in points of each token of the kinds table on el, the root of a surface, as the theme and the scale set them. A token of
+ * an expression (--gutter) has its length as the scroll margin of el, which the browser computes in px and which places nothing.
+ */
+export function specLengths(solver, el) {
   const style = el.ownerDocument.defaultView.getComputedStyle(el);
   const lengths = {};
-  for (const name of tokens.get(solver)) {
-    const value = Number.parseFloat(style.getPropertyValue(`--${name}`));
-    if (Number.isFinite(value)) lengths[name] = value;
+  for (const name of solver.tokens) {
+    const text = style.getPropertyValue(`--${name}`).trim();
+    if (text === "") continue;
+    if (/^-?[\d.]+(px)?$/.test(text)) {
+      lengths[name] = Number.parseFloat(text);
+      continue;
+    }
+    el.style.scrollMarginTop = `var(--${name})`;
+    lengths[name] = Number.parseFloat(style.scrollMarginTop);
+    el.style.scrollMarginTop = "";
   }
   return lengths;
 }
@@ -122,7 +112,7 @@ export function specPlace(solver, root, nodes, placed) {
   const holders = new Map([...placed].map(([path, el]) => [el, path]));
   const box = root.getBoundingClientRect();
   const seat = { w: box.width, h: box.height };
-  const lengths = lengthsOf(solver, root);
+  const lengths = specLengths(solver, root);
   let measure = measureLeaves(leaves, null);
   let answer = solver.solve({ drawn, seat, lengths, measure });
   if (answer.error !== undefined) return answer;

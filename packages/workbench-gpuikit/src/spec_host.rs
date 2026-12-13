@@ -265,7 +265,7 @@ impl Model {
 /// that fills the seat, so a Column of fill in the tree takes the height that its siblings leave, as the page and mygo draw the root
 /// ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
 pub fn spec_root(
-    nodes: Vec<gpui_kit::AnyElement>,
+    nodes: impl IntoIterator<Item = impl IntoElement>,
     tree: Vec<crate::spec_surface::SpecDrawn>,
     look: crate::components::FrameLook,
     rects: crate::components_spec_place::SpecRects,

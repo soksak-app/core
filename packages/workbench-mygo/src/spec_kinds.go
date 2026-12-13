@@ -1121,12 +1121,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 
 // generatedSpecParts gives the element suffixes that the generated drawer of each kind draws.
 var generatedSpecParts = map[string][]string{
-	"controlsSegmented": {"choice"},
-	"controlsSelect": {"option", "current"},
-	"ChoiceGroup": {"choice"},
-	"Select": {"option", "current"},
-	"TextArea": {"suggest"},
-	"noticeFilter": {"choice"},
+	"controlsSegmented":      {"choice"},
+	"controlsSelect":         {"option", "current"},
+	"ChoiceGroup":            {"choice"},
+	"Select":                 {"option", "current"},
+	"TextArea":               {"suggest"},
+	"noticeFilter":           {"choice"},
 	"settingsBrowseCategory": {"choice"},
 }
 
@@ -1367,6 +1367,22 @@ func specPaletteColors(p Palette) map[string]PaletteColor {
 		"member-4": p.Member4,
 		"member-5": p.Member5,
 	}
+}
+
+// specThemeLength is the theme length name in points, which the palette holds and no scale or chrome metric does, and false for another
+// name: the layout engine reads it as a token of the kinds table (docs/spec/spec-layout.md#the-drawn-tree).
+func (s *Shell) specThemeLength(name string) (float32, bool) {
+	switch name {
+	case "bw":
+		return s.palette.BorderWidth, true
+	case "half-gap":
+		return s.palette.HalfGap(), true
+	case "gutter":
+		return s.palette.Gutter(), true
+	case "bw-back":
+		return s.palette.BwBack(), true
+	}
+	return 0, false
 }
 
 // specIsToken reports whether name is a theme token that a color prop may name.

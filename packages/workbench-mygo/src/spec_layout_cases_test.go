@@ -60,6 +60,34 @@ func specLayoutRects(nodes []ui.ElementNode, origin ui.Rect, out map[string]ui.R
 	}
 }
 
+// TestSpecLayoutLengthsAreThoseOfTheCases wants the length of each token of the kinds table on mygo to be the number of the shared drawn
+// cases, which the page and gpuikit give too.
+func TestSpecLayoutLengthsAreThoseOfTheCases(t *testing.T) {
+	data, err := os.ReadFile("../../../docs/spec/cases/spec-layout-drawn.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Lengths map[string]float32 `json:"lengths"`
+	}
+	if err := json.Unmarshal(data, &file); err != nil {
+		t.Fatal(err)
+	}
+	s := narrowShell(t)
+	s.options.Layout = layoutWasm(t)
+	_, kinds := s.newSpecLayout()
+	if len(kinds.tokens) == 0 {
+		t.Fatal("the kinds table names no token")
+	}
+	got := s.specLayoutLengths(kinds.tokens)
+	for _, name := range kinds.tokens {
+		value, ok := got[name]
+		if want := file.Lengths[name]; !ok || value != want {
+			t.Errorf("%s is %v (given %v), want %v", name, value, ok, want)
+		}
+	}
+}
+
 func TestSpecLayoutCases(t *testing.T) {
 	data, err := os.ReadFile("../../../docs/spec/cases/spec-layout.json")
 	if err != nil {

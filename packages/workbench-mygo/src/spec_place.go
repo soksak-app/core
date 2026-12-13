@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"sort"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -46,48 +45,19 @@ type specLayoutKinds struct {
 // readSpecLayoutKinds reads the kinds table that the engine embeds.
 func readSpecLayoutKinds(table []byte) (specLayoutKinds, error) {
 	var file struct {
-		Kinds map[string]struct {
-			Holder    bool `json:"holder"`
-			Look      specLayoutLook
-			Modifiers []struct {
-				Look specLayoutLook `json:"look"`
-			} `json:"modifiers"`
+		Tokens []string `json:"tokens"`
+		Kinds  map[string]struct {
+			Holder bool `json:"holder"`
 		} `json:"kinds"`
 	}
 	if err := json.Unmarshal(table, &file); err != nil {
 		return specLayoutKinds{}, fmt.Errorf("the kinds table of the layout engine: %w", err)
 	}
-	kinds := specLayoutKinds{holder: map[string]bool{}}
-	names := map[string]bool{"bw": true}
+	kinds := specLayoutKinds{holder: map[string]bool{}, tokens: file.Tokens}
 	for name, kind := range file.Kinds {
 		kinds.holder[name] = kind.Holder
-		kind.Look.tokens(names)
-		for _, modifier := range kind.Modifiers {
-			modifier.Look.tokens(names)
-		}
 	}
-	delete(names, "u-0")
-	for name := range names {
-		kinds.tokens = append(kinds.tokens, name)
-	}
-	sort.Strings(kinds.tokens)
 	return kinds, nil
-}
-
-// specLayoutLook is the part of a look of the kinds table that names tokens.
-type specLayoutLook struct {
-	Gap       string   `json:"gap"`
-	Padding   []string `json:"padding"`
-	MinHeight string   `json:"minHeight"`
-	MinWidth  string   `json:"minWidth"`
-}
-
-func (l specLayoutLook) tokens(names map[string]bool) {
-	for _, name := range append([]string{l.Gap, l.MinHeight, l.MinWidth}, l.Padding...) {
-		if name != "" {
-			names[name] = true
-		}
-	}
 }
 
 // specLayoutDrawn is a node of the drawn tree of the engine.
@@ -134,15 +104,11 @@ func specLayoutProps(node SpecDrawn) map[string]any {
 	return props
 }
 
-// specLayoutLengths is the length in points of each token of the kinds table on mygo: a step of the scale, a chrome metric, bw the
-// border width of the palette.
+// specLayoutLengths is the length in points of each token of the kinds table on mygo: a step of the scale, a chrome metric or
+// a theme length of the palette.
 func (s *Shell) specLayoutLengths(tokens []string) map[string]float32 {
 	lengths := map[string]float32{}
 	for _, name := range tokens {
-		if name == "bw" {
-			lengths[name] = s.palette.BorderWidth
-			continue
-		}
 		if value, ok := s.specLayoutLength(name); ok {
 			lengths[name] = value
 		}
@@ -150,8 +116,12 @@ func (s *Shell) specLayoutLengths(tokens []string) map[string]float32 {
 	return lengths
 }
 
-// specLayoutLength is the length of the token name: a step of the scale (u-k), else a chrome metric in points.
+// specLayoutLength is the length of the token name: a theme length (bw, gutter), a step of the scale (u-k), else a chrome
+// metric in points.
 func (s *Shell) specLayoutLength(name string) (float32, bool) {
+	if value, ok := s.specThemeLength(name); ok {
+		return value, true
+	}
 	if value, ok := s.steps()[name]; ok {
 		return float32(value), true
 	}
