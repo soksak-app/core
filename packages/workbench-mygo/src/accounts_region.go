@@ -35,12 +35,12 @@ func accountRegionState(plugin string, accounts []AccountView, declared *account
 			until = instantText(*account.Until, zone)
 		}
 		usage := make([]any, 0, len(account.Usage))
-		for _, used := range account.Usage {
+		for index, used := range account.Usage {
 			line := used.Label + " " + sok.JSNumber(used.Used) + "%"
 			if used.Resets != nil {
 				line += " · " + instantText(*used.Resets, zone) + " 초기화"
 			}
-			usage = append(usage, line)
+			usage = append(usage, map[string]any{"key": account.ID + ":usage:" + strconv.Itoa(index+1), "text": line})
 		}
 		rows = append(rows, map[string]any{"plugin": plugin, "id": account.ID, "kind": account.Kind, "kindLabel": label, "state": accountStateWord(account, provider != nil),
 			"until": until, "source": textOrNil(account.Source), "error": textOrNil(account.Error), "usage": usage, "provider": program, "models": lines})

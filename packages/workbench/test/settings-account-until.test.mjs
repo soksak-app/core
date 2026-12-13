@@ -18,6 +18,6 @@ test("an account row writes its until and the resets of its usage in the time zo
     process.env.TZ = item.zone;
     const { accounts: [row] } = accountRegionState({ plugin: "agents", kinds: [{ value: "claude", label: "Claude Code" }], draft: { id: "", kind: null },
       accounts: [{ id: "work", kind: "claude", login: true, until: item.instant, source: null, running: false, usage: [{ label: "5시간", used: 42, resets: item.instant }], error: null }] });
-    assert.deepEqual([row.until, ...row.usage], [item.text, `5시간 42% · ${item.text} 초기화`], `${item.instant} in ${item.zone}`);
+    assert.deepEqual([row.until, ...row.usage.map(({ text }) => text)], [item.text, `5시간 42% · ${item.text} 초기화`], `${item.instant} in ${item.zone}`);
   }
 });

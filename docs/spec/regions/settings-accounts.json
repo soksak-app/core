@@ -147,12 +147,13 @@
               {
                 "kind": "Each",
                 "props": {
-                  "items": "item:/usage"
+                  "items": "item:/usage",
+                  "key": "item:/key"
                 },
                 "item": {
                   "kind": "controlsCaption",
                   "props": {
-                    "text": "item:"
+                    "text": "item:/text"
                   }
                 }
               },

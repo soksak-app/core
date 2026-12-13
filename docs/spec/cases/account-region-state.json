@@ -24,7 +24,7 @@
       "state": {
         "plugin": "agents",
         "accounts": [
-          { "plugin": "agents", "id": "work", "kind": "claude", "kindLabel": "Claude Code", "state": "in", "until": "2026. 12. 26. 04:24", "source": "환경 인증", "error": null, "usage": ["5시간 42.5% · 2026. 12. 01. 09:00 초기화", "주간 7%"], "provider": null, "models": [] },
+          { "plugin": "agents", "id": "work", "kind": "claude", "kindLabel": "Claude Code", "state": "in", "until": "2026. 12. 26. 04:24", "source": "환경 인증", "error": null, "usage": [{ "key": "work:usage:1", "text": "5시간 42.5% · 2026. 12. 01. 09:00 초기화" }, { "key": "work:usage:2", "text": "주간 7%" }], "provider": null, "models": [] },
           { "plugin": "agents", "id": "home", "kind": "old", "kindLabel": "old", "state": "out", "until": null, "source": null, "error": "exited with 1", "usage": [], "provider": null, "models": [] },
           { "plugin": "agents", "id": "run", "kind": "claude", "kindLabel": "Claude Code", "state": "running", "until": null, "source": null, "error": null, "usage": [], "provider": null, "models": [] },
           { "plugin": "agents", "id": "new", "kind": "claude", "kindLabel": "Claude Code", "state": "unknown", "until": null, "source": null, "error": null, "usage": [], "provider": null, "models": [] }
