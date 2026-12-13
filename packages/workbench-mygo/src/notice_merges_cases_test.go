@@ -27,6 +27,8 @@ type noticeMergeCase struct {
 		Hold    *int   `json:"hold"`
 		Release *int   `json:"release"`
 		Focus   string `json:"focus"`
+		// ClearAll removes the entries of the center, as core.notices.clear-all does.
+		ClearAll bool `json:"clearAll"`
 	} `json:"steps"`
 	Entries []noticeMergeEntry `json:"entries"`
 	Toasts  []noticeMergeToast `json:"toasts"`
@@ -121,6 +123,9 @@ func TestEachNoticeMergeCaseGivesItsEntries(t *testing.T) {
 					// The shell records the focus and tells the store, which reads the notices of the card.
 					focused = step.Focus
 					store.CardFocused(step.Focus)
+					ids = append(ids, "")
+				case step.ClearAll:
+					store.ClearAllNotices()
 					ids = append(ids, "")
 				case step.Quiet:
 					store.ConfigureQuietToasts(true)

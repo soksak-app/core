@@ -61,7 +61,7 @@ func (s *Shell) installedEntries(rows []PluginRow) ([]pluginEntry, error) {
 		if d := rank(a) - rank(b); d != 0 {
 			return d
 		}
-		return strings.Compare(a.row.Name, b.row.Name)
+		return compareNames(a.row.Name, b.row.Name)
 	})
 	return entries, nil
 }
@@ -653,7 +653,7 @@ func sortBrowseCatalog(catalog []PluginRow, choice string) {
 				return a > b
 			}
 		}
-		return strings.Compare(catalog[i].Name, catalog[j].Name) < 0
+		return compareNames(catalog[i].Name, catalog[j].Name) < 0
 	})
 }
 

@@ -151,6 +151,7 @@ test("a hidden section mounts only when a placement holds it", async () => {
   } finally { clearSet(container); container.remove(); }
 });
 
+// contract: sidebars.section.live-view-is-mounted
 test("an unloaded section leaves the seats and returns to them on its show, and only the restore mounts it", async () => {
   const container = sidebar();
   try {

@@ -136,6 +136,7 @@ test("an initialisation rejected with undefined does not resolve the startup con
     "an initialisation rejected with undefined was not recorded as failed");
 });
 
+// contract: projects.activate.shows-the-project-of-the-event
 test("a remote open leaves publication to the owning window", async () => {
   const previous = projects.active().id;
   const remote = previous === "prj-alpha" ? "prj-beta" : "prj-alpha";
@@ -148,6 +149,7 @@ test("a remote open leaves publication to the owning window", async () => {
   // The owning window tells this window to show the project: the host sends the activation notice.
   wire.deliverNotice({ event: "project-activate", payload: remote });
   await drained();
+  assert.equal(projects.active()?.id, remote, "the event did not show its project");
 });
 
 test("a failed project publication restores the previous project-data owner", async () => {

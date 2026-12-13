@@ -562,6 +562,7 @@ func TestHiddenTabsMountAtStartupWhileTheMemorySaverIsOff(t *testing.T) {
 }
 
 // While the memory saver is on, a hidden tab that declares unload has no view, and a hidden tab that may never unload mounts.
+// contract: memory-saver.undeclared-hidden-tab-mounts-at-startup
 func TestOnlyAnUndeclaredHiddenTabMountsWhileTheMemorySaverIsOn(t *testing.T) {
 	surfaces := hiddenTabsApp(t, true).lastSurfaces(t)
 	if surface := surfaces["tab-bbbbbb"]; surface != nil {

@@ -1210,7 +1210,7 @@ func providerParts(b *settingsBuilder, content *accountRow, account AccountView,
 		}
 		models.rows = append(models.rows, modelLine)
 	}
-	models.add = b.small("account-model-add:"+account.ID, "core.settings-tab.account-model-add", "+ 모델", "core.accounts.model-add", own(nil))
+	models.add = b.small("account-model-add:"+account.ID, "core.settings-tab.account-model-add", "모델", "core.accounts.model-add", own(nil))
 	models.add.Icon = "settings-plus"
 	content.models = models
 }

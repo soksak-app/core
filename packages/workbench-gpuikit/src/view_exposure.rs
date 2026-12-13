@@ -102,7 +102,7 @@ pub fn forwarded(answer: Result<Value, String>) -> Result<Value, Refusal> {
 /// `service` or `overlay`, its plugin, whether it is visible and dimmed, its declared frame, the bounds
 /// of its slot, and its applied frame, the frame of the request, both in window points, the entries that it registered as
 /// `<kind> <name>` in sorted order, and the phase `ready`, because the host holds the composition of each surface of the
-/// placement. A surface of another space keeps the frames of its last slot while it stays in the placement as invisible.
+/// placement, or `error` with the reason for a surface whose view stopped. A surface of another space keeps the frames of its last slot while it stays in the placement as invisible.
 pub fn surfaces_status(model: &Model, held: &Held) -> Value {
     let entries: Vec<Value> = held
         .surfaces
@@ -136,6 +136,10 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
             };
             // default: a surface whose start values name no dialog reports the dialog null.
             let dialog = dialog.cloned().unwrap_or(Value::Null);
+            let status = match model.stopped_view(id) {
+                None => json!({"phase": "ready", "error": null}),
+                Some(reason) => json!({"phase": "error", "error": reason}),
+            };
             json!({
                 "surface": id,
                 "plugin": placed["plugin"],
@@ -151,7 +155,7 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
                 "applied": {"x": placed["x"], "y": placed["y"], "w": placed["w"], "h": placed["h"]},
                 "placeholder": null,
                 "exposes": exposes,
-                "status": {"phase": "ready", "error": null},
+                "status": status,
             })
         })
         .collect();
@@ -182,7 +186,7 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
             "exposes": exposes,
             "status": match error {
                 None => json!({"phase": "ready", "error": null}),
-                Some(error) => json!({"phase": "failed", "error": error}),
+                Some(error) => json!({"phase": "error", "error": error}),
             },
         }));
     }

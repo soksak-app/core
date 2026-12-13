@@ -182,6 +182,44 @@
       }
     },
     {
+      "notice": {
+        "event": "exposure-request",
+        "payload": {
+          "surface": "fixture-page-command-view-surface",
+          "served": "fixture-spec-tab",
+          "id": 6,
+          "method": "status.get",
+          "params": {
+            "name": "fixture-page-command-view.state"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewEvent",
+        "payload": {
+          "generation": 1,
+          "event": "exposure-request",
+          "data": {
+            "surface": "fixture-page-command-view-surface",
+            "served": "fixture-spec-tab",
+            "id": 6,
+            "method": "status.get",
+            "params": {
+              "name": "fixture-page-command-view.state"
+            }
+          },
+          "surface": "fixture-page-command-view-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
       "call": {
         "name": "exposureReply",
         "payload": {
